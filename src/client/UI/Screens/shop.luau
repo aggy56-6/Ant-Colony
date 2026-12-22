@@ -1,6 +1,4 @@
 --!strict
-local MarketplaceService = game:GetService("MarketplaceService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
@@ -9,7 +7,6 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Research = require(Shared.Config.Research)
-local ShopConfig = require(Shared.Config.Shop)
 local Economy = require(Shared.Logic.Economy)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
@@ -17,6 +14,7 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
+local Store = require(UI.Store)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -29,16 +27,6 @@ local KIND: { [string]: string } = {
 	special = "special",
 	decor = "decor",
 }
-
--- Developer product sold as an alternative to sugar; its key is the building id.
-local function productFor(id: string): { id: number, robux: number }?
-	for _, product in ShopConfig.products :: { any } do
-		if product.key == id and product.id ~= 0 then
-			return product
-		end
-	end
-	return nil
-end
 
 local function codes(ctx: Window.Context)
 	local box = Ui.card({
@@ -131,7 +119,7 @@ local function build(ctx: Window.Context)
 		end
 		local def: Types.BuildingDef = item
 		local card = Cards.building(def, sortKey(def))
-		local product = productFor(def.id)
+		local product = Store.forBuilding(def)
 		local buy = Ui.button(if def.cost == 0 then "Free" else Format.short(def.cost), "leaf", {
 			LayoutOrder = 1,
 			Size = UDim2.new(1, if product then -100 else 0, 1, 0),
@@ -143,14 +131,14 @@ local function build(ctx: Window.Context)
 				Bridge.toast:Fire("good", `{def.name} is in your Stash`)
 			end, "BuyItem", def.id, 1)
 		end, Icons.at("sugar", 34))
+		local robux: Ui.Button? = nil
 		if product then
-			Ui.button(tostring(product.robux), "honey", {
+			robux = Store.buildingButton(def, product, {
 				LayoutOrder = 2,
 				Size = UDim2.new(0, 92, 1, 0),
+				TextSize = 26,
 				Parent = card.footer,
-			}, function()
-				MarketplaceService:PromptProductPurchase(Players.LocalPlayer :: Player, product.id)
-			end, Icons.at("robux", 28))
+			})
 		end
 		local auto: Ui.Button? = nil
 		if State.me.research.done.auto_buy then
@@ -196,6 +184,9 @@ local function build(ctx: Window.Context)
 			end
 			local available = stock ~= nil and stock > 0 and not locked and not full
 			buy.setEnabled(available)
+			if robux then
+				robux.setEnabled(not locked and not full) -- sold out does not matter to it
+			end
 			buy.setTone(if me.sugar >= def.cost then "leaf" else "berry")
 			if auto then
 				auto.setTone(if me.settings["autobuy:" .. def.id] == true then "plum" else "bark")

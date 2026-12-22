@@ -62,6 +62,14 @@ function Cards.building(def: Types.BuildingDef, order: number): Card
 		Visible = false,
 		ZIndex = 4,
 	}, { Ui.round(), Icons.at("lock", 28, { Position = UDim2.fromOffset(4, 3) }) :: GuiObject, note })
+	local grow = Instance.new("UIScale")
+	local model = Model3D.building(def.id, Cards.colonyColor(), {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 4),
+		Size = UDim2.new(1, -10, 1, -8),
+		ZIndex = 2,
+	}, 1.5)
+	grow.Parent = model
 	local picture = Ui.frame({
 		Size = UDim2.new(1, 0, 0, pictureHeight),
 		BackgroundTransparency = 1,
@@ -69,12 +77,7 @@ function Cards.building(def: Types.BuildingDef, order: number): Card
 		Ui.pill(def.rarity, 16, Ui.shade(color, -0.35), { Position = UDim2.fromOffset(7, 7), ZIndex = 4 }) :: any,
 		badge,
 		noteBar,
-		Model3D.building(def.id, Cards.colonyColor(), {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, 4),
-			Size = UDim2.new(1, -10, 1, -8),
-			ZIndex = 2,
-		}, 1.5),
+		model,
 	})
 	local footer = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
@@ -102,7 +105,24 @@ function Cards.building(def: Types.BuildingDef, order: number): Card
 	})
 	if SHINY[def.rarity] then
 		Motion.drift(root, 18, 6, 0.18)
+		Motion.twinkle(root, if best then 4 else 2)
 	end
+	-- Pointing at a card brings its building forward and turns it with the pointer.
+	local size = Motion.spring(root, 1, 2.6, 0.4, function(value)
+		grow.Scale = value
+	end)
+	local turn = Motion.spring(root, 0, 1.6, 0.4, Motion.turners[model])
+	root.MouseEnter:Connect(function()
+		size.to(1.16)
+		turn.kick(300)
+	end)
+	root.MouseMoved:Connect(function(x: number)
+		turn.to(((x - root.AbsolutePosition.X) / math.max(1, root.AbsoluteSize.X) - 0.5) * 110)
+	end)
+	root.MouseLeave:Connect(function()
+		size.to(1)
+		turn.to(0)
+	end)
 	return {
 		root = root,
 		footer = footer,

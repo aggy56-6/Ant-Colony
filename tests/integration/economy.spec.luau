@@ -53,6 +53,21 @@ local function build(h, p, colony, id, x, z)
 	return uid
 end
 
+local function named(list, key)
+	for _, item in list do
+		if item.key == key then
+			return item
+		end
+	end
+	error("nothing called " .. key)
+end
+local function product(Shop, key)
+	return named(Shop.products, key)
+end
+local function pass(Shop, key)
+	return named(Shop.passes, key)
+end
+
 return {
 	["placing spends one item, once, and only where it is legal"] = function(t)
 		local h = boot()
@@ -278,8 +293,8 @@ return {
 	["receipts: replayed, failed saves, unknown products"] = function(t)
 		local h = boot()
 		local Shop = h:shared("Config/Shop")
-		Shop.products[1].id = 101
-		Shop.products[5].id = 105
+		product(Shop, "amber_40").id = 101
+		product(Shop, "starter_pack").id = 105
 		local p, c = join(h, "A", 1)
 		local process = h:service("MarketplaceService").ProcessReceipt
 		local function receipt(id, product, player)
@@ -292,25 +307,25 @@ return {
 		end
 		t.eq(receipt("r1", 101), "PurchaseGranted")
 		t.eq(receipt("r1", 101), "PurchaseGranted")
-		t.eq(c.data.amber, 50, "granted once")
+		t.eq(c.data.amber, 40, "granted once")
 		h.dataStoreFails = 3
 		t.eq(receipt("r2", 101), "NotProcessedYet", "save failed")
 		t.eq(receipt("r2", 101), "PurchaseGranted")
-		t.eq(c.data.amber, 100, "the retry does not grant twice")
+		t.eq(c.data.amber, 80, "the retry does not grant twice")
 		t.eq(receipt("r3", 0), "NotProcessedYet")
 		t.eq(receipt("r4", 101, 99), "NotProcessedYet", "not in this server")
 		t.eq(receipt("r5", 105), "PurchaseGranted")
 		t.eq(c.data.inventory.nursery, 2)
 		t.ok(c.data.claims.starter_pack)
 		local h2, _, c2 = rejoin(h, p, 5, function(h2)
-			h2:shared("Config/Shop").products[1].id = 101
+			product(h2:shared("Config/Shop"), "amber_40").id = 101
 		end)
 		local again = h2:service("MarketplaceService").ProcessReceipt
 		h2:env("server").spawn(function()
 			again({ PurchaseId = "r1", ProductId = 101, PlayerId = 1 })
 		end)
 		h2:advance(2)
-		t.eq(c2.data.amber, 150, "remembered across servers")
+		t.eq(c2.data.amber, 130, "remembered across servers")
 		h:assertClean()
 		h2:assertClean()
 	end,
@@ -333,7 +348,7 @@ return {
 	["gamepasses: owned, bought, cached through an outage"] = function(t)
 		local h = boot()
 		local Shop = h:shared("Config/Shop")
-		Shop.passes[3].id, Shop.passes[7].id = 33, 77
+		pass(Shop, "double_workers").id, pass(Shop, "double_sugar").id = 33, 77
 		h.passes["1:33"] = true
 		local p, c = join(h, "A", 1)
 		t.eq(c.data.derived.workerCap, 100)

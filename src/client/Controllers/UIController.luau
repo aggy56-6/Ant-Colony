@@ -107,8 +107,13 @@ local function open(name: string?, detail: any?)
 	if window then
 		if name == openName and tab == nil and detail == nil then
 			return
+		elseif name == openName and tab and detail == nil then
+			if tab ~= window.tab() then
+				window.select(tab)
+			end
+			return
 		end
-		window.close()
+		window.close(screen ~= nil)
 	end
 	if screen and name then
 		if panelUid then
@@ -124,7 +129,7 @@ end
 local function build()
 	local reopen, tab = openName, if window then window.tab() else nil
 	if window then
-		window.close()
+		window.close(true)
 	end
 	if panelUid then
 		Bridge.selected:Fire(nil)
@@ -158,6 +163,9 @@ local handlers: { [string]: (any) -> () } = {
 		Reveal.play(layers.Overlay, roll)
 	end,
 	sale = function(sale)
+		if not sale.auto and hud then
+			hud.collect()
+		end
 		if sale.auto then
 			toast("reward", `Auto Sell earned {Format.short(sale.total)} Sugar`)
 		end
@@ -202,6 +210,9 @@ local handlers: { [string]: (any) -> () } = {
 	end,
 	purchase = function()
 		Bridge.sound:Fire("reward")
+		if hud then
+			hud.collect()
+		end
 	end,
 }
 

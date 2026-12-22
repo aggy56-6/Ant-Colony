@@ -21,6 +21,13 @@ local function screen(name, detail)
 		w.Bridge.open:Fire(name, detail)
 	end
 end
+-- The same with every Robux product created
+local function live(name, detail)
+	return screen(name, detail)
+end
+local function boosted(me, _, h)
+	me.boosts = { sugar = h.epoch + 700, dig = h.epoch + 3000 }
+end
 -- A supercolony with every role, run by the player
 local function belong(me, _, h, shared)
 	local Logic = shared("Logic/Supercolony")
@@ -85,7 +92,17 @@ local function rivals(w)
 	w.Bridge.open:Fire("supercolony", "find")
 end
 
--- name, action, state tweak
+-- The middle of the first visible button with this name or text, for pointer events
+local function find(player, layer, text)
+	for _, d in player.PlayerGui[layer]:GetDescendants() do
+		if (d:IsA("TextButton") and d.Name == text) or (d:IsA("TextLabel") and d.Text == text) then
+			return if d:IsA("TextButton") then d else d:FindFirstAncestorWhichIsA("TextButton") or d.Parent
+		end
+	end
+	error("nothing called " .. text)
+end
+
+-- name, action, state tweak, film: { frames, what happens at each frame }
 local SHOTS = {
 	{
 		"loading",
@@ -150,21 +167,38 @@ local SHOTS = {
 	{ "settings", screen("settings") },
 	{ "settings_flag", screen("settings", "colony") },
 	{ "premium", screen("premium") },
+	{ "premium_deals", live("premium", "deals") },
+	{ "premium_boosts", live("premium", "boosts"), boosted },
+	{ "premium_sugar", live("premium", "sugar") },
+	{ "premium_amber", live("premium", "amber") },
+	{ "premium_passes", live("premium", "passes") },
+	{ "shop_robux", live("shop", "barracks") },
+	{ "live_hud", function() end, boosted },
 	{
-		"premium_live",
-		function(w)
-			for _, list in
-				{ w.h:shared("Config/Shop", w.env).passes, w.h:shared("Config/Shop", w.env).products }
-			do
-				for _, item in list do
-					item.id = 1
+		"film",
+		function() end,
+		nil,
+		{
+			132,
+			function(w, i)
+				if i == 14 then
+					w.h:fire(find(w.player, "Hud", "Shop"), "MouseEnter")
+				elseif i == 26 then
+					w.h:fire(find(w.player, "Hud", "Shop"), "Activated")
+					w.Bridge.open:Fire("shop", "barracks")
+				elseif i == 52 then
+					w.h:fire(find(w.player, "Windows", "Soldier Den"), "MouseEnter")
+				elseif i == 72 then
+					w.Bridge.open:Fire("shop", "special")
+				elseif i == 96 then
+					w.Bridge.open:Fire(nil)
+				elseif i == 104 then
+					w.effect("sale", { total = 100, tribute = 0, items = {} })
 				end
-			end
-			w.Bridge.open:Fire("premium")
-			w.h:advance(1)
-			w.scroll("Windows", 560)
-		end,
+			end,
+		},
 	},
+	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "allies", screen("allies") },
 	{ "supercolony", screen("supercolony"), belong },
@@ -238,13 +272,22 @@ for _, size in SIZES do
 				return h:shared(path, env)
 			end)
 		end
+		if shot[1]:find("^premium_") or shot[1]:find("live") or shot[1]:find("robux") then
+			local Shop = h:shared("Config/Shop", env)
+			for _, list in { Shop.passes, Shop.products } do
+				for _, item in list do
+					item.id = 1
+				end
+			end
+		end
 		State.ready = true
 		local UI = h:find(client .. "Controllers/UIController", env)
 		env.spawn(UI.Init)
 		env.spawn(UI.Start)
 		h:advance(0.5)
-		shot[2]({
+		local w = {
 			h = h,
+			player = player,
 			env = env,
 			scroll = function(layer, y)
 				local list = player.PlayerGui[layer]:FindFirstChildWhichIsA("ScrollingFrame", true)
@@ -257,16 +300,27 @@ for _, size in SIZES do
 				end)
 				Net.fire(player, "Effect", name, data)
 			end,
-		})
-		h:advance(3, 1 / 30)
+		}
+		shot[2](w)
+		h:advance(if shot[4] then 0.02 else 3, 1 / 30)
 		for _, e in h.errors do
 			print(`{shot[1]}: {e}`)
 		end
-		local guis = {}
-		for _, gui in player.PlayerGui:GetChildren() do
-			table.insert(guis, visit(gui))
+		local film = shot[4]
+		for i = 1, if film then film[1] else 1 do
+			if film then
+				film[2](w, i)
+				h:advance(1 / 30, 1 / 60)
+			end
+			local guis = {}
+			for _, gui in player.PlayerGui:GetChildren() do
+				table.insert(guis, visit(gui))
+			end
+			local name = if film
+				then string.format("%s%03d_%d", shot[1], i, size[1])
+				else `{shot[1]}_{size[1]}`
+			table.insert(shots, { name = name, width = size[1], height = size[2], guis = guis })
 		end
-		table.insert(shots, { name = `{shot[1]}_{size[1]}`, width = size[1], height = size[2], guis = guis })
 	end
 end
 fs.writeFile(out, serde.encode("json", shots))

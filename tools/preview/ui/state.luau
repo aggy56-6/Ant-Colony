@@ -134,6 +134,8 @@ return function(h, shared)
 		passes = {},
 		receipts = {},
 		codes = {},
+		boosts = {},
+		wishes = {},
 		claims = {},
 		daily = { day = now // 86400 - 1, claimed = 3 },
 		index = {

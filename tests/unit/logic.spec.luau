@@ -165,6 +165,24 @@ return {
 		for _, p in Shop.passes do
 			checkMods(p.key, p.modifiers)
 		end
+		local boosts, rarities = {}, {}
+		for _, b in Shop.boosts do
+			checkMods(b.key, b.modifiers)
+			boosts[b.key] = true
+		end
+		for _, p in Shop.products do
+			t.eq(p.id, 0 + require("../../src/shared/Config/ProductIds").products[p.key], p.key)
+			for key in p.grant.boosts or {} do
+				t.ok(boosts[key], p.key)
+			end
+			for id in p.grant.buildings or {} do
+				t.ok(Buildings.byId[id], p.key)
+			end
+			rarities[p.grant.building or ""] = true
+		end
+		for _, b in Buildings.list do
+			t.ok(not b.shop or rarities[b.rarity], b.id .. " has no Robux price")
+		end
 		for _, q in Queens.list do
 			checkMods(q.id, q.modifiers)
 		end

@@ -20,7 +20,9 @@ local Cards = require(script.Parent.Cards)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Model3D = require(script.Parent.Model3D)
+local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
+local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -166,14 +168,24 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				20
 			)
 			bar = made
+			local skip = Store.live("finish_dig")
+			local holder = row(1)
 			Ui.button(
 				"Dig first",
 				"leaf",
-				{ LayoutOrder = 1, Size = wide(1), Parent = row(1) },
+				{ LayoutOrder = 1, Size = wide(if skip then 2 else 1), Parent = holder },
 				function(button)
 					Actions.send(button, nil, "PrioritizeDig", uid)
 				end
 			)
+			if skip then
+				Store.button(
+					skip,
+					{ LayoutOrder = 2, Size = wide(2), TextSize = 23, Parent = holder },
+					"Finish",
+					"honey"
+				)
+			end
 		elseif def.material then
 			local output = State.me.derived.output[uid]
 			local material = Materials.byId[def.material]
@@ -292,8 +304,12 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		end
 	end))
 	card.Parent = layer
-	pop.Scale = 0.85
-	Ui.tween(pop, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+	Motion.arrive(card, Vector2.new(width + 40, 0))
+	local grow = Motion.spring(card, 0.8, 2.8, 0.5, function(value)
+		pop.Scale = value
+	end)
+	grow.set(0.8)
+	grow.to(1)
 	return function()
 		trove:clean()
 	end

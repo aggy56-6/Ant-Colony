@@ -174,6 +174,7 @@ export type Button = {
 	setTone: (string) -> (),
 	setEnabled: (boolean) -> (), -- greyed and inert
 	setBusy: (boolean) -> (), -- inert while a request is in flight
+	shake: () -> (), -- "no"
 }
 
 -- Any clickable area: gamepad selectable, with sound and a springy press. Put content in the returned body, which is the
@@ -194,40 +195,114 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 		Size = UDim2.fromScale(1, 1),
 		Parent = b,
 	}, { scale })
-	local function to(value: number, seconds: number, style: Enum.EasingStyle?)
-		Ui.tween(scale, seconds, { Scale = value }, style)
+	-- Everything here is a spring, so hovering, leaving and pressing in any order always blends.
+	local size = Motion.spring(b, 1, 3.4, 0.42, function(value)
+		scale.Scale = math.max(0.5, value)
+	end)
+	local tilt = Motion.spring(b, 0, 2.8, 0.26, function(value)
+		body.Rotation = value
+	end)
+	local leanX, leanY = 0, 0
+	local function lean()
+		body.Position = UDim2.new(0.5, leanX, 0.5, leanY)
+	end
+	local alongX = Motion.spring(b, 0, 3, 0.5, function(value)
+		leanX = value
+		lean()
+	end)
+	local alongY = Motion.spring(b, 0, 3, 0.5, function(value)
+		leanY = value
+		lean()
+	end)
+	local picture: ((number) -> ())? = nil
+	local turn = Motion.spring(b, 0, 1.8, 0.35, function(value)
+		if picture then
+			picture(value)
+		end
+	end)
+	local light: ((number) -> ())? = nil
+	local lightsOut: (() -> ())? = nil
+	local loose: boolean? = nil -- scrolling areas cannot clip rotated children, so only free-standing buttons tilt
+	local function radiusOf(plate: Instance?): number
+		local corner = if plate then plate:FindFirstChildWhichIsA("UICorner") else nil
+		return if corner then (corner :: UICorner).CornerRadius.Offset else 14
+	end
+	local function plate(): GuiObject?
+		return (body:FindFirstChild("Face", true) or body:FindFirstChildWhichIsA("Frame")) :: any
 	end
 	local function focus()
-		to(1.07, 0.3, Enum.EasingStyle.Back)
-		local plate = body:FindFirstChild("Face", true) or body:FindFirstChildWhichIsA("Frame")
-		if plate then
-			local corner = plate:FindFirstChildWhichIsA("UICorner")
-			Motion.sweep(plate :: Frame, if corner then (corner :: UICorner).CornerRadius.Offset else 0)
+		if loose == nil then
+			loose = not b:FindFirstAncestorWhichIsA("ScrollingFrame")
 		end
-		-- Scrolling areas cannot clip rotated children, so only free-standing buttons wobble.
-		if not Motion.still() and not b:FindFirstAncestorWhichIsA("ScrollingFrame") then
-			body.Rotation = -3.5
-			Ui.tween(body, 0.7, { Rotation = 0 }, Enum.EasingStyle.Elastic)
+		size.to(1.07)
+		if Motion.still() then
+			return
+		end
+		local face = plate()
+		if face then
+			Motion.sweep(face, radiusOf(face))
+			if not lightsOut then
+				light, lightsOut = Motion.spotlight(face, radiusOf(face))
+			end
+		end
+		if not picture then
+			for _, d in body:GetDescendants() do
+				if Motion.turners[d] then
+					picture = Motion.turners[d]
+					break
+				end
+			end
+		end
+		turn.kick(260)
+		if loose then
+			tilt.kick(-70)
 		end
 	end
 	local function blur()
-		to(1, 0.18)
+		size.to(1)
+		alongX.to(0)
+		alongY.to(0)
+		turn.to(0)
+		if lightsOut then
+			lightsOut()
+			light, lightsOut = nil, nil
+		end
 	end
 	b.MouseEnter:Connect(focus)
 	b.MouseLeave:Connect(blur)
 	b.SelectionGained:Connect(focus)
 	b.SelectionLost:Connect(blur)
+	-- Leans towards the pointer, and a 3D picture inside turns to face it.
+	b.MouseMoved:Connect(function(x: number, y: number)
+		local corner, room = b.AbsolutePosition, b.AbsoluteSize
+		if room.X < 1 or room.Y < 1 then
+			return
+		end
+		local across = math.clamp((x - corner.X) / room.X, 0, 1)
+		local down = math.clamp((y - corner.Y) / room.Y, 0, 1)
+		if light then
+			light(across)
+		end
+		alongX.to((across - 0.5) * 9)
+		alongY.to((down - 0.5) * 6)
+		turn.to((across - 0.5) * 70)
+	end)
 	b.MouseButton1Down:Connect(function()
-		to(0.94, 0.06)
+		size.to(0.9)
 	end)
 	b.MouseButton1Up:Connect(function()
-		to(1, 0.25, Enum.EasingStyle.Back)
+		size.to(if lightsOut then 1.07 else 1)
+		size.kick(2.2)
 	end)
 	b.Activated:Connect(function()
 		if sound ~= "" then
 			Bridge.sound:Fire(sound or "click")
+			Motion.burst(b, Theme.spark, radiusOf(plate()))
 		end
 		onPress()
+	end)
+	b:GetAttributeChangedSignal("Shake"):Connect(function()
+		tilt.kick(150)
 	end)
 	return b, body
 end
@@ -305,8 +380,12 @@ function Ui.button(
 			onPress(button)
 		elseif not enabled then
 			Bridge.sound:Fire("error")
+			button.shake()
 		end
 	end)
+	function button.shake()
+		root:SetAttribute("Shake", os.clock())
+	end
 	lip.Parent = body
 	face.Parent = body
 	root.MouseButton1Down:Connect(function()
@@ -371,7 +450,7 @@ function Ui.bar(color: Color3, props: Props?, textSize: number?): Bar
 	}, { Ui.corner(9) })
 	local gradient = Ui.gradient(Ui.shade(color, 0.35), color)
 	gradient.Parent = fill
-	Motion.drift(fill, 9, 3.5, 0.28)
+	Motion.stripes(fill, 9)
 	local label = Ui.label("", textSize or 18, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -387,11 +466,20 @@ function Ui.bar(color: Color3, props: Props?, textSize: number?): Bar
 		label,
 	})
 	apply(root, props)
+	local flow = Motion.spring(fill, 0, 1.6, 0.7, function(value)
+		fill.Size = UDim2.fromScale(math.clamp(value, 0, 1), 1)
+		fill.Visible = value > 0.005
+	end)
+	local first = true
 	return {
 		root = root,
 		set = function(fraction: number, text: string?)
-			fill.Size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
-			fill.Visible = fraction > 0.005
+			if first then
+				first = false
+				flow.set(fraction)
+			else
+				flow.to(fraction)
+			end
 			label.Text = text or ""
 		end,
 		setColor = function(value: Color3)

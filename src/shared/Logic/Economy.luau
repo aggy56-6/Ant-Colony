@@ -28,6 +28,11 @@ function Economy.hourly(data: Types.PlayerState, prices: { [string]: number }): 
 	return total * data.derived.incomeMult
 end
 
+-- Sugar in a Robux pack: a share of what this colony earns at normal prices, so it stays useful, but never below its floor.
+function Economy.packSugar(data: Types.PlayerState, floor: number?, hours: number?): number
+	return math.max(floor or 0, math.floor(Economy.hourly(data, {}) * (hours or 0)))
+end
+
 function Economy.sellBack(def: Types.BuildingDef): (number, number) -- sugar, amber
 	return math.floor(def.cost * Game.SELL_BACK), math.floor((def.amber or 0) * Game.SELL_BACK)
 end
@@ -71,6 +76,27 @@ function Economy.queenChance(queen: Types.QueenDef, luck: number): number
 		total += Economy.queenWeight(q, luck)
 	end
 	return Economy.queenWeight(queen, luck) / total
+end
+
+-- Today's shop with every unlocked building in stock as well.
+function Economy.fullShelves(data: Types.Profile): { Types.ShopItem }
+	local items = table.clone(data.shop.items)
+	for _, def in Buildings.list do
+		if def.shop and Economy.unlocked(data, def) then
+			local stock = math.min(Rarity.stock[def.rarity][2], Economy.room(data, def))
+			local found = false
+			for i, item in items do
+				if item.id == def.id then
+					found = true
+					items[i] = { id = item.id, stock = math.max(item.stock, stock) }
+				end
+			end
+			if not found and stock > 0 then
+				table.insert(items, { id = def.id, stock = stock })
+			end
+		end
+	end
+	return items
 end
 
 -- A fresh shop: every unlocked Common, then up to SHOP_SLOTS different rarer items. `random` returns 0..1.

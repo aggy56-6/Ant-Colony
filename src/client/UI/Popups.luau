@@ -34,12 +34,20 @@ function Popups.toasts(layer: Instance): Toasts
 		ZIndex = 20,
 		Parent = layer,
 	}, { Ui.list("y", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
-	local live: { { text: string, frame: Frame, expires: number, label: TextLabel, count: number } } = {}
+	local live: { { text: string, frame: Frame, expires: number, label: TextLabel, count: number, pop: Motion.Spring } } =
+		{}
 	local order = 0
 	local function drop(index: number)
 		local entry = table.remove(live, index)
 		if entry then
-			entry.frame:Destroy()
+			if Motion.still() then
+				entry.frame:Destroy()
+			else
+				entry.pop.to(0)
+				task.delay(0.16, function()
+					entry.frame:Destroy()
+				end)
+			end
 		end
 	end
 	return {
@@ -50,6 +58,7 @@ function Popups.toasts(layer: Instance): Toasts
 			for _, entry in live do
 				if entry.text == text then -- repeats stack instead of flooding the screen
 					entry.count += 1
+					entry.pop.kick(3)
 					entry.label.Text = `{text}  x{entry.count}`
 					entry.expires = os.clock() + TOAST_SECONDS
 					return
@@ -85,10 +94,19 @@ function Popups.toasts(layer: Instance): Toasts
 				scale,
 			})
 			Motion.sweep(frame, 18)
-			scale.Scale = 0.6
-			Ui.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
-			local entry =
-				{ text = text, frame = frame, label = label, count = 1, expires = os.clock() + TOAST_SECONDS }
+			local pop = Motion.spring(frame, 0.4, 3, 0.45, function(value)
+				scale.Scale = math.max(0.02, value)
+			end)
+			pop.set(0.4)
+			pop.to(1)
+			local entry = {
+				pop = pop,
+				text = text,
+				frame = frame,
+				label = label,
+				count = 1,
+				expires = os.clock() + TOAST_SECONDS,
+			}
 			table.insert(live, entry)
 			task.spawn(function()
 				repeat
@@ -134,7 +152,7 @@ function Popups.dialog(
 		Size = UDim2.new(1, -48, 0, View.touch),
 	}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 	local pop = Instance.new("UIScale")
-	Ui.frame({
+	local dialog = Ui.frame({
 		Name = "Dialog",
 		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -170,8 +188,12 @@ function Popups.dialog(
 		body,
 		footer,
 	})
-	pop.Scale = 0.85
-	Ui.tween(pop, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	Motion.arrive(dialog, Vector2.new(0, -70))
+	local open = Motion.spring(dialog, 0.7, 2.8, 0.45, function(value)
+		pop.Scale = value
+	end)
+	open.set(0.7)
+	open.to(1)
 	local closed = false
 	local function close()
 		if not closed then

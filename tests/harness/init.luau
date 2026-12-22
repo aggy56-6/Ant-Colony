@@ -1145,6 +1145,9 @@ ClassMethods.MarketplaceService = {
 	UserOwnsGamePassAsync = function(self, userId, passId)
 		return self._h.passes[userId .. ":" .. passId] or false
 	end,
+	GetProductInfoAsync = function(self, id, kind)
+		return { PriceInRobux = self._h.robux and self._h.robux[id], Name = "Product " .. id }
+	end,
 	PromptGamePassPurchase = function(self, player, id)
 		table.insert(self._h.prompts, { player = player, pass = id })
 	end,

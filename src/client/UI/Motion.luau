@@ -14,11 +14,26 @@ local effects: { Effect } = {}
 local clock, waiting = 0, 0
 local running = false
 
+type Moving = { owner: Instance, step: (number) -> boolean, snap: () -> () }
+local springs: { Moving } = {} -- only those on the move
+
 function Motion.still(): boolean
 	return GuiService.ReducedMotionEnabled
 end
 
+local function moveSprings(dt: number)
+	for i = #springs, 1, -1 do
+		local s = springs[i]
+		if not s.owner.Parent or s.step(dt) then
+			s.snap()
+			springs[i] = springs[#springs]
+			springs[#springs] = nil
+		end
+	end
+end
+
 local function step(dt: number)
+	moveSprings(math.min(dt, 0.05))
 	waiting += dt
 	if waiting < STEP then
 		return
@@ -39,6 +54,79 @@ local function step(dt: number)
 	end
 end
 
+local function ensureRunning()
+	if not running then
+		running = true
+		RunService.RenderStepped:Connect(step)
+	end
+end
+
+export type Spring = {
+	to: (number) -> (), -- move there; a new target mid-way bends the movement instead of restarting it
+	kick: (number) -> (), -- push it, in units a second
+	set: (number) -> (), -- be there at once
+}
+-- A number on a spring. `frequency` is swings a second; damping 1 just arrives, lower overshoots.
+function Motion.spring(
+	owner: Instance,
+	start: number,
+	frequency: number,
+	damping: number,
+	apply: (number) -> ()
+): Spring
+	local x, goal, speed = start, start, 0
+	local w = frequency * 2 * math.pi
+	local moving = false
+	local entry: Moving = {
+		owner = owner,
+		step = function(dt: number): boolean
+			local parts = math.ceil(dt * 120)
+			local h = dt / parts
+			for _ = 1, parts do
+				speed += (w * w * (goal - x) - 2 * damping * w * speed) * h
+				x += speed * h
+			end
+			apply(x)
+			local small = 0.0015 * math.max(1, math.abs(goal))
+			return math.abs(goal - x) < small and math.abs(speed) < small * w
+		end,
+		snap = function()
+			x, speed, moving = goal, 0, false
+			apply(goal)
+		end,
+	}
+	local function wake()
+		if Motion.still() then
+			entry.snap()
+		elseif not moving then
+			moving = true
+			table.insert(springs, entry)
+			ensureRunning()
+		end
+	end
+	return {
+		to = function(value: number)
+			if value ~= goal then
+				goal = value
+				wake()
+			end
+		end,
+		kick = function(push: number)
+			if not Motion.still() then
+				speed += push
+				wake()
+			end
+		end,
+		set = function(value: number)
+			x, goal, speed = value, value, 0
+			apply(value)
+		end,
+	}
+end
+
+-- Pictures that can turn: the frame holding a 3D model -> a function taking degrees.
+Motion.turners = (setmetatable({}, { __mode = "k" }) :: any) :: { [Instance]: (number) -> () }
+
 -- Calls `run(seconds)` 30 times a second while `inst` has a parent. It also runs once now, for the resting look.
 function Motion.add(inst: Instance, run: (number) -> ())
 	run(clock)
@@ -51,10 +139,7 @@ function Motion.add(inst: Instance, run: (number) -> ())
 			table.insert(effects, { inst = inst, run = run })
 		end
 	end)
-	if not running then
-		running = true
-		RunService.RenderStepped:Connect(step)
-	end
+	ensureRunning()
 end
 
 function Motion.count(): number
@@ -83,6 +168,9 @@ local FLOWS: { [string]: { Color3 } } = {
 	},
 }
 local built: { [string]: { ColorSequence } } = {}
+function Motion.define(name: string, colors: { Color3 })
+	FLOWS[name] = FLOWS[name] or colors
+end
 
 -- Every phase of a colour loop, made once and shared, so animating it creates no garbage.
 local function phases(name: string): { ColorSequence }
@@ -179,6 +267,33 @@ function Motion.drift(target: GuiObject, radius: number, seconds: number?, stren
 	end)
 end
 
+-- Candy stripes that march along a bar for ever. Every phase is made once and shared.
+local STRIPES, STRIPE_FRAMES = 4, 16
+local marching: { NumberSequence } = {}
+for f = 0, STRIPE_FRAMES - 1 do
+	local shift = f / STRIPE_FRAMES
+	local function at(u: number): number
+		return if (u * STRIPES - shift) % 1 < 0.5 then 0.8 else 1
+	end
+	local keys = { NumberSequenceKeypoint.new(0, at(0.0001)) }
+	for i = 0, STRIPES * 2 do
+		local edge = (i / 2 + shift % 0.5) / STRIPES
+		if edge > 0.006 and edge < 0.994 then
+			table.insert(keys, NumberSequenceKeypoint.new(edge - 0.003, at(edge - 0.004)))
+			table.insert(keys, NumberSequenceKeypoint.new(edge + 0.003, at(edge + 0.004)))
+		end
+	end
+	table.insert(keys, NumberSequenceKeypoint.new(1, at(0.9999)))
+	marching[f + 1] = NumberSequence.new(keys)
+end
+function Motion.stripes(target: GuiObject, radius: number)
+	local f, g = overlay(target, radius, 0)
+	f.Name = "Stripes"
+	Motion.add(f, function(t)
+		g.Transparency = marching[math.floor(t * 14) % STRIPE_FRAMES + 1]
+	end)
+end
+
 -- One quick sweep, now.
 function Motion.sweep(target: GuiObject, radius: number)
 	if Motion.still() or target:FindFirstChild("Sheen") then
@@ -244,6 +359,262 @@ function Motion.halo(parent: GuiObject, size: number, color: Color3, props: { [s
 		f.Rotation = t * 24 % 360
 	end)
 	return f
+end
+
+-- Honey dripping off the bottom edge of a header: each drop slowly stretches and pulls back. `y` is that edge.
+function Motion.drips(parent: GuiObject, y: number, left: number, right: number, color: Color3, ink: Color3)
+	local clip = Instance.new("Frame") -- cuts the round tops off, so drops grow out of the edge
+	clip.Name = "Drips"
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.Position = UDim2.fromOffset(0, y - 1)
+	clip.Size = UDim2.new(1, 0, 0, 60)
+	clip.ZIndex = 4
+	clip.Parent = parent
+	local x, i = left + 26, 0
+	while x < right - 50 do
+		i += 1
+		local width = 18 + (i * 7) % 5 * 4
+		local long, phase, period = 12 + (i * 5) % 4 * 4, i * 1.7, 3 + (i * 3) % 4
+		local function pill(name: string, z: number, grow: number, tint: Color3): Frame
+			local f = Instance.new("Frame")
+			f.Name = name
+			f.BorderSizePixel = 0
+			f.BackgroundColor3 = tint
+			f.Position = UDim2.fromOffset(x - grow, -14)
+			f.ZIndex = z
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0.5, 0)
+			c.Parent = f
+			f.Parent = clip
+			return f
+		end
+		local rim, drop = pill("DripRim", 1, 4, ink), pill("Drip", 2, 0, color)
+		Motion.add(drop, function(t)
+			local length = long + 5 * math.sin(t / period * 2 * math.pi + phase)
+			drop.Size = UDim2.fromOffset(width, 15 + length)
+			rim.Size = UDim2.fromOffset(width + 8, 19 + length)
+		end)
+		x += width + 40 + (i * 37) % 7 * 22
+	end
+end
+
+-- Specks of light drifting up through a panel. `target` must clip.
+function Motion.motes(target: GuiObject, color: Color3, count: number)
+	for i = 1, count do
+		local size = 5 + (i * 5) % 4 * 4
+		local f = Instance.new("Frame")
+		f.Name = "Mote"
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = color
+		f.Size = UDim2.fromOffset(size, size)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+		f.Parent = target
+		local x, late, period = (i * 0.618) % 1, (i * 0.37) % 1, 9 + (i * 3) % 7
+		Motion.add(f, function(t)
+			local p = (t / period + late) % 1
+			f.Position = UDim2.fromScale(x + math.sin(p * 9 + i) * 0.012, 1.02 - p * 1.06)
+			f.BackgroundTransparency = 1 - 0.45 * math.sin(p * math.pi)
+		end)
+	end
+end
+
+local GLEAM = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.5, 0),
+	NumberSequenceKeypoint.new(1, 1),
+})
+-- Four-pointed sparkles that blink here and there over a card.
+function Motion.twinkle(target: GuiObject, count: number)
+	local arms: { { across: Frame, up: Frame } } = {}
+	local function arm(name: string, rotation: number): Frame
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Size = UDim2.fromOffset(0, 0)
+		f.ZIndex = 3
+		local g = Instance.new("UIGradient")
+		g.Transparency = GLEAM
+		g.Rotation = rotation
+		g.Parent = f
+		f.Parent = target
+		return f
+	end
+	for i = 1, count do
+		arms[i] = { across = arm("Twinkle", 0), up = arm("Twinkle", 90) }
+	end
+	local seed = math.random() * 100
+	Motion.add(arms[1].across, function(t)
+		local y = target.AbsolutePosition.Y
+		if y > 2400 or y < -500 then
+			return -- scrolled away
+		end
+		for i, star in arms do
+			local beat = t / 1.7 + seed + i / count
+			local turn = math.floor(beat)
+			local size = math.max(0, math.sin((beat - turn) * math.pi)) * (18 + i * 5)
+			-- a new spot every time it goes out
+			local at = UDim2.fromScale(
+				0.1 + (turn * 0.618 + i * 0.29) % 1 * 0.8,
+				0.08 + (turn * 0.381 + i * 0.47) % 1 * 0.42
+			)
+			star.across.Position, star.up.Position = at, at
+			star.across.Size = UDim2.fromOffset(size, 3)
+			star.up.Size = UDim2.fromOffset(3, size)
+		end
+	end)
+end
+
+-- A soft light under the pointer. Returns how to move it (0..1 across) and how to put it out.
+local GLOW = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.25, 1),
+	NumberSequenceKeypoint.new(0.5, 0.6),
+	NumberSequenceKeypoint.new(0.75, 1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+function Motion.spotlight(target: GuiObject, radius: number): ((number) -> (), () -> ())
+	local f, g = overlay(target, radius, 0)
+	f.Name = "Spotlight"
+	g.Rotation = 0
+	g.Transparency = GLOW
+	return function(across: number)
+		g.Offset = Vector2.new(across - 0.5, 0)
+	end, function()
+		f:Destroy()
+	end
+end
+
+-- Runs `draw(0..1)` every frame for `seconds`, then removes the instance.
+local function play(inst: Instance, seconds: number, draw: (number) -> ())
+	local age = 0
+	draw(0)
+	table.insert(springs, {
+		owner = inst,
+		step = function(dt: number): boolean
+			age += dt / seconds
+			draw(math.min(1, age))
+			return age >= 1
+		end,
+		snap = function()
+			inst:Destroy()
+		end,
+	})
+	ensureRunning()
+end
+
+-- A ring and sparks jumping off something that was just pressed.
+function Motion.burst(target: GuiObject, color: Color3, radius: number)
+	if Motion.still() or target:FindFirstChild("Burst") then
+		return
+	end
+	local holder = Instance.new("Frame")
+	holder.Name = "Burst"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.5)
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.ZIndex = 9
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = holder
+	local ring = Instance.new("UIStroke")
+	ring.Color = color
+	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ring.Parent = holder
+	local sparks: { Frame } = {}
+	for i = 1, 8 do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = if i % 2 == 0 then color else Color3.new(1, 1, 1)
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+		f.Parent = holder
+		sparks[i] = f
+	end
+	holder.Parent = target
+	local turn = math.random() * math.pi
+	play(holder, 0.45, function(p)
+		local out = 1 - (1 - p) ^ 3
+		holder.Size = UDim2.new(1, out * 26, 1, out * 26)
+		ring.Thickness = 6 * (1 - p)
+		ring.Transparency = p
+		for i, f in sparks do
+			local a = turn + i * math.pi / 4
+			local size = 13 * (1 - p)
+			f.Size = UDim2.fromOffset(size, size)
+			f.Position = UDim2.new(
+				0.5 + math.cos(a) * 0.4,
+				math.cos(a) * out * 34,
+				0.5 + math.sin(a) * 0.4,
+				math.sin(a) * out * 34 + p * p * 16
+			)
+		end
+	end)
+end
+
+-- Things flying from one place to another along bent paths, e.g. sugar cubes into the wallet. `landed` runs for each.
+function Motion.fly(
+	layer: GuiObject,
+	from: Vector2,
+	to: Vector2,
+	count: number,
+	make: () -> GuiObject,
+	landed: () -> ()
+)
+	if Motion.still() then
+		landed()
+		return
+	end
+	for i = 1, count do
+		task.delay(i * 0.045, function()
+			if not layer.Parent then
+				return
+			end
+			local f = make()
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			f.Parent = layer
+			local size = f.Size
+			local a = i * 2.4
+			local side = from + Vector2.new(math.cos(a), math.sin(a)) * (60 + i % 3 * 40)
+			play(f, 0.75, function(p)
+				local q = p * p * (3 - 2 * p)
+				local at = from:Lerp(side, math.min(1, p * 2.5)):Lerp(to, q * q)
+				f.Position = UDim2.fromOffset(at.X, at.Y)
+				local s = if p < 0.2 then p * 5 else 1 - 0.4 * q
+				f.Size = UDim2.new(0, size.X.Offset * s, 0, size.Y.Offset * s)
+				f.Rotation = a * 40 + p * 260
+				if p >= 1 then
+					landed()
+				end
+			end)
+		end)
+	end
+end
+
+-- Slides something in from `offset` pixels away, on a spring.
+function Motion.arrive(inst: GuiObject, offset: Vector2, late: number?)
+	if Motion.still() then
+		return
+	end
+	local home = inst.Position
+	local slide = Motion.spring(inst, 1, 2.6, 0.62, function(k)
+		inst.Position = home + UDim2.fromOffset(offset.X * k, offset.Y * k)
+	end)
+	slide.set(1)
+	task.delay(late or 0, function()
+		if inst.Parent then
+			slide.to(0)
+		else
+			inst.Position = home
+		end
+	end)
 end
 
 ---------------------------------------------------------------- movement

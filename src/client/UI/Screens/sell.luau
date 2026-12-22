@@ -61,7 +61,7 @@ local function autoTab(ctx: Window.Context)
 			TextSize = 30,
 			Parent = card,
 		}, function()
-			Bridge.open:Fire("premium")
+			Bridge.open:Fire("premium", "passes")
 		end)
 		return
 	end

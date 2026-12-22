@@ -207,6 +207,8 @@ export type Profile = {
 	settings: { [string]: boolean | number | string },
 	identity: { name: string, color: number, emblem: string }, -- color = palette index
 	passes: { [string]: boolean }, -- owned gamepasses (cached)
+	boosts: { [string]: number }, -- bought boosts: key -> when it ends; moved on by the time spent away
+	wishes: { [string]: string }, -- rarity -> building id picked before paying for it
 	receipts: { string }, -- recent purchase ids, newest last
 	codes: { [string]: boolean },
 	claims: { [string]: boolean }, -- one-time rewards

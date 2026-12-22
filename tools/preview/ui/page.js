@@ -15,7 +15,8 @@ function em(fam) { // Roblox TextSize is the line height, CSS font-size is the e
   if (!ratios[fam]) { ctx.font = `100px ${fam}`; const m = ctx.measureText("Ag"); ratios[fam] = 100 / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent); }
   return ratios[fam];
 }
-const stripped = p => p.RichText ? p.Text.replace(/<[^>]*>/g, "") : p.Text;
+// U+E002 is the Robux sign in Roblox fonts; no other font has it.
+const stripped = p => (p.RichText ? p.Text.replace(/<[^>]*>/g, "") : p.Text).replaceAll("\ue002", "R$");
 function measure(p, size, width) {
   const fam = family(p.FontFace); ctx.font = `${size * em(fam)}px ${fam}`;
   let w = 0, lines = 0;

@@ -24,6 +24,7 @@ return {
 		CollectAll = { args = {}, rate = 2 },
 		Sell = { args = { T.optional(id) }, rate = 5 }, -- nil = everything
 		BuyItem = { args = { id, T.int(1, 10) }, rate = 15 },
+		WishBuilding = { args = { id }, rate = 5 }, -- says which building a Robux purchase is for; result = product id
 		BuyNightItem = { args = { id }, rate = 5 },
 		SetAutoBuy = { args = { id, T.bool }, rate = 5 },
 		-- progression

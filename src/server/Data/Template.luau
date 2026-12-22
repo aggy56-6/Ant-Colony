@@ -48,6 +48,8 @@ function Template.new(now: number): Types.Profile
 		settings = {},
 		identity = { name = "", color = 0, emblem = "" },
 		passes = {},
+		boosts = {},
+		wishes = {},
 		receipts = {},
 		codes = {},
 		claims = {},

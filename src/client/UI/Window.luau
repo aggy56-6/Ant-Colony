@@ -37,12 +37,18 @@ export type Screen = {
 	height: number?,
 	build: (Context) -> (),
 }
-export type Window = { root: Frame, tab: () -> string, select: (string) -> (), close: () -> () }
+export type Window = {
+	root: Frame,
+	tab: () -> string,
+	select: (string) -> (),
+	close: (instant: boolean?) -> (),
+}
 
 local HEADER = 72
 local RAIL = 158
 local PAD = 14
 local TICK = 0.25
+local LEAVE = 0.18 -- seconds to drop out of sight
 
 local function walletPill(icon: string, color: Color3): (Frame, TextLabel)
 	local label = Ui.label("0", 24, {
@@ -126,6 +132,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	})
 	Motion.dots(strip, 0.86)
 	Motion.drift(strip, 26, 9, 0.2)
+	Motion.drips(panel, HEADER, if #tabs > 0 then RAIL else 12, width - 12, tone.face, Theme.ink)
 	Ui.frame({
 		Position = UDim2.fromOffset(0, HEADER),
 		Size = UDim2.new(1, 0, 0, 5),
@@ -168,14 +175,27 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		end))
 	end
 
+	-- Behind the content: a slow glow in the header's colour with specks rising through it.
+	local mood = "mood:" .. (Theme.headers[screen.icon] or "honey")
+	local deep = Theme.cream
+	Motion.define(mood, { deep, deep:Lerp(tone.lip, 0.55), deep, deep:Lerp(tone.lip, 0.3) })
+	local air = Ui.frame({
+		Name = "Air",
+		Position = UDim2.fromOffset(if #tabs > 0 then RAIL else 12, HEADER + 14),
+		Size = UDim2.new(1, -(if #tabs > 0 then RAIL + 12 else 24), 1, -HEADER - 26),
+		BackgroundColor3 = Theme.white,
+		ClipsDescendants = true,
+		Parent = panel,
+	}, { Ui.corner(18), Ui.stroke(3, Theme.soilDark) })
+	Motion.flow(air, mood, 11, 55)
+	Motion.motes(air, tone.light, if View.compact then 7 else 12)
 	local body = Ui.frame({
 		Name = "Paper",
 		Position = UDim2.fromOffset(if #tabs > 0 then RAIL else 12, HEADER + 14),
 		Size = UDim2.new(1, -(if #tabs > 0 then RAIL + 12 else 24), 1, -HEADER - 26),
-		BackgroundColor3 = Theme.cream,
 		ZIndex = 2,
 		Parent = panel,
-	}, { Ui.corner(18), Ui.stroke(3, Theme.soilDark), Ui.pad(PAD) })
+	}, { Ui.pad(PAD) })
 
 	local self = {} :: Window
 	local tabButtons: { [string]: (boolean) -> () } = {}
@@ -192,6 +212,15 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		if closed then
 			return
 		end
+		local function place(which: string): number
+			for i, t in tabs do
+				if t.id == which then
+					return i
+				end
+			end
+			return 0
+		end
+		local down = place(id) - place(current)
 		clearTab()
 		current = id
 		for tabId, paint in tabButtons do
@@ -229,20 +258,39 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		})
 		detail = nil -- only meant for the first tab shown
 		Motion.cascade(content)
+		if down ~= 0 then
+			Motion.arrive(content, Vector2.new(0, if down > 0 then 60 else -60))
+		end
 		if usingGamepad() then
 			GuiService.SelectedObject = nil :: any
 			GuiService:Select(content)
 		end
 	end
 
-	function self.close()
+	function self.close(instant: boolean?)
 		if closed then
 			return
 		end
 		closed = true
 		GuiService.SelectedObject = nil :: any
 		ContextActionService:UnbindAction("WindowTabs")
-		clearTab()
+		if instant or Motion.still() then
+			clearTab()
+			panel:Destroy()
+		else
+			-- Everything live stops now; the picture of it drops away.
+			if tabTrove then
+				tabTrove:clean()
+				tabTrove = nil
+			end
+			panel.Name = "Leaving"
+			panel.Interactable = false
+			Ui.tween(pop, LEAVE, { Scale = 0.8 })
+			Ui.tween(panel, LEAVE, { Position = UDim2.new(0.5, 0, 0.5, View.height) })
+			task.delay(LEAVE, function()
+				panel:Destroy()
+			end)
+		end
 		frameTrove:clean()
 		onClosed()
 	end
@@ -287,7 +335,11 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			})
 			plate.Parent = face
 			button.Parent = rail
+			local slide = Motion.spring(button, 0, 3, 0.4, function(value)
+				plate.Position = UDim2.fromOffset(value, 0)
+			end)
 			tabButtons[t.id] = function(on: boolean)
+				slide.to(if on then 8 else 0)
 				shade_.Color = if on
 					then ColorSequence.new(tone.light, tone.face)
 					else ColorSequence.new(Theme.soil, Theme.soilDark);
@@ -310,7 +362,6 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	shade.Activated:Connect(function()
 		Bridge.open:Fire(nil)
 	end)
-	frameTrove:add(panel)
 	panel.Parent = layer
 	self.root = panel
 	function self.tab(): string
@@ -318,8 +369,16 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	end
 	self.select(current)
 
-	pop.Scale = 0.9
-	Ui.tween(pop, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	if not Motion.still() then
+		Motion.arrive(panel, Vector2.new(0, 90))
+		local open = Motion.spring(panel, 0.82, 2.6, 0.5, function(value)
+			pop.Scale = value
+		end)
+		open.set(0.82)
+		open.to(1)
+		shade.BackgroundTransparency = 1
+		Ui.tween(shade, 0.2, { BackgroundTransparency = 0.45 })
+	end
 	if usingGamepad() and not GuiService.SelectedObject then
 		GuiService.SelectedObject = close.root -- a screen with nothing to select still needs a way out
 	end

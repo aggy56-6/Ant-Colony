@@ -214,6 +214,21 @@ local function withQueue(colony: Colony, change: () -> ())
 	announce(colony, finished)
 end
 
+-- Ends every job under way or waiting. False when there is none.
+function BuildingService.finishDigging(colony: Colony): boolean
+	local site = sites[colony]
+	if not site or #colony.data.digQueue == 0 then
+		return false
+	end
+	withQueue(colony, function()
+		for _, uid in colony.data.digQueue do
+			colony.data.buildings[uid].work = 0
+		end
+	end)
+	announce(colony, advance(colony, site, Clock.now()))
+	return true
+end
+
 ---------------------------------------------------------------- lifecycle
 
 -- Names of what was dug while the player was away, for the welcome-back summary.

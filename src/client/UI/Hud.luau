@@ -1,6 +1,5 @@
 --!strict
 -- Everything always on screen: travel buttons, menu column, wallet, counters, hotbar, boss bar and hints.
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
@@ -26,6 +25,7 @@ local Icons = require(script.Parent.Icons)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local SupercolonyInvites = require(script.Parent.SupercolonyInvites)
+local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -38,7 +38,7 @@ local TIPS = {
 local TIP_SECONDS = 14
 local MARGIN = 14
 
-export type Hud = { destroy: () -> (), allyAsked: () -> () }
+export type Hud = { destroy: () -> (), allyAsked: () -> (), collect: () -> () }
 
 -- Square candy tile with an icon that pops out, a label along the bottom and an optional red badge.
 -- Without a tone there is no tile: the icon floats on turning rays, for gifts and offers.
@@ -368,7 +368,20 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	eventLabel = eventText
 	local nightChip, nightLabel = chip(2, "night", open("nightMarket"))
+	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
+	for i, boost in Shop.boosts do
+		local button, label = chip(2 + i, boost.icon, open("premium", "boosts"))
+		label.TextColor3 = Color3.fromRGB(255, 240, 130)
+		boostChips[boost.key] = { button = button, label = label }
+	end
 	tick(function()
+		for key, c in boostChips do
+			local endsAt = me().boosts[key]
+			local tip: any = root:FindFirstChild("Hint")
+			local hinting = compact and tip and tip.Visible -- no room for both
+			c.button.Visible = endsAt ~= nil and not hinting
+			c.label.Text = Format.time(math.max(0, (endsAt or 0) - Clock.now()))
+		end
 		local event = State.world.event
 		eventLabel.Text = Format.time((if event.id then event.endsAt else event.nextAt) - Clock.now())
 		eventLabel.TextColor3 = if event.id then Color3.fromRGB(255, 222, 110) else Theme.white
@@ -401,6 +414,21 @@ function Hud.mount(layer: Instance): Hud
 	Motion.flow(sugarLabel, "leaf", 4)
 	Motion.flow(amberLabel, "amber", 4)
 	sugarLabel.TextColor3, amberLabel.TextColor3 = Theme.white, Theme.white
+	local function bouncer(label: TextLabel): Motion.Spring
+		local scale = Instance.new("UIScale")
+		scale.Parent = label
+		return Motion.spring(label, 1, 3, 0.35, function(value)
+			scale.Scale = math.max(0.6, value)
+		end)
+	end
+	local sugarPop, amberPop = bouncer(sugarLabel), bouncer(amberLabel)
+	local amberBefore = me().amber
+	observe("me.amber", function(value: number)
+		if value ~= amberBefore then
+			amberPop.kick(if value > amberBefore then 4 else -2)
+		end
+		amberBefore = value
+	end)
 	local shown = me().sugar
 	sugarLabel.Text = Format.short(shown)
 	local rolling = 0
@@ -474,7 +502,7 @@ function Hud.mount(layer: Instance): Hud
 		if me().passes.auto_collect then
 			Bridge.toast:Fire("good", "Haulers are emptying your foragers")
 		else
-			Bridge.open:Fire("premium")
+			Bridge.open:Fire("premium", "passes")
 		end
 	end)
 	local function paintAuto()
@@ -530,7 +558,7 @@ function Hud.mount(layer: Instance): Hud
 			1,
 			if compact then -MARGIN - 212 else -MARGIN,
 			0,
-			View.top + (if compact then 34 else 66)
+			View.top + (if compact then 34 else 104)
 		),
 		Size = UDim2.fromOffset(460, 130),
 		Parent = root,
@@ -560,19 +588,25 @@ function Hud.mount(layer: Instance): Hud
 		daily.Visible = Daily.ready(me(), Clock.now())
 		dailyBadge("!")
 	end)
-	local starterId = 0
-	for _, product in Shop.products :: { any } do
-		if product.key == "starter_pack" then
-			starterId = product.id
-		end
-	end
-	local starter = menuButton("starter", "", giftSize, nil, { LayoutOrder = 1, Parent = gifts }, function()
-		if starterId ~= 0 then
-			MarketplaceService:PromptProductPurchase(Players.LocalPlayer :: Player, starterId)
-		else
-			Bridge.open:Fire("premium")
-		end
-	end)
+	local starterLive = Store.live("starter_pack") ~= nil
+	local boosts = menuButton(
+		"speed",
+		"Boosts!",
+		giftSize,
+		nil,
+		{ LayoutOrder = 0, Visible = Store.live("boost_sugar_15") ~= nil, Parent = gifts },
+		open("premium", "boosts")
+	)
+	boosts.Name = "Boosts"
+	local boostsLive = boosts.Visible
+	local starter = menuButton(
+		"starter",
+		"",
+		giftSize,
+		nil,
+		{ LayoutOrder = 1, Parent = gifts },
+		open("premium", "deals")
+	)
 	local starterTime = Ui.fit("", 22, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, 3),
@@ -594,7 +628,9 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	tick(function()
 		local left_ = me().createdAt + Shop.STARTER_PACK_WINDOW - Clock.now()
-		starter.Visible = left_ > 0 and not me().claims.starter_pack and starterId ~= 0
+		local crowded = compact and boss.Visible -- the boss bar needs the room
+		boosts.Visible = boostsLive and not crowded
+		starter.Visible = not crowded and left_ > 0 and not me().claims.starter_pack and starterLive
 		starterTime.Text = Format.time(left_)
 	end)
 
@@ -805,7 +841,39 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end))
 	root.Parent = layer
+	-- The HUD swings in from the edges.
+	Motion.arrive(travel, Vector2.new(0, -160))
+	Motion.arrive(left, Vector2.new(-360, 0), 0.06)
+	Motion.arrive(corner, Vector2.new(0, -160), 0.1)
+	Motion.arrive(gifts, Vector2.new(0, -260), 0.16)
+	Motion.arrive(purse, Vector2.new(-420, 0), 0.12)
+	Motion.arrive(right, Vector2.new(340, 0), 0.12)
+	Motion.arrive(hotbar, Vector2.new(0, 160), 0.18)
 	return {
+		-- Sugar cubes pour from the middle of the screen into the wallet.
+		collect = function()
+			local corner_ = purse.Position
+			Motion.fly(
+				root,
+				Vector2.new(View.width * 0.5, View.height * 0.45),
+				Vector2.new(corner_.X.Offset + 34, View.height - 70),
+				12,
+				function()
+					return Ui.frame({
+						Size = UDim2.fromOffset(30, 30),
+						BackgroundColor3 = Theme.white,
+						ZIndex = 30,
+					}, {
+						Ui.corner(7),
+						Ui.stroke(3),
+						Ui.gradient(Theme.white, Color3.fromRGB(206, 224, 255)),
+					})
+				end,
+				function()
+					sugarPop.kick(2)
+				end
+			)
+		end,
 		destroy = function()
 			trove:clean()
 		end,

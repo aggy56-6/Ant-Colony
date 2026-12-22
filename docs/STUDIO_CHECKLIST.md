@@ -20,6 +20,10 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 11. `/item war_table`, place it, and use Overhead in the War Room. Good: you can pan, zoom and click flags. Q brings you back.
 12. `/event mantis`. Good: the light changes, the boss appears, and everything goes back to normal after `/event stop`.
 
+**Robux** (after filling in ids, see `docs/PRODUCTS.md`; Studio purchases are free tests)
+- Buy a boost, a Sugar pack and a sold-out building. Good: each arrives within a few seconds and the boost counts down at the bottom left.
+- Prices should show the Robux sign, not an empty box.
+
 **Two players**
 13. Test tab > Clients and Servers > *2 players* > Start. Good: each sees the other's buildings and soldiers. Try an alliance, then an attack.
 

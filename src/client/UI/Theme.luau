@@ -25,6 +25,7 @@ return {
 	good = rgb(132, 236, 92),
 	bad = rgb(255, 112, 100),
 	amber = rgb(255, 166, 38),
+	spark = rgb(255, 238, 150), -- jumps off whatever is pressed
 	sugar = rgb(134, 226, 92),
 
 	tones = {

@@ -76,6 +76,18 @@ local function start(colony: Colony, id: string): (boolean, any?)
 	return true
 end
 
+-- Everything being learned is due now. False when there is nothing.
+function ResearchService.finishNow(colony: Colony): boolean
+	local active = colony.data.research.active
+	if not next(active) then
+		return false
+	end
+	for id in active do
+		colony:set({ "research", "active", id }, Clock.now())
+	end
+	return true
+end
+
 function ResearchService.Start()
 	Bus.joined:Connect(function(colony: Colony)
 		local due = complete(colony)

@@ -16,6 +16,7 @@ local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
+local Store = require(UI.Store)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -273,7 +274,26 @@ local function build(ctx: Window.Context)
 			end
 			fact(260, "lock", "Needs " .. table.concat(missing, ", "), Theme.textDim)
 		elseif state == "active" then
-			fact(260, "research", "Learning now", Theme.tones.dew.lip)
+			fact(250, "research", "Learning now", Theme.tones.dew.light)
+			local skip = Store.live("finish_research")
+			if skip then
+				Store.button(skip, {
+					Position = UDim2.new(0, 14, 0, 292),
+					Size = UDim2.new(1, -28, 0, View.touch),
+					TextSize = 27,
+					Parent = detail,
+				}, "Finish now", "honey")
+			end
+		elseif
+			Store.live("finish_research")
+			and Facts.count(State.me.research.active) >= State.me.derived.researchSlots
+		then
+			Store.button(Store.product("finish_research"), {
+				Position = action,
+				Size = UDim2.new(1, -28, 0, View.touch + 4),
+				TextSize = 26,
+				Parent = detail,
+			}, "Finish current", "honey")
 		else
 			local button = Ui.button("Learn", "leaf", {
 				Position = action,

@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
+local Motion = require(script.Parent.Motion)
 local Ui = require(script.Parent.Ui)
 local BuildingModels = require(Shared.Models.Buildings)
 
@@ -63,13 +64,14 @@ local function aim(model: Model, options: Options): CFrame
 	return CFrame.lookAt(box.Position + dir * distance, box.Position)
 end
 
-local function fill(viewport: ViewportFrame, model: Model, cf: CFrame)
+local function fill(viewport: ViewportFrame, model: Model, cf: CFrame): Camera
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = FOV
 	camera.CFrame = cf
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 	model.Parent = viewport
+	return camera
 end
 
 local function frame(props: Ui.Props?): ViewportFrame
@@ -88,6 +90,8 @@ function Model3D.view(model: Model, options: Options?, props: Ui.Props?): Frame
 	local o: Options = options or {}
 	local cf = aim(model, o)
 	local root = Ui.frame({ Size = UDim2.fromScale(1, 1) })
+	local middle = model:GetBoundingBox().Position
+	local cameras: { Camera } = {}
 	if o.outline then
 		-- A slightly larger silhouette behind the model reads as an ink outline.
 		local back = frame({
@@ -98,13 +102,20 @@ function Model3D.view(model: Model, options: Options?, props: Ui.Props?): Frame
 			ImageTransparency = 0.15,
 			Parent = root,
 		})
-		fill(back, model:Clone() :: Model, cf)
+		table.insert(cameras, fill(back, model:Clone() :: Model, cf))
 	end
 	local front = frame({ ZIndex = 2, Parent = root })
 	if o.silhouette then
 		front.ImageColor3 = Color3.new()
 	end
-	fill(front, model, cf)
+	table.insert(cameras, fill(front, model, cf))
+	Motion.turners[root] = function(degrees: number)
+		local pivot = CFrame.new(middle) * CFrame.Angles(0, math.rad(degrees), 0)
+		local around = pivot * CFrame.new(middle):Inverse() * cf
+		for _, camera in cameras do
+			camera.CFrame = around
+		end
+	end
 	return Ui.apply(root, props)
 end
 
@@ -174,7 +185,7 @@ end
 function Model3D.lazy(key: string, build: () -> Model, options: Options?, props: Ui.Props?): Frame
 	local holder = Ui.frame({ Size = UDim2.fromScale(1, 1) })
 	Ui.apply(holder, props)
-	table.insert(slots, {
+	local slot: Slot = {
 		holder = holder,
 		key = key,
 		build = build,
@@ -183,7 +194,14 @@ function Model3D.lazy(key: string, build: () -> Model, options: Options?, props:
 		placed = false,
 		shown = nil,
 		wanted = false,
-	})
+	}
+	table.insert(slots, slot)
+	Motion.turners[holder] = function(degrees: number)
+		local turner = if slot.shown then Motion.turners[slot.shown] else nil
+		if turner then
+			turner(degrees)
+		end
+	end
 	sinceLook = LOOK -- look on the very next frame
 	pump = pump or RunService.Heartbeat:Connect(step)
 	return holder

@@ -26,3 +26,9 @@ The owner supplied screenshots of current viral games (shop, index, daily reward
 - [x] Daily rewards, seven days, day 7 the big one (server, save field, screen)
 - [x] Colony Index: silhouettes until discovered, progress bar and a small bonus per finished set (server, save field, screen)
 - [x] Every screen re-rendered and looked at, on desktop and phone
+- [x] Springs for every hover, press, window, tab, toast and bar; buttons lean to the pointer and 3D icons turn with it
+- [x] Moving textures: honey drips, drifting glow and specks in every window, candy stripes on bars, sparkles on rare cards
+- [x] Sparks on press, a shake on "no", sugar cubes flying into the wallet, the HUD swinging in
+- [x] Robux store in five tabs, Robux prices on shop cards, running boosts on the HUD
+
+`lune run tools/preview/ui/shots .out/film.json "^film" 1920x1080` exports a short film of the motion, one shot per frame.

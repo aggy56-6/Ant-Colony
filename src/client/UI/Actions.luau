@@ -17,6 +17,9 @@ function Actions.send(button: Ui.Button?, onDone: ((any) -> ())?, name: string, 
 		local ok, result = Net.request(name, table.unpack(args, 1, args.n))
 		if button then
 			button.setBusy(false)
+			if not ok then
+				button.shake()
+			end
 		end
 		if not ok then
 			Bridge.sound:Fire("error")

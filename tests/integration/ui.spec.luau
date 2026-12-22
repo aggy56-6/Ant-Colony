@@ -141,6 +141,83 @@ return {
 		w.h:assertClean()
 	end,
 
+	["springs settle where they are sent, and a new target bends them"] = function(t)
+		local w = boot({ motion = true })
+		local Motion = w.client("UI/Motion")
+		local value, highest = 0, 0
+		local spring = Motion.spring(w.gui.Hud, 0, 3, 0.4, function(x)
+			value = x
+			highest = math.max(highest, x)
+		end)
+		spring.to(1)
+		w.h:advance(0.05, 1 / 60)
+		t.ok(value > 0 and value < 1, "on its way")
+		w.h:advance(2, 1 / 60)
+		t.eq(value, 1)
+		t.ok(highest > 1.02, "overshoots")
+		spring.kick(5)
+		w.h:advance(2, 1 / 60)
+		t.eq(value, 1, "comes back")
+		w.h:advance(1, 0.5) -- a terrible frame rate
+		spring.to(0)
+		w.h:advance(5, 0.25)
+		t.eq(value, 0, "never blows up")
+	end,
+	["hovering, pressing and closing leave nothing behind"] = function(t)
+		local w = boot({ motion = true })
+		local Motion = w.client("UI/Motion")
+		w.h:advance(1)
+		local count, before = Motion.count(), #w.gui:GetDescendants()
+		for _ = 1, 3 do
+			local shop = w.button("Hud", "Shop")
+			w.h:fire(shop, "MouseEnter")
+			w.h:fire(shop, "MouseMoved", 5, 5)
+			w.h:fire(shop, "MouseButton1Down")
+			w.h:fire(shop, "MouseButton1Up")
+			w.press("Hud", "Shop")
+			t.ok(w.panel(), "opens")
+			w.h:fire(shop, "MouseLeave")
+			w.Bridge.open:Fire(nil)
+			t.eq(w.panel(), nil, "closed at once for the game")
+			t.ok(w.gui.Windows.Root:FindFirstChild("Leaving"), "still dropping away on screen")
+			w.h:advance(1)
+			t.eq(w.gui.Windows.Root:FindFirstChild("Leaving"), nil)
+		end
+		w.h:advance(1)
+		t.eq(Motion.count(), count)
+		t.eq(#w.gui:GetDescendants(), before)
+		w.h:assertClean()
+	end,
+	["Robux: a building of your choice, real prices, and a running boost on the HUD"] = function(t)
+		local w = boot()
+		w.open("shop", "barracks")
+		local sign = utf8.char(0xE002)
+		t.ok(not w.has("Windows", sign), "nothing is for sale before the products exist")
+		w.open(nil)
+		for _, env in { w.env, w.h:env("server") } do
+			for i, product in w.h:shared("Config/Shop", env).products do
+				product.id = 500 + i
+			end
+		end
+		local product = w.client("UI/Store").product("building_common")
+		w.h.robux = { [product.id] = 4 } -- on sale
+		w.open("shop", "barracks")
+		w.h:advance(0.3)
+		w.press("Windows", sign .. "4")
+		t.ok(w.last("WishBuilding"))
+		t.eq(w.h.prompts[#w.h.prompts].product, product.id)
+		for _, wish in w.colony.data.wishes do
+			t.eq(w.h:shared("Config/Buildings").byId[wish].rarity, "Common")
+		end
+		w.open("premium", "boosts")
+		w.press("Windows", "15 min   " .. sign .. "5")
+		t.ok(w.h.prompts[#w.h.prompts].product ~= product.id)
+		w.open(nil)
+		w.colony:set({ "boosts", "sugar" }, w.h.epoch + w.h.time + 595)
+		w.h:advance(0.6)
+		t.ok(w.has("Hud", "9:5"), "time left")
+		w.h:assertClean()
+	end,
 	["every screen works at phone size on a developed colony"] = function(t)
 		local w = boot({ viewport = PHONE })
 		t.ok(w.client("UI/View").compact, "phone layout")

@@ -147,6 +147,11 @@ local function grant(colony: Colony, reward: { amber: number?, sugar: number? })
 	colony:give("sugar", reward.sugar or 0)
 end
 
+function ShopService.fillShelves(colony: Colony)
+	colony:set({ "shop", "items" }, Economy.fullShelves(colony.data))
+	autoBuy(colony)
+end
+
 function ShopService.Start()
 	setNightMarket(false)
 	task.spawn(function()
