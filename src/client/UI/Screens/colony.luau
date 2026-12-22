@@ -225,7 +225,7 @@ local function map(ctx: Window.Context, focus: string?)
 				if #plan > 0 then
 					Actions.send(self, function()
 						plan = {}
-						Bridge.sound:Fire("alarm")
+						Bridge.sound:Fire("horn")
 						paintNodes()
 					end, "QueueConquest", key, plan)
 				elseif here then
@@ -235,7 +235,7 @@ local function map(ctx: Window.Context, focus: string?)
 						Bridge.toast:Fire("info", "That army has no soldiers yet. Build a barracks!")
 					end
 					Actions.send(self, function()
-						Bridge.sound:Fire("alarm")
+						Bridge.sound:Fire("horn")
 					end, "SendArmy", key, target.id)
 				end
 			end)

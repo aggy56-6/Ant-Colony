@@ -15,6 +15,7 @@ local Grid = require(Shared.Logic.Grid)
 local Net = require(Shared.Net)
 local UnitCodec = require(Shared.Net.UnitCodec)
 local Client = script.Parent.Parent
+local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Movers = require(Client.Effects.Movers)
 local Particles = require(Client.Effects.Particles)
@@ -67,6 +68,16 @@ local function crumbs(at: Vector3, count: number, color: Color3, size: number, f
 	end
 end
 
+local function soundAt(name: string, at: Vector3, delay: number?)
+	if delay and delay > 0 then
+		task.delay(delay, function()
+			Bridge.soundAt:Fire(name, at)
+		end)
+	else
+		Bridge.soundAt:Fire(name, at)
+	end
+end
+
 ---------------------------------------------------------------- shots
 
 local function chest(u: UnitRenderer.Unit): Vector3
@@ -75,6 +86,9 @@ end
 
 local function slam(at: Vector3, radius: number, color: Color3, delay: number, heavy: boolean)
 	local ground = Vector3.new(at.X, 0.25, at.Z)
+	if heavy then
+		soundAt("slam", ground, delay)
+	end
 	Movers.ring(ground, radius, color, if heavy then 0.55 else 0.35, delay, if heavy then 0.35 else 0.6)
 	task.delay(delay, function()
 		Particles.burst("dust", ground, SOIL, if heavy then 24 else 8, if heavy then radius * 0.45 else 2.2)
@@ -91,6 +105,7 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 	local delay = UnitRenderer.strikeDelay(def)
 	local big = math.clamp(def.scale, 0.8, 3)
 	if def.heal then
+		soundAt("heal", b, delay)
 		Movers.throw(
 			{ shape = "ball", size = Vector3.one * 0.7, color = HEAL, neon = true },
 			a,
@@ -104,6 +119,7 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 		)
 	elseif def.projectile == "spit" then
 		local size = 0.45 * big
+		soundAt("spit", a, delay)
 		Movers.throw(
 			{ shape = "ball", size = Vector3.one * size, color = color, neon = true },
 			a,
@@ -129,14 +145,17 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 			60,
 			delay,
 			function()
+				soundAt("splat", ground)
 				Movers.ring(ground, def.splash or 6, color, 0.45, 0, 0.35)
 				Particles.burst("splash", ground, color, if lowDetail then 6 else 14, big * 1.5)
 			end
 		)
 	elseif def.projectile == "beam" then
+		soundAt("zap", a, delay)
 		Movers.beam(a, b, 0.4 * big, color, 0.22, delay)
 		Movers.flash(b, 1.6 * big, color, 0.2, delay)
 	elseif def.projectile == "sting" then
+		soundAt("zap", b, delay)
 		if (b - a).Magnitude > from.def.radius + to.def.radius + 6 then
 			Movers.beam(a, b, 0.12 * big, STING, 0.12, delay)
 		end
@@ -145,9 +164,11 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 			slam(to.position, def.splash, STING, delay, def.tier >= 12)
 		end
 	elseif def.splash then
+		soundAt("bite", b, delay)
 		slam(to.position, def.splash, SOIL, delay, def.tier >= 12)
 	else
 		local middle = a:Lerp(b, 0.6)
+		soundAt("bite", middle, delay)
 		task.delay(delay, function()
 			Particles.burst("dust", middle, SOIL, if lowDetail then 1 else 3, 0.8 * big)
 		end)
@@ -204,6 +225,7 @@ local function thornShots(list: { { slot: string, uid: string, target: number } 
 				0,
 				function()
 					Particles.burst("dust", to, SOIL, 2, 0.8)
+					soundAt("bite", to)
 				end
 			)
 		end
@@ -238,6 +260,7 @@ local function onEffect(name: string, payload: any)
 		local at = Territories.byId.picnic.position + Vector3.new(0, 4, 0)
 		Movers.ring(at, 60, GOLD, 1.2, 0, 0.4)
 		crumbs(at, 30, SUGAR, 1.6, 26)
+		Bridge.sound:Fire("queen")
 		Particles.burst("spark", at, GOLD, 40, 4)
 	end
 end
@@ -250,10 +273,14 @@ local function watchTerritories(territories: { [string]: Types.PublicTerritory }
 	if not territories then
 		return
 	end
+	local me = tostring((Players.LocalPlayer :: Player).UserId)
 	for id, t in territories do
 		local owner = t.owner or ""
 		local before = owners[id]
 		owners[id] = owner
+		if before and before ~= owner and before == me then
+			Bridge.sound:Fire("lost")
+		end
 		if before == nil or before == owner or owner == "" then
 			continue
 		end
@@ -306,6 +333,7 @@ local function watchBuildings(buildings: { [string]: Types.Building }?)
 				else nil
 			if at then
 				if b.built and not old.built then
+					soundAt("built", at)
 					Movers.ring(at + Vector3.new(0, 0.3, 0), 11, GOLD, 0.6, 0, 0.5)
 					Particles.burst("dust", at + Vector3.yAxis, SOIL, 14, 3.5)
 					Particles.burst("spark", at + Vector3.new(0, 5, 0), GOLD, 12, 1.6)
@@ -340,6 +368,7 @@ local function digDust()
 				local a = rng:NextNumber(0, 2 * math.pi)
 				local spot = at + Vector3.new(math.cos(a) * 4, 0.8, math.sin(a) * 4)
 				Particles.burst("dust", spot, SOIL, 3, 1.8)
+				soundAt("dig", spot)
 				crumbs(spot, 1, SOIL, 0.7, 9)
 			end
 		end
@@ -356,12 +385,14 @@ function EffectsController.Init()
 	Net.on("UnitShots", onShots)
 	UnitRenderer.hatched:Connect(function(u: UnitRenderer.Unit)
 		if inView(u.position, 150) then
+			soundAt("hatch", u.position)
 			Particles.burst("dust", Vector3.new(u.position.X, 0.6, u.position.Z), SOIL, 6, u.def.radius * 1.1)
 		end
 	end)
 	UnitRenderer.died:Connect(function(u: UnitRenderer.Unit)
 		local boss = u.def.tier >= 12
 		if inView(u.position, if boss then 600 else 170) then
+			soundAt("poof", u.position)
 			Particles.burst(
 				"dust",
 				Vector3.new(u.position.X, 0.8, u.position.Z),

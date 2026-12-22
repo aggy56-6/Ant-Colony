@@ -67,6 +67,9 @@ function Popups.toasts(layer: Instance): Toasts
 			if #live >= TOAST_MAX then
 				drop(1)
 			end
+			if kind == "info" then
+				Bridge.sound:Fire("notify")
+			end
 			local style = toneOf[kind] or toneOf.info
 			local tone = Theme.tones[style.tone]
 			order += 1

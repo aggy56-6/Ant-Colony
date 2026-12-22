@@ -91,7 +91,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	local function result()
 		window:Destroy()
 		pointer:Destroy()
-		Bridge.sound:Fire("reward")
+		Bridge.sound:Fire("queen")
 		local pop = Instance.new("UIScale")
 		local grand = (table.find(Rarity.order, queen.rarity) or 1) >= 4
 		Motion.halo(shade, if grand then 1250 else 950, Ui.shade(color, 0.35))
@@ -158,6 +158,17 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			done = true
 			result()
 		end
+	end
+	if spin then
+		-- A click for every queen that passes the pointer
+		local passed = 0
+		strip:GetPropertyChangedSignal("Position"):Connect(function()
+			local cell = math.floor((width / 2 - strip.Position.X.Offset) / CELL)
+			if cell ~= passed then
+				passed = cell
+				Bridge.sound:Fire("tick")
+			end
+		end)
 	end
 	trove:add(task.delay(if spin then SECONDS + 0.5 else 0, finish))
 	shade.Activated:Connect(finish) -- tap to skip

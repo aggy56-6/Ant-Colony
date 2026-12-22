@@ -283,6 +283,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 				tabTrove:clean()
 				tabTrove = nil
 			end
+			Bridge.sound:Fire("close")
 			panel.Name = "Leaving"
 			panel.Interactable = false
 			Ui.tween(pop, LEAVE, { Scale = 0.8 })
@@ -295,6 +296,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		onClosed()
 	end
 
+	Bridge.sound:Fire("open")
 	if #tabs > 0 then
 		local room = height - HEADER - 26
 		local gap = 8

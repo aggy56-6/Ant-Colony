@@ -168,7 +168,9 @@ function Hud.mount(layer: Instance): Hud
 			TextSize = if extra > 0 then 40 else 37,
 			Parent = travel,
 		}, function(button)
-			Actions.send(button, nil, "Teleport", place)
+			Actions.send(button, function()
+				Bridge.sound:Fire("travel")
+			end, "Teleport", place)
 			if screen then
 				Bridge.open:Fire(screen)
 			end
@@ -228,6 +230,7 @@ function Hud.mount(layer: Instance): Hud
 			message.Text = `{who} occupies your mound! Send an army home`
 			message.TextColor3 = Color3.fromRGB(255, 138, 120)
 		elseif home and home.capturer and home.capturer ~= localId then
+			Bridge.sound:Fire("alarm") -- it holds itself back to one every few seconds
 			message.Text = "Your mound is under attack!"
 			message.TextColor3 = Color3.fromRGB(255, 138, 120)
 		elseif def then
@@ -853,6 +856,7 @@ function Hud.mount(layer: Instance): Hud
 		-- Sugar cubes pour from the middle of the screen into the wallet.
 		collect = function()
 			local corner_ = purse.Position
+			local landed = 0
 			Motion.fly(
 				root,
 				Vector2.new(View.width * 0.5, View.height * 0.45),
@@ -871,6 +875,8 @@ function Hud.mount(layer: Instance): Hud
 				end,
 				function()
 					sugarPop.kick(2)
+					landed += 1
+					Bridge.sound:Fire("coin", 1 + landed * 0.05) -- each one a little higher
 				end
 			)
 		end,

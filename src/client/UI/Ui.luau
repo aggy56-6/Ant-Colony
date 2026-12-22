@@ -235,6 +235,9 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 			loose = not b:FindFirstAncestorWhichIsA("ScrollingFrame")
 		end
 		size.to(1.07)
+		if sound ~= "" then
+			Bridge.sound:Fire("hover")
+		end
 		if Motion.still() then
 			return
 		end

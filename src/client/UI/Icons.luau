@@ -456,6 +456,30 @@ icon("speed", { yaw = 14, pitch = 8 }, function(m)
 		end
 	end
 end)
+icon("music", { yaw = 14, pitch = 8 }, function(m) -- two joined notes
+	local blue = rgb(120, 200, 255)
+	for _, s in { -1, 1 } do
+		egg(m, CF(s * 0.75 - 0.25, -0.85 + s * 0.12, 0) * angles(0, 0, 0.35), V(0.95, 0.7, 0.6), blue)
+		rod(m, V(s * 0.75 + 0.12, -0.8 + s * 0.12, 0), V(s * 0.75 + 0.12, 0.95 + s * 0.12, 0), 0.24, blue)
+	end
+	rod(m, V(-0.63, 0.83, 0), V(0.87, 1.07, 0), 0.5, WHITE)
+end)
+icon("sound", { yaw = 18, pitch = 8 }, function(m) -- loudspeaker with two waves
+	box(m, CF(-0.95, 0, 0), V(0.6, 0.85, 0.7), STEEL)
+	rod(m, V(-0.75, 0, 0), V(-0.1, 0, 0), 0.8, GOLD)
+	disc(m, CF(-0.1, 0, 0) * angles(0, 0.9, 0), 0.5, 1.8, GOLD)
+	for i = 1, 2 do
+		local r = 0.35 + i * 0.45
+		local last: Vector3? = nil
+		for k = -3, 3 do
+			local at = V(0.2 + math.cos(k * 0.24) * r, math.sin(k * 0.24) * r * 1.2, 0)
+			if last then
+				rod(m, last, at, 0.2, WHITE)
+			end
+			last = at
+		end
+	end
+end)
 icon("home", { yaw = 22, pitch = 14 }, function(m)
 	Kit.stack(m, CF(0, -1.2, 0), 2.3, 2.9, 0.7, 7, { color = rgb(170, 104, 58) })
 	egg(m, CF(0, -0.7, -1.2), V(0.85, 1.1, 0.5), BLACK)

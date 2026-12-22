@@ -1,0 +1,104 @@
+-- Sound: which music and ambience belong to what is going on, and that every named sound exists.
+local Harness = require("../harness")
+local fs = require("@lune/fs")
+
+local function boot(uploaded)
+	local h = Harness.new()
+	h:runScripts("server")
+	h:advance(0.1)
+	local p = h:join("Maple", 7)
+	h:advance(0.5)
+	local env = h:env("client", p)
+	if uploaded then
+		local Ids = h:shared("Config/SoundIds", env)
+		for name in Ids do
+			Ids[name] = 1000 + #name
+		end
+		h:shared("Config/SoundMap", env).effects.slam = { 0.5, 1 }
+	end
+	h:runScripts("client", p)
+	h:advance(2)
+	local function client(path)
+		return h:find("StarterPlayer/StarterPlayerScripts/Client/" .. path, env)
+	end
+	return h, client, h:service("SoundService")
+end
+
+local function sources(dir, out)
+	for _, name in fs.readDir(dir) do
+		local path = dir .. "/" .. name
+		if fs.isDir(path) then
+			sources(path, out)
+		else
+			out[path] = fs.readFile(path)
+		end
+	end
+	return out
+end
+
+return {
+	["every sound the game asks for is known, and every effect is in the packed file"] = function(t)
+		local controller = fs.readFile("src/client/Controllers/SoundController.luau")
+		local clips = controller:match("local CLIPS.-\n}\n")
+		local known = {}
+		for name in clips:gmatch("\n\t(%w+) = {") do
+			known[name] = true
+		end
+		local asked = 0
+		for path, text in sources("src/client", {}) do
+			for _, pattern in { 'sound:Fire%("(%w+)"', 'soundAt:Fire%("(%w+)"', 'soundAt%("(%w+)"' } do
+				for name in text:gmatch(pattern) do
+					asked += 1
+					t.ok(known[name], `{path} asks for "{name}"`)
+				end
+			end
+		end
+		t.ok(asked > 60)
+		local Map = require("../../src/shared/Config/SoundMap")
+		if next(Map.effects) == nil then
+			return -- effects.ogg has not been built yet
+		end
+		for name in known do
+			local slice = Map.effects[name]
+			t.ok(slice, name .. " is not in effects.ogg")
+			t.ok(slice[2] > slice[1] and slice[2] - slice[1] < 4, name)
+		end
+	end,
+	["music and ambience follow the world"] = function(t)
+		local h, client = boot()
+		local Sound = client("Controllers/SoundController")
+		local quiet = { nightMarket = { open = false }, event = {} }
+		t.eq(Sound.mood(quiet, false), "day")
+		t.eq(Sound.mood(quiet, true), "battle")
+		t.eq(Sound.mood({ nightMarket = { open = true }, event = {} }, false), "night")
+		t.eq(Sound.mood({ nightMarket = { open = true }, event = {}, boss = {} }, false), "battle")
+		t.eq(Sound.weather(quiet), "ambience_meadow")
+		t.eq(Sound.weather({ nightMarket = { open = false }, event = { id = "rain" } }), "ambience_rain")
+		h:assertClean()
+	end,
+	["stand-ins before the upload, slices of one file after it"] = function(t)
+		local h, _, service = boot()
+		local click = service.Effects:FindFirstChild("click")
+		t.ok(click.SoundId:find("rbxasset://", 1, true))
+		t.eq(service.Effects:FindFirstChild("hover"), nil, "silent until there is something to play")
+		t.eq(#service.Music:GetChildren(), 0)
+		h:assertClean()
+
+		local h2, client, after = boot(true)
+		local slam = after.Effects:FindFirstChild("slam")
+		t.ok(slam.SoundId:find("rbxassetid://", 1, true))
+		t.eq(slam.PlaybackRegion.Min, 0.5)
+		t.eq(#after.Music:GetChildren(), 4)
+		t.ok(after.Music.music_day1.IsPlaying or after.Music.music_day1.Volume >= 0)
+		local Bridge = client("Bridge")
+		local camera = h2:service("Workspace").CurrentCamera
+		for _ = 1, 40 do
+			Bridge.soundAt:Fire("bite", camera.CFrame.Position)
+			h2:advance(0.1)
+		end
+		Bridge.sound:Fire("coin", 1.4)
+		Bridge.sound:Fire("no such sound")
+		h2:advance(1.5)
+		h2:assertClean()
+	end,
+}

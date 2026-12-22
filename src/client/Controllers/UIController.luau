@@ -184,6 +184,7 @@ local handlers: { [string]: (any) -> () } = {
 	mutation = function(data)
 		local b = State.me.buildings[data.uid]
 		local def = Mutations.byId[data.mutation]
+		Bridge.sound:Fire("mutate")
 		if b and def then
 			toast("reward", `Your {Buildings.get(b.id).name} is now {def.name}: {def.mult}x output!`)
 		end
@@ -210,7 +211,7 @@ local handlers: { [string]: (any) -> () } = {
 		)
 	end,
 	purchase = function()
-		Bridge.sound:Fire("reward")
+		Bridge.sound:Fire("purchase")
 		if hud then
 			hud.collect()
 		end
