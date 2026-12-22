@@ -1,6 +1,7 @@
 --!strict
 -- Decorative workers strolling between the buildings of nearby plots. Purely visual: the number follows the colony's
 -- housing, not its real roster.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -147,7 +148,9 @@ local function muster(slot: string, plot: Types.PublicPlot)
 	end
 	while #troop.walkers < want do
 		local i = #troop.walkers + 1
-		local rig = Ants.build(LOOKS[i % #LOOKS + 1], color, SCALE, if lowDetail then 2 else 1)
+		local mine = plot.owner == tostring((Players.LocalPlayer :: Player).UserId)
+		local rig =
+			Ants.build(LOOKS[i % #LOOKS + 1], color, SCALE, if lowDetail then 2 elseif mine then 1 else 3)
 		rig.model.Parent = folder
 		local at = stops[rng:NextInteger(1, #stops)]
 		table.insert(troop.walkers, {

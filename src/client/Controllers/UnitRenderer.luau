@@ -21,7 +21,9 @@ local EVENT_COLOR = Color3.fromRGB(64, 24, 44) -- event enemies: no colony wears
 local PARK = CFrame.new(0, 9000, 0)
 local POOL_LIMIT = 24 -- idle rigs kept per look
 local POOL_TOTAL = 160 -- and in all; there are over 200 looks once colony colours count
-local DETAIL_CAP, DETAIL_CAP_LOW = 60, 24 -- full rigs (about 24 parts each) shown at once
+local DETAIL_CAP, DETAIL_CAP_LOW = 1440, 560 -- parts in jointed rigs shown at once: about 50 and 20 soldiers
+local FULL, FAR, CROWD = 1, 2, 3 -- Ants.build's versions: every detail, a few blocks, or jointed without the small parts
+local FULL_AT = 48 -- studs within which every detail shows
 local BUILDS_PER_FRAME = 8
 local HATCH_TIME, DEATH_TIME = 0.45, 1.1
 local BAR_DISTANCE, BAR_LIMIT = 110, 40
@@ -80,7 +82,7 @@ local startedAt = 0
 local frame = 0
 local lowDetail = false
 local showHealth = true
-local detailed = 0 -- full rigs in use
+local detailed = 0 -- parts in jointed rigs now
 local reach = 1 -- shrinks the full-detail distance while a crowd is over the cap
 local mySlot = 0
 local folder: Folder
@@ -105,8 +107,8 @@ local function release(u: Record)
 		return
 	end
 	u.rig = nil
-	if u.lod == 1 then
-		detailed -= 1
+	if u.lod ~= FAR then
+		detailed -= #rig.parts
 	end
 	local idle = pool[u.look]
 	if not idle then
@@ -148,8 +150,8 @@ local function borrow(u: Record, lod: number, mayBuild: boolean): boolean
 	end
 	release(u)
 	u.rig, u.look, u.lod = rig, look, lod
-	if lod == 1 then
-		detailed += 1
+	if lod ~= FAR then
+		detailed += #rig.parts
 	end
 	return true
 end
@@ -422,6 +424,7 @@ local function stepLiving(now: number, camera: Camera)
 		reach = math.min(1, reach * 1.004)
 	end
 	local farAt = (if lowDetail then 70 else 140) * reach
+	local fullAt = if lowDetail then 0 else FULL_AT * reach
 	local hideAt = if lowDetail then 380 else 850
 	local budget = BUILDS_PER_FRAME
 
@@ -454,8 +457,9 @@ local function stepLiving(now: number, camera: Camera)
 		end
 		u.seenAt = now
 		-- a little hysteresis so units on the border don't flicker between versions
-		local limit = farAt * scale * (if u.lod == 2 then 0.92 else 1.05)
-		local lod = if distance > limit then 2 else 1
+		local limit = farAt * scale * (if u.lod == FAR then 0.92 else 1.05)
+		local near = fullAt * scale * (if u.lod == FULL then 1.08 else 0.95)
+		local lod = if distance > limit then FAR elseif distance > near then CROWD else FULL
 		if not u.rig or u.lod ~= lod then
 			local before = u.rig
 			if not borrow(u, lod, budget > 0) then
