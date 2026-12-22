@@ -8,7 +8,7 @@ local Soil = {}
 Soil.light = Kit.rgb(178, 132, 88)
 Soil.mid = Kit.rgb(148, 104, 68)
 Soil.dark = Kit.rgb(104, 72, 50)
-Soil.hole = Kit.rgb(38, 26, 22)
+Soil.hole = Kit.rgb(66, 42, 32)
 Soil.lamp = Kit.rgb(255, 208, 120)
 
 -- Rounded heap, `size` = width, height above ground, depth. Keeps to y >= -1. Two parts.

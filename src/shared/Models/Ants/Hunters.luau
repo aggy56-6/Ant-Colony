@@ -31,7 +31,7 @@ local function archedLegs(
 			r.limb(f, m(h), m(o.knees[i]), o.thick, o.femur)
 			local s = r.joint(K.Tibia, m(o.knees[i]), f, { side = side, phase = phase, amp = 0.16 })
 			local foot = m(o.feet[i])
-			r.limb(
+			r.taper(
 				s,
 				m(o.knees[i]) + (m(o.knees[i]) - foot).Unit * o.thick * 0.4,
 				foot,
@@ -62,15 +62,15 @@ local function mantis(old: boolean)
 		for side = -1, 1, 2 do
 			local root = V(side * 0.2, 4.15, -1.35)
 			local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-			r.limb(a, root, root + V(side * 0.6, 1.1, -0.7), 0.1, dark)
+			r.taper(a, root, root + V(side * 0.6, 1.1, -0.7), 0.1, dark)
 			-- folded raptorial arm: upper arm forward, spiked blade hanging down
 			local shoulder = V(side * 0.4, 3.1, -0.75)
 			local elbow = V(side * 0.85, 3.05, -2.05)
 			local arm = r.joint(K.Arm, shoulder, BODY, { side = side, amp = 0.75, phase = side })
 			r.limb(arm, shoulder, elbow, 0.4, green)
 			local blade = r.joint(K.Arm, elbow, arm, { side = side, amp = -1.5 })
-			r.limb(blade, elbow + V(0, 0.18, 0), V(side * 0.7, 1.55, -1.6), 0.36, pale)
-			r.limb(blade, V(side * 0.72, 1.75, -1.68), V(side * 0.55, 1.1, -2.25), 0.2, dark)
+			r.taper(blade, elbow + V(0, 0.18, 0), V(side * 0.7, 1.55, -1.6), 0.36, pale)
+			r.taper(blade, V(side * 0.72, 1.75, -1.68), V(side * 0.55, 1.1, -2.25), 0.2, dark)
 		end
 		archedLegs(r, {
 			hips = { V(0.25, 1.75, 0.35), V(0.25, 1.75, 0.8) },
@@ -88,7 +88,7 @@ local function mantis(old: boolean)
 			r.limb(hj, V(-0.5, 4.25, -1.5), V(-0.2, 3.6, -1.62), 0.1, scar)
 			r.egg(aj, V(-0.75, 2.2, 1.9), V(0.5, 0.14, 2.6), pale, nil, nil, CFrame.Angles(0, -0.25, 0.5))
 			for i = -2, 2 do
-				r.limb(
+				r.taper(
 					hj,
 					V(i * 0.24, 4.1, -1.05),
 					V(i * 0.36, 4.75 - math.abs(i) * 0.1, -0.85),
@@ -126,7 +126,7 @@ local function spider(r: R)
 		local root = V(side * 0.32, y - 0.05, -1.35)
 		local j = r.joint(K.Arm, root, BODY, { side = side, amp = 0.9 })
 		r.egg(j, root + V(0, -0.05, -0.2), V(0.5, 0.6, 0.7), orange)
-		r.limb(j, root + V(0, -0.2, -0.42), root + V(-side * 0.08, -1.0, -0.6), 0.2, INK)
+		r.taper(j, root + V(0, -0.2, -0.42), root + V(-side * 0.08, -1.0, -0.6), 0.2, INK)
 	end
 	archedLegs(r, {
 		hips = { V(0.6, y, -1.1), V(0.75, y, -0.7), V(0.75, y, -0.35), V(0.6, y, 0) },
@@ -154,10 +154,10 @@ local function scorpion(r: R)
 		r.limb(arm, shoulder, elbow, 0.36, sand)
 		-- a fat claw with one moving finger
 		r.egg(arm, elbow + V(-side * 0.02, 0.02, -0.6), V(1.0, 0.78, 1.35), sand, "keep", { shadow = true })
-		r.limb(arm, elbow + V(side * 0.22, 0, -1.0), elbow + V(side * 0.02, 0, -2.0), 0.3, dark)
+		r.taper(arm, elbow + V(side * 0.22, 0, -1.0), elbow + V(side * 0.02, 0, -2.0), 0.3, dark)
 		local hinge = elbow + V(-side * 0.25, 0, -0.95)
 		local finger = r.joint(K.Jaw, hinge, arm, { side = -side, amp = 1.2 })
-		r.limb(finger, hinge, hinge + V(-side * 0.05, 0, -0.9), 0.26, dark)
+		r.taper(finger, hinge, hinge + V(-side * 0.05, 0, -0.9), 0.26, dark)
 	end
 	-- tail: three links whipping forward together
 	local a = V(0, y + 0.1, 1.4)
@@ -172,7 +172,7 @@ local function scorpion(r: R)
 	r.limb(t3, c, d, 0.5, sand, nil, { shadow = true })
 	r.egg(t3, c, Vector3.one * 0.72, r.colony)
 	r.egg(t3, d + V(0, 0, -0.1), V(0.8, 0.8, 0.95), dark, nil, { shadow = true })
-	r.limb(
+	r.taper(
 		t3,
 		d + V(0, 0, -0.45),
 		d + V(0, -0.55, -1.0),
@@ -204,10 +204,10 @@ local function centipede(r: R)
 	for side = -1, 1, 2 do
 		local root = V(side * 0.35, y + 0.35, -3.3)
 		local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-		r.limb(a, root, root + V(side * 0.9, 0.8, -1.1), 0.18, leg)
+		r.taper(a, root, root + V(side * 0.9, 0.8, -1.1), 0.18, leg)
 		local jaw = V(side * 0.6, y - 0.1, -3.05)
 		local j = r.joint(K.Jaw, jaw, hj, { side = side, amp = 1.2 })
-		r.limb(j, jaw, jaw + V(-side * 0.25, 0, -1.0), 0.32, INK)
+		r.taper(j, jaw, jaw + V(-side * 0.25, 0, -1.0), 0.32, INK)
 	end
 	-- seven links, each hung on the one in front so a wave runs down the body
 	local parent = BODY
@@ -232,14 +232,14 @@ local function centipede(r: R)
 		for side = -1, 1, 2 do
 			local hip = V(side * 0.45, y, z)
 			local f = r.joint(K.Femur, hip, joint, { phase = -i * 1.1, amp = 0.38 })
-			r.limb(f, hip, V(side * 1.75, 0.12, z + rake), 0.27, leg)
+			r.taper(f, hip, V(side * 1.75, 0.12, z + rake), 0.27, leg)
 		end
 	end
 	r.limb(BODY, V(0, y, -2.5), V(0, y, 4.4), 0.95, plate, "only")
 	local tail = V(0, y, 4.35)
 	local tj = r.joint(K.Segment, tail, parent, { amp = 0.2, phase = -7.5 })
 	for side = -1, 1, 2 do
-		r.limb(tj, tail + V(side * 0.25, 0, 0.1), tail + V(side * 0.75, 0.35, 1.5), 0.22, red)
+		r.taper(tj, tail + V(side * 0.25, 0, 0.1), tail + V(side * 0.75, 0.35, 1.5), 0.22, red)
 	end
 	return r.finish(4, 1.1, 0.12)
 end

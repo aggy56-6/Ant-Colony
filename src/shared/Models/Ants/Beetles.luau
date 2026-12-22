@@ -56,7 +56,7 @@ local function beetle(r: R, o: Beetle): Built
 		for side = -1, 1, 2 do
 			local root = headAt + V(side * head.X * 0.28, head.Y * 0.25, -head.Z * 0.3)
 			local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-			r.limb(a, root, root + V(side * 0.75, 0.3, -0.6), 0.14, o.leg)
+			r.taper(a, root, root + V(side * 0.75, 0.3, -0.6), 0.14, o.leg)
 		end
 	end
 	local thick = o.thick or 0.34
@@ -77,7 +77,7 @@ local function pincers(r: R, b: Built, length: number, thick: number, color: Col
 	for side = -1, 1, 2 do
 		local root = b.headAt + V(side * 0.3, -0.12, -0.35)
 		local j = r.joint(K.Jaw, root, b.head, { side = side })
-		r.limb(j, root, root + V(-side * 0.05, 0, -length), thick, color)
+		r.taper(j, root, root + V(-side * 0.12, 0.04, -length), thick, color)
 	end
 end
 
@@ -138,7 +138,7 @@ local function stag(r: R)
 		local elbow = root + V(side * 0.75, 0.2, -0.85)
 		local tip = root + V(-side * 0.1, 0.5, -2.35)
 		r.limb(j, root, elbow, 0.46, horn)
-		r.limb(j, elbow + V(0, 0, 0.12), tip, 0.32, horn)
+		r.taper(j, elbow + V(0, 0, 0.12), tip, 0.32, horn)
 		r.limb(BODY, root, tip, 0.4, horn, "only")
 	end
 	return r.finish(3, 1.0)
@@ -164,12 +164,12 @@ local function hercules(r: R)
 	r.limb(BODY, up, up + V(0, 0.55, -2.6), 0.55, black, "only")
 	r.limb(BODY, up, up + V(0, 0.75, -1.35), 0.62, black, nil, { shadow = true })
 	r.limb(BODY, up + V(0, 0.68, -1.2), up + V(0, 0.55, -2.6), 0.46, black)
-	r.limb(BODY, up + V(0, 0.6, -2.45), up + V(0, 0.05, -3.2), 0.32, black)
+	r.taper(BODY, up + V(0, 0.6, -2.45), up + V(0, 0.05, -3.2), 0.32, black)
 	r.egg(BODY, up + V(0, 0.38, -1.75), V(0.3, 0.55, 0.5), rgb(226, 170, 70))
 	local low = b.headAt + V(0, 0.05, -0.4)
 	local arm = r.joint(K.Arm, low, b.head, { amp = -0.5 })
 	r.limb(arm, low, low + V(0, 0.05, -1.3), 0.48, black)
-	r.limb(arm, low + V(0, 0.05, -1.15), low + V(0, 0.75, -2.0), 0.34, black)
+	r.taper(arm, low + V(0, 0.05, -1.15), low + V(0, 0.75, -2.0), 0.34, black)
 	for side = -1, 1, 2 do
 		for i = 0, 2 do
 			r.egg(
@@ -223,10 +223,10 @@ local function weevil(r: R)
 	local bend = root + V(0, 0.05, -1.1)
 	local beak = r.joint(K.Arm, root, b.head, { amp = -0.45 })
 	r.limb(beak, root, bend, 0.52, dark)
-	r.limb(beak, bend + V(0, 0.05, 0.1), bend + V(0, -0.55, -0.95), 0.4, dark)
+	r.taper(beak, bend + V(0, 0.05, 0.1), bend + V(0, -0.55, -0.95), 0.4, dark)
 	r.limb(BODY, root, bend + V(0, -0.5, -0.9), 0.46, dark, "only")
 	for side = -1, 1, 2 do
-		r.limb(beak, bend, bend + V(side * 0.75, 0.5, -0.35), 0.16, rgb(176, 128, 78))
+		r.taper(beak, bend, bend + V(side * 0.75, 0.5, -0.35), 0.16, rgb(176, 128, 78))
 	end
 	return r.finish(2.8, 1.1)
 end
@@ -252,7 +252,7 @@ local function antlion(r: R)
 		local elbow = root + V(side * 0.6, 0.1, -1.0)
 		local tip = root + V(-side * 0.4, 0.3, -2.1)
 		r.limb(j, root, elbow, 0.4, jaw)
-		r.limb(j, elbow + V(0, 0, 0.1), tip, 0.27, jaw)
+		r.taper(j, elbow + V(0, 0, 0.1), tip, 0.27, jaw)
 		r.limb(BODY, root, tip, 0.36, jaw, "only")
 	end
 	return r.finish(2.8, 0.3, 0.2)
@@ -270,7 +270,7 @@ local function cricket(r: R)
 	for side = -1, 1, 2 do
 		local root = V(side * 0.25, y + 0.55, -1.9)
 		local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-		r.limb(a, root, root + V(side * 0.7, 1.0, 0.5), 0.12, dark)
+		r.taper(a, root, root + V(side * 0.7, 1.0, 0.5), 0.12, dark)
 		-- the great hind legs: knees high above the back
 		local hip = V(side * 0.6, y - 0.1, 0.9)
 		local knee = V(side * 1.35, y + 1.35, 2.0)
@@ -285,7 +285,7 @@ local function cricket(r: R)
 			{ shadow = true },
 			CFrame.lookAt(Vector3.zero, knee - hip)
 		)
-		r.limb(leg, knee, V(side * 1.55, 0.13, 2.75), 0.26, dark)
+		r.taper(leg, knee, V(side * 1.55, 0.13, 2.75), 0.26, dark)
 	end
 	r.legs({
 		at = { -0.75, 0 },
@@ -334,7 +334,7 @@ local function firefly(r: R)
 			CFrame.Angles(0, side * -0.3, 0)
 		)
 		local a = r.joint(K.Antenna, V(side * 0.3, y + 0.4, -1.75), hj, { side = side, phase = side })
-		r.limb(a, V(side * 0.3, y + 0.4, -1.75), V(side * 0.95, y + 0.95, -2.4), 0.14, dark)
+		r.taper(a, V(side * 0.3, y + 0.4, -1.75), V(side * 0.95, y + 0.95, -2.4), 0.14, dark)
 	end
 	r.legs({
 		at = { -0.7, 0.3 },

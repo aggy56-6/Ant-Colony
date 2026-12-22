@@ -81,7 +81,7 @@ local function wasp(o: {
 		for side = -1, 1, 2 do
 			local root = V(side * 0.25, y + 0.42, -1.7)
 			local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-			r.limb(a, root, root + V(side * 0.6, 0.6, -0.8), 0.14, o.dark)
+			r.taper(a, root, root + V(side * 0.6, 0.6, -0.8), 0.14, o.dark)
 		end
 		-- pinched waist, striped teardrop, long sting
 		local pivot = V(0, y - 0.05, 0.4)
@@ -91,7 +91,7 @@ local function wasp(o: {
 		r.egg(aj, V(0, y - 0.12, 1.3), V(1.38 * f, 1.33 * f, 0.5), o.dark)
 		r.egg(aj, V(0, y - 0.12, 1.85), V(1.46 * f, 1.41 * f, 0.55), r.colony, "colony")
 		r.egg(aj, V(0, y - 0.12, 2.42), V(1.14 * f, 1.1 * f, 0.4), o.dark)
-		r.limb(aj, V(0, y - 0.14, 2.75), V(0, y - 0.25, 3.5), 0.17, o.dark)
+		r.taper(aj, V(0, y - 0.14, 2.75), V(0, y - 0.25, 3.5), 0.17, o.dark)
 		wings(r, {
 			root = V(0.25, y + 0.5, -0.4),
 			span = 3.1,
@@ -107,7 +107,7 @@ local function wasp(o: {
 		for i, z in { -0.55, 0 } do
 			local bar = r.joint(K.Femur, V(0, y - 0.35, z), BODY)
 			for side = -1, 1, 2 do
-				r.limb(
+				r.taper(
 					bar,
 					V(side * 0.3, y - 0.35, z),
 					V(side * 0.75, y - 1.35, z + 0.35 + i * 0.25),
@@ -147,8 +147,8 @@ local function wasp(o: {
 				{ material = Enum.Material.Fabric }
 			)
 			for side = -1, 1, 2 do
-				r.limb(hj, V(side * 0.3, y - 0.3, -1.75), V(side * 0.12, y - 0.45, -2.25), 0.24, o.dark)
-				r.limb(aj, V(side * 0.4, y - 0.3, 2.3), V(side * 0.7, y - 0.4, 3.0), 0.16, o.dark)
+				r.taper(hj, V(side * 0.3, y - 0.3, -1.75), V(side * 0.12, y - 0.45, -2.25), 0.24, o.dark)
+				r.taper(aj, V(side * 0.4, y - 0.3, 2.3), V(side * 0.7, y - 0.4, 3.0), 0.16, o.dark)
 			end
 			wings(r, {
 				root = V(0.25, y + 0.4, 0.1),
@@ -183,12 +183,12 @@ local function bumblebee(r: R)
 	for side = -1, 1, 2 do
 		local root = V(side * 0.3, y + 0.4, -1.75)
 		local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-		r.limb(a, root, root + V(side * 0.5, 0.5, -0.6), 0.16, ink)
+		r.taper(a, root, root + V(side * 0.5, 0.5, -0.6), 0.16, ink)
 	end
 	for _, z in { -0.6, 0.1 } do
 		local bar = r.joint(K.Femur, V(0, y - 0.6, z), BODY)
 		for side = -1, 1, 2 do
-			r.limb(bar, V(side * 0.5, y - 0.6, z), V(side * 0.85, y - 1.4, z + 0.3), 0.24, ink)
+			r.taper(bar, V(side * 0.5, y - 0.6, z), V(side * 0.85, y - 1.4, z + 0.3), 0.24, ink)
 		end
 	end
 	wings(r, {
@@ -228,8 +228,8 @@ local function lacewing(r: R)
 	for side = -1, 1, 2 do
 		local root = V(side * 0.25, y + 0.38, -1.7)
 		local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-		r.limb(a, root, root + V(side * 0.8, 0.7, -1.2), 0.1, green)
-		r.limb(BODY, V(side * 0.25, y - 0.4, -0.7), V(side * 0.6, y - 1.1, -1.0), 0.14, green)
+		r.taper(a, root, root + V(side * 0.8, 0.7, -1.2), 0.1, green)
+		r.taper(BODY, V(side * 0.25, y - 0.4, -0.7), V(side * 0.6, y - 1.1, -1.0), 0.14, green)
 	end
 	for i, w in { { -0.7, 4.1, 1.7, 0.1, 0 }, { 0, 3.5, 1.6, 0.5, 0.9 } } do
 		wings(r, {
@@ -291,7 +291,7 @@ local function dragonfly(r: R)
 	})
 	for _, z in { -0.95, -0.35 } do
 		for side = -1, 1, 2 do
-			r.limb(BODY, V(side * 0.25, y - 0.4, z), V(side * 0.6, y - 1.1, z - 0.4), 0.15, navy)
+			r.taper(BODY, V(side * 0.25, y - 0.4, z), V(side * 0.6, y - 1.1, z - 0.4), 0.15, navy)
 		end
 	end
 	return r.finish(2.6, 0.5, 0.1)

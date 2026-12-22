@@ -19,18 +19,25 @@ local B = {}
 
 function B.egg_chamber(m: Model, c: Context)
 	Soil.pad(m, 11.6, 11.6, Soil.dark)
-	Soil.mound(m, C(-1.4, 0, 1.8), V(8, 4.4, 7.4), Soil.mid)
+	Soil.mound(m, C(-1.4, 0, 1.8), V(8, 4.4, 7.4), Soil.light)
 	Soil.door(m, C(-1.4, 0, -3.4), 3, 3.6, Soil.mid, c.colony)
-	-- the clutch, tucked into a ring of moss
-	Kit.cylinder(m, C(3, 0.5, -1.6), 1, 5, small(rgb(98, 134, 66), M.Grass))
-	for i, p in { V(2, 1.7, -2.6), V(4, 1.7, -2.2), V(2.8, 1.7, -0.6), V(3, 3.1, -1.8) } do
-		Kit.egg(m, C(p) * A(0.2 * (i - 2), 0, 0.15 * (2 - i)), V(1.7, 2.3, 1.7), { color = EGG })
+	-- the clutch, tucked into a nest of moss and straw
+	Kit.cylinder(m, C(3, 0.5, -1.8), 1, 5.2, small(rgb(222, 180, 96), M.Grass))
+	Kit.cylinder(m, C(3, 0.8, -1.8), 0.7, 4.4, small(rgb(120, 170, 74), M.Grass))
+	for _, p in { V(1.9, 1.9, -2), V(4.1, 1.9, -1.2), V(2.9, 1.8, -0.4) } do
+		Kit.egg(m, C(p) * A(0, 0, (3 - p.X) * 0.15), V(1.8, 2.5, 1.8), { color = EGG })
 	end
+	-- one is hatching: a larva under a cap of shell
+	local pip = C(3.5, 2, -2.9) * A(0, 0.45, 0)
+	Kit.egg(m, pip * C(0, -0.35, 0.1), V(2.1, 1.9, 2), { color = EGG })
+	Props.face(m, pip * C(0, 0.75, 0), 1.9, rgb(255, 216, 146))
+	Kit.egg(m, pip * C(0.1, 1.55, 0.2) * A(0.15, 0, -0.25), V(1.5, 0.9, 1.5), small(EGG))
 	-- two more warming on the roof under a leaf
-	Kit.egg(m, C(-2.4, 4.7, 1.2) * A(0, 0, 0.3), V(1.6, 2.2, 1.6), { color = EGG })
-	Kit.egg(m, C(-0.7, 4.7, 1.4) * A(0, 0, -0.3), V(1.6, 2.2, 1.6), { color = EGG })
-	twig(m, V(-3.8, 2, 3.6), V(-3.2, 6.6, 3), 0.35, Props.green)
-	Props.leaf(m, C(-1.6, 6.8, 2) * A(-0.1, 0.9, 0.2), 5.4, 3.4)
+	Kit.egg(m, C(-2.6, 4.8, 1.2) * A(0, 0, 0.3), V(1.7, 2.3, 1.7), { color = EGG })
+	Kit.egg(m, C(-0.7, 4.8, 1.4) * A(0, 0, -0.3), V(1.7, 2.3, 1.7), { color = EGG })
+	twig(m, V(-4.4, 1.6, 3.6), V(-3.7, 7.2, 3.6), 0.45, Props.green)
+	Props.leaf(m, C(-1.8, 7.3, 1.8) * A(-0.1, 0.9, 0.2), 6.4, 4)
+	Kit.egg(m, C(-4.6, 0.6, -3.4), V(1.7, 1.3, 1.5), small(Props.stone, M.Slate))
 end
 
 function B.larva_nook(m: Model, c: Context)

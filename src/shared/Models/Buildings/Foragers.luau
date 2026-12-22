@@ -21,91 +21,114 @@ local B = {}
 
 function B.crumb_pile(m: Model, c: Context)
 	local tan = tint("crumbs")
+	local crust, inside = rgb(214, 150, 74), shade(tan, 0.35)
 	Soil.pad(m, 11.6, 11.6, Soil.mid)
-	Soil.mound(m, C(-1.2, 0, 0.4), V(6.6, 3.4, 7), Soil.mid)
+	Soil.mound(m, C(-1.2, 0, 0.4), V(6.6, 3.4, 7), Soil.light)
 	Soil.door(m, C(-1.2, 0, -4.2), 2.8, 3.6, Soil.mid, c.colony)
-	-- broken cracker leaning on the mound
+	-- toasted cracker leaning on the mound
 	local slab = C(0.7, 4, 2.6) * A(0.3, 0.12, -0.14)
-	Kit.block(m, slab, V(8, 7.4, 1), solid(tan))
-	Kit.block(m, slab * C(0, 0, -0.05), V(7.3, 6.7, 1.1), small(shade(tan, 0.22)))
+	Kit.block(m, slab, V(8, 7.4, 0.9), solid(crust))
+	Kit.block(m, slab * C(0, 0, -0.08), V(7.2, 6.6, 1), small(rgb(244, 198, 118)))
 	for x = -1, 1 do
 		for y = -1, 1, 2 do
 			Kit.cylinder(
 				m,
 				slab * C(x * 2.3, 0.9 + y * 1.5, -0.5) * A(PI / 2, 0, 0),
 				0.3,
-				0.6,
-				small(shade(tan, -0.4))
+				0.7,
+				small(shade(crust, -0.3))
 			)
 		end
 	end
-	Kit.block(m, C(3.6, 0.75, -2.6) * A(0.1, 0.7, 0.35), V(2.8, 1, 2.2), small(tan))
-	for i, p in
-		{ V(-3.9, 0.7, -2.4), V(-4.4, 0.5, -0.4), V(-2.9, 0.5, -3.9), V(4.5, 0.5, 0.2), V(2.6, 0.45, -4.4) }
-	do
+	-- a wedge of picnic cheese, the best find of the day
+	local cheese = C(3.5, 1.2, -2.5) * A(0, 0.75, 0)
+	Kit.wedge(m, cheese * A(0, PI / 2, 0), V(2.4, 2.4, 4), { color = rgb(255, 206, 62) })
+	for i, p in { V(1.1, 0.4, -1.15), V(0.1, -0.6, -1.15), V(1.3, -0.7, -1.15) } do
+		Kit.ball(m, cheese * C(p), 0.85 - i * 0.12, small(rgb(226, 158, 34)))
+	end
+	-- crumbs piled on a leaf
+	Kit.egg(m, C(-4.1, 0.4, -1.4) * A(0, 0.5, 0), V(3, 0.3, 4.4), small(Props.green))
+	for i, p in { V(-4.4, 1.1, -0.9), V(-3.8, 1, -2.4), V(-4.1, 2, -1.5), V(4.6, 0.5, 0.6), V(1.6, 0.45, -5) } do
 		Kit.block(
 			m,
 			C(p) * A(i, i * 2, i * 0.7),
-			Vector3.one * (1.5 - i * 0.14),
-			small(shade(tan, if i % 2 == 0 then 0.25 else 0))
+			Vector3.one * (1.5 - i * 0.12),
+			small(if i % 2 == 0 then inside else tan)
 		)
 	end
 	Soil.pennant(m, C(-4.4, 0, 2.4), 8, c.colony, 0.9)
 end
 
 function B.seed_cache(m: Model, c: Context)
-	local seed = tint("seeds")
-	Soil.pad(m, 11.6, 11.6, Soil.mid)
+	local seed = rgb(236, 192, 92)
+	Soil.pad(m, 11.6, 11.6, Soil.dark)
 	Soil.mound(m, C(0, 0, 1), V(10, 3.4, 9), Soil.light)
-	Soil.door(m, C(0, 0, -4.6), 2.7, 3, Soil.light, c.colony)
+	Soil.door(m, C(0, 0, -4.6), 2.7, 3, Soil.mid, c.colony)
 	-- upturned acorn cap brimming with grass seed
-	Kit.stack(m, C(0, 2.6, 1.2), 2.6, 0, 0, 4, solid(Props.bark, M.Wood), function(t)
-		return 4 + 4 * math.sqrt(t)
+	Kit.stack(m, C(0, 2.6, 1.2), 2.4, 0, 0, 3, solid(Props.bark, M.Wood), function(t)
+		return 4.6 + 3.2 * math.sqrt(t)
 	end)
-	Kit.egg(m, C(0, 5.2, 1.2), V(7, 2.6, 7), small(shade(seed, -0.15)))
-	Kit.ring(C(0, 5.9, 1.2), 7, 2, function(i, cf)
+	Kit.cylinder(m, C(0, 5.1, 1.2), 0.7, 8.4, small(shade(Props.bark, 0.25), M.Wood))
+	Kit.egg(m, C(0, 5.2, 1.2), V(7.4, 2.8, 7.4), small(shade(seed, -0.12)))
+	Kit.ring(C(0, 6, 1.2), 7, 2, function(i, cf)
 		Kit.egg(
 			m,
 			cf * A(0.5 + i % 3 * 0.25, i * 1.3, 0.3),
-			V(1, 1, 2.6),
-			small(shade(seed, if i % 2 == 0 then 0.3 else 0.05))
+			V(1.1, 1.1, 2.7),
+			small(shade(seed, if i % 2 == 0 then 0.35 else 0.08))
 		)
 	end)
-	Kit.egg(m, C(0, 6.9, 1.2) * A(1.2, 0.4, 0), V(1.2, 1.2, 3), small(shade(seed, 0.2)))
-	twig(m, V(0, 6.8, 1.2), V(0.3, 9, 1.2), 0.3, Props.green)
-	Kit.egg(m, C(1.1, 9.1, 1.2) * A(0, 0, 0.4), V(2, 0.3, 1), small(Props.green))
-	Kit.egg(m, C(-0.6, 9.2, 1.2) * A(0, 0, -0.5), V(1.8, 0.3, 1), small(shade(Props.green, 0.2)))
-	Kit.egg(m, C(-4, 0.6, -3) * A(0, 0.6, 0), V(1, 1, 2.4), small(seed))
-	Kit.egg(m, C(4.2, 0.6, -2.6) * A(0, -0.8, 0), V(1, 1, 2.4), small(shade(seed, 0.25)))
+	-- one has sprouted
+	twig(m, V(0, 6, 1.2), V(0.3, 9, 1.2), 0.35, Props.green)
+	Kit.egg(m, C(1.3, 9.2, 1.2) * A(0, 0, 0.45), V(2.6, 0.35, 1.4), small(Props.green))
+	Kit.egg(m, C(-0.7, 9.4, 1.2) * A(0, 0, -0.5), V(2.3, 0.35, 1.3), small(shade(Props.green, 0.25)))
+	-- striped sunflower seeds by the door
+	for i, p in { V(-3.9, 1.1, -3.1), V(3.9, 1.1, -3.1) } do
+		local cf = C(p) * A(0.25, 0, (i * 2 - 3) * -0.3)
+		Kit.egg(m, cf, V(2, 3, 1.3), small(rgb(66, 58, 62)))
+		Kit.egg(m, cf * C(0, 0, -0.1), V(0.6, 2.7, 1.3), small(Props.white))
+	end
+	Kit.egg(m, C(2.4, 0.5, -4.6) * A(0, -0.8, 0), V(0.9, 0.9, 2), small(seed))
 end
 
 function B.clay_pit(m: Model, c: Context)
-	local clay = tint("clay")
-	Soil.pad(m, 14.6, 14.6, Soil.dark)
-	Kit.cylinder(m, C(0, 0.6, 0.6), 1.2, 9, { color = shade(clay, -0.2), reflectance = 0.15, collide = true })
+	local clay = rgb(214, 112, 70)
+	Soil.pad(m, 14.6, 14.6, Soil.mid)
+	-- a basin of wet clay behind a rim of dug-out soil
+	Kit.cylinder(m, C(0, 0.6, 0.6), 1.2, 9.6, { color = clay, reflectance = 0.12, collide = true })
+	Kit.egg(
+		m,
+		C(0.6, 1.2, 0.6),
+		V(6.4, 0.5, 5),
+		{ color = shade(clay, 0.2), reflectance = 0.2, shadow = false }
+	)
 	for i = 0, 6 do
 		local a = 0.75 + i / 6 * (2 * PI - 1.5) - PI / 2
-		local h = 2 + i % 3 * 0.5
+		local h = 1.8 + i % 3 * 0.5
 		Kit.egg(
 			m,
-			C(math.cos(a) * 5, h * 0.42, 0.6 + math.sin(a) * 4.9),
-			V(4.2, h * 1.5, 3.6),
-			solid(if i % 2 == 0 then Soil.mid else shade(clay, -0.05), M.Ground)
+			C(math.cos(a) * 5.1, h * 0.4, 0.6 + math.sin(a) * 5),
+			V(4.3, h * 1.5, 3.7),
+			solid(if i % 2 == 0 then Soil.light else Soil.mid, M.Ground)
 		)
 	end
-	-- pellets stacked by the entrance
-	for i, p in { V(-1.7, 1.9, 1.6), V(0.2, 1.9, 2.3), V(-0.6, 1.9, 0.4), V(-0.7, 3.2, 1.5) } do
-		Kit.ball(m, C(p), 1.9, { color = shade(clay, i * 0.05), reflectance = 0.05 })
+	-- pellets rolled for carrying
+	for i, p in { V(-1.9, 1.9, 1.8), V(-0.1, 1.9, 2.6), V(-1, 3.2, 2) } do
+		Kit.ball(m, C(p), 1.9, { color = shade(clay, i * 0.07 - 0.1), reflectance = 0.05 })
 	end
 	-- twig crane with a bucket of wet clay
-	twig(m, V(4.6, 0, 4.4), V(3.4, 8, 1.6), 0.55)
-	twig(m, V(5.4, 0, 0), V(3.4, 8, 1.6), 0.55)
-	twig(m, V(4.6, 7.4, 2.4), V(-1.6, 9, -1.2), 0.45)
-	Kit.cylinder(m, C(-1.3, 7.4, -1), 3, 0.12, small(Props.cream))
-	Kit.cylinder(m, C(-1.3, 5.4, -1), 1.7, 2, { color = c.colony })
-	Kit.egg(m, C(-1.3, 6.3, -1), V(1.8, 1, 1.8), small(clay))
-	Kit.block(m, C(0, 0.6, -5.2) * A(0.2, 0, 0), V(3, 0.3, 3.6), small(Props.twigColor, M.Wood))
-	Soil.pennant(m, C(-5.6, 0, -2.6), 5.6, c.colony, 0.8)
+	twig(m, V(4.6, 0, 4.4), V(3.4, 8, 1.6), 0.6)
+	twig(m, V(5.4, 0, 0), V(3.4, 8, 1.6), 0.6)
+	twig(m, V(4.6, 7.4, 2.4), V(-1.6, 9, -1.2), 0.5)
+	Kit.cylinder(m, C(-1.3, 7.4, -1), 3, 0.14, small(Props.cream))
+	Kit.cylinder(m, C(-1.3, 5.3, -1), 1.9, 2.3, { color = c.colony })
+	Kit.cylinder(m, C(-1.3, 6.2, -1), 0.4, 2.6, small(shade(c.colony, 0.35)))
+	Kit.egg(m, C(-1.3, 6.4, -1), V(2, 1.2, 2), small(clay))
+	Kit.block(m, C(0, 0.6, -5.2) * A(0.2, 0, 0), V(3, 0.3, 3.6), small(rgb(196, 146, 92), M.WoodPlanks))
+	-- the first pot, drying in the sun
+	Kit.egg(m, C(-4.4, 1.2, -4), V(2.5, 2.4, 2.5), { color = shade(clay, 0.12) })
+	Kit.cylinder(m, C(-4.4, 2.4, -4), 0.5, 1.8, small(shade(clay, 0.3)))
+	Kit.cylinder(m, C(-4.4, 2.5, -4), 0.4, 1.2, small(Soil.hole))
 end
 
 function B.leaf_station(m: Model, c: Context)
@@ -113,35 +136,42 @@ function B.leaf_station(m: Model, c: Context)
 	Soil.pad(m, 17.4, 14.4, Soil.mid)
 	-- ridge tent made from two halves of a leaf
 	for side = -1, 1, 2 do
-		local cf = C(-2.6 + side * 2.3, 3.2, 1.4) * A(0, 0, -side * 0.92)
-		Kit.egg(m, cf, V(7.4, 0.6, 10.5), solid(shade(leaf, if side == 1 then 0 else -0.14)))
+		local cf = C(-2.8 + side * 2.35, 3, 1) * A(0, 0, -side * 0.86)
+		Kit.egg(m, cf, V(8, 0.7, 10), solid(shade(leaf, if side == 1 then 0.06 else -0.08)))
 		for i = -1, 1 do
 			Kit.block(
 				m,
-				cf * C(0, 0.26, i * 2.6) * A(0, side * 0.5, 0),
-				V(5, 0.2, 0.22),
-				small(shade(leaf, 0.35))
+				cf * C(-side * 0.4, 0.3, i * 2.4) * A(0, side * 0.5, 0),
+				V(4.6, 0.2, 0.25),
+				small(shade(leaf, 0.45))
 			)
 		end
 	end
-	twig(m, V(-2.6, 6.2, -4.6), V(-2.6, 6.2, 6.4), 0.5)
-	Soil.door(m, C(-2.6, 0, -3.2), 3, 4, Soil.mid, c.colony)
-	-- a leaf half eaten into sails
-	twig(m, V(5, 0, 3.4), V(5, 9, 3.4), 0.5)
-	local sail = C(5, 6, 3) * A(0, 0, 0.15)
-	Kit.egg(m, sail, V(5, 7, 0.5), { color = shade(leaf, 0.12) })
-	Kit.block(m, sail * C(0, 0, -0.2), V(0.25, 6.4, 0.25), small(shade(leaf, 0.45)))
+	twig(m, V(-2.8, 5.8, -4.3), V(-2.8, 5.8, 6), 0.6)
+	Soil.door(m, C(-2.8, 0, -3.9), 3.2, 4, Soil.light, c.colony)
+	-- the leaf being cut
+	twig(m, V(5, 0, 3.4), V(5, 9, 3.4), 0.6)
+	local sail = C(5, 6.2, 3) * A(0, 0, 0.15)
+	Kit.egg(m, sail, V(5.2, 7.4, 0.5), { color = shade(leaf, 0.14) })
+	Kit.block(m, sail * C(0, 0, -0.2), V(0.3, 6.8, 0.25), small(shade(leaf, 0.5)))
+	-- cuttings pegged out to dry between tent and post
+	twig(m, V(-2.8, 5.8, -4), V(5, 7, 3), 0.25, Props.cream)
+	for i, color in { rgb(250, 196, 70), shade(leaf, 0.3), rgb(240, 134, 66) } do
+		local at = V(-2.8, 5.8, -4):Lerp(V(5, 7, 3), i * 0.24)
+		Kit.egg(m, C(at - V(0, 1.1, 0)) * A(0, 0.4, 0), V(1.8, 2.6, 0.3), small(color))
+	end
+	-- cut discs, stacked and tied
 	for i = 0, 3 do
 		Kit.cylinder(
 			m,
-			C(4.8 + i % 2 * 0.3, 0.5 + i * 0.45, -2.8) * A(0.05 * i, 0, 0.06),
-			0.4,
-			4 - i * 0.35,
-			small(shade(leaf, i % 2 * 0.25))
+			C(4.8 + i % 2 * 0.3, 0.5 + i * 0.6, -3) * A(0.05 * i, 0, 0.06),
+			0.55,
+			4.2 - i * 0.35,
+			small(shade(leaf, i % 2 * 0.3 - 0.05))
 		)
 	end
-	Kit.egg(m, C(0.9, 1.7, -5) * A(0.1, 0.5, 1.2), V(3, 0.3, 2.2), small(shade(leaf, 0.2)))
-	Soil.pennant(m, C(-2.6, 6, 5.8), 4, c.colony, 0.8)
+	Kit.block(m, C(4.9, 1.45, -3), V(0.5, 2.6, 4.3), small(Props.cream))
+	Soil.pennant(m, C(-2.8, 5.6, 5.4), 4, c.colony, 0.9)
 end
 
 function B.seed_mill(m: Model, c: Context)

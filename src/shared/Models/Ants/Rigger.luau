@@ -58,6 +58,15 @@ export type Rigger = {
 		far: Far?,
 		look: Kit.Look?
 	) -> (),
+	taper: (
+		joint: number,
+		a: Vector3,
+		b: Vector3,
+		thick: number,
+		color: Color3,
+		far: Far?,
+		look: Kit.Look?
+	) -> (),
 	eyes: (joint: number, right: Vector3, size: number) -> (),
 	legs: (Legs) -> (),
 	finish: (stride: number, lunge: number, rear: number?) -> Pose.Rig,
@@ -146,6 +155,18 @@ function Rigger.new(name: string, colony: Color3, scale: number, far: boolean, b
 		end
 	end
 
+	-- As heavy as a limb of that thickness, but ending in a point: shins, antennae, claws, thorns.
+	function self.taper(joint, a, b, thick, color, mode, extra)
+		if not skip(mode) then
+			local up = (b - a).Unit
+			a -= (b - a) * 0.08 -- the pointed root end disappears into whatever it grows from
+			local side = if math.abs(up.Y) > 0.99 then Vector3.xAxis else up:Cross(Vector3.yAxis).Unit
+			local cf = CFrame.fromMatrix((a + b) / 2 * scale, side, up)
+			local size = Vector3.new(thick * 1.35, (b - a).Magnitude, thick * 1.35) * scale
+			add(joint, Kit.egg(model, cf, size, look(color, mode, extra)))
+		end
+	end
+
 	-- White ball and dark pupil per side, looking ahead and slightly out.
 	function self.eyes(joint, right, size)
 		for side = -1, 1, 2 do
@@ -153,8 +174,8 @@ function Rigger.new(name: string, colony: Color3, scale: number, far: boolean, b
 			self.egg(joint, at, Vector3.new(0.9, 1.08, 1) * size, Rigger.EYE)
 			self.egg(
 				joint,
-				at + Vector3.new(side * 0.17, 0.05, -0.25) * size,
-				Vector3.new(0.62, 0.68, 0.6) * size,
+				at + Vector3.new(side * 0.13, 0.03, -0.26) * size,
+				Vector3.new(0.66, 0.76, 0.6) * size,
 				Rigger.INK
 			)
 		end
@@ -165,6 +186,7 @@ function Rigger.new(name: string, colony: Color3, scale: number, far: boolean, b
 		if far then
 			return
 		end
+		local sock = Kit.shade(l.color, -0.25)
 		for i, z in l.at do
 			local phase = if i % 2 == 1 then 0 else math.pi
 			local hip = Vector3.new(0, l.hip, z)
@@ -175,8 +197,8 @@ function Rigger.new(name: string, colony: Color3, scale: number, far: boolean, b
 				local shin = self.joint(K.Tibia, knee, bar, { side = side, phase = phase, amp = 0.22 })
 				-- start a little above the knee so the joint reads as a pointed elbow
 				local foot = Vector3.new(side * l.reach, l.thick * 0.3, l.foot[i])
-				local top = knee + (knee - foot).Unit * l.thick * 0.7
-				self.limb(shin, top, foot, l.thick * 0.86, l.color)
+				local top = knee + (knee - foot).Unit * l.thick * 0.5
+				self.taper(shin, top, foot, l.thick * 0.94, sock)
 			end
 		end
 	end

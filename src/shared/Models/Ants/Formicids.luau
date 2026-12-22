@@ -44,15 +44,15 @@ local function ant(r: R, o: Ant): Built
 	local headAt = V(0, 1.3, -0.45 - head.Z / 2)
 	local tailAt = V(0, 1.25, 0.4 + tail.Z / 2)
 
-	r.egg(BODY, V(0, 1.15, 0), thorax, o.color, "keep", look)
+	r.egg(BODY, V(0, 1.15, 0), thorax, Kit.shade(o.color, -0.1), "keep", look)
 	local hj = r.joint(K.Head, V(0, 1.2, -0.45), BODY)
-	r.egg(hj, headAt, head, o.color, "keep", look)
-	r.eyes(hj, headAt + V(head.X * 0.31, head.Y * 0.28, -head.Z * 0.27), head.Y * 0.46)
+	r.egg(hj, headAt, head, Kit.shade(o.color, 0.07), "keep", look)
+	r.eyes(hj, headAt + V(head.X * 0.31, head.Y * 0.2, -head.Z * 0.29), head.Y * 0.5)
 	if o.antennae ~= false then
 		for side = -1, 1, 2 do
-			local root = headAt + V(side * head.X * 0.2, head.Y * 0.34, -head.Z * 0.26)
+			local root = headAt + V(side * head.X * 0.17, head.Y * 0.4, -head.Z * 0.12)
 			local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-			r.limb(a, root, root + V(side * 0.55, 0.75, -0.7), 0.13, dark)
+			r.taper(a, root - V(side * 0.03, 0.06, 0), root + V(side * 0.5, 1.02, -0.5), 0.15, dark)
 		end
 	end
 	local jaw = o.jaw or 0.62
@@ -91,8 +91,14 @@ local function ant(r: R, o: Ant): Built
 	return { head = hj, abdomen = aj, headAt = headAt, headSize = head, tail = tailAt, tailSize = tail }
 end
 
+-- Neckerchief in the colony's colour, for the castes that carry nothing.
+local function scarf(r: R)
+	r.egg(BODY, V(0, 1.12, -0.42), V(1.16, 1.12, 0.5), r.colony, nil, nil, CFrame.Angles(-0.25, 0, 0))
+end
+
 local function guard(r: R)
 	ant(r, { color = rgb(176, 102, 62) })
+	scarf(r)
 	return r.finish(2.6, 0.7)
 end
 
@@ -134,11 +140,11 @@ local function spitter(body: Color3, acid: Color3, crown: boolean)
 		)
 		if crown then
 			for side = -1, 1, 2 do
-				r.limb(
+				r.taper(
 					a.head,
-					a.headAt + V(side * 0.35, 0.4, 0.15),
-					a.headAt + V(side * 0.72, 1.05, 0.7),
-					0.24,
+					a.headAt + V(side * 0.3, 0.3, 0.05),
+					a.headAt + V(side * 0.8, 1.35, 0.55),
+					0.28,
 					acid
 				)
 			end
@@ -293,7 +299,7 @@ local function termite(nozzle: boolean, king: boolean)
 		r.egg(BODY, V(0, 1.05, 0), V(1.2, 1.05, 1.4), cream, "keep", { shadow = true })
 		local hj = r.joint(K.Head, V(0, 1.1, -0.6), BODY)
 		r.egg(hj, headAt, head, amber, "keep", { shadow = true })
-		r.egg(hj, headAt + V(0, 0.2, -0.35), V(1.55, 0.42, 0.42), INK)
+		r.eyes(hj, headAt + V(0.5, 0.3, -0.42), if king then 0.62 else 0.54)
 		if nozzle then
 			r.limb(hj, headAt + V(0, 0.1, -0.5), headAt + V(0, 0.3, -1.6), 0.46, amber, "keep")
 			r.egg(
@@ -309,7 +315,7 @@ local function termite(nozzle: boolean, king: boolean)
 				local root = headAt + V(side * 0.42, -0.15, -0.6)
 				local j = r.joint(K.Jaw, root, hj, { side = side })
 				r.limb(j, root, root + V(side * 0.2, 0, -0.6), 0.32, INK)
-				r.limb(j, root + V(side * 0.2, 0, -0.5), root + V(-side * 0.18, 0, -1.1), 0.24, INK)
+				r.taper(j, root + V(side * 0.2, 0, -0.5), root + V(-side * 0.18, 0, -1.1), 0.24, INK)
 			end
 		end
 		-- a termite has no waist: a fat, banded, sausage of an abdomen
@@ -371,7 +377,6 @@ local function termite(nozzle: boolean, king: boolean)
 					CFrame.Angles(0.2, side * 0.6, side * 0.4)
 				)
 			end
-			r.limb(hj, headAt + V(0.35, 0.35, -0.62), headAt + V(0.62, -0.25, -0.62), 0.1, CREAM) -- old scar
 		end
 		return r.finish(2.4, 0.7)
 	end
@@ -388,8 +393,10 @@ local function worker(cargo: "none" | "crumb" | "leaf")
 			leg = 0.2,
 			knee = 1.05,
 		})
-		if cargo == "crumb" then
-			local at = a.headAt + V(0, 1.02, -0.45)
+		if cargo == "none" then
+			scarf(r)
+		elseif cargo == "crumb" then
+			local at = a.headAt + V(0, 1.0, -0.1)
 			r.block(
 				a.head,
 				at,
@@ -419,9 +426,17 @@ local function digger(r: R)
 	})
 	-- seed-husk hard hat: brim, dome, stem
 	local yellow = rgb(255, 200, 48)
-	r.disc(a.head, CFrame.new(a.headAt + V(0, 0.4, -0.05)), 0.12, 1.75, yellow, nil, { shadow = true })
-	r.egg(a.head, a.headAt + V(0, 0.45, 0), V(1.35, 1.1, 1.3), yellow, "keep")
-	r.limb(a.head, a.headAt + V(0, 0.9, 0.05), a.headAt + V(0, 1.3, 0.2), 0.2, rgb(140, 96, 50))
+	r.disc(
+		a.head,
+		CFrame.new(a.headAt + V(0, 0.46, 0.12)) * CFrame.Angles(0.24, 0, 0),
+		0.14,
+		1.6,
+		yellow,
+		nil,
+		{ shadow = true }
+	)
+	r.egg(a.head, a.headAt + V(0, 0.5, 0.18), V(1.3, 1.1, 1.25), yellow, "keep")
+	r.limb(a.head, a.headAt + V(0, 0.95, 0.24), a.headAt + V(0, 1.35, 0.42), 0.2, rgb(140, 96, 50))
 	return r.finish(2.4, 0.5)
 end
 

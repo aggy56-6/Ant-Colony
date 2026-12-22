@@ -3,49 +3,51 @@
 local Kit = require(script.Parent.Parent.Kit)
 local M = require(script.Parent.Parent.BuildingParts.Military)
 local Soil = require(script.Parent.Parent.BuildingParts.Soil)
+local Props = require(script.Parent.Parent.BuildingParts.Props)
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb, look, solid, tiny = Kit.rgb, M.look, M.solid, M.tiny
 local B: { [string]: M.Builder } = {}
 
 function B.sentry_mound(m, c)
-	Soil.mound(m, C(0, 0, 0.4), V(11, 3.8, 10.6))
+	Soil.mound(m, C(0, 0, 0.4), V(11, 3.8, 10.6), Soil.light)
 	Soil.door(m, C(0, 0, -4.9), 2.6, 3, Soil.dark, c.colony)
 	for _, x in { -1, 1 } do -- jaws framing the hole
-		M.horn(
-			m,
-			{ V(x * 1.7, 0.2, -5), V(x * 2.3, 2.3, -5.3), V(x * 0.7, 3.7, -5.6) },
-			0.7,
-			tiny(M.barkDark)
-		)
+		M.horn(m, { V(x * 1.7, 0.2, -5), V(x * 2.5, 2.5, -5.2), V(x * 0.7, 4, -5.4) }, 0.8, tiny(M.bone))
 	end
-	Kit.cylinder(m, C(0, 4, 0.6), 1, 5.6, solid(M.wood))
-	Kit.ring(C(0, 5.4, 0.6) * A(0, math.pi / 4, 0), 4, 2.2, function(_, cf)
-		Kit.cylinder(m, cf, 2.4, 0.45, M.bark)
+	Kit.cylinder(m, C(0, 4, 0.6), 1, 6.2, solid(M.wood))
+	Kit.ring(C(0, 6.2, 0.6) * A(0, math.pi / 4, 0), 4, 2.4, function(_, cf)
+		Kit.cylinder(m, cf, 3.8, 0.5, M.bark)
 	end)
-	Kit.egg(m, C(0, 6.7, 0.6), V(6.4, 2.6, 6.4), M.bark) -- acorn-cap roof
-	Kit.limb(m, V(0, 7.7, 0.6), V(0.4, 8.7, 0.4), 0.5, M.barkDark)
-	M.shield(m, C(0, 4.4, -2.4), 1.9, c.colony)
-	Soil.pennant(m, C(3.6, 1.6, 2.4), 5.6, c.colony)
+	-- the sentry, always looking out
+	Props.face(m, C(0, 5.7, -0.8), 3.2, Props.ant)
+	Kit.cylinder(m, C(0, 8, 0.6), 0.5, 7, tiny(M.barkDark)) -- acorn-cap roof
+	Kit.egg(m, C(0, 8.1, 0.6), V(6.6, 3.4, 6.6), M.bark)
+	Soil.pennant(m, C(0, 9.4, 0.6), 3.4, c.colony, 0.9)
+	Kit.block(m, C(0, 4, -2.5), V(3, 1.1, 0.3), tiny(look(c.colony)))
 	Kit.egg(m, C(-4.2, 0.4, -3.4), V(1.6, 1.3, 1.4), tiny(M.stone))
 end
 
 function B.soldier_den(m, c)
+	local flame = rgb(255, 168, 48)
 	Soil.pad(m, 14.6, 14.6)
 	Kit.limb(m, V(0, 1.9, -4.6), V(0, 1.9, 6.4), 8.6, solid(M.bark)) -- hollow log
-	M.disc(m, C(0, 1.9, -4.55), 7.8, 0.4, M.wood)
-	M.disc(m, C(0, 1.9, -4.7), 6.2, 0.4, tiny(M.hole))
-	Kit.limb(m, V(2.4, 4, 2.5), V(4.6, 6.6, 1.8), 1.7, M.bark) -- broken branch
-	M.disc(m, C(4.64, 6.64, 1.79) * CFrame.lookAt(Vector3.zero, V(2.2, 2.6, -0.7)), 1.2, 0.2, tiny(M.wood))
-	Kit.egg(m, C(-1.8, 5.6, 2.4) * A(0, 0.3, 0.4), V(4, 1.2, 5), tiny(M.leaf))
+	M.disc(m, C(0, 1.9, -4.55), 8, 0.5, M.wood)
+	M.disc(m, C(0, 1.9, -4.7), 6.2, 0.5, tiny(look(Soil.hole)))
+	Kit.cylinder(m, C(0, 1.9, 1.6) * A(math.pi / 2, 0, 0), 1.6, 8.9, tiny(M.cloth(c.colony))) -- war paint
+	Kit.limb(m, V(2.4, 4, 3.5), V(4.6, 6.6, 2.8), 1.7, M.bark) -- broken branch
+	M.disc(m, C(4.64, 6.64, 2.79) * CFrame.lookAt(Vector3.zero, V(2.2, 2.6, -0.7)), 1.3, 0.2, tiny(M.wood))
+	Kit.egg(m, C(-1.6, 5.9, 4.2) * A(0, 0.3, 0.3), V(4.4, 1.2, 4), tiny(M.leaf))
 	for _, x in { -1, 1 } do
-		for i, z in { -4.6, -1.2, 2.2, 5.2 } do
-			M.spike(m, V(x * 4.8, -0.6, z + 0.5), V(x * 6.7, 4 - i * 0.4, z - 0.9), 1.1, M.bone)
+		for i, z in { -1.6, 1.8, 5 } do
+			M.spike(m, V(x * 4.8, -0.6, z + 0.5), V(x * 6.6, 4.4 - i * 0.4, z - 0.9), 1.3, M.bone)
 		end
-		M.spike(m, V(x * -2.4, 4.4, -4.95), V(x * 2.9, 8.2, -5.1), 0.75, M.bone) -- crossed thorns
+		M.spike(m, V(x * -2.4, 4.6, -4.95), V(x * 3.2, 8.8, -5.1), 0.9, M.bone) -- crossed thorns
+		Kit.cylinder(m, C(x * 4.6, 2, -5.4), 4, 0.6, M.barkDark) -- torches
+		Kit.egg(m, C(x * 4.6, 4.6, -5.4), V(1.2, 1.9, 1.2), M.glow(flame))
 	end
-	M.shield(m, C(0, 6.3, -5.3), 3, c.colony, M.barkDark)
-	Soil.pennant(m, C(-2.4, 4.6, 5.2), 4.2, c.colony)
+	M.shield(m, C(0, 6.5, -5.4), 3.3, c.colony, M.gold)
+	Soil.pennant(m, C(-2.4, 4.6, 5.2), 4.6, c.colony, 1.1)
 end
 
 function B.spitter_perch(m, c)
