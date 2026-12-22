@@ -1,5 +1,6 @@
 --!strict
 -- Client boot: controllers Init, state loads, then controllers Start.
+local Players = game:GetService("Players")
 local Client = script.Parent
 local State = require(Client.State)
 local ORDER = {
@@ -36,3 +37,4 @@ for _, c in loaded do
 		task.spawn(c.Start)
 	end
 end
+(Players.LocalPlayer :: Player):SetAttribute("ClientReady", true) -- ends the loading screen

@@ -128,8 +128,8 @@ local function map(ctx: Window.Context, focus: string?)
 	local asked = if focus then Facts.target(State.world, focus) else nil
 	local at = if asked then place(asked.position) else UDim2.fromOffset(size / 2, size)
 	local start = Vector2.new(
-		math.clamp(at.X.Offset + (canvas.X - size - mapWidth) / 2, 0, canvas.X - mapWidth),
-		math.clamp(at.Y.Offset + (canvas.Y - size - ctx.height) / 2, 0, canvas.Y - ctx.height)
+		math.clamp(at.X.Offset + (canvas.X - size - mapWidth) / 2, 0, math.max(0, canvas.X - mapWidth)),
+		math.clamp(at.Y.Offset + (canvas.Y - size - ctx.height) / 2, 0, math.max(0, canvas.Y - ctx.height))
 	) * View.scale
 	window.CanvasPosition = start
 	ctx.trove:add(task.defer(function()
@@ -287,16 +287,18 @@ local function map(ctx: Window.Context, focus: string?)
 			Parent = side,
 		}, { Ui.list("y", 7), Ui.pad(2, 4, 2, 2) })
 		local order = 0
-		local function line(icon: string, text: string, tint: Color3?)
+		local function line(icon: string, text: string, tint: Color3?): TextLabel
 			order += 1
+			local label = Ui.fit(text, 22, {
+				FontFace = Theme.body,
+				Position = UDim2.fromOffset(42, 3),
+				Size = UDim2.new(1, -42, 0, 26),
+			})
 			Ui.frame({ LayoutOrder = order, Size = UDim2.new(1, 0, 0, 32), Parent = info }, {
 				Icons.view(icon, { Size = UDim2.fromOffset(32, 32) }, nil, tint) :: GuiObject,
-				Ui.fit(text, 22, {
-					FontFace = Theme.body,
-					Position = UDim2.fromOffset(42, 3),
-					Size = UDim2.new(1, -42, 0, 26),
-				}),
+				label,
 			})
+			return label
 		end
 		if kind and not (isHome and not owner) then
 			line("flag", ownerName(owner), color)
@@ -347,7 +349,13 @@ local function map(ctx: Window.Context, focus: string?)
 			end
 		end
 		if target.defenders > 0 then
-			line("shield", `{target.defenders} defending now`)
+			local count = line("shield", `{target.defenders} defending now`)
+			if territory then
+				-- soldiers come and go every moment; only the number changes, not the panel under the player's finger
+				sideTrove:add(State.observe(`world.territories.{target.id}.defenders`, function(n: any)
+					count.Text = `{n or 0} defending now`
+				end))
+			end
 		end
 		if isHome and not (resident and resident.owner) then
 			line("home", "Nobody lives here yet")
@@ -476,17 +484,44 @@ local function map(ctx: Window.Context, focus: string?)
 			end
 		end
 	end
-	ctx.observe("world.territories", paintNodes)
+	-- Territories change many times a second in a war, so the map is repainted on the tick and only if it would differ.
+	local function nodesKey(): string
+		local parts = {}
+		for id in nodes do
+			local t = State.world.territories[id]
+			if t then
+				table.insert(parts, `{id}{t.owner}/{t.capturer}`)
+			end
+		end
+		table.sort(parts)
+		return table.concat(parts)
+	end
+	local function detailsKey(): string
+		local t = State.world.territories[selected]
+		return if t then `{t.owner}/{(t.defenders or 0) > 0}` else ""
+	end
+	local dirty, painted, detailed = true, "", ""
+	ctx.observe("world.territories", function()
+		dirty = true
+	end)
 	ctx.observe("me.armies", function()
 		paintNodes()
 		details()
+		painted, detailed = nodesKey(), detailsKey()
 	end)
-	local lastOwner: string? = nil
-	ctx.observe("world.territories", function()
-		local t = State.world.territories[selected]
-		local owner = if t then `{t.owner}/{t.defenders}` else nil
-		if owner ~= lastOwner then
-			lastOwner = owner
+	ctx.tick(function()
+		if not dirty then
+			return
+		end
+		dirty = false
+		local now = nodesKey()
+		if now ~= painted then
+			painted = now
+			paintNodes()
+		end
+		now = detailsKey()
+		if now ~= detailed then
+			detailed = now
 			details()
 		end
 	end)

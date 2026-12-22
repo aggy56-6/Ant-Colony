@@ -26,15 +26,20 @@ local function openMarket(market: Instance)
 	Boards.leaders(market:WaitForChild("LeaderBoard") :: BasePart)
 	local moth = market:WaitForChild("Moth")
 	local prompt = market:WaitForChild("Stall_nightMarket"):WaitForChild("ProximityPrompt") :: ProximityPrompt
+	local here = false
+	local function dress(part: Instance)
+		if part:IsA("BasePart") then
+			(part :: BasePart).LocalTransparencyModifier = if here then 0 else 1
+		end
+	end
 	State.observe("world.nightMarket.open", function(open: boolean?)
-		local here = open == true
+		here = open == true
 		prompt.Enabled = here
 		for _, part in moth:GetDescendants() do
-			if part:IsA("BasePart") then
-				(part :: BasePart).LocalTransparencyModifier = if here then 0 else 1
-			end
+			dress(part)
 		end
 	end)
+	moth.DescendantAdded:Connect(dress)
 end
 
 -- The yard streams in piece by piece.

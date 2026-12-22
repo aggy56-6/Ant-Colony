@@ -16,11 +16,11 @@ The owner supplied screenshots of current viral games (shop, index, daily reward
 - `ClipsDescendants` ignores rounded corners and rotated children, so sheens are gradients on a rounded overlay, and burst rays fade out instead of being clipped.
 
 ## Work list
-- [ ] Motion driver, theme and kit (buttons, cards, bars, window header, tabs)
-- [ ] HUD tiles, offers, rolling wallet
-- [ ] Offline earnings greeting: total worth, count-up, sell-all button; HUD line with earnings while away
-- [ ] Loading screen: ants marching across, in ReplicatedFirst
-- [ ] Console: LB/RB change tabs, B closes, focus ring, focus lands in the content, a way into the HUD
+- [x] Motion driver, theme and kit (buttons, cards, bars, window header, tabs)
+- [x] HUD tiles, offers, rolling wallet
+- [x] Offline earnings greeting: total worth, count-up, sell-all button; HUD line with earnings while away
+- [x] Loading screen: ants marching across, in ReplicatedFirst
+- [x] Console: LB/RB change tabs, B closes, focus ring, focus lands in the content, a way into the HUD
 - [ ] Phone: every screen checked at 812x375, touch targets of at least 44 px
 - [ ] Shop front page: animated banners for packs, passes with big art
 - [ ] Daily rewards, seven days, day 7 the big one (server, save field, screen)

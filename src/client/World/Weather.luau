@@ -250,12 +250,16 @@ end
 
 -- Clouds are ordinary parts of the yard, so they arrive with it.
 function Weather.addClouds(model: Instance)
-	for _, child in model:GetDescendants() do
+	local function add(child: Instance)
 		if child.Name == "Cloud" then
 			local part = child :: BasePart
 			part.Color = current.cloud
 			table.insert(clouds, part)
 		end
+	end
+	model.DescendantAdded:Connect(add)
+	for _, child in model:GetDescendants() do
+		add(child)
 	end
 end
 

@@ -1,5 +1,6 @@
 --!strict
--- The War Table's overhead view. The normal third-person camera is Roblox's own and is left alone.
+-- The War Table's overhead view. The normal third-person camera is Roblox's own; it is only turned the way the avatar
+-- faces after a spawn or a teleport, which Roblox does not do by itself.
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +23,11 @@ local PAN = 0.9 -- view distances per second
 local EDGE = 14 -- pixels from the screen edge that scroll the view
 local BLEND = 0.55 -- seconds
 local BOUND = Territories.WORLD_RADIUS * 0.85
-local PRIORITY = 2900 -- above walking, below world modes
+local PRIORITY = 3100 -- above walking and the phone thumbstick (3000), below world modes
+local ARRIVAL = 60 -- studs in one frame: a spawn or a teleport, never a walk
+local ARRIVAL_PITCH = 0.3 -- looking slightly down
+local FIRST_ZOOM = 28 -- far enough out to see the mound over the avatar
+local NEAREST_ZOOM = 0.5 -- Roblox's own default
 
 local CameraController = {}
 type Overhead = {
@@ -50,6 +55,20 @@ local keys: { { key: Enum.KeyCode, push: Vector3 } } = {
 	{ key = Enum.KeyCode.D, push = RIGHT },
 	{ key = Enum.KeyCode.Right, push = RIGHT },
 }
+
+-- Roblox's movement scripts. Off while overhead, so phones lose the thumbstick and jump button too.
+local function setControls(on: boolean)
+	local scripts = (Players.LocalPlayer :: Player):FindFirstChild("PlayerScripts")
+	local module = scripts and scripts:FindFirstChild("PlayerModule")
+	if module then
+		local controls = (require :: any)(module):GetControls()
+		if on then
+			controls:Enable()
+		else
+			controls:Disable()
+		end
+	end
+end
 
 function CameraController.isOverhead(): boolean
 	return overhead ~= nil and not (overhead :: Overhead).leaving
@@ -149,6 +168,10 @@ local function enter()
 		wantDistance = START,
 	}
 	overhead, stick = o, Vector3.zero
+	setControls(false)
+	o.trove:add(function()
+		setControls(true)
+	end)
 	local start = if character then character:GetPivot().Position else home.Position
 	moveFocus(o, CFrame.Angles(0, -o.yaw, 0):VectorToWorldSpace(Vector3.new(start.X, 0, start.Z)))
 
@@ -306,7 +329,37 @@ local function enter()
 	})
 end
 
+local function followArrivals()
+	local player = Players.LocalPlayer :: Player
+	local last: Vector3? = nil
+	local first = true
+	RunService:BindToRenderStep("FaceArrival", Enum.RenderPriority.Camera.Value - 1, function()
+		local character = player.Character
+		local body = character and character:FindFirstChild("HumanoidRootPart")
+		if not body or overhead then
+			return
+		end
+		local root = (body :: BasePart).CFrame
+		if not last or (root.Position - last).Magnitude > ARRIVAL then
+			local ahead = Vector3.new(root.LookVector.X, -ARRIVAL_PITCH, root.LookVector.Z)
+			local head = root.Position + Vector3.new(0, 2, 0)
+			-- the default camera keeps this direction and its own distance
+			local camera = Workspace.CurrentCamera :: Camera
+			camera.CFrame = CFrame.lookAt(head - ahead.Unit * FIRST_ZOOM, head)
+			if first then
+				first = false
+				player.CameraMinZoomDistance = FIRST_ZOOM -- pushes the default camera out, then lets go
+				task.delay(0.5, function()
+					player.CameraMinZoomDistance = NEAREST_ZOOM
+				end)
+			end
+		end
+		last = root.Position
+	end)
+end
+
 function CameraController.Init()
+	followArrivals()
 	Bridge.warCamera:Connect(function(on)
 		if on and State.ready then
 			enter()

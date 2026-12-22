@@ -26,7 +26,7 @@ local Ghost = require(Client.World.Ghost)
 local LandPlates = require(Client.World.LandPlates)
 local Pointer = require(Client.World.Pointer)
 
-local PRIORITY = 3000 -- above movement and the default camera, so grabbing the ghost doesn't also turn the view
+local PRIORITY = 3200 -- above the phone thumbstick (3000) and the overhead view, so grabbing the ghost does nothing else
 local FINGER = 90 -- pixels the ghost floats above a dragging finger, so it stays visible
 local TAP_TIME, TAP_SLOP = 0.4, 14
 local PLACE_TIMEOUT = 3

@@ -1,5 +1,6 @@
 --!strict
 -- Interface sounds from files every Roblox client ships with, so nothing has to be uploaded.
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local Client = script.Parent.Parent
@@ -18,6 +19,7 @@ local CLIPS: { [string]: Clip } = {
 	capture = { file = "electronicpingshort.wav", volume = 0.6, speed = 0.65 },
 	alarm = { file = "swoosh.wav", volume = 0.6, speed = 0.8 },
 }
+local FALLBACK = "electronicpingshort.wav" -- if a client ever stops shipping one of the others
 local MIN_GAP = 0.05 -- the same sound twice in one frame is only louder
 local SPREAD = 0.06 -- random pitch, so repeats don't grate
 
@@ -50,6 +52,21 @@ function SoundController.Init()
 		sound.Parent = group
 		sounds[name] = sound
 	end
+	task.spawn(function()
+		local list: { any } = {}
+		for _, sound in sounds do
+			table.insert(list, sound)
+		end
+		ContentProvider:PreloadAsync(list, function(id: string, status: Enum.AssetFetchStatus)
+			if status == Enum.AssetFetchStatus.Failure then
+				for _, sound in sounds do
+					if sound.SoundId == id then
+						sound.SoundId = "rbxasset://sounds/" .. FALLBACK
+					end
+				end
+			end
+		end)
+	end)
 	Bridge.sound:Connect(SoundController.play)
 	State.observe("me.settings", function(settings: any)
 		group.Volume = settings.sfx or Settings.sfx.default

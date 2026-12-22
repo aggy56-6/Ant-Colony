@@ -8,6 +8,7 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Icons = require(script.Parent.Icons)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -83,6 +84,7 @@ function Popups.toasts(layer: Instance): Toasts
 				label,
 				scale,
 			})
+			Motion.sweep(frame, 18)
 			scale.Scale = 0.6
 			Ui.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 			local entry =
@@ -107,7 +109,8 @@ function Popups.dialog(
 	title: string,
 	icon: string,
 	height: number,
-	onClosed: (() -> ())?
+	onClosed: (() -> ())?,
+	options: { width: number }?
 ): (Frame, Frame, () -> ())
 	local trove = Trove.new()
 	local shade = trove:add(Instance.new("TextButton"))
@@ -136,12 +139,12 @@ function Popups.dialog(
 		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(560, height + 62 + View.touch + 34),
+		Size = UDim2.fromOffset(if options then options.width else 560, height + 62 + View.touch + 34),
 		BackgroundColor3 = Theme.cream,
 		Parent = shade,
 	}, {
 		Ui.corner(24),
-		Ui.stroke(4),
+		Ui.stroke(5),
 		pop,
 		Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -158,7 +161,7 @@ function Popups.dialog(
 				88,
 				{ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -30, 0.5, -4), ZIndex = 3 }
 			),
-			Ui.fit(title, 32, {
+			Ui.title(title, 34, "silver", {
 				Position = UDim2.fromOffset(62, 6),
 				Size = UDim2.new(1, -78, 1, -12),
 				TextXAlignment = Enum.TextXAlignment.Center,

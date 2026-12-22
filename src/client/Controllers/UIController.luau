@@ -25,6 +25,7 @@ local Popups = require(UI.Popups)
 local Reveal = require(UI.Reveal)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
+local Welcome = require(UI.Welcome)
 local Window = require(UI.Window)
 
 local screens: { [string]: Window.Screen } = {}
@@ -148,54 +149,10 @@ local function toast(kind: string, text: string)
 	end
 end
 
-type Summary = {
-	seconds: number,
-	materials: { [string]: number },
-	waiting: { [string]: number }?,
-	built: { [string]: number }?,
-	research: { string }?,
-	amber: number?,
-}
-local function offline(summary: Summary)
-	local items: { Popups.Reward } = {}
-	local gathered: { [string]: number } = {}
-	for _, source in { summary.materials, summary.waiting or {} } :: { { [string]: number } } do
-		for id, amount in source do
-			gathered[id] = (gathered[id] or 0) + amount
-		end
-	end
-	for id, amount in gathered do
-		if amount >= 1 then
-			table.insert(items, { icon = "m:" .. id, text = "+" .. Format.short(amount) })
-		end
-	end
-	if (summary.amber or 0) > 0 then
-		table.insert(items, { icon = "amber", text = `+{summary.amber}` })
-	end
-	local built = 0
-	for _, n in summary.built or {} :: { [string]: number } do
-		built += n
-	end
-	if built > 0 then
-		table.insert(items, { icon = "shovel", text = `{built} built` })
-	end
-	local learned = if summary.research then #summary.research else 0
-	if learned > 0 then
-		table.insert(items, { icon = "research", text = `{learned} learned` })
-	end
-	if #items > 0 then
-		Popups.rewards(
-			layers.Overlay,
-			"Welcome back!",
-			"gift",
-			`Your colony worked for {Format.time(summary.seconds)} without you.`,
-			items
-		)
-	end
-end
-
 local handlers: { [string]: (any) -> () } = {
-	offline = offline,
+	offline = function(summary)
+		Welcome.open(layers.Overlay, summary)
+	end,
 	queenRoll = function(roll)
 		Reveal.play(layers.Overlay, roll)
 	end,
@@ -277,8 +234,27 @@ end
 function UIController.Start()
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) -- the hotbar takes its place and its number keys
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- it would lie over the gifts and counters
+	end)
+	task.spawn(function()
+		-- The chat window opens over the left column. Closed to begin with; its own top bar button brings it back.
+		for _ = 1, 10 do
+			local ok = pcall(function()
+				StarterGui:SetCore("ChatActive", false)
+			end)
+			if ok then
+				break
+			end
+			task.wait(0.5) -- Roblox registers it a moment after the game starts
+		end
 	end)
 	GuiService.AutoSelectGuiEnabled = false
+	-- What a gamepad has focused: a thick moving rim instead of the thin default box.
+	local ring = Ui.frame(
+		{ Name = "Focus", Size = UDim2.fromScale(1, 1) },
+		{ Ui.corner(18), Ui.glow(5, "gold") }
+	);
+	((Players.LocalPlayer :: Player):WaitForChild("PlayerGui") :: PlayerGui).SelectionImageObject = ring
 	View.update(guis.Hud.AbsoluteSize)
 	build()
 	-- Rebuild once a resize settles, not on every frame of a drag.
@@ -302,8 +278,19 @@ function UIController.Start()
 	end)
 	Bridge.landTapped:Connect(landTapped)
 	UserInputService.InputBegan:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.ButtonB and window then
-			Bridge.open:Fire(nil)
+		if input.KeyCode == Enum.KeyCode.ButtonB then
+			if window then
+				Bridge.open:Fire(nil)
+			elseif GuiService.SelectedObject then
+				GuiService.SelectedObject = nil :: any -- back to walking around
+			end
+		elseif input.KeyCode == Enum.KeyCode.ButtonSelect and not window and layers.Hud then
+			-- the way into the HUD without a mouse; the same button leaves it
+			if GuiService.SelectedObject then
+				GuiService.SelectedObject = nil :: any
+			else
+				GuiService:Select(layers.Hud)
+			end
 		end
 	end)
 end

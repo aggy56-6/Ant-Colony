@@ -22,12 +22,12 @@ local Actions = require(script.Parent.Actions)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Model3D = require(script.Parent.Model3D)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
 local TIPS = {
-	"Your colony keeps foraging while you're away!",
 	"Prices change every few minutes. Sell high!",
 	"Territories feed extra workers and pay more Sugar",
 	"Play with friends for +10% Sugar each",
@@ -37,11 +37,13 @@ local MARGIN = 14
 
 export type Hud = { destroy: () -> (), allyAsked: () -> () }
 
--- Round menu button with an icon that pops out, a label below and an optional red badge.
+-- Square candy tile with an icon that pops out, a label along the bottom and an optional red badge.
+-- Without a tone there is no tile: the icon floats on turning rays, for gifts and offers.
 local function menuButton(
 	name: string,
 	text: string,
 	size: number,
+	toneName: string?,
 	props: Ui.Props,
 	onPress: () -> ()
 ): (TextButton, (string?) -> ())
@@ -49,28 +51,45 @@ local function menuButton(
 	own.Name = text
 	own.Size = UDim2.fromOffset(size, size)
 	local button, body = Ui.pressable(own, onPress)
-	Ui.frame({
+	if toneName then
+		local tone = Theme.tones[toneName]
+		local face = Ui.frame({
+			Name = "Face",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.white,
+			Parent = body,
+		}, {
+			Ui.corner(18),
+			Ui.stroke(4),
+			Ui.gradient(tone.light, tone.face),
+			Ui.frame({
+				Position = UDim2.fromOffset(3, 3),
+				Size = UDim2.new(1, -6, 1, -6),
+			}, { Ui.corner(15), Ui.stroke(2.5, Theme.white, 0.4) }),
+		})
+		Motion.drift(face, 18, 8, 0.2)
+	else
+		Motion.halo(body, size * 1.5, Color3.fromRGB(255, 236, 130), { ZIndex = 0 })
+	end
+	local picture = Icons.view(name, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromScale(0.84, 0.84),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.6,
-		Parent = body,
-	}, { Ui.round() })
-	Icons.view(name, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.43),
-		Size = UDim2.fromScale(0.94, 0.94),
-		ZIndex = 2,
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = if toneName then UDim2.fromScale(0.88, 0.88) else UDim2.fromScale(1, 1),
+		ZIndex = 3,
 		Parent = body,
 	}, 0.09)
+	if toneName then
+		Motion.bob(picture, 2.5)
+	else
+		Motion.rattle(picture)
+	end
 	local textSize = math.max(19, size * 0.23)
 	Ui.fit(text, textSize, {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 3),
-		Size = UDim2.new(1.3, 0, 0, textSize + 2),
+		Position = UDim2.new(0.5, 0, 1, if toneName then -2 else 6),
+		Size = UDim2.new(if toneName then 0.98 else 1.3, 0, 0, textSize + 2),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 3,
+		ZIndex = 4,
 		Parent = body,
 	}, 3)
 	local mark = Ui.fit("", size * 0.24, {
@@ -79,13 +98,16 @@ local function menuButton(
 	}, 2)
 	local badge = Ui.frame({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 2, 0, -2),
-		Size = UDim2.fromScale(0.34, 0.34),
+		Position = UDim2.new(1, 8, 0, -8),
+		Size = UDim2.fromScale(0.36, 0.36),
 		BackgroundColor3 = Theme.tones.berry.face,
 		Visible = false,
-		ZIndex = 4,
+		ZIndex = 5,
 		Parent = body,
 	}, { Ui.round(), Ui.stroke(3), mark })
+	local throb = Instance.new("UIScale")
+	throb.Parent = badge
+	Motion.pulse(throb, 0.16)
 	return button, function(value: string?)
 		badge.Visible = value ~= nil
 		mark.Text = value or ""
@@ -155,7 +177,7 @@ function Hud.mount(layer: Instance): Hud
 
 	---------------------------------------------------------------- message line and boss
 	local below = tall + 20
-	local message = Ui.fit("", if compact then 24 else 26, {
+	local message = Ui.fit("", if compact then 25 else 28, {
 		Name = "Message",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, below),
@@ -167,9 +189,8 @@ function Hud.mount(layer: Instance): Hud
 		Position = UDim2.fromOffset(0, 46),
 		Size = UDim2.new(1, 0, 0, 30),
 	}, 22)
-	local bossName = Ui.fit("", 46, {
+	local bossName = Ui.title("", 46, "berry", {
 		Size = UDim2.new(1, 0, 0, 46),
-		TextColor3 = Color3.fromRGB(255, 196, 120),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	}, 4)
 	local boss = Ui.frame({
@@ -210,43 +231,53 @@ function Hud.mount(layer: Instance): Hud
 			message.Text = `{def.name}: {def.desc}`
 			message.TextColor3 = Color3.fromRGB(255, 230, 150)
 		else
-			message.Text = TIPS[math.floor((os.clock() - shownAt) / TIP_SECONDS) % #TIPS + 1]
+			local turn = math.floor((os.clock() - shownAt) / TIP_SECONDS) % (#TIPS + 1)
+			local hourly = if turn == 0 then Facts.hourly(me(), State.world.market.prices) else 0
+			if turn > 0 then
+				message.Text = TIPS[turn]
+			elseif hourly >= 1 then
+				message.Text =
+					`Your colony earns {Format.short(hourly)} Sugar an hour, even while you're away!`
+				message.TextColor3 = Theme.good
+			else
+				message.Text = "Your colony keeps foraging while you're away!"
+			end
 		end
 	end)
 
 	---------------------------------------------------------------- left column
 	local big = if compact then math.min(112, (View.height - View.top - 206) / 3) else 124
-	local small = if compact then 78 else 84
+	local small = if compact then 82 else 92
 	local left = Ui.frame({
 		Name = "Left",
 		Position = UDim2.fromOffset(MARGIN, View.top + (if compact then 4 else 70)),
 		Size = UDim2.fromOffset(big + small + 24, big * 3 + 12),
 		Parent = root,
 	})
-	local shopButton, shopBadge = menuButton("shop", "Shop", big, {}, open("shop"))
+	local shopButton, shopBadge = menuButton("shop", "Shop", big, "honey", {}, open("shop"))
 	shopButton.Parent = left
-	local researchButton, researchBadge = menuButton("research", "Research", big, {
+	local researchButton, researchBadge = menuButton("research", "Research", big, "dew", {
 		Position = UDim2.fromOffset(0, big + 6),
 	}, open("research"))
 	researchButton.Parent = left
-	menuButton("settings", "Settings", big, {
+	menuButton("settings", "Settings", big, "bark", {
 		Position = UDim2.fromOffset(0, (big + 6) * 2),
 		Parent = left,
 	}, open("settings"))
 	local step = (big * 3 + 12 - small) / 3
-	local _, questBadge = menuButton("quests", "Quests", small, {
+	local _, questBadge = menuButton("quests", "Quests", small, "leaf", {
 		Position = UDim2.fromOffset(big + 14, 4),
 		Parent = left,
 	}, open("quests"))
-	local _, queenBadge = menuButton("queens", "Queens", small, {
+	local _, queenBadge = menuButton("queens", "Queens", small, "plum", {
 		Position = UDim2.fromOffset(big + 14, step + 4),
 		Parent = left,
 	}, open("queens"))
-	local _, craftBadge = menuButton("craft", "Tinker", small, {
+	local _, craftBadge = menuButton("craft", "Tinker", small, "honey", {
 		Position = UDim2.fromOffset(big + 14, step * 2 + 4),
 		Parent = left,
 	}, open("craft"))
-	local _, allyBadge = menuButton("allies", "Allies", small, {
+	local _, allyBadge = menuButton("allies", "Allies", small, "berry", {
 		Position = UDim2.fromOffset(big + 14, step * 3 + 4),
 		Parent = left,
 	}, function()
@@ -351,15 +382,21 @@ function Hud.mount(layer: Instance): Hud
 	observe("me.amber", function(value: number)
 		amberLabel.Text = Format.commas(value)
 	end)
+	Motion.flow(sugarLabel, "leaf", 4)
+	Motion.flow(amberLabel, "amber", 4)
+	sugarLabel.TextColor3, amberLabel.TextColor3 = Theme.white, Theme.white
 	local shown = me().sugar
 	sugarLabel.Text = Format.short(shown)
+	local rolling = 0
 	observe("me.sugar", function(value: number)
-		if value > shown then -- a small hop when money comes in
-			sugarLabel.TextColor3 = Color3.fromRGB(220, 255, 170)
-			Ui.tween(sugarLabel, 0.4, { TextColor3 = Theme.sugar })
-		end
-		shown = value
-		sugarLabel.Text = Format.short(value)
+		rolling += 1
+		local mine = rolling
+		Motion.roll(sugarLabel, shown, value, 0.6, function(n)
+			if mine == rolling then -- a newer change has not taken over
+				shown = math.floor(n + 0.5)
+				sugarLabel.Text = Format.short(shown)
+			end
+		end)
 	end)
 
 	local friendRow = Ui.frame({
@@ -488,19 +525,26 @@ function Hud.mount(layer: Instance): Hud
 		}),
 	})
 	local giftSize = if compact then 98 else 118
-	local welcome = menuButton("gift", "Claim!", giftSize, { LayoutOrder = 2, Parent = gifts }, function()
-		Actions.send(nil, function(reward: any)
-			Bridge.sound:Fire("reward")
-			Bridge.toast:Fire("reward", `Welcome to the yard! +{reward.amber} Amber`)
-		end, "ClaimWelcome")
-	end)
+	local welcome = menuButton(
+		"gift",
+		"Claim!",
+		giftSize,
+		nil,
+		{ LayoutOrder = 2, Parent = gifts },
+		function()
+			Actions.send(nil, function(reward: any)
+				Bridge.sound:Fire("reward")
+				Bridge.toast:Fire("reward", `Welcome to the yard! +{reward.amber} Amber`)
+			end, "ClaimWelcome")
+		end
+	)
 	local starterId = 0
 	for _, product in Shop.products :: { any } do
 		if product.key == "starter_pack" then
 			starterId = product.id
 		end
 	end
-	local starter = menuButton("starter", "", giftSize, { LayoutOrder = 1, Parent = gifts }, function()
+	local starter = menuButton("starter", "", giftSize, nil, { LayoutOrder = 1, Parent = gifts }, function()
 		if starterId ~= 0 then
 			MarketplaceService:PromptProductPurchase(Players.LocalPlayer :: Player, starterId)
 		else
@@ -515,11 +559,10 @@ function Hud.mount(layer: Instance): Hud
 		ZIndex = 6,
 		Parent = starter,
 	}, 3)
-	Ui.fit("Starter Pack!", 21, {
+	Ui.title("Starter Pack!", 21, "gold", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, -12),
 		Size = UDim2.new(1.3, 0, 0, 24),
-		TextColor3 = Color3.fromRGB(255, 214, 80),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 6,
 		Parent = starter,
@@ -560,9 +603,8 @@ function Hud.mount(layer: Instance): Hud
 		local plate = Ui.frame({
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = Theme.white,
-			BackgroundTransparency = 0.12,
 			Parent = body,
-		}, { Ui.corner(18), Ui.stroke(3.5), Ui.gradient(Ui.shade(tone, 0.25), Ui.shade(tone, -0.25)) })
+		}, { Ui.corner(18), Ui.stroke(4), Ui.gradient(Ui.shade(tone, 0.35), Ui.shade(tone, -0.3)) })
 		Ui.apply(picture, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, if labelTop then 0.56 else 0.44),

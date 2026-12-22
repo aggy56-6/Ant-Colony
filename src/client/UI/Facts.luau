@@ -153,6 +153,19 @@ function Facts.stockValue(me: Types.PlayerState, prices: { [string]: number }): 
 	return total
 end
 
+-- Sugar an hour from everything the staffed foragers bring in, at today's prices.
+function Facts.hourly(me: Types.PlayerState, prices: { [string]: number }): number
+	local total = 0
+	for uid, output in me.derived.output do
+		local b = me.buildings[uid]
+		local def = if b then Buildings.byId[b.id] else nil
+		if def and def.material then
+			total += output.rate * 3600 * Materials.byId[def.material].price * (prices[def.material] or 1)
+		end
+	end
+	return total * me.derived.incomeMult
+end
+
 function Facts.slotOf(world: Types.WorldState, userId: string): string?
 	for slot, plot in world.plots do
 		if plot.owner == userId then
@@ -236,7 +249,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	if (tonumber(me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE then
 		return nil
 	end
-	local foragers, chambers, waiting = 0, 0, 0
+	local foragers, chambers, waiting, barracks = 0, 0, 0, 0
 	for uid, b in me.buildings do
 		local def = Buildings.byId[b.id]
 		if def.material then
@@ -246,6 +259,16 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			end
 		elseif def.workers then
 			chambers += 1
+		elseif def.unit then
+			barracks += 1
+		end
+	end
+	local spareChamber, spareBarracks: string? = false, nil
+	for id, count in me.inventory do
+		local def = Buildings.byId[id]
+		if count > 0 and def then
+			spareChamber = spareChamber or def.workers ~= nil
+			spareBarracks = if def.unit then def.name else spareBarracks
 		end
 	end
 	local earned = (me.stats.earn or 0) > 0
@@ -266,6 +289,12 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 		return { key = "collect", icon = "m:crumbs", text = "Tap your Crumb Pile to collect what it gathered" }
 	elseif not earned then
 		return { key = "sell", icon = "sell", text = "Sell your materials for Sugar", open = "sell" }
+	elseif chambers <= #Game.START_BUILDINGS and spareChamber then
+		return {
+			key = "placeChamber",
+			icon = "stash",
+			text = "Place your new chamber so its workers can move in",
+		}
 	elseif chambers <= #Game.START_BUILDINGS then
 		return {
 			key = "chamber",
@@ -273,8 +302,17 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			text = "Buy a chamber: more workers run more foragers",
 			open = "shop",
 		}
+	elseif barracks == 0 and spareBarracks then
+		return { key = "barracks", icon = "soldier", text = `Place your {spareBarracks} to raise soldiers` }
+	elseif barracks == 0 then
+		return {
+			key = "buyBarracks",
+			icon = "shop",
+			text = "Buy a Sentry Mound to raise your first soldiers",
+			open = "shop",
+		}
 	elseif me.derived.soldiers == 0 then
-		return { key = "hatch", icon = "soldier", text = "Place your Sentry Mound to hatch a soldier" }
+		return { key = "hatch", icon = "soldier", text = "Your first soldier is on its way out of the mound" }
 	end
 	local camp = if slot then world.territories["twig_" .. slot] else nil
 	if camp and camp.owner == nil then

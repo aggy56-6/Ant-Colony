@@ -1,6 +1,7 @@
 --!strict
 -- The one big panel. A screen declares its tabs and fills a body; the window owns the frame, tabs, wallet and clean-up.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
@@ -10,6 +11,7 @@ local Bridge = require(Client.Bridge)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Icons = require(script.Parent.Icons)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -65,6 +67,10 @@ local function walletPill(icon: string, color: Color3): (Frame, TextLabel)
 	return pill, label
 end
 
+local function usingGamepad(): boolean
+	return UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1
+end
+
 local Window = {}
 
 function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?, onClosed: () -> ()): Window
@@ -97,18 +103,49 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(width, height),
 		BackgroundColor3 = Theme.white,
-	}, { Ui.corner(26), Ui.stroke(4), Ui.gradient(Theme.soilLight, Theme.soil), pop })
+	}, { Ui.corner(26), Ui.stroke(5), Ui.gradient(Theme.soil, Theme.soilDark), pop })
 
+	-- The strip: a rounded top, squared off at the bottom by a flat piece of the same colour.
+	local tone = Theme.tones[Theme.headers[screen.icon] or "honey"]
+	local strip = Ui.frame({
+		Name = "Strip",
+		Size = UDim2.new(1, 0, 0, HEADER),
+		BackgroundColor3 = Theme.white,
+		ClipsDescendants = true,
+		Parent = panel,
+	}, {
+		Ui.corner(26),
+		Ui.gradient(tone.light, tone.face),
+		Ui.frame({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, 27),
+			BackgroundColor3 = tone.face,
+			ZIndex = 0,
+		}),
+	})
+	Motion.dots(strip, 0.86)
+	Motion.drift(strip, 26, 9, 0.2)
 	Ui.frame({
+		Position = UDim2.fromOffset(0, HEADER),
+		Size = UDim2.new(1, 0, 0, 5),
+		BackgroundColor3 = Theme.ink,
+		ZIndex = 3,
+		Parent = panel,
+	})
+
+	local badge = Ui.frame({
 		Name = "Icon",
 		Position = UDim2.fromOffset(if View.compact then 8 else -18, if View.compact then 2 else -26),
 		Size = UDim2.fromOffset(if View.compact then 68 else 104, if View.compact then 68 else 104),
 		ZIndex = 5,
 		Parent = panel,
 	}, { Icons.view(screen.icon, nil, 0.1) })
-	Ui.fit(screen.title, 42, {
+	Motion.bob(badge, 4)
+	Ui.title(screen.title, 46, "silver", {
 		Position = UDim2.fromOffset(if View.compact then 86 else 96, 10),
-		Size = UDim2.new(1, -640, 0, HEADER - 20),
+		Size = UDim2.new(1, -640, 0, HEADER - 18),
+		ZIndex = 3,
 		Parent = panel,
 	}, 3.5)
 
@@ -116,20 +153,25 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -(View.touch + 26), 0, 0),
 		Size = UDim2.fromOffset(460, HEADER),
+		ZIndex = 4,
 		Parent = panel,
 	}, { Ui.list("x", 12, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
 	for _, currency in { "amber", "sugar" } do
 		local pill, label = walletPill(currency, if currency == "amber" then Theme.amber else Theme.sugar)
 		pill.Parent = wallet
+		local shown: number? = nil
 		frameTrove:add(State.observe("me." .. currency, function(value: number)
-			label.Text = Format.short(value)
+			Motion.roll(label, shown or value, value, 0.5, function(n)
+				label.Text = Format.short(math.floor(n))
+			end)
+			shown = value
 		end))
 	end
 
 	local body = Ui.frame({
 		Name = "Paper",
-		Position = UDim2.fromOffset(if #tabs > 0 then RAIL else 12, HEADER),
-		Size = UDim2.new(1, -(if #tabs > 0 then RAIL + 12 else 24), 1, -HEADER - 12),
+		Position = UDim2.fromOffset(if #tabs > 0 then RAIL else 12, HEADER + 14),
+		Size = UDim2.new(1, -(if #tabs > 0 then RAIL + 12 else 24), 1, -HEADER - 26),
 		BackgroundColor3 = Theme.cream,
 		ZIndex = 2,
 		Parent = panel,
@@ -161,7 +203,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		screen.build({
 			body = content,
 			width = width - (if #tabs > 0 then RAIL + 12 else 24) - PAD * 2,
-			height = height - HEADER - 12 - PAD * 2,
+			height = height - HEADER - 26 - PAD * 2,
 			tab = id,
 			detail = detail,
 			trove = trove,
@@ -186,6 +228,11 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			end,
 		})
 		detail = nil -- only meant for the first tab shown
+		Motion.cascade(content)
+		if usingGamepad() then
+			GuiService.SelectedObject = nil :: any
+			GuiService:Select(content)
+		end
 	end
 
 	function self.close()
@@ -194,19 +241,20 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		end
 		closed = true
 		GuiService.SelectedObject = nil :: any
+		ContextActionService:UnbindAction("WindowTabs")
 		clearTab()
 		frameTrove:clean()
 		onClosed()
 	end
 
 	if #tabs > 0 then
-		local room = height - HEADER - 12
+		local room = height - HEADER - 26
 		local gap = 8
 		local tall = math.min(92, (room - gap * (#tabs - 1)) / #tabs)
 		local rail = Ui.frame({
 			Name = "Tabs",
-			Position = UDim2.fromOffset(12, HEADER),
-			Size = UDim2.new(0, RAIL - 12, 1, -HEADER - 12),
+			Position = UDim2.fromOffset(12, HEADER + 14),
+			Size = UDim2.new(0, RAIL - 12, 1, -HEADER - 26),
 			Parent = panel,
 		}, { Ui.list("y", gap) })
 		for i, t in tabs do
@@ -217,12 +265,15 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 				end
 			)
 			local icon = math.min(56, tall - 30)
+			local shade_ = Ui.gradient(Theme.soil, Theme.soilDark)
+			local rim = Ui.stroke(3)
 			local plate = Ui.frame({
 				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = Theme.soilDark,
+				BackgroundColor3 = Theme.white,
 			}, {
 				Ui.corner(16),
-				Ui.stroke(3),
+				rim,
+				shade_,
 				Icons.at(t.icon, icon, {
 					AnchorPoint = Vector2.new(0.5, 0),
 					Position = UDim2.new(0.5, 0, 0, 5),
@@ -237,7 +288,10 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			plate.Parent = face
 			button.Parent = rail
 			tabButtons[t.id] = function(on: boolean)
-				plate.BackgroundColor3 = if on then Theme.tones.honey.face else Theme.soilDark
+				shade_.Color = if on
+					then ColorSequence.new(tone.light, tone.face)
+					else ColorSequence.new(Theme.soil, Theme.soilDark);
+				(rim :: UIStroke).Color = if on then Theme.white else Theme.ink
 			end
 		end
 	end
@@ -266,9 +320,24 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 
 	pop.Scale = 0.9
 	Ui.tween(pop, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
-	if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
-		GuiService.SelectedObject = close.root
+	if usingGamepad() and not GuiService.SelectedObject then
+		GuiService.SelectedObject = close.root -- a screen with nothing to select still needs a way out
 	end
+	-- Above the camera's use of the same buttons while the window is up.
+	ContextActionService:BindActionAtPriority("WindowTabs", function(_, state, input)
+		if state == Enum.UserInputState.Begin and #tabs > 1 then
+			local at = 1
+			for i, t in tabs do
+				if t.id == current then
+					at = i
+				end
+			end
+			local step = if input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1
+			Bridge.sound:Fire("click")
+			self.select(tabs[(at - 1 + step) % #tabs + 1].id)
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, 3000, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
 	return self
 end
 return Window

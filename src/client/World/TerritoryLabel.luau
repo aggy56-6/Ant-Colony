@@ -26,17 +26,6 @@ export type Label = {
 
 local WIDTH, HEIGHT = 230, 98
 local TerritoryLabel = {}
-local folder: Folder? = nil
-
-local function home(): Folder
-	if not folder then
-		local f = Instance.new("Folder")
-		f.Name = "TerritoryLabels"
-		f.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-		folder = f
-	end
-	return folder :: Folder
-end
 
 -- "+15 workers  +20% sales  +5% research"
 function TerritoryLabel.gives(kind: Types.TerritoryKindDef): string
@@ -118,25 +107,28 @@ function TerritoryLabel.new(at: Vector3, onTap: () -> (), id: string?): Label
 	gui.SizeOffset = Vector2.new(0, 0.5)
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
+	gui.Name = "TerritorySign"
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ResetOnSpawn = false
 	gui.Active = true
 	gui.Enabled = false
-	local group = Instance.new("CanvasGroup")
-	group.BackgroundTransparency = 1
-	group.Size = UDim2.fromScale(1, 1)
-	group.Parent = gui
+	local group = Ui.frame({ Size = UDim2.fromScale(1, 1), Parent = gui })
+	-- Faded one by one: a CanvasGroup per sign would cost a texture each, and all 37 show from above.
+	local inks: { { label: TextLabel, rim: UIStroke } } = {}
 	local function line(size: number, order: number): TextLabel
-		return Ui.fit("", size, {
+		local label = Ui.fit("", size, {
 			Size = UDim2.new(1, -8, 0, size + 6),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			LayoutOrder = order,
 			Parent = group,
 		}, 2.5)
+		table.insert(inks, { label = label, rim = label:FindFirstChildOfClass("UIStroke") :: UIStroke })
+		return label
 	end
 	local stack: any = Ui.list("y", 0, { VerticalAlignment = Enum.VerticalAlignment.Bottom })
 	stack.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	stack.Parent = group
-	Ui.pad(2, 4, 5, 4).Parent = group -- the group clips the bar's outline otherwise
+	Ui.pad(2, 4, 5, 4).Parent = group
 	local title, holder, gives = line(22, 1), line(16, 2), line(14, 3)
 	gives.TextColor3 = Theme.sugar
 	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.amber }, { Ui.round() })
@@ -162,12 +154,16 @@ function TerritoryLabel.new(at: Vector3, onTap: () -> (), id: string?): Label
 	button.Selectable = false -- dozens of these would swamp gamepad menu navigation
 	button.Activated:Connect(onTap)
 	button.Parent = gui
-	gui.Parent = home()
+	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui") -- not in a folder, which a respawn would empty
 
-	local has, close, alpha = false, false, 0
+	local has, close, alpha, taking = false, false, 0, false
 	local function refresh()
 		gui.Enabled = has and alpha > 0.02
-		group.GroupTransparency = 1 - alpha
+		for _, ink in inks do
+			ink.label.TextTransparency = 1 - alpha
+			ink.rim.Transparency = 1 - alpha
+		end
+		bar.Visible = taking and alpha > 0.35
 		holder.Visible = close
 		gives.Visible = close and gives.Text ~= ""
 	end
@@ -178,7 +174,7 @@ function TerritoryLabel.new(at: Vector3, onTap: () -> (), id: string?): Label
 			title.TextColor3 = if text.color then Ui.shade(text.color, 0.35) else Theme.cream
 			holder.Text = text.holder
 			gives.Text = text.gives
-			bar.Visible = text.bar ~= nil
+			taking = text.bar ~= nil
 			barText.Text = text.bar or ""
 			fill.Size = UDim2.fromScale(text.fill, 1)
 			fill.Visible = text.fill > 0.05

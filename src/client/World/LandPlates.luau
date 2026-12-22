@@ -24,16 +24,21 @@ return function(plot: CFrame, parent: Instance): LandPlates
 	local folder: Folder = Instance.new("Folder")
 	folder.Name = "LandPlates"
 	folder.Parent = parent
-	local tags: Folder = Instance.new("Folder")
-	tags.Name = "LandTags"
-	tags.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	local playerGui = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	local tags: { BillboardGui } = {} -- directly in PlayerGui: a folder there would be emptied on respawn
 	local plates: { [string]: BasePart } = {}
 	local hovered: string? = nil
+	local function clearTags()
+		for _, tag in tags do
+			tag:Destroy()
+		end
+		table.clear(tags)
+	end
 
 	return {
 		refresh = function(land, price, sugar)
 			folder:ClearAllChildren()
-			tags:ClearAllChildren()
+			clearTags()
 			plates = {}
 			for cx = 0, Grid.CHUNKS - 1 do
 				for cz = 0, Grid.CHUNKS - 1 do
@@ -55,6 +60,7 @@ return function(plot: CFrame, parent: Instance): LandPlates
 						)
 						plates[`{cx},{cz}`] = plate
 						local tag = Instance.new("BillboardGui")
+						tag.Name = "LandTag"
 						tag.Adornee = plate
 						tag.Size = UDim2.fromScale(13, 3.6)
 						tag.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
@@ -68,7 +74,8 @@ return function(plot: CFrame, parent: Instance): LandPlates
 							TextColor3 = if sugar >= price then Theme.sugar else Theme.amber,
 							Parent = tag,
 						}, 3)
-						tag.Parent = tags
+						tag.Parent = playerGui
+						table.insert(tags, tag)
 					end
 				end
 			end
@@ -87,7 +94,7 @@ return function(plot: CFrame, parent: Instance): LandPlates
 		end,
 		destroy = function()
 			folder:Destroy()
-			tags:Destroy()
+			clearTags()
 		end,
 	}
 end

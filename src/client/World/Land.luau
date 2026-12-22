@@ -7,7 +7,7 @@ local Grid = require(Shared.Logic.Grid)
 local Kit = require(Shared.Models.Kit)
 
 local CHUNK = Game.CHUNK_TILES * Game.TILE
--- The plot bed tops out at 0.15 and building pads start near 0.45; the carpet sits between.
+-- The plot bed tops out at 0.19 and building pads start near 0.45; the carpet sits between.
 local TOP = 0.24
 local MOSS = { Kit.rgb(112, 156, 70), Kit.rgb(120, 164, 76) }
 local KERB = Kit.rgb(190, 146, 98)
@@ -65,16 +65,16 @@ function Land.new(frame: CFrame, parent: Instance): Land
 					local side, mid = row + i / Game.CHUNK_TILES, first + count / 2
 					local length = count * CHUNK
 					if alongX then
-						Kit.block(model, at(mid, TOP, side), Vector3.new(length, 0.06, 0.14), look)
+						Kit.block(model, at(mid, TOP + 0.04, side), Vector3.new(length, 0.06, 0.14), look)
 					else
-						Kit.block(model, at(side, TOP, mid), Vector3.new(0.14, 0.06, length), look)
+						Kit.block(model, at(side, TOP + 0.04, mid), Vector3.new(0.14, 0.06, length), look)
 					end
 				end
 				-- chunk seams are a little stronger
 				if alongX and owned[`{first},{row - 1}`] then
 					Kit.block(
 						model,
-						at(first + count / 2, TOP, row),
+						at(first + count / 2, TOP + 0.05, row),
 						Vector3.new(count * CHUNK, 0.07, 0.24),
 						look
 					)

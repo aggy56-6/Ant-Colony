@@ -162,7 +162,7 @@ function viewport(n, w, h) {
 }
 
 // ---------------------------------------------------------------- drawing
-function overflow(n, path, tw, w) { if (tw > w + 1) console.log(`cut: "${stripped(n.p)}" needs ${tw.toFixed(0)} of ${w.toFixed(0)}px at ${path}`); }
+function overflow(n, path, tw, w) { if (n.name !== "Dots" && tw > w + 1) console.log(`cut: "${stripped(n.p)}" needs ${tw.toFixed(0)} of ${w.toFixed(0)}px at ${path}`); }
 function draw(n, parent, s, path) {
   const [x, y, w, h] = n.box, p = n.p, q = ownScale(n, s), el = document.createElement("div"); path += "/" + n.name;
   el.className = "n"; el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${p.ZIndex};isolation:isolate;`;
@@ -171,15 +171,16 @@ function draw(n, parent, s, path) {
   const round = find(n, "UICorner")?.p.CornerRadius, radius = round ? Math.min(round[0] * Math.min(w, h) + round[1] * q, w / 2, h / 2) : 0;
   if (radius) el.style.borderRadius = radius + "px";
   const alpha = 1 - p.BackgroundTransparency, grad = find(n, "UIGradient")?.p;
-  if (alpha > 0) {
-    if (grad && grad.Enabled) { const tr = t => { const k = grad.Transparency; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const f = (t - k[i-1][0]) / (k[i][0] - k[i-1][0] || 1); return k[i-1][1] + (k[i][1] - k[i-1][1]) * f; } return 0; };
+  const paint = (grad, base, alpha) => { const tr = t => { const k = grad.Transparency; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const f = (t - k[i-1][0]) / (k[i][0] - k[i-1][0] || 1); return k[i-1][1] + (k[i][1] - k[i-1][1]) * f; } return 0; };
       const times = [...new Set([...grad.Color.map(k => k[0]), ...grad.Transparency.map(k => k[0])])].sort((a, b) => a - b), col = t => { const k = grad.Color; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const f = (t - k[i-1][0]) / (k[i][0] - k[i-1][0] || 1); return k[i-1][1].map((v, j) => v + (k[i][1][j] - v) * f); } return k.at(-1)[1]; };
-      el.style.background = `linear-gradient(${grad.Rotation + 90}deg, ${times.map(t => css(col(t).map((v, i) => v * p.BackgroundColor3[i]), alpha * (1 - tr(t))) + " " + t * 100 + "%").join(",")})`; }
-    else el.style.background = css(p.BackgroundColor3, alpha);
-  }
+      const [ox, oy] = grad.Offset ?? [0, 0], a = grad.Rotation * Math.PI / 180, shift = ox * Math.cos(a) + oy * Math.sin(a);
+      return `linear-gradient(${grad.Rotation + 90}deg, ${times.map(t => css(col(t).map((v, i) => v * base[i]), alpha * (1 - tr(t))) + " " + (t + shift) * 100 + "%").join(",")})`; };
+  if (alpha > 0) el.style.background = grad && grad.Enabled ? paint(grad, p.BackgroundColor3, alpha) : css(p.BackgroundColor3, alpha);
   const isText = p.Text !== undefined, strokes = n.kids.filter(k => k.class === "UIStroke" && k.p.Enabled);
   const border = strokes.find(k => !isText || k.p.ApplyStrokeMode === "Border"), rim = isText && strokes.find(k => k.p.ApplyStrokeMode === "Contextual");
-  if (border) el.style.boxShadow = `0 0 0 ${border.p.Thickness * q}px ${css(border.p.Color, 1 - border.p.Transparency)}`;
+  const glow = border && find(border, "UIGradient")?.p;
+  if (glow) { const g = document.createElement("div"), T_ = border.p.Thickness * q; g.style.cssText = `position:absolute;inset:${-T_}px;border-radius:${radius + T_}px;padding:${T_}px;background:${paint(glow, border.p.Color, 1)};-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;z-index:50`; el.append(g); }
+  else if (border) el.style.boxShadow = `0 0 0 ${border.p.Thickness * q}px ${css(border.p.Color, 1 - border.p.Transparency)}`;
   parent.append(el);
   if (n.class === "ViewportFrame" && n.camera && w > 1) { const img = new Image(); img.src = viewport(n, w, h); img.style.cssText = `width:100%;height:100%;opacity:${1 - p.ImageTransparency}`; el.append(img); }
   let shown = p.Text, color = p.TextColor3;
@@ -191,7 +192,11 @@ function draw(n, parent, s, path) {
     const span = document.createElement("span"); span.style.cssText = `max-width:100%;${p.TextWrapped || p.TextScaled ? "white-space:pre-wrap;" : p.TextTruncate === "AtEnd" ? "overflow:hidden;text-overflow:ellipsis;margin:-8px;padding:8px;max-width:calc(100% + 16px);" : ""}`;
     if (p.RichText) span.innerHTML = shown.replace(/<font color="([^"]+)">/g, '<span style="color:$1">').replace(/<\/font>/g, "</span>"); else span.textContent = shown;
     if (rim) span.style.webkitTextStroke = `${rim.p.Thickness * 2 * q}px ${css(rim.p.Color, (1 - rim.p.Transparency) * (1 - p.TextTransparency))}`, span.style.paintOrder = "stroke fill";
-    d.append(span); el.append(d);
+    if (grad && grad.Enabled) { // the outline keeps its colour, only the letters take the gradient
+      const top = d.cloneNode(true), s2 = top.firstChild ?? span.cloneNode(true); if (!top.firstChild) top.append(s2);
+      s2.style.webkitTextStroke = ""; top.style.color = "transparent"; s2.style.backgroundImage = paint(grad, color, 1); s2.style.webkitBackgroundClip = "text"; s2.style.backgroundClip = "text";
+      d.append(span); el.append(d); el.append(top); }
+    else { d.append(span); el.append(d); }
   }
   let into = el;
   if (n.class === "ScrollingFrame") { el.style.overflow = "hidden"; const [cw, ch, bar] = n.canvas, ox = Math.max(0, Math.min(p.CanvasPosition[0], cw - w)), oy = Math.max(0, Math.min(p.CanvasPosition[1], ch - h)); into = document.createElement("div"); into.style.cssText = `position:absolute;left:${-ox}px;top:${-oy}px;width:${cw}px;height:${ch}px`; el.append(into);

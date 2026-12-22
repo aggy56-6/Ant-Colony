@@ -226,9 +226,18 @@ local function build(ctx: Window.Context)
 			fn()
 		end
 	end
+	local dirty = true
 	for _, path in { "me.materials", "me.inventory", "me.claims", "me.buildings", "me.research", "me.sugar" } do
-		ctx.observe(path, paint)
+		ctx.observe(path, function()
+			dirty = true
+		end)
 	end
+	ctx.tick(function()
+		if dirty then
+			dirty = false
+			paint()
+		end
+	end)
 end
 
 return { title = "Tinker Burrow", icon = "craft", width = 1140, build = build } :: Window.Screen

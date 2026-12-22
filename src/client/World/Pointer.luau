@@ -11,6 +11,8 @@ function Pointer.kind(): "mouse" | "touch" | "gamepad"
 		return "touch"
 	elseif last == Enum.UserInputType.Gamepad1 then
 		return "gamepad"
+	elseif UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		return "touch" -- a phone also reports typing and focus changes as its last input
 	end
 	return "mouse"
 end

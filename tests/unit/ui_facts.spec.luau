@@ -45,7 +45,14 @@ return {
 		t.eq(step(), "sell")
 		me.materials, me.stats.earn = {}, 60
 		t.eq(step(), "chamber")
+		me.inventory.egg_chamber = 1
+		t.eq(step(), "placeChamber", "bought but still in the stash")
+		me.inventory.egg_chamber = nil
 		me.buildings["5"] = { id = "egg_chamber" }
+		t.eq(step(), "barracks")
+		me.inventory.sentry_mound = nil
+		t.eq(step(), "buyBarracks", "sold it")
+		me.buildings["6"] = { id = "sentry_mound" }
 		t.eq(step(), "hatch")
 		me.derived.soldiers = 1
 		t.eq(step(), "camp")

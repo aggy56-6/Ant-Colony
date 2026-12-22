@@ -86,11 +86,9 @@ local function general(ctx: Window.Context)
 			toggle.set(current(key))
 		end)
 	end
-	volume("music", "night", "Music", "Garden ambience")
 	volume("sfx", "event", "Sounds", "Bites, clicks and coins")
 	switch("lowDetail", "speed", "Low detail", "Smoother on older phones")
 	switch("showHealth", "heart", "Health bars", "Over soldiers and bosses")
-	switch("cameraShake", "mandibles", "Camera shake", "When big things hit")
 	switch("notifications", "quests", "Tips and news", "Small messages on top")
 end
 

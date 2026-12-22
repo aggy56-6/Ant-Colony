@@ -47,6 +47,7 @@ local function sign(m: Model, cf: CFrame, text: string, w: number, h: number)
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 24
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
@@ -182,7 +183,7 @@ end
 return function(m: Model, rng: Random)
 	-- clearing and boardwalk
 	for i, s in { { 0, -6, 180 }, { -74, 6, 90 }, { 78, 4, 96 }, { 0, -46, 92 } } do
-		Props.disc(m, C(s[1], 0, s[2]), 0.18 + i * 0.012, s[3], rgb(196, 152, 104))
+		Props.disc(m, C(s[1], 0, s[2]), 0.13 + i * 0.05, s[3], rgb(196, 152, 104))
 	end
 	for i = 0, 13 do
 		Kit.block(

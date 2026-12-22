@@ -164,6 +164,7 @@ local function muster(slot: string, plot: Types.PublicPlot)
 end
 
 local parts: { BasePart }, cframes: { CFrame } = {}, {}
+local pose: Ants.State = { moving = 0, attack = 0, fly = false, gait = 0 }
 local function step(dt: number)
 	local t = os.clock()
 	local used = 0
@@ -194,11 +195,12 @@ local function step(dt: number)
 				end
 			end
 			local rig = w.rig
+			pose.moving, pose.gait = moving, w.gait
 			Ants.pose(
 				rig,
 				troop.frame * CFrame.new(w.x, 0.24, w.z) * CFrame.Angles(0, w.yaw, 0),
 				t + i,
-				{ moving = moving, attack = 0, fly = false, gait = w.gait },
+				pose,
 				cframes,
 				used
 			)

@@ -247,6 +247,7 @@ local INSTANCE_PROPS = {
 	RootPart = true,
 	SeatPart = true,
 	SelectedObject = true,
+	SelectionImageObject = true,
 	NextSelectionUp = true,
 	NextSelectionDown = true,
 	NextSelectionLeft = true,
@@ -1022,7 +1023,8 @@ ClassMethods.CollectionService.GetInstanceRemovedSignal = function(self, tag)
 	return self._signals[key]
 end
 -- DataStore: values are JSON round-tripped like the real thing. h.stores[name][key] holds the encoded string.
--- Set h.dataStoreFails = n to make the next n calls throw.
+-- Set h.dataStoreFails = n to make the next n calls throw, h.dataStoreConflicts = n to run the next n transforms twice,
+-- h.dataStoreLies = n to let the next n updates land and then throw anyway.
 ClassMethods.DataStoreService = {
 	GetDataStore = function(self, name)
 		local h = self._h
@@ -1052,11 +1054,40 @@ ClassMethods.DataStoreService = {
 			end,
 			UpdateAsync = function(_, key, fn)
 				call()
-				local result = fn(data[key] and serde.decode("json", data[key]), nil)
+				local function read()
+					return data[key] and serde.decode("json", data[key])
+				end
+				if h.dataStoreConflicts > 0 then -- another server wrote first: Roblox runs the transform again
+					h.dataStoreConflicts -= 1
+					fn(read(), nil)
+				end
+				local result = fn(read(), nil)
 				if result ~= nil then
 					data[key] = encode(result)
 				end
+				if h.dataStoreLies > 0 then
+					h.dataStoreLies -= 1
+					error("504: the write landed but the answer was lost", 0)
+				end
 				return result
+			end,
+			GetSortedAsync = function(_, ascending, size)
+				call()
+				local page = {}
+				for key, text in data do
+					table.insert(page, { key = key, value = serde.decode("json", text) })
+				end
+				table.sort(page, function(a, b)
+					return if ascending then a.value < b.value else a.value > b.value
+				end)
+				for i = #page, size + 1, -1 do
+					page[i] = nil
+				end
+				return {
+					GetCurrentPage = function()
+						return page
+					end,
+				}
 			end,
 			RemoveAsync = function(_, key)
 				call()
@@ -1069,6 +1100,47 @@ ClassMethods.DataStoreService = {
 	end,
 }
 ClassMethods.DataStoreService.GetOrderedDataStore = ClassMethods.DataStoreService.GetDataStore
+-- Harnesses given the same `topics` table hear each other, 0.1 s later. Set h.messagesFail to cut one off.
+ClassMethods.MessagingService = {
+	PublishAsync = function(self, topic, message)
+		local h = self._h
+		if h.messagesFail then
+			error("MessagingService is unavailable", 0)
+		end
+		local text = serde.encode("json", serializable(message, "message", {}))
+		for _, listener in h.topics[topic] or {} do
+			local other = listener.h
+			other:_at(
+				other.time + 0.1,
+				coroutine.create(function()
+					if listener.on then
+						listener.fn({ Data = serde.decode("json", text), Sent = h.epoch + h.time })
+					end
+				end)
+			)
+		end
+	end,
+	SubscribeAsync = function(self, topic, fn)
+		local h = self._h
+		if h.messagesFail then
+			error("MessagingService is unavailable", 0)
+		end
+		h:_at(h.time + 0.1, coroutine.running())
+		coroutine.yield()
+		local listener = { h = h, fn = fn, on = true }
+		h.topics[topic] = h.topics[topic] or {}
+		table.insert(h.topics[topic], listener)
+		return {
+			Disconnect = function()
+				listener.on = false
+				local at = table.find(h.topics[topic], listener)
+				if at then
+					table.remove(h.topics[topic], at)
+				end
+			end,
+		}
+	end,
+}
 ClassMethods.MarketplaceService = {
 	UserOwnsGamePassAsync = function(self, userId, passId)
 		return self._h.passes[userId .. ":" .. passId] or false
@@ -1086,7 +1158,10 @@ ClassMethods.PolicyService = {
 	end,
 }
 ClassMethods.TextService = {
-	FilterStringAsync = function(_, text)
+	FilterStringAsync = function(self, text)
+		if self._h.filterFails then
+			error("filter is unavailable", 0)
+		end
 		return {
 			GetNonChatStringForBroadcastAsync = function()
 				return (text:gsub("badword", "#######"))
@@ -1152,6 +1227,14 @@ ClassMethods.GuiService = {
 	end,
 	IsTenFootInterface = function()
 		return false
+	end,
+	Select = function(self, parent) -- the first thing in there that can take the gamepad's focus
+		for _, d in parent:GetDescendants() do
+			if d:IsA("GuiButton") and d.Selectable and d.Visible then
+				self.SelectedObject = d
+				return
+			end
+		end
 	end,
 }
 ClassMethods.Debris = {
@@ -1746,9 +1829,12 @@ function Harness:runScripts(role, player)
 		then self:service("ServerScriptService")
 		else self.game:GetService("StarterPlayer")
 	local class = if role == "server" then "Script" else "LocalScript"
-	for _, d in root:GetDescendants() do
-		if d._class == class then
-			self:_spawn(env.load(d))
+	local roots = if role == "server" then { root } else { self:service("ReplicatedFirst"), root }
+	for _, from in roots do
+		for _, d in from:GetDescendants() do
+			if d._class == class then
+				self:_spawn(env.load(d))
+			end
 		end
 	end
 end
@@ -1875,6 +1961,11 @@ function Harness.new(options)
 		stores = options.stores or {}, -- pass the same table to a second harness to simulate a rejoin elsewhere
 		dataStoreCalls = 0,
 		dataStoreFails = 0,
+		dataStoreConflicts = 0,
+		dataStoreLies = 0,
+		topics = options.topics or {}, -- MessagingService; share between harnesses like `stores`
+		messagesFail = false,
+		filterFails = false,
 		policy = { ArePaidRandomItemsRestricted = false },
 		viewport = options.viewport or roblox.Vector2.new(1920, 1080), -- what AbsoluteSize and ViewportSize report
 	}, Harness)
@@ -1908,7 +1999,10 @@ function Harness.new(options)
 		mount(h, "src/shared", h.services.ReplicatedStorage, "Shared")
 		mount(h, "src/server", h.services.ServerScriptService, "Server")
 		mount(h, "src/client", starter, "Client")
+		mount(h, "src/first", h:service("ReplicatedFirst"), "First")
 	end
+	-- Idle animation is thousands of property writes a second; only previews and the motion test ask for it.
+	h:service("GuiService")._props.ReducedMotionEnabled = not options.motion
 	return h
 end
 

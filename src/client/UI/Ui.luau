@@ -4,6 +4,7 @@ local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Bridge = require(script.Parent.Parent.Bridge)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local View = require(script.Parent.View)
 local Kit = require(ReplicatedStorage.Shared.Models.Kit)
@@ -149,6 +150,20 @@ function Ui.body(text: string, size: number, props: Props?): TextLabel
 	return apply(l, props)
 end
 
+-- Outlined text filled with a moving gradient, for titles and prizes. `flow` names one of Motion's colour loops.
+function Ui.title(text: string, max: number, flow: string, props: Props?, outline: number?): TextLabel
+	local l = Ui.fit(text, max, props, outline or 3.5)
+	l.TextColor3 = Theme.white
+	Motion.flow(l, flow)
+	return l
+end
+-- A rim that cycles through the rainbow, or another colour loop.
+function Ui.glow(thickness: number, flow: string?): Instance
+	local s = Ui.stroke(thickness, Theme.white)
+	Motion.flow(s, flow or "rainbow", 2.4, 30)
+	return s
+end
+
 ---------------------------------------------------------------- buttons
 
 export type Button = {
@@ -182,18 +197,26 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 	local function to(value: number, seconds: number, style: Enum.EasingStyle?)
 		Ui.tween(scale, seconds, { Scale = value }, style)
 	end
-	b.MouseEnter:Connect(function()
-		to(1.04, 0.12)
-	end)
-	b.MouseLeave:Connect(function()
-		to(1, 0.12)
-	end)
-	b.SelectionGained:Connect(function()
-		to(1.04, 0.12)
-	end)
-	b.SelectionLost:Connect(function()
-		to(1, 0.12)
-	end)
+	local function focus()
+		to(1.07, 0.3, Enum.EasingStyle.Back)
+		local plate = body:FindFirstChild("Face", true) or body:FindFirstChildWhichIsA("Frame")
+		if plate then
+			local corner = plate:FindFirstChildWhichIsA("UICorner")
+			Motion.sweep(plate :: Frame, if corner then (corner :: UICorner).CornerRadius.Offset else 0)
+		end
+		-- Scrolling areas cannot clip rotated children, so only free-standing buttons wobble.
+		if not Motion.still() and not b:FindFirstAncestorWhichIsA("ScrollingFrame") then
+			body.Rotation = -3.5
+			Ui.tween(body, 0.7, { Rotation = 0 }, Enum.EasingStyle.Elastic)
+		end
+	end
+	local function blur()
+		to(1, 0.18)
+	end
+	b.MouseEnter:Connect(focus)
+	b.MouseLeave:Connect(blur)
+	b.SelectionGained:Connect(focus)
+	b.SelectionLost:Connect(blur)
 	b.MouseButton1Down:Connect(function()
 		to(0.94, 0.06)
 	end)
@@ -231,22 +254,19 @@ function Ui.button(
 		Name = "Lip",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Theme.white,
-	}, { Ui.corner(14), Ui.stroke(3) })
+	}, { Ui.corner(14), Ui.stroke(4) })
+	-- A light rim inside the dark outline is what makes the face look like moulded plastic.
+	local rim = Ui.stroke(2.5, Theme.white, 0.35)
 	local face = Ui.frame({
 		Name = "Face",
-		Size = UDim2.new(1, 0, 1, -LIP),
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -LIP - 2),
 		BackgroundColor3 = Theme.white,
 		ZIndex = 2,
-	}, { Ui.corner(14) })
-	local shine = Ui.frame({
-		Name = "Shine",
-		Position = UDim2.new(0, 7, 0, 4),
-		Size = UDim2.new(1, -14, 0, 5),
-		BackgroundColor3 = Theme.white,
-		BackgroundTransparency = 0.55,
-		ZIndex = 3,
-		Parent = face,
-	}, { Ui.round() })
+	}, { Ui.corner(12), rim })
+	if own.Name == "Glint" then
+		Motion.glint(face, 12)
+	end
 	local gradient = Ui.gradient(Theme.white, Theme.white)
 	gradient.Parent = face
 	local inset = if icon then icon.Size.X.Offset + 4 else 0
@@ -256,7 +276,7 @@ function Ui.button(
 		TextXAlignment = if icon then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
 		ZIndex = 4,
 		Parent = face,
-	}, 2.5)
+	}, 3)
 	if icon then
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		icon.Position = UDim2.new(0, 8, 0.5, 0)
@@ -269,7 +289,7 @@ function Ui.button(
 		lip.BackgroundColor3 = t.lip
 		gradient.Color = ColorSequence.new(t.light, t.face)
 		label.TextTransparency = if busy then 0.45 else 0
-		shine.Visible = enabled
+		(rim :: UIStroke).Transparency = if enabled then 0.35 else 0.75
 	end
 	local root, body = Ui.pressable(own, function()
 		if enabled and not busy then
@@ -281,10 +301,10 @@ function Ui.button(
 	lip.Parent = body
 	face.Parent = body
 	root.MouseButton1Down:Connect(function()
-		face.Position = UDim2.fromOffset(0, LIP - 2)
+		face.Position = UDim2.fromOffset(2, LIP)
 	end)
 	local function lift()
-		face.Position = UDim2.new()
+		face.Position = UDim2.fromOffset(2, 2)
 	end
 	root.MouseButton1Up:Connect(lift)
 	root.MouseLeave:Connect(lift)
@@ -311,7 +331,7 @@ end
 
 ---------------------------------------------------------------- surfaces and widgets
 
--- Paper card with a soft edge.
+-- Plain dark card with a soft edge.
 function Ui.card(props: Props?, children: Children?): Frame
 	local f = Ui.frame({
 		BackgroundColor3 = Theme.paper,
@@ -342,6 +362,7 @@ function Ui.bar(color: Color3, props: Props?, textSize: number?): Bar
 	}, { Ui.corner(9) })
 	local gradient = Ui.gradient(Ui.shade(color, 0.35), color)
 	gradient.Parent = fill
+	Motion.drift(fill, 9, 3.5, 0.28)
 	local label = Ui.label("", textSize or 18, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -393,7 +414,7 @@ function Ui.toggle(initial: boolean, props: Props?, onChange: (boolean) -> ()): 
 	local knob = Ui.frame({
 		AnchorPoint = Vector2.new(0, 0.5),
 		Size = UDim2.fromOffset(height - 8, height - 8),
-		BackgroundColor3 = Theme.cream,
+		BackgroundColor3 = Theme.white,
 	}, { Ui.round(), Ui.stroke(2.5) })
 	local track = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -432,12 +453,12 @@ end
 
 function Ui.input(placeholder: string, props: Props?, onSubmit: ((string) -> ())?): TextBox
 	local box = Instance.new("TextBox")
-	box.BackgroundColor3 = Theme.white
+	box.BackgroundColor3 = Theme.soilDark
 	box.BorderSizePixel = 0
 	box.ClearTextOnFocus = false
 	box.FontFace = Theme.display
 	box.PlaceholderText = placeholder
-	box.PlaceholderColor3 = Theme.paperEdge
+	box.PlaceholderColor3 = Theme.soilLight
 	box.Text = ""
 	box.TextColor3 = Theme.text
 	box.TextSize = 22

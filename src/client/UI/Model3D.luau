@@ -1,6 +1,6 @@
 --!strict
--- Shows code-built 3D models inside the interface. Templates are built once and cloned; big models are filled in over
--- several frames so opening a full shop tab does not hitch.
+-- Shows code-built 3D models inside the interface. Templates are built once and cloned, a few per frame so opening a full
+-- shop tab does not hitch, and inside a scrolling list only the cards near the visible part hold a model at all.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
@@ -17,10 +17,23 @@ export type Options = {
 
 local FOV = 26
 local PER_FRAME = 2
+local LOOK = 0.15 -- seconds between checks of what has scrolled into view
+local FILL_AHEAD, KEEP = 0.35, 1 -- in heights of the list
 local Model3D = {}
 local templates: { [string]: Model } = {}
-local queue: { () -> () } = {}
+type Slot = {
+	holder: Frame,
+	key: string,
+	build: () -> Model,
+	options: Options?,
+	list: ScrollingFrame?,
+	placed: boolean, -- whether `list` has been looked up
+	shown: Frame?,
+	wanted: boolean,
+}
+local slots: { Slot } = {} -- waiting to be filled, or in a list and so to be watched
 local pump: RBXScriptConnection? = nil
+local sinceLook = 0
 
 -- Camera that frames the model's bounding box tightly from the given angle.
 local function aim(model: Model, options: Options): CFrame
@@ -90,15 +103,63 @@ function Model3D.view(model: Model, options: Options?, props: Ui.Props?): Frame
 	return Ui.apply(root, props)
 end
 
-local function step()
-	for _ = 1, PER_FRAME do
-		local job = table.remove(queue, 1)
-		if not job then
-			break
-		end
-		job()
+local function near(slot: Slot): boolean
+	local list = slot.list
+	if not list then
+		return true
 	end
-	if #queue == 0 and pump then
+	local size, view = slot.holder.AbsoluteSize, list.AbsoluteSize
+	if size.Y <= 0 or view.Y <= 0 then
+		return false -- not laid out yet
+	end
+	local margin = view.Y * (if slot.shown then KEEP else FILL_AHEAD)
+	local top = slot.holder.AbsolutePosition.Y - list.AbsolutePosition.Y
+	return top + size.Y > -margin and top < view.Y + margin
+end
+
+local function look()
+	local kept = 0
+	for i, slot in slots do
+		local closed = not slot.holder.Parent
+		if not closed and not slot.placed then
+			slot.placed = true
+			slot.list = slot.holder:FindFirstAncestorWhichIsA("ScrollingFrame") :: any
+		end
+		slots[i] = nil :: any
+		if not closed and (slot.list or not slot.shown) then
+			slot.wanted = near(slot)
+			if slot.shown and not slot.wanted then
+				slot.shown:Destroy()
+				slot.shown = nil
+			end
+			kept += 1
+			slots[kept] = slot
+		end
+	end
+end
+
+local function step(dt: number)
+	sinceLook += dt
+	if sinceLook >= LOOK then
+		sinceLook = 0
+		look()
+	end
+	local filled = 0
+	for _, slot in slots do
+		if slot.wanted and not slot.shown and slot.holder.Parent then
+			local template = templates[slot.key]
+			if not template then
+				template = slot.build()
+				templates[slot.key] = template
+			end
+			slot.shown = Model3D.view(template:Clone() :: Model, slot.options, { Parent = slot.holder })
+			filled += 1
+			if filled == PER_FRAME then
+				break
+			end
+		end
+	end
+	if #slots == 0 and pump then
 		pump:Disconnect()
 		pump = nil
 	end
@@ -108,17 +169,17 @@ end
 function Model3D.lazy(key: string, build: () -> Model, options: Options?, props: Ui.Props?): Frame
 	local holder = Ui.frame({ Size = UDim2.fromScale(1, 1) })
 	Ui.apply(holder, props)
-	table.insert(queue, function()
-		if not holder.Parent then
-			return -- the card closed before its turn
-		end
-		local template = templates[key]
-		if not template then
-			template = build()
-			templates[key] = template
-		end
-		Model3D.view(template:Clone() :: Model, options, { Parent = holder })
-	end)
+	table.insert(slots, {
+		holder = holder,
+		key = key,
+		build = build,
+		options = options,
+		list = nil,
+		placed = false,
+		shown = nil,
+		wanted = false,
+	})
+	sinceLook = LOOK -- look on the very next frame
 	pump = pump or RunService.Heartbeat:Connect(step)
 	return holder
 end

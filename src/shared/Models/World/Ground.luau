@@ -2,6 +2,10 @@
 -- Lawn, soil paths and the six plot beds. One invisible slab at y = 0 is the floor to walk on; the grass is
 -- drawn a little lower so paths and beds can sit well above it without z-fighting from across the yard. (The grass
 -- collides too: the default camera passes through invisible parts.)
+--
+-- Heights of everything flat, at least 0.04 apart where two can overlap: lawn -0.34, stripes -0.28, patches -0.22 to
+-- -0.14, verge -0.1, puddles -0.05, paths 0 and 0.04, plot rim 0.09, bed 0.14, clods 0.19, owned land 0.24, placing grid
+-- 0.31. Site floors start at 0.2 and the market's at 0.18.
 local Territories = require(script.Parent.Parent.Parent.Config.Territories)
 local Game = require(script.Parent.Parent.Parent.Config.Game)
 local Kit = require(script.Parent.Parent.Kit)
@@ -29,7 +33,7 @@ function Ground.lawn(model: Model, rng: Random)
 	)
 	Kit.block(
 		model,
-		C(0, -8.3, 0),
+		C(0, -8.34, 0),
 		V(size, 16, size),
 		{ color = LAWN, material = M.Grass, collide = true, shadow = false }
 	)
@@ -50,18 +54,18 @@ function Ground.lawn(model: Model, rng: Random)
 	for i = 1, 13, 2 do
 		Kit.block(
 			model,
-			C(-Layout.YARD + (i - 0.5) * width, -0.72, 0),
+			C(-Layout.YARD + (i - 0.5) * width, -0.78, 0),
 			V(width, 1, Layout.YARD * 2),
 			{ color = STRIPE, material = M.Grass, shadow = false }
 		)
 	end
-	for _ = 1, 26 do
+	for i = 1, 26 do
 		local r = Layout.YARD - 90
 		local spot = C(rng:NextNumber(-r, r), 0, rng:NextNumber(-r, r))
 		Props.disc(
 			model,
 			spot,
-			-0.16 + rng:NextInteger(0, 3) * 0.015,
+			-0.22 + i % 3 * 0.04,
 			rng:NextNumber(50, 130),
 			Props.pick(rng, PATCHES),
 			M.Grass
@@ -86,7 +90,7 @@ local function visible(lane: Layout.Lane): (Vector3, Vector3)
 end
 
 function Ground.lanes(model: Model, rng: Random)
-	for _, lane in Layout.lanes do
+	for index, lane in Layout.lanes do
 		if not lane.drawn then
 			continue
 		end
@@ -101,15 +105,15 @@ function Ground.lanes(model: Model, rng: Random)
 				{ color = color, material = M.Ground, shadow = false }
 			)
 		end
-		strip(lane.width + 3, -0.08, VERGE)
-		strip(lane.width - 3, 0.06, PATH)
+		strip(lane.width + 3, -0.1, VERGE)
+		strip(lane.width - 3, index % 2 * 0.04, PATH)
 		-- overlapping puddles of soil break the ruler-straight edge
 		local steps = math.max(2, math.round(length / 24))
 		for i = 1, steps do
 			local along = ((i - 0.5) / steps - 0.5) * length
 			local side = if i % 2 == 0 then 1 else -1
 			local spot = frame * C(side * rng:NextNumber(0.5, 2), 0, along)
-			Props.disc(model, spot, 0.02 + (i % 2) * 0.02, lane.width * rng:NextNumber(0.92, 1.12), PATH)
+			Props.disc(model, spot, -0.05, lane.width * rng:NextNumber(0.92, 1.12), PATH)
 			if lane.width > 12 and i % 2 == 1 then
 				local rim = frame * C(-side * (lane.width / 2 + rng:NextNumber(1.5, 3)), 0, along)
 				Props.pebble(model, rim, rng, rng:NextNumber(2, 4))
@@ -123,20 +127,20 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 	local half = Layout.PLOT_HALF
 	Kit.block(
 		model,
-		plot * C(0, -0.44, 0),
+		plot * C(0, -0.41, 0),
 		V(half * 2 + 10, 1, half * 2 + 10),
 		{ color = rgb(120, 86, 58), material = M.Ground, shadow = false }
 	)
 	Kit.block(
 		model,
-		plot * C(0, -0.38, 0),
+		plot * C(0, -0.36, 0),
 		V(half * 2, 1, half * 2),
 		{ color = rgb(140, 102, 70), material = M.Ground, shadow = false, name = "Bed" }
 	)
 	for _ = 1, 6 do -- clods, so unowned soil isn't a flat sheet
 		local r = half - 22
 		local clod = plot * C(rng:NextNumber(-r, r), 0, rng:NextNumber(-r, r))
-		Props.disc(model, clod, 0.15, rng:NextNumber(22, 42), rgb(130, 94, 64))
+		Props.disc(model, clod, 0.19, rng:NextNumber(22, 42), rgb(130, 94, 64))
 	end
 	-- border: twigs laid end to end with a gap for the gate, stones at the joints
 	local rim = half + 3.5

@@ -22,6 +22,7 @@ local function surface(part: BasePart): SurfaceGui
 	gui.PixelsPerStud = PIXELS
 	gui.LightInfluence = 0.3
 	gui.MaxDistance = 260
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = part
 	return gui
 end

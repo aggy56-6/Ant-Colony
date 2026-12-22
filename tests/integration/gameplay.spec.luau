@@ -254,6 +254,7 @@ return {
 		t.eq(h:request(w.player, "Place", "crumb_pile", 18, 2, 0), true)
 		local at = (w.plot * C.new(20 * 3 - 96, 3, 4 * 3 - 96)).Position
 		w.player.Character:PivotTo(C.new(at + V.new(200, 0, 0)))
+		h:advance(0.1)
 		w.aim(20, 4)
 		h:advance(40)
 		t.eq(w.sent.Collect, 0, "too far away")

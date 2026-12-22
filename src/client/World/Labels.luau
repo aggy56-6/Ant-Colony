@@ -18,18 +18,6 @@ export type Label = {
 }
 
 local Labels = {}
-local folder: Folder? = nil
-
--- PlayerGui rather than the world: buttons in a BillboardGui only take clicks from there.
-local function home(): Folder
-	if not folder then
-		local f = Instance.new("Folder")
-		f.Name = "WorldLabels"
-		f.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-		folder = f
-	end
-	return folder :: Folder
-end
 
 local function billboard(at: Vector3, size: UDim2, reach: number): (BillboardGui, BasePart)
 	local anchor = Instance.new("Part")
@@ -46,8 +34,11 @@ local function billboard(at: Vector3, size: UDim2, reach: number): (BillboardGui
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = reach
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ResetOnSpawn = false
-	gui.Parent = home()
+	-- PlayerGui, because buttons in a BillboardGui only take clicks from there; and directly in it, because a folder
+	-- would be emptied with the character.
+	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 	return gui, anchor
 end
 

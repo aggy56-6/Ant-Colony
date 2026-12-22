@@ -137,7 +137,7 @@ return {
 		local detector = named(w.folder("dew_3"), "ClickDetector")[1]
 		w.h:fire(detector, "MouseClick", w.player)
 		t.eq(w.tapped, { "dew_3" })
-		local sign = w.player.PlayerGui.TerritoryLabels:GetChildren()[1]
+		local sign = w.player.PlayerGui:FindFirstChild("TerritorySign")
 		w.h:fire(sign.Pick, "Activated")
 		t.eq(#w.tapped, 2)
 		-- overhead, the ground tap is PlacementController's, and must not count twice
@@ -159,7 +159,11 @@ return {
 		w.World.set({ "event", "outposts", "outpost_1" }, nil)
 		w.h:advance(2)
 		t.eq(w.workspace.Territories:FindFirstChild("Outpost"), nil, "gone once broken")
-		t.eq(#w.player.PlayerGui.TerritoryLabels:GetChildren(), 37)
+		local signs = 0
+		for _, gui in w.player.PlayerGui:GetChildren() do
+			signs += if gui.Name == "TerritorySign" then 1 else 0
+		end
+		t.eq(signs, 37)
 		w.h:assertClean()
 	end,
 	["every event changes the light and gives it back"] = function(t)

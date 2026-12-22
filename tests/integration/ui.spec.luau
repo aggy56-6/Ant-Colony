@@ -123,6 +123,23 @@ return {
 	["every screen and tab opens and closes"] = function(t)
 		tour(t, boot())
 	end,
+	["animation ends with the screen it belongs to, and LB and RB change tabs"] = function(t)
+		local w = boot({ motion = true })
+		local Motion = w.client("UI/Motion")
+		w.h:advance(1)
+		local before = Motion.count()
+		t.ok(before > 10, "the HUD moves")
+		for _ = 1, 3 do
+			w.open("shop")
+			w.h:input(roblox.Enum.KeyCode.ButtonR1, "Begin")
+			w.h:advance(0.2)
+			t.ok(Motion.count() > before, "the shop moves")
+			w.press("Windows", "Close")
+		end
+		w.h:advance(0.5)
+		t.eq(Motion.count(), before)
+		w.h:assertClean()
+	end,
 
 	["every screen works at phone size on a developed colony"] = function(t)
 		local w = boot({ viewport = PHONE })
@@ -290,7 +307,7 @@ return {
 		w.h:advance(0.5)
 		t.ok(w.has("Overlay", "Welcome back!"), "offline popup")
 		t.ok(w.has("Overlay", "+1.2K"), "amount")
-		w.press("Overlay", "Great!")
+		w.press("Overlay", "Sell it all!")
 		w.h:advance(0.5)
 		t.ok(not w.has("Overlay", "Welcome back!"), "closed")
 		Net.fire(w.player, "Effect", "queenRoll", { id = "clove", duplicate = false, amber = 0 })

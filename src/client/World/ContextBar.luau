@@ -46,9 +46,14 @@ local function render()
 	screen.Name = "ContextBar"
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = 5
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	local scale = Instance.new("UIScale")
 	scale.Scale = View.scale
-	scale.Parent = screen
+	local root = Ui.frame(
+		{ Size = UDim2.fromScale(1 / View.scale, 1 / View.scale), Parent = screen },
+		{ scale }
+	)
 	kind = Pointer.kind()
 
 	local width = 168
@@ -80,7 +85,7 @@ local function render()
 		Position = UDim2.new(0.5, 0, 1, -ABOVE_HOTBAR),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.new(),
-		Parent = screen,
+		Parent = root,
 	}, { Ui.list("y", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Center }), pill, row })
 	-- gamepads aim with the middle of the screen, so mark it
 	Ui.frame({
@@ -89,7 +94,7 @@ local function render()
 		Size = UDim2.fromOffset(14, 14),
 		BackgroundColor3 = Theme.cream,
 		Visible = kind == "gamepad",
-		Parent = screen,
+		Parent = root,
 	}, { Ui.round(), Ui.stroke(3) })
 	title = label
 	gui = screen

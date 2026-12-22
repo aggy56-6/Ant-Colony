@@ -17,7 +17,7 @@ local BuildingView = require(script.Parent.BuildingView)
 local Labels = require(script.Parent.Labels)
 type View = BuildingView.View
 
-local SHOW = 150 -- studs from the camera
+local SHOW = 110 -- studs from the camera
 local REACH = 7 -- studs from a footprint to the avatar
 local SPACING = 0.09 -- seconds between walk-by requests; the server allows 20 a second
 local RETRY = 1.5

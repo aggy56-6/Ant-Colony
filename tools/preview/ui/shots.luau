@@ -23,6 +23,14 @@ local function screen(name, detail)
 end
 -- name, action, state tweak
 local SHOTS = {
+	{
+		"loading",
+		function(w)
+			w.h:shared("Net", w.env)
+			w.env.spawn(w.env.load(w.h:service("ReplicatedFirst"):FindFirstChild("Loading", true)))
+			w.h:advance(8, 1 / 30)
+		end,
+	},
 	{ "hud", function() end },
 	{
 		"hud_start",
@@ -123,7 +131,7 @@ for _, size in SIZES do
 		if not wanted(shot[1]) then
 			continue
 		end
-		local h = Harness.new({ viewport = roblox.Vector2.new(size[1], size[2]) })
+		local h = Harness.new({ motion = true, viewport = roblox.Vector2.new(size[1], size[2]) })
 		local player = h:join("Maple", 1)
 		local Net = h:shared("Net")
 		h:env("server").spawn(function()
@@ -149,6 +157,7 @@ for _, size in SIZES do
 		h:advance(0.5)
 		shot[2]({
 			h = h,
+			env = env,
 			Bridge = h:find(client .. "Bridge", env),
 			effect = function(name, data)
 				env.spawn(function()

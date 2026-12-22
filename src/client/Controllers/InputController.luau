@@ -1,6 +1,7 @@
 --!strict
 -- Keyboard and gamepad shortcuts. BINDINGS is the only mapping; the interface reads it for its key hints.
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Client = script.Parent.Parent
@@ -72,8 +73,13 @@ end
 
 function InputController.Init()
 	for _, b in InputController.BINDINGS do
-		local function run(_name: string, state: Enum.UserInputState): Enum.ContextActionResult
-			if UserInputService:GetFocusedTextBox() then
+		local function run(
+			_name: string,
+			state: Enum.UserInputState,
+			input: InputObject
+		): Enum.ContextActionResult
+			local steering = (GuiService.SelectedObject :: GuiObject?) ~= nil and input.KeyCode ~= b.key -- a gamepad moving through a menu
+			if steering or UserInputService:GetFocusedTextBox() then
 				return Enum.ContextActionResult.Pass
 			end
 			if state == Enum.UserInputState.Begin then

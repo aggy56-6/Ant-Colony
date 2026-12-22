@@ -73,7 +73,7 @@ local features: { (Model, CFrame, Random) -> () } = {
 	end,
 	function(m, at, rng) -- Puddle: lily pads, reeds and a paper boat
 		water(m, at * C(0, 0, 0), 46, 0.9)
-		water(m, at * C(17, 0, 7), 26, 0.86)
+		water(m, at * C(17, 0, 7), 26, 0.76)
 		for _, p in { { -9, 5, 13 }, { 8, 10, 10 }, { 13, -4, 12 } } do
 			Kit.cylinder(m, at * C(p[1], 0.5, p[2]), 0.7, p[3], { color = rgb(104, 182, 84) })
 		end

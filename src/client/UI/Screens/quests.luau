@@ -80,8 +80,15 @@ local function build(ctx: Window.Context)
 	end
 
 	local rowHeight = View.touch + 28
+	local bars: { [number]: Ui.Bar } = {}
+	local function paintBar(i: number)
+		local slot = State.me.quests.slots[i]
+		local target = Quests.byId[slot.id].target
+		bars[i].set(slot.progress / target, `{Format.short(slot.progress)} / {Format.short(target)}`)
+	end
 	local function paintRows()
 		Ui.clear(listing)
+		table.clear(bars)
 		for i, slot in State.me.quests.slots do
 			local def = Quests.byId[slot.id]
 			if not def then
@@ -94,7 +101,8 @@ local function build(ctx: Window.Context)
 				Position = UDim2.new(0, 116, 1, -12),
 				Size = UDim2.new(1, -396, 0, 25),
 			}, 18)
-			bar.set(slot.progress / def.target, `{Format.short(slot.progress)} / {Format.short(def.target)}`)
+			bars[i] = bar
+			paintBar(i)
 			local group = if slot.claimed then 200 elseif done then 0 else 100
 			local row = Ui.card({
 				LayoutOrder = group + i,
@@ -149,9 +157,29 @@ local function build(ctx: Window.Context)
 			claim.setEnabled(done and not slot.claimed)
 		end
 	end
+	-- Progress ticks up several times a second in a fight. Rows are rebuilt only when a button on one changes, so a press
+	-- is never lost to a rebuild.
+	local trackShown, rowsShown = "", ""
 	ctx.observe("me.quests", function()
-		paintTrack()
-		paintRows()
+		local quests = State.me.quests
+		local trackNow = `{quests.completed}/{quests.tierClaimed}`
+		if trackNow ~= trackShown then
+			trackShown = trackNow
+			paintTrack()
+		end
+		local rowsNow = ""
+		for _, slot in quests.slots do
+			local def = Quests.byId[slot.id]
+			rowsNow ..= `{slot.id}/{slot.claimed}/{def ~= nil and slot.progress >= def.target};`
+		end
+		if rowsNow ~= rowsShown then
+			rowsShown = rowsNow
+			paintRows()
+		else
+			for i in bars do
+				paintBar(i)
+			end
+		end
 	end)
 end
 

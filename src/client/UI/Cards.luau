@@ -10,6 +10,7 @@ local Types = require(Shared.Types)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Model3D = require(script.Parent.Model3D)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -20,6 +21,9 @@ export type Card = {
 	setBadge: (string?, Color3?) -> (), -- top right, e.g. stock
 	setNote: (string?) -> (), -- replaces the picture's caption with a reason it is locked
 }
+
+local SHINY = { Epic = true, Legendary = true, Mythic = true, Secret = true } :: { [string]: boolean }
+local RAINBOW = { Mythic = true, Secret = true } :: { [string]: boolean }
 
 local Cards = {}
 
@@ -60,10 +64,8 @@ function Cards.building(def: Types.BuildingDef, order: number): Card
 	}, { Ui.round(), Icons.at("lock", 28, { Position = UDim2.fromOffset(4, 3) }) :: GuiObject, note })
 	local picture = Ui.frame({
 		Size = UDim2.new(1, 0, 0, pictureHeight),
-		BackgroundColor3 = Theme.white,
+		BackgroundTransparency = 1,
 	}, {
-		Ui.corner(16),
-		Ui.gradient(Ui.shade(color, 0.45), color),
 		Ui.pill(def.rarity, 16, Ui.shade(color, -0.35), { Position = UDim2.fromOffset(7, 7), ZIndex = 4 }) :: any,
 		badge,
 		noteBar,
@@ -79,21 +81,28 @@ function Cards.building(def: Types.BuildingDef, order: number): Card
 		Position = UDim2.new(0, 9, 1, -9),
 		Size = UDim2.new(1, -18, 0, View.touch),
 	}, { Ui.list("x", 8) })
-	local root = Ui.card({ LayoutOrder = order }, {
+	local best = RAINBOW[def.rarity] == true
+	local root = Ui.frame({ LayoutOrder = order, BackgroundColor3 = Theme.white }, {
+		Ui.corner(18),
+		Ui.gradient(Ui.shade(color, 0.32), Ui.shade(color, -0.42)),
+		(if best then Ui.glow(4) else Ui.stroke(4)) :: any,
 		picture :: GuiObject,
-		Ui.fit(def.name, 25, {
-			Position = UDim2.fromOffset(12, pictureHeight + 6),
-			Size = UDim2.new(1, -24, 0, 28),
-		}),
+		Ui.fit(def.name, 26, {
+			Position = UDim2.fromOffset(12, pictureHeight + 4),
+			Size = UDim2.new(1, -24, 0, 30),
+		}, 3),
 		Icons.at(fact.icon, 28, { Position = UDim2.fromOffset(10, pictureHeight + 36) }),
 		Ui.fit(fact.text, 23, {
 			FontFace = Theme.body,
-			TextColor3 = Theme.textDim,
+			TextColor3 = Theme.white,
 			Position = UDim2.fromOffset(44, pictureHeight + 38),
 			Size = UDim2.new(1, -54, 0, 26),
-		}),
+		}, 2),
 		footer,
 	})
+	if SHINY[def.rarity] then
+		Motion.drift(root, 18, 6, 0.18)
+	end
 	return {
 		root = root,
 		footer = footer,

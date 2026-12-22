@@ -20,6 +20,8 @@ local HOVER = 7
 local EVENT_COLOR = Color3.fromRGB(64, 24, 44) -- event enemies: no colony wears this
 local PARK = CFrame.new(0, 9000, 0)
 local POOL_LIMIT = 24 -- idle rigs kept per look
+local POOL_TOTAL = 160 -- and in all; there are over 200 looks once colony colours count
+local DETAIL_CAP, DETAIL_CAP_LOW = 60, 24 -- full rigs (about 24 parts each) shown at once
 local BUILDS_PER_FRAME = 8
 local HATCH_TIME, DEATH_TIME = 0.45, 1.1
 local BAR_DISTANCE, BAR_LIMIT = 110, 40
@@ -77,6 +79,9 @@ local newestSeq: number? = nil
 local startedAt = 0
 local frame = 0
 local lowDetail = false
+local showHealth = true
+local detailed = 0 -- full rigs in use
+local reach = 1 -- shrinks the full-detail distance while a crowd is over the cap
 local mySlot = 0
 local folder: Folder
 
@@ -90,6 +95,7 @@ end
 ---------------------------------------------------------------- rig pool
 
 local pool: { [string]: { Ants.Rig } } = {}
+local idleCount = 0
 local bulkParts: { BasePart } = {}
 local bulkFrames: { CFrame } = {}
 
@@ -99,16 +105,20 @@ local function release(u: Record)
 		return
 	end
 	u.rig = nil
+	if u.lod == 1 then
+		detailed -= 1
+	end
 	local idle = pool[u.look]
 	if not idle then
 		idle = {}
 		pool[u.look] = idle
 	end
-	if #idle >= POOL_LIMIT then
+	if #idle >= POOL_LIMIT or idleCount >= POOL_TOTAL then
 		rig.model:Destroy()
 		return
 	end
 	table.insert(idle, rig)
+	idleCount += 1
 	for _, part in rig.parts do
 		table.insert(bulkParts, part)
 		table.insert(bulkFrames, PARK)
@@ -122,6 +132,7 @@ local function borrow(u: Record, lod: number, mayBuild: boolean): boolean
 	local rig: Ants.Rig
 	if idle and #idle > 0 then
 		rig = table.remove(idle) :: Ants.Rig
+		idleCount -= 1
 	else
 		if not mayBuild then
 			return false
@@ -137,6 +148,9 @@ local function borrow(u: Record, lod: number, mayBuild: boolean): boolean
 	end
 	release(u)
 	u.rig, u.look, u.lod = rig, look, lod
+	if lod == 1 then
+		detailed += 1
+	end
 	return true
 end
 
@@ -401,7 +415,13 @@ local function stepLiving(now: number, camera: Camera)
 	local viewport = camera.ViewportSize
 	local tanY = math.tan(math.rad(camera.FieldOfView) / 2)
 	local tanX = tanY * viewport.X / math.max(1, viewport.Y)
-	local farAt = if lowDetail then 70 else 140
+	local cap = if lowDetail then DETAIL_CAP_LOW else DETAIL_CAP
+	if detailed > cap then
+		reach = math.max(0.1, reach * 0.97)
+	elseif detailed < cap * 0.8 then
+		reach = math.min(1, reach * 1.004)
+	end
+	local farAt = (if lowDetail then 70 else 140) * reach
 	local hideAt = if lowDetail then 380 else 850
 	local budget = BUILDS_PER_FRAME
 
@@ -465,7 +485,7 @@ local function stepLiving(now: number, camera: Camera)
 		pose.fly = u.fly
 		pose.gait = u.gait
 		draw(u, rig, root, now)
-		if u.hp < 1 and u.hp > 0 and distance < BAR_DISTANCE * scale then
+		if showHealth and u.hp < 1 and u.hp > 0 and distance < BAR_DISTANCE * scale then
 			showBar(u, rig)
 		else
 			hideBar(nid)
@@ -589,6 +609,9 @@ function UnitRenderer.Start()
 	end)
 	State.observe("me.settings.lowDetail", function(value: any)
 		lowDetail = value == true
+	end)
+	State.observe("me.settings.showHealth", function(value: any)
+		showHealth = value ~= false
 	end)
 	RunService.PreRender:Connect(step)
 end

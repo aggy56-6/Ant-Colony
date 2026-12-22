@@ -15,10 +15,14 @@ local State = require(Client.State)
 local BuildingView = require(Client.World.BuildingView)
 local Land = require(Client.World.Land)
 local Stores = require(Client.World.Stores)
+local Templates = require(Client.World.Templates)
 type View = BuildingView.View
 type Plot = { slot: string, frame: CFrame, folder: Folder, land: Land.Land, views: { [string]: View } }
 
 local REACH = { 1100, 380, 150 } -- studs at which tiers 1 (far), 2 and 3 (near) begin
+-- Building parts in the world at once, all plots together. With the yard's 6000 this keeps Workspace under 12 000.
+local PARTS, PARTS_LOW = 4500, 2200
+local SLACK = 1.08 -- a building may keep its tier this far over the limit, so the last one in doesn't flicker
 local STICK = 1.12 -- a tier is kept until this much past its edge, so walking the line doesn't flicker
 local BUDGET = 0.003 -- seconds of model work per frame
 local MAX_JOBS = 8 -- and never more than this many
@@ -30,7 +34,10 @@ local plots: { [string]: Plot } = {}
 local root: Folder
 local mySlot: string? = nil
 local none: { [string]: View } = {}
-local queue: { { view: View, plot: Plot, tier: number, distance: number } } = {}
+type Wish = { view: View, plot: Plot, distance: number, tier: number, want: number }
+local wishes: { Wish } = {} -- reused between scans
+local queue: { Wish } = {}
+local lowDetail = false
 local clods: { { part: BasePart, velocity: Vector3, at: number } } = {}
 local settled = false -- first load is quiet: no pops for buildings that were already there
 
@@ -41,6 +48,30 @@ local function desiredTier(v: View, distance: number): number
 		end
 	end
 	return 0
+end
+
+-- Gives every building its far shape first, nearest first, then spends what is left on detail, nearest first again.
+local function share(count: number)
+	local limit = if lowDetail then PARTS_LOW else PARTS
+	local spent = 0
+	for pass = 1, 2 do
+		for i = 1, count do
+			local w = wishes[i]
+			local id = w.view.def.id
+			local from, to = 0, math.min(w.want, 1)
+			if pass == 2 then
+				from, to = w.tier, w.want
+			end
+			for tier = to, from + 1, -1 do
+				local extra = Templates.cost(id, tier) - Templates.cost(id, from)
+				if spent + extra <= (if w.view.tier >= tier then limit * SLACK else limit) then
+					w.tier = tier
+					spent += extra
+					break
+				end
+			end
+		end
+	end
 end
 
 local function removeView(plot: Plot, uid: string)
@@ -128,22 +159,46 @@ local function sync()
 	settled = settled or mySlot ~= nil
 end
 
+local function nearer(a: Wish, b: Wish): boolean
+	return a.distance < b.distance
+end
+
 local function scan()
 	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
 	table.clear(queue)
+	local count = 0
 	for _, plot in plots do
 		for _, v in plot.views do
+			count += 1
 			local distance = math.max(0, (v.cframe.Position - eye).Magnitude - v.half)
-			local tier = desiredTier(v, distance)
-			if tier ~= v.tier then
-				table.insert(queue, { view = v, plot = plot, tier = tier, distance = distance })
+			local w = wishes[count]
+			if w then
+				w.view, w.plot, w.distance = v, plot, distance
+			else
+				w = { view = v, plot = plot, distance = distance, tier = 0, want = 0 }
+				wishes[count] = w
 			end
+			w.tier, w.want = 0, desiredTier(v, distance)
 		end
 	end
-	-- farthest first, because work is taken from the end
-	table.sort(queue, function(a, b)
-		return a.distance > b.distance
-	end)
+	for i = #wishes, count + 1, -1 do
+		wishes[i] = nil
+	end
+	table.sort(wishes, nearer)
+	share(count)
+	-- farthest first, because work is taken from the end; but anything that frees parts goes before what adds them
+	for i = count, 1, -1 do
+		local w = wishes[i]
+		if w.tier > w.view.tier then
+			table.insert(queue, w)
+		end
+	end
+	for i = count, 1, -1 do
+		local w = wishes[i]
+		if w.tier < w.view.tier then
+			table.insert(queue, w)
+		end
+	end
 end
 
 local function work()
@@ -163,9 +218,11 @@ local function work()
 	end
 end
 
+local parts: { BasePart }, frames: { CFrame } = {}, {}
 local function animate(dt: number, glow: boolean)
 	local now = os.clock()
-	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	table.clear(parts)
+	table.clear(frames)
 	for _, plot in plots do
 		for _, v in plot.views do
 			if v.tier == 3 or v.popAt then
@@ -270,6 +327,9 @@ function BuildingRenderer.Start()
 	root.Name = "Plots"
 	root.Parent = Workspace
 	State.observe("world.plots", sync)
+	State.observe("me.settings.lowDetail", function(on: any)
+		lowDetail = on == true
+	end)
 	local sinceScan, frame = SCAN, 0
 	RunService.Heartbeat:Connect(function(dt)
 		sinceScan += dt

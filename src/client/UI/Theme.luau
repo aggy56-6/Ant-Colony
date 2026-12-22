@@ -1,5 +1,5 @@
 --!strict
--- Look of the whole interface: soil browns for frames, cream paper for cards, leaf, honey and berry for actions.
+-- Look of the whole interface: dark burrow panels, bright candy headers and buttons, thick near-black outlines.
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
@@ -10,32 +10,48 @@ local function tone(light: Color3, face: Color3, lip: Color3): Tone
 end
 
 return {
-	ink = rgb(43, 24, 14), -- outlines and dark text
-	soil = rgb(92, 58, 36),
-	soilDark = rgb(66, 40, 25),
-	soilLight = rgb(132, 88, 54),
-	paper = rgb(253, 241, 214),
-	paperDim = rgb(240, 220, 181),
-	paperEdge = rgb(214, 184, 138),
-	text = rgb(74, 45, 27), -- body text on paper
-	textDim = rgb(142, 108, 76),
+	ink = rgb(20, 11, 16), -- outlines
+	soil = rgb(74, 50, 58), -- raised plates
+	soilDark = rgb(26, 17, 24), -- wells, tracks and pills
+	soilLight = rgb(126, 96, 104),
+	paper = rgb(58, 41, 50), -- cards
+	paperDim = rgb(46, 32, 40),
+	paperEdge = rgb(98, 74, 84),
+	text = rgb(255, 250, 240), -- body text on cards
+	textDim = rgb(214, 194, 190),
 	white = rgb(255, 255, 255),
-	cream = rgb(255, 246, 224),
+	cream = rgb(36, 24, 32), -- panel body
 
-	good = rgb(74, 158, 52),
-	bad = rgb(214, 62, 54),
+	good = rgb(132, 236, 92),
+	bad = rgb(255, 112, 100),
 	amber = rgb(255, 166, 38),
 	sugar = rgb(134, 226, 92),
 
 	tones = {
-		leaf = tone(rgb(164, 226, 82), rgb(98, 186, 58), rgb(52, 118, 38)),
-		honey = tone(rgb(255, 217, 92), rgb(247, 170, 40), rgb(178, 98, 20)),
-		berry = tone(rgb(255, 130, 112), rgb(226, 70, 66), rgb(142, 34, 44)),
-		dew = tone(rgb(134, 220, 246), rgb(62, 162, 222), rgb(30, 94, 154)),
-		plum = tone(rgb(214, 154, 246), rgb(152, 92, 216), rgb(90, 48, 146)),
-		bark = tone(rgb(190, 142, 96), rgb(146, 98, 62), rgb(88, 54, 34)),
-		stone = tone(rgb(212, 202, 186), rgb(172, 160, 144), rgb(116, 104, 92)), -- unavailable
+		leaf = tone(rgb(196, 255, 92), rgb(66, 206, 48), rgb(28, 118, 34)),
+		honey = tone(rgb(255, 232, 84), rgb(255, 158, 24), rgb(176, 84, 10)),
+		berry = tone(rgb(255, 138, 112), rgb(240, 42, 74), rgb(140, 16, 50)),
+		dew = tone(rgb(110, 232, 255), rgb(30, 140, 250), rgb(18, 70, 164)),
+		plum = tone(rgb(216, 130, 255), rgb(124, 58, 240), rgb(66, 24, 150)),
+		bark = tone(rgb(222, 160, 104), rgb(160, 98, 62), rgb(88, 48, 34)),
+		stone = tone(rgb(172, 164, 172), rgb(112, 104, 114), rgb(64, 58, 68)), -- unavailable
 	} :: { [string]: Tone },
+
+	-- Header colour of each window, by its icon. Anything else gets honey.
+	headers = {
+		shop = "honey",
+		sell = "berry",
+		research = "dew",
+		queens = "plum",
+		quests = "leaf",
+		craft = "bark",
+		settings = "dew",
+		allies = "leaf",
+		stash = "dew",
+		swarm = "berry",
+		night = "plum",
+		robux = "leaf",
+	} :: { [string]: string },
 
 	-- Chunky rounded face for titles, numbers and buttons; the body face stays legible at small sizes.
 	display = Font.fromEnum(Enum.Font.FredokaOne :: any) :: Font,
