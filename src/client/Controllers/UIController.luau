@@ -21,6 +21,7 @@ local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
 local Facts = require(UI.Facts)
 local Hud = require(UI.Hud)
+local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
 local Reveal = require(UI.Reveal)
 local SupercolonyInvites = require(UI.SupercolonyInvites)
@@ -269,6 +270,9 @@ function UIController.Start()
 	);
 	((Players.LocalPlayer :: Player):WaitForChild("PlayerGui") :: PlayerGui).SelectionImageObject = ring
 	View.update(guis.Hud.AbsoluteSize)
+	State.observe("me.settings.lowDetail", function(value)
+		Motion.plain = value == true
+	end)
 	build()
 	-- Rebuild once a resize settles, not on every frame of a drag.
 	local ticket = 0

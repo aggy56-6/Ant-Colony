@@ -17,6 +17,8 @@ local running = false
 type Moving = { owner: Instance, step: (number) -> boolean, snap: () -> () }
 local springs: { Moving } = {} -- only those on the move
 
+Motion.plain = false -- "Low detail": leaves out what is only decoration
+
 function Motion.still(): boolean
 	return GuiService.ReducedMotionEnabled
 end
@@ -401,7 +403,7 @@ end
 
 -- Specks of light drifting up through a panel. `target` must clip.
 function Motion.motes(target: GuiObject, color: Color3, count: number)
-	for i = 1, count do
+	for i = 1, if Motion.plain then 0 else count do
 		local size = 5 + (i * 5) % 4 * 4
 		local f = Instance.new("Frame")
 		f.Name = "Mote"
@@ -428,6 +430,9 @@ local GLEAM = NumberSequence.new({
 })
 -- Four-pointed sparkles that blink here and there over a card.
 function Motion.twinkle(target: GuiObject, count: number)
+	if Motion.plain then
+		return
+	end
 	local arms: { { across: Frame, up: Frame } } = {}
 	local function arm(name: string, rotation: number): Frame
 		local f = Instance.new("Frame")
@@ -509,7 +514,7 @@ end
 
 -- A ring and sparks jumping off something that was just pressed.
 function Motion.burst(target: GuiObject, color: Color3, radius: number)
-	if Motion.still() or target:FindFirstChild("Burst") then
+	if Motion.still() or Motion.plain or target:FindFirstChild("Burst") then
 		return
 	end
 	local holder = Instance.new("Frame")

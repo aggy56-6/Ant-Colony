@@ -179,20 +179,23 @@ local SHOTS = {
 		function() end,
 		nil,
 		{
-			132,
+			160,
 			function(w, i)
-				if i == 14 then
-					w.h:fire(find(w.player, "Hud", "Shop"), "MouseEnter")
-				elseif i == 26 then
-					w.h:fire(find(w.player, "Hud", "Shop"), "Activated")
-					w.Bridge.open:Fire("shop", "barracks")
+				local shop = find(w.player, "Hud", "Shop")
+				if i == 6 then
+					w.h:fire(shop, "MouseEnter")
+				elseif i > 6 and i < 22 then
+					local at = shop.AbsolutePosition
+					w.h:fire(shop, "MouseMoved", at.X + (i - 6) / 16 * shop.AbsoluteSize.X, at.Y + 30)
+				elseif i == 22 then
+					w.h:fire(shop, "Activated")
 				elseif i == 52 then
-					w.h:fire(find(w.player, "Windows", "Soldier Den"), "MouseEnter")
-				elseif i == 72 then
-					w.Bridge.open:Fire("shop", "special")
-				elseif i == 96 then
+					w.h:fire(find(w.player, "Windows", "Chambers"), "Activated")
+				elseif i == 84 then
+					w.Bridge.open:Fire("premium", "sugar")
+				elseif i == 118 then
 					w.Bridge.open:Fire(nil)
-				elseif i == 104 then
+				elseif i == 124 then
 					w.effect("sale", { total = 100, tribute = 0, items = {} })
 				end
 			end,
@@ -272,7 +275,12 @@ for _, size in SIZES do
 				return h:shared(path, env)
 			end)
 		end
-		if shot[1]:find("^premium_") or shot[1]:find("live") or shot[1]:find("robux") then
+		if
+			shot[1]:find("^premium_")
+			or shot[1]:find("live")
+			or shot[1] == "film"
+			or shot[1]:find("robux")
+		then
 			local Shop = h:shared("Config/Shop", env)
 			for _, list in { Shop.passes, Shop.products } do
 				for _, item in list do
