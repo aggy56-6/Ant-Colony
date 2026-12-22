@@ -41,6 +41,8 @@ def level(x, target, ceiling=0.89):
 def trim(x):
     env = np.abs(x).max(1)
     loud = np.nonzero(env > env.max() * 0.02)[0]
+    if len(x) < 0.75 * RATE:  # short ones answer a press, so they skip any quiet lead-in
+        loud = loud[loud >= np.argmax(env > env.max() * 0.12)]
     if len(loud) == 0:
         return x[:1]
     a, b = max(0, loud[0] - int(0.004 * RATE)), min(len(x), loud[-1] + int(0.03 * RATE))
@@ -67,16 +69,18 @@ def loop(x):
     frames = len(mono) // hop
     window = np.hanning(2048)
     spec = np.array([np.log1p(np.abs(np.fft.rfft(mono[i * hop:i * hop + 2048] * window))[2:200]) for i in range(frames - 4)])
+    volume = np.array([10 * np.log10((mono[i * hop:i * hop + RATE // 2] ** 2).mean() + 1e-9) for i in range(frames - 4)])
     spec -= spec.mean(1, keepdims=True)
     span = int(3.0 * RATE / hop)
     best = (-2, 0, 0)
     head = int(0.3 * RATE / hop)
-    for a in range(head, head + int(4 * RATE / hop), 4):
+    for a in range(head, head + int(12 * RATE / hop), 4):
         A = spec[a:a + span]
         na = np.linalg.norm(A)
         for b in range(int(len(spec) * 0.72), len(spec) - span - int(0.5 * RATE / hop)):
             B = spec[b:b + span]
             c = float((A * B).sum() / (na * np.linalg.norm(B) + 1e-9))
+            c -= 0.03 * abs(float(volume[a] - volume[b]))  # a jump in volume gives the join away
             if c > best[0]:
                 best = (c, a, b)
     c, a, b = best
@@ -109,7 +113,8 @@ def main(folder):
             print(f"{p.stem}: {len(x) / RATE:.1f} s, loop match {match:.2f}")
         elif kind == "ambience":
             x = load(p, 2)
-            save(p.stem, x * (0.06 / float(np.sqrt((x ** 2).mean()))), 3)
+            x = x * (0.06 / float(np.sqrt((x ** 2).mean())))
+            save(p.stem, np.tanh(x / 0.6) * 0.6, 3)  # softens the odd loud drip or chirp
             lengths[p.stem] = len(x) / RATE
         else:
             takes.setdefault(p.stem.rpartition("_")[0], []).append(load(p, 1))

@@ -1,7 +1,5 @@
 # Sound files to upload
 
-> **Not ready yet:** the files are still being generated, so `assets/audio` does not exist. Wait for them before following these steps.
-
 The game's music, ambience and effects go in `assets/audio`. Roblox only plays audio that has been uploaded to it, so they need uploading once. Until then the game uses a few of Roblox's own built-in clips, and there is no music.
 
 1. Open [create.roblox.com](https://create.roblox.com) and go to **Creations > Development Items > Audio**. Use the same account or group that owns the game, so it is allowed to play them.
