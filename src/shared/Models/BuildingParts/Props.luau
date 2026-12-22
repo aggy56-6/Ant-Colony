@@ -84,17 +84,19 @@ function Props.crystal(parent: Instance, cf: CFrame, height: number, width: numb
 	Kit.wedge(parent, cf * C(0, shaft + tip / 2, 0), V(width, tip, width), tipLook)
 end
 
--- Round ant face looking along -Z, for residents at windows and in nests. Five parts.
+-- Block ant face looking along -Z, like the walking ones, for residents at windows and in nests. Five parts.
 function Props.face(parent: Instance, cf: CFrame, size: number, color: Color3)
-	Kit.egg(parent, cf, V(size, size * 0.88, size * 0.85), { color = color, shadow = false })
+	local w, h, d = size * 0.92, size * 0.78, size * 0.8
+	Kit.block(parent, cf, V(w, h, d), { color = color, shadow = false })
+	local eye = size * 0.27
 	for side = -1, 1, 2 do
-		local eye = cf * C(side * size * 0.25, size * 0.12, -size * 0.32)
-		Kit.egg(parent, eye, V(size * 0.42, size * 0.48, size * 0.3), Props.small(Props.white))
-		Kit.egg(
+		local at = cf * C(side * (w / 2 - eye * 0.42), size * 0.06, -d / 2 + eye * 0.4)
+		Kit.block(parent, at, V(eye, eye * 1.12, eye), Props.small(Props.ink))
+		Kit.block(
 			parent,
-			eye * C(-side * size * 0.03, -size * 0.01, -size * 0.09),
-			V(size * 0.25, size * 0.3, size * 0.2),
-			Props.small(Props.ink)
+			at * C(side * eye * 0.1, eye * 0.24, -eye * 0.36),
+			V(eye * 0.46, eye * 0.46, eye * 0.36),
+			Props.small(Props.white)
 		)
 	end
 end

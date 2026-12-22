@@ -1,20 +1,24 @@
 --!strict
--- Ants, velvet ants and termites: one six-legged base, then what makes each caste readable from above.
+-- Ants, velvet ants and termites. Carved-toy look: a cuboid head with dark corner eyes, three thorax blocks, a stepped
+-- waist, a big raised abdomen block and slim legs with high knees; then what makes each caste readable from above.
 local Kit = require(script.Parent.Parent.Kit)
 local Pose = require(script.Parent.Pose)
 local Rigger = require(script.Parent.Rigger)
 local K, BODY = Pose.Kind, Rigger.BODY
-local V, rgb = Vector3.new, Kit.rgb
+local V, rgb, turn = Vector3.new, Kit.rgb, CFrame.Angles
 type R = Rigger.Rigger
 
 local INK, CREAM = Rigger.INK, rgb(242, 226, 190)
+local GOLD = rgb(255, 200, 70)
+local NEON: Kit.Look = { material = Enum.Material.Neon }
 
 type Ant = {
 	color: Color3,
 	abdomenColor: Color3?,
+	chestColor: Color3?, -- front thorax block
 	legColor: Color3?,
 	head: Vector3?, -- size
-	thorax: Vector3?,
+	chest: Vector3?,
 	abdomen: Vector3?,
 	jaw: number?, -- length; 0 = none
 	jawThick: number?,
@@ -25,6 +29,7 @@ type Ant = {
 	leg: number?, -- thickness
 	material: Enum.Material?,
 	knee: number?,
+	eye: number?,
 }
 type Built = {
 	head: number,
@@ -36,85 +41,105 @@ type Built = {
 }
 
 local function ant(r: R, o: Ant): Built
-	local head = o.head or V(1.5, 1.25, 1.25)
-	local thorax = o.thorax or V(0.9, 0.85, 1.35)
-	local tail = o.abdomen or V(1.45, 1.35, 1.85)
-	local dark = Kit.shade(o.color, -0.35)
-	local look: Kit.Look = { material = o.material, shadow = true }
-	local headAt = V(0, 1.3, -0.45 - head.Z / 2)
-	local tailAt = V(0, 1.25, 0.4 + tail.Z / 2)
+	local head = o.head or V(1.3, 1.1, 1.15)
+	local chest = o.chest or V(0.86, 0.78, 0.72)
+	local tail = o.abdomen or V(1.4, 1.25, 1.45)
+	local light, deep, dark = Kit.shade(o.color, 0.12), Kit.shade(o.color, -0.16), Kit.shade(o.color, -0.38)
+	local look: Kit.Look = { material = o.material or Rigger.GRAIN, shadow = true }
+	local headAt = V(0, 1.42, -0.86 - head.Z / 2)
+	local tailAt = V(0, 1.5, 0.92 + tail.Z / 2)
+	local rump = o.abdomenColor or o.color
 
-	r.egg(BODY, V(0, 1.15, 0), thorax, Kit.shade(o.color, -0.1), "keep", look)
-	local hj = r.joint(K.Head, V(0, 1.2, -0.45), BODY)
-	r.egg(hj, headAt, head, Kit.shade(o.color, 0.07), "keep", look)
-	r.eyes(hj, headAt + V(head.X * 0.31, head.Y * 0.2, -head.Z * 0.29), head.Y * 0.5)
+	-- thorax: three blocks stepping down to the waist
+	r.block(BODY, V(0, 1.36, -0.56), chest, o.chestColor or light, nil, look)
+	r.block(BODY, V(0, 1.3, 0.05), V(chest.X * 0.9, chest.Y * 0.85, 2.1), deep, "only", look) -- one bar from afar
+	r.block(BODY, V(0, 1.26, 0.08), V(chest.X * 0.84, chest.Y * 0.8, 0.7), o.color, nil, look)
+	r.block(BODY, V(0, 1.2, 0.62), V(0.4, 0.5, 0.56), deep, nil, look)
+
+	local hj = r.joint(K.Head, V(0, 1.38, -0.86), BODY)
+	r.block(hj, headAt, head, o.color, "keep", look)
+	r.eyes(hj, headAt, head, o.eye or 0.34)
 	if o.antennae ~= false then
-		for side = -1, 1, 2 do
-			local root = headAt + V(side * head.X * 0.17, head.Y * 0.4, -head.Z * 0.12)
-			local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-			r.taper(a, root - V(side * 0.03, 0.06, 0), root + V(side * 0.5, 1.02, -0.5), 0.15, dark)
-		end
+		local root = headAt + V(head.X * 0.24, head.Y * 0.4, -head.Z * 0.3)
+		r.antenna(hj, root, root + V(0.42, 0.82, -0.12), root + V(0.78, 0.3, -1.05), 0.14, dark)
 	end
-	local jaw = o.jaw or 0.62
+	local jaw = o.jaw or 0.5
 	if jaw > 0 then
+		local thick = o.jawThick or 0.24
+		local shell = o.jawColor or dark
 		for side = -1, 1, 2 do
-			local root = headAt + V(side * head.X * 0.24, -head.Y * 0.2, -head.Z * 0.36)
+			-- an arm reaching out, then a tooth turning in
+			local root = headAt + V(side * head.X * 0.27, -head.Y * 0.28, -head.Z * 0.42)
 			local j = r.joint(K.Jaw, root, hj, { side = side })
-			local thick = o.jawThick or 0.24
-			r.egg(
+			local bend = root + V(side * jaw * 0.2, 0, -jaw)
+			r.limb(j, root, bend, thick, shell)
+			r.block(
 				j,
-				root + V(-side * 0.02, 0, -jaw * 0.45),
-				V(thick * 1.25, thick, jaw * 1.3),
-				o.jawColor or dark,
+				bend + V(-side * thick * 0.62, 0, -thick * 0.1),
+				V(thick * 1.7, thick * 0.92, thick * 0.9),
+				shell,
+				"fine",
 				nil,
-				nil,
-				CFrame.Angles(0, side * 0.32, 0)
+				turn(0, side * 0.35, 0)
 			)
 		end
 	end
-	local aj = r.joint(K.Abdomen, V(0, 1.15, 0.45), BODY, { amp = o.curl or 0.15 })
-	r.egg(aj, tailAt, tail, o.abdomenColor or o.color, "colony", look)
-	local band = o.band or 0.78
+
+	local aj = r.joint(K.Abdomen, V(0, 1.2, 0.8), BODY, { amp = o.curl or 0.15 })
+	r.block(aj, tailAt, tail, rump, "colony", look)
+	local band = o.band or 0.3
 	if band > 0 then
-		r.egg(aj, tailAt + V(0, 0, -tail.Z * 0.04), V(tail.X * 1.09, tail.Y * 1.09, tail.Z * band), r.colony)
+		r.block(
+			aj,
+			tailAt + V(0, 0, -tail.Z * 0.12),
+			V(tail.X + 0.12, tail.Y + 0.12, tail.Z * band),
+			r.colony
+		)
 	end
-	local knee = o.knee or 1.2
+	-- stepped tail end
+	r.block(
+		aj,
+		tailAt + V(0, -0.04, tail.Z / 2 + 0.08),
+		V(tail.X * 0.72, tail.Y * 0.7, 0.36),
+		Kit.shade(rump, -0.16),
+		"fine",
+		{ material = look.material }
+	)
+	local knee = o.knee or 1.12
 	r.legs({
-		at = { -0.42, 0, 0.42 },
-		foot = { -1.05, 0, 1.15 },
-		hip = 1.3,
+		at = { -0.62, -0.02, 0.4 },
+		foot = { -1.55, 0.02, 1.6 },
+		hip = 1.12,
+		spread = chest.X * 0.42,
 		knee = knee,
-		reach = knee + 0.5,
-		thick = o.leg or 0.24,
-		color = o.legColor or dark,
+		kneeY = 1.98,
+		reach = knee + 0.6,
+		thick = o.leg or 0.2,
+		color = o.legColor or o.color,
+		shin = Kit.shade(o.legColor or o.color, -0.14),
 	})
 	return { head = hj, abdomen = aj, headAt = headAt, headSize = head, tail = tailAt, tailSize = tail }
 end
 
--- Neckerchief in the colony's colour, for the castes that carry nothing.
-local function scarf(r: R)
-	r.egg(BODY, V(0, 1.12, -0.42), V(1.16, 1.12, 0.5), r.colony, nil, nil, CFrame.Angles(-0.25, 0, 0))
-end
-
 local function guard(r: R)
-	ant(r, { color = rgb(176, 102, 62) })
-	scarf(r)
-	return r.finish(2.6, 0.7)
+	ant(r, { color = rgb(186, 104, 60), chestColor = r.colony, jaw = 0.55 })
+	return r.finish(3.8, 0.7)
 end
 
 local function soldier(r: R)
-	local rust = rgb(140, 52, 34)
+	local rust = rgb(156, 60, 38)
 	local a = ant(r, {
 		color = rust,
-		head = V(1.95, 1.5, 1.5),
-		jaw = 1.05,
-		jawThick = 0.36,
-		jawColor = rgb(238, 214, 168),
-		leg = 0.28,
+		head = V(1.75, 1.3, 1.35),
+		jaw = 0.82,
+		jawThick = 0.34,
+		jawColor = rgb(240, 212, 160),
+		leg = 0.24,
+		eye = 0.4,
 	})
-	-- bark-plate helmet crest
-	r.egg(a.head, a.headAt + V(0, 0.42, 0.18), V(0.5, 1.05, 1.35), r.colony, nil, { shadow = false })
-	return r.finish(2.6, 0.9)
+	-- helmet crest
+	r.block(a.head, a.headAt + V(0, 0.72, 0.12), V(0.36, 0.5, 1.2), r.colony, nil, { shadow = false })
+	return r.finish(3.4, 0.9)
 end
 
 local function spitter(body: Color3, acid: Color3, crown: boolean)
@@ -122,339 +147,375 @@ local function spitter(body: Color3, acid: Color3, crown: boolean)
 		local a = ant(r, {
 			color = body,
 			abdomenColor = acid,
-			abdomen = V(1.6, 1.55, 2.0),
-			head = V(1.35, 1.15, 1.2),
-			jaw = 0.4,
+			abdomen = V(1.55, 1.45, 1.6),
+			head = V(1.2, 1.05, 1.1),
+			jaw = 0.34,
 			curl = -1.15,
-			band = 0.55,
+			band = 0.26,
 			antennae = not crown,
+			chestColor = if crown then r.colony else nil,
 		})
 		-- glowing nozzle at the tip
-		r.egg(
+		r.block(
 			a.abdomen,
-			a.tail + V(0, 0.05, a.tailSize.Z * 0.5),
-			V(0.55, 0.55, 0.75),
+			a.tail + V(0, 0.02, a.tailSize.Z / 2 + 0.42),
+			V(0.5, 0.5, 0.5),
 			Kit.shade(acid, 0.35),
 			"keep",
-			{ material = Enum.Material.Neon }
+			NEON
 		)
-		if crown then
+		if crown then -- swept horns in two steps
 			for side = -1, 1, 2 do
-				r.taper(
+				local root = a.headAt + V(side * 0.34, 0.45, 0.1)
+				local bend = root + V(side * 0.38, 0.6, 0.1)
+				r.limb(a.head, root, bend, 0.3, acid)
+				r.limb(
 					a.head,
-					a.headAt + V(side * 0.3, 0.3, 0.05),
-					a.headAt + V(side * 0.8, 1.35, 0.55),
-					0.28,
-					acid
+					bend - V(0, 0.08, 0),
+					bend + V(side * 0.08, 0.62, 0.36),
+					0.2,
+					Kit.shade(acid, 0.25)
 				)
 			end
 		end
-		return r.finish(2.6, 0.25, 0.12)
+		return r.finish(3.2, 0.25, 0.12)
 	end
 end
 
 local function bullet(r: R)
-	local black = rgb(58, 34, 32)
 	local a = ant(r, {
-		color = black,
-		legColor = rgb(92, 48, 36),
-		head = V(1.5, 1.3, 1.45),
-		thorax = V(1.15, 1.1, 1.4),
-		abdomen = V(1.4, 1.35, 1.9),
-		jaw = 0.8,
-		jawThick = 0.32,
-		jawColor = rgb(214, 120, 52),
+		color = rgb(74, 42, 38),
+		legColor = rgb(112, 58, 42),
+		head = V(1.4, 1.2, 1.25),
+		chest = V(1.1, 0.98, 0.8),
+		abdomen = V(1.35, 1.25, 1.6),
+		jaw = 0.68,
+		jawThick = 0.3,
+		jawColor = rgb(226, 128, 54),
 		curl = 1.0,
-		leg = 0.32,
-		knee = 1.3,
+		leg = 0.28,
+		knee = 1.25,
 	})
 	-- the sting that names it
-	r.limb(
-		a.abdomen,
-		a.tail + V(0, -0.05, a.tailSize.Z * 0.42),
-		a.tail + V(0, -0.3, a.tailSize.Z * 0.5 + 0.75),
-		0.2,
-		rgb(255, 208, 120),
-		"keep"
-	)
-	return r.finish(2.8, 0.7, 0.35)
+	local at = a.tail + V(0, -0.12, a.tailSize.Z / 2 + 0.2)
+	r.limb(a.abdomen, at, at + V(0, -0.24, 0.72), 0.2, rgb(255, 208, 120), "keep")
+	return r.finish(3, 0.7, 0.35, { bob = 0.18 })
 end
 
 local function drummer(r: R)
 	ant(r, {
-		color = rgb(150, 84, 58),
-		abdomen = V(1.2, 1.1, 1.5),
+		color = rgb(164, 92, 60),
+		abdomen = V(1.1, 0.95, 1.2),
 		band = 0,
 		jaw = 0,
 		curl = 0.1,
 		antennae = false,
 	})
-	local tilt = CFrame.new(0, 2.15, 0.75) * CFrame.Angles(0.3, 0, 0)
-	r.disc(BODY, tilt, 0.85, 1.9, r.colony, "colony", { shadow = true })
-	r.disc(BODY, tilt * CFrame.new(0, 0.02, 0), 1, 1.65, CREAM, "keep")
+	local tilt = CFrame.new(0, 2.5, 0.8) * turn(0.3, 0, 0)
+	r.disc(BODY, tilt, 0.95, 1.8, r.colony, "colony", { shadow = true })
+	r.disc(BODY, tilt * CFrame.new(0, 0.02, 0), 1.06, 1.56, CREAM, "keep")
+	r.limb(BODY, V(0, 1.5, 0.45), V(0, 2.3, 0.75), 0.5, rgb(110, 74, 48))
 	for side = -1, 1, 2 do
-		local hand = V(side * 1.05, 1.6, -0.35)
+		local hand = V(side * 0.95, 1.75, -0.4)
 		local m = r.joint(K.Mallet, hand, BODY, { side = side, phase = side * 0.785, amp = 0.7, rate = 5 })
-		r.limb(m, hand, V(side * 0.6, 3.35, 0.2), 0.17, rgb(110, 74, 48))
-		r.egg(m, V(side * 0.58, 3.4, 0.22), Vector3.one * 0.55, CREAM)
+		r.limb(BODY, V(side * 0.4, 1.4, -0.5), hand, 0.2, rgb(164, 92, 60))
+		r.limb(m, hand, V(side * 0.55, 3.55, 0.2), 0.15, rgb(110, 74, 48))
+		r.block(m, V(side * 0.54, 3.6, 0.22), Vector3.one * 0.48, CREAM, nil, nil, turn(0.4, 0, side * 0.2))
 	end
-	return r.finish(2.6, 0.6)
+	return r.finish(3.2, 0.6, nil, { bob = 0.24 })
 end
 
 local function medic(r: R)
-	local pale = rgb(238, 224, 196)
 	local a = ant(r, {
-		color = pale,
-		legColor = rgb(196, 168, 128),
+		color = rgb(240, 226, 198),
+		legColor = rgb(206, 178, 136),
 		jaw = 0,
-		head = V(1.45, 1.25, 1.2),
-		abdomen = V(1.35, 1.25, 1.7),
+		abdomen = V(1.25, 1.1, 1.35),
+		chestColor = r.colony,
 	})
-	-- a leaf carrying one big dewdrop
-	local leaf = rgb(96, 178, 84)
-	r.egg(
-		BODY,
-		V(0, 1.75, 0.35),
-		V(1.7, 0.16, 2.1),
-		leaf,
-		"keep",
-		{ shadow = true },
-		CFrame.Angles(0.12, 0, 0)
-	)
-	r.egg(
-		BODY,
-		V(0, 2.3, 0.4),
-		V(1.15, 1.1, 1.15),
+	-- a leaf tray carrying one big dewdrop
+	local leaf = rgb(96, 184, 84)
+	local load = r.joint(K.Load, V(0, 1.75, 0.1), BODY)
+	r.block(load, V(0, 1.98, 0.25), V(1.5, 0.12, 1.7), leaf, "keep", { shadow = true }, turn(0.1, 0, 0))
+	r.block(load, V(0, 1.78, 0.2), V(0.36, 0.36, 0.5), Kit.shade(leaf, -0.25))
+	r.block(
+		load,
+		V(0, 2.5, 0.25),
+		V(0.92, 0.92, 0.92),
 		rgb(120, 214, 246),
 		"keep",
-		{ transparency = 0.2, reflectance = 0.15 }
+		{ transparency = 0.15, reflectance = 0.15 },
+		turn(0.1, 0.78, 0)
 	)
-	r.egg(a.head, a.headAt + V(0, 0.5, 0.05), V(1.0, 0.45, 0.9), leaf)
-	return r.finish(2.6, 0.2)
+	-- nurse's cap with a leaf cross
+	r.block(a.head, a.headAt + V(0, 0.62, 0.16), V(0.95, 0.34, 0.6), rgb(255, 252, 244))
+	r.block(a.head, a.headAt + V(0, 0.66, -0.16), V(0.4, 0.14, 0.1), leaf, "fine")
+	r.block(a.head, a.headAt + V(0, 0.66, -0.16), V(0.14, 0.32, 0.12), leaf, "fine")
+	return r.finish(3.4, 0.2)
 end
 
 local function major(r: R)
-	local dark = rgb(108, 44, 40)
 	local a = ant(r, {
-		color = dark,
+		color = rgb(122, 50, 44),
 		abdomenColor = r.colony,
-		head = V(2.3, 1.75, 1.7),
-		thorax = V(1.2, 1.1, 1.5),
-		abdomen = V(1.55, 1.45, 1.9),
-		jaw = 1.0,
-		jawThick = 0.44,
-		jawColor = rgb(226, 190, 128),
-		leg = 0.34,
-		knee = 1.4,
+		head = V(2.0, 1.5, 1.5),
+		chest = V(1.15, 1.0, 0.8),
+		abdomen = V(1.5, 1.35, 1.55),
+		jaw = 0.85,
+		jawThick = 0.4,
+		jawColor = rgb(230, 192, 128),
+		leg = 0.3,
+		knee = 1.3,
 		band = 0,
 		antennae = false,
+		eye = 0.42,
 	})
-	local gold = rgb(244, 192, 74)
-	r.egg(a.head, a.headAt + V(0, 0.35, 0.2), V(1.5, 1.3, 1.35), gold, nil, { reflectance = 0.1 })
+	-- gold helm: brim, dome, crest
+	r.block(a.head, a.headAt + V(0, 0.62, 0.12), V(2.16, 0.24, 1.5), GOLD, nil, { reflectance = 0.1 })
+	r.block(
+		a.head,
+		a.headAt + V(0, 0.92, 0.2),
+		V(1.5, 0.44, 1.1),
+		Kit.shade(GOLD, 0.2),
+		nil,
+		{ reflectance = 0.1 }
+	)
+	r.block(a.head, a.headAt + V(0, 1.24, 0.2), V(0.3, 0.42, 1.3), r.colony)
 	-- colony standard on its back
 	local wood = rgb(120, 82, 52)
-	r.limb(BODY, V(0, 1.4, 0.3), V(0, 5.6, 0.75), 0.17, wood)
+	r.limb(BODY, V(0, 1.4, 0.3), V(0, 5.6, 0.75), 0.17, wood, "keep")
 	local cloth = r.joint(K.Sway, V(0, 4.6, 0.65), BODY, { amp = 0.09 })
 	r.block(cloth, V(0, 4.55, 0.66), V(2.1, 1.7, 0.12), r.colony, "colony", { shadow = true })
-	r.block(cloth, V(0, 4.55, 0.66), V(0.6, 0.6, 0.2), CREAM, nil, nil, CFrame.Angles(0, 0, math.pi / 4))
-	return r.finish(2.8, 0.7)
+	r.block(cloth, V(0, 4.55, 0.66), V(0.6, 0.6, 0.2), CREAM, nil, nil, turn(0, 0, math.pi / 4))
+	return r.finish(3, 0.7, nil, { bob = 0.22, roll = 0.045 })
 end
 
 local function velvet(r: R)
-	local fur = rgb(226, 72, 34)
-	local black = rgb(40, 32, 36)
+	local fur, black = rgb(232, 80, 38), rgb(48, 38, 42)
 	local fuzz = Enum.Material.Fabric
 	local a = ant(r, {
 		color = fur,
-		abdomenColor = fur,
 		legColor = black,
-		head = V(1.4, 1.25, 1.2),
-		thorax = V(1.35, 1.3, 1.5),
-		abdomen = V(1.75, 1.65, 2.2),
+		head = V(1.35, 1.15, 1.1),
+		chest = V(1.25, 1.15, 0.86),
+		abdomen = V(1.65, 1.5, 1.85),
 		jaw = 0,
 		curl = 1.1,
-		leg = 0.3,
-		knee = 1.3,
+		leg = 0.28,
+		knee = 1.25,
 		material = fuzz,
 	})
-	r.egg(a.abdomen, a.tail + V(0, 0, 0.62), V(1.66, 1.58, 0.8), black, nil, { material = fuzz })
-	r.limb(
-		a.abdomen,
-		a.tail + V(0, -0.1, a.tailSize.Z * 0.42),
-		a.tail + V(0, -0.4, a.tailSize.Z * 0.5 + 0.8),
-		0.17,
-		CREAM,
-		"keep"
-	)
-	r.egg(BODY, V(0, 1.6, 0), V(1.0, 0.7, 1.1), black, nil, { material = fuzz })
-	return r.finish(2.6, 0.7, 0.3)
+	r.block(a.abdomen, a.tail + V(0, 0, 0.55), V(1.74, 1.59, 0.36), black, nil, { material = fuzz })
+	r.block(BODY, V(0, 1.98, -0.3), V(0.86, 0.24, 1.0), black, nil, { material = fuzz })
+	r.block(a.head, a.headAt + V(0, 0.64, 0.1), V(0.7, 0.22, 0.7), black, nil, { material = fuzz })
+	local at = a.tail + V(0, -0.15, a.tailSize.Z / 2 + 0.2)
+	r.limb(a.abdomen, at, at + V(0, -0.3, 0.8), 0.17, CREAM, "keep")
+	return r.finish(3, 0.7, 0.3)
 end
 
 local function termite(nozzle: boolean, king: boolean)
 	return function(r: R)
-		local cream = rgb(240, 218, 178)
-		local amber = if nozzle then rgb(110, 58, 40) else rgb(222, 128, 44)
-		local head = V(1.6, 1.4, 1.65)
-		local headAt = V(0, 1.2, -1.35)
-		r.egg(BODY, V(0, 1.05, 0), V(1.2, 1.05, 1.4), cream, "keep", { shadow = true })
-		local hj = r.joint(K.Head, V(0, 1.1, -0.6), BODY)
-		r.egg(hj, headAt, head, amber, "keep", { shadow = true })
-		r.eyes(hj, headAt + V(0.5, 0.3, -0.42), if king then 0.62 else 0.54)
+		local cream = rgb(242, 222, 184)
+		local amber = if nozzle then rgb(122, 66, 46) else rgb(228, 136, 50)
+		local head = V(1.45, 1.25, 1.45)
+		local headAt = V(0, 1.25, -1.35)
+		local look: Kit.Look = { shadow = true, material = Rigger.GRAIN }
+		r.block(BODY, V(0, 1.1, -0.35), V(1.05, 0.9, 0.62), cream, nil, look)
+		r.block(BODY, V(0, 1.1, 0.3), V(1.1, 0.86, 2.2), cream, "only", look)
+		r.block(BODY, V(0, 1.08, 0.2), V(1.16, 0.84, 0.5), Kit.shade(cream, -0.1), nil, look)
+		local hj = r.joint(K.Head, V(0, 1.15, -0.65), BODY)
+		r.block(hj, headAt, head, amber, "keep", look)
+		r.eyes(hj, headAt, head, if king then 0.44 else 0.36)
 		if nozzle then
-			r.limb(hj, headAt + V(0, 0.1, -0.5), headAt + V(0, 0.3, -1.6), 0.46, amber, "keep")
-			r.egg(
-				hj,
-				headAt + V(0, 0.31, -1.62),
-				Vector3.one * 0.4,
-				rgb(200, 255, 120),
-				nil,
-				{ material = Enum.Material.Neon }
-			)
+			r.limb(hj, headAt + V(0, 0.12, -0.6), headAt + V(0, 0.26, -1.25), 0.52, amber, "keep")
+			r.limb(hj, headAt + V(0, 0.25, -1.15), headAt + V(0, 0.36, -1.7), 0.34, Kit.shade(amber, 0.15))
+			r.block(hj, headAt + V(0, 0.36, -1.74), Vector3.one * 0.26, rgb(200, 255, 120), nil, NEON)
 		else
 			for side = -1, 1, 2 do
-				local root = headAt + V(side * 0.42, -0.15, -0.6)
+				local root = headAt + V(side * 0.42, -0.3, -0.62)
 				local j = r.joint(K.Jaw, root, hj, { side = side })
-				r.limb(j, root, root + V(side * 0.2, 0, -0.6), 0.32, INK)
-				r.taper(j, root + V(side * 0.2, 0, -0.5), root + V(-side * 0.18, 0, -1.1), 0.24, INK)
+				local bend = root + V(side * 0.2, 0, -0.66)
+				r.limb(j, root, bend, 0.32, INK)
+				r.limb(j, bend + V(side * 0.08, 0, 0.1), bend + V(-side * 0.42, 0, -0.32), 0.26, INK)
 			end
 		end
-		-- a termite has no waist: a fat, banded, sausage of an abdomen
-		local aj = r.joint(K.Abdomen, V(0, 1.05, 0.4), BODY, { amp = 0.15 })
-		r.egg(aj, V(0, 1.1, 1.45), V(1.65, 1.45, 2.7), cream, "colony", { shadow = true })
-		r.egg(aj, V(0, 1.12, 1.15), V(1.72, 1.54, 0.8), r.colony)
-		r.egg(aj, V(0, 1.12, 2.0), V(1.5, 1.34, 0.6), r.colony)
+		-- a termite has no waist: a long abdomen of stepped rings
+		local aj = r.joint(K.Abdomen, V(0, 1.1, 0.4), BODY, { amp = 0.15 })
+		r.block(aj, V(0, 1.16, 0.78), V(1.36, 1.1, 0.66), cream, nil, look)
+		r.block(aj, V(0, 1.2, 1.28), V(1.56, 1.3, 0.46), r.colony)
+		r.block(aj, V(0, 1.18, 1.78), V(1.46, 1.2, 0.62), cream, "colony", look)
+		r.block(aj, V(0, 1.16, 2.24), V(1.3, 1.06, 0.4), r.colony)
+		if not king then
+			r.block(aj, V(0, 1.12, 2.58), V(0.96, 0.78, 0.36), Kit.shade(cream, -0.1))
+		end
 		r.legs({
-			at = { -0.45, 0, 0.45 },
-			foot = { -1.0, 0.05, 1.1 },
-			hip = 1.1,
-			knee = 1.05,
-			reach = 1.45,
-			thick = 0.24,
-			color = rgb(196, 152, 102),
+			at = { -0.5, 0, 0.5 },
+			foot = { -1.35, 0.05, 1.45 },
+			hip = 1.0,
+			spread = 0.46,
+			knee = 1.12,
+			kneeY = 1.66,
+			reach = 1.6,
+			thick = if king then 0.3 else 0.22,
+			color = rgb(214, 168, 112),
+			shin = rgb(186, 140, 92),
 		})
 		if king then
-			local gold = rgb(255, 200, 70)
-			local plate = rgb(96, 52, 40)
-			r.disc(hj, CFrame.new(headAt + V(0, 0.68, 0.1)), 0.35, 1.05, gold, "keep", { reflectance = 0.2 })
-			Kit.ring(CFrame.new(headAt + V(0, 0.95, 0.1)), 5, 0.42, function(_, cf)
+			local plate = rgb(110, 60, 44)
+			r.block(hj, headAt + V(0, 0.74, 0.1), V(1.16, 0.32, 1.02), GOLD, "keep", { reflectance = 0.2 })
+			for i, at in
+				{
+					V(-0.44, 0, -0.38),
+					V(0.44, 0, -0.38),
+					V(0, 0.08, -0.4),
+					V(-0.44, 0, 0.38),
+					V(0.44, 0, 0.38),
+				}
+			do
 				r.block(
 					hj,
-					cf.Position,
-					V(0.3, 0.66, 0.14),
-					gold,
+					headAt + V(0, 1.1, 0.1) + at,
+					V(0.26, if i == 3 then 0.66 else 0.5, 0.22),
+					GOLD,
 					nil,
-					{ reflectance = 0.2 },
-					cf.Rotation * CFrame.Angles(0.15, 0, 0)
+					{ reflectance = 0.2 }
 				)
-			end)
-			r.egg(
+			end
+			r.block(
 				hj,
-				headAt + V(0, 0.95, -0.4),
-				Vector3.one * 0.24,
+				headAt + V(0, 0.76, -0.46),
+				V(0.26, 0.26, 0.2),
 				rgb(255, 60, 60),
 				nil,
-				{ material = Enum.Material.Neon }
+				NEON,
+				turn(0, 0, 0.785)
 			)
-			for i = 0, 3 do -- back plates
-				r.egg(
+			for i = 0, 2 do -- back plates
+				r.block(
 					aj,
-					V(0, 1.72 - i * 0.12, 0.65 + i * 0.55),
-					V(1.2 - i * 0.12, 0.6, 0.6),
+					V(0, 1.84 - i * 0.08, 0.8 + i * 0.6),
+					V(1.0 - i * 0.12, 0.34, 0.46),
 					plate,
 					nil,
 					nil,
-					CFrame.Angles(0.5, 0, 0)
+					turn(0.5, 0, 0)
 				)
 			end
-			for side = -1, 1, 2 do -- royal scowl
-				r.taper(
+			for side = -1, 1, 2 do
+				-- royal scowl
+				r.block(
 					hj,
-					headAt + V(side * 0.16, 0.42, -0.86),
-					headAt + V(side * 0.98, 0.78, -0.62),
-					0.17,
-					plate
-				)
-			end
-			for side = -1, 1, 2 do -- stubs of shed royal wings
-				r.egg(
-					BODY,
-					V(side * 0.75, 1.75, 0.35),
-					V(0.9, 0.1, 1.5),
-					rgb(214, 190, 150),
+					headAt + V(side * 0.46, 0.44, -0.74),
+					V(0.72, 0.18, 0.2),
+					plate,
 					nil,
-					{ transparency = 0.25 },
-					CFrame.Angles(0.2, side * 0.6, side * 0.4)
+					nil,
+					turn(0, 0, side * 0.32)
 				)
 			end
 		end
-		return r.finish(2.4, 0.7)
+		return r.finish(
+			if king then 2.6 else 3.2,
+			0.7,
+			nil,
+			if king then { bob = 0.24, roll = 0.05 } else nil
+		)
 	end
 end
 
 local function worker(cargo: "none" | "crumb" | "leaf")
 	return function(r: R)
 		local a = ant(r, {
-			color = rgb(206, 132, 76),
-			head = V(1.25, 1.1, 1.05),
-			thorax = V(0.75, 0.7, 1.2),
-			abdomen = V(1.2, 1.1, 1.45),
-			jaw = 0.4,
-			leg = 0.2,
+			color = rgb(218, 134, 74),
+			head = V(1.2, 1.04, 1.08),
+			chest = V(0.76, 0.7, 0.72),
+			abdomen = V(1.24, 1.14, 1.3),
+			jaw = 0.42,
+			jawThick = 0.22,
+			leg = 0.18,
 			knee = 1.05,
+			chestColor = if cargo == "none" then r.colony else nil,
 		})
-		if cargo == "none" then
-			scarf(r)
-		elseif cargo == "crumb" then
-			local at = a.headAt + V(0, 1.0, -0.1)
+		-- loads ride on the head, steadied by the jaws, and rock with the steps
+		local top = a.headAt + V(0, a.headSize.Y / 2, 0.1)
+		if cargo == "crumb" then
+			local load = r.joint(K.Load, top, a.head)
+			local bread = rgb(240, 198, 118)
 			r.block(
-				a.head,
-				at,
-				V(1.1, 0.9, 0.95),
-				rgb(236, 190, 110),
+				load,
+				top + V(0, 0.4, 0),
+				V(1.0, 0.82, 0.92),
+				bread,
 				"keep",
+				{ shadow = true },
+				turn(0.12, 0.5, 0.08)
+			)
+			r.block(
+				load,
+				top + V(0.05, 0.84, 0.03),
+				V(0.72, 0.2, 0.66),
+				rgb(206, 138, 70),
 				nil,
-				CFrame.Angles(0.3, 0.5, 0.2)
+				nil,
+				turn(0.12, 0.5, 0.08)
 			)
 		elseif cargo == "leaf" then
-			local tilt = CFrame.Angles(0, 0, 0.18)
-			local at = a.headAt + V(0, 1.25, -0.35)
-			r.egg(a.head, at, V(0.16, 1.7, 2.6), rgb(104, 186, 78), "keep", { shadow = true }, tilt)
+			local load = r.joint(K.Load, top, a.head)
+			local green = rgb(110, 192, 80)
+			local tilt = turn(0, 0, 0.16)
+			r.block(load, top + V(0, 0.86, 0), V(0.13, 1.5, 1.7), green, "keep", { shadow = true }, tilt)
+			r.block(
+				load,
+				top + V(-0.02, 0.98, 1.05),
+				V(0.13, 0.9, 0.5),
+				Kit.shade(green, -0.12),
+				nil,
+				nil,
+				tilt
+			)
+			r.block(
+				load,
+				top + V(0, 0.86, 0.15),
+				V(0.2, 0.14, 2.5),
+				rgb(196, 232, 140),
+				nil,
+				nil,
+				tilt * turn(0.12, 0, 0)
+			)
 		end
-		return r.finish(2.4, 0.4)
+		return r.finish(
+			3.4,
+			0.4,
+			nil,
+			if cargo == "none" then nil else { lean = 0.05, bob = 0.2, roll = 0.075 }
+		)
 	end
 end
 
 local function digger(r: R)
 	local a = ant(r, {
-		color = rgb(192, 112, 66),
-		head = V(1.5, 1.25, 1.2),
-		jaw = 0.85,
-		jawThick = 0.42,
-		jawColor = rgb(120, 100, 92),
+		color = rgb(202, 118, 68),
+		jaw = 0.62,
+		jawThick = 0.36,
+		jawColor = rgb(132, 112, 104),
 		antennae = false,
 	})
-	-- seed-husk hard hat: brim, dome, stem
-	local yellow = rgb(255, 200, 48)
-	r.disc(
-		a.head,
-		CFrame.new(a.headAt + V(0, 0.46, 0.12)) * CFrame.Angles(0.24, 0, 0),
-		0.14,
-		1.6,
-		yellow,
-		nil,
-		{ shadow = true }
-	)
-	r.egg(a.head, a.headAt + V(0, 0.5, 0.18), V(1.3, 1.1, 1.25), yellow, "keep")
-	r.limb(a.head, a.headAt + V(0, 0.95, 0.24), a.headAt + V(0, 1.35, 0.42), 0.2, rgb(140, 96, 50))
-	return r.finish(2.4, 0.5)
+	-- hard hat: brim, dome, ridge, lamp
+	local yellow = rgb(255, 204, 52)
+	local top = a.headAt + V(0, a.headSize.Y / 2, 0)
+	r.block(a.head, top + V(0, 0.06, -0.06), V(1.5, 0.14, 1.4), yellow, nil, { shadow = true })
+	r.block(a.head, top + V(0, 0.32, 0.06), V(1.14, 0.42, 1.04), yellow, "keep")
+	r.block(a.head, top + V(0, 0.54, 0.06), V(0.3, 0.18, 1.12), Kit.shade(yellow, -0.15))
+	r.block(a.head, top + V(0, 0.32, -0.5), V(0.34, 0.3, 0.16), rgb(255, 246, 200), nil, NEON)
+	return r.finish(3.4, 0.5)
 end
 
 return {
 	builders = {
 		ant = guard,
 		soldier = soldier,
-		spitter = spitter(rgb(112, 124, 52), rgb(196, 214, 60), false),
-		venom_adept = spitter(rgb(84, 52, 112), rgb(170, 84, 214), true),
+		spitter = spitter(rgb(124, 138, 58), rgb(200, 218, 64), false),
+		venom_adept = spitter(rgb(98, 62, 130), rgb(178, 92, 222), true),
 		bullet = bullet,
 		drummer = drummer,
 		medic = medic,

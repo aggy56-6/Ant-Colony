@@ -39,10 +39,13 @@ function Ants.keyFor(def: Types.UnitDef): string
 	return if builders[def.id] then def.id else def.model
 end
 
--- lod 1 = full detail (default), 2 = at most 5 parts for distant units.
+-- lod 1 = full detail (default), 2 = at most 5 parts for distant units, 3 = the middle one for crowds: jointed and
+-- walking like the full version, without feet, plates and glints (about two thirds of the parts).
 function Ants.build(key: string, colony: Color3, scale: number, lod: number?): Rig
 	local builder = builders[key] or error("no creature model " .. key)
-	return builder(Rigger.new(key, colony, scale, lod == 2, 1.2))
+	return builder(
+		Rigger.new(key, colony, scale, if lod == 2 then "far" elseif lod == 3 then "middle" else "full", 1.2)
+	)
 end
 
 return Ants

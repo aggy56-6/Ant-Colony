@@ -1,4 +1,4 @@
--- lune run tools/preview/export .out/ants.json ants [far|gait|attack] [key ...]
+-- lune run tools/preview/export .out/ants.json ants [far|middle|gait|attack] [key ...]
 return function(h, env, mode, ...)
 	local g = env.genv
 	local Ants = h:find("ReplicatedStorage/Shared/Models/Ants", env)
@@ -20,7 +20,8 @@ return function(h, env, mode, ...)
 			else { 0 }
 		for _, p in poses do
 			local color = Palette.colony[(i - 1) % 5 + 1]
-			local rig = Ants.build(key, color, 1, if mode == "far" then 2 else 1)
+			local rig =
+				Ants.build(key, color, 1, if mode == "far" then 2 elseif mode == "middle" then 3 else 1)
 			local cf = {}
 			Ants.pose(rig, g.CFrame.new(), p, {
 				moving = if mode == "gait" then 1 else 0,

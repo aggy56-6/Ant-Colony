@@ -32,10 +32,10 @@ return {
 	["every unit has a model inside its part budget, wearing the colony colour"] = function(t)
 		for _, def in Units.list do
 			local key = Ants.keyFor(def)
-			local limit = if def.tier >= 12 then 45 elseif def.tier >= 8 then 32 else 22
-			for lod = 1, 2 do
+			local limit = if def.tier >= 8 then 45 else 40
+			for lod = 1, 3 do
 				local rig = Ants.build(key, RED, 1, lod)
-				local budget = if lod == 2 then 5 else limit
+				local budget = if lod == 2 then 5 elseif lod == 3 and limit == 40 then 34 else limit
 				t.ok(#rig.parts <= budget, `{def.id} lod {lod}: {#rig.parts} parts`)
 				t.eq(#rig.rest, #rig.parts)
 				local worn = false
@@ -46,7 +46,8 @@ return {
 			end
 		end
 		for _, key in { "worker", "worker_crumb", "worker_leaf", "digger" } do
-			t.ok(#Ants.build(key, RED, 1).parts <= 22, key)
+			t.ok(#Ants.build(key, RED, 1).parts <= 40, key)
+			t.ok(#Ants.build(key, RED, 1, 3).parts <= 30, key .. " for crowds")
 		end
 	end,
 	["walkers stand on the ground and never sink through it"] = function(t)
@@ -65,6 +66,94 @@ return {
 					gait = step / 8,
 				}, out)
 				t.ok(lowest(rig, out) > -0.3, `{def.id} sinks {lowest(rig, out)} at step {step}`)
+			end
+		end
+	end,
+	["planted feet hold their ground while the body passes over"] = function(t)
+		for _, key in Ants.keys do
+			local rig = Ants.build(key, RED, 1)
+			local out, last = {}, {}
+			local steps = 48
+			local planted, fewest = 0, math.huge
+			for step = 0, steps * 2 do
+				-- walk forward (-Z) exactly as far as the gait says
+				local gait = step / steps
+				Ants.pose(rig, g.CFrame.new(0, 0, -gait * rig.stride), gait, {
+					moving = 1,
+					attack = 0,
+					fly = false,
+					gait = gait,
+				}, out)
+				local holding = 0
+				for n, leg in rig.legs do
+					local foot, shin
+					for i, owner in rig.owner do
+						if owner == leg.foot then
+							foot = out[i].Position
+						elseif owner == leg.tibia then
+							shin = out[i] * g.Vector3.new(0, rig.parts[i].Size.Y / 2, 0)
+						end
+					end
+					foot = foot or shin
+					t.ok((foot - shin).Magnitude < 0.02, `{key} leg {n} reaches its foot`)
+					local onGround = foot.Y < leg.fy + 0.02
+					t.ok(foot.Y > leg.fy - 0.02, `{key} foot {n} under the ground at {gait}`)
+					if onGround then
+						holding += 1
+						if last[n] then
+							planted += 1
+							t.ok((foot - last[n]).Magnitude < 0.15, `{key} foot {n} slid at {gait}`)
+						end
+						last[n] = last[n] or foot
+					else
+						last[n] = nil
+					end
+				end
+				fewest = math.min(fewest, holding)
+			end
+			if #rig.legs > 0 then
+				t.ok(planted > 0)
+				t.ok(fewest >= #rig.legs // 2, `{key} stands on {fewest} of {#rig.legs} feet`)
+			end
+		end
+	end,
+	["a stride is long enough for the unit's speed"] = function(t)
+		for _, def in Units.list do
+			local rig = Ants.build(Ants.keyFor(def), RED, def.scale)
+			if #rig.legs > 0 and def.class ~= "flying" then
+				-- UnitRenderer turns the legs at most 4.5 times a second
+				t.ok(def.speed / rig.stride <= 4.5, `{def.id} needs {def.speed / rig.stride} cycles a second`)
+			end
+		end
+	end,
+	["no pose ever breaks, however odd the numbers"] = function(t)
+		for _, key in Ants.keys do
+			for lod = 1, 3 do
+				local rig = Ants.build(key, RED, 1.3, lod)
+				local out = {}
+				for _, time in { 0, 0.001, 5.2, 86400.5, 1e7 } do
+					for _, gait in { 0, 0.54, 0.99999, 1000, -3.3 } do
+						for _, fly in { true, false } do
+							Ants.pose(rig, g.CFrame.Angles(0, 1, math.pi * 0.94), time, {
+								moving = gait % 1,
+								attack = time % 1,
+								fly = fly,
+								gait = gait,
+							}, out)
+							for i in rig.parts do
+								local at = out[i]
+								local sum = at.X
+									+ at.Y
+									+ at.Z
+									+ at.LookVector.X
+									+ at.UpVector.Y
+									+ at.RightVector.Z
+								t.ok(sum == sum and math.abs(sum) < 60, `{key} part {i} at {time}/{gait}`)
+								t.near(at.LookVector:Dot(at.UpVector), 0, 1e-3)
+							end
+						end
+					end
+				end
 			end
 		end
 	end,
