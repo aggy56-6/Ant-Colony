@@ -5,7 +5,7 @@ Working title: **Ant Colony**. A persistent six-player yard: dig a mound, forage
 ## Rules of the codebase
 
 - `--!strict` everywhere. Data is in `src/shared/Config`; code never hard-codes a balance number.
-- **The server decides, the client draws.** Clients send intents (`Net/Remotes.luau`); the server validates everything, including distance, ownership, price and cooldown.
+- **The server decides, the client draws.** Clients send intents (`Net/Remotes.luau`); the server validates ownership, price, state and rate. Collecting and selling work from anywhere on purpose.
 - **No Instances for simulation.** Units, buildings and workers are plain data on the server. Clients build the visuals from `src/shared/Models`.
 - **One modifier stack.** Research, queens, territories, passes and events only change stats through `colony:setSource(key, modifiers)` and are read through `colony:stat(name, tag)`.
 - **Time is timestamps.** Production, digs, research and crafting are computed from `Clock.now()`, so offline progress is the same code path.

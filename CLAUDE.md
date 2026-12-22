@@ -7,5 +7,6 @@ Read `docs/ARCHITECTURE.md` first; its rules apply to every change. Research on 
 - See a model: add a scene in `tools/preview/scenes/`, then `lune run tools/preview/export .out/x.json <scene>` and `node tools/preview/render.mjs .out/x.json .out/x.png`, and look at the PNG.
 - The type checker uses Luau's old solver. Cast `FindFirstChild...` results; `Instance.new("X")` and typed services are already inferred.
 - In the harness, anything not in `tests/harness/init.luau` returns nil and is listed in `h.unimplemented`. Add behaviour there rather than guarding game code.
+- Changed prices, rates or research? Run `lune run tools/pacing` (24 h of simulated play). Changed server state handling? Run the chaos test longer: `CHAOS_MINUTES=120 CHAOS_SEED=3 lune run tests/run chaos`.
 - New request or event: declare it in `src/shared/Net/Remotes.luau` first. New saved field: add it to `Types.Profile` and `Data/Template.luau`.
 - Never copy Mini War names, text, art or assets.

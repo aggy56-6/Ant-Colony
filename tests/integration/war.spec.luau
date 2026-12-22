@@ -66,6 +66,24 @@ local function boot(count, veterans)
 end
 
 return {
+	["at the soldier cap, stronger barracks replace the weakest soldiers"] = function(t)
+		local g = boot(1)
+		for _ = 1, 10 do
+			g.build(1, "soldier_den")
+		end
+		g.h:advance(12)
+		local cap = g.Game.BASE["soldiers.cap"]
+		t.eq(g.living(1), cap)
+		g.build(1, "bullet_den", 20, 12)
+		g.h:advance(60)
+		local bullets = 0
+		for _, u in g.Units.sim.units do
+			bullets += if u.alive and u.owner == g.colonies[1].id and u.def.id == "bullet_ant" then 1 else 0
+		end
+		t.eq(bullets, 2, "the whole squad hatched")
+		t.eq(g.living(1), cap, "still at the cap")
+		g.h:assertClean()
+	end,
 	["barracks hatch a squad, respect the cap, and die with their building"] = function(t)
 		local g = boot(1)
 		local uid = g.build(1, "soldier_den")

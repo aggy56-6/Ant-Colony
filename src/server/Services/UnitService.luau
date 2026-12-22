@@ -125,16 +125,20 @@ local function statsOf(colony: Colony, uid: string, def: Types.UnitDef): Combat.
 	}
 end
 
+local function weakestOf(force: Force): Unit?
+	local weakest: Unit? = nil
+	for _, u in force.units do
+		if not weakest or u.def.tier < weakest.def.tier then
+			weakest = u
+		end
+	end
+	return weakest
+end
+
 -- A smaller cap applies at once, so a queen can't be crowned just to hatch extra soldiers. The weakest go first.
 local function disband(force: Force, cap: number)
 	while #force.units > cap do
-		local weakest = force.units[1]
-		for _, u in force.units do
-			if u.def.tier < weakest.def.tier then
-				weakest = u
-			end
-		end
-		sim:remove(weakest)
+		sim:remove(weakestOf(force) :: Unit)
 	end
 end
 
@@ -224,10 +228,15 @@ local function hatchAll(now: number)
 		if force then
 			local cap = colony.data.derived.soldierCap
 			for _, barracks in force.order do
-				if #force.units >= cap then
-					break
-				end
 				if barracks.alive < (barracks.def.squad or 1) and now >= barracks.nextAt then
+					if #force.units >= cap then
+						-- better soldiers replace weaker ones, or a full colony could never upgrade its army
+						local weakest = weakestOf(force)
+						if not weakest or weakest.def.tier >= barracks.unit.tier then
+							break
+						end
+						sim:remove(weakest)
+					end
 					barracks.nextAt = now + (barracks.def.spawnInterval or 10)
 					hatch(colony, force, barracks)
 				end
