@@ -11,7 +11,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 4. Follow the hint at the bottom. Good: every hint names something you can see and do. Report: the exact hint you got stuck on.
 5. Place, turn and move a building. Good: the ghost follows the mouse, green where it fits and red where it doesn't.
 6. Reset the avatar (Esc > Reset). Good: the labels over buildings and flags are still there afterwards. Report: any that vanish.
-7. Click every kind of button once and listen. Good: each makes a sound. Report: silent ones.
+7. Upload the sound files first (`docs/AUDIO.md`), then click every kind of button once and listen. Good: each makes a sound, music plays, and it changes when a boss arrives. Report: silent ones, and any that are too loud or get annoying.
 8. Walk to the Market Log, the Picnic and another plot. Good: no flickering ground, no holes, stalls answer to E.
 9. Send Army 1 to the Twig Camp. Good: soldiers walk smoothly, the ring fills and your flag goes up.
 10. Stop, press Play again. Good: your colony is as you left it, with a welcome-back summary.

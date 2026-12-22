@@ -47,6 +47,10 @@ Everything stands on y = 0. Sector 1 points to -Z; plots sit 620 studs out facin
 
 `UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone.
 
+## Sound
+
+`SoundController` is the only code that plays anything. The interface asks with `Bridge.sound:Fire(name, pitch?)` and the world with `Bridge.soundAt:Fire(name, position)`; its `CLIPS` table holds every name with its volume and how often it may repeat. Fighting near the camera builds up "heat", which starts the battle music. Effects are slices of one uploaded file (`Config/SoundMap`, written by `tools/audio/build.py`); ids live in `Config/SoundIds`, and while one is 0 its sound falls back to a built-in clip or stays silent. Uploading and licence: `docs/AUDIO.md`.
+
 ## Supercolonies
 
 Cross-server groups. One shared document per group (`Data/GroupStore`) decides everything; `Logic/Supercolony` holds every change to it as a pure function run inside `UpdateAsync`. Profiles only remember where to look.
