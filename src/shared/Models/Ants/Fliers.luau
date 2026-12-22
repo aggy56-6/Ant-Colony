@@ -167,6 +167,88 @@ local function wasp(o: {
 	end
 end
 
+local function bumblebee(r: R)
+	local gold, ink, white = rgb(255, 196, 40), rgb(40, 34, 38), rgb(250, 244, 230)
+	local fuzz: Kit.Look = { shadow = true, material = Enum.Material.Fabric }
+	local y = 1.6
+	r.egg(BODY, V(0, y, -0.45), V(1.9, 1.75, 1.6), gold, "keep", fuzz)
+	r.egg(BODY, V(0, y + 0.06, -0.15), V(2.0, 1.9, 0.75), r.colony, nil, { material = Enum.Material.Fabric })
+	local hj = r.joint(K.Head, V(0, y - 0.05, -1.1), BODY)
+	r.egg(hj, V(0, y - 0.1, -1.5), V(1.4, 1.25, 0.95), ink, nil, fuzz)
+	r.eyes(hj, V(0.44, y + 0.18, -1.7), 0.56)
+	local aj = r.joint(K.Abdomen, V(0, y, 0.2), BODY, { amp = 0.9 })
+	r.egg(aj, V(0, y - 0.05, 1.15), V(2.3, 2.15, 2.5), ink, "colony", fuzz)
+	r.egg(aj, V(0, y - 0.05, 1.05), V(2.4, 2.25, 0.8), gold, nil, { material = Enum.Material.Fabric })
+	r.egg(aj, V(0, y - 0.08, 2.05), V(1.75, 1.65, 1.0), white, nil, { material = Enum.Material.Fabric })
+	for side = -1, 1, 2 do
+		local root = V(side * 0.3, y + 0.4, -1.75)
+		local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
+		r.limb(a, root, root + V(side * 0.5, 0.5, -0.6), 0.16, ink)
+	end
+	for _, z in { -0.6, 0.1 } do
+		local bar = r.joint(K.Femur, V(0, y - 0.6, z), BODY)
+		for side = -1, 1, 2 do
+			r.limb(bar, V(side * 0.5, y - 0.6, z), V(side * 0.85, y - 1.4, z + 0.3), 0.24, ink)
+		end
+	end
+	wings(r, {
+		root = V(0.45, y + 0.75, -0.35),
+		span = 2.7,
+		chord = 1.15,
+		sweep = 0.3,
+		rise = 0.3,
+		color = rgb(236, 244, 250),
+		clear = 0.3,
+		amp = 0.65,
+		rate = 50,
+		far = "keep",
+	})
+	return r.finish(2.4, 0.9, 0.35)
+end
+
+-- A flying nurse: pale green, golden eyes, great veiled wings and a glowing drop of tonic at the tail.
+local function lacewing(r: R)
+	local green, pale = rgb(136, 206, 96), rgb(206, 240, 176)
+	local y = 1.6
+	r.egg(BODY, V(0, y, -0.45), V(1.05, 1.05, 1.5), green, nil, { shadow = true })
+	r.egg(BODY, V(0, y + 0.08, -0.45), V(1.12, 1.14, 0.8), r.colony, "keep")
+	local hj = r.joint(K.Head, V(0, y, -1.1), BODY)
+	r.egg(hj, V(0, y, -1.45), V(1.1, 0.95, 0.85), pale)
+	r.eyes(hj, V(0.44, y + 0.18, -1.55), 0.66)
+	local aj = r.joint(K.Abdomen, V(0, y, 0.2), BODY, { amp = 0.35 })
+	r.limb(aj, V(0, y, 0), V(0, y + 0.15, 2.6), 0.62, green, "keep", { shadow = true })
+	r.egg(
+		aj,
+		V(0, y + 0.18, 2.85),
+		V(0.95, 0.95, 1.05),
+		rgb(120, 255, 170),
+		nil,
+		{ material = Enum.Material.Neon }
+	)
+	for side = -1, 1, 2 do
+		local root = V(side * 0.25, y + 0.38, -1.7)
+		local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
+		r.limb(a, root, root + V(side * 0.8, 0.7, -1.2), 0.1, green)
+		r.limb(BODY, V(side * 0.25, y - 0.4, -0.7), V(side * 0.6, y - 1.1, -1.0), 0.14, green)
+	end
+	for i, w in { { -0.7, 4.1, 1.7, 0.1, 0 }, { 0, 3.5, 1.6, 0.5, 0.9 } } do
+		wings(r, {
+			root = V(0.25, y + 0.42, w[1]),
+			span = w[2],
+			chord = w[3],
+			sweep = w[4],
+			rise = 0.2,
+			color = if i == 1 then rgb(214, 255, 214) else rgb(190, 246, 214),
+			clear = 0.35,
+			amp = 0.5,
+			rate = 22,
+			phase = w[5],
+			far = if i == 1 then "keep" else nil,
+		})
+	end
+	return r.finish(2.6, 0.3, 0.1)
+end
+
 local function dragonfly(r: R)
 	local teal = rgb(26, 146, 160)
 	local navy = rgb(30, 60, 96)
@@ -310,6 +392,8 @@ return {
 			queen = true,
 		}),
 		dragonfly = dragonfly,
+		bumblebee = bumblebee,
+		lacewing = lacewing,
 		moth = moth,
 	} :: { [string]: (R) -> Pose.Rig },
 }

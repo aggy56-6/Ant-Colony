@@ -51,7 +51,7 @@ local function menuButton(
 	onPress: () -> ()
 ): (TextButton, (string?) -> ())
 	local own = table.clone(props)
-	own.Name = text
+	own.Name = if text == "" then name else text
 	own.Size = UDim2.fromOffset(size, size)
 	local button, body = Ui.pressable(own, onPress)
 	if toneName then
@@ -76,7 +76,7 @@ local function menuButton(
 	end
 	local picture = Icons.view(name, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.42),
+		Position = UDim2.fromScale(0.5, if text == "" then 0.5 else 0.42),
 		Size = if toneName then UDim2.fromScale(0.88, 0.88) else UDim2.fromScale(1, 1),
 		ZIndex = 3,
 		Parent = body,
@@ -251,38 +251,45 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- left column
 	local tile = if compact then math.min(100, (View.height - View.top - 282) / 3) else 104
 	local gap = if compact then 9 else 12
+	local columns = if compact then 2 else 3
 	local left = Ui.frame({
 		Name = "Left",
 		Position = UDim2.fromOffset(MARGIN, View.top + (if compact then 4 else 70)),
-		Size = UDim2.fromOffset(tile * 3 + gap * 2, tile * 3 + gap * 2),
+		Size = UDim2.fromOffset(tile * columns + gap * (columns - 1), tile * 3 + gap * 2),
 		Parent = root,
 	}, { Ui.grid(UDim2.fromOffset(tile, tile), gap) })
-	-- Reading order; the outer column is easiest to reach with a thumb.
+	-- Phones keep the left side short, so the thumbstick and the view stay free: `corner` menus go to the top right.
+	local corner = Ui.frame({
+		Name = "Corner",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -MARGIN, 0, 10),
+		Size = UDim2.fromOffset(View.touch * 3 + 24, View.touch),
+		Visible = compact,
+		Parent = root,
+	}, { Ui.list("x", 12, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
+	local menus: { { icon: string, text: string, tone: string, screen: string, corner: boolean? } } = {
+		{ icon = "shop", text = "Shop", tone = "honey", screen = "shop" },
+		{ icon = "quests", text = "Quests", tone = "leaf", screen = "quests" },
+		{ icon = "book", text = "Index", tone = "dew", screen = "index", corner = true },
+		{ icon = "research", text = "Research", tone = "dew", screen = "research" },
+		{ icon = "queens", text = "Queens", tone = "berry", screen = "queens" },
+		{ icon = "craft", text = "Tinker", tone = "honey", screen = "craft" },
+		{ icon = "settings", text = "Settings", tone = "bark", screen = "settings", corner = true },
+		{ icon = "allies", text = "Allies", tone = "leaf", screen = "allies" },
+		{ icon = "supercolony", text = "Clan", tone = "plum", screen = "supercolony", corner = true },
+	}
 	local badges: { [string]: (string?) -> () } = {}
-	for i, entry in
-		{
-			{ "shop", "Shop", "honey", "shop" },
-			{ "quests", "Quests", "leaf", "quests" },
-			{ "book", "Index", "dew", "index" },
-			{ "research", "Research", "dew", "research" },
-			{ "queens", "Queens", "berry", "queens" },
-			{ "craft", "Tinker", "honey", "craft" },
-			{ "settings", "Settings", "bark", "settings" },
-			{ "allies", "Allies", "leaf", "allies" },
-			{ "supercolony", "Clan", "plum", "supercolony" },
-		}
-	do
-		if Icons.has(entry[1]) then
-			local _, badge = menuButton(
-				entry[1],
-				entry[2],
-				tile,
-				entry[3],
-				{ LayoutOrder = i, Parent = left },
-				open(entry[4])
-			)
-			badges[entry[4]] = badge
-		end
+	for i, menu in menus do
+		local small = compact and menu.corner == true
+		local _, badge = menuButton(
+			menu.icon,
+			if small then "" else menu.text,
+			if small then View.touch else tile,
+			menu.tone,
+			{ LayoutOrder = i, Parent = if small then corner else left },
+			open(menu.screen)
+		)
+		badges[menu.screen] = badge
 	end
 	local shopBadge, researchBadge, questBadge = badges.shop, badges.research, badges.quests
 	trove:add(SupercolonyInvites.badge(badges.supercolony))

@@ -259,4 +259,21 @@ return {
 			end
 		end
 	end,
+	["shop barracks fill every rarity the way the owner asked, and cost more as they get rarer"] = function(
+		t
+	)
+		local count, last = {}, 0
+		for _, b in Barracks do
+			if b.shop then
+				count[b.rarity] = (count[b.rarity] or 0) + 1
+				t.ok(b.cost > last, b.id .. " is out of price order")
+				last = b.cost
+			end
+		end
+		for rarity, n in
+			{ Common = 2, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 4, Mythic = 4, Secret = 2 }
+		do
+			t.eq(count[rarity], n, rarity)
+		end
+	end,
 }
