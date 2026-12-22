@@ -77,6 +77,48 @@ return {
 		t.eq(Colonies.get(p2).data.amber, 40)
 		h:assertClean()
 	end,
+	["a last save that keeps failing is handed back on return, and stored later if the player stays away"] = function(
+		t
+	)
+		local h = boot()
+		for id = 1, 2 do -- a first visit each, so both are on record
+			h:leave((join(h, id)))
+		end
+		h:advance(5)
+		local a, colony = join(h, 1)
+		local b, other = join(h, 2)
+		colony:set({ "sugar" }, 4321)
+		other:set({ "sugar" }, 8765)
+		h.dataStoreFails = math.huge
+		h:leave(a)
+		h:leave(b)
+		h:advance(40) -- longer than the server tries at first
+		t.ok(record(h, 1).data.sugar ~= 4321, "nothing got through")
+		h.dataStoreFails = 0
+		local _, again = join(h, 1)
+		t.ok(again.data.sugar >= 4321, "the visit was not lost")
+		h:advance(30)
+		t.eq(record(h, 2).data.sugar, 8765, "stored without the player")
+		t.eq(record(h, 2).lock, nil, "and let go")
+	end,
+	["a last save that failed never replaces what another server saved since"] = function(t)
+		local h = boot()
+		h:leave((join(h, 1)))
+		h:advance(5)
+		local a, colony = join(h, 1)
+		colony:set({ "sugar" }, 4321)
+		h.dataStoreFails = math.huge
+		h:leave(a)
+		h:advance(40)
+		local newer = record(h, 1)
+		newer.data.sugar, newer.lock, newer.by = 9999, nil, "elsewhere:1"
+		write(h, 1, newer)
+		h.dataStoreFails = 0
+		h:advance(60)
+		t.eq(record(h, 1).data.sugar, 9999)
+		local _, again = join(h, 1)
+		t.ok(again.data.sugar >= 9999, "the newer save wins")
+	end,
 	["leaving during the load gives the save back, and the next visit is not robbed of its lock"] = function(
 		t
 	)

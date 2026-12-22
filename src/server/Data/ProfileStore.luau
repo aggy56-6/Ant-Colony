@@ -24,6 +24,7 @@ local RETRY_WAIT = 4
 local SAVE_TRIES = 3
 local RELEASE_TRIES = 9 -- about 24 s, what a closing server can spare: nobody is left to try again after this one
 local MAX_BACKOFF = 4
+local LATE_WAIT = 20 -- pause between further tries once a visit's last save has failed
 
 local ProfileStore = {}
 ProfileStore.__index = ProfileStore
@@ -62,6 +63,7 @@ function ProfileStore.new(name: string)
 		store = nil :: any,
 		memory = nil :: { [string]: any }?, -- stands in for the store in Studio only
 		busy = {} :: { [string]: boolean }, -- keys with a session here, until its last save is done
+		unsaved = {} :: { [string]: { data: any, by: string } }, -- last saves that failed; see `late`
 		sessions = 0,
 		job = if game.JobId ~= "" then game.JobId else "studio",
 	}, ProfileStore)
@@ -106,6 +108,7 @@ function ProfileStore.load(self: any, key: string, cancelled: (() -> boolean)?):
 		return nil
 	end
 	self.busy[key] = true
+	local kept = self.unsaved[key]
 	for attempt = 1, LOAD_ATTEMPTS do
 		local locked = false
 		local ok, record = retry(3, function()
@@ -116,10 +119,15 @@ function ProfileStore.load(self: any, key: string, cancelled: (() -> boolean)?):
 					locked = true
 					return nil -- cancels the write
 				end
-				return { data = old and old.data, lock = { job = self.job, at = now } }
+				local data = old and old.data
+				if kept and old and old.lock and old.lock.job == self.job then
+					data = kept.data -- still our lock, so nobody has played on from the older save
+				end
+				return { data = data, lock = { job = self.job, at = now } }
 			end)
 		end)
 		if ok and not locked and record then
+			self.unsaved[key] = nil
 			return open(self, key, (record :: any).data)
 		end
 		if attempt == LOAD_ATTEMPTS or (cancelled and cancelled()) then
@@ -129,6 +137,35 @@ function ProfileStore.load(self: any, key: string, cancelled: (() -> boolean)?):
 	end
 	self.busy[key] = nil
 	return nil
+end
+
+-- The store was down for the whole of a visit's last save. While the lock is still ours, keep trying, and let load()
+-- hand the data back if the player returns to this server first.
+local function late(self: any, key: string, entry: { data: any, by: string })
+	local giveUp = os.clock() + LOCK_TTL
+	while os.clock() < giveUp do
+		task.wait(LATE_WAIT)
+		if self.unsaved[key] ~= entry then
+			return
+		elseif not self.busy[key] then
+			self.busy[key] = true
+			local ok = pcall(function()
+				self.store:UpdateAsync(key, function(old: Record?): Record?
+					if not (old and old.lock and old.lock.job == self.job) then
+						return nil -- it landed after all, or another server has taken over
+					end
+					return { data = entry.data, lock = nil, by = entry.by }
+				end)
+			end)
+			self.busy[key] = nil
+			if ok then
+				break
+			end
+		end
+	end
+	if self.unsaved[key] == entry then
+		self.unsaved[key] = nil
+	end
 end
 
 -- Yields. `release` drops the lock and ends the session. Returns true only when the data is durably stored.
@@ -177,6 +214,11 @@ function ProfileStore.save(self: any, session: Session, data: any, release: bool
 		end)
 	end)
 	if release then
+		if not ok and not fault then
+			local entry = { data = data, by = session.id }
+			self.unsaved[session.key] = entry
+			task.spawn(late, self, session.key, entry)
+		end
 		self.busy[session.key] = nil
 	end
 	if lost then
