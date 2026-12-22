@@ -240,26 +240,22 @@ function B.swap_post(m, c)
 	Kit.block(m, C(0, 5, -1.9), V(3, 2, 0.2) * 0.9, tiny(M.silk))
 	Kit.cylinder(m, C(0, 10.4, 3), 0.8, 6.4, M.wood)
 	-- moth courier
-	Kit.egg(
-		m,
-		C(0, 12.2, 2.4) * A(0.25, 0, 0),
-		V(2.4, 2.6, 4.6),
-		look(rgb(176, 140, 104), Enum.Material.Fabric)
-	)
-	Kit.ball(m, C(0, 12.9, -0.2), 2, look(rgb(228, 214, 186), Enum.Material.Fabric))
+	Kit.block(m, C(0, 12, 2.6) * A(0.2, 0, 0), V(2, 2, 3.4), look(rgb(176, 140, 104), Enum.Material.Fabric))
+	local head = V(2.4, 2, 1.8)
+	Kit.block(m, C(0, 12.8, 0.1), head, look(rgb(236, 222, 194), Enum.Material.Fabric))
+	M.eyes(m, C(0, 12.8, 0.1), head, 0.8)
 	for _, x in { -1, 1 } do
-		M.leafBlade(m, V(x * 0.6, 13, 1.6), V(x * 7.4, 15.4, 3.4), 4.6, wing, V(0, 1, -0.4))
-		M.leafBlade(
+		M.bar(m, V(x * 0.6, 13, 1.9), V(x * 7, 15.2, 2.9), 3.4, wing, 0.3)
+		M.bar(
 			m,
-			V(x * 0.6, 12.8, 2.6),
-			V(x * 5, 13.4, 6.2),
-			3.6,
+			V(x * 0.6, 12.8, 3),
+			V(x * 4.8, 13.4, 6),
+			2.8,
 			look(rgb(204, 178, 140), Enum.Material.Fabric),
-			V(0, 1, -0.4)
+			0.3
 		)
-		M.disc(m, C(x * 4.8, 14.8, 2.7) * A(1.2, 0, 0), 1.4, 0.7, tiny(look(c.colony)))
-		Kit.ball(m, C(x * 0.7, 13.2, -0.9), 0.7, tiny(M.black))
-		M.spike(m, V(x * 0.4, 13.4, -0.4), V(x * 1.8, 15.4, -1.6), 0.4, tiny(M.barkDark))
+		M.bar(m, V(x * 4, 14.2, 2.4), V(x * 5.6, 14.75, 2.7), 1.6, tiny(look(c.colony)), 0.5)
+		M.bar(m, V(x * 0.6, 13.6, -0.3), V(x * 1.6, 15.2, -1.4), 0.35, tiny(M.barkDark))
 	end
 	-- parcels tied with string
 	for i, p in { V(-5.6, 1.7, -1.6), V(5.8, 2.1, 0.6), V(5.4, 5, 0.8) } do

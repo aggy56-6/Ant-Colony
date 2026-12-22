@@ -87,6 +87,44 @@ function M.horn(parent: Instance, points: { Vector3 }, thick: number, l: Look)
 		end
 	end
 end
+-- The creatures' own building blocks: a square bar, a jointed claw of bars, and dark corner eyes with a glint.
+function M.bar(parent: Instance, a: Vector3, b: Vector3, thick: number, l: Look, flat: number?): Part
+	local up = (b - a).Unit
+	local side = if math.abs(up.Y) > 0.99 then Vector3.xAxis else up:Cross(Vector3.yAxis).Unit
+	return Kit.block(
+		parent,
+		CFrame.fromMatrix((a + b) / 2, side, up),
+		V(thick, (b - a).Magnitude, flat or thick),
+		l
+	)
+end
+function M.claw(parent: Instance, points: { Vector3 }, thick: number, l: Look, tip: Look?)
+	local n = #points - 1
+	for i = 1, n do
+		local d = thick * (1 - (i - 1) / (n + 0.8))
+		local along = (points[i + 1] - points[i]).Unit
+		M.bar(
+			parent,
+			points[i] - along * d * (if i > 1 then 0.3 else 0),
+			points[i + 1] + along * d * (if i < n then 0.3 else 0),
+			d,
+			if i == n and tip then tip else l
+		)
+	end
+end
+-- `head` is the size of the block at `cf` whose front corners (-Z) carry the eyes.
+function M.eyes(parent: Instance, cf: CFrame, head: Vector3, size: number, glint: Look?, height: number?)
+	for _, x in { -1, 1 } do
+		local at = cf * C(x * (head.X / 2 - size * 0.4), height or head.Y * 0.08, -head.Z / 2 + size * 0.4)
+		Kit.block(parent, at, V(size, size * 1.12, size), M.tiny(M.black))
+		Kit.block(
+			parent,
+			at * C(x * size * 0.1, size * 0.24, -size * 0.36),
+			V(size * 0.46, size * 0.46, size * 0.36),
+			glint or look(rgb(255, 252, 244), nil, { shadow = false })
+		)
+	end
+end
 -- Flat round plate whose face points along the CFrame's -Z.
 function M.disc(parent: Instance, cf: CFrame, diameter: number, thick: number, l: Look): Part
 	return Kit.cylinder(parent, cf * A(math.pi / 2, 0, 0), thick, diameter, l)

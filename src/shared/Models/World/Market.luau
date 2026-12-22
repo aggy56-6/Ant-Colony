@@ -10,16 +10,8 @@ local M = Enum.Material
 
 local BARK, INNER = rgb(128, 90, 62), rgb(232, 186, 128)
 local PLANK, TRIM = rgb(206, 154, 98), rgb(160, 110, 68)
-local INK = rgb(44, 36, 40)
 local R = 31
 local AXIS = C(0, 23, 14)
-
-local function eyes(m: Model, cf: CFrame, spread: number, size: number)
-	for _, x in { -spread, spread } do
-		Kit.ball(m, cf * C(x, 0, 0), size, { color = rgb(255, 255, 255), shadow = false })
-		Kit.ball(m, cf * C(x, 0, -size * 0.32), size * 0.55, { color = INK, shadow = false })
-	end
-end
 
 local function prompt(m: Model, cf: CFrame, screen: string, object: string, action: string)
 	local anchor =
@@ -75,30 +67,6 @@ local function counter(m: Model, cf: CFrame, awning: Color3)
 	end
 end
 
-local function snail(m: Model, cf: CFrame)
-	local skin, shell = rgb(244, 204, 150), rgb(238, 126, 88)
-	Kit.egg(m, cf * C(0, 1.4, 1), V(5.4, 3, 13), { color = skin })
-	Kit.egg(m, cf * C(0, 4.4, -4) * Angles(0.25, 0, 0), V(4.6, 8, 4.4), { color = skin })
-	Kit.egg(m, cf * C(0, 6.2, 3), V(6, 11, 11), { color = shell })
-	for i, s in { 9, 6.4, 3.6 } do -- spiral
-		for _, side in { -1, 1 } do
-			Kit.cylinder(
-				m,
-				cf * C(side * (2.4 + i * 0.35), 6.4, 3) * Angles(0, 0, math.pi / 2),
-				0.6,
-				s,
-				{ color = if i % 2 == 0 then shell else rgb(255, 206, 142), shadow = false }
-			)
-		end
-	end
-	for _, x in { -1.3, 1.3 } do
-		Kit.limb(m, cf * V(x * 0.7, 7.4, -4.6), cf * V(x, 11, -5.4), 0.7, { color = skin })
-	end
-	eyes(m, cf * C(0, 11.4, -5.4), 1.3, 1.9)
-	Kit.egg(m, cf * C(0, 5.8, -6.2), V(2, 0.5, 0.6), { color = rgb(170, 84, 66), shadow = false })
-	Kit.cylinder(m, cf * C(0, 8.4, -4.6), 0.8, 5, { color = rgb(92, 172, 96) }) -- shopkeeper's visor
-end
-
 -- Dark square corner eyes with a glint, as on the walking ants. `head` is the size of the block they sit on.
 local function blockEyes(m: Model, cf: CFrame, head: Vector3, size: number)
 	for _, x in { -1, 1 } do
@@ -117,6 +85,30 @@ local function bar(m: Model, a: Vector3, b: Vector3, thick: number, color: Color
 	local up = (b - a).Unit
 	local cf = CFrame.fromMatrix((a + b) / 2, up:Cross(Vector3.yAxis).Unit, up)
 	Kit.block(m, cf, V(thick, (b - a).Magnitude, thick), { color = color })
+end
+
+local function snail(m: Model, cf: CFrame)
+	local skin, shell, cream = rgb(244, 204, 150), rgb(238, 126, 88), rgb(255, 206, 142)
+	Kit.block(m, cf * C(0, 1, 1.4), V(5, 2, 12), { color = skin })
+	Kit.block(m, cf * C(0, 1, 8.2), V(3, 1.2, 3), { color = Kit.shade(skin, -0.1) })
+	Kit.block(m, cf * C(0, 3.6, -3.8), V(4, 5.4, 3.6), { color = skin })
+	local head = V(5, 3.6, 4)
+	Kit.block(m, cf * C(0, 7, -4.6), head, { color = Kit.shade(skin, 0.12) })
+	-- a square spiral, stepping up on both sides
+	for i, s in { 9.6, 6.6, 3.6 } do
+		Kit.block(
+			m,
+			cf * C(0, 6.6, 3) * Angles((i - 1) * 0.4, 0, 0),
+			V(4.4 + i * 1.1, s, s),
+			{ color = if i % 2 == 0 then cream else Kit.shade(shell, (i - 1) * 0.06), shadow = i == 1 }
+		)
+	end
+	for _, x in { -1.4, 1.4 } do -- eyes on stalks
+		bar(m, cf * V(x, 8.4, -4.8), cf * V(x * 1.2, 10.6, -5.2), 0.7, skin)
+	end
+	blockEyes(m, cf * C(0, 11.2, -4.6), V(5, 1.5, 3), 1.7)
+	Kit.block(m, cf * C(0, 6, -6.7), V(2, 0.4, 0.3), { color = rgb(170, 84, 66), shadow = false })
+	Kit.block(m, cf * C(0, 8.7, -5.6), V(5.4, 0.5, 4.4), { color = rgb(92, 172, 96) }) -- shopkeeper's visor
 end
 
 local function beetle(m: Model, cf: CFrame)
@@ -175,29 +167,31 @@ end
 local function moth(parent: Model, cf: CFrame)
 	local m = Kit.model("Moth")
 	local fur, wing = rgb(236, 228, 246), rgb(142, 124, 206)
-	Kit.egg(m, cf * C(0, 6, 1), V(6, 9, 6), { color = fur })
-	Kit.ball(m, cf * C(0, 11.6, -0.4), 5.6, { color = fur })
-	eyes(m, cf * C(0, 12, -2.6), 1.4, 2.1)
+	Kit.block(m, cf * C(0, 4.6, 1), V(4.8, 6.4, 4.6), { color = fur, material = M.Fabric })
+	Kit.block(m, cf * C(0, 4, -1.4), V(3.4, 4, 0.8), { color = Kit.shade(wing, 0.55), shadow = false })
+	Kit.block(m, cf * C(0, 8.3, 0.6), V(5.8, 1.8, 5.2), { color = Kit.shade(wing, 0.3), material = M.Fabric }) -- ruff
+	local head = V(5.4, 4.4, 4.4)
+	Kit.block(m, cf * C(0, 11.4, -0.4), head, { color = fur, material = M.Fabric })
+	blockEyes(m, cf * C(0, 11.4, -0.4), head, 1.8)
 	for _, x in { -1, 1 } do
-		Kit.egg(m, cf * C(x * 7.4, 9, 3) * Angles(0, x * 0.35, x * -0.5), V(13, 12, 1), { color = wing })
-		Kit.egg(
+		local fore = cf * C(x * 7.4, 9.4, 3) * Angles(0, x * 0.35, x * 0.3)
+		Kit.block(m, fore, V(10.6, 8.4, 0.7), { color = wing })
+		Kit.block(m, fore * C(x * 5, 0, 0), V(1.4, 6, 0.8), { color = Kit.shade(wing, 0.5), shadow = false })
+		Kit.block(m, fore * C(x * 1.2, 0.4, -0.2), V(3.6, 3.6, 0.7), { color = rgb(255, 222, 120) })
+		Kit.block(
 			m,
-			cf * C(x * 6, 3.6, 3) * Angles(0, x * 0.35, x * 0.5),
-			V(9, 8, 1),
+			fore * C(x * 1.2, 0.4, -0.4),
+			V(1.7, 1.7, 0.7),
+			{ color = rgb(92, 72, 150), shadow = false }
+		)
+		Kit.block(
+			m,
+			cf * C(x * 6, 3.8, 3) * Angles(0, x * 0.35, x * -0.35),
+			V(7.4, 6, 0.7),
 			{ color = Kit.shade(wing, 0.25) }
 		)
-		Kit.egg(
-			m,
-			cf * C(x * 8.4, 9.4, 2.2) * Angles(0, x * 0.35, 0),
-			V(3.6, 3.6, 1),
-			{ color = rgb(255, 222, 120) }
-		)
-		Kit.egg(
-			m,
-			cf * C(x * 2.4, 15.4, -1) * Angles(0, 0, x * -0.6),
-			V(1.4, 5, 0.8),
-			{ color = rgb(120, 98, 170) }
-		)
+		bar(m, cf * V(x * 1.4, 13.4, -1), cf * V(x * 2.6, 16.2, -1.4), 0.6, rgb(120, 98, 170))
+		bar(m, cf * V(x * 2.4, 16, -1.4), cf * V(x * 4.6, 17, -3), 0.9, rgb(120, 98, 170))
 	end
 	m.Parent = parent
 end

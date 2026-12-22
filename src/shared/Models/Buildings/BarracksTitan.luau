@@ -3,7 +3,6 @@
 local Kit = require(script.Parent.Parent.Kit)
 local M = require(script.Parent.Parent.BuildingParts.Military)
 local Soil = require(script.Parent.Parent.BuildingParts.Soil)
-local Props = require(script.Parent.Parent.BuildingParts.Props)
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb, look, solid, tiny = Kit.rgb, M.look, M.solid, M.tiny
@@ -18,22 +17,23 @@ function B.moth_citadel(m, c)
 	local moon = rgb(190, 235, 255)
 	Soil.pad(m, 41, 38, silkDim.color)
 	Kit.cylinder(m, C(0, 0.8, 1), 1.6, 34, solid(silkDim))
-	-- wings spread behind the citadel: dark rim, warm field, pale band, eye spot
+	-- wings spread behind the citadel in stepped panels: dark rim, warm field, pale band, square eye spot
 	local function eyeSpot(cf: CFrame, d: number)
-		M.disc(m, cf, d, 0.7, tiny(M.black))
-		M.disc(m, cf * C(0, 0, -0.2), d * 0.76, 0.7, tiny(look(c.colony)))
-		M.disc(m, cf * C(0, 0, -0.4), d * 0.4, 0.7, M.glow(moon))
+		Kit.block(m, cf, V(d, d, 0.7), tiny(band))
+		Kit.block(m, cf * C(0, 0, -0.2), V(d * 0.74, d * 0.74, 0.7), tiny(look(c.colony)))
+		Kit.block(m, cf * C(0, 0, -0.4), V(d * 0.36, d * 0.36, 0.7), M.glow(moon))
 	end
 	for _, x in { -1, 1 } do
 		local fore = C(x * 12.4, 27, 11) * A(0, x * 0.16, x * -0.82)
-		Kit.egg(m, fore, V(15.6, 29, 0.9), wingRim)
-		Kit.egg(m, fore * C(0, -0.8, 0), V(13.4, 26, 1.5), wing)
-		Kit.egg(m, fore * C(0, 7.4, -0.3), V(9, 3.4, 1.1), tiny(band))
-		eyeSpot(fore * C(0, 1.6, -0.5), 6.4)
+		Kit.block(m, fore * C(0, 1.8, 0), V(11.6, 19.6, 0.9), wingRim) -- broad tip, narrow root
+		Kit.block(m, fore * C(0, 1.4, 0), V(10, 18.4, 1.5), wing)
+		Kit.block(m, fore * C(0, -9, 0), V(7, 5, 1.3), wing)
+		Kit.block(m, fore * C(0, 8.6, -0.3), V(10.1, 1.6, 1.1), tiny(band))
+		eyeSpot(fore * C(0, 3, -0.5), 6)
 		local hind = C(x * 11.4, 12.4, 12) * A(0, x * 0.16, x * -2.05)
-		Kit.egg(m, hind, V(13.6, 19, 0.9), wingRim)
-		Kit.egg(m, hind * C(0, -0.8, 0), V(11.4, 16.6, 1.5), wing)
-		eyeSpot(hind * C(0, 1.4, -0.4), 4.6)
+		Kit.block(m, hind, V(10.4, 15.4, 0.9), wingRim)
+		Kit.block(m, hind * C(0, -0.8, 0), V(8.6, 14, 1.5), wing)
+		eyeSpot(hind * C(0, 1.4, -0.4), 4.4)
 		-- side cocoons
 		Kit.egg(m, C(x * 11.6, 6, -3), V(8, 17, 8), solid(silk))
 		Kit.cylinder(m, C(x * 11.6, 7.6, -3), 1, 8.1, tiny(silkDim))
@@ -41,10 +41,10 @@ function B.moth_citadel(m, c)
 		M.banner(m, C(x * 11.6, 12.4, -7.4), 4, 8.4, c.colony)
 		Kit.limb(m, V(x * 11.6, 13.6, -3), V(x * 4, 19, 1), 0.4, tiny(silk))
 		-- feathered antennae
-		M.horn(m, { V(x * 1.6, 34, 1), V(x * 4.6, 39, -1), V(x * 9.6, 42.4, -3) }, 0.9, band)
+		M.claw(m, { V(x * 1.8, 34, 1), V(x * 4.6, 39, -1), V(x * 9.6, 42.4, -3) }, 0.9, band)
 		for i = 0, 2 do
 			local base = V(x * (3.4 + i * 2.1), 37.2 + i * 1.8, -0.4 - i * 0.8)
-			M.spike(m, base, base + V(x * -0.6, 3.6, 0), 0.7, tiny(band))
+			M.bar(m, base, base + V(x * -0.6, 3.2, 0), 0.6, tiny(band))
 		end
 	end
 	-- cocoon keep with the matriarch's head emerging
@@ -55,9 +55,13 @@ function B.moth_citadel(m, c)
 	end
 	Kit.cylinder(m, C(0, 23.4, 2), 1.6, 12.4, tiny(M.cloth(c.colony)))
 	Kit.ring(C(0, 26.4, 1.6), 7, 3.4, function(_, cf) -- fur ruff
-		Kit.egg(m, cf * A(0.5, 0, 0), V(5.6, 6.6, 4.6), band)
+		Kit.block(m, cf * A(0.4, 0, 0), V(3.6, 4.6, 2.6), band)
 	end)
-	Kit.egg(m, C(0, 31.4, 0.6), V(9, 8, 8), wing)
+	local head = V(8.6, 6.8, 7)
+	Kit.block(m, C(0, 31.4, 0.4), head, wing)
+	Kit.block(m, C(0, 35.1, 0.8), V(5.6, 0.8, 4.6), tiny(band))
+	Kit.block(m, C(0, 30, -3.2), V(2.6, 2, 0.8), tiny(band))
+	M.eyes(m, C(0, 31.4, 0.4), head, 2.9, M.glow(moon, "Glint"))
 	for _, x in { -1, 1 } do
 		Kit.ball(m, C(x * 3.4, 31.6, -1.6), 3.8, look(rgb(40, 28, 54), nil, { reflectance = 0.25 }))
 		Kit.ball(m, C(x * 3.9, 32.6, -3.1), 0.9, M.glow(moon, "Glint"))
@@ -70,22 +74,19 @@ end
 
 function B.hercules_forge(m, c)
 	local olive = look(rgb(178, 166, 62), nil, { reflectance = 0.1 })
-	local horn = look(rgb(62, 48, 54), nil, { reflectance = 0.14 })
+	local horn = look(rgb(78, 62, 70), nil, { reflectance = 0.05 })
 	local ember = rgb(255, 136, 40)
 	Kit.block(m, C(0, 0.8, 1), V(44, 1.6, 38), solid(M.stoneDark))
 	Kit.block(m, C(0, 7.4, 6), V(33, 12, 25), solid(M.bark))
-	-- wing-case roof
+	-- wing-case roof in three steps, parted by a dark seam
+	Kit.block(m, C(0, 16, 6.6), V(37, 5.4, 30), olive)
+	Kit.block(m, C(0, 20.6, 7), V(30, 4.4, 24.6), look(rgb(196, 184, 80)))
+	Kit.block(m, C(0, 24, 7.4), V(21, 2.8, 18), look(rgb(214, 202, 104)))
+	Kit.block(m, C(0, 21, 7), V(1.4, 9.6, 25.6), tiny(horn))
 	for _, x in { -1, 1 } do
-		Kit.egg(m, C(x * 7.4, 13, 7.4) * A(0, 0, x * -0.12), V(22, 24, 32), olive)
-		for _, p in { V(12.6, 21, 3), V(15.2, 18, 11), V(9, 23, 11), V(7, 23.4, 1) } do -- spots
-			local out = V(p.X - 7.4, (p.Y - 13) * 0.9, (p.Z - 7.4) * 0.45).Unit
-			local onShell = V(x * (7.4 + out.X * 10.6), 13 + out.Y * 11.6, 7.4 + out.Z * 15)
-			Kit.egg(
-				m,
-				CFrame.lookAt(onShell, onShell + V(out.X * x, out.Y, out.Z)),
-				V(3.6, 3.6, 1.6),
-				tiny(horn)
-			)
+		for i, p in { V(13, 22.9, 1), V(12.6, 22.9, 13), V(16.6, 18.8, 7), V(6.4, 25.5, 4), V(6, 25.5, 12) } do -- spots
+			local d = if i < 4 then 3 else 2.4
+			Kit.block(m, C(x * p.X, p.Y, p.Z), V(d, 0.8, d), tiny(horn))
 		end
 		-- log pillars
 		Kit.cylinder(m, C(x * 7.6, 7.6, -8.6), 13.6, 3.4, solid(M.wood))
@@ -96,19 +97,22 @@ function B.hercules_forge(m, c)
 		Kit.egg(m, C(x * 13.4, 4.8, -14.4), V(3, 4.4, 3), M.glow(ember))
 	end
 	-- head and the two great horns
-	Kit.egg(m, C(0, 17.4, -6.6), V(17, 13, 13), horn)
-	M.horn(
+	local amber = look(rgb(236, 180, 76))
+	local head = V(14, 9.6, 9)
+	Kit.block(m, C(0, 18.4, -7.4), head, horn)
+	Kit.block(m, C(0, 23.7, -6.6), V(9.4, 1.2, 6.4), look(Kit.shade(horn.color :: Color3, 0.14)))
+	M.eyes(m, C(0, 18.4, -7.4), head, 3.4)
+	M.claw(
 		m,
-		{ V(0, 21, -7), V(0, 29.6, -10), V(0, 35.6, -14.6), V(0, 37.6, -20), V(0, 34.4, -24.6) },
-		5.4,
-		horn
+		{ V(0, 21, -7), V(0, 29.6, -10), V(0, 35.6, -14.6), V(0, 37.2, -19.6), V(0, 34, -23) },
+		4.8,
+		horn,
+		amber
 	)
-	M.horn(m, { V(0, 15.6, -10), V(0, 17.4, -16.6), V(0, 23, -21.6) }, 4, horn)
-	Kit.egg(m, C(0, 34, -16.6), V(2.2, 3, 2.6), tiny(horn))
+	M.claw(m, { V(0, 15.6, -10), V(0, 17.4, -16.4), V(0, 22.4, -20) }, 3.6, horn, amber)
+	Kit.block(m, C(0, 33.4, -15.4), V(1.8, 2.4, 2.2), tiny(amber))
 	for _, x in { -1, 1 } do
-		Kit.egg(m, C(x * 4.6, 18.8, -11.2), V(4.6, 5.2, 3.6), tiny(look(Props.white)))
-		Kit.egg(m, C(x * 4.2, 18.7, -12.5), V(2.6, 3.2, 1.9), tiny(look(Props.ink)))
-		M.spike(m, V(x * 6, 20, -6), V(x * 14, 27, -10.6), 3, horn)
+		M.claw(m, { V(x * 6, 21, -6), V(x * 11, 25.4, -7.6), V(x * 14, 25.6, -10.6) }, 2, horn, amber)
 	end
 	Kit.block(m, C(0, 13.2, -9.4), V(34, 2.2, 4), M.wood)
 	M.shield(m, C(0, 12.4, -11.6), 4.6, c.colony, M.gold)
@@ -138,7 +142,7 @@ function B.centipede_vault(m, c)
 	local plate = look(rgb(126, 36, 34), nil, { reflectance = 0.12 })
 	local seam = look(rgb(64, 24, 30), nil, { reflectance = 0.08 })
 	local leg = look(rgb(250, 160, 44))
-	local eye = rgb(255, 236, 80)
+	local legDark = look(rgb(222, 134, 36))
 	Soil.pad(m, 50, 44)
 	-- the ribbed tunnel is the beast's own shed skin
 	for i = 0, 5 do
@@ -149,8 +153,8 @@ function B.centipede_vault(m, c)
 		end
 		for _, x in { -1, 1 } do
 			local kneeAt = V(x * 18, 11 - i * 0.4, z - 1.6)
-			Kit.limb(m, V(x * 9.6, 8, z), kneeAt, 2, leg)
-			M.spike(m, kneeAt + V(x * -0.4, 0.7, 0), V(x * 23.6, -0.6, z - 3.4), 2.2, leg)
+			M.bar(m, V(x * 9.6, 8, z), kneeAt, 1.8, leg)
+			M.bar(m, kneeAt + V(x * -0.4, 0.7, 0), V(x * 23.2, 0.4, z - 3.2), 1.5, legDark)
 		end
 	end
 	-- vault mouth and its coin door, rolled aside
@@ -172,27 +176,23 @@ function B.centipede_vault(m, c)
 		local up = (p - prev).Unit
 		local cf = CFrame.fromMatrix(p, Vector3.xAxis, up)
 		local w = 11 - i * 0.4
-		Kit.egg(m, cf, V(w, 8, 7), if i % 2 == 0 then seam else plate)
+		Kit.block(m, cf, V(w * 0.9, 6.4, 6), if i % 2 == 0 then seam else plate)
 		for _, x in { -1, 1 } do
 			local hip = (cf * C(x * w * 0.36, 0, -1)).Position
 			local kneeAt = (cf * C(x * (w * 0.5 + 3.4), 1.4, -2.4)).Position
 			if i == 6 then
-				Kit.limb(m, hip, kneeAt, 1.4, leg)
+				M.bar(m, hip, kneeAt, 1.2, leg)
 				hip = kneeAt + V(x * -0.3, 0, 0.3)
 			end
-			M.spike(m, hip, (cf * C(x * (w * 0.5 + 6), 0, -6.4)).Position, 1.6, leg)
+			M.bar(m, hip, (cf * C(x * (w * 0.5 + 5.4), 0, -5.8)).Position, 1.2, leg)
 		end
 	end
-	Kit.egg(
-		m,
-		C(0, 39.4, -5) * A(0.12, 0, 0),
-		V(11.6, 6.4, 11),
-		look(rgb(176, 46, 36), nil, { reflectance = 0.12 })
-	)
+	local face, head = C(0, 39.4, -5) * A(0.12, 0, 0), V(10.4, 5.8, 9)
+	Kit.block(m, face, head, look(rgb(190, 58, 44)))
+	M.eyes(m, face, head, 2.4)
 	for _, x in { -1, 1 } do
-		Kit.ball(m, C(x * 4, 41, -8), 2.4, M.glow(eye))
-		M.horn(m, { V(x * 5, 37.6, -5), V(x * 7, 35.8, -10.4), V(x * 1.8, 34.4, -13) }, 2.4, M.black)
-		M.horn(m, { V(x * 2, 41, -9.6), V(x * 6.4, 45.6, -13), V(x * 13, 45, -16.6) }, 1, leg)
+		M.claw(m, { V(x * 4.4, 37.4, -8), V(x * 5.6, 36.4, -11.4), V(x * 2, 35.4, -13.4) }, 2, M.black)
+		M.claw(m, { V(x * 2.4, 41.6, -8.4), V(x * 6.4, 45.6, -13), V(x * 13, 45, -16.6) }, 1, leg)
 		Soil.pennant(m, C(x * 13 - 4, 0, -20.6) * A(0, if x < 0 then math.pi else 0, 0), 15, c.colony, 2.6)
 	end
 	Kit.block(m, C(0, 0.4, -18.6), V(12, 0.8, 6), solid(M.stone))

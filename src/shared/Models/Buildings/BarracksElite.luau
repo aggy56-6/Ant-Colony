@@ -3,7 +3,6 @@
 local Kit = require(script.Parent.Parent.Kit)
 local M = require(script.Parent.Parent.BuildingParts.Military)
 local Soil = require(script.Parent.Parent.BuildingParts.Soil)
-local Props = require(script.Parent.Parent.BuildingParts.Props)
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb, look, solid, tiny = Kit.rgb, M.look, M.solid, M.tiny
@@ -18,31 +17,27 @@ function B.hornet_keep(m, c)
 		Kit.egg(m, C(0, 20 - i * 3.6, 3), V(w, 7.6, w * 0.92), if i % 2 == 1 then orange else solid(paper))
 	end
 	-- the gate is a hornet's face
-	Kit.egg(m, C(0, 8, -5.4), V(13, 12.6, 6), look(yellow))
+	local head = V(12, 10.4, 5.6)
+	Kit.block(m, C(0, 7.8, -5.6), head, look(yellow))
+	Kit.block(m, C(0, 13.4, -5.2), V(8.4, 1.2, 4.2), look(Kit.shade(yellow, 0.3)))
+	M.eyes(m, C(0, 9, -5.6), head, 3.4, M.glow(rgb(255, 226, 190), "Glint"))
 	Soil.door(m, C(0, 0, -9), 5.4, 5, M.black.color :: Color3, c.colony)
 	for _, x in { -1, 1 } do
-		Kit.egg(
-			m,
-			C(x * 5.1, 9.6, -6.8) * A(0, 0, x * -0.25),
-			V(3.6, 6.6, 3.4),
-			look(rgb(110, 22, 26), nil, { reflectance = 0.2 })
-		)
-		M.horn(m, { V(x * 4.4, 4.2, -8), V(x * 5, 1.6, -10.6), V(x * 2.6, 0.7, -12.4) }, 1.6, M.black)
-		Kit.egg(m, C(x * 5.3, 11, -8.1), V(1.2, 1.9, 1), M.glow(rgb(255, 226, 190), "Glint"))
-		Kit.egg(m, C(x * 3.2, 12.2, -7.6) * A(0, 0, x * 0.45), V(4.4, 0.9, 1.6), tiny(M.black)) -- stern brows
-		M.horn(m, { V(x * 1.6, 13.4, -6.4), V(x * 3.4, 18.6, -8), V(x * 6.6, 20.6, -10) }, 0.8, M.black)
+		M.claw(m, { V(x * 4.6, 4, -8), V(x * 5.4, 1.8, -10.6), V(x * 2.8, 1.2, -12.4) }, 1.6, M.black)
+		Kit.block(m, C(x * 3.8, 12, -8.5) * A(0, 0, x * 0.35), V(4.6, 0.9, 1), tiny(M.black)) -- stern brows
+		M.claw(m, { V(x * 2, 13.6, -6.4), V(x * 3.4, 18.6, -7.6), V(x * 6.6, 19.8, -10) }, 0.8, M.black)
 		-- side towers with sting spires
 		Kit.cylinder(m, C(x * 11.4, 5, 4), 10, 6, solid(paper))
 		Kit.cylinder(m, C(x * 11.4, 11.4, 4), 3, 7, orange)
 		Kit.cylinder(m, C(x * 11.4, 8.2, 4), 1.6, 6.4, tiny(look(yellow)))
 		Kit.stack(m, C(x * 11.4, 12.9, 4), 4, 7.6, 3, 3, M.black)
-		M.spike(m, V(x * 11.4, 14, 4), V(x * 12.4, 24, 4), 1.9, M.black)
+		M.claw(m, { V(x * 11.4, 15, 4), V(x * 11.6, 20.6, 4), V(x * 12.4, 24, 4) }, 1.7, M.black)
 		M.disc(m, C(x * 11.4, 5, 1), 2.6, 0.4, M.glow(rgb(255, 170, 60)))
 		M.banner(m, C(x * 11.4, 11.6, 0.2), 3.8, 8.4, c.colony)
 	end
 	Kit.cylinder(m, C(0, 20, 3), 1.4, 7, look(yellow))
 	Kit.cylinder(m, C(0, 21.2, 3), 1.4, 5.4, M.black)
-	M.horn(m, { V(0, 20, 3), V(0, 25, 3.8), V(0, 30.6, 1) }, 2.8, M.black)
+	M.claw(m, { V(0, 20, 3), V(0, 26, 3.6), V(0, 30.6, 1) }, 2.6, M.black)
 end
 
 local function dragonfly(m: Model, cf: CFrame, s: number, body: Color3, trim: Color3) -- nose along -Z
@@ -50,20 +45,15 @@ local function dragonfly(m: Model, cf: CFrame, s: number, body: Color3, trim: Co
 		return (cf * C(x * s, y * s, z * s)).Position
 	end
 	local shell, wing = look(body, nil, { reflectance = 0.12 }), M.glass(rgb(196, 240, 250), 0.3)
-	Kit.egg(m, cf, V(2.2, 2.2, 3.6) * s, shell)
-	Kit.limb(m, p(0, 0, 1), p(0, 0.5, 9), 1 * s, shell)
-	Kit.cylinder(
-		m,
-		cf * C(0, 0.3 * s, 5 * s) * A(math.pi / 2 - 0.06, 0, 0),
-		1 * s,
-		1.25 * s,
-		tiny(look(trim))
-	)
-	Kit.egg(m, cf * C(0, 0.5 * s, 9 * s), V(1.4, 1.2, 2) * s, tiny(look(trim)))
+	Kit.block(m, cf, V(1.9, 1.9, 3) * s, shell)
+	M.bar(m, p(0, 0, 1), p(0, 0.5, 9), 0.9 * s, shell)
+	M.bar(m, p(0, 0.25, 4.4), p(0, 0.32, 5.6), 1.15 * s, tiny(look(trim)))
+	Kit.block(m, cf * C(0, 0.5 * s, 9 * s), V(1.4, 0.7, 1.4) * s, tiny(look(trim)))
 	for _, x in { -1, 1 } do
-		Kit.ball(m, cf * C(x * 0.8 * s, 0.2 * s, -2.2 * s), 1.7 * s, look(trim, nil, { reflectance = 0.2 }))
-		M.leafBlade(m, p(x * 0.4, 0.8, -0.8), p(x * 9.4, 2, -2.6), 2.4 * s, wing, cf.UpVector)
-		M.leafBlade(m, p(x * 0.4, 0.8, 0.6), p(x * 8.6, 1.6, 2.6), 2.8 * s, wing, cf.UpVector)
+		Kit.block(m, cf * C(x * 0.85 * s, 0.3 * s, -2.1 * s), V(1.35, 1.5, 1.5) * s, look(trim))
+		Kit.block(m, cf * C(x * 1.05 * s, 0.4 * s, -2.6 * s), V(1.05, 0.8, 0.7) * s, tiny(M.black))
+		M.bar(m, p(x * 0.4, 0.9, -0.8), p(x * 9, 1.9, -2.5), 1.7 * s, wing, 0.16 * s)
+		M.bar(m, p(x * 0.4, 0.9, 0.6), p(x * 8.2, 1.6, 2.5), 2 * s, wing, 0.16 * s)
 	end
 end
 
@@ -115,7 +105,8 @@ function B.dragonfly_dock(m, c)
 end
 
 function B.stag_arena(m, c)
-	local shell = look(rgb(92, 38, 30), nil, { reflectance = 0.15 })
+	local shell = look(rgb(110, 52, 38), nil, { reflectance = 0.06 })
+	local horn, tine = look(rgb(196, 96, 48)), look(rgb(224, 138, 76))
 	Kit.cylinder(m, C(0, 0.4, 0), 0.8, 32, solid(M.stoneDark))
 	Kit.cylinder(m, C(0, 0.6, 0), 0.9, 25, tiny(M.sand))
 	Kit.cylinder(m, C(0, 0.75, 0), 0.8, 9, tiny(look(Kit.shade(c.colony, -0.1), Enum.Material.Sand)))
@@ -135,19 +126,23 @@ function B.stag_arena(m, c)
 	for _, x in { -1, 1 } do -- gate posts and the great jaws
 		Kit.cylinder(m, C(x * 7.6, 5, -13), 10, 3.6, solid(M.bark))
 		M.shield(m, C(x * 7.6, 6, -15), 3.6, c.colony)
-		M.horn(m, {
+		M.claw(m, {
 			V(x * 4, 12, -13),
 			V(x * 9.4, 17, -13.6),
 			V(x * 11, 23, -13.8),
 			V(x * 8.4, 28, -14),
 			V(x * 3, 30.6, -14),
-		}, 3, shell)
-		M.spike(m, V(x * 10.6, 21.4, -13.7), V(x * 4.6, 22.6, -14), 2, shell)
-		M.spike(m, V(x * 8.8, 27, -13.9), V(x * 11.6, 31, -14), 1.5, shell)
-		Kit.ball(m, C(x * 5.7, 11.6, -14.9), 1.9, M.glow(rgb(255, 190, 70)))
+		}, 2.9, horn, tine)
+		M.bar(m, V(x * 10.6, 21.4, -13.7), V(x * 5, 22.8, -14), 1.7, tine)
+		M.bar(m, V(x * 8.8, 27, -13.9), V(x * 11.4, 30.6, -14), 1.4, tine)
+		M.bar(m, V(x * 2.4, 9, -15.4), V(x * 3.4, 7.4, -17), 1.3, tine) -- small mouth parts
 	end
-	Kit.egg(m, C(0, 11.4, -13), V(16, 6.4, 6), shell)
-	Kit.egg(m, C(0, 13.2, -13), V(9, 4.6, 5), shell)
+	-- the stag's block head is the lintel
+	local head = V(14.6, 5.6, 5.4)
+	Kit.block(m, C(0, 11.6, -13), head, shell)
+	Kit.block(m, C(0, 14.8, -12.8), V(9.4, 1.2, 4), look(rgb(140, 72, 54)))
+	Kit.block(m, C(0, 10.2, -15.9), V(5, 2.2, 0.8), look(rgb(140, 72, 54)))
+	M.eyes(m, C(0, 11.6, -13), head, 2.2)
 end
 
 function B.firefly_array(m, c)
@@ -224,22 +219,28 @@ function B.scorpion_gate(m, c)
 		local d = 8 - i * 0.65
 		local prev = if i > 1 then tail[i - 1] else V(0, 6, 8)
 		local up = (p - prev).Unit
-		Kit.egg(m, CFrame.fromMatrix(p, Vector3.xAxis, up), V(d, d * 1.02, d * 0.9), shell)
-		Kit.cylinder(m, CFrame.fromMatrix(p - up * d * 0.48, Vector3.xAxis, up), 0.9, d * 0.74, tiny(dark))
+		Kit.block(m, CFrame.fromMatrix(p, Vector3.xAxis, up), V(d * 0.9, d * 0.8, d * 0.8), shell)
+		Kit.block(
+			m,
+			CFrame.fromMatrix(p - up * d * 0.46, Vector3.xAxis, up),
+			V(d * 0.66, 1.4, d * 0.6),
+			tiny(dark)
+		)
 	end
-	Kit.egg(m, C(0, 30.6, -7) * A(0.5, 0, 0), V(5.4, 6.4, 5.4), dark)
-	M.horn(m, { V(0, 29, -8.4), V(0, 25.6, -10.4), V(0, 21.6, -9.6) }, 2.2, M.black)
+	Kit.block(m, C(0, 30.6, -6.8) * A(0.5, 0, 0), V(4.8, 5.6, 4.8), dark)
+	M.claw(m, { V(0, 29, -8.4), V(0, 25.6, -10.4), V(0, 21.6, -9.6) }, 2.2, M.black)
 	Kit.ball(m, C(0, 21.2, -9.5), 1.4, M.glow(rgb(150, 255, 70), "Bob"))
 	-- pincers either side of the road
 	for _, x in { -1, 1 } do
-		Kit.limb(m, V(x * 11, 3, 4), V(x * 15, 9, 0), 3, shell)
-		Kit.ball(m, C(x * 15, 9, 0), 4, dark)
-		Kit.limb(m, V(x * 15, 9, 0), V(x * 14, 7, -5), 2.8, shell)
-		Kit.egg(m, C(x * 13.8, 6.8, -6.8), V(6.2, 5.4, 6), shell)
-		M.horn(m, { V(x * 15, 7, -7.6), V(x * 16.4, 7.4, -11.6), V(x * 12.8, 6.8, -16.4) }, 3.2, dark)
-		M.spike(m, V(x * 12.6, 6.6, -6), V(x * 10.4, 5.6, -14.6), 2.6, dark)
+		M.bar(m, V(x * 11, 3, 4), V(x * 15, 9, 0), 2.7, shell)
+		Kit.block(m, C(x * 15, 9, 0), V(3.6, 3.6, 3.6), dark)
+		M.bar(m, V(x * 15, 9, 0), V(x * 14, 7, -5), 2.5, shell)
+		Kit.block(m, C(x * 13.8, 6.8, -6.8), V(5.6, 4.6, 5.4), shell)
+		Kit.block(m, C(x * 13.8, 9.3, -6.6), V(3.8, 0.7, 3.8), tiny(look(rgb(222, 160, 84))))
+		M.claw(m, { V(x * 15, 7, -8.6), V(x * 16.2, 7.2, -12), V(x * 13.4, 6.8, -15.8) }, 2.7, dark)
+		M.bar(m, V(x * 12.4, 6.4, -9), V(x * 10.8, 5.8, -14), 2, dark)
 		for i = 0, 1 do
-			M.horn(
+			M.claw(
 				m,
 				{ V(x * 11.6, 5, 7 + i * 5), V(x * 15.4, 9.4, 8 + i * 5), V(x * 16.8, 0.6, 9 + i * 5) },
 				1.8,
@@ -281,23 +282,25 @@ function B.mantis_shrine(m, c)
 		y += 1.9
 	end
 	-- crowning mantis head
-	Kit.egg(m, C(0, y + 1.6, 3.6), V(4, 4.6, 3.4), green)
-	Kit.egg(m, C(0, y + 3, 3), V(8, 2.8, 3), green)
+	local head = V(7.6, 3, 3.2)
+	Kit.block(m, C(0, y + 1.1, 3.2), V(4, 2.4, 3), green)
+	Kit.block(m, C(0, y - 0.1, 2.6), V(2.2, 1.6, 2.6), pale)
+	Kit.block(m, C(0, y + 3.2, 3), head, green)
+	M.eyes(m, C(0, y + 3.2, 3), head, 2.2, M.glow(rgb(255, 226, 130)))
 	for _, x in { -1, 1 } do
-		Kit.egg(m, C(x * 3.5, y + 3.7, 2.6) * A(0, 0, x * -0.5), V(2.4, 3.4, 2.6), M.glow(rgb(255, 210, 90)))
-		M.horn(m, { V(x * 0.8, y + 4, 3), V(x * 2.4, y + 7, 1.4), V(x * 5, y + 8, 0) }, 0.45, tiny(green))
+		M.claw(m, { V(x * 1.2, y + 4.4, 3), V(x * 2.4, y + 7, 1.4), V(x * 5, y + 8, 0) }, 0.45, tiny(green))
 		-- folded raptor arms guarding the stairs
-		Kit.limb(m, V(x * 12.4, 1.2, -9), V(x * 14, 15.6, -9), 3, solid(green))
-		Kit.ball(m, C(x * 14, 15.6, -9), 3.4, pale)
-		Kit.limb(m, V(x * 14, 15.6, -9), V(x * 9.6, 21, -11.6), 2.4, green)
-		Kit.ball(m, C(x * 9.6, 21, -11.6), 2.7, pale)
-		M.spike(m, V(x * 9.8, 22, -11.4), V(x * 9.4, 6.4, -14.6), 2.6, green, 1.3)
+		M.bar(m, V(x * 12.4, 1.2, -9), V(x * 14, 15.6, -9), 2.7, solid(green))
+		Kit.block(m, C(x * 14, 15.6, -9), V(3.2, 3, 3.2), pale)
+		M.bar(m, V(x * 14, 15.6, -9), V(x * 9.6, 21, -11.6), 2.2, green)
+		Kit.block(m, C(x * 9.6, 21, -11.6), V(2.6, 2.6, 2.6), pale)
+		M.bar(m, V(x * 9.6, 21, -11.6), V(x * 9.4, 7.4, -14.4), 1.9, green, 1.3)
 		for i = 0, 3 do
-			M.spike(
+			M.bar(
 				m,
 				V(x * 9.9, 18.6 - i * 2.8, -12.2 - i * 0.5),
 				V(x * 11.8, 17 - i * 2.8, -12.8 - i * 0.5),
-				0.8,
+				0.6,
 				tiny(M.barkDark)
 			)
 		end
@@ -315,20 +318,22 @@ function B.tarantula_burrow(m, c)
 	local knee = look(rgb(240, 120, 40), Enum.Material.Fabric)
 	local web = look(rgb(245, 245, 250), nil, { transparency = 0.1, shadow = false })
 	Soil.mound(m, C(0, 0, 2), V(35, 9, 33), Soil.mid)
-	Kit.egg(m, C(0, 14, 9.6), V(20, 17, 19), fur) -- abdomen
-	Kit.egg(m, C(0, 15.4, 16), V(8, 9, 7), tiny(knee))
-	Kit.egg(m, C(0, 9.4, -4.4), V(15.6, 9, 14), solid(furDark)) -- the head is the porch
+	Kit.block(m, C(0, 12.4, 9.6), V(17, 11, 16.4), fur) -- abdomen in steps
+	Kit.block(m, C(0, 19, 9.6), V(12.6, 3, 12), look(rgb(150, 104, 92), Enum.Material.Fabric))
+	Kit.block(m, C(0, 13, 18), V(8, 7, 2), tiny(knee))
+	local head = V(13.6, 7.4, 11.4)
+	Kit.block(m, C(0, 9.6, -4.8), head, solid(furDark)) -- the head is the porch
+	Kit.block(m, C(0, 13.7, -3.8), V(9, 1, 7), tiny(fur))
+	M.eyes(m, C(0, 9.8, -4.8), head, 3.4)
 	Soil.door(m, C(0, 0, -12.4), 7.2, 7, furDark.color :: Color3, c.colony)
 	for _, x in { -1, 1 } do
-		M.horn(m, { V(x * 3.4, 9, -10.4), V(x * 4.8, 7.6, -13.6), V(x * 3, 2.6, -15.2) }, 2.4, M.black) -- fangs
-		Kit.egg(m, C(x * 2, 12.1, -9.8), V(4, 4.6, 3), tiny(look(Props.white)))
-		Kit.egg(m, C(x * 1.7, 12, -10.9), V(2.3, 2.8, 1.7), tiny(look(Props.ink)))
-		Kit.ball(m, C(x * 5.1, 11.4, -8.4), 1.7, M.glow(rgb(255, 90, 60)))
+		M.claw(m, { V(x * 4.4, 7.4, -10), V(x * 5, 6.6, -13), V(x * 4.4, 2.6, -14.4) }, 2, M.black) -- fangs
+		Kit.block(m, C(x * 1.5, 11.6, -10.4), V(1.6, 1.6, 0.8), tiny(M.black)) -- the small middle pair
 		for i, z in { -8, -1, 6, 12 } do -- eight arching legs
 			local kneeAt = V(x * (13.4 - i * 0.5), 21 + (i % 2) * 2.4, z * 1.1 - 1)
-			Kit.limb(m, V(x * 5, 9.4, z * 0.4), kneeAt, 2.7, fur)
-			Kit.ball(m, C(kneeAt), 3.4, knee)
-			M.spike(m, kneeAt, V(x * 18.6, -0.8, z * 1.35 - 0.6), 3, furDark)
+			M.bar(m, V(x * 5, 9.4, z * 0.4), kneeAt, 2.4, fur)
+			Kit.block(m, C(kneeAt), V(3, 3, 3), knee)
+			M.bar(m, kneeAt, V(x * 18.2, 0.5, z * 1.3 - 0.6), 2, furDark)
 		end
 		-- webs strung between the knees
 		Kit.limb(m, V(x * 12.9, 23.4, -9.8), V(x * 12.4, 21, -2.1), 0.3, web)
@@ -342,8 +347,9 @@ function B.tarantula_burrow(m, c)
 		Kit.limb(m, V(x * 12.4, 21, -2.1), V(x * 12.4, 14.6, -2.1), 0.25, web)
 		Kit.egg(m, C(x * 12.4, 12.6, -2.1), V(2.8, 4.8, 2.8), tiny(M.silk)) -- wrapped lunch
 	end
-	M.disc(m, C(0, 20.4, 3.4) * A(math.rad(52), 0, 0), 7, 0.8, look(c.colony)) -- hourglass mark
-	Kit.egg(m, C(0, 20.6, 3) * A(math.rad(52), 0, 0), V(2, 5, 1.4), tiny(M.black))
+	for i, w in { 7, 3, 7 } do -- hourglass mark
+		Kit.block(m, C(0, 20.6, 3 + i * 3), V(w, 0.8, 3), look(c.colony))
+	end
 end
 
 return B

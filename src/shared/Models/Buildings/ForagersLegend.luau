@@ -59,11 +59,11 @@ function B.frostweb_loom(m: Model, c: Context)
 	Kit.light(core, ice, 34, 1.6)
 	-- the weaver, hanging head-down on her web
 	local spider = C(hub + V(2.6, 2.8, -1.5)) * A(0, 0, -0.7)
-	Kit.egg(m, spider * C(0, 1.9, 0), V(4.4, 5, 3.4), { color = rgb(70, 88, 128) })
-	Kit.egg(m, spider * C(0, 2.4, -1.5), V(1.8, 2.4, 0.8), neon(ice, "Glow"))
-	Kit.ball(m, spider * C(0, -1.4, 0), 2.6, { color = rgb(92, 112, 154) })
+	Kit.block(m, spider * C(0, 2.1, 0), V(3.8, 4.2, 2.8), { color = rgb(70, 88, 128) })
+	Kit.block(m, spider * C(0, 2.3, -1.4), V(1.6, 2, 0.5), neon(ice, "Glow"))
+	Kit.block(m, spider * C(0, -1.2, 0), V(2.4, 2.4, 2), { color = rgb(92, 112, 154) })
 	for side = -1, 1, 2 do
-		Kit.ball(m, spider * C(side * 0.55, -2.1, -0.9), 0.6, neon(rgb(255, 255, 255)))
+		Kit.block(m, spider * C(side * 0.6, -1.7, -0.95), V(0.6, 0.6, 0.4), neon(rgb(255, 255, 255)))
 		for i = 0, 3 do
 			local reach = spider * C(side * 4.4, -3.6 + i * 2.6, 0.6)
 			Kit.limb(
@@ -340,12 +340,12 @@ function B.dream_hollow(m: Model, c: Context)
 	local wing = rgb(236, 190, 255)
 	for i, p in { V(-13, 21, -5), V(12.6, 25, -4), V(11, 13, -10.4), V(-9.4, 30, 3) } do
 		local cf = C(p) * A(0.5, i * 1.4, 0)
-		Kit.egg(m, cf, V(1.1, 1.1, 3), small(rgb(92, 70, 120), nil, "Bob"))
+		Kit.block(m, cf, V(0.9, 0.9, 2.6), small(rgb(92, 70, 120), nil, "Bob"))
 		for side = -1, 1, 2 do
-			Kit.egg(
+			Kit.block(
 				m,
-				cf * C(side * 1.9, 0.6, -0.2) * A(0, side * 0.3, side * 0.5),
-				V(3.6, 0.3, 3),
+				cf * C(side * 1.7, 0.6, -0.2) * A(0, side * 0.3, side * 0.5),
+				V(3, 0.22, 2.4),
 				{ color = if i % 2 == 0 then wing else pink, shadow = false, name = "Bob" }
 			)
 		end

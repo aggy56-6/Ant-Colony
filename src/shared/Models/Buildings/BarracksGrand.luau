@@ -14,24 +14,29 @@ function B.ladybird_lodge(m, c)
 	local red = look(rgb(224, 58, 46), nil, { reflectance = 0.1 })
 	Soil.pad(m, 20.4, 20.4)
 	Kit.cylinder(m, C(0, 1.4, 0.8), 2.8, 15, solid(M.black))
-	Kit.egg(m, C(0, 2.6, 0.8), V(17.6, 18, 17.6), solid(red))
-	Kit.cylinder(m, C(0, 2.7, 0.8), 0.8, 18, tiny(M.cloth(c.colony)))
-	Kit.egg(m, C(0, 2.6, 0.8), V(0.7, 18.3, 17.9), tiny(M.black)) -- where the shell halves meet
+	-- the shell in three steps, a dark seam down the middle
+	Kit.block(m, C(0, 3.6, 0.8), V(16, 6, 15.6), solid(red))
+	Kit.block(m, C(0, 8, 0.8), V(13.2, 3, 12.8), look(rgb(236, 80, 64)))
+	Kit.block(m, C(0, 10.3, 0.8), V(9, 1.8, 8.6), look(rgb(246, 104, 84)))
+	Kit.block(m, C(0, 2, 0.8), V(16.4, 0.9, 16), tiny(M.cloth(c.colony)))
+	Kit.block(m, C(0, 8.4, 1), V(0.8, 6, 13.2), tiny(M.black))
 	for _, x in { -1, 1 } do
-		for _, p in { V(5.6, 8.2, -2.2), V(6.6, 7.4, 4.2), V(3, 10.6, 2) } do
-			local at = V(x * p.X, p.Y, p.Z)
-			local out = (at - V(0, 2.6, 0.8)).Unit
-			Kit.egg(m, CFrame.lookAt(at, at + out), V(3.4, 3.4, 1.1), tiny(M.black))
+		for _, p in { V(4.4, 9.4, -3), V(4.6, 9.4, 4.4), V(8, 4.2, 1.6) } do
+			local flat = p.Y > 5
+			Kit.block(
+				m,
+				C(x * p.X, p.Y, p.Z),
+				if flat then V(2.6, 0.8, 2.6) else V(0.6, 2.8, 3),
+				tiny(M.black)
+			)
 		end
-		M.horn(m, { V(x * 1.6, 9, -6.4), V(x * 2.6, 12.4, -8), V(x * 4.2, 13.6, -9) }, 0.8, M.black) -- feelers
+		M.claw(m, { V(x * 2.4, 9, -7), V(x * 3, 12.2, -7.6), V(x * 4.4, 12.4, -9) }, 0.7, M.black) -- feelers
 		M.leafBlade(m, V(x * 6, 0.6, -6.4), V(x * 10, 2.6, -9.6), 4, M.leaf)
 	end
 	Soil.door(m, C(0, 0, -8), 4.6, 4, Soil.dark, c.colony)
-	Kit.egg(m, C(0, 6.6, -4.8), V(9.4, 5.6, 5.6), M.black)
-	for _, x in { -1, 1 } do
-		Kit.egg(m, C(x * 2.2, 7.3, -7), V(3, 3.4, 1.8), tiny(look(Props.white)))
-		Kit.egg(m, C(x * 1.9, 7.2, -7.7), V(1.7, 2, 1), tiny(look(Props.ink)))
-	end
+	local head = V(8.4, 4.6, 3)
+	Kit.block(m, C(0, 7.1, -7), head, look(rgb(56, 48, 54)))
+	M.eyes(m, C(0, 7.1, -7), head, 1.9)
 	Kit.cylinder(m, C(0, 12.6, 0.8), 2.6, 0.6, tiny(M.leafDark))
 	Kit.ring(C(0, 13.9, 0.8), 6, 1.9, function(_, cf)
 		Kit.egg(m, cf, V(1.7, 0.5, 2.8), tiny(M.silk))

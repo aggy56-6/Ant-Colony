@@ -87,11 +87,11 @@ function B.beetle_stable(m, c)
 	end
 	Kit.block(m, C(0, 4, 1.2), V(0.6, 7, 13), card)
 	Kit.block(m, C(0, 8.3, 0.8), V(14, 0.5, 11), look(c.colony))
-	Kit.egg(m, C(0, 8.8, 1.8), V(6, 4, 8), M.look(rgb(40, 92, 84), nil, { reflectance = 0.15 })) -- beetle on the label
-	Kit.block(m, C(0, 9.9, 1.8), V(0.25, 1.95, 6.2), tiny(M.black))
-	Kit.egg(m, C(0, 8.9, -2.9), V(3.4, 2, 2.6), M.black)
+	Kit.block(m, C(0, 9.4, 1.8), V(5.4, 1.8, 6.6), M.look(rgb(34, 118, 98))) -- beetle on the label
+	Kit.block(m, C(0, 10.6, 1.8), V(3.8, 0.9, 5), M.look(rgb(70, 160, 136)))
+	Kit.block(m, C(0, 9.2, -2.6), V(3.4, 1.5, 2.3), M.look(rgb(28, 78, 86)))
 	for _, x in { -1, 1 } do
-		M.spike(m, V(x * 0.9, 9, -3.6), V(x * 0.5, 9, -5.9), 0.6, tiny(M.black))
+		M.bar(m, V(x * 1.1, 9, -3.6), V(x * 0.7, 9, -5.2), 0.6, tiny(look(rgb(226, 190, 128))))
 	end
 	Kit.limb(m, V(9.3, 0.2, 4.6), V(9.9, 9.4, 6.8), 0.6, M.wood) -- spare match
 	Kit.egg(m, C(9.9, 9.6, 6.85), V(1.2, 1.7, 1.2), tiny(look(rgb(206, 52, 44))))
