@@ -21,6 +21,70 @@ local function screen(name, detail)
 		w.Bridge.open:Fire(name, detail)
 	end
 end
+-- A supercolony with every role, run by the player
+local function belong(me, _, h, shared)
+	local Logic = shared("Logic/Supercolony")
+	local now = h.epoch + h.time
+	local doc = Logic.found(
+		"9-1",
+		"OAK",
+		"Order of the Oak",
+		5,
+		"acorn",
+		"1",
+		{ name = "Maple", strength = 940, seq = 0 },
+		now
+	)
+	for i, name in { "Rowan_22", "pixelbee", "KoalaKing", "a_very_long_display_name", "Fern" } do
+		Logic.join(doc, tostring(i + 1), { name = name, strength = 100 * i, seq = 0 }, now + i, now + i)
+		doc.members[tostring(i + 1)].trophies = 420 - i * 60
+		doc.members[tostring(i + 1)].donated = 10 ^ (i + 2) * 3
+	end
+	doc.members["2"].role = "council"
+	doc.requests["8"] = { name = "Bramble", strength = 1320, seq = 0, at = now }
+	doc.trophies, doc.funds = 1284, 18400000
+	doc.research = { stores = 2, digging = 1 }
+	for i, quest in shared("Config/Supercolony").quests(Logic.week(now)) do
+		doc.week.progress[quest.id] = if i <= 4 then quest.target else quest.target * 0.36
+	end
+	doc.members["1"].helped = doc.week.id
+	me.supercolony.id = doc.id
+	me.supercolony.outbox =
+		{ { seq = 1, sealed = false, sugar = 25000, trophies = 0, week = doc.week.id, quests = {} } }
+	me.derived.supercolony = doc
+end
+local function rivals(w)
+	local rows = {}
+	for i, r in
+		{
+			{ "ZAP", "Thunder Mandibles", 4, "sun", 128400, 50, 50 },
+			{ "MOSS", "Mossy Union", 3, "leaf", 45210, 27, 30 },
+			{ "BEE", "Not Actually Bees", 7, "crown", 9120, 12, 20 },
+			{ "OAK", "Order of the Oak", 5, "acorn", 1284, 6, 20 },
+			{ "WEE", "Tiny But Many", 2, "drop", 88, 3, 15 },
+		}
+	do
+		rows[i] = {
+			id = "g" .. i,
+			tag = r[1],
+			name = r[2],
+			color = r[3],
+			emblem = r[4],
+			trophies = r[5],
+			members = r[6],
+			size = r[7],
+			open = i % 2 == 1,
+			minStrength = if i == 2 then 5000 else 0,
+		}
+	end
+	w.h:env("server").spawn(function()
+		w.h:shared("Net").handle("BrowseSupercolonies", function()
+			return true, { yard = { rows[4] }, top = rows }
+		end)
+	end)
+	w.Bridge.open:Fire("supercolony", "find")
+end
+
 -- name, action, state tweak
 local SHOTS = {
 	{
@@ -86,9 +150,31 @@ local SHOTS = {
 	{ "settings", screen("settings") },
 	{ "settings_flag", screen("settings", "colony") },
 	{ "premium", screen("premium") },
-	{ "premium_amber", screen("premium", "amber") },
+	{
+		"premium_live",
+		function(w)
+			for _, list in
+				{ w.h:shared("Config/Shop", w.env).passes, w.h:shared("Config/Shop", w.env).products }
+			do
+				for _, item in list do
+					item.id = 1
+				end
+			end
+			w.Bridge.open:Fire("premium")
+			w.h:advance(1)
+			w.scroll("Windows", 560)
+		end,
+	},
 	{ "nightMarket", screen("nightMarket") },
 	{ "allies", screen("allies") },
+	{ "supercolony", screen("supercolony"), belong },
+	{ "supercolony_none", screen("supercolony") },
+	{ "supercolony_members", screen("supercolony", "members"), belong },
+	{ "supercolony_perks", screen("supercolony", "perks"), belong },
+	{ "supercolony_quests", screen("supercolony", "quests"), belong },
+	{ "supercolony_find", rivals },
+	{ "daily", screen("daily") },
+	{ "index", screen("index") },
 	{
 		"building_forager",
 		function(w)
@@ -148,7 +234,9 @@ for _, size in SIZES do
 			return h:shared(path, env)
 		end)
 		if shot[3] then
-			shot[3](State.me, State.world)
+			shot[3](State.me, State.world, h, function(path)
+				return h:shared(path, env)
+			end)
 		end
 		State.ready = true
 		local UI = h:find(client .. "Controllers/UIController", env)
@@ -158,6 +246,10 @@ for _, size in SIZES do
 		shot[2]({
 			h = h,
 			env = env,
+			scroll = function(layer, y)
+				local list = player.PlayerGui[layer]:FindFirstChildWhichIsA("ScrollingFrame", true)
+				list.CanvasPosition = roblox.Vector2.new(0, y)
+			end,
 			Bridge = h:find(client .. "Bridge", env),
 			effect = function(name, data)
 				env.spawn(function()

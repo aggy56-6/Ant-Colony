@@ -220,4 +220,30 @@ return {
 		t.ok(R.count() > 0)
 		t.near(R.count(), #sim.units, 5)
 	end,
+	["a crowd keeps full rigs under the cap, and health bars can be switched off"] = function(t)
+		local c = boot()
+		local h = c.h
+		for i = 1, 200 do
+			c.spawn(i, "soldier", i % 20 * 3 - 30, math.floor(i / 20) * 4 - 20, 1, 0.5)
+		end
+		h:advance(12)
+		local parts, bars = 0, 0
+		for _, m in c.folder():GetChildren() do
+			if m:IsA("Model") and m:GetChildren()[1].Position.Magnitude < 2000 then
+				parts += #m:GetChildren()
+			elseif m.Name == "HealthBar" and m.Enabled then
+				bars += 1
+			end
+		end
+		t.eq(c.drawn(), 200, "everyone is still there")
+		t.ok(parts < 200 * 24 * 0.6, parts .. " parts for 200 soldiers")
+		t.ok(bars > 0, "wounded show bars")
+		h:service("ReplicatedStorage").Remotes.State
+			:FireClient(c.p, "patch", { { p = { "settings", "showHealth" }, v = false } })
+		h:advance(1)
+		for _, m in c.folder():GetChildren() do
+			t.ok(m.Name ~= "HealthBar" or not m.Enabled, "bars off")
+		end
+		h:assertClean()
+	end,
 }

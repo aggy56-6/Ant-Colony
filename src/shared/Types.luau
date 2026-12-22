@@ -210,7 +210,74 @@ export type Profile = {
 	receipts: { string }, -- recent purchase ids, newest last
 	codes: { [string]: boolean },
 	claims: { [string]: boolean }, -- one-time rewards
+	daily: { day: number, claimed: number }, -- UTC day of the last calendar claim, claims ever made
+	index: { [string]: boolean }, -- building ids ever owned
+	supercolony: SupercolonyMembership,
 	protectedUntil: number, -- front outpost protection for new colonies
+}
+
+-- A player's side of a supercolony. The shared document decides who is a member; this only remembers where to look.
+export type SupercolonyMembership = {
+	id: string?,
+	request: string?, -- asked to join, not answered yet
+	op: { kind: "found" | "join", id: string, at: number, tag: string?, amber: number? }?, -- under way; settled on the next visit
+	seq: number, -- last batch number handed out
+	outbox: { SupercolonyBatch }, -- not confirmed in the shared document yet
+	chestWeek: number, -- last weekly chest opened
+	day: number, -- `victims` counts this day's trophies by rival user id
+	victims: { [string]: number },
+}
+-- Once sealed a batch never changes, and its number makes sure the shared document counts it once.
+export type SupercolonyBatch = {
+	seq: number,
+	sealed: boolean,
+	sugar: number,
+	trophies: number,
+	week: number,
+	quests: { [string]: number },
+}
+export type SupercolonyRole = "matriarch" | "council" | "member"
+export type SupercolonyMember = {
+	name: string,
+	role: SupercolonyRole,
+	joinedAt: number,
+	strength: number,
+	trophies: number,
+	donated: number,
+	seq: number, -- last batch received
+	helped: number, -- last week they added to a quest
+}
+-- The document all servers share, see server/Data/GroupStore
+export type Supercolony = {
+	id: string,
+	rev: number, -- goes up with every write
+	tag: string,
+	name: string,
+	color: number, -- palette index
+	emblem: string,
+	open: boolean, -- anyone strong enough may join; otherwise they ask
+	minStrength: number,
+	createdAt: number,
+	disbanded: boolean?,
+	funds: number,
+	trophies: number,
+	members: { [string]: SupercolonyMember },
+	requests: { [string]: { name: string, strength: number, seq: number, at: number } },
+	left: { [string]: { seq: number, at: number, banned: number? } }, -- former members; empty on clients
+	research: { [string]: number }, -- perk id -> level
+	week: { id: number, progress: { [string]: number } },
+}
+export type SupercolonySummary = {
+	id: string,
+	tag: string,
+	name: string,
+	color: number,
+	emblem: string,
+	open: boolean,
+	minStrength: number,
+	trophies: number,
+	members: number,
+	size: number,
 }
 
 -- Computed on the server from the modifier stack; never saved.
@@ -232,6 +299,7 @@ export type Derived = {
 	craftSlots: number,
 	queenLuck: number,
 	landMult: number, -- for Grid.chunkPrice
+	supercolony: Supercolony?, -- latest copy of the shared document
 	output: { [string]: Output }, -- by building uid; staffed foragers only. Logic/Production.stored turns it into a live count
 }
 
@@ -255,6 +323,7 @@ export type PublicPlot = {
 	name: string?,
 	color: number?,
 	emblem: string?,
+	tag: string?, -- supercolony; unique, so equal tags are mates
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },
 }

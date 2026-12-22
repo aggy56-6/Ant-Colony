@@ -425,6 +425,7 @@ sim.onDeath = function(u: Unit, killer: string?)
 	local winner = killer and ColonyService.byId(killer)
 	if winner then
 		Bus.metric:Fire(winner, "kill", 1, u.def.id)
+		Bus.unitKilled:Fire(winner, u.owner)
 	end
 	for _, handler in deathHandlers do
 		handler(u, killer)

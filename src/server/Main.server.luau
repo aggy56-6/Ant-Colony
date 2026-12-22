@@ -6,6 +6,7 @@ local ORDER = {
 	"CharacterService",
 	-- economy
 	"BuildingService",
+	"IndexService",
 	"ProductionService",
 	"MarketService",
 	"ShopService",
@@ -13,6 +14,7 @@ local ORDER = {
 	"QueenService",
 	"CraftService",
 	"QuestService",
+	"DailyService",
 	"MonetizationService",
 	"SocialService",
 	-- war
@@ -20,6 +22,7 @@ local ORDER = {
 	"TerritoryService",
 	"ArmyService",
 	"EventService",
+	"SupercolonyService",
 	-- presentation and bookkeeping
 	"WorldService",
 	"LeaderboardService",

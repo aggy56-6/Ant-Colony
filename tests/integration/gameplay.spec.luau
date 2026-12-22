@@ -306,7 +306,55 @@ return {
 		t.eq(root.Anchored, false)
 		t.eq(w.camera.CameraType, kind)
 		t.near((w.camera.CFrame.Position - before.Position).Magnitude, 0, 0.01)
+		w.Bridge.open:Fire(nil) -- the tapped place opened the War Room, which binds its own keys
+		h:advance(0.5)
 		t.eq(#h.actions, #w.Input.BINDINGS)
+		h:assertClean()
+	end,
+	["the camera turns to the way the avatar faces after a spawn or a teleport, not while walking"] = function(
+		t
+	)
+		local w = boot()
+		local h = w.h
+		local body = w.player.Character
+		h:advance(0.1)
+		local far = C.new(300, 3, 300) * C.Angles(0, 1.2, 0)
+		body:PivotTo(far)
+		h:advance(0.1)
+		local look, want = w.camera.CFrame.LookVector, far.LookVector
+		local flat = V.new(look.X, 0, look.Z).Unit
+		t.near((flat - V.new(want.X, 0, want.Z).Unit).Magnitude, 0, 0.01)
+		t.ok(look.Y < 0, "slightly down")
+		w.aim(20, 4)
+		local before = w.camera.CFrame
+		body:PivotTo(far * C.new(0, 0, -3))
+		h:advance(0.1)
+		t.near((w.camera.CFrame.Position - before.Position).Magnitude, 0, 0.01, "a step leaves it alone")
+		h:assertClean()
+	end,
+	["a gamepad in a menu does not also press the game's keys"] = function(t)
+		local w = boot()
+		local h = w.h
+		local opened = 0
+		w.Bridge.open:Connect(function(name)
+			opened += if name then 1 else 0
+		end)
+		local pad
+		for _, b in w.Input.BINDINGS do
+			pad = pad or (b.pad and b.action ~= "" and b)
+		end
+		t.ok(pad)
+		local GuiService = h:service("GuiService")
+		local target = w.player.PlayerGui:FindFirstChildWhichIsA("TextButton", true)
+		GuiService.SelectedObject = target
+		for _, b in w.Input.BINDINGS do
+			if b.pad then
+				h:input(b.pad, "Begin")
+				h:input(b.pad, "End")
+			end
+		end
+		h:advance(0.3)
+		t.eq(opened, 0)
 		h:assertClean()
 	end,
 	["hotbar pins place, typing is ignored"] = function(t)

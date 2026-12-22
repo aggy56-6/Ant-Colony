@@ -32,4 +32,16 @@ function World.areAllies(a: string, b: string): boolean
 	local mine = root.allies[a]
 	return mine ~= nil and mine[b] == true
 end
+-- Members of one supercolony
+function World.areMates(a: string, b: string): boolean
+	local tagA: string?, tagB: string? = nil, nil
+	for _, plot in root.plots do
+		if plot.owner == a then
+			tagA = plot.tag
+		elseif plot.owner == b then
+			tagB = plot.tag
+		end
+	end
+	return tagA ~= nil and tagA == tagB
+end
 return World

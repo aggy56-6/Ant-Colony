@@ -269,19 +269,28 @@ function Ui.button(
 	end
 	local gradient = Ui.gradient(Theme.white, Theme.white)
 	gradient.Parent = face
-	local inset = if icon then icon.Size.X.Offset + 4 else 0
-	local label = Ui.fit(text, size, {
-		Position = UDim2.new(0, 10 + inset, 0, 4),
-		Size = UDim2.new(1, -20 - inset, 1, -8),
-		TextXAlignment = if icon then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
-		ZIndex = 4,
-		Parent = face,
-	}, 3)
+	local label: TextLabel
 	if icon then
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 8, 0.5, 0)
-		icon.ZIndex = 4
-		icon.Parent = face
+		-- icon and text centred together
+		label = Ui.label(text, math.min(size, 30), {
+			LayoutOrder = 2,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, size + 6),
+			TextTruncate = Enum.TextTruncate.None,
+		}, 3)
+		icon.LayoutOrder = 1
+		Ui.frame(
+			{ Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = face },
+			{ Ui.list("x", 5, { HorizontalAlignment = Enum.HorizontalAlignment.Center }), icon :: any, label }
+		)
+	else
+		label = Ui.fit(text, size, {
+			Position = UDim2.fromOffset(10, 4),
+			Size = UDim2.new(1, -20, 1, -8),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 4,
+			Parent = face,
+		}, 3)
 	end
 
 	local function paint()

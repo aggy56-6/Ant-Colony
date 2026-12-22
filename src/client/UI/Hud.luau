@@ -10,10 +10,12 @@ local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
+local Daily = require(Shared.Config.Daily)
 local Events = require(Shared.Config.Events)
 local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Shop = require(Shared.Config.Shop)
+local Economy = require(Shared.Logic.Economy)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -23,6 +25,7 @@ local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
+local SupercolonyInvites = require(script.Parent.SupercolonyInvites)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -197,7 +200,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Boss",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, below + 36),
-		Size = UDim2.fromOffset(if compact then 460 else 560, 78),
+		Size = UDim2.fromOffset(if compact then 400 else 560, 78),
 		Visible = false,
 		Parent = root,
 	}, { bossName :: GuiObject, bossBar.root })
@@ -232,7 +235,7 @@ function Hud.mount(layer: Instance): Hud
 			message.TextColor3 = Color3.fromRGB(255, 230, 150)
 		else
 			local turn = math.floor((os.clock() - shownAt) / TIP_SECONDS) % (#TIPS + 1)
-			local hourly = if turn == 0 then Facts.hourly(me(), State.world.market.prices) else 0
+			local hourly = if turn == 0 then Economy.hourly(me(), State.world.market.prices) else 0
 			if turn > 0 then
 				message.Text = TIPS[turn]
 			elseif hourly >= 1 then
@@ -246,43 +249,44 @@ function Hud.mount(layer: Instance): Hud
 	end)
 
 	---------------------------------------------------------------- left column
-	local big = if compact then math.min(112, (View.height - View.top - 206) / 3) else 124
-	local small = if compact then 82 else 92
+	local tile = if compact then math.min(100, (View.height - View.top - 282) / 3) else 104
+	local gap = if compact then 9 else 12
 	local left = Ui.frame({
 		Name = "Left",
 		Position = UDim2.fromOffset(MARGIN, View.top + (if compact then 4 else 70)),
-		Size = UDim2.fromOffset(big + small + 24, big * 3 + 12),
+		Size = UDim2.fromOffset(tile * 3 + gap * 2, tile * 3 + gap * 2),
 		Parent = root,
-	})
-	local shopButton, shopBadge = menuButton("shop", "Shop", big, "honey", {}, open("shop"))
-	shopButton.Parent = left
-	local researchButton, researchBadge = menuButton("research", "Research", big, "dew", {
-		Position = UDim2.fromOffset(0, big + 6),
-	}, open("research"))
-	researchButton.Parent = left
-	menuButton("settings", "Settings", big, "bark", {
-		Position = UDim2.fromOffset(0, (big + 6) * 2),
-		Parent = left,
-	}, open("settings"))
-	local step = (big * 3 + 12 - small) / 3
-	local _, questBadge = menuButton("quests", "Quests", small, "leaf", {
-		Position = UDim2.fromOffset(big + 14, 4),
-		Parent = left,
-	}, open("quests"))
-	local _, queenBadge = menuButton("queens", "Queens", small, "plum", {
-		Position = UDim2.fromOffset(big + 14, step + 4),
-		Parent = left,
-	}, open("queens"))
-	local _, craftBadge = menuButton("craft", "Tinker", small, "honey", {
-		Position = UDim2.fromOffset(big + 14, step * 2 + 4),
-		Parent = left,
-	}, open("craft"))
-	local _, allyBadge = menuButton("allies", "Allies", small, "berry", {
-		Position = UDim2.fromOffset(big + 14, step * 3 + 4),
-		Parent = left,
-	}, function()
-		Bridge.open:Fire("allies")
-	end)
+	}, { Ui.grid(UDim2.fromOffset(tile, tile), gap) })
+	-- Reading order; the outer column is easiest to reach with a thumb.
+	local badges: { [string]: (string?) -> () } = {}
+	for i, entry in
+		{
+			{ "shop", "Shop", "honey", "shop" },
+			{ "quests", "Quests", "leaf", "quests" },
+			{ "book", "Index", "dew", "index" },
+			{ "research", "Research", "dew", "research" },
+			{ "queens", "Queens", "berry", "queens" },
+			{ "craft", "Tinker", "honey", "craft" },
+			{ "settings", "Settings", "bark", "settings" },
+			{ "allies", "Allies", "leaf", "allies" },
+			{ "supercolony", "Clan", "plum", "supercolony" },
+		}
+	do
+		if Icons.has(entry[1]) then
+			local _, badge = menuButton(
+				entry[1],
+				entry[2],
+				tile,
+				entry[3],
+				{ LayoutOrder = i, Parent = left },
+				open(entry[4])
+			)
+			badges[entry[4]] = badge
+		end
+	end
+	local shopBadge, researchBadge, questBadge = badges.shop, badges.research, badges.quests
+	trove:add(SupercolonyInvites.badge(badges.supercolony))
+	local queenBadge, craftBadge, allyBadge = badges.queens, badges.craft, badges.allies
 	allyBadge(nil)
 
 	local seenRestock = me().shop.restockAt
@@ -319,22 +323,27 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Wallet",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, MARGIN, 1, -8),
-		Size = UDim2.fromOffset(420, if compact then 178 else 208),
+		Size = UDim2.fromOffset(420, if compact then 246 else 208),
 		Parent = root,
 	}, { Ui.list("y", if compact then 2 else 6, { VerticalAlignment = Enum.VerticalAlignment.Bottom }) })
 
+	local chipHit = if compact then View.touch else 44 -- the pill stays slim, the area to tap does not
 	local chips = Ui.frame({
 		LayoutOrder = 1,
-		Size = UDim2.new(1, 0, 0, 44),
+		Size = UDim2.new(1, 0, 0, chipHit),
 		Parent = purse,
 	}, { Ui.list("x", 10) })
 	local function chip(order: number, icon: string, onPress: () -> ()): (TextButton, TextLabel)
-		local button, body =
-			Ui.pressable({ LayoutOrder = order, Size = UDim2.fromOffset(128, 44), Parent = chips }, onPress)
+		local button, body = Ui.pressable(
+			{ LayoutOrder = order, Size = UDim2.fromOffset(128, chipHit), Parent = chips },
+			onPress
+		)
 		local label =
 			Ui.label("", 24, { Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -50, 1, 0) }, 3)
 		Ui.frame({
-			Size = UDim2.fromScale(1, 1),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0, 0.5),
+			Size = UDim2.new(1, 0, 0, 44),
 			BackgroundColor3 = Theme.ink,
 			BackgroundTransparency = 0.6,
 			Parent = body,
@@ -401,7 +410,7 @@ function Hud.mount(layer: Instance): Hud
 
 	local friendRow = Ui.frame({
 		LayoutOrder = 4,
-		Size = UDim2.new(1, 0, 0, if compact then 32 else 34),
+		Size = UDim2.new(1, 0, 0, if compact then View.touch else 34),
 		Parent = purse,
 	}, { Ui.list("x", 8) })
 	local friendLabel = Ui.label("", if compact then 21 else 23, {
@@ -416,7 +425,7 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	Ui.button("+", "leaf", {
 		LayoutOrder = 2,
-		Size = UDim2.fromOffset(if compact then 60 else 44, if compact then 38 else 36),
+		Size = UDim2.fromOffset(if compact then View.touch else 44, if compact then View.touch else 36),
 		TextSize = 30,
 		Parent = friendRow,
 	}, function()
@@ -514,12 +523,12 @@ function Hud.mount(layer: Instance): Hud
 			1,
 			if compact then -MARGIN - 212 else -MARGIN,
 			0,
-			View.top + (if compact then 0 else 66)
+			View.top + (if compact then 34 else 66)
 		),
-		Size = UDim2.fromOffset(300, 130),
+		Size = UDim2.fromOffset(460, 130),
 		Parent = root,
 	}, {
-		Ui.list("x", 22, {
+		Ui.list("x", 26, {
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 		}),
@@ -538,6 +547,12 @@ function Hud.mount(layer: Instance): Hud
 			end, "ClaimWelcome")
 		end
 	)
+	local daily, dailyBadge =
+		menuButton("calendar", "Daily", giftSize, nil, { LayoutOrder = 3, Parent = gifts }, open("daily"))
+	tick(function()
+		daily.Visible = Daily.ready(me(), Clock.now())
+		dailyBadge("!")
+	end)
 	local starterId = 0
 	for _, product in Shop.products :: { any } do
 		if product.key == "starter_pack" then
@@ -706,7 +721,7 @@ function Hud.mount(layer: Instance): Hud
 	local hintIcon = Ui.frame({ Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(60, 60) })
 	local hintText = Ui.fit("", 25, {
 		Position = UDim2.fromOffset(80, 6),
-		Size = UDim2.new(1, -168, 1, -12),
+		Size = UDim2.new(1, if compact then -196 else -168, 1, -12),
 		TextColor3 = Theme.text,
 	})
 	local hintDetail: string? = nil
@@ -714,7 +729,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Hint",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -slotSize - 26),
-		Size = UDim2.fromOffset(if compact then 620 else 660, 74),
+		Size = UDim2.fromOffset(660, if compact then 86 else 74),
 		Visible = false,
 		Parent = root,
 	}, function()
@@ -730,7 +745,7 @@ function Hud.mount(layer: Instance): Hud
 	Ui.button("Skip", "bark", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(72, if compact then 60 else 46),
+		Size = UDim2.fromOffset(if compact then 96 else 72, if compact then View.touch else 46),
 		TextSize = 21,
 		ZIndex = 5,
 		Parent = hintBody,

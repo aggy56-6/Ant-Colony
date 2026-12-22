@@ -36,6 +36,7 @@ return {
 		ClaimQuest = { args = { T.int(1, 12) }, rate = 5 },
 		ClaimQuestTier = { args = {}, rate = 3 },
 		RedeemCode = { args = { T.str(24) }, rate = 1 },
+		ClaimDaily = { args = {}, rate = 1 },
 		ClaimWelcome = { args = {}, rate = 1 },
 		-- war
 		SendArmy = { args = { T.str(1), T.optional(id) }, rate = 5 }, -- army key, territory id; nil = come home
@@ -46,6 +47,21 @@ return {
 		RequestAlly = { args = { T.str(20) }, rate = 2 }, -- user id; accepting = requesting back
 		BreakAlly = { args = { T.str(20) }, rate = 2 },
 		SendMaterials = { args = { T.str(20), id, T.int(1, 1000000) }, rate = 2 },
+		-- supercolonies; group ids are opaque strings, players are user ids
+		FoundSupercolony = { args = { T.str(80), T.str(4), T.int(1, 10), T.str(16) }, rate = 1 }, -- name, tag, colour, emblem
+		-- by tag, or nil for the best ones; { yard = summaries, top = summaries } or { found = summaries }
+		BrowseSupercolonies = { args = { T.optional(T.str(4)) }, rate = 1 },
+		JoinSupercolony = { args = { id }, rate = 1 }, -- also accepts an invitation; result "joined" or "asked"
+		CancelSupercolonyRequest = { args = {}, rate = 1 },
+		LeaveSupercolony = { args = {}, rate = 1 },
+		InviteToSupercolony = { args = { T.str(20) }, rate = 2 },
+		AnswerSupercolonyRequest = { args = { T.str(20), T.bool }, rate = 3 },
+		KickFromSupercolony = { args = { T.str(20) }, rate = 2 },
+		SetSupercolonyRole = { args = { T.str(20), T.oneOf({ "matriarch", "council", "member" }) }, rate = 2 },
+		SetSupercolonyDoor = { args = { T.bool, T.int(0, 1000000) }, rate = 1 }, -- open to all, strength needed
+		DonateToSupercolony = { args = { T.int(1, 1e15) }, rate = 3 },
+		BuySupercolonyPerk = { args = { id, T.int(1, 10) }, rate = 2 }, -- perk id, level to buy
+		OpenSupercolonyChest = { args = {}, rate = 1 },
 		-- misc
 		SetSetting = { args = { T.str(24), T.setting }, rate = 10 },
 		SetIdentity = { args = { T.str(60), T.int(1, 10), T.str(16) }, rate = 1 },
@@ -58,7 +74,8 @@ return {
 		Toast = {}, -- (kind: "info"|"good"|"bad"|"reward", text: string)
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
 		-- "offline" ProductionService.Away, "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
-		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key
+		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key,
+		-- "supercolonyInvite" { id, name, tag, from = colony name }
 		-- War effects: "captured" { territory }, "bossDefeated" { unit, share, amber },
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"

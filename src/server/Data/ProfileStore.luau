@@ -22,7 +22,8 @@ local LOCK_TTL = 600 -- a crashed server's lock is ignored after this long
 local LOAD_ATTEMPTS = 8
 local RETRY_WAIT = 4
 local SAVE_TRIES = 3
-local RELEASE_TRIES = 7 -- half a minute: nobody is left to try again after this one
+local RELEASE_TRIES = 9 -- about 24 s, what a closing server can spare: nobody is left to try again after this one
+local MAX_BACKOFF = 4
 
 local ProfileStore = {}
 ProfileStore.__index = ProfileStore
@@ -35,7 +36,7 @@ local function retry<T>(attempts: number, fn: () -> T): (boolean, T | string)
 			return true, result
 		end
 		if i < attempts then
-			task.wait(2 ^ (i - 1) * 0.5)
+			task.wait(math.min(MAX_BACKOFF, 2 ^ (i - 1) * 0.5))
 		end
 	end
 	return false, tostring(result)

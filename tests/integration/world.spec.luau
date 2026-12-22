@@ -266,4 +266,34 @@ return {
 		local w = boot()
 		t.eq(#w.workspace.World:GetChildren(), 0)
 	end,
+	["six grown colonies stay inside the part budget, nearest in full detail"] = function(t)
+		local w = boot()
+		local ids =
+			{ "crumb_pile", "soldier_den", "mantis_shrine", "root_tower", "royal_vat", "pinecone_spire" }
+		for slot = 1, 6 do
+			local plot = { owner = tostring(500 + slot), color = slot, land = {}, buildings = {} }
+			for i = 0, 59 do
+				plot.buildings[tostring(i)] =
+					{ id = ids[i % #ids + 1], x = i % 8 * 8, z = i // 8 * 8, rot = 0, built = true }
+			end
+			w.World.set({ "plots", tostring(slot) }, plot)
+		end
+		w.h:advance(20)
+		local function parts()
+			local n = 0
+			for _, d in w.workspace.Plots:GetDescendants() do
+				if d:IsA("BasePart") and d:FindFirstAncestorWhichIsA("Model").Name ~= "Land" then
+					n += 1
+				end
+			end
+			return n
+		end
+		local n = parts()
+		t.ok(n > 1000 and n <= 4500 * 1.08, n .. " building parts")
+		w.h:request(w.player, "SetSetting", "lowDetail", true)
+		w.h:advance(15)
+		n = parts()
+		t.ok(n > 500 and n <= 2200 * 1.08, n .. " building parts in low detail")
+		w.h:assertClean()
+	end,
 }

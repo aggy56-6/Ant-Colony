@@ -295,8 +295,9 @@ local function onLeave(player: Player)
 	World.set({ "plots", colony.slot }, { land = {}, buildings = {} })
 	World.set({ "leaders", colony.id }, nil)
 	pending += 1
-	store:save(inner.session, data, true)
+	local saved = store:save(inner.session, data, true)
 	pending -= 1
+	Bus.left:Fire(colony, saved)
 end
 
 local function flush()

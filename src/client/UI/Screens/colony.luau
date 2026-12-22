@@ -98,7 +98,7 @@ local function map(ctx: Window.Context, focus: string?)
 	local sideWidth = if View.compact then 400 else 380
 	local mapWidth = ctx.width - sideWidth - 14
 	-- all of it on a big screen; phones and tablets fill the width, and scroll once the places would get too small to tap
-	local size = if View.compact then math.max(mapWidth, math.min(ctx.height * 1.5, 780)) else ctx.height
+	local size = if View.compact then math.max(mapWidth, math.min(ctx.height * 2.4, 1250)) else ctx.height
 	local perStud = size / 2 / MAP_REACH
 
 	local function place(position: Vector3): UDim2
@@ -438,7 +438,14 @@ local function map(ctx: Window.Context, focus: string?)
 	end
 	for _, def in Territories.list do
 		if def.kind ~= "Home" or State.world.plots[tostring(def.homeSlot)].owner then
-			addNode(def.id, def.position, KIND_ICON[def.kind], NODE_SIZE[def.kind] or 54)
+			addNode(
+				def.id,
+				def.position,
+				KIND_ICON[def.kind],
+				if View.compact
+					then math.max(View.touch, NODE_SIZE[def.kind] or 0)
+					else NODE_SIZE[def.kind] or 54
+			)
 		end
 	end
 	local outposts: { [string]: Types.EventOutpost } = State.world.event.outposts or {}

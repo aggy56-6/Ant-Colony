@@ -15,6 +15,18 @@ local Economy = {}
 function Economy.saleValue(material: string, amount: number, marketMult: number, income: number): number
 	return math.floor(Materials.byId[material].price * amount * marketMult * income + 1e-6)
 end
+-- Sugar an hour from everything the staffed foragers bring in, at the given prices.
+function Economy.hourly(data: Types.PlayerState, prices: { [string]: number }): number
+	local total = 0
+	for uid, output in data.derived.output do
+		local b = data.buildings[uid]
+		local def = if b then Buildings.byId[b.id] else nil
+		if def and def.material then
+			total += output.rate * 3600 * Materials.byId[def.material].price * (prices[def.material] or 1)
+		end
+	end
+	return total * data.derived.incomeMult
+end
 
 function Economy.sellBack(def: Types.BuildingDef): (number, number) -- sugar, amber
 	return math.floor(def.cost * Game.SELL_BACK), math.floor((def.amber or 0) * Game.SELL_BACK)

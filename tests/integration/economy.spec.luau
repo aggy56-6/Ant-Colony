@@ -614,4 +614,17 @@ return {
 		t.near(summary.waiting.crumbs, 360 * mult, 3)
 		h2:assertClean()
 	end,
+	["very fast digging with a long queue finishes instead of looping for ever"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		c:setSource("test", { { stat = "build.speed", op = "mult", value = 5000 } })
+		c:set({ "inventory", "nursery" }, 4)
+		for i = 0, 3 do
+			local ok, why = h:request(p, "Place", "nursery", 16 + i * 6, 4, 0)
+			t.ok(ok, tostring(why))
+		end
+		h:advance(30, 0.5)
+		t.eq(#c.data.digQueue, 0, "all dug")
+		h:assertClean()
+	end,
 }

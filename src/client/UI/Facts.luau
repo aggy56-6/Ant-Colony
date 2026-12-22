@@ -153,19 +153,6 @@ function Facts.stockValue(me: Types.PlayerState, prices: { [string]: number }): 
 	return total
 end
 
--- Sugar an hour from everything the staffed foragers bring in, at today's prices.
-function Facts.hourly(me: Types.PlayerState, prices: { [string]: number }): number
-	local total = 0
-	for uid, output in me.derived.output do
-		local b = me.buildings[uid]
-		local def = if b then Buildings.byId[b.id] else nil
-		if def and def.material then
-			total += output.rate * 3600 * Materials.byId[def.material].price * (prices[def.material] or 1)
-		end
-	end
-	return total * me.derived.incomeMult
-end
-
 function Facts.slotOf(world: Types.WorldState, userId: string): string?
 	for slot, plot in world.plots do
 		if plot.owner == userId then

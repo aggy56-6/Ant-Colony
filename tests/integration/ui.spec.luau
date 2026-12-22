@@ -116,7 +116,7 @@ local function tour(t, w)
 		t.eq(w.panel(), nil, name .. " did not close")
 		w.h:assertClean()
 	end
-	t.eq(n, 12, "screens")
+	t.eq(n, #w.h:service("StarterPlayer").StarterPlayerScripts.Client.UI.Screens:GetChildren(), "screens")
 end
 
 return {

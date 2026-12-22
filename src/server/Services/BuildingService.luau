@@ -32,6 +32,9 @@ function BuildingService.addItem(colony: Colony, id: string, count: number)
 	local left = (colony.data.inventory[id] or 0) + count
 	assert(left >= 0, "inventory would go negative")
 	colony:set({ "inventory", id }, if left > 0 then left else nil)
+	if count > 0 then
+		Bus.itemGained:Fire(colony, id)
+	end
 end
 
 function BuildingService.hasBuilt(colony: Colony, id: string): boolean
@@ -187,7 +190,9 @@ local function advance(colony: Colony, site: Site, now: number): { string }
 		end
 		progress(colony, site, math.max(site.at, nextAt))
 		for _, uid in table.clone(colony.data.digQueue) do
-			if site.speeds[uid] and (colony.data.buildings[uid].work or 0) <= EPSILON then
+			local speed = site.speeds[uid]
+			-- Compared in seconds: at high speed the clock is too coarse to bring `work` itself down to nothing.
+			if speed and (colony.data.buildings[uid].work or 0) / speed <= EPSILON then
 				finish(colony, uid, site.at)
 				table.insert(finished, uid)
 			end

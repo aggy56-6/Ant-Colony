@@ -39,6 +39,22 @@ Working title: **Ant Colony**. A persistent six-player yard: dig a mound, forage
 
 Everything stands on y = 0. Sector 1 points to -Z; plots sit 620 studs out facing the centre, 64x64 tiles of 3 studs. `Territories.plotCFrame(slot) * Grid.localCFrame(def, x, z, rot)` is a building's ground CFrame. Models face -Z with their pivot at the ground centre.
 
+## Daily rewards and the Index
+
+`Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.
+
+## Interface
+
+`UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone.
+
+## Supercolonies
+
+Cross-server groups. One shared document per group (`Data/GroupStore`) decides everything; `Logic/Supercolony` holds every change to it as a pure function run inside `UpdateAsync`. Profiles only remember where to look.
+
+- Donations, trophies and quest progress wait in numbered batches in the member's profile. A batch is sealed, saved, then added to the document, which remembers the last number seen. So a crash, a retry or a second server can't lose or double one.
+- Founding and joining save their intent (`op`) first; the next visit settles a crash half way.
+- Servers hear about changes through MessagingService, or at the latest from a poll every 60 s.
+
 ## Units
 
 The server simulates at 10 Hz and sends:

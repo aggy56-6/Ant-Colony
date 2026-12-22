@@ -114,6 +114,7 @@ node("Colony", 3, 2, "mind_2", "Shared Memory", "+1 research slot", 2e6, 25 * MI
 node("Colony", 3, 3, "mind_3", "Deep Thought", "Research 25% faster", 1e8, 8 * HOUR, { "mind_2" }, { { "research.speed", "pct", 0.25 } })
 node("Colony", 3, 4, "mind_4", "Many Minds", "+1 research slot", 1e10, 30 * HOUR, { "mind_3" }, { { "research.slots", "add", 1 } })
 node("Colony", 4, 1, "treaty_1", "Scent Treaties", "+1 ally", 10000, MIN, {}, { { "ally.slots", "add", 1 } })
+node("Colony", 4, 6, "council", "Council Calls", "Unlocks the Council Hill", 100000, 5 * MIN, { "treaty_1" }, {}, { "council_hill" })
 node("Colony", 4, 2, "conquer_1", "Conqueror", "+1 territory cap", 1e6, 20 * MIN, { "treaty_1" }, { { "conquer.cap", "add", 1 } })
 node("Colony", 4, 3, "conquer_2", "Overlord", "+1 territory cap", 5e8, 14 * HOUR, { "conquer_1" }, { { "conquer.cap", "add", 1 } })
 node("Colony", 4, 4, "seize_1", "Fast Claims", "Capture 25% faster", 5e6, 45 * MIN, { "conquer_1" }, { { "conquer.speed", "pct", 0.25 } })

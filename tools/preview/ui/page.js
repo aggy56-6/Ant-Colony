@@ -165,6 +165,7 @@ function viewport(n, w, h) {
 function overflow(n, path, tw, w) { if (n.name !== "Dots" && tw > w + 1) console.log(`cut: "${stripped(n.p)}" needs ${tw.toFixed(0)} of ${w.toFixed(0)}px at ${path}`); }
 function draw(n, parent, s, path) {
   const [x, y, w, h] = n.box, p = n.p, q = ownScale(n, s), el = document.createElement("div"); path += "/" + n.name;
+  if (/Button$/.test(n.class) && n.p.Selectable !== false && innerWidth < 1100 && Math.min(w, h) < 43.5) console.log(`small button ${Math.round(w)}x${Math.round(h)}: ${path}`);
   el.className = "n"; el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${p.ZIndex};isolation:isolate;`;
   if (p.Rotation) el.style.transform = `rotate(${p.Rotation}deg)`;
   if (p.GroupTransparency) el.style.opacity = 1 - p.GroupTransparency;

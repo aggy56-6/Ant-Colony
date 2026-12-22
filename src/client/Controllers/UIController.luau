@@ -23,6 +23,7 @@ local Facts = require(UI.Facts)
 local Hud = require(UI.Hud)
 local Popups = require(UI.Popups)
 local Reveal = require(UI.Reveal)
+local SupercolonyInvites = require(UI.SupercolonyInvites)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Welcome = require(UI.Welcome)
@@ -189,6 +190,7 @@ local handlers: { [string]: (any) -> () } = {
 			hud.allyAsked()
 		end
 	end,
+	supercolonyInvite = SupercolonyInvites.add,
 	bossDefeated = function(data)
 		Popups.rewards(
 			layers.Overlay,

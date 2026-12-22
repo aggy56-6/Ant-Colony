@@ -184,7 +184,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				line("worker", "Idle: it needs a free worker", Theme.bad)
 			end
 			if mutation then
-				line("speed", `{mutation.name}: {mutation.mult}x output`, Ui.shade(mutation.color, -0.45))
+				line("speed", `{mutation.name}: {mutation.mult}x output`, Ui.shade(mutation.color, 0.25))
 			end
 			local made =
 				Ui.bar(material.color, { LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 30), Parent = info }, 20)

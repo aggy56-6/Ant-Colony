@@ -95,7 +95,7 @@ return {
 			end
 		end)
 		t.ok(#problems == 0, table.concat(problems, "\n"))
-		t.eq(count, 50)
+		t.eq(count, 51)
 		h:assertClean()
 	end,
 	["emblems stay within eight parts and their size"] = function(t)

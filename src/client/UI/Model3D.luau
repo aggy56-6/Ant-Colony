@@ -13,6 +13,7 @@ export type Options = {
 	zoom: number?, -- above 1 crops in
 	aspect: number?, -- width / height of the space it is shown in
 	outline: number?, -- dark rim as a share of the size
+	silhouette: boolean?, -- solid black shape
 }
 
 local FOV = 26
@@ -99,7 +100,11 @@ function Model3D.view(model: Model, options: Options?, props: Ui.Props?): Frame
 		})
 		fill(back, model:Clone() :: Model, cf)
 	end
-	fill(frame({ ZIndex = 2, Parent = root }), model, cf)
+	local front = frame({ ZIndex = 2, Parent = root })
+	if o.silhouette then
+		front.ImageColor3 = Color3.new()
+	end
+	fill(front, model, cf)
 	return Ui.apply(root, props)
 end
 
@@ -184,9 +189,15 @@ function Model3D.lazy(key: string, build: () -> Model, options: Options?, props:
 	return holder
 end
 
-function Model3D.building(id: string, colony: Color3, props: Ui.Props?, aspect: number?): Frame
+function Model3D.building(
+	id: string,
+	colony: Color3,
+	props: Ui.Props?,
+	aspect: number?,
+	silhouette: boolean?
+): Frame
 	return Model3D.lazy(`building:{id}:{colony:ToHex()}`, function()
 		return BuildingModels.build(id, colony)
-	end, { aspect = aspect }, props)
+	end, { aspect = aspect, silhouette = silhouette }, props)
 end
 return Model3D

@@ -51,6 +51,9 @@ function Template.new(now: number): Types.Profile
 		receipts = {},
 		codes = {},
 		claims = {},
+		daily = { day = 0, claimed = 0 },
+		index = {},
+		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {} },
 		protectedUntil = now + Game.NEW_PLAYER_PROTECTION,
 	}
 end
@@ -59,7 +62,7 @@ end
 local migrations: { [number]: (any) -> () } = {}
 
 -- Keys that hold a fixed set of fields. The others are open-ended maps and lists, where a missing entry means "none".
-local RECORDS = { "research", "queens", "quests", "shop", "identity" }
+local RECORDS = { "research", "queens", "quests", "shop", "identity", "supercolony", "daily" }
 
 -- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it
 -- back from here would damage it.

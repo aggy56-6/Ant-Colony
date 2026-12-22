@@ -273,6 +273,17 @@ icon("allies", { yaw = 0, pitch = 6 }, function(m)
 	b:PivotTo(CF(0.95, -0.25, -0.4) * angles(0, 0.3, -0.1))
 	a.Parent, b.Parent = m, m
 end)
+icon("supercolony", { yaw = 16, pitch = 16 }, function(m) -- one hill, three banners
+	Kit.stack(m, CF(0, -1.3, 0), 1.6, 3.6, 1.7, 5, { color = rgb(170, 104, 58) })
+	Kit.cylinder(m, CF(0, 0.38, 0), 0.2, 1.9, { color = LEAF })
+	for i, color in { rgb(226, 74, 60), GOLD, rgb(58, 134, 232) } do
+		local x, z = (i - 2) * 1.05, if i == 2 then 0.3 else -0.35
+		local base = if i == 2 then 0.4 else -0.6
+		rod(m, V(x, base, z), V(x, base + 1.7, z), 0.15, WOOD)
+		box(m, CF(x + 0.4, base + 1.35, z), V(0.75, 0.6, 0.12), color)
+	end
+	egg(m, CF(0, -0.75, -1.5), V(0.9, 1.05, 0.5), BLACK)
+end)
 icon("craft", { yaw = 20, pitch = 16 }, function(m) -- hammer over a gear
 	gear(m, rgb(236, 170, 72))
 	local tilt = CF(0, 0, -0.9) * angles(0, 0, 0.75)
@@ -404,6 +415,34 @@ icon("night", { yaw = 16, pitch = 8 }, function(m) -- crescent and star
 	end
 	egg(m, CF(0.65, 0.35, -0.1), V(0.24, 0.95, 0.2), GOLD)
 	egg(m, CF(0.65, 0.35, -0.1), V(0.95, 0.24, 0.2), GOLD)
+end)
+icon("calendar", { yaw = 20, pitch = 12 }, function(m)
+	box(m, CF(0, -0.15, 0), V(2.3, 2.1, 0.5), WHITE)
+	box(m, CF(0, 0.75, -0.04), V(2.34, 0.62, 0.52), RED)
+	for _, s in { -1, 1 } do
+		rod(m, V(s * 0.6, 0.85, -0.3), V(s * 0.6, 1.35, -0.3), 0.24, STEEL)
+	end
+	for x = -1, 1 do
+		for y = 0, 1 do
+			local last = x == 1 and y == 1
+			box(
+				m,
+				CF(x * 0.65, 0.05 - y * 0.65, -0.28),
+				V(0.42, 0.42, 0.1),
+				if last then GOLD else rgb(196, 188, 190)
+			)
+		end
+	end
+end)
+icon("book", { yaw = 26, pitch = 18 }, function(m)
+	box(m, CF(0, 0, 0.3), V(1.9, 2.4, 0.16), rgb(56, 120, 220))
+	box(m, CF(0.06, 0, 0), V(1.7, 2.2, 0.5), WHITE)
+	box(m, CF(0, 0, -0.3), V(1.9, 2.4, 0.16), rgb(72, 146, 246))
+	box(m, CF(-0.92, 0, 0), V(0.18, 2.4, 0.74), rgb(40, 92, 180))
+	box(m, CF(0.45, -1.2, -0.05), V(0.3, 0.6, 0.1), RED)
+	egg(m, CF(0.05, 0.42, -0.42), V(0.62, 0.56, 0.14), GOLD) -- a small ant on the cover
+	egg(m, CF(0.05, 0.02, -0.42), V(0.4, 0.4, 0.14), GOLD)
+	egg(m, CF(0.05, -0.48, -0.42), V(0.74, 0.8, 0.14), GOLD)
 end)
 icon("robux", { yaw = 14, pitch = 8 }, function(m) -- generic premium token, not the Robux logo
 	disc(m, CF(0, 0, 0), 0.6, 2.4, GOLD)

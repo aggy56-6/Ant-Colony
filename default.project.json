@@ -28,6 +28,9 @@
         "Gravity": 196.2
       }
     },
+    "Lighting": {
+      "$properties": { "Technology": "ShadowMap" }
+    },
     "Players": {
       "$properties": { "CharacterAutoLoads": false }
     }

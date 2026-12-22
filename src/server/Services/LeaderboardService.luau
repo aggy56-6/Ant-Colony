@@ -21,14 +21,21 @@ local function update(colony: Colony)
 		return
 	end
 	local data = colony.data
+	local tag = World.root.plots[colony.slot].tag
 	local row = {
-		name = colony.player.DisplayName,
+		name = if tag then `[{tag}] {colony.player.DisplayName}` else colony.player.DisplayName,
 		sugar = math.floor(data.sugar),
 		kills = data.stats.kill or 0,
 		conquered = data.derived.conquered,
 	}
 	local old = World.root.leaders[colony.id]
-	if not old or old.sugar ~= row.sugar or old.kills ~= row.kills or old.conquered ~= row.conquered then
+	if
+		not old
+		or old.name ~= row.name
+		or old.sugar ~= row.sugar
+		or old.kills ~= row.kills
+		or old.conquered ~= row.conquered
+	then
 		World.set({ "leaders", colony.id }, row)
 	end
 	board.sugar.Value = Format.short(row.sugar)

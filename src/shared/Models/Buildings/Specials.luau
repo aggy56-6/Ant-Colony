@@ -245,4 +245,29 @@ function B.thorn_wall(m, c)
 	Kit.ball(m, C(0, 9, -2.2), 1.6, M.glow(rgb(255, 214, 80)))
 end
 
+function B.council_hill(m, c)
+	Soil.pad(m, 26, 26)
+	Soil.mound(m, C(0, 0, 1), V(25, 5, 23))
+	Kit.cylinder(m, C(0, 4.4, 1), 1.4, 15, solid(M.leaf)) -- trodden lawn on top
+	Soil.door(m, C(0, 0, -10.6), 4.4, 4, Soil.dark, c.colony)
+	for _, x in { -1, 1 } do
+		Soil.lantern(m, C(x * 4, 3.6, -10.4), 1.5, Soil.lamp)
+	end
+	-- a round of pebble seats, one per colony
+	Kit.ring(C(0, 5.6, 1), 5, 5.2, function(i, cf)
+		if i > 1 then -- the gap faces the path
+			Kit.egg(m, cf, V(3.2, 2.2, 2.6), if i % 2 == 0 then M.stone else M.stoneDark)
+		end
+	end)
+	Kit.cylinder(m, C(0, 6.4, 1), 3, 2.4, M.bark) -- speaker's stump
+	Kit.ball(m, C(0, 9.2, 1), 1.8, M.glow(rgb(255, 190, 70), "Bob"))
+	-- banners of many colonies, ours the tallest
+	for i, color in { rgb(58, 134, 232), rgb(246, 178, 44), rgb(160, 90, 220), rgb(82, 184, 82) } do
+		local side = if i <= 2 then -1 else 1
+		local z = if i % 2 == 0 then 7.4 else 1.5
+		M.standard(m, C(side * 8, 3.4, z), 9.5, 2.6, 3.4, color)
+	end
+	M.standard(m, C(0, 4.4, 7.6), 14.5, 4.2, 5.4, c.colony)
+end
+
 return B

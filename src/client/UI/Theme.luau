@@ -50,7 +50,10 @@ return {
 		stash = "dew",
 		swarm = "berry",
 		night = "plum",
-		robux = "leaf",
+		robux = "plum",
+		calendar = "dew",
+		book = "dew",
+		supercolony = "plum",
 	} :: { [string]: string },
 
 	-- Chunky rounded face for titles, numbers and buttons; the body face stays legible at small sizes.

@@ -50,8 +50,19 @@ local function allyCount(id: string): number
 	return countKeys(World.root.allies[id])
 end
 
+-- Supercolony mates need no ally slot.
+local function slotsUsed(id: string): number
+	local n = 0
+	for ally in World.root.allies[id] or {} :: { [string]: boolean } do
+		if not World.areMates(id, ally) then
+			n += 1
+		end
+	end
+	return n
+end
+
 local function hasRoom(colony: Colony): boolean
-	return allyCount(colony.id) < math.floor(colony:stat("ally.slots"))
+	return slotsUsed(colony.id) < math.floor(colony:stat("ally.slots"))
 end
 
 local function link(a: string, b: string, on: boolean)
@@ -64,15 +75,31 @@ local function link(a: string, b: string, on: boolean)
 	end
 end
 
+-- After a colony left its supercolony: alliances with old mates that no longer fit in either side's slots end.
+function SocialService.endMateship(colony: Colony, mates: { Colony })
+	for _, mate in mates do
+		if World.areAllies(colony.id, mate.id) then
+			for _, c in { colony, mate } do
+				if slotsUsed(c.id) > math.floor(c:stat("ally.slots")) then
+					link(colony.id, mate.id, false)
+					break
+				end
+			end
+		end
+	end
+end
+
 local function requestAlly(colony: Colony, targetId: string): (boolean, any?)
 	local target = ColonyService.byId(targetId)
 	if not target or target == colony then
 		return false, "They are not in this yard"
 	elseif World.areAllies(colony.id, targetId) then
 		return false, "Already allies"
-	elseif not hasRoom(colony) then
+	end
+	local mates = World.areMates(colony.id, targetId)
+	if not mates and not hasRoom(colony) then
 		return false, "You can't have more allies yet"
-	elseif not hasRoom(target) then
+	elseif not mates and not hasRoom(target) then
 		return false, "They can't have more allies yet"
 	end
 	local now = Clock.now()

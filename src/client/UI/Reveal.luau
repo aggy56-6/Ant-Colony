@@ -8,6 +8,7 @@ local Queens = require(Shared.Config.Queens)
 local Rarity = require(Shared.Config.Rarity)
 local Trove = require(Shared.Util.Trove)
 local Icons = require(script.Parent.Icons)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -92,6 +93,8 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		pointer:Destroy()
 		Bridge.sound:Fire("reward")
 		local pop = Instance.new("UIScale")
+		local grand = (table.find(Rarity.order, queen.rarity) or 1) >= 4
+		Motion.halo(shade, if grand then 1250 else 950, Ui.shade(color, 0.35))
 		local card = Ui.frame({
 			Name = "Result",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -101,7 +104,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			Parent = shade,
 		}, {
 			Ui.corner(28),
-			Ui.stroke(5),
+			(if grand then Ui.glow(7) else Ui.stroke(5)) :: any,
 			Ui.gradient(Ui.shade(color, 0.4), Ui.shade(color, -0.2)),
 			pop,
 			Ui.frame({
@@ -111,12 +114,6 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 				BackgroundColor3 = Theme.white,
 				BackgroundTransparency = 0.72,
 			}, { Ui.round() }),
-			Ui.fit(string.upper(queen.rarity), 30, {
-				Position = UDim2.fromOffset(20, 16),
-				Size = UDim2.new(1, -40, 0, 34),
-				TextColor3 = Ui.shade(color, 0.6),
-				TextXAlignment = Enum.TextXAlignment.Center,
-			}, 3.5),
 			Icons.queen(queen.color, {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new(0.5, 0, 0, 52),
@@ -134,7 +131,15 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 				TextXAlignment = Enum.TextXAlignment.Center,
 			}, 3),
 		})
+		Ui.title(string.upper(queen.rarity), 42, if grand then "rainbow" else "silver", {
+			Position = UDim2.fromOffset(20, 10),
+			Size = UDim2.new(1, -40, 0, 46),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = card,
+		}, 4.5)
+		Motion.drift(card, 28, 5, 0.25)
 		Ui.button("Lovely!", "leaf", {
+			Name = "Glint",
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -18),
 			Size = UDim2.fromOffset(260, View.touch),
