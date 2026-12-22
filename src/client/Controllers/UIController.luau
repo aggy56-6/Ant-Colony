@@ -1,0 +1,310 @@
+--!strict
+-- Owns the ScreenGuis: mounts the HUD, opens one screen at a time, and shows toasts, dialogs and server effects.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+local Shared = ReplicatedStorage.Shared
+local Client = script.Parent.Parent
+local UI = Client.UI
+local Bridge = require(Client.Bridge)
+local State = require(Client.State)
+local Buildings = require(Shared.Config.Buildings)
+local Mutations = require(Shared.Config.Mutations)
+local Territories = require(Shared.Config.Territories)
+local Units = require(Shared.Config.Units)
+local Net = require(Shared.Net)
+local Format = require(Shared.Util.Format)
+local Actions = require(UI.Actions)
+local AllyRequests = require(UI.AllyRequests)
+local BuildingPanel = require(UI.BuildingPanel)
+local Facts = require(UI.Facts)
+local Hud = require(UI.Hud)
+local Popups = require(UI.Popups)
+local Reveal = require(UI.Reveal)
+local Ui = require(UI.Ui)
+local View = require(UI.View)
+local Window = require(UI.Window)
+
+local screens: { [string]: Window.Screen } = {}
+for _, module in UI.Screens:GetChildren() do
+	screens[module.Name] = (require :: any)(module)
+end
+
+local UIController = {}
+local guis: { [string]: ScreenGui } = {}
+local layers: { [string]: Frame } = {} -- scaled roots inside each ScreenGui
+local hud: Hud.Hud? = nil
+local toasts: Popups.Toasts? = nil
+local window: Window.Window? = nil
+local openName: string? = nil
+local panel: (() -> ())? = nil
+local panelUid: string? = nil
+
+local function newGui(name: string, order: number)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = order
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	guis[name] = gui
+end
+
+-- A root frame whose children are laid out in View's virtual pixels.
+local function newLayer(name: string)
+	local old = layers[name]
+	if old then
+		old:Destroy()
+	end
+	local scale = Instance.new("UIScale")
+	scale.Scale = View.scale
+	layers[name] = Ui.frame({
+		Name = "Root",
+		Size = UDim2.fromScale(1 / View.scale, 1 / View.scale),
+		Parent = guis[name],
+	}, { scale })
+end
+
+local function closePanel()
+	if panel then
+		panel()
+	end
+	panel, panelUid = nil, nil
+end
+
+local function select(uid: string?)
+	if uid == panelUid then
+		return
+	end
+	closePanel()
+	if uid and State.me.buildings[uid] then
+		panelUid = uid
+		panel = BuildingPanel.open(layers.Hud, layers.Overlay, uid)
+	end
+end
+
+local function open(name: string?, detail: any?)
+	local screen = if name then screens[name] else nil
+	if name and not screen then
+		warn("[UI] no screen called " .. name)
+		return
+	end
+	-- A detail that names a tab picks it; anything else is for the screen itself.
+	local tab: string? = nil
+	if screen and type(detail) == "string" then
+		local tabs: { Window.Tab } = screen.tabs or {}
+		for _, t in tabs do
+			if t.id == detail then
+				tab, detail = t.id, nil
+			end
+		end
+	end
+	if window then
+		if name == openName and tab == nil and detail == nil then
+			return
+		end
+		window.close()
+	end
+	if screen and name then
+		if panelUid then
+			Bridge.selected:Fire(nil)
+		end
+		openName = name
+		window = Window.open(layers.Windows, screen, tab, detail, function()
+			window, openName = nil, nil
+		end)
+	end
+end
+
+local function build()
+	local reopen, tab = openName, if window then window.tab() else nil
+	if window then
+		window.close()
+	end
+	if panelUid then
+		Bridge.selected:Fire(nil)
+	end
+	if hud then
+		hud.destroy()
+	end
+	for _, name in { "Hud", "Windows", "Overlay" } do
+		newLayer(name)
+	end
+	hud = Hud.mount(layers.Hud)
+	toasts = Popups.toasts(layers.Overlay)
+	if reopen then
+		open(reopen, tab)
+	end
+end
+
+---------------------------------------------------------------- effects the interface answers
+
+local function toast(kind: string, text: string)
+	if toasts then
+		toasts.show(kind, text)
+	end
+end
+
+type Summary = {
+	seconds: number,
+	materials: { [string]: number },
+	waiting: { [string]: number }?,
+	built: { [string]: number }?,
+	research: { string }?,
+	amber: number?,
+}
+local function offline(summary: Summary)
+	local items: { Popups.Reward } = {}
+	local gathered: { [string]: number } = {}
+	for _, source in { summary.materials, summary.waiting or {} } :: { { [string]: number } } do
+		for id, amount in source do
+			gathered[id] = (gathered[id] or 0) + amount
+		end
+	end
+	for id, amount in gathered do
+		if amount >= 1 then
+			table.insert(items, { icon = "m:" .. id, text = "+" .. Format.short(amount) })
+		end
+	end
+	if (summary.amber or 0) > 0 then
+		table.insert(items, { icon = "amber", text = `+{summary.amber}` })
+	end
+	local built = 0
+	for _, n in summary.built or {} :: { [string]: number } do
+		built += n
+	end
+	if built > 0 then
+		table.insert(items, { icon = "shovel", text = `{built} built` })
+	end
+	local learned = if summary.research then #summary.research else 0
+	if learned > 0 then
+		table.insert(items, { icon = "research", text = `{learned} learned` })
+	end
+	if #items > 0 then
+		Popups.rewards(
+			layers.Overlay,
+			"Welcome back!",
+			"gift",
+			`Your colony worked for {Format.time(summary.seconds)} without you.`,
+			items
+		)
+	end
+end
+
+local handlers: { [string]: (any) -> () } = {
+	offline = offline,
+	queenRoll = function(roll)
+		Reveal.play(layers.Overlay, roll)
+	end,
+	sale = function(sale)
+		if sale.auto then
+			toast("reward", `Auto Sell earned {Format.short(sale.total)} Sugar`)
+		end
+	end,
+	captured = function(data)
+		local def = Territories.byId[data.territory]
+		if def then
+			Bridge.sound:Fire("capture")
+			toast("reward", `You captured {def.name}!`)
+		end
+	end,
+	tribute = function(data)
+		toast("reward", `Tribute from {data.from}: {Format.short(data.amount)} Sugar`)
+	end,
+	mutation = function(data)
+		local b = State.me.buildings[data.uid]
+		local def = Mutations.byId[data.mutation]
+		if b and def then
+			toast("reward", `Your {Buildings.get(b.id).name} is now {def.name}: {def.mult}x output!`)
+		end
+	end,
+	autoBuy = function(bought: { [string]: number })
+		for id, count in bought do
+			toast("good", `Runners bought {count}x {Buildings.get(id).name}`)
+		end
+	end,
+	allyRequest = function(data)
+		AllyRequests.add(data.from)
+		if hud then
+			hud.allyAsked()
+		end
+	end,
+	bossDefeated = function(data)
+		Popups.rewards(
+			layers.Overlay,
+			"Boss down!",
+			"queens",
+			`{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
+			{ { icon = "amber", text = `+{data.amber}` } }
+		)
+	end,
+	purchase = function()
+		Bridge.sound:Fire("reward")
+	end,
+}
+
+local function landTapped(cx: number, cz: number, price: number)
+	Popups.confirm(layers.Overlay, {
+		title = "Dig further?",
+		icon = "shovel",
+		text = `Claim this patch of ground for {Format.short(price)} Sugar?`,
+		yes = "Claim it",
+		onYes = function()
+			Actions.send(nil, function()
+				Bridge.sound:Fire("place")
+			end, "BuyLand", cx, cz)
+		end,
+	})
+end
+
+function UIController.Init()
+	newGui("Hud", 1)
+	newGui("Windows", 10)
+	newGui("Overlay", 20)
+	Bridge.toast:Connect(toast)
+	Net.on("Toast", toast)
+	Net.on("Effect", function(name: string, data: any)
+		local handler = handlers[name]
+		if handler and hud then
+			handler(data)
+		end
+	end)
+end
+
+function UIController.Start()
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) -- the hotbar takes its place and its number keys
+	end)
+	GuiService.AutoSelectGuiEnabled = false
+	View.update(guis.Hud.AbsoluteSize)
+	build()
+	-- Rebuild once a resize settles, not on every frame of a drag.
+	local ticket = 0
+	local function resized()
+		ticket += 1
+		local mine = ticket
+		task.delay(0.2, function()
+			if mine == ticket and View.update(guis.Hud.AbsoluteSize) then
+				build()
+			end
+		end)
+	end
+	guis.Hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(resized)
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resized)
+
+	Bridge.open:Connect(open)
+	Bridge.selected:Connect(select)
+	Bridge.territoryTapped:Connect(function(id: string)
+		open("colony", id)
+	end)
+	Bridge.landTapped:Connect(landTapped)
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.ButtonB and window then
+			Bridge.open:Fire(nil)
+		end
+	end)
+end
+return UIController

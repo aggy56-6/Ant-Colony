@@ -78,8 +78,8 @@ local function sandwich(m: Model, cf: CFrame)
 			{ color = rgb(136, 210, 80) }
 		)
 	end)
-	Kit.cylinder(m, cf * C(0, 50, 0), 18, 1.6, { color = rgb(232, 196, 140), material = M.Wood }) -- toothpick
-	Kit.ball(m, cf * C(0, 50, 0), 7, { color = rgb(110, 156, 58) })
+	-- the olive that holds the flagpole, see Layout.flag
+	Kit.ball(m, cf * C(0, 49, 0), 7, { color = rgb(110, 156, 58) })
 end
 
 local function can(m: Model, cf: CFrame)
@@ -255,11 +255,10 @@ local function strawberry(m: Model, cf: CFrame)
 			{ color = red, collide = true, transparency = 1 }
 		)
 	end
-	Kit.egg(m, cf * C(0, 11, 0), V(28, 24, 28), { color = red })
-	Kit.egg(m, cf * C(0, 15, 0), V(23, 28, 23), { color = red })
-	Kit.egg(m, cf * C(0, 20, 0), V(18, 25, 18), { color = red })
+	Kit.egg(m, cf * C(0, 12, 0), V(29, 27, 29), { color = red })
+	Kit.egg(m, cf * C(0, 15.5, 0), V(23, 33, 23), { color = red })
 	for i = 1, 6 do
-		local seat = cf * Angles(0, i * 1.05, 0) * C(0, 10 + i % 2 * 9, -13.6 + i % 2 * 3.2)
+		local seat = cf * Angles(0, i * 1.05, 0) * C(0, 10 + i % 2 * 9, -13.8 + i % 2 * 2.4)
 		Kit.egg(m, seat, V(1.2, 2.2, 0.8), { color = rgb(255, 214, 110), shadow = false })
 	end
 	Kit.ring(cf * C(0, 2.6, 0), 5, 11, function(_, rim)
@@ -282,7 +281,7 @@ return function(m: Model, _index: number, rng: Random)
 		return C(Layout.polar(degrees, radius)) * Angles(0, -math.rad(degrees), 0) * Angles(0, math.pi, 0)
 	end
 	-- each item's front (-Z) looks at the middle of the blanket
-	sandwich(m, at(135, 96))
+	sandwich(m, at(135, 112))
 	can(m, at(45, 104))
 	apple(m, at(255, 96))
 	basket(m, at(315, 104))

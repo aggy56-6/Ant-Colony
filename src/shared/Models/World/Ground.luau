@@ -1,6 +1,7 @@
 --!strict
--- Lawn, soil paths and the six plot beds. One invisible slab at y = 0 is the only floor that collides; the grass is
--- drawn a little lower so paths and beds can sit well above it without z-fighting from across the yard.
+-- Lawn, soil paths and the six plot beds. One invisible slab at y = 0 is the floor to walk on; the grass is
+-- drawn a little lower so paths and beds can sit well above it without z-fighting from across the yard. (The grass
+-- collides too: the default camera passes through invisible parts.)
 local Territories = require(script.Parent.Parent.Parent.Config.Territories)
 local Game = require(script.Parent.Parent.Parent.Config.Game)
 local Kit = require(script.Parent.Parent.Kit)
@@ -26,7 +27,12 @@ function Ground.lawn(model: Model, rng: Random)
 		V(size, 16, size),
 		{ transparency = 1, collide = true, shadow = false, name = "Floor" }
 	)
-	Kit.block(model, C(0, -8.3, 0), V(size, 16, size), { color = LAWN, material = M.Grass, shadow = false })
+	Kit.block(
+		model,
+		C(0, -8.3, 0),
+		V(size, 16, size),
+		{ color = LAWN, material = M.Grass, collide = true, shadow = false }
+	)
 	for x = -1, 1 do
 		for z = -1, 1 do
 			if x ~= 0 or z ~= 0 then

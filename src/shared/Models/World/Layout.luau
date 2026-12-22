@@ -4,6 +4,7 @@
 local Types = require(script.Parent.Parent.Parent.Types)
 local Territories = require(script.Parent.Parent.Parent.Config.Territories)
 local Game = require(script.Parent.Parent.Parent.Config.Game)
+local Events = require(script.Parent.Parent.Parent.Config.Events)
 
 export type Lane = { a: Vector3, b: Vector3, width: number, drawn: boolean }
 
@@ -18,6 +19,17 @@ local Layout = {
 -- Territory frame: origin on the ground, -Z pointing away from the Picnic, +X towards the next sector.
 function Layout.frame(def: Types.TerritoryDef): CFrame
 	return CFrame.new(def.position) * CFrame.Angles(0, def.facing, 0)
+end
+
+-- Foot of a territory's flagpole and its height. The Picnic's flag is the toothpick in the sandwich; a home's stands by
+-- the gate, because the middle of a plot fills up with buildings.
+function Layout.flag(def: Types.TerritoryDef): (CFrame, number)
+	if def.kind == "Picnic" then
+		return CFrame.new(Layout.polar(135, 112) + Vector3.new(0, 46, 0)), 46
+	elseif def.homeSlot and def.kind == "Home" then
+		return Territories.plotCFrame(def.homeSlot) * CFrame.new(-25, 0, -PLOT_HALF - 9), 30
+	end
+	return Layout.frame(def), if def.kind == "StumpFort" then 44 else 28
 end
 
 -- Point in a frame at `degrees` clockwise from -Z.
@@ -92,6 +104,12 @@ function Layout.clear(p: Vector3, radius: number, solid: boolean): boolean
 	end
 	if (p - Territories.MARKET.Position).Magnitude < Layout.MARKET_RADIUS + radius then
 		return false
+	end
+	for sector = 1, Game.MAX_PLAYERS do
+		local camp = Layout.polar((sector + Events.outpost.angle - 1) * 60, Events.outpost.distance)
+		if (p - camp).Magnitude < Events.outpost.radius + radius then
+			return false
+		end
 	end
 	for _, def in Territories.list do
 		-- each site dresses the band just outside its own ring

@@ -38,19 +38,15 @@ function World.market(): Model
 	return model
 end
 
--- Ordered build steps, so the server can spread them over several frames.
-function World.steps(parent: Instance): { () -> () }
-	local steps: { () -> () } = {}
-	local function layer(name: string, always: boolean, build: (Model, Random) -> ())
-		table.insert(steps, function()
-			local model = Kit.model(name)
-			if always then
-				-- landmarks must not stream out: they are seen from the far side of the yard
-				model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-			end
-			build(model, Kit.random(name))
-			model.Parent = parent
-		end)
+function World.build(parent: Instance)
+	local function layer(name: string, persistent: boolean, build: (Model, Random) -> ())
+		local model = Kit.model(name)
+		if persistent then
+			-- landmarks must not stream out: they are seen from the far side of the yard
+			model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		end
+		build(model, Kit.random(name))
+		model.Parent = parent
 	end
 	layer("Lawn", true, Ground.lawn)
 	layer("Lanes", true, Ground.lanes)
@@ -60,25 +56,20 @@ function World.steps(parent: Instance): { () -> () }
 	layer("Sky", true, Backdrop.sky)
 	layer("Clutter", true, Backdrop.clutter)
 	for _, def in Territories.list do
-		if sites[def.kind] then
-			table.insert(steps, function()
-				local model = World.site(def) :: Model
-				if def.kind == "Picnic" then
-					model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-				end
-				model:PivotTo(Layout.frame(def))
-				model.Parent = parent
-			end)
+		local model = World.site(def)
+		if model then
+			if def.kind == "Picnic" then
+				model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+			end
+			model:PivotTo(Layout.frame(def))
+			model.Parent = parent
 		end
 	end
-	table.insert(steps, function()
-		local model = World.market()
-		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-		model:PivotTo(Territories.MARKET)
-		model.Parent = parent
-	end)
+	local market = World.market()
+	market.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	market:PivotTo(Territories.MARKET)
+	market.Parent = parent
 	layer("Scatter", false, Scatter)
-	return steps
 end
 
 return World

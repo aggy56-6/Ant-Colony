@@ -7,6 +7,7 @@ local ORDER = {
 	"InputController",
 	"BuildingRenderer",
 	"UnitRenderer",
+	"TerritoryRenderer",
 	"AmbientController",
 	"EffectsController",
 	"PlacementController",

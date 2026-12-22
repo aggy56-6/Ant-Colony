@@ -137,10 +137,10 @@ return function(m: Model, index: number, rng: Random)
 	Props.disc(m, C(), 0.2, 76, Kit.shade(v.stone, -0.22), M.Pebble)
 	Props.disc(m, C(), 0.26, 66, Kit.shade(v.stone, 0.12), M.Pebble)
 	Props.disc(m, C(), 0.32, 26, Kit.shade(v.stone, -0.1), M.Pebble)
-	for _, d in { 21, 104, 256, 339 } do
+	for _, d in { 25, 98, 262, 335 } do
 		v.tower(m, rim(d, R + 3), rng, v)
 	end
-	for _, arc in { { 38, 88, 5 }, { 146, 166, 2 }, { 194, 214, 2 }, { 272, 322, 5 } } do
+	for _, arc in { { 42, 82, 4 }, { 146, 166, 2 }, { 194, 214, 2 }, { 278, 318, 4 } } do
 		for i = 1, arc[3] do
 			local d = arc[1] + (arc[2] - arc[1]) * (i - 0.5) / arc[3]
 			local size = rng:NextNumber(9, 12)
@@ -151,7 +151,7 @@ return function(m: Model, index: number, rng: Random)
 		end
 	end
 	-- a lintel over the plot-side gate
-	local a, b = rim(-21, R + 3), rim(21, R + 3)
+	local a, b = rim(-25, R + 3), rim(25, R + 3)
 	local span = (b.Position - a.Position).Magnitude
 	Kit.block(
 		m,

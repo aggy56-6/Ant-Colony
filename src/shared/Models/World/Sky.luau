@@ -1,0 +1,136 @@
+--!strict
+-- Light and air for each `sky` key in Config/Events, plus the everyday sunny look. AmbientController blends between them.
+local rgb = Color3.fromRGB
+
+export type Particles = "seeds" | "rain" | "petals" | "dust" | "embers" | "storm" | "pollen"
+export type Sky = {
+	clock: number, -- ClockTime
+	brightness: number,
+	ambient: Color3,
+	outdoor: Color3,
+	density: number, -- Atmosphere
+	haze: number,
+	glare: number,
+	air: Color3,
+	decay: Color3,
+	tint: Color3, -- ColorCorrection
+	saturation: number,
+	contrast: number,
+	cloud: Color3,
+	particles: Particles,
+	lightning: boolean?,
+}
+
+local function sky(changes: { [string]: any }): Sky
+	local base: any = {
+		clock = 13.6,
+		brightness = 2.6,
+		ambient = rgb(118, 116, 126),
+		outdoor = rgb(158, 160, 168),
+		density = 0.24,
+		haze = 1,
+		glare = 0.1,
+		air = rgb(206, 226, 240),
+		decay = rgb(150, 186, 214),
+		tint = rgb(255, 252, 244),
+		saturation = 0.12,
+		contrast = 0.05,
+		cloud = rgb(240, 247, 252),
+		particles = "seeds",
+	}
+	for key, value in changes do
+		base[key] = value
+	end
+	return base
+end
+
+return {
+	sunny = sky({}),
+	rain = sky({
+		clock = 10.5,
+		brightness = 1.5,
+		ambient = rgb(112, 120, 138),
+		outdoor = rgb(136, 148, 168),
+		density = 0.36,
+		haze = 2.2,
+		glare = 0,
+		air = rgb(168, 186, 204),
+		decay = rgb(116, 138, 162),
+		tint = rgb(236, 244, 255),
+		saturation = 0.02,
+		cloud = rgb(158, 172, 190),
+		particles = "rain",
+	}),
+	bloom = sky({
+		clock = 9.2,
+		brightness = 2.8,
+		air = rgb(255, 222, 232),
+		decay = rgb(236, 170, 196),
+		tint = rgb(255, 244, 248),
+		saturation = 0.26,
+		cloud = rgb(255, 226, 236),
+		particles = "petals",
+	}),
+	drought = sky({
+		clock = 14.6,
+		brightness = 3.1,
+		ambient = rgb(140, 118, 96),
+		outdoor = rgb(182, 160, 130),
+		density = 0.32,
+		haze = 2.4,
+		glare = 0.4,
+		air = rgb(250, 220, 168),
+		decay = rgb(232, 176, 110),
+		tint = rgb(255, 236, 204),
+		saturation = -0.06,
+		contrast = 0.08,
+		cloud = rgb(255, 238, 208),
+		particles = "dust",
+	}),
+	dusk = sky({
+		clock = 17.6,
+		brightness = 2.2,
+		ambient = rgb(120, 92, 112),
+		outdoor = rgb(160, 118, 122),
+		density = 0.34,
+		haze = 2,
+		glare = 0.5,
+		air = rgb(250, 164, 116),
+		decay = rgb(156, 88, 122),
+		tint = rgb(255, 226, 210),
+		cloud = rgb(250, 156, 130),
+		particles = "embers",
+	}),
+	storm = sky({
+		clock = 8,
+		brightness = 1.1,
+		ambient = rgb(100, 106, 126),
+		outdoor = rgb(118, 126, 150),
+		density = 0.4,
+		haze = 2.6,
+		glare = 0,
+		air = rgb(130, 142, 166),
+		decay = rgb(84, 92, 122),
+		tint = rgb(226, 234, 255),
+		saturation = -0.06,
+		contrast = 0.12,
+		cloud = rgb(104, 114, 138),
+		particles = "storm",
+		lightning = true,
+	}),
+	haze = sky({
+		clock = 15.6,
+		brightness = 2.7,
+		ambient = rgb(136, 122, 92),
+		outdoor = rgb(180, 164, 118),
+		density = 0.38,
+		haze = 2.8,
+		glare = 0.3,
+		air = rgb(250, 226, 142),
+		decay = rgb(214, 172, 76),
+		tint = rgb(255, 246, 214),
+		saturation = 0.1,
+		cloud = rgb(255, 238, 186),
+		particles = "pollen",
+	}),
+} :: { [string]: Sky }
