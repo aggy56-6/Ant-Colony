@@ -39,6 +39,8 @@ Working title: **Ant Colony**. A persistent six-player yard: dig a mound, forage
 
 Everything stands on y = 0. Sector 1 points to -Z; plots sit 620 studs out facing the centre, 64x64 tiles of 3 studs. `Territories.plotCFrame(slot) * Grid.localCFrame(def, x, z, rot)` is a building's ground CFrame. Models face -Z with their pivot at the ground centre.
 
+The yard may hold 10,000 parts (a test counts them). Parts that only decorate go in a model's `Fine` folder (`Props.fine`), which `DetailController` hides in low-detail mode.
+
 ## Daily rewards and the Index
 
 `Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.

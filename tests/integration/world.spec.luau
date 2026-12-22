@@ -297,4 +297,40 @@ return {
 		t.ok(n > 500 and n <= 2200 * 1.08, n .. " building parts in low detail")
 		w.h:assertClean()
 	end,
+	["low detail hides the yard's small decoration, also what streams in later"] = function(t)
+		local w = boot({ world = true })
+		local yard = w.workspace.World
+		w.h:advance(2)
+		local function count(hidden: number)
+			local fine, solid = 0, 0
+			for _, d in yard:GetDescendants() do
+				if d:IsA("BasePart") and (d.LocalTransparencyModifier or 0) == hidden then
+					if d:FindFirstAncestor("Fine") then
+						fine += 1
+					elseif not d:FindFirstAncestor("Moth") then
+						solid += 1
+					end
+				end
+			end
+			return fine, solid
+		end
+		local shown, solid = count(0)
+		t.ok(shown > 1000, shown .. " fine parts shown, " .. count(1) .. " hidden")
+		w.h:request(w.player, "SetSetting", "lowDetail", true)
+		w.h:advance(2)
+		local fineHidden, solidHidden = count(1)
+		t.eq(fineHidden, shown)
+		t.eq(solidHidden, 0, "nothing solid disappears")
+		local part = yard.Scatter.Fine:GetChildren()[1]
+		part.LocalTransparencyModifier = 0
+		part.Parent = nil
+		part.Parent = yard.Scatter.Fine
+		t.eq(part.LocalTransparencyModifier, 1, "streamed in later")
+		w.h:request(w.player, "SetSetting", "lowDetail", false)
+		w.h:advance(2)
+		local again, solidAgain = count(0)
+		t.eq(again, shown)
+		t.eq(solidAgain, solid)
+		w.h:assertClean()
+	end,
 }
