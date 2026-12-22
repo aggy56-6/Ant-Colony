@@ -218,8 +218,11 @@ local function cheese(m: Model, cf: CFrame)
 	)
 	Kit.block(m, cf * C(0, 20.4, 16.4), V(28, 1, 1.4), { color = rgb(228, 74, 52) })
 	Kit.block(m, cf * C(0, 10, 17.4), V(28.4, 20.6, 1.2), { color = rgb(228, 74, 52) })
-	for _, p in { { -14, 13, 6, 6 }, { -14, 6, 12, 4 }, { -14, 7, -1, 5 } } do
-		Kit.egg(m, cf * C(p[1], p[2], p[3]), V(2, p[4], p[4]), { color = hole, shadow = false })
+	-- holes sit on the cut face, which runs diagonally: x = -28/34 z
+	local slope = 28 / 34
+	for _, p in { { 13, 6, 6 }, { 6, 12, 4 }, { 7, -1, 5 } } do
+		local at = cf * C(-slope * p[2], p[1], p[2]) * Angles(0, -math.atan(slope), 0)
+		Kit.egg(m, at, V(2, p[3], p[3]), { color = hole, shadow = false })
 	end
 end
 
