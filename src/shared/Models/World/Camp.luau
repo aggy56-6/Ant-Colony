@@ -40,7 +40,7 @@ local variants: { Variant } = {
 				)
 				for i = 0, 5 do
 					local a = i * 1.05
-					Kit.egg(
+					Kit.block(
 						m,
 						root * C(math.sin(a) * 6, 19, math.cos(a) * 6) * Angles(0, a, 0) * Angles(-0.22, 0, 0),
 						V(3, 20, 1.2),
@@ -65,7 +65,12 @@ local variants: { Variant } = {
 				end
 				local berry = foot * C(3, 11, -1)
 				for i = 0, if d == 82 then 1 else 2 do
-					Kit.ball(m, berry * C(i * 2 - 2, i % 2 * -2, 0), 4, { color = rgb(92, 44, 110) })
+					Kit.block(
+						m,
+						berry * C(i * 2.6 - 2, i % 2 * -2, 0) * Angles(0.3, i, 0),
+						V(3.2, 3.2, 3.2),
+						{ color = rgb(92, 44, 110) }
+					)
 				end
 			end
 		end,
@@ -77,9 +82,9 @@ local variants: { Variant } = {
 			for _, d in { 66, 294 } do
 				for i = -1, 1 do
 					local frond = rim(d, 41) * Angles(0, i * 0.8, 0) * Angles(-0.5 - math.abs(i) * 0.2, 0, 0)
-					Kit.egg(m, frond * C(0, 12, 0), V(1, 25, 0.8), { color = rgb(74, 134, 62) })
+					Kit.block(m, frond * C(0, 12, 0), V(1, 25, 0.8), { color = rgb(74, 134, 62) })
 					for j = 0, if i == 0 then 2 else 1 do
-						Kit.egg(
+						Kit.block(
 							m,
 							frond * C(0, 8 + j * 5, 0),
 							V(13 - j * 3.4, 3, 0.7),
@@ -98,9 +103,9 @@ local variants: { Variant } = {
 				local h = 20 + i % 2 * 9
 				local head = rim(d, 42) * C(0, h, 0)
 				Kit.limb(m, rim(d, 42).Position, head.Position, 1.8, { color = Props.STEM })
-				Kit.egg(m, head, V(8, 8, 8), { color = rgb(120, 160, 92) })
+				Kit.block(m, head, V(8, 8, 8), { color = rgb(120, 160, 92) })
 				Kit.ring(head * C(0, 5, 0), 4, 2.2, function(_, spike)
-					Kit.egg(m, spike * Angles(-0.4, 0, 0), V(3, 9, 3), { color = rgb(196, 92, 210) })
+					Kit.block(m, spike * Angles(-0.4, 0, 0), V(2.2, 8, 2.2), { color = rgb(196, 92, 210) })
 				end)
 				if i < 3 then
 					Props.blade(m, rim(d, 42), 12, 3, 0.9, rgb(126, 164, 116))
@@ -115,7 +120,7 @@ local variants: { Variant } = {
 			for i, d in { 60, 80, 282, 302 } do
 				local base = rim(d, 43) * C(0, 2 + i % 2, 0) * Angles(0.3, i * 1.3, 0.1)
 				for j = -2, 2 do
-					Kit.egg(
+					Kit.block(
 						m,
 						base * Angles(0, j * 0.75, 0) * C(0, 0, -6),
 						V(5.6, 0.7, 15 - math.abs(j) * 2),
@@ -169,12 +174,17 @@ return function(m: Model, index: number, rng: Random)
 			local d = arc[1] + (arc[2] - arc[1]) * i / (arc[3] - 1)
 			local h = rng:NextNumber(9, 13)
 			local stake = rim(d, R) * Angles(rng:NextNumber(-0.18, 0.05), 0, rng:NextNumber(-0.1, 0.1))
-			Kit.cylinder(m, stake * C(0, h / 2, 0), h, 2.4, {
+			Kit.block(m, stake * C(0, h / 2, 0), V(2.2, h, 2.2), {
 				color = Kit.shade(v.twig, rng:NextNumber(-0.1, 0.2)),
 				material = M.Wood,
 				collide = i % 2 == 0,
 			})
-			Kit.egg(m, stake * C(0, h, 0), V(2, 4.6, 2), { color = rgb(234, 196, 142) })
+			Kit.block(
+				m,
+				stake * C(0, h + 0.6, 0) * Angles(0, 0.78, 0),
+				V(1.5, 1.8, 1.5),
+				{ color = rgb(234, 196, 142) }
+			)
 		end
 		-- lashing rail
 		local spans = if arc[3] > 4 then 2 else 1
@@ -213,14 +223,14 @@ return function(m: Model, index: number, rng: Random)
 			{ color = Props.BARK, material = M.Wood }
 		)
 	end
-	local flame = Kit.egg(
+	local flame = Kit.block(
 		m,
 		fire * C(0, 3, 0),
 		V(3, 5.6, 3),
 		{ color = rgb(255, 160, 50), material = M.Neon, shadow = false }
 	)
 	Kit.light(flame, rgb(255, 170, 80), 22, 1.2)
-	Kit.egg(
+	Kit.block(
 		m,
 		fire * C(0, 2.4, -0.6),
 		V(1.8, 3.6, 2.4),

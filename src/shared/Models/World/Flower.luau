@@ -27,7 +27,19 @@ local function petals(
 	b: Color3
 )
 	Kit.ring(face, count, radius, function(i, spot)
-		Kit.egg(m, spot * Angles(tilt, 0, 0), size, { color = if i % 2 == 0 then a else b })
+		-- a broad block and a narrow lighter one: a petal with a rib and a stepped tip
+		local color = if i % 2 == 0 then a else b
+		local petal = spot * Angles(tilt, 0, 0)
+		local upright = size.Y > size.Z
+		Kit.block(
+			m,
+			petal,
+			size * (if upright then V(0.86, 0.78, 0.6) else V(0.86, 0.6, 0.78)),
+			{ color = color }
+		)
+		Kit.block(m, petal, size * (if upright then V(0.5, 0.98, 0.72) else V(0.5, 0.72, 0.98)), {
+			color = Kit.shade(color, 0.12),
+		})
 	end)
 end
 
@@ -51,7 +63,7 @@ local variants: { Variant } = {
 				rgb(250, 86, 62),
 				POPPY
 			)
-			Kit.egg(m, face * C(0, 5 * s, 0), V(11, 9, 11) * s, { color = rgb(60, 44, 58) })
+			Kit.block(m, face * C(0, 5 * s, 0), V(11, 9, 11) * s, { color = rgb(60, 44, 58) })
 			Kit.ring(face * C(0, 8.4 * s, 0), 6, 6 * s, function(_, spot)
 				Kit.ball(m, spot, 2.2 * s, { color = rgb(255, 212, 90), shadow = false })
 			end)
@@ -73,7 +85,7 @@ local variants: { Variant } = {
 				rgb(255, 148, 176),
 				rgb(255, 148, 176)
 			)
-			Kit.egg(m, face, V(14, 8, 14) * s, { color = Props.STEM })
+			Kit.block(m, face, V(14, 8, 14) * s, { color = Props.STEM })
 		end,
 	},
 	{
@@ -82,8 +94,8 @@ local variants: { Variant } = {
 		height = 60,
 		bloom = function(m, face, s)
 			petals(m, face, 13, 14.5 * s, V(5.6, 2, 21) * s, 0.12, ASTER, rgb(214, 156, 250))
-			Kit.egg(m, face * C(0, 1.4, 0), V(17, 8, 17) * s, { color = rgb(255, 206, 60) })
-			Kit.egg(m, face * C(0, 3.6 * s, 0), V(10, 6, 10) * s, { color = rgb(240, 158, 40) })
+			Kit.block(m, face * C(0, 1.4, 0), V(12.5, 7, 12.5) * s, { color = rgb(255, 206, 60) })
+			Kit.block(m, face * C(0, 3.6 * s, 0), V(8, 6, 8) * s, { color = rgb(240, 158, 40) })
 		end,
 	},
 	{
@@ -102,7 +114,7 @@ local variants: { Variant } = {
 				rgb(238, 226, 255),
 				rgb(255, 240, 200)
 			)
-			Kit.egg(m, face * C(0, 2.2 * s, 0), V(7, 5, 7) * s, { color = rgb(255, 190, 44) })
+			Kit.block(m, face * C(0, 2.2 * s, 0), V(7, 5, 7) * s, { color = rgb(255, 190, 44) })
 		end,
 	},
 	{
@@ -122,7 +134,7 @@ local variants: { Variant } = {
 				rgb(255, 206, 76),
 				rgb(255, 184, 52)
 			)
-			Kit.egg(m, face * C(0, 8.6 * s, 0), V(8, 5, 8) * s, { color = rgb(255, 136, 24) })
+			Kit.block(m, face * C(0, 8.6 * s, 0), V(8, 5, 8) * s, { color = rgb(255, 136, 24) })
 		end,
 	},
 	{
@@ -138,7 +150,7 @@ local variants: { Variant } = {
 				last = tip
 				local bell = C(tip) * C(if i % 2 == 0 then 3 else -3, -9 * s, 0)
 				local size = (1.15 - i * 0.09) * s
-				Kit.egg(m, bell * C(0, 2 * size, 0), V(11, 14, 11) * size, { color = BELL })
+				Kit.block(m, bell * C(0, 2 * size, 0), V(11, 14, 11) * size, { color = BELL })
 				Kit.cylinder(
 					m,
 					bell * C(0, -3.4 * size, 0),
@@ -164,10 +176,10 @@ local function flower(m: Model, base: CFrame, v: Variant, scale: number, lean: n
 	end
 	v.bloom(m, base.Rotation * Angles(-0.62, 0, 0) + last, scale)
 	for i, turn in { -0.9, 0.9 } do
-		Kit.egg(
+		Kit.block(
 			m,
 			base * Angles(0, turn, 0) * Angles(0.5, 0, 0) * C(0, 12 * scale, 6 * scale),
-			V(11, 30, 2.4) * scale,
+			V(9, 27, 2) * scale,
 			{ color = Props.GRASS[i] }
 		)
 	end
@@ -253,6 +265,6 @@ return function(m: Model, index: number, rng: Random)
 	bee(m, rim(18, 30) * C(0, 24, 0) * Angles(0, -1.9, 0.1))
 	for i = 0, 2 do -- fallen petals
 		local spot = rim(56 + i * 9, 34 - i * 3) * C(0, 0.6, 0) * Angles(0.05, i * 2, 0)
-		Kit.egg(m, spot, V(5, 0.6, 8), { color = v.petal, shadow = false })
+		Kit.block(m, spot, V(4.4, 0.6, 7), { color = v.petal, shadow = false })
 	end
 end

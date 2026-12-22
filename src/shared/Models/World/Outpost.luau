@@ -18,25 +18,20 @@ return function(radius: number): Model
 		local base = C(Layout.polar(spot[1], radius + 1)) * Angles(0, i, 0)
 		local s = spot[2]
 		local h = 30 * s
-		Kit.egg(m, base * C(0, h * 0.3, 0), V(13 * s, h, 12 * s), { color = mud, material = M.Ground })
-		Kit.egg(
-			m,
-			base * Angles(0.08, 0, 0.1) * C(0, h * 0.62, 0),
-			V(8 * s, h * 0.9, 8 * s),
-			{ color = Kit.shade(mud, 0.1), material = M.Ground }
-		)
-		Kit.egg(
-			m,
-			base * C(5 * s, h * 0.3, 2),
-			V(6 * s, h * 0.66, 6 * s),
-			{ color = Kit.shade(mud, -0.1), material = M.Ground }
-		)
-		Kit.egg(
-			m,
-			base * C(0, h * 0.34, -5.6 * s),
-			V(3, 4, 1.6) * s,
-			{ color = rgb(255, 132, 60), material = M.Neon, shadow = false }
-		)
+		for step = 0, 4 do -- storeys of packed mud, each set back and turned a little
+			local w = (15 - step * 2.7) * s
+			Kit.block(
+				m,
+				base * C(step % 2 * 0.8 * s, h * (0.12 + step * 0.22), 0) * Angles(0, step * 0.22, 0),
+				V(w, h * 0.26, w * 0.86),
+				{ color = Kit.shade(mud, step * 0.06 - step % 2 * 0.08), material = M.Ground }
+			)
+		end
+		Kit.block(m, base * C(0, h * 0.13, -6.6 * s), V(3.4, 4.6, 1.2) * s, {
+			color = rgb(255, 132, 60),
+			material = M.Neon,
+			shadow = false,
+		})
 	end
 	for i = 1, 5 do
 		Props.pebble(m, C(Layout.polar(i * 71, radius * 0.8)), rng, rng:NextNumber(2, 4), mud)

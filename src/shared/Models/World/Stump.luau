@@ -60,10 +60,10 @@ local variants: { Variant } = {
 		tall = 0.85,
 		extra = function(m, rng)
 			for i, d in { 22, 46, 88, 112, 134, 160, 205, 228, 250, 272, 314, 338 } do
-				Kit.egg(
+				Kit.block(
 					m,
-					rim(d, R + 1) * C(0, (if d > 80 and d < 280 then 17 else 11) + i * 5 % 6, -2),
-					V(17, rng:NextNumber(6, 10), 12),
+					rim(d, R + 1) * C(0, (if d > 80 and d < 280 then 15 else 7) + i * 5 % 6, -2),
+					V(13, rng:NextNumber(4, 8), 9),
 					{ color = if i % 2 == 0 then rgb(122, 176, 62) else rgb(98, 154, 58), material = M.Grass }
 				)
 			end

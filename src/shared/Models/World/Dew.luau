@@ -51,7 +51,7 @@ local features: { (Model, CFrame, Random) -> () } = {
 			at * C(0, 1.5, 0),
 			3,
 			20,
-			{ color = rgb(170, 166, 160), material = M.Slate, collide = true }
+			{ color = rgb(200, 184, 160), material = M.Slate, collide = true }
 		)
 		Kit.cylinder(m, at * C(0, 22, 0), 42, 8, brass)
 		Kit.ball(m, at * C(0, 43, 0), 12, brass)
@@ -126,14 +126,24 @@ local features: { (Model, CFrame, Random) -> () } = {
 	end,
 	function(m, at) -- Bucket: tin pail, brim full
 		for i = 0, 4 do
-			Kit.cylinder(m, at * C(0, 3.6 + i * 7, 2), 7.2, 28 + i * 2.6, {
-				color = if i == 3 then rgb(232, 92, 78) else rgb(188, 204, 216),
+			Props.tier(m, at * C(0, i * 7, 2), 7, 29 + i * 2.6, {
+				color = if i == 3 then rgb(240, 104, 86) else rgb(166 + i * 8, 200 + i * 5, 222),
 				material = M.Metal,
 				collide = true,
 			})
 		end
-		Kit.cylinder(m, at * C(0, 36, 2), 2, 42, STEEL)
-		Kit.cylinder(m, at * C(0, 36.7, 2), 1, 37, { color = WATER, reflectance = 0.12 })
+		Props.tier(m, at * C(0, 35, 2), 2, 43, STEEL)
+		Props.tier(m, at * C(0, 36.2, 2), 1, 37, { color = WATER, reflectance = 0.12 })
+		local fine = Props.fine(m)
+		for side = 0, 3 do
+			local face = at * C(0, 0, 2) * Angles(0, side * math.pi / 2, 0)
+			for x = -1, 1 do
+				Kit.block(fine, face * C(x * 8, 24.6, -18.6), V(4, 4, 0.8), {
+					color = if x == 0 then rgb(255, 222, 120) else rgb(255, 246, 230),
+					shadow = false,
+				})
+			end
+		end
 		local last: Vector3? = nil
 		for i = 0, 6 do
 			local a = i / 6 * math.pi
@@ -149,14 +159,45 @@ local features: { (Model, CFrame, Random) -> () } = {
 		Kit.wedge(m, at * C(9, 42.6, -5.4), V(2.6, 1.6, 2.6), { color = rgb(255, 136, 40) })
 	end,
 	function(m, at) -- Birdbath, with a robin that never moves in on ants
-		local stone = { color = rgb(220, 212, 200), material = M.Marble, collide = true }
-		Kit.cylinder(m, at * C(0, 2, 2), 4, 24, stone)
-		Kit.cylinder(m, at * C(0, 6, 2), 5, 16, stone)
-		Kit.cylinder(m, at * C(0, 20, 2), 26, 9, stone)
-		Kit.cylinder(m, at * C(0, 32, 2), 5, 22, stone)
-		Kit.cylinder(m, at * C(0, 36, 2), 4, 40, stone)
-		Kit.cylinder(m, at * C(0, 38.6, 2), 2, 44, stone)
-		Kit.cylinder(m, at * C(0, 39.3, 2), 1, 38, { color = WATER, reflectance = 0.12 })
+		local pale, sand, tile = rgb(236, 222, 198), rgb(214, 192, 164), rgb(104, 190, 196)
+		local function storey(y: number, height: number, width: number, color: Color3)
+			Props.tier(
+				m,
+				at * C(0, y, 2),
+				height,
+				width,
+				{ color = color, material = M.Marble, collide = true }
+			)
+		end
+		storey(0, 4, 25, sand)
+		storey(4, 4, 18, pale)
+		storey(8, 21, 9, sand)
+		storey(17, 3, 12, tile)
+		storey(29, 4, 22, sand)
+		storey(33, 4, 36, pale)
+		storey(37, 2.6, 44, Kit.shade(pale, 0.2))
+		Props.tier(m, at * C(0, 38.8, 2), 1, 38, { color = WATER, reflectance = 0.12 })
+		local fine = Props.fine(m)
+		Kit.ring(at * C(0, 38.2, 2), 4, 22.2, function(_, spot) -- glazed tiles round the lip
+			for x = -1, 1 do
+				Kit.block(fine, spot * C(x * 8, 0, 0), V(4, 1.8, 0.8), {
+					color = if x == 0 then rgb(255, 190, 110) else tile,
+					shadow = false,
+				})
+			end
+		end)
+		for i, p in { V(-9, 4.2, -6), V(5, 8, -6), V(-14, 37, -13) } do
+			Kit.block(
+				fine,
+				at * C(p),
+				V(7, 1.6, 6 - i),
+				{ color = rgb(126, 184, 78), material = M.Grass, shadow = false }
+			)
+		end
+		Kit.block(fine, at * C(1.6, 22, -2.6) * Angles(0, 0, 0.3), V(0.5, 9, 0.4), {
+			color = Kit.shade(sand, -0.4),
+			shadow = false,
+		})
 		local bird = at * C(10, 48, 0) * Angles(0, 0.5, 0)
 		Kit.block(m, bird * C(0, 0.6, 1), V(10, 10, 14), { color = rgb(128, 104, 88) })
 		Kit.block(m, bird * C(0, -1.4, -4.6), V(8.4, 8.6, 5.6), { color = rgb(240, 112, 58) })
@@ -188,6 +229,30 @@ local features: { (Model, CFrame, Random) -> () } = {
 	function(m, at) -- Gutter: the elbow of a downspout
 		local paint = { color = rgb(244, 240, 230), collide = true }
 		Kit.block(m, at * C(0, 38, 6), V(16, 52, 16), paint)
+		local fine = Props.fine(m)
+		for side = 0, 3 do -- fluted sheet metal, one rivet per flute
+			local face = at * C(0, 0, 6) * Angles(0, side * math.pi / 2, 0)
+			for _, x in { -4.4, 4.4 } do
+				Kit.block(
+					fine,
+					face * C(x, 38, -8.1),
+					V(2.6, 50, 0.6),
+					{ color = rgb(250, 214, 168), shadow = false }
+				)
+				Kit.block(
+					fine,
+					face * C(x, 48, -9.3),
+					V(1.4, 1.4, 0.6),
+					{ color = rgb(120, 130, 142), shadow = false }
+				)
+			end
+		end
+		for i, p in { V(-6, 66, 2), V(5, 67, 9), V(0, 61, -7) } do -- leaves nobody cleared
+			Kit.block(fine, at * C(p) * Angles(0.2, i, 0.2), V(9, 1.6, 7), {
+				color = ({ rgb(126, 184, 78), rgb(236, 158, 66), rgb(104, 164, 70) })[i],
+				shadow = false,
+			})
+		end
 		for _, y in { 22, 48 } do
 			Kit.block(m, at * C(0, y, 6), V(18, 3, 18), { color = rgb(186, 196, 204), material = M.Metal })
 		end
@@ -202,13 +267,13 @@ local features: { (Model, CFrame, Random) -> () } = {
 		water(m, at * C(0, 0, -20), 22, 1.2)
 		stream(m, at * V(0, 6, -10), at * V(0, 0.8, -19), 8)
 		for _, x in { -13, 13 } do
-			Kit.egg(
+			Kit.block(
 				m,
-				at * C(x, 4, 0),
-				V(12, 10, 12),
-				{ color = rgb(170, 166, 160), material = M.Slate, collide = true }
+				at * C(x, 4, 0) * Angles(0, x * 0.05, 0),
+				V(10, 8, 9),
+				{ color = rgb(200, 184, 160), material = M.Slate, collide = true }
 			)
-			Kit.egg(m, at * C(x, 8, 0), V(10, 4, 10), { color = rgb(122, 176, 72), material = M.Grass })
+			Kit.block(m, at * C(x, 8.6, 0), V(8, 2, 7), { color = rgb(122, 176, 72), material = M.Grass })
 		end
 	end,
 }
@@ -236,10 +301,31 @@ return function(m: Model, index: number, rng: Random)
 		)
 	end
 
+	local fine = Props.fine(m)
+	-- one bright stone in each group, a different glaze per well
+	local tones = {
+		rgb(236, 182, 92),
+		rgb(255, 158, 190),
+		rgb(112, 200, 140),
+		rgb(240, 116, 96),
+		rgb(104, 190, 196),
+		rgb(178, 150, 232),
+	}
 	for _, arc in { { 8, 50, 4 }, { 118, 164, 4 }, { 196, 242, 4 }, { 310, 352, 4 } } do
 		for i = 1, arc[3] do
 			local d = arc[1] + (arc[2] - arc[1]) * (i - 0.5) / arc[3]
-			Props.pebble(m, rim(d, 37), rng, rng:NextNumber(7, 11), rgb(190, 192, 190), true)
+			local size = rng:NextNumber(8, 11)
+			local tone = if i == 2 then tones[index] else Props.STONE[(i + index) % #Props.STONE + 1]
+			local stone = Props.pebble(m, rim(d, 37), rng, size, tone, true)
+			if i % 2 == 0 then
+				Kit.block(fine, rim(d, 37) * C(0, stone.Size.Y * 0.92, 0) * Angles(0, i, 0), V(5, 0.9, 4), {
+					color = Props.GRASS[i % 4 + 1],
+					material = M.Grass,
+					shadow = false,
+				})
+			else
+				Props.pebble(fine, rim(d + 5, 41.5), rng, size * 0.4, Kit.shade(tone, 0.1))
+			end
 		end
 	end
 	for _, d in { 32, 141, 219, 328 } do
