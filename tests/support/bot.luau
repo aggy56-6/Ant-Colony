@@ -3,8 +3,15 @@
 -- The war side is switched off; what holding land is worth is fed in on a modest schedule instead.
 local Harness = require("../harness")
 
-local WAR =
-	{ "UnitService", "TerritoryService", "ArmyService", "EventService", "WorldService", "LeaderboardService" }
+local WAR = {
+	"UnitService",
+	"TerritoryService",
+	"ArmyService",
+	"EventService",
+	"WorldService",
+	"LeaderboardService",
+	"DevService",
+}
 -- Minutes into a visit, sale bonus, workers: camps and garrisons first, a Dew Well and a Stump Fort later.
 local CONQUESTS = {
 	{ 5, 0.05, 5 },

@@ -310,7 +310,7 @@ local function flush()
 end
 
 function ColonyService.Init()
-	store = ProfileStore.new(Game.DATASTORE)
+	store = ProfileStore.new(if RunService:IsStudio() then Game.DATASTORE .. "_studio" else Game.DATASTORE) -- test saves never touch live ones
 	ColonyService.handle("Ready", function(colony)
 		if colony.ready then
 			return true

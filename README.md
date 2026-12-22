@@ -10,4 +10,6 @@ rojo build -o AntColony.rbxl
 
 and open the file, or run `rojo serve` and connect with the Studio plugin. Turn on *Game Settings > Security > Enable Studio Access to API Services* to test saving.
 
+While playtesting in Studio, chat commands speed things up: `/sugar 5m`, `/amber 500`, `/item mantis_shrine 2`, `/land`, `/learn`, `/rush`, `/event mantis`, and `/dev` for the list. They do nothing in the published game, and Studio saves are kept separate from live ones.
+
 Developers: `docs/ARCHITECTURE.md`, then `tools/setup.sh` and `tools/check.sh`.

@@ -11,6 +11,7 @@ local function boot(options)
 			"EventService",
 			"WorldService",
 			"LeaderboardService",
+			"DevService",
 		}
 	do
 		local module = services:FindFirstChild(name)

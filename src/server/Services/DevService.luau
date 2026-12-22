@@ -1,0 +1,167 @@
+--!strict
+-- Studio-only chat commands for trying late-game content quickly. Type /dev in the chat for the list.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
+local Players = game:GetService("Players")
+local Shared = ReplicatedStorage.Shared
+local Buildings = require(Shared.Config.Buildings)
+local Events = require(Shared.Config.Events)
+local Research = require(Shared.Config.Research)
+local Grid = require(Shared.Logic.Grid)
+local Clock = require(Shared.Util.Clock)
+local World = require(script.Parent.Parent.World)
+local Bus = require(script.Parent.Parent.Bus)
+local BuildingService = require(script.Parent.BuildingService)
+local ColonyService = require(script.Parent.ColonyService)
+local EventService = require(script.Parent.EventService)
+type Colony = ColonyService.Colony
+
+local SUFFIX = { k = 1e3, m = 1e6, b = 1e9, t = 1e12 } :: { [string]: number }
+local function amount(text: string?): number?
+	local digits, suffix = string.match(string.lower(text or ""), "^([%d%.]+)([kmbt]?)$")
+	local value = tonumber(digits or "")
+	return if value then value * (SUFFIX[suffix or ""] or 1) else nil
+end
+
+local rushing: { [Colony]: boolean } = {}
+local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string } } = {
+	sugar = {
+		help = "/sugar 5m",
+		run = function(colony, args)
+			local n = amount(args[1])
+			if not n then
+				return "Try /sugar 5m"
+			end
+			colony:give("sugar", n)
+			return `+{args[1]} Sugar`
+		end,
+	},
+	amber = {
+		help = "/amber 500",
+		run = function(colony, args)
+			local n = amount(args[1])
+			if not n then
+				return "Try /amber 500"
+			end
+			colony:give("amber", math.floor(n))
+			return `+{args[1]} Amber`
+		end,
+	},
+	item = {
+		help = "/item mantis_shrine 2",
+		run = function(colony, args)
+			if not Buildings.byId[args[1] or ""] then
+				return "Unknown building id; see src/shared/Config"
+			end
+			local n = math.clamp(math.floor(tonumber(args[2]) or 1), 1, 50)
+			BuildingService.addItem(colony, args[1], n)
+			return `+{n} {Buildings.byId[args[1]].name}`
+		end,
+	},
+	land = {
+		help = "/land (whole plot)",
+		run = function(colony)
+			for cx = 0, Grid.CHUNKS - 1 do
+				for cz = 0, Grid.CHUNKS - 1 do
+					local key = `{cx},{cz}`
+					if not colony.data.land[key] then
+						colony:set({ "land", key }, true)
+						World.set({ "plots", colony.slot, "land", key }, true)
+					end
+				end
+			end
+			return "The whole plot is yours"
+		end,
+	},
+	learn = {
+		help = "/learn (all research)",
+		run = function(colony)
+			-- goes through the normal completion path, so every unlock and bonus applies as in play
+			local active = {}
+			for _, def in Research.list do
+				if not colony.data.research.done[def.id] then
+					active[def.id] = Clock.now()
+				end
+			end
+			colony:set({ "research", "active" }, active)
+			return "Learning everything"
+		end,
+	},
+	rush = {
+		help = "/rush (toggle instant building)",
+		run = function(colony)
+			rushing[colony] = not rushing[colony]
+			colony:setSource(
+				"dev",
+				if rushing[colony] then { { stat = "build.speed", op = "mult", value = 1e6 } } else {}
+			)
+			return if rushing[colony] then "Rush on" else "Rush off"
+		end,
+	},
+	event = {
+		help = "/event mantis | stop",
+		run = function(_, args)
+			if args[1] == "stop" then
+				EventService.finish()
+				return "Event over"
+			elseif not Events.byId[args[1] or ""] then
+				local ids = {}
+				for _, def in Events.list do
+					table.insert(ids, def.id)
+				end
+				return "Events: " .. table.concat(ids, ", ")
+			end
+			EventService.finish()
+			EventService.begin(args[1])
+			return "Started"
+		end,
+	},
+}
+
+local DevService = {}
+
+function DevService.run(player: Player, text: string)
+	local colony = ColonyService.get(player)
+	local words = string.split(string.lower(text), " ")
+	local name = string.sub(table.remove(words, 1) or "", 2)
+	local command = COMMANDS[name]
+	if not colony then
+		return
+	elseif command then
+		colony:toast("info", command.run(colony, words))
+	else
+		local help = {}
+		for _, c in COMMANDS do
+			table.insert(help, c.help)
+		end
+		table.sort(help)
+		colony:toast("info", table.concat(help, "   "))
+	end
+end
+
+function DevService.Start()
+	if not RunService:IsStudio() then
+		return
+	end
+	local names = { "dev" }
+	for name in COMMANDS do
+		table.insert(names, name)
+	end
+	for _, name in names do
+		local command = Instance.new("TextChatCommand")
+		command.Name = "Dev_" .. name
+		command.PrimaryAlias = "/" .. name
+		command.Triggered:Connect(function(source: TextSource, text: string)
+			local player = Players:GetPlayerByUserId(source.UserId :: any)
+			if player then
+				DevService.run(player, text)
+			end
+		end)
+		command.Parent = TextChatService
+	end
+	Bus.leaving:Connect(function(colony: Colony)
+		rushing[colony] = nil
+	end)
+end
+return DevService

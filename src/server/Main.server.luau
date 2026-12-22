@@ -23,6 +23,7 @@ local ORDER = {
 	-- presentation and bookkeeping
 	"WorldService",
 	"LeaderboardService",
+	"DevService", -- does nothing outside Studio
 }
 
 local loaded: { { name: string, module: any } } = {}
