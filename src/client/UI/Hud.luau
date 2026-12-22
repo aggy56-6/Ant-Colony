@@ -1,0 +1,753 @@
+--!strict
+-- Everything always on screen: travel buttons, menu column, wallet, counters, hotbar, boss bar and hints.
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
+local UserInputService = game:GetService("UserInputService")
+local Shared = ReplicatedStorage.Shared
+local Client = script.Parent.Parent
+local Bridge = require(Client.Bridge)
+local State = require(Client.State)
+local Buildings = require(Shared.Config.Buildings)
+local Events = require(Shared.Config.Events)
+local Palette = require(Shared.Config.Palette)
+local Rarity = require(Shared.Config.Rarity)
+local Shop = require(Shared.Config.Shop)
+local Types = require(Shared.Types)
+local Clock = require(Shared.Util.Clock)
+local Format = require(Shared.Util.Format)
+local Trove = require(Shared.Util.Trove)
+local Actions = require(script.Parent.Actions)
+local Facts = require(script.Parent.Facts)
+local Icons = require(script.Parent.Icons)
+local Model3D = require(script.Parent.Model3D)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local View = require(script.Parent.View)
+
+local TIPS = {
+	"Your colony keeps foraging while you're away!",
+	"Prices change every few minutes. Sell high!",
+	"Territories feed extra workers and pay more Sugar",
+	"Play with friends for +10% Sugar each",
+}
+local TIP_SECONDS = 14
+local MARGIN = 14
+
+export type Hud = { destroy: () -> (), allyAsked: () -> () }
+
+-- Round menu button with an icon that pops out, a label below and an optional red badge.
+local function menuButton(
+	name: string,
+	text: string,
+	size: number,
+	props: Ui.Props,
+	onPress: () -> ()
+): (TextButton, (string?) -> ())
+	local own = table.clone(props)
+	own.Name = text
+	own.Size = UDim2.fromOffset(size, size)
+	local button, body = Ui.pressable(own, onPress)
+	Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.fromScale(0.84, 0.84),
+		BackgroundColor3 = Theme.ink,
+		BackgroundTransparency = 0.6,
+		Parent = body,
+	}, { Ui.round() })
+	Icons.view(name, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.43),
+		Size = UDim2.fromScale(0.94, 0.94),
+		ZIndex = 2,
+		Parent = body,
+	}, 0.09)
+	local textSize = math.max(19, size * 0.23)
+	Ui.fit(text, textSize, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 3),
+		Size = UDim2.new(1.3, 0, 0, textSize + 2),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+		Parent = body,
+	}, 3)
+	local mark = Ui.fit("", size * 0.24, {
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, 2)
+	local badge = Ui.frame({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 2, 0, -2),
+		Size = UDim2.fromScale(0.34, 0.34),
+		BackgroundColor3 = Theme.tones.berry.face,
+		Visible = false,
+		ZIndex = 4,
+		Parent = body,
+	}, { Ui.round(), Ui.stroke(3), mark })
+	return button, function(value: string?)
+		badge.Visible = value ~= nil
+		mark.Text = value or ""
+	end
+end
+
+local Hud = {}
+
+function Hud.mount(layer: Instance): Hud
+	local trove = Trove.new()
+	local compact = View.compact
+	local localId = tostring((Players.LocalPlayer :: Player).UserId)
+	local root = trove:add(Ui.frame({ Name = "Hud", Size = UDim2.fromScale(1, 1) }))
+	local function observe(path: string, fn: (any) -> ())
+		trove:add(State.observe(path, fn))
+	end
+	local ticks: { () -> () } = {}
+	local function tick(fn: () -> ())
+		fn()
+		table.insert(ticks, fn)
+	end
+	local function me(): Types.PlayerState
+		return State.me
+	end
+	local function colonyColor(): Color3
+		return Palette.colony[State.me.identity.color] or Palette.colony[1]
+	end
+	local function open(name: string, detail: any?): () -> ()
+		return function()
+			Bridge.open:Fire(name, detail)
+		end
+	end
+
+	---------------------------------------------------------------- travel
+	local tall = if compact then 74 else 72
+	local wide = if compact then 176 else 230
+	local travel = Ui.frame({
+		Name = "Travel",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.fromOffset(wide * 3 + 60, tall + 6),
+		Parent = root,
+	}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+	local function travelButton(
+		order: number,
+		text: string,
+		tone: string,
+		extra: number,
+		place: string,
+		screen: string?
+	)
+		Ui.button(text, tone, {
+			LayoutOrder = order,
+			Size = UDim2.fromOffset(wide + extra, tall + (if extra > 0 then 6 else 0)),
+			TextSize = if extra > 0 then 40 else 37,
+			Parent = travel,
+		}, function(button)
+			Actions.send(button, nil, "Teleport", place)
+			if screen then
+				Bridge.open:Fire(screen)
+			end
+		end)
+	end
+	travelButton(1, "Buy", "dew", 0, "market", "shop")
+	travelButton(2, "My Mound", "leaf", 30, "home")
+	travelButton(3, "Sell", "berry", 0, "market", "sell")
+
+	---------------------------------------------------------------- message line and boss
+	local below = tall + 20
+	local message = Ui.fit("", if compact then 24 else 26, {
+		Name = "Message",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, below),
+		Size = UDim2.fromOffset(if compact then 660 else 780, 30),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = root,
+	}, 3)
+	local bossBar = Ui.bar(Theme.tones.berry.face, {
+		Position = UDim2.fromOffset(0, 46),
+		Size = UDim2.new(1, 0, 0, 30),
+	}, 22)
+	local bossName = Ui.fit("", 46, {
+		Size = UDim2.new(1, 0, 0, 46),
+		TextColor3 = Color3.fromRGB(255, 196, 120),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, 4)
+	local boss = Ui.frame({
+		Name = "Boss",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, below + 36),
+		Size = UDim2.fromOffset(if compact then 460 else 560, 78),
+		Visible = false,
+		Parent = root,
+	}, { bossName :: GuiObject, bossBar.root })
+	observe("world.boss", function(b: any)
+		boss.Visible = b ~= nil
+		if b then
+			local share = b.hp / b.maxHp
+			bossName.Text = string.upper(b.name)
+			bossBar.set(share, string.format("%d%%", math.ceil(share * 100)))
+		end
+	end)
+	local mySlot = Facts.slotOf(State.world, localId)
+	observe("world.plots", function()
+		mySlot = Facts.slotOf(State.world, localId)
+	end)
+	local shownAt = os.clock()
+	tick(function()
+		local home = if mySlot then State.world.territories["home_" .. mySlot] else nil
+		local event = State.world.event
+		local def = if event.id then Events.byId[event.id] else nil
+		message.TextColor3 = Theme.white
+		if home and home.owner and home.owner ~= localId then
+			local slot = Facts.slotOf(State.world, home.owner)
+			local who = if slot then State.world.plots[slot].name else "Someone"
+			message.Text = `{who} occupies your mound! Send an army home`
+			message.TextColor3 = Color3.fromRGB(255, 138, 120)
+		elseif home and home.capturer and home.capturer ~= localId then
+			message.Text = "Your mound is under attack!"
+			message.TextColor3 = Color3.fromRGB(255, 138, 120)
+		elseif def then
+			message.Text = `{def.name}: {def.desc}`
+			message.TextColor3 = Color3.fromRGB(255, 230, 150)
+		else
+			message.Text = TIPS[math.floor((os.clock() - shownAt) / TIP_SECONDS) % #TIPS + 1]
+		end
+	end)
+
+	---------------------------------------------------------------- left column
+	local big = if compact then math.min(112, (View.height - View.top - 206) / 3) else 124
+	local small = if compact then 78 else 84
+	local left = Ui.frame({
+		Name = "Left",
+		Position = UDim2.fromOffset(MARGIN, View.top + (if compact then 4 else 70)),
+		Size = UDim2.fromOffset(big + small + 24, big * 3 + 12),
+		Parent = root,
+	})
+	local shopButton, shopBadge = menuButton("shop", "Shop", big, {}, open("shop"))
+	shopButton.Parent = left
+	local researchButton, researchBadge = menuButton("research", "Research", big, {
+		Position = UDim2.fromOffset(0, big + 6),
+	}, open("research"))
+	researchButton.Parent = left
+	menuButton("settings", "Settings", big, {
+		Position = UDim2.fromOffset(0, (big + 6) * 2),
+		Parent = left,
+	}, open("settings"))
+	local step = (big * 3 + 12 - small) / 3
+	local _, questBadge = menuButton("quests", "Quests", small, {
+		Position = UDim2.fromOffset(big + 14, 4),
+		Parent = left,
+	}, open("quests"))
+	local _, queenBadge = menuButton("queens", "Queens", small, {
+		Position = UDim2.fromOffset(big + 14, step + 4),
+		Parent = left,
+	}, open("queens"))
+	local _, craftBadge = menuButton("craft", "Tinker", small, {
+		Position = UDim2.fromOffset(big + 14, step * 2 + 4),
+		Parent = left,
+	}, open("craft"))
+	local _, allyBadge = menuButton("allies", "Allies", small, {
+		Position = UDim2.fromOffset(big + 14, step * 3 + 4),
+		Parent = left,
+	}, function()
+		Bridge.open:Fire("allies")
+	end)
+	allyBadge(nil)
+
+	local seenRestock = me().shop.restockAt
+	observe("me.shop", function(shop: any)
+		shopBadge(if shop.restockAt ~= seenRestock then "!" else nil)
+	end)
+	trove:add(Bridge.open:Connect(function(name: string?)
+		if name == "shop" then
+			seenRestock = me().shop.restockAt
+			shopBadge(nil)
+		elseif name == "allies" then
+			allyBadge(nil)
+		end
+	end))
+	tick(function()
+		local ready = Facts.researchReady(me())
+		researchBadge(if ready > 0 then tostring(ready) else nil)
+		local quests = Facts.questsReady(me())
+		questBadge(if quests > 0 then tostring(quests) else nil)
+		local done = 0
+		for _, job in me().crafting do
+			if Clock.now() >= job.doneAt then
+				done += 1
+			end
+		end
+		craftBadge(if done > 0 then tostring(done) else nil)
+	end)
+	observe("me.queens", function(queens: any)
+		queenBadge(if not queens.freeRollUsed and me().research.done.royal_court then "!" else nil)
+	end)
+
+	---------------------------------------------------------------- wallet
+	local purse = Ui.frame({
+		Name = "Wallet",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, MARGIN, 1, -8),
+		Size = UDim2.fromOffset(420, if compact then 178 else 208),
+		Parent = root,
+	}, { Ui.list("y", if compact then 2 else 6, { VerticalAlignment = Enum.VerticalAlignment.Bottom }) })
+
+	local chips = Ui.frame({
+		LayoutOrder = 1,
+		Size = UDim2.new(1, 0, 0, 44),
+		Parent = purse,
+	}, { Ui.list("x", 10) })
+	local function chip(order: number, icon: string, onPress: () -> ()): (TextButton, TextLabel)
+		local button, body =
+			Ui.pressable({ LayoutOrder = order, Size = UDim2.fromOffset(128, 44), Parent = chips }, onPress)
+		local label =
+			Ui.label("", 24, { Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -50, 1, 0) }, 3)
+		Ui.frame({
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.ink,
+			BackgroundTransparency = 0.6,
+			Parent = body,
+		}, { Ui.round(), Icons.at(icon, 42, { Position = UDim2.fromOffset(2, 1) }) :: GuiObject, label })
+		return button, label
+	end
+	local eventLabel: TextLabel
+	local _, eventText = chip(1, "event", function()
+		local event = State.world.event
+		local def = if event.id then Events.byId[event.id] else nil
+		Bridge.toast:Fire(
+			"info",
+			if def then `{def.name}: {def.desc}` else "The weather may turn when this runs out"
+		)
+	end)
+	eventLabel = eventText
+	local nightChip, nightLabel = chip(2, "night", open("nightMarket"))
+	tick(function()
+		local event = State.world.event
+		eventLabel.Text = Format.time((if event.id then event.endsAt else event.nextAt) - Clock.now())
+		eventLabel.TextColor3 = if event.id then Color3.fromRGB(255, 222, 110) else Theme.white
+		local night = State.world.nightMarket
+		nightChip.Visible = night.open
+		nightLabel.Text = Format.time(night.changesAt - Clock.now())
+	end)
+
+	local function purseRow(order: number, icon: string, size: number, color: Color3): TextLabel
+		local label = Ui.label("0", size, {
+			Position = UDim2.fromOffset(size * 1.35 + 8, 0),
+			Size = UDim2.new(1, -size * 1.35 - 8, 1, 0),
+			TextColor3 = color,
+		}, 3.5)
+		Ui.frame({
+			LayoutOrder = order,
+			Size = UDim2.new(1, 0, 0, size * 1.25),
+			Parent = purse,
+		}, {
+			Icons.view(icon, { Size = UDim2.fromOffset(size * 1.35, size * 1.3) }, 0.1) :: GuiObject,
+			label,
+		})
+		return label
+	end
+	local amberLabel = purseRow(2, "amber", if compact then 30 else 34, Theme.amber)
+	local sugarLabel = purseRow(3, "sugar", if compact then 42 else 50, Theme.sugar)
+	observe("me.amber", function(value: number)
+		amberLabel.Text = Format.commas(value)
+	end)
+	local shown = me().sugar
+	sugarLabel.Text = Format.short(shown)
+	observe("me.sugar", function(value: number)
+		if value > shown then -- a small hop when money comes in
+			sugarLabel.TextColor3 = Color3.fromRGB(220, 255, 170)
+			Ui.tween(sugarLabel, 0.4, { TextColor3 = Theme.sugar })
+		end
+		shown = value
+		sugarLabel.Text = Format.short(value)
+	end)
+
+	local friendRow = Ui.frame({
+		LayoutOrder = 4,
+		Size = UDim2.new(1, 0, 0, if compact then 32 else 34),
+		Parent = purse,
+	}, { Ui.list("x", 8) })
+	local friendLabel = Ui.label("", if compact then 21 else 23, {
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		TextTruncate = Enum.TextTruncate.None,
+		LayoutOrder = 1,
+		Parent = friendRow,
+	}, 2.5)
+	observe("me.derived.friendBoost", function(value: number)
+		friendLabel.Text = `Friend Boost: +{math.round((value or 0) * 100)}%`
+	end)
+	Ui.button("+", "leaf", {
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(if compact then 60 else 44, if compact then 38 else 36),
+		TextSize = 30,
+		Parent = friendRow,
+	}, function()
+		local player = Players.LocalPlayer :: Player
+		local ok = pcall(function()
+			SocialService:PromptGameInvite(player)
+		end)
+		if not ok then
+			Bridge.toast:Fire("bad", "Invites aren't available right now")
+		end
+	end)
+
+	---------------------------------------------------------------- right column
+	local right = Ui.frame({
+		Name = "Right",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -MARGIN, 1, -8 - View.jump),
+		Size = UDim2.fromOffset(300, 330),
+		Parent = root,
+	}, {
+		Ui.list("y", if compact then 5 else 8, {
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		}),
+	})
+	local autoWidth = if compact then 196 else 208
+	local autoSell = Ui.button("Auto Sell", "berry", {
+		LayoutOrder = 1,
+		Size = UDim2.fromOffset(autoWidth - 24, View.touch),
+		TextSize = 28,
+		Parent = right,
+	}, open("sell", "auto"))
+	local autoCollect = Ui.button("Auto Collect", "berry", {
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(autoWidth, View.touch),
+		TextSize = 28,
+		Parent = right,
+	}, function()
+		if me().passes.auto_collect then
+			Bridge.toast:Fire("good", "Haulers are emptying your foragers")
+		else
+			Bridge.open:Fire("premium")
+		end
+	end)
+	local function paintAuto()
+		local data = me()
+		local selling = data.passes.auto_sell == true and (tonumber(data.settings.autoSellAt) or 0) > 0
+		autoSell.setTone(if selling then "leaf" else "berry")
+		autoCollect.setTone(if data.passes.auto_collect then "leaf" else "berry")
+	end
+	observe("me.passes", paintAuto)
+	observe("me.settings", paintAuto)
+
+	local counterSize = if compact then 23 else 26
+	local function counter(
+		order: number,
+		icon: string,
+		name: string,
+		color: Color3,
+		value: string,
+		cap: string
+	)
+		local label = Ui.label("", counterSize, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -counterSize * 1.4 - 6, 0, 0),
+			Size = UDim2.new(1, -counterSize * 1.4 - 6, 1, 0),
+			TextColor3 = color,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		}, 3)
+		Ui.frame({
+			LayoutOrder = order,
+			Size = UDim2.new(1, 0, 0, counterSize * 1.35),
+			Parent = right,
+		}, {
+			Icons.view(icon, {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.fromOffset(counterSize * 1.4, counterSize * 1.35),
+			}, 0.12, colonyColor()) :: GuiObject,
+			label,
+		})
+		observe("me.derived", function(derived: any)
+			label.Text = `{name}: {derived[value]}/{derived[cap]}`
+		end)
+	end
+	counter(3, "flag", "Conquered", Color3.fromRGB(255, 122, 104), "conquered", "conquerCap")
+	counter(4, "shovel", "Diggers", Color3.fromRGB(255, 218, 84), "diggersBusy", "diggers")
+	counter(5, "soldier", "Soldiers", Color3.fromRGB(150, 226, 92), "soldiers", "soldierCap")
+	counter(6, "worker", "Workers", Color3.fromRGB(120, 208, 250), "workers", "workerCap")
+
+	local gifts = Ui.frame({
+		Name = "Gifts",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(
+			1,
+			if compact then -MARGIN - 212 else -MARGIN,
+			0,
+			View.top + (if compact then 0 else 66)
+		),
+		Size = UDim2.fromOffset(300, 130),
+		Parent = root,
+	}, {
+		Ui.list("x", 22, {
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
+		}),
+	})
+	local giftSize = if compact then 98 else 118
+	local welcome = menuButton("gift", "Claim!", giftSize, { LayoutOrder = 2, Parent = gifts }, function()
+		Actions.send(nil, function(reward: any)
+			Bridge.sound:Fire("reward")
+			Bridge.toast:Fire("reward", `Welcome to the yard! +{reward.amber} Amber`)
+		end, "ClaimWelcome")
+	end)
+	local starterId = 0
+	for _, product in Shop.products :: { any } do
+		if product.key == "starter_pack" then
+			starterId = product.id
+		end
+	end
+	local starter = menuButton("starter", "", giftSize, { LayoutOrder = 1, Parent = gifts }, function()
+		if starterId ~= 0 then
+			MarketplaceService:PromptProductPurchase(Players.LocalPlayer :: Player, starterId)
+		else
+			Bridge.open:Fire("premium")
+		end
+	end)
+	local starterTime = Ui.fit("", 22, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 3),
+		Size = UDim2.new(1.3, 0, 0, 24),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 6,
+		Parent = starter,
+	}, 3)
+	Ui.fit("Starter Pack!", 21, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, -12),
+		Size = UDim2.new(1.3, 0, 0, 24),
+		TextColor3 = Color3.fromRGB(255, 214, 80),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 6,
+		Parent = starter,
+	}, 3)
+	observe("me.claims", function(claims: any)
+		welcome.Visible = not claims.welcome
+	end)
+	tick(function()
+		local left_ = me().createdAt + Shop.STARTER_PACK_WINDOW - Clock.now()
+		starter.Visible = left_ > 0 and not me().claims.starter_pack and starterId ~= 0
+		starterTime.Text = Format.time(left_)
+	end)
+
+	---------------------------------------------------------------- hotbar
+	local slotSize = if compact then 88 else 96
+	local itemSlots = if compact then 3 else 6
+	local hotbar = Ui.frame({
+		Name = "Hotbar",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.fromOffset((slotSize + 8) * (3 + itemSlots), slotSize),
+		Parent = root,
+	}, { Ui.list("x", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+
+	local function slot(
+		index: number,
+		tone: Color3,
+		label: string,
+		labelTop: boolean,
+		picture: Frame,
+		count: string?,
+		onPress: () -> ()
+	): TextButton
+		local button, body = Ui.pressable(
+			{ LayoutOrder = index, Size = UDim2.fromOffset(slotSize, slotSize), Parent = hotbar },
+			onPress
+		)
+		local plate = Ui.frame({
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.white,
+			BackgroundTransparency = 0.12,
+			Parent = body,
+		}, { Ui.corner(18), Ui.stroke(3.5), Ui.gradient(Ui.shade(tone, 0.25), Ui.shade(tone, -0.25)) })
+		Ui.apply(picture, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, if labelTop then 0.56 else 0.44),
+			Size = UDim2.fromScale(0.82, 0.82),
+			Parent = plate,
+		})
+		Ui.fit(label, 19, {
+			AnchorPoint = Vector2.new(0.5, if labelTop then 0 else 1),
+			Position = if labelTop then UDim2.new(0.5, 0, 0, 3) else UDim2.new(0.5, 0, 1, -4),
+			Size = UDim2.new(1, -8, 0, 20),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 5,
+			Parent = plate,
+		}, 2.5)
+		if UserInputService.KeyboardEnabled then
+			Ui.frame({
+				Position = if labelTop then UDim2.new(0, 5, 1, -29) else UDim2.fromOffset(5, 5),
+				Size = UDim2.fromOffset(24, 24),
+				BackgroundColor3 = Theme.ink,
+				BackgroundTransparency = 0.25,
+				ZIndex = 5,
+				Parent = plate,
+			}, {
+				Ui.corner(8),
+				Ui.label(tostring(index), 18, {
+					Size = UDim2.fromScale(1, 1),
+					TextColor3 = Theme.white,
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}),
+			})
+		end
+		if count then
+			Ui.label(count, 22, {
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -7, 1, -5),
+				Size = UDim2.fromOffset(60, 24),
+				TextXAlignment = Enum.TextXAlignment.Right,
+				ZIndex = 5,
+				Parent = plate,
+			}, 2.5)
+		end
+		return button
+	end
+	slot(1, Theme.tones.dew.face, "Stash", false, Icons.view("stash"), nil, open("inventory"))
+	slot(2, Theme.tones.honey.face, "Mandibles", false, Icons.view("mandibles"), nil, function()
+		Bridge.open:Fire(nil)
+		Bridge.hammer:Fire(true)
+	end)
+	slot(
+		3,
+		Theme.tones.leaf.face,
+		"Swarm",
+		false,
+		Icons.view("swarm", nil, nil, colonyColor()),
+		nil,
+		open("colony")
+	)
+
+	local itemButtons: { TextButton } = {}
+	local itemKey = ""
+	local function paintItems()
+		local data = me()
+		local ids = Facts.hotbar(data, itemSlots)
+		local key = ""
+		for _, id in ids do
+			key ..= `{id}:{data.inventory[id]} `
+		end
+		if key == itemKey then
+			return
+		end
+		itemKey = key
+		for _, button in itemButtons do
+			button:Destroy()
+		end
+		table.clear(itemButtons)
+		for i, id in ids do
+			local def = Buildings.byId[id]
+			table.insert(
+				itemButtons,
+				slot(
+					3 + i,
+					Rarity.color[def.rarity],
+					def.name,
+					true,
+					Model3D.building(id, colonyColor()),
+					"x" .. data.inventory[id],
+					function()
+						Bridge.open:Fire(nil)
+						Bridge.place:Fire(id)
+					end
+				)
+			)
+		end
+	end
+	observe("me.inventory", paintItems)
+	observe("me.settings", paintItems)
+
+	---------------------------------------------------------------- hints
+	local hintIcon = Ui.frame({ Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(60, 60) })
+	local hintText = Ui.fit("", 25, {
+		Position = UDim2.fromOffset(80, 6),
+		Size = UDim2.new(1, -168, 1, -12),
+		TextColor3 = Theme.text,
+	})
+	local hintDetail: string? = nil
+	local hint, hintBody = Ui.pressable({
+		Name = "Hint",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -slotSize - 26),
+		Size = UDim2.fromOffset(if compact then 620 else 660, 74),
+		Visible = false,
+		Parent = root,
+	}, function()
+		if hintDetail then
+			Bridge.open:Fire(hintDetail)
+		end
+	end)
+	Ui.frame({
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Theme.paper,
+		Parent = hintBody,
+	}, { Ui.corner(20), Ui.stroke(4, Theme.tones.honey.lip), hintIcon, hintText })
+	Ui.button("Skip", "bark", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(72, if compact then 60 else 46),
+		TextSize = 21,
+		ZIndex = 5,
+		Parent = hintBody,
+	}, function()
+		Actions.setting("tutorial", Facts.TUTORIAL_DONE)
+	end)
+
+	-- The building card opens on the right, so what lives there steps aside.
+	trove:add(Bridge.selected:Connect(function(uid: string?)
+		right.Visible = uid == nil
+		gifts.Visible = uid == nil
+		hotbar.Visible = uid == nil or not compact
+	end))
+
+	local mode: string? = nil
+	local stepKey = ""
+	local function paintHint()
+		local current = Facts.tutorial(me(), State.world, mySlot)
+		hint.Visible = current ~= nil and mode == nil
+		if not current or current.key == stepKey then
+			return
+		end
+		if stepKey ~= "" then
+			Bridge.sound:Fire("reward")
+		end
+		stepKey = current.key
+		hintDetail = current.open
+		hintText.Text = current.text
+		Ui.clear(hintIcon)
+		Icons.view(current.icon, { Parent = hintIcon }, 0.08, colonyColor())
+		if current.key == "done" then
+			task.delay(8, function()
+				if root.Parent then
+					Actions.setting("tutorial", Facts.TUTORIAL_DONE)
+				end
+			end)
+		end
+	end
+	tick(paintHint)
+	trove:add(Bridge.mode:Connect(function(value: string?)
+		mode = value
+		paintHint()
+	end))
+	trove:add(task.spawn(function()
+		while true do
+			task.wait(0.25)
+			for _, fn in ticks do
+				fn()
+			end
+		end
+	end))
+	root.Parent = layer
+	return {
+		destroy = function()
+			trove:clean()
+		end,
+		allyAsked = function()
+			allyBadge("!")
+		end,
+	}
+end
+return Hud

@@ -1,0 +1,314 @@
+-- The real interface on a live headless server: every screen, the main buttons, and nothing left behind.
+local roblox = require("@lune/roblox")
+local Harness = require("../harness")
+
+local PHONE = roblox.Vector2.new(812, 375)
+
+local function boot(options)
+	local h = Harness.new(options)
+	h:runScripts("server")
+	h:advance(0.1)
+	local p = h:join("Maple", 7)
+	h:advance(0.5)
+	h:runScripts("client", p)
+	h:advance(1)
+	local env = h:env("client", p)
+	local function client(path)
+		return h:find("StarterPlayer/StarterPlayerScripts/Client/" .. path, env)
+	end
+	local w = {
+		h = h,
+		player = p,
+		env = env,
+		client = client,
+		State = client("State"),
+		Bridge = client("Bridge"),
+		gui = p.PlayerGui,
+		Colonies = h:serverModule("Services/ColonyService"),
+		sent = {}, -- requests made since the last look
+		toasts = {},
+	}
+	w.colony = w.Colonies.get(p)
+	local Net = h:shared("Net", env)
+	local request = Net.request
+	Net.request = function(name, ...)
+		table.insert(w.sent, { name, ... })
+		return request(name, ...)
+	end
+	w.Bridge.toast:Connect(function(kind, text)
+		table.insert(w.toasts, `{kind}: {text}`)
+	end)
+
+	local function shown(inst)
+		while inst and inst ~= w.gui do
+			if inst:IsA("GuiObject") and not inst.Visible then
+				return false
+			end
+			inst = inst.Parent
+		end
+		return true
+	end
+	-- the first visible button in a layer (or part of it) that has this name or text
+	function w.button(layer, text, part)
+		for _, d in (part or w.gui[layer]):GetDescendants() do
+			if d:IsA("TextButton") and d.Name == text and shown(d) then
+				return d
+			elseif d:IsA("TextLabel") and d.Text == text and shown(d) then
+				return d:FindFirstAncestorWhichIsA("TextButton")
+			end
+		end
+		error(`no button "{text}" in {layer}`, 2)
+	end
+	function w.press(layer, text)
+		h:fire(w.button(layer, text), "Activated")
+		h:advance(0.3)
+	end
+	function w.has(layer, text)
+		for _, d in w.gui[layer]:GetDescendants() do
+			if d:IsA("TextLabel") and d.Text:find(text, 1, true) and shown(d) then
+				return true
+			end
+		end
+		return false
+	end
+	function w.open(name, detail)
+		w.Bridge.open:Fire(name, detail)
+		h:advance(0.15)
+	end
+	function w.panel()
+		return w.gui.Windows.Root:FindFirstChild("Panel")
+	end
+	-- the last request with this name, and forgets the rest
+	function w.last(name)
+		local found
+		for _, r in w.sent do
+			if r[1] == name then
+				found = r
+			end
+		end
+		table.clear(w.sent)
+		return found or error("no request " .. name, 2)
+	end
+	return w
+end
+
+local function screens(w)
+	local out = {}
+	for _, module in w.h:service("StarterPlayer").StarterPlayerScripts.Client.UI.Screens:GetChildren() do
+		out[module.Name] = w.client("UI/Screens/" .. module.Name)
+	end
+	return out
+end
+
+local function tour(t, w)
+	local n = 0
+	for name, screen in screens(w) do
+		n += 1
+		w.open(name)
+		t.ok(w.panel(), name .. " did not open")
+		for _, tab in screen.tabs or {} do
+			w.open(name, tab.id)
+			t.ok(w.panel(), `{name}/{tab.id} did not open`)
+			t.ok(#w.panel().Paper.Content:GetDescendants() > 0, `{name}/{tab.id} is empty`)
+			w.h:advance(0.15)
+		end
+		w.press("Windows", "Close")
+		t.eq(w.panel(), nil, name .. " did not close")
+		w.h:assertClean()
+	end
+	t.eq(n, 12, "screens")
+end
+
+return {
+	["every screen and tab opens and closes"] = function(t)
+		tour(t, boot())
+	end,
+
+	["every screen works at phone size on a developed colony"] = function(t)
+		local w = boot({ viewport = PHONE })
+		t.ok(w.client("UI/View").compact, "phone layout")
+		local colony = w.colony
+		colony:set({ "sugar" }, 1e7)
+		colony:set({ "amber" }, 5000)
+		for id, n in { crumb_pile = 3, seed_cache = 2, soldier_den = 2, toadstool = 4 } do
+			colony:set({ "inventory", id }, n)
+		end
+		for _, id in { "crumbs", "honey", "berry" } do
+			colony:set({ "materials", id }, 900)
+		end
+		w.h:advance(0.5)
+		tour(t, w)
+	end,
+
+	["twenty opens leave no connection, observer, timer or instance behind"] = function(t)
+		local w = boot()
+		local State, h = w.State, w.h
+		local observers = 0
+		local observe = State.observe
+		State.observe = function(...)
+			local stop = observe(...)
+			observers += 1
+			return function()
+				observers -= 1
+				stop()
+			end
+		end
+		local function measure()
+			h:advance(2)
+			local handlers = 0
+			local function count(inst)
+				for _, signal in rawget(inst, "_signals") or {} do
+					handlers += #signal.handlers
+				end
+			end
+			for _, service in h.services do
+				count(service)
+			end
+			for _, d in w.gui:GetDescendants() do
+				count(d)
+			end
+			return {
+				observers = observers,
+				handlers = handlers,
+				timers = #h.timers,
+				instances = #w.gui:GetDescendants(),
+			}
+		end
+		local names = {}
+		for name in screens(w) do
+			table.insert(names, name)
+		end
+		table.sort(names)
+		for _, name in names do -- warm caches first
+			w.open(name)
+		end
+		w.open(nil)
+		local before = measure()
+		for i = 1, 20 do
+			w.open(names[i % #names + 1])
+			w.Bridge.selected:Fire("1")
+			h:advance(0.1)
+			w.Bridge.selected:Fire(nil)
+			w.open(nil)
+		end
+		local after = measure()
+		for key, value in before do
+			t.ok(after[key] <= value + 2, `{key} grew from {value} to {after[key]}`)
+		end
+		h:assertClean()
+	end,
+
+	["buying from the shop, placing from the hotbar and pinning"] = function(t)
+		local w = boot()
+		local sugar = w.State.me.sugar
+		w.press("Hud", "Buy")
+		t.ok(w.has("Windows", "Crumb Pile"), "shop lists the Crumb Pile")
+		w.press("Windows", "150")
+		t.eq(w.last("BuyItem")[2], "crumb_pile")
+		t.eq(w.State.me.inventory.crumb_pile, 3)
+		t.eq(w.State.me.sugar, sugar - 150)
+
+		local placing
+		w.Bridge.place:Connect(function(id)
+			placing = id
+		end)
+		w.press("Hud", "Crumb Pile")
+		t.eq(placing, "crumb_pile")
+		t.eq(w.panel(), nil, "placing closes the window")
+
+		w.Bridge.cancel:Fire()
+		w.press("Hud", "Stash")
+		w.press("Windows", "Pin")
+		t.eq(w.last("SetSetting")[2], "pin4")
+		t.eq(w.client("UI/Facts").hotbar(w.State.me, 5)[1], w.State.me.settings.pin4)
+		w.h:assertClean()
+	end,
+
+	["selling, and a refused request shows why"] = function(t)
+		local w = boot()
+		w.colony:set({ "materials", "crumbs" }, 100)
+		w.h:advance(0.3)
+		local sugar = w.State.me.sugar
+		w.press("Hud", "Sell")
+		w.press("Windows", "Sell")
+		t.eq(w.last("Sell")[2], "crumbs")
+		t.eq(w.State.me.materials.crumbs or 0, 0)
+		t.ok(w.State.me.sugar > sugar, "sold")
+
+		w.open("shop", "codes")
+		local box = w.panel():FindFirstChildWhichIsA("TextBox", true)
+		box.Text = "NOPE"
+		w.press("Windows", "Redeem")
+		t.eq(w.last("RedeemCode")[2], "NOPE")
+		t.ok(w.toasts[#w.toasts]:find("^bad: "), "refusal toast")
+		t.ok(w.gui.Overlay.Root.Toasts:FindFirstChildWhichIsA("GuiObject"), "toast is drawn")
+		w.h:assertClean()
+	end,
+
+	["Send army 1 here, then recall it"] = function(t)
+		local w = boot()
+		local slot = w.client("UI/Facts").slotOf(w.State.world, "7")
+		w.Bridge.territoryTapped:Fire("twig_" .. slot)
+		w.h:advance(0.4)
+		w.press("Windows", "Send Army 1")
+		local sent = w.last("SendArmy")
+		t.eq(tostring(sent[2]), "1")
+		t.eq(sent[3], "twig_" .. slot)
+		t.eq(w.State.me.armies["1"].target, "twig_" .. slot)
+		w.press("Windows", "Recall Army 1")
+		t.eq(w.State.me.armies["1"].target, nil)
+		w.h:assertClean()
+	end,
+
+	["the building card asks before selling"] = function(t)
+		local w = boot()
+		local uid
+		for id in w.State.me.buildings do
+			uid = id
+		end
+		w.Bridge.selected:Fire(uid)
+		w.h:advance(0.3)
+		t.ok(w.has("Hud", "Egg Chamber"), "card")
+		w.press("Hud", "Move")
+		w.Bridge.cancel:Fire()
+		w.Bridge.selected:Fire(uid)
+		w.h:advance(0.3)
+		w.h:fire(w.button("Hud", "Sell", w.gui.Hud.Root.Building), "Activated")
+		w.h:advance(0.4)
+		t.ok(w.State.me.buildings[uid], "not sold before the answer")
+		t.ok(w.gui.Overlay.Root:FindFirstChild("Dialog", true), "asks first")
+		w.press("Overlay", "Sell")
+		t.eq(w.State.me.buildings[uid], nil, "sold")
+		t.eq(w.gui.Hud.Root:FindFirstChild("Building"), nil, "card closes with its building")
+		w.h:assertClean()
+	end,
+
+	["offline earnings, a queen and an ally request pop up"] = function(t)
+		local w = boot()
+		local Net = w.h:shared("Net")
+		Net.fire(w.player, "Effect", "offline", { seconds = 5400, materials = { crumbs = 1200 }, amber = 2 })
+		w.h:advance(0.5)
+		t.ok(w.has("Overlay", "Welcome back!"), "offline popup")
+		t.ok(w.has("Overlay", "+1.2K"), "amount")
+		w.press("Overlay", "Great!")
+		w.h:advance(0.5)
+		t.ok(not w.has("Overlay", "Welcome back!"), "closed")
+		Net.fire(w.player, "Effect", "queenRoll", { id = "clove", duplicate = false, amber = 0 })
+		w.h:advance(6)
+		t.ok(w.has("Overlay", "Clove"), "queen shown")
+		w.press("Overlay", "Lovely!")
+		w.h:assertClean()
+	end,
+
+	["turning the device rebuilds the interface and keeps the screen open"] = function(t)
+		local w = boot()
+		w.open("sell", "auto")
+		w.h.viewport = PHONE
+		w.h:fire(w.gui.Hud, "#AbsoluteSize")
+		w.h:advance(1)
+		t.ok(w.client("UI/View").compact, "phone layout")
+		t.ok(w.panel(), "still open")
+		t.ok(w.has("Windows", "Auto Sell"), "same tab")
+		w.h:assertClean()
+	end,
+}

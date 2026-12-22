@@ -1,0 +1,468 @@
+--!strict
+-- The interface kit: typed constructors plus the game's buttons, cards, bars and inputs. No framework, no state.
+local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Bridge = require(script.Parent.Parent.Bridge)
+local Theme = require(script.Parent.Theme)
+local View = require(script.Parent.View)
+local Kit = require(ReplicatedStorage.Shared.Models.Kit)
+
+export type Props = { [string]: any }
+export type Children = { any } -- Instances; `any` because Luau infers a literal's element type from its first entry
+
+local Ui = { shade = Kit.shade }
+
+local function apply<T>(inst: T, props: Props?, children: Children?): T
+	local parent: Instance? = nil
+	if props then
+		for key, value in props do
+			if key == "Parent" then
+				parent = value
+			else
+				(inst :: any)[key] = value
+			end
+		end
+	end
+	if children then
+		for _, child in children do
+			child.Parent = inst :: any
+		end
+	end
+	(inst :: any).Parent = parent -- last, so the tree is built before it is measured
+	return inst
+end
+Ui.apply = apply
+
+function Ui.tween(inst: Instance, seconds: number, goal: Props, style: Enum.EasingStyle?): Tween?
+	if GuiService.ReducedMotionEnabled then
+		apply(inst, goal)
+		return nil
+	end
+	local tween = TweenService:Create(
+		inst,
+		TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		goal
+	)
+	tween:Play()
+	return tween
+end
+
+---------------------------------------------------------------- primitives
+
+-- Invisible container unless a colour is given.
+function Ui.frame(props: Props?, children: Children?): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundTransparency = if props and props.BackgroundColor3 then 0 else 1
+	return apply(f, props, children)
+end
+function Ui.corner(radius: number): Instance
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	return c
+end
+function Ui.round(): Instance
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	return c
+end
+function Ui.stroke(thickness: number, color: Color3?, transparency: number?): Instance
+	local s = Instance.new("UIStroke")
+	s.Thickness = thickness
+	s.Color = color or Theme.ink
+	s.Transparency = transparency or 0
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	return s
+end
+function Ui.gradient(from: Color3, to: Color3, rotation: number?): UIGradient
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(from, to)
+	g.Rotation = rotation or 90
+	return g
+end
+-- CSS order: top, right, bottom, left. One value pads every side.
+function Ui.pad(top: number, right: number?, bottom: number?, left: number?): Instance
+	local p = Instance.new("UIPadding")
+	p.PaddingTop = UDim.new(0, top)
+	p.PaddingRight = UDim.new(0, right or top)
+	p.PaddingBottom = UDim.new(0, bottom or top)
+	p.PaddingLeft = UDim.new(0, left or right or top)
+	return p
+end
+function Ui.list(direction: "x" | "y", gap: number, props: Props?): Instance
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = if direction == "x" then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
+	l.Padding = UDim.new(0, gap)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	if direction == "x" then
+		l.VerticalAlignment = Enum.VerticalAlignment.Center
+	end
+	return apply(l, props)
+end
+function Ui.grid(cell: UDim2, gap: number): Instance
+	local g = Instance.new("UIGridLayout")
+	g.CellSize = cell
+	g.CellPadding = UDim2.fromOffset(gap, gap)
+	g.SortOrder = Enum.SortOrder.LayoutOrder
+	return g
+end
+
+-- One line of text, cut with "..." when it does not fit. `outline` adds a dark rim for text over the world or colour.
+function Ui.label(text: string, size: number, props: Props?, outline: number?): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.BorderSizePixel = 0
+	l.FontFace = Theme.display
+	l.Text = text
+	l.TextSize = size
+	l.TextColor3 = if outline then Theme.white else Theme.text
+	l.TextTruncate = Enum.TextTruncate.AtEnd
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Size = UDim2.new(1, 0, 0, size)
+	if outline then
+		local s = Instance.new("UIStroke")
+		s.Color = Theme.ink
+		s.Thickness = outline
+		s.LineJoinMode = Enum.LineJoinMode.Round
+		s.Parent = l
+	end
+	return apply(l, props)
+end
+-- Text that shrinks to fit its box, for labels whose length varies a lot.
+function Ui.fit(text: string, max: number, props: Props?, outline: number?): TextLabel
+	local l = Ui.label(text, max, nil, outline)
+	l.TextScaled = true
+	l.TextTruncate = Enum.TextTruncate.None
+	local c = Instance.new("UITextSizeConstraint")
+	c.MaxTextSize = max
+	c.MinTextSize = 8
+	c.Parent = l
+	return apply(l, props)
+end
+-- Wrapped body copy.
+function Ui.body(text: string, size: number, props: Props?): TextLabel
+	local l = Ui.label(text, size, nil)
+	l.FontFace = Theme.body
+	l.TextWrapped = true
+	l.TextYAlignment = Enum.TextYAlignment.Top
+	return apply(l, props)
+end
+
+---------------------------------------------------------------- buttons
+
+export type Button = {
+	root: TextButton,
+	label: TextLabel,
+	face: Frame,
+	setText: (string) -> (),
+	setTone: (string) -> (),
+	setEnabled: (boolean) -> (), -- greyed and inert
+	setBusy: (boolean) -> (), -- inert while a request is in flight
+}
+
+-- Any clickable area: gamepad selectable, with sound and a springy press. Put content in the returned body, which is the
+-- part that scales; scaling the button itself would push its neighbours around in a list.
+function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextButton, Frame)
+	local b = Instance.new("TextButton")
+	b.BorderSizePixel = 0
+	b.BackgroundTransparency = 1
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.Selectable = true
+	apply(b, props)
+	local scale = Instance.new("UIScale")
+	local body = Ui.frame({
+		Name = "Body",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		Parent = b,
+	}, { scale })
+	local function to(value: number, seconds: number, style: Enum.EasingStyle?)
+		Ui.tween(scale, seconds, { Scale = value }, style)
+	end
+	b.MouseEnter:Connect(function()
+		to(1.04, 0.12)
+	end)
+	b.MouseLeave:Connect(function()
+		to(1, 0.12)
+	end)
+	b.SelectionGained:Connect(function()
+		to(1.04, 0.12)
+	end)
+	b.SelectionLost:Connect(function()
+		to(1, 0.12)
+	end)
+	b.MouseButton1Down:Connect(function()
+		to(0.94, 0.06)
+	end)
+	b.MouseButton1Up:Connect(function()
+		to(1, 0.25, Enum.EasingStyle.Back)
+	end)
+	b.Activated:Connect(function()
+		if sound ~= "" then
+			Bridge.sound:Fire(sound or "click")
+		end
+		onPress()
+	end)
+	return b, body
+end
+
+-- A candy-like button: dark lip under a bright face that sinks when pressed. `icon` sits left of the text.
+function Ui.button(
+	text: string,
+	toneName: string,
+	props: Props?,
+	onPress: (Button) -> (),
+	icon: GuiObject?
+): Button
+	local size = if props and props.TextSize then props.TextSize else 24
+	local own = table.clone(props or {})
+	own.TextSize = nil
+	if not own.Size then
+		own.Size = UDim2.new(1, 0, 0, View.touch)
+	end
+	local button = {} :: Button
+	local enabled, busy, currentTone = true, false, toneName
+	local LIP = 6
+
+	local lip = Ui.frame({
+		Name = "Lip",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Theme.white,
+	}, { Ui.corner(14), Ui.stroke(3) })
+	local face = Ui.frame({
+		Name = "Face",
+		Size = UDim2.new(1, 0, 1, -LIP),
+		BackgroundColor3 = Theme.white,
+		ZIndex = 2,
+	}, { Ui.corner(14) })
+	local shine = Ui.frame({
+		Name = "Shine",
+		Position = UDim2.new(0, 7, 0, 4),
+		Size = UDim2.new(1, -14, 0, 5),
+		BackgroundColor3 = Theme.white,
+		BackgroundTransparency = 0.55,
+		ZIndex = 3,
+		Parent = face,
+	}, { Ui.round() })
+	local gradient = Ui.gradient(Theme.white, Theme.white)
+	gradient.Parent = face
+	local inset = if icon then icon.Size.X.Offset + 4 else 0
+	local label = Ui.fit(text, size, {
+		Position = UDim2.new(0, 10 + inset, 0, 4),
+		Size = UDim2.new(1, -20 - inset, 1, -8),
+		TextXAlignment = if icon then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
+		ZIndex = 4,
+		Parent = face,
+	}, 2.5)
+	if icon then
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, 8, 0.5, 0)
+		icon.ZIndex = 4
+		icon.Parent = face
+	end
+
+	local function paint()
+		local t = Theme.tones[if enabled then currentTone else "stone"]
+		lip.BackgroundColor3 = t.lip
+		gradient.Color = ColorSequence.new(t.light, t.face)
+		label.TextTransparency = if busy then 0.45 else 0
+		shine.Visible = enabled
+	end
+	local root, body = Ui.pressable(own, function()
+		if enabled and not busy then
+			onPress(button)
+		elseif not enabled then
+			Bridge.sound:Fire("error")
+		end
+	end)
+	lip.Parent = body
+	face.Parent = body
+	root.MouseButton1Down:Connect(function()
+		face.Position = UDim2.fromOffset(0, LIP - 2)
+	end)
+	local function lift()
+		face.Position = UDim2.new()
+	end
+	root.MouseButton1Up:Connect(lift)
+	root.MouseLeave:Connect(lift)
+
+	button.root, button.label, button.face = root, label, face
+	function button.setText(value: string)
+		label.Text = value
+	end
+	function button.setTone(value: string)
+		currentTone = value
+		paint()
+	end
+	function button.setEnabled(value: boolean)
+		enabled = value
+		paint()
+	end
+	function button.setBusy(value: boolean)
+		busy = value
+		paint()
+	end
+	paint()
+	return button
+end
+
+---------------------------------------------------------------- surfaces and widgets
+
+-- Paper card with a soft edge.
+function Ui.card(props: Props?, children: Children?): Frame
+	local f = Ui.frame({
+		BackgroundColor3 = Theme.paper,
+	}, { Ui.corner(16), Ui.stroke(3, Theme.paperEdge) })
+	return apply(f, props, children)
+end
+-- Small dark pill for a value over any background.
+function Ui.pill(text: string, size: number, color: Color3, props: Props?): (Frame, TextLabel)
+	local label = Ui.label(text, size, {
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.new(0, 0, 1, 0),
+		TextTruncate = Enum.TextTruncate.None,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, 2)
+	local pill = Ui.frame({
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, size + 10),
+		BackgroundColor3 = color,
+	}, { Ui.round(), Ui.stroke(2.5), Ui.pad(0, 11), label })
+	return apply(pill, props), label
+end
+
+export type Bar = { root: Frame, set: (number, string?) -> (), setColor: (Color3) -> () }
+function Ui.bar(color: Color3, props: Props?, textSize: number?): Bar
+	local fill = Ui.frame({
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Theme.white,
+	}, { Ui.corner(9) })
+	local gradient = Ui.gradient(Ui.shade(color, 0.35), color)
+	gradient.Parent = fill
+	local label = Ui.label("", textSize or 18, {
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+	}, 2)
+	local root = Ui.frame({
+		Size = UDim2.new(1, 0, 0, 24),
+		BackgroundColor3 = Theme.soilDark,
+	}, {
+		Ui.corner(11),
+		Ui.stroke(3),
+		Ui.frame({ Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4) }, { fill }),
+		label,
+	})
+	apply(root, props)
+	return {
+		root = root,
+		set = function(fraction: number, text: string?)
+			fill.Size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
+			fill.Visible = fraction > 0.005
+			label.Text = text or ""
+		end,
+		setColor = function(value: Color3)
+			gradient.Color = ColorSequence.new(Ui.shade(value, 0.35), value)
+		end,
+	}
+end
+
+-- Vertical scroll area whose canvas grows with its layout.
+function Ui.scroll(props: Props?, children: Children?): ScrollingFrame
+	local s = Instance.new("ScrollingFrame")
+	s.BackgroundTransparency = 1
+	s.BorderSizePixel = 0
+	s.Size = UDim2.fromScale(1, 1)
+	s.CanvasSize = UDim2.new()
+	s.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	s.ScrollingDirection = Enum.ScrollingDirection.Y
+	s.ScrollBarThickness = 10
+	s.ScrollBarImageColor3 = Theme.soilLight
+	s.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	s.Selectable = false
+	return apply(s, props, children)
+end
+
+export type Toggle = { root: TextButton, set: (boolean) -> () }
+function Ui.toggle(initial: boolean, props: Props?, onChange: (boolean) -> ()): Toggle
+	local on = initial
+	local height = if View.compact then 48 else 38
+	local knob = Ui.frame({
+		AnchorPoint = Vector2.new(0, 0.5),
+		Size = UDim2.fromOffset(height - 8, height - 8),
+		BackgroundColor3 = Theme.cream,
+	}, { Ui.round(), Ui.stroke(2.5) })
+	local track = Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(height * 2, height),
+	}, { Ui.round(), Ui.stroke(3), knob })
+	track.BackgroundTransparency = 0
+	local function paint(animate: boolean)
+		local goal = UDim2.new(if on then 0.5 else 0, 4, 0.5, 0)
+		track.BackgroundColor3 = if on then Theme.tones.leaf.face else Theme.tones.stone.face
+		if animate then
+			Ui.tween(knob, 0.15, { Position = goal })
+		else
+			knob.Position = goal
+		end
+	end
+	local own = table.clone(props or {})
+	own.Size = own.Size or UDim2.fromOffset(height * 2 + 8, View.touch)
+	local root, body = Ui.pressable(own, function()
+		on = not on
+		paint(true)
+		onChange(on)
+	end)
+	track.Parent = body
+	paint(false)
+	return {
+		root = root,
+		set = function(value: boolean)
+			if value ~= on then
+				on = value
+				paint(false)
+			end
+		end,
+	}
+end
+
+function Ui.input(placeholder: string, props: Props?, onSubmit: ((string) -> ())?): TextBox
+	local box = Instance.new("TextBox")
+	box.BackgroundColor3 = Theme.white
+	box.BorderSizePixel = 0
+	box.ClearTextOnFocus = false
+	box.FontFace = Theme.display
+	box.PlaceholderText = placeholder
+	box.PlaceholderColor3 = Theme.paperEdge
+	box.Text = ""
+	box.TextColor3 = Theme.text
+	box.TextSize = 22
+	box.TextTruncate = Enum.TextTruncate.AtEnd
+	box.Size = UDim2.new(1, 0, 0, View.touch)
+	Ui.corner(12).Parent = box
+	Ui.stroke(3, Theme.soilLight).Parent = box
+	Ui.pad(0, 14).Parent = box
+	apply(box, props)
+	if onSubmit then
+		box.FocusLost:Connect(function(entered: boolean)
+			if entered then
+				onSubmit(box.Text)
+			end
+		end)
+	end
+	return box
+end
+
+-- Removes every element but layout helpers.
+function Ui.clear(parent: Instance)
+	for _, child in parent:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+return Ui

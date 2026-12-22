@@ -856,6 +856,7 @@ ClassMethods.Player = {
 	IsFriendsWith = function(self, id)
 		return self._h.friends[self.UserId .. ":" .. id] or self._h.friends[id .. ":" .. self.UserId] or false
 	end,
+	RequestStreamAroundAsync = function() end,
 	IsFriendsWithAsync = function(self, id)
 		return self:IsFriendsWith(id)
 	end,

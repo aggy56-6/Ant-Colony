@@ -1,0 +1,814 @@
+--!strict
+-- The war room: a map of the yard to send armies from, the armies themselves, and the dig queue.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local UI = script.Parent.Parent
+local Client = UI.Parent
+local Bridge = require(Client.Bridge)
+local State = require(Client.State)
+local Buildings = require(Shared.Config.Buildings)
+local Game = require(Shared.Config.Game)
+local Palette = require(Shared.Config.Palette)
+local Research = require(Shared.Config.Research)
+local Territories = require(Shared.Config.Territories)
+local Units = require(Shared.Config.Units)
+local Digging = require(Shared.Logic.Digging)
+local Types = require(Shared.Types)
+local Clock = require(Shared.Util.Clock)
+local Format = require(Shared.Util.Format)
+local Trove = require(Shared.Util.Trove)
+local Actions = require(UI.Actions)
+local Cards = require(UI.Cards)
+local Facts = require(UI.Facts)
+local Icons = require(UI.Icons)
+local Model3D = require(UI.Model3D)
+local Theme = require(UI.Theme)
+local Ui = require(UI.Ui)
+local View = require(UI.View)
+local Window = require(UI.Window)
+
+local ARMIES = { "1", "2", "3", "4" }
+local ARMY_COLORS = {
+	Theme.tones.berry.face,
+	Theme.tones.dew.face,
+	Theme.tones.honey.face,
+	Theme.tones.plum.face,
+}
+local MAP_REACH = 725 -- studs from the middle to the edge of the map
+local MAX_PLAN = 10
+local KIND_ICON: { [string]: string } = {
+	Picnic = "picnic",
+	StumpFort = "stump",
+	FlowerLab = "flower",
+	DewWell = "dew",
+	PebbleGarrison = "m:pebbles",
+	TwigCamp = "twig",
+	Home = "home",
+}
+local NODE_SIZE: { [string]: number } = { Picnic = 72, Home = 60, TwigCamp = 48 }
+
+local function me(): Types.PlayerState
+	return State.me
+end
+local function localId(): string
+	return tostring((Players.LocalPlayer :: Player).UserId)
+end
+local function ownerColor(owner: string?): Color3
+	local slot = if owner then Facts.slotOf(State.world, owner) else nil
+	local color = if slot then State.world.plots[slot].color else nil
+	return if color then Palette.colony[color] or Palette.neutral else Palette.neutral
+end
+local function ownerName(owner: string?): string
+	if not owner then
+		return "Unclaimed"
+	elseif owner == localId() then
+		return "Yours"
+	end
+	local slot = Facts.slotOf(State.world, owner)
+	return if slot then State.world.plots[slot].name or "A colony" else "A colony"
+end
+local function researchFor(unlock: string): string
+	for _, def in Research.list do
+		if table.find(def.unlocks, unlock) then
+			return def.id
+		end
+	end
+	return ""
+end
+local AUTO_CONQUER = researchFor("feature:auto_conquer")
+
+local function squad(key: string): number
+	local n = 0
+	for uid, b in me().buildings do
+		local def = Buildings.byId[b.id]
+		if def.unit and b.built and (me().assign[uid] or "1") == key then
+			n += def.squad or 1
+		end
+	end
+	return n
+end
+
+---------------------------------------------------------------- map
+
+local function map(ctx: Window.Context, focus: string?)
+	local mine = Facts.slotOf(State.world, localId())
+	local turn = math.pi - (if mine then ((tonumber(mine) :: number) - 1) * math.pi / 3 else 0) -- own plot at the bottom
+	local cos, sin = math.cos(turn), math.sin(turn)
+	local sideWidth = if View.compact then 400 else 380
+	local mapWidth = ctx.width - sideWidth - 14
+	-- all of it on a big screen; phones and tablets fill the width, and scroll once the places would get too small to tap
+	local size = if View.compact then math.max(mapWidth, math.min(ctx.height * 1.5, 780)) else ctx.height
+	local perStud = size / 2 / MAP_REACH
+
+	local function place(position: Vector3): UDim2
+		local x = position.X * cos - position.Z * sin
+		local y = position.X * sin + position.Z * cos
+		return UDim2.fromOffset(size / 2 + x * perStud, size / 2 + y * perStud)
+	end
+
+	local canvas = Vector2.new(math.max(size, mapWidth), math.max(size, ctx.height))
+	local window = Instance.new("ScrollingFrame")
+	Ui.apply(window, {
+		Name = "Map",
+		Size = UDim2.new(0, mapWidth, 1, 0),
+		CanvasSize = UDim2.fromOffset(canvas.X, canvas.Y),
+		ScrollingDirection = Enum.ScrollingDirection.XY,
+		ScrollBarThickness = 0,
+		BackgroundColor3 = Theme.white,
+		BorderSizePixel = 0,
+		Selectable = false,
+		Parent = ctx.body,
+	}, {
+		Ui.corner(16),
+		Ui.stroke(3, Theme.soil),
+		Ui.gradient(Color3.fromRGB(150, 204, 92), Color3.fromRGB(104, 168, 66)),
+	})
+	-- Start at the place asked for, or at the player's own mound. In screen pixels, and clamped to 0 until the first layout.
+	local asked = if focus then Facts.target(State.world, focus) else nil
+	local at = if asked then place(asked.position) else UDim2.fromOffset(size / 2, size)
+	local start = Vector2.new(
+		math.clamp(at.X.Offset + (canvas.X - size - mapWidth) / 2, 0, canvas.X - mapWidth),
+		math.clamp(at.Y.Offset + (canvas.Y - size - ctx.height) / 2, 0, canvas.Y - ctx.height)
+	) * View.scale
+	window.CanvasPosition = start
+	ctx.trove:add(task.defer(function()
+		window.CanvasPosition = start
+	end))
+	local yard = Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(canvas.X / 2, canvas.Y / 2),
+		Size = UDim2.fromOffset(size, size),
+		Parent = window,
+	})
+	-- mown rings and dirt trails
+	for i, reach in { 690, 480, 330, 190 } do
+		Ui.frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(reach * 2 * perStud, reach * 2 * perStud),
+			BackgroundColor3 = if i % 2 == 1
+				then Color3.fromRGB(162, 214, 104)
+				else Color3.fromRGB(140, 196, 86),
+			BackgroundTransparency = 0.45,
+			Parent = yard,
+		}, { Ui.round() })
+	end
+	for slot = 1, Game.MAX_PLAYERS do
+		local at = Territories.plotCFrame(slot).Position
+		local spot = place(at)
+		local angle = math.deg((slot - 1) * math.pi / 3 + turn)
+		Ui.frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = place(at / 2),
+			Rotation = angle,
+			Size = UDim2.fromOffset(9, at.Magnitude * perStud),
+			BackgroundColor3 = Color3.fromRGB(206, 164, 108),
+			ZIndex = 2,
+			Parent = yard,
+		}, { Ui.round() })
+		local plot = State.world.plots[tostring(slot)]
+		local color = if plot.owner then ownerColor(plot.owner) else Palette.neutral
+		Ui.frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = spot,
+			Rotation = angle,
+			Size = UDim2.fromOffset(196 * perStud, 196 * perStud),
+			BackgroundColor3 = color:Lerp(Theme.soilLight, 0.45),
+			BackgroundTransparency = if plot.owner then 0.1 else 0.5,
+			ZIndex = 2,
+			Parent = yard,
+		}, { Ui.corner(10), Ui.stroke(3, Ui.shade(color, -0.35)) })
+	end
+	Icons.at("market", 56, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = place(Territories.MARKET.Position),
+		ZIndex = 3,
+		Parent = yard,
+	})
+
+	---------------------------------------------------------------- details
+
+	local side = Ui.card({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, sideWidth, 1, 0),
+		Parent = ctx.body,
+	})
+	local selected = focus or (if mine then "twig_" .. mine else "picnic")
+	local plan: { string } = {}
+	local sideTrove = ctx.trove:add(Trove.new())
+	local paintNodes: () -> ()
+
+	local function armyButtons(parent: Frame, target: Facts.Target)
+		local tall = View.touch
+		local holder = Ui.frame({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 14, 1, -14),
+			Size = UDim2.new(1, -28, 0, tall * 2 + 10),
+			Parent = parent,
+		}, { Ui.grid(UDim2.new(0.5, -5, 0, tall), 10) })
+		for i, key in ARMIES do
+			local slot = me().armies[key]
+			local open = slot ~= nil and i <= me().derived.armySlots
+			local here = open and slot.target == target.id
+			local text = if not open
+				then "Locked"
+				elseif #plan > 0 then `{slot.name}: go!`
+				elseif here then "Recall " .. slot.name
+				else "Send " .. slot.name
+			local button = Ui.button(text, if here and #plan == 0 then "berry" else "leaf", {
+				LayoutOrder = i,
+				TextSize = 24,
+				Parent = holder,
+			}, function(self)
+				if #plan > 0 then
+					Actions.send(self, function()
+						plan = {}
+						Bridge.sound:Fire("alarm")
+						paintNodes()
+					end, "QueueConquest", key, plan)
+				elseif here then
+					Actions.send(self, nil, "SendArmy", key)
+				else
+					if squad(key) == 0 then
+						Bridge.toast:Fire("info", "That army has no soldiers yet. Build a barracks!")
+					end
+					Actions.send(self, function()
+						Bridge.sound:Fire("alarm")
+					end, "SendArmy", key, target.id)
+				end
+			end)
+			button.setEnabled(open)
+		end
+	end
+
+	local function details()
+		sideTrove:clean()
+		Ui.clear(side)
+		local target = Facts.target(State.world, selected)
+		if not target then
+			return
+		end
+		local territory = State.world.territories[target.id]
+		local kind = target.kind
+		local owner = if territory then territory.owner else nil
+		local color = if kind then ownerColor(owner) else Theme.tones.berry.face
+		local isHome = kind ~= nil and kind.kind == "Home"
+		local resident = if isHome then State.world.plots[tostring(target.homeSlot)] else nil
+		Ui.frame({
+			Size = UDim2.new(1, 0, 0, 92),
+			BackgroundColor3 = Theme.white,
+			Parent = side,
+		}, {
+			Ui.corner(16),
+			Ui.gradient(Ui.shade(color, 0.2), Ui.shade(color, -0.15)),
+			Icons.at(
+				if kind then KIND_ICON[kind.kind] else "event",
+				84,
+				{ Position = UDim2.fromOffset(8, 4) }
+			) :: any,
+			Ui.fit(target.name, 30, {
+				Position = UDim2.fromOffset(98, 14),
+				Size = UDim2.new(1, -110, 0, 34),
+			}, 3),
+			Ui.fit(
+				if resident
+					then resident.ownerName or "Empty plot"
+					else (if kind then kind.difficulty .. " to take" else "Event outpost"),
+				21,
+				{ Position = UDim2.fromOffset(98, 50), Size = UDim2.new(1, -110, 0, 24) },
+				2.5
+			),
+		})
+		local info = Ui.scroll({
+			Position = UDim2.fromOffset(12, 100),
+			Size = UDim2.new(1, -20, 1, -100 - View.touch * 2 - 34),
+			Parent = side,
+		}, { Ui.list("y", 7), Ui.pad(2, 4, 2, 2) })
+		local order = 0
+		local function line(icon: string, text: string, tint: Color3?)
+			order += 1
+			Ui.frame({ LayoutOrder = order, Size = UDim2.new(1, 0, 0, 32), Parent = info }, {
+				Icons.view(icon, { Size = UDim2.fromOffset(32, 32) }, nil, tint) :: GuiObject,
+				Ui.fit(text, 22, {
+					FontFace = Theme.body,
+					Position = UDim2.fromOffset(42, 3),
+					Size = UDim2.new(1, -42, 0, 26),
+				}),
+			})
+		end
+		if kind and not (isHome and not owner) then
+			line("flag", ownerName(owner), color)
+		end
+		if territory then
+			local bar = Ui.bar(
+				Theme.tones.leaf.face,
+				{ LayoutOrder = -1, Size = UDim2.new(1, -6, 0, 28), Parent = info },
+				19
+			)
+			sideTrove:add(State.observe("world.territories." .. target.id, function(t: any)
+				bar.root.Visible = t.capturer ~= nil
+				if t.capturer then
+					bar.setColor(ownerColor(t.capturer))
+					bar.set(
+						t.progress,
+						if t.contested then "Contested!" else `Capturing {Facts.pct(t.progress)}`
+					)
+				end
+			end))
+			local protection = Ui.fit("", 21, {
+				LayoutOrder = 89,
+				Size = UDim2.new(1, 0, 0, 26),
+				TextColor3 = Theme.tones.dew.lip,
+				Parent = info,
+			})
+			local function protect()
+				local remaining = (territory.protectedUntil or 0) - Clock.now()
+				protection.Visible = remaining > 0
+				protection.Text = `Sheltered for {Format.time(remaining)}`
+			end
+			protect()
+			sideTrove:add(task.spawn(function()
+				while true do
+					task.wait(0.5)
+					protect()
+				end
+			end))
+		end
+		if kind then
+			for _, fact in Facts.bonuses(kind) do
+				line(fact.icon, fact.text)
+			end
+			if #kind.defenders > 0 and not owner then
+				for _, d in kind.defenders do
+					line("soldier", `{d.count}x {Units.byId[d.unit].name}`)
+				end
+			end
+		end
+		if target.defenders > 0 then
+			line("shield", `{target.defenders} defending now`)
+		end
+		if isHome and not (resident and resident.owner) then
+			line("home", "Nobody lives here yet")
+			return
+		elseif resident and resident.owner == localId() and owner == nil then
+			line("home", "This is your mound. Soldiers rest here")
+			for key, army in me().armies do
+				if army.target then
+					line("swarm", `{army.name} is away`)
+				end
+			end
+			return
+		end
+		if me().research.done[AUTO_CONQUER] then
+			local at = table.find(plan, target.id)
+			Ui.button(if at then `Stop {at} of route` else "Add to route", if at then "plum" else "bark", {
+				LayoutOrder = 95,
+				Size = UDim2.new(1, -6, 0, View.touch - 6),
+				TextSize = 22,
+				Parent = info,
+			}, function()
+				if at then
+					table.remove(plan, at)
+				elseif #plan < MAX_PLAN then
+					table.insert(plan, target.id)
+				end
+				details()
+				paintNodes()
+			end)
+		end
+		armyButtons(side, target)
+	end
+
+	---------------------------------------------------------------- nodes
+
+	type Node = { id: string, disc: Frame, stroke: UIStroke, marks: Frame, step: TextLabel }
+	local nodes: { [string]: Node } = {}
+	local function addNode(id: string, position: Vector3, icon: string, nodeSize: number)
+		local button, body = Ui.pressable({
+			Name = id,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = place(position),
+			Size = UDim2.fromOffset(nodeSize, nodeSize),
+			ZIndex = 5,
+			Parent = yard,
+		}, function()
+			selected = id
+			details()
+			paintNodes()
+		end)
+		local stroke = Ui.stroke(4) :: UIStroke
+		local marks = Ui.frame({
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 1, -10),
+			Size = UDim2.fromOffset(100, 24),
+			ZIndex = 4,
+			Parent = body,
+		}, { Ui.list("x", 2, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+		local step = Ui.label("", 30, {
+			Size = UDim2.fromScale(1, 1),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 6,
+			Parent = body,
+		}, 4)
+		local disc = Ui.frame({
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.white,
+			Parent = body,
+		}, {
+			Ui.round(),
+			stroke,
+			Icons.view(icon, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.48),
+				Size = UDim2.fromScale(0.86, 0.86),
+			}),
+		})
+		nodes[id] = { id = id, disc = disc, stroke = stroke, marks = marks, step = step }
+		return button
+	end
+	for _, def in Territories.list do
+		if def.kind ~= "Home" or State.world.plots[tostring(def.homeSlot)].owner then
+			addNode(def.id, def.position, KIND_ICON[def.kind], NODE_SIZE[def.kind] or 54)
+		end
+	end
+	local outposts: { [string]: Types.EventOutpost } = State.world.event.outposts or {}
+	for id, outpost in outposts do
+		addNode(id, Vector3.new(outpost.x, 0, outpost.z), "event", 54)
+	end
+
+	function paintNodes()
+		for id, node in nodes do
+			local territory = State.world.territories[id]
+			local def = Territories.byId[id]
+			local owner = if territory then territory.owner else nil
+			if def and def.kind == "Home" and not owner then
+				owner = State.world.plots[tostring(def.homeSlot)].owner
+			end
+			local color = if def then ownerColor(owner) else Theme.tones.berry.face
+			node.disc.BackgroundColor3 = if owner or not def then color else Theme.paperDim
+			node.stroke.Color = if id == selected
+				then Theme.white
+				elseif territory and territory.capturer then ownerColor(territory.capturer)
+				else Theme.ink
+			node.stroke.Thickness = if id == selected then 6 else 3.5
+			local at = table.find(plan, id)
+			node.step.Text = if at then tostring(at) else ""
+			Ui.clear(node.marks)
+			for i, key in ARMIES do
+				local army = me().armies[key]
+				if army and army.target == id then
+					Ui.frame({
+						Size = UDim2.fromOffset(24, 24),
+						BackgroundColor3 = ARMY_COLORS[i],
+						LayoutOrder = i,
+						Parent = node.marks,
+					}, {
+						Ui.round(),
+						Ui.stroke(2.5),
+						Ui.label(key, 18, {
+							Size = UDim2.fromScale(1, 1),
+							TextXAlignment = Enum.TextXAlignment.Center,
+						}, 2),
+					})
+				end
+			end
+		end
+	end
+	ctx.observe("world.territories", paintNodes)
+	ctx.observe("me.armies", function()
+		paintNodes()
+		details()
+	end)
+	local lastOwner: string? = nil
+	ctx.observe("world.territories", function()
+		local t = State.world.territories[selected]
+		local owner = if t then `{t.owner}/{t.defenders}` else nil
+		if owner ~= lastOwner then
+			lastOwner = owner
+			details()
+		end
+	end)
+
+	local hasTable = false
+	for _, b in me().buildings do
+		hasTable = hasTable or (b.id == "war_table" and b.built)
+	end
+	if hasTable then
+		Ui.button("Overhead", "dew", {
+			Position = UDim2.fromOffset(12, 12),
+			Size = UDim2.fromOffset(150, View.touch),
+			TextSize = 23,
+			ZIndex = 5,
+			Parent = ctx.body,
+		}, function()
+			ctx.close()
+			Bridge.warCamera:Fire(true)
+		end)
+	end
+end
+
+---------------------------------------------------------------- armies
+
+local function armies(ctx: Window.Context)
+	local gap = 12
+	local cardHeight = 118 + View.touch + 10
+	local top = Ui.frame({ Size = UDim2.new(1, 0, 0, cardHeight), Parent = ctx.body }, { Ui.list("x", gap) })
+	local width = (ctx.width - gap * 3) / 4
+	local paints: { () -> () } = {}
+	for i, key in ARMIES do
+		local open = i <= me().derived.armySlots and me().armies[key] ~= nil
+		local card = Ui.card({ LayoutOrder = i, Size = UDim2.fromOffset(width, cardHeight), Parent = top })
+		Ui.frame({
+			Size = UDim2.new(1, 0, 0, 46),
+			BackgroundColor3 = if open then ARMY_COLORS[i] else Theme.tones.stone.face,
+			Parent = card,
+		}, { Ui.corner(16) })
+		if not open then
+			Ui.fit(`Army {key}`, 26, {
+				Position = UDim2.fromOffset(14, 8),
+				Size = UDim2.new(1, -28, 0, 30),
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Parent = card,
+			}, 3)
+			Icons.at("lock", 64, {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 58),
+				Parent = card,
+			})
+			Ui.fit(`Learn {Research.byId["army_" .. key].name}`, 21, {
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 10, 1, -16),
+				Size = UDim2.new(1, -20, 0, 26),
+				TextColor3 = Theme.textDim,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Parent = card,
+			})
+			continue
+		end
+		local name = Ui.input("Army name", {
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(0, 0),
+			Size = UDim2.new(1, 0, 0, 46),
+			TextColor3 = Theme.white,
+			TextSize = 26,
+			Parent = card,
+		})
+		local border = name:FindFirstChildOfClass("UIStroke") :: UIStroke
+		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		border.Color = Theme.ink
+		name.FocusLost:Connect(function()
+			local current = me().armies[key].name
+			local text = name.Text:sub(1, 20)
+			name.Text = current
+			if text ~= current and text ~= "" then
+				Actions.send(nil, nil, "RenameArmy", key, text)
+			end
+		end)
+		Icons.at("soldier", 34, { Position = UDim2.fromOffset(10, 50), Parent = card })
+		local count = Ui.fit("", 23, {
+			Position = UDim2.fromOffset(50, 54),
+			Size = UDim2.new(1, -60, 0, 26),
+			Parent = card,
+		})
+		Icons.at("flag", 30, { Position = UDim2.fromOffset(12, 84), Parent = card })
+		local status = Ui.fit("", 20, {
+			FontFace = Theme.body,
+			Position = UDim2.fromOffset(50, 86),
+			Size = UDim2.new(1, -60, 0, 24),
+			TextColor3 = Theme.textDim,
+			Parent = card,
+		})
+		local act = Ui.button("", "leaf", {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 10, 1, -10),
+			Size = UDim2.new(1, -20, 0, View.touch),
+			TextSize = 25,
+			Parent = card,
+		}, function(button)
+			if me().armies[key].target then
+				Actions.send(button, nil, "SendArmy", key)
+			else
+				ctx.select("map")
+			end
+		end)
+		table.insert(paints, function()
+			local army = me().armies[key]
+			if not name:IsFocused() then
+				name.Text = army.name
+			end
+			local n = squad(key)
+			count.Text = `{n} {if n == 1 then "soldier" else "soldiers"}`
+			local target = if army.target then Facts.target(State.world, army.target) else nil
+			status.Text = if target then target.name else "Resting at home"
+			act.setText(if army.target then "Call home" else "Send out")
+			act.setTone(if army.target then "berry" else "leaf")
+		end)
+	end
+
+	Ui.fit("Barracks", 26, {
+		Position = UDim2.fromOffset(4, cardHeight + 10),
+		Size = UDim2.new(1, -8, 0, 30),
+		Parent = ctx.body,
+	})
+	local rowHeight = View.touch + 14
+	local columns = if ctx.width > 900 then 2 else 1
+	local listing = Ui.scroll({
+		Position = UDim2.fromOffset(0, cardHeight + 44),
+		Size = UDim2.new(1, 0, 1, -cardHeight - 44),
+		Parent = ctx.body,
+	}, {
+		Ui.grid(UDim2.fromOffset((ctx.width - 26 - 10 * (columns - 1)) / columns, rowHeight), 10),
+		Ui.pad(4),
+	})
+	local empty = Ui.body("Build a Sentry Mound or a Soldier Den to raise your first army.", 24, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, cardHeight + 90),
+		Size = UDim2.new(0.8, 0, 0, 60),
+		TextColor3 = Theme.textDim,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = ctx.body,
+	})
+	type Row = { root: Frame, paint: () -> () }
+	local rows: { [string]: Row } = {}
+	local function addRow(uid: string, def: Types.BuildingDef): Row
+		local root = Ui.card({ LayoutOrder = def.order * 10000 + (tonumber(uid) or 0), Parent = listing }, {
+			Model3D.building(def.id, Cards.colonyColor(), {
+				Position = UDim2.fromOffset(6, 4),
+				Size = UDim2.fromOffset(rowHeight - 8, rowHeight - 8),
+			}) :: GuiObject,
+			Ui.fit(def.name, 22, {
+				Position = UDim2.fromOffset(rowHeight + 6, rowHeight / 2 - 24),
+				Size = UDim2.new(1, -rowHeight - 12 - (View.touch + 4) * 4, 0, 25),
+			}),
+			Ui.fit(Facts.headline(def).text, 20, {
+				FontFace = Theme.body,
+				TextColor3 = Theme.textDim,
+				Position = UDim2.fromOffset(rowHeight + 6, rowHeight / 2 + 2),
+				Size = UDim2.new(1, -rowHeight - 12 - (View.touch + 4) * 4, 0, 23),
+			}),
+		})
+		local buttons: { Ui.Button } = {}
+		for i, key in ARMIES do
+			local button = Ui.button(key, "stone", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -8 - (4 - i) * (View.touch + 4), 0.5, 0),
+				Size = UDim2.fromOffset(View.touch, View.touch),
+				TextSize = 27,
+				Parent = root,
+			}, function(self)
+				Actions.send(self, nil, "AssignBarracks", uid, key)
+			end)
+			button.setEnabled(i <= me().derived.armySlots)
+			buttons[i] = button
+		end
+		return {
+			root = root,
+			paint = function()
+				for i, key in ARMIES do
+					buttons[i].setTone(if (me().assign[uid] or "1") == key then "honey" else "bark")
+				end
+			end,
+		}
+	end
+	local function paint()
+		local any = false
+		for uid, b in me().buildings do
+			local def = Buildings.byId[b.id]
+			if def.unit then
+				any = true
+				rows[uid] = rows[uid] or addRow(uid, def)
+				rows[uid].paint()
+			end
+		end
+		for uid, row in rows do
+			if not me().buildings[uid] then
+				row.root:Destroy()
+				rows[uid] = nil
+			end
+		end
+		empty.Visible = not any
+		for _, fn in paints do
+			fn()
+		end
+	end
+	ctx.observe("me.buildings", paint)
+	ctx.observe("me.assign", paint)
+	ctx.observe("me.armies", paint)
+end
+
+---------------------------------------------------------------- dig queue
+
+local function digs(ctx: Window.Context)
+	local crew = Ui.fit("", 24, {
+		Position = UDim2.fromOffset(46, 2),
+		Size = UDim2.new(1, -50, 0, 30),
+		TextColor3 = Theme.textDim,
+		Parent = ctx.body,
+	})
+	Icons.at("shovel", 36, { Parent = ctx.body })
+	ctx.observe("me.derived", function(derived: any)
+		crew.Text = `{derived.diggersBusy} of {derived.diggers} diggers at work`
+	end)
+	local listing = Ui.scroll({
+		Position = UDim2.fromOffset(0, 42),
+		Size = UDim2.new(1, 0, 1, -42),
+		Parent = ctx.body,
+	}, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
+	local empty = Ui.body("No digs under way. Place something from your stash!", 26, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0.7, 0, 0, 70),
+		TextColor3 = Theme.textDim,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = ctx.body,
+	})
+	local rowHeight = View.touch + 26
+	type Row = { root: Frame, first: Ui.Button, bar: Ui.Bar, def: Types.BuildingDef }
+	local rows: { [string]: Row } = {}
+	local function paintBars()
+		for uid, row in rows do
+			local b = me().buildings[uid]
+			if b then
+				row.bar.set(
+					Digging.progress(b, row.def, Clock.now()),
+					if b.doneAt then Format.time(b.doneAt - Clock.now()) else "Waiting for a digger"
+				)
+			end
+		end
+	end
+	local function paint()
+		local at: { [string]: number } = {}
+		for i, uid in me().digQueue do
+			at[uid] = i
+			local b = me().buildings[uid]
+			if b and not rows[uid] then
+				local def = Buildings.get(b.id)
+				local bar = Ui.bar(Theme.tones.honey.face, {
+					Position = UDim2.new(0, rowHeight + 10, 1, -40),
+					Size = UDim2.new(1, -rowHeight - 190, 0, 27),
+				}, 19)
+				local root = Ui.card({ Size = UDim2.new(1, -6, 0, rowHeight), Parent = listing }, {
+					Model3D.building(def.id, Cards.colonyColor(), {
+						Position = UDim2.fromOffset(6, 5),
+						Size = UDim2.fromOffset(rowHeight - 10, rowHeight - 10),
+					}) :: GuiObject,
+					Ui.fit(def.name, 25, {
+						Position = UDim2.fromOffset(rowHeight + 10, 9),
+						Size = UDim2.new(1, -rowHeight - 190, 0, 28),
+					}),
+					bar.root,
+				})
+				rows[uid] = {
+					root = root,
+					bar = bar,
+					def = def,
+					first = Ui.button("Dig first", "leaf", {
+						AnchorPoint = Vector2.new(1, 0.5),
+						Position = UDim2.new(1, -10, 0.5, 0),
+						Size = UDim2.fromOffset(150, View.touch),
+						TextSize = 24,
+						Parent = root,
+					}, function(button)
+						Actions.send(button, nil, "PrioritizeDig", uid)
+					end),
+				}
+			end
+		end
+		for uid, row in rows do
+			if not at[uid] then
+				row.root:Destroy()
+				rows[uid] = nil
+			else
+				row.root.LayoutOrder = at[uid]
+				row.first.setEnabled(at[uid] > 1)
+			end
+		end
+		empty.Visible = next(rows) == nil
+		paintBars()
+	end
+	ctx.observe("me.digQueue", paint)
+	ctx.tick(paintBars)
+end
+
+return {
+	title = "War Room",
+	icon = "swarm",
+	width = 1280,
+	height = 780,
+	tabs = {
+		{ id = "map", label = "The Yard", icon = "picnic" },
+		{ id = "armies", label = "Armies", icon = "soldier" },
+		{ id = "digs", label = "Digs", icon = "shovel" },
+	},
+	build = function(ctx: Window.Context)
+		if ctx.tab == "armies" then
+			armies(ctx)
+		elseif ctx.tab == "digs" then
+			digs(ctx)
+		else
+			map(ctx, ctx.detail)
+		end
+	end,
+} :: Window.Screen
