@@ -58,11 +58,12 @@ local function build(ctx: Window.Context)
 		ctx.close()
 		Bridge.buyLand:Fire()
 	end, Icons.at("shovel", 38))
+	local layout, cell = Cards.layout(ctx.width - 6)
 	local grid = Ui.scroll({
 		Position = UDim2.fromOffset(0, View.touch + 10),
 		Size = UDim2.new(1, 0, 1, -View.touch - 10),
 		Parent = ctx.body,
-	}, { Cards.layout(ctx.width - 6), Ui.pad(4, 4, 12, 4) })
+	}, { layout, Ui.pad(8, 4, 14, 4) })
 	local empty = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.52),
@@ -99,7 +100,7 @@ local function build(ctx: Window.Context)
 			total += count
 			if not entries[id] then
 				local rank = table.find(Rarity.order, def.rarity) or 1
-				local card = Cards.building(def, -rank * 100 + def.order)
+				local card = Cards.building(def, -rank * 100 + def.order, cell)
 				Ui.button("Place", "leaf", {
 					LayoutOrder = 1,
 					Size = UDim2.new(1, -92, 1, 0),

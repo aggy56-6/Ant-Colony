@@ -163,7 +163,7 @@ function viewport(n, w, h) {
 }
 
 // ---------------------------------------------------------------- drawing
-function overflow(n, path, tw, w) { if (n.name !== "Dots" && tw > w + 1) console.log(`cut: "${stripped(n.p)}" needs ${tw.toFixed(0)} of ${w.toFixed(0)}px at ${path}`); }
+function overflow(n, path, tw, w) { if (n.name !== "Pattern" && tw > w + 1) console.log(`cut: "${stripped(n.p)}" needs ${tw.toFixed(0)} of ${w.toFixed(0)}px at ${path}`); }
 function draw(n, parent, s, path) {
   const [x, y, w, h] = n.box, p = n.p, q = ownScale(n, s), el = document.createElement("div"); path += "/" + n.name;
   if (/Button$/.test(n.class) && n.p.Selectable !== false && innerWidth < 1100 && Math.min(w, h) < (path.startsWith("/Windows") ? 31.5 : 43.5)) console.log(`small button ${Math.round(w)}x${Math.round(h)}: ${path}`);
@@ -181,10 +181,10 @@ function draw(n, parent, s, path) {
   const isText = p.Text !== undefined, strokes = n.kids.filter(k => k.class === "UIStroke" && k.p.Enabled);
   const border = strokes.find(k => !isText || k.p.ApplyStrokeMode === "Border"), rim = isText && strokes.find(k => k.p.ApplyStrokeMode === "Contextual");
   const glow = border && find(border, "UIGradient")?.p;
-  if (glow) { const g = document.createElement("div"), T_ = border.p.Thickness * q; g.style.cssText = `position:absolute;inset:${-T_}px;border-radius:${radius + T_}px;padding:${T_}px;background:${paint(glow, border.p.Color, 1)};-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;z-index:50`; el.append(g); }
+  if (glow) { const g = document.createElement("div"), T_ = border.p.Thickness * q; g.style.cssText = `position:absolute;inset:${-T_}px;border-radius:${radius + T_}px;padding:${T_}px;background:${paint(glow, border.p.Color, 1)};-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;z-index:-1`; el.append(g); }
   else if (border) el.style.boxShadow = `0 0 0 ${border.p.Thickness * q}px ${css(border.p.Color, 1 - border.p.Transparency)}`;
   parent.append(el);
-  if (n.class === "ViewportFrame" && n.camera && w > 1) { const img = new Image(); img.src = viewport(n, w, h); img.style.cssText = `width:100%;height:100%;opacity:${1 - p.ImageTransparency}`; el.append(img); }
+  if (n.class === "ViewportFrame" && n.camera && w > 1) { const img = new Image(); img.src = viewport(n, w, h); img.style.cssText = `width:100%;height:100%;border-radius:${radius}px;opacity:${1 - p.ImageTransparency}`; if (grad && grad.Enabled) img.style.webkitMaskImage = paint(grad, [1, 1, 1], 1); el.append(img); }
   let shown = (p.Text ?? "").replaceAll("\ue002", "R$"), color = p.TextColor3;
   if (n.class === "TextBox" && !shown) { shown = p.PlaceholderText; color = p.PlaceholderColor3; }
   if (isText && shown) {

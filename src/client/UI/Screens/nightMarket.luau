@@ -28,11 +28,12 @@ local function build(ctx: Window.Context)
 		timer.Text =
 			`{if market.open then "Closes" else "Opens"} in {Format.time(market.changesAt - Clock.now())}`
 	end)
+	local layout, cell = Cards.layout(ctx.width - 6)
 	local grid = Ui.scroll({
 		Position = UDim2.fromOffset(0, 44),
 		Size = UDim2.new(1, 0, 1, -44),
 		Parent = ctx.body,
-	}, { Cards.layout(ctx.width - 6), Ui.pad(4, 4, 12, 4) })
+	}, { layout, Ui.pad(8, 4, 14, 4) })
 	local closed = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -57,7 +58,7 @@ local function build(ctx: Window.Context)
 			local def = Buildings.get(item.id)
 			present[item.id] = true
 			if not entries[item.id] then
-				local card = Cards.building(def, i)
+				local card = Cards.building(def, i, cell)
 				entries[item.id] = {
 					card = card,
 					buy = Ui.button(
@@ -77,10 +78,14 @@ local function build(ctx: Window.Context)
 			end
 			local full = Economy.room(State.me, def) < 1
 			local entry = entries[item.id]
-			entry.card.setBadge(
-				if full then "Max" elseif item.stock > 0 then "x" .. item.stock else "Sold out",
-				Theme.tones.plum.lip
-			)
+			entry.card.setBadge(if item.stock > 0 then "x" .. item.stock else nil, Theme.tones.plum.lip)
+			if item.stock <= 0 then
+				entry.card.setStamp("SOLD OUT", "berry")
+			elseif full then
+				entry.card.setStamp("NO ROOM FOR MORE", "stone")
+			else
+				entry.card.setStamp(nil)
+			end
 			entry.buy.setEnabled(item.stock > 0 and not full)
 			entry.buy.setTone(if State.me.amber >= item.amber then "plum" else "berry")
 		end

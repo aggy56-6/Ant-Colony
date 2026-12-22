@@ -198,6 +198,26 @@ local SHOTS = {
 	},
 	{ "shop", screen("shop") },
 	{ "shop_barracks", screen("shop", "barracks") },
+	{
+		"shop_scrolled",
+		function(w)
+			w.Bridge.open:Fire("shop", "foragers")
+			w.h:advance(0.5)
+			w.scroll("Windows", 99999)
+		end,
+	},
+	{
+		"shop_rare",
+		function(w)
+			w.Bridge.open:Fire("shop", "barracks")
+			w.h:advance(0.5)
+			w.scroll("Windows", 99999)
+		end,
+	},
+	{ "shop_chambers", screen("shop", "chambers") },
+	{ "shop_special", screen("shop", "special") },
+	{ "shop_decor", screen("shop", "decor") },
+	{ "shop_first", screen("shop", "foragers"), fresh(3) },
 	{ "shop_codes", screen("shop", "codes") },
 	{ "sell", screen("sell") },
 	{

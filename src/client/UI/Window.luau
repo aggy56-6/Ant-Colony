@@ -10,13 +10,20 @@ local State = require(Client.State)
 local Bridge = require(Client.Bridge)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
+local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
-export type Tab = { id: string, label: string, icon: string }
+export type Tab = {
+	id: string,
+	label: string,
+	icon: string,
+	tone: string?, -- its own colour, from Theme.tones; otherwise it gets one by position
+	sign: string?, -- letter or mark printed over the wall behind the content
+}
 export type Context = {
 	body: Frame, -- empty and padded; rebuilt on every tab change
 	width: number, -- of the body, in virtual pixels
@@ -35,6 +42,7 @@ export type Screen = {
 	tabs: { Tab }?,
 	width: number?, -- desktop size, when it needs less than View.windowWidth
 	height: number?,
+	tabOf: ((any) -> string?)?, -- the tab that shows a detail
 	build: (Context) -> (),
 }
 export type Window = {
@@ -50,6 +58,7 @@ local PAD = 14
 local TICK = 0.25
 local DIM = 0.75 -- the game stays easy to see around the window
 local LEAVE = 0.18 -- seconds to drop out of sight
+local TAB_TONES = { "honey", "dew", "berry", "plum", "leaf", "bark" }
 
 local function walletPill(icon: string, color: Color3): (Frame, TextLabel)
 	local label = Ui.label("0", 24, {
@@ -84,7 +93,8 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	local frameTrove = Trove.new()
 	local tabTrove: Trove.Trove? = nil
 	local tabs: { Tab } = screen.tabs or {}
-	local current = tab or (if #tabs > 0 then tabs[1].id else "")
+	local suits = if screen.tabOf and detail ~= nil then screen.tabOf(detail) else nil
+	local current = tab or suits or (if #tabs > 0 then tabs[1].id else "")
 	local closed = false
 
 	local zoom = View.windowZoom
@@ -114,7 +124,13 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		Position = UDim2.new(0.5, 0, 0, View.windowY),
 		Size = UDim2.fromOffset(width, height),
 		BackgroundColor3 = Theme.white,
-	}, { Ui.corner(26), Ui.stroke(5), Ui.gradient(Theme.soil, Theme.soilDark), pop })
+	}, {
+		Ui.corner(26),
+		Ui.stroke(5),
+		Ui.gradient(Theme.soil, Theme.soilDark),
+		Art.rim(26, 4, 0.72) :: any,
+		pop,
+	})
 
 	-- The strip: a rounded top, squared off at the bottom by a flat piece of the same colour.
 	local tone = Theme.tones[Theme.headers[screen.icon] or "honey"]
@@ -126,7 +142,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		Parent = panel,
 	}, {
 		Ui.corner(26),
-		Ui.gradient(tone.light, tone.face),
+		Ui.gloss(tone.light:Lerp(tone.face, 0.25), tone.face, tone.face),
 		Ui.frame({
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0, 1),
@@ -135,9 +151,26 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			ZIndex = 0,
 		}),
 	})
-	Motion.dots(strip, 0.86)
-	Motion.drift(strip, 26, 9, 0.2)
-	Motion.drips(panel, HEADER, if #tabs > 0 then RAIL else 12, width - 12, tone.face, Theme.ink)
+	Motion.pattern(strip, "•", 34, 0.84, width, HEADER, true)
+	Motion.drift(strip, 26, 9, 0.24)
+	Ui.frame({ -- the strip's own shadow, so it reads as a thick slab
+		Name = "Lip",
+		Position = UDim2.fromOffset(0, HEADER - 7),
+		Size = UDim2.new(1, 0, 0, 7),
+		BackgroundColor3 = tone.lip,
+		ZIndex = 2,
+		Parent = panel,
+	})
+	Ui.frame({ -- and the light on its top edge
+		Name = "Shine",
+		Position = UDim2.fromOffset(24, 4),
+		Size = UDim2.new(1, -48, 0, 3),
+		BackgroundColor3 = Theme.white,
+		BackgroundTransparency = 0.35,
+		ZIndex = 2,
+		Parent = panel,
+	}, { Ui.round() })
+	Motion.drips(panel, HEADER, if #tabs > 0 then RAIL else 12, width - 12, tone.lip, Theme.ink)
 	Ui.frame({
 		Position = UDim2.fromOffset(0, HEADER),
 		Size = UDim2.new(1, 0, 0, 5),
@@ -180,20 +213,41 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		end))
 	end
 
-	-- Behind the content: a slow glow in the header's colour with specks rising through it.
-	local mood = "mood:" .. (Theme.headers[screen.icon] or "honey")
-	local deep = Theme.cream
-	Motion.define(mood, { deep, deep:Lerp(tone.lip, 0.55), deep, deep:Lerp(tone.lip, 0.3) })
+	-- Behind the content: a slow glow in the tab's colour, wallpaper, and specks of light rising through it.
 	local air = Ui.frame({
 		Name = "Air",
 		Position = UDim2.fromOffset(if #tabs > 0 then RAIL else 12, HEADER + 14),
 		Size = UDim2.new(1, -(if #tabs > 0 then RAIL + 12 else 24), 1, -HEADER - 26),
-		BackgroundColor3 = Theme.white,
-		ClipsDescendants = true,
 		Parent = panel,
-	}, { Ui.corner(18), Ui.stroke(3, Theme.soilDark) })
-	Motion.flow(air, mood, 11, 55)
-	Motion.motes(air, tone.light, if View.compact then 7 else 12)
+	})
+	local function toneOf(id: string): (string, string)
+		for i, t in tabs do
+			if t.id == id then
+				return t.tone or TAB_TONES[(i - 1) % #TAB_TONES + 1], t.sign or "•"
+			end
+		end
+		return Theme.headers[screen.icon] or "honey", "•"
+	end
+	local function decorate(id: string)
+		local name, sign = toneOf(id)
+		local own = Theme.tones[name]
+		Ui.clear(air)
+		local mood = "mood:" .. name
+		local deep = Theme.cream
+		Motion.define(mood, { deep, deep:Lerp(own.lip, 0.8), deep, deep:Lerp(own.lip, 0.5) })
+		local wall = Ui.frame({
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.white,
+			ClipsDescendants = true,
+			Parent = air,
+		}, { Ui.corner(18), Ui.stroke(4, Theme.ink), Art.rim(18, 3, 0.45, own.face) :: any })
+		Motion.flow(wall, mood, 11, 55)
+		if not Motion.plain then
+			Motion.pattern(wall, sign, 46, 0.93, width, height, true)
+		end
+		Motion.motes(wall, own.light, if View.compact then 6 else 10)
+	end
+	Art.studs(panel, tone.light, 13, HEADER)
 	local body = Ui.frame({
 		Name = "Paper",
 		Position = UDim2.fromOffset(if #tabs > 0 then RAIL else 12, HEADER + 14),
@@ -228,6 +282,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		local down = place(id) - place(current)
 		clearTab()
 		current = id
+		decorate(id)
 		for tabId, paint in tabButtons do
 			paint(tabId == id)
 		end
@@ -320,8 +375,10 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 				end
 			)
 			local icon = math.min(56, tall - 30)
-			local shade_ = Ui.gradient(Theme.soil, Theme.soilDark)
-			local rim = Ui.stroke(3)
+			local own = Theme.tones[toneOf(t.id)]
+			local shade_ = Ui.gloss(Theme.soil, Theme.soilDark)
+			local rim = Ui.stroke(3.5)
+			local inner = Art.rim(16, 3, 0.7)
 			local plate = Ui.frame({
 				Size = UDim2.fromScale(1, 1),
 				BackgroundColor3 = Theme.white,
@@ -329,6 +386,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 				Ui.corner(16),
 				rim,
 				shade_,
+				inner :: any,
 				Icons.at(t.icon, icon, {
 					AnchorPoint = Vector2.new(0.5, 0),
 					Position = UDim2.new(0.5, 0, 0, 5),
@@ -348,8 +406,11 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			tabButtons[t.id] = function(on: boolean)
 				slide.to(if on then 8 else 0)
 				shade_.Color = if on
-					then ColorSequence.new(tone.light, tone.face)
-					else ColorSequence.new(Theme.soil, Theme.soilDark);
+					then Ui.glossy(own.light, own.face)
+					else Ui.glossy(
+						own.face:Lerp(Theme.soilDark, 0.42),
+						own.lip:Lerp(Theme.soilDark, 0.3)
+					);
 				(rim :: UIStroke).Color = if on then Theme.white else Theme.ink
 			end
 		end

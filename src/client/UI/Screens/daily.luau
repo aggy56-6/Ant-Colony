@@ -93,7 +93,7 @@ local function build(ctx: Window.Context)
 
 			local def = if day.building then Buildings.get(day.building) else nil
 			local picture = if def
-				then Model3D.building(def.id, Cards.colonyColor(), nil, if big then 0.8 else 1.4)
+				then Model3D.building(def.id, Cards.colonyColor(), nil, { aspect = if big then 0.8 else 1.4 })
 				else Icons.view(
 					if day.amber then "amber" else "sugar",
 					{ Size = UDim2.fromScale(1, 1) },

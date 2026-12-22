@@ -66,7 +66,7 @@ local function build(ctx: Window.Context)
 			ZIndex = 3,
 			Parent = card,
 		}, {
-			Model3D.building(def.id, Cards.colonyColor(), nil, 1.2, not known) :: any,
+			Model3D.building(def.id, Cards.colonyColor(), nil, { aspect = 1.2, silhouette = not known }) :: any,
 			Instance.new("UIAspectRatioConstraint") :: any,
 		})
 		Motion.bob(art, 5)
@@ -177,7 +177,7 @@ local function build(ctx: Window.Context)
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale(0.5, 0.46),
 					Size = UDim2.fromScale(0.86, 0.86),
-				}, 1, not known),
+				}, { silhouette = not known }),
 				Ui.fit(if known then def.name else "???", 20, {
 					AnchorPoint = Vector2.new(0, 1),
 					Position = UDim2.new(0, 5, 1, -5),

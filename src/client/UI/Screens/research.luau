@@ -408,9 +408,13 @@ return {
 	width = 1340,
 	height = 800,
 	tabs = {
-		{ id = "Foraging", label = "Foraging", icon = "m:leaves" },
-		{ id = "Swarm", label = "Swarm", icon = "soldier" },
-		{ id = "Colony", label = "Colony", icon = "home" },
+		{ id = "Foraging", label = "Foraging", icon = "m:leaves", tone = "leaf" },
+		{ id = "Swarm", label = "Swarm", icon = "soldier", tone = "berry", sign = "x" },
+		{ id = "Colony", label = "Colony", icon = "home", tone = "honey", sign = "o" },
 	},
+	tabOf = function(detail)
+		local def = Research.byId[detail]
+		return if def then def.branch else nil
+	end,
 	build = build,
 } :: Window.Screen
