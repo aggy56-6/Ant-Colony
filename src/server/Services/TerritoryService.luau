@@ -139,6 +139,22 @@ local function setOwner(state: State, owner: string?)
 	Bus.territoryChanged:Fire(state.def.id, owner, old)
 end
 
+-- A smaller cap applies at once, or a queen could be crowned just long enough to grab land. The poorest land goes first.
+local function giveUpExtra(colony: Colony)
+	local cap = math.floor(colony:stat("conquer.cap"))
+	while TerritoryService.countHeld(colony.id) > cap do
+		local poorest: State? = nil
+		for _, state in list do
+			if state.pub.owner == colony.id and (not poorest or state.kind.income < poorest.kind.income) then
+				poorest = state
+			end
+		end
+		local lost = poorest :: State
+		TerritoryService.release(lost.def.id)
+		colony:toast("bad", `You can't hold that much land any more. {lost.def.name} was abandoned`)
+	end
+end
+
 -- Drops any flag and lets the wild garrison return in its own time.
 function TerritoryService.release(id: string)
 	local state = states[id]
@@ -468,6 +484,7 @@ function TerritoryService.Init()
 	end)
 	Bus.modifiers:Connect(function(colony: Colony)
 		colony:derive("conquerCap", math.floor(colony:stat("conquer.cap")))
+		giveUpExtra(colony)
 	end)
 	Bus.joined:Connect(function(colony: Colony)
 		local camp = states["twig_" .. colony.slot]

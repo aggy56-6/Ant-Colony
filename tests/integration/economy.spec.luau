@@ -338,8 +338,11 @@ return {
 		t.eq(c.data.derived.workerCap, 100)
 		t.eq(c.data.derived.workers, 8, "doubled chambers")
 		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 77, true)
-		h:advance(0.1)
-		t.eq(c.data.derived.incomeMult, 2)
+		h:advance(5)
+		t.eq(c.data.derived.incomeMult, 1, "a faked purchase signal gives nothing")
+		h.passes["1:77"] = true
+		h:advance(5)
+		t.eq(c.data.derived.incomeMult, 2, "confirmed as soon as Roblox agrees")
 		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 0, true)
 		h:assertClean()
 	end,

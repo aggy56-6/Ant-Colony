@@ -1,0 +1,520 @@
+-- Six players on one server doing thousands of random things, sensible and not, while DataStores hiccup and people come
+-- and go. After every batch the rules that must never break are checked.
+--   CHAOS_MINUTES=60 CHAOS_SEED=7 lune run tests/run review_chaos    for a longer or different run
+local process = require("@lune/process")
+local serde = require("@lune/serde")
+local Harness = require("../harness")
+
+local SEATS = 6
+local BATCH = 2 -- virtual seconds between invariant checks
+
+local function run(t, minutes, seed)
+	local h = Harness.new({ seed = seed })
+	math.randomseed(seed)
+	local rng = {
+		NextNumber = function(_, a, b)
+			return (a or 0) + math.random() * ((b or 1) - (a or 0))
+		end,
+		NextInteger = function(_, a, b)
+			return math.random(a, b)
+		end,
+	}
+	h:runScripts("server")
+	h:advance(0.1)
+	local Colonies = h:serverModule("Services/ColonyService")
+	local World = h:serverModule("World")
+	local Units = h:serverModule("Services/UnitService")
+	local Events = h:serverModule("Services/EventService")
+	local BuildingService = h:serverModule("Services/BuildingService")
+	local Buildings = h:shared("Config/Buildings")
+	local Grid = h:shared("Logic/Grid")
+	local store = h.stores[h:shared("Config/Game").DATASTORE]
+	local Materials = h:shared("Config/Materials")
+	local Research = h:shared("Config/Research")
+	local Queens = h:shared("Config/Queens")
+	local Recipes = h:shared("Config/Recipes")
+	local Palette = h:shared("Config/Palette")
+	local Territories = h:shared("Config/Territories")
+	local remotes = h:service("ReplicatedStorage"):FindFirstChild("Remotes")
+
+	local function pick(list)
+		return list[rng:NextInteger(1, #list)]
+	end
+	local function chance(p)
+		return rng:NextNumber() < p
+	end
+	local function anyKey(map)
+		local keys = {}
+		for k in map do
+			table.insert(keys, k)
+		end
+		table.sort(keys)
+		return if #keys > 0 then pick(keys) else nil
+	end
+
+	local seats = {} -- [i] = { player, id, away }
+	local owned = {} -- [user id][building id] = copies this colony should have, placed or not
+	local left = {} -- [user id] = data as it was when they left, until the save has been compared with it
+	local calls, accepted, visits, compared = 0, 0, 0, 0
+
+	-- Placing and picking up only move an item between the bag and the plot, so the total must stay. Any other change
+	-- to the bag, and every sold building, changes the total.
+	local moving = false
+	local function expect(id, item, n)
+		local total = (owned[id][item] or 0) + n
+		owned[id][item] = if total ~= 0 then total else nil
+	end
+	local addItem = BuildingService.addItem
+	BuildingService.addItem = function(colony, item, n)
+		addItem(colony, item, n)
+		if not moving then
+			expect(colony.id, item, n)
+		end
+	end
+
+	local function request(i, name, ...)
+		local player = seats[i].player
+		local args = table.pack(...)
+		calls += 1
+		local colony = Colonies.get(player)
+		local selling = name == "SellBuilding" and colony and colony.data.buildings[args[1]]
+		moving = name == "Place" or name == "PickUp"
+		h:_spawn(function()
+			h.callingPlayer = player
+			local ok = remotes:FindFirstChild(name):InvokeServer(table.unpack(args, 1, args.n))
+			if ok then
+				accepted += 1
+				if selling then
+					expect(colony.id, selling.id, -1)
+				end
+			end
+		end)
+		moving = false
+	end
+
+	local function census(data)
+		local out = {}
+		for id, n in data.inventory do
+			out[id] = (out[id] or 0) + n
+		end
+		for _, b in data.buildings do
+			out[b.id] = (out[b.id] or 0) + 1
+		end
+		return out
+	end
+
+	local function join(i)
+		local seat = seats[i]
+		seat.player = h:join("P" .. seat.id, tonumber(seat.id))
+		seat.away = false
+		visits += 1
+	end
+
+	local JUNK = { 0 / 0, math.huge, -1, "", "x", {}, true, 1e9, "home_1", ("z"):rep(200) }
+	local TARGETS = { "outpost_1", "outpost_2", "nowhere" }
+	for _, def in Territories.list do
+		table.insert(TARGETS, def.id)
+	end
+	local MATERIALS, RESEARCH, QUEENS = {}, {}, {}
+	for _, m in Materials.list do
+		table.insert(MATERIALS, m.id)
+	end
+	for _, r in Research.list do
+		table.insert(RESEARCH, r.id)
+	end
+	for _, q in Queens.list do
+		table.insert(QUEENS, q.id)
+	end
+
+	local actions = {
+		Place = function(i, data)
+			local id = anyKey(data.inventory) or "crumb_pile"
+			if chance(0.5) then
+				request(
+					i,
+					"Place",
+					id,
+					rng:NextInteger(14, 48),
+					rng:NextInteger(0, 26),
+					rng:NextInteger(0, 3)
+				)
+				return
+			end
+			local def = Buildings.get(id)
+			for _ = 1, 30 do -- mostly look for a spot that works
+				local x, z, rot = rng:NextInteger(16, 46), rng:NextInteger(0, 24), rng:NextInteger(0, 3)
+				if not Grid.blocked(Buildings.byId, data.land, data.buildings, def, x, z, rot) then
+					request(i, "Place", id, x, z, rot)
+					request(i, "Place", id, x, z, rot) -- double click
+					return
+				end
+			end
+		end,
+		Move = function(i, data)
+			request(
+				i,
+				"Move",
+				anyKey(data.buildings) or "9",
+				rng:NextInteger(16, 46),
+				rng:NextInteger(0, 24),
+				rng:NextInteger(0, 3)
+			)
+		end,
+		PickUp = function(i, data)
+			request(i, "PickUp", anyKey(data.buildings) or "9")
+		end,
+		SellBuilding = function(i, data)
+			if chance(0.3) then
+				request(i, "SellBuilding", anyKey(data.buildings) or "9")
+			end
+		end,
+		PrioritizeDig = function(i, data)
+			request(i, "PrioritizeDig", if #data.digQueue > 0 then pick(data.digQueue) else "1")
+		end,
+		BuyLand = function(i)
+			request(i, "BuyLand", rng:NextInteger(0, 7), rng:NextInteger(0, 7))
+		end,
+		Collect = function(i, data)
+			request(i, "Collect", anyKey(data.buildings) or "9")
+		end,
+		CollectAll = function(i)
+			request(i, "CollectAll")
+		end,
+		Sell = function(i)
+			request(i, "Sell", if chance(0.5) then pick(MATERIALS) else nil)
+		end,
+		BuyItem = function(i, data)
+			for _ = 1, 3 do
+				if #data.shop.items > 0 then
+					request(i, "BuyItem", pick(data.shop.items).id, rng:NextInteger(1, 3))
+				end
+			end
+		end,
+		BuyNightItem = function(i)
+			local items = World.root.nightMarket.items
+			request(i, "BuyNightItem", if #items > 0 then pick(items).id else "snail_shell")
+		end,
+		SetAutoBuy = function(i, data)
+			request(
+				i,
+				"SetAutoBuy",
+				if #data.shop.items > 0 then pick(data.shop.items).id else "x",
+				chance(0.7)
+			)
+		end,
+		StartResearch = function(i)
+			request(i, "StartResearch", pick(RESEARCH))
+		end,
+		RollQueen = function(i)
+			request(i, "RollQueen")
+			request(i, "RollQueen")
+		end,
+		EquipQueen = function(i, data)
+			request(i, "EquipQueen", anyKey(data.queens.owned) or pick(QUEENS), chance(0.6))
+		end,
+		Craft = function(i)
+			request(i, "Craft", pick(Recipes.list).id)
+		end,
+		ClaimCraft = function(i)
+			request(i, "ClaimCraft", pick({ "1", "2", "3" }))
+			request(i, "ClaimCraft", "1")
+		end,
+		UnlockCraftTier = function(i)
+			request(i, "UnlockCraftTier", rng:NextInteger(2, 3))
+		end,
+		ClaimQuest = function(i)
+			local n = rng:NextInteger(1, 6)
+			request(i, "ClaimQuest", n)
+			request(i, "ClaimQuest", n)
+		end,
+		ClaimQuestTier = function(i)
+			request(i, "ClaimQuestTier")
+		end,
+		RedeemCode = function(i)
+			request(i, "RedeemCode", pick({ "FIRSTDIG", "sugarrush", "nope" }))
+		end,
+		ClaimWelcome = function(i)
+			request(i, "ClaimWelcome")
+		end,
+		SendArmy = function(i)
+			request(
+				i,
+				"SendArmy",
+				tostring(rng:NextInteger(0, 5)),
+				if chance(0.8) then pick(TARGETS) else nil
+			)
+		end,
+		AssignBarracks = function(i, data)
+			request(i, "AssignBarracks", anyKey(data.buildings) or "1", tostring(rng:NextInteger(0, 5)))
+		end,
+		QueueConquest = function(i)
+			request(i, "QueueConquest", "1", { pick(TARGETS), pick(TARGETS), pick(TARGETS) })
+		end,
+		RenameArmy = function(i)
+			request(i, "RenameArmy", "1", pick({ "badword", "Reds", " " }))
+		end,
+		RequestAlly = function(i)
+			request(i, "RequestAlly", tostring(100 + rng:NextInteger(1, SEATS)))
+		end,
+		BreakAlly = function(i)
+			request(i, "BreakAlly", tostring(100 + rng:NextInteger(1, SEATS)))
+		end,
+		SendMaterials = function(i, data)
+			request(
+				i,
+				"SendMaterials",
+				tostring(100 + rng:NextInteger(1, SEATS)),
+				anyKey(data.materials) or "crumbs",
+				rng:NextInteger(1, 500)
+			)
+		end,
+		SetIdentity = function(i, data)
+			request(i, "SetIdentity", data.identity.name, rng:NextInteger(1, 10), pick(Palette.emblems))
+		end,
+		SetSetting = function(i)
+			request(i, "SetSetting", pick({ "autoSellAt", "music", "junk" }), rng:NextNumber(0, 2))
+		end,
+		Teleport = function(i)
+			request(i, "Teleport", pick({ "home", "market", "picnic" }))
+		end,
+		Junk = function(i)
+			local names = {}
+			for _, r in remotes:GetChildren() do
+				if r:IsA("RemoteFunction") then
+					table.insert(names, r.Name)
+				end
+			end
+			table.sort(names)
+			request(i, pick(names), pick(JUNK), pick(JUNK), pick(JUNK))
+		end,
+	}
+	local names = {}
+	for name in actions do
+		table.insert(names, name)
+	end
+	table.sort(names)
+
+	-- Something for every system to chew on, given on the first visit.
+	local function endow(colony)
+		local data = colony.data
+		colony:give("sugar", pick({ 1000, 1e5, 1e7, 1e9 }))
+		colony:give("amber", 1500)
+		for _, r in { "tinkering", "royal_court", "auto_buy", "army_2", "war_table", "auto_conquer", "dig_1" } do
+			colony:set({ "research", "done", r }, true)
+		end
+		colony:set({ "materials" }, { pollen = 3000, honeydew = 5000, bricks = 9000, crumbs = 200 })
+		for cz = 3, 5 do
+			for cx = 2, 5 do
+				data.land[`{cx},{cz}`] = true
+			end
+		end
+		for _, id in
+			{
+				"soldier_den",
+				"soldier_den",
+				"spitter_den",
+				"thorn_wall",
+				"granary",
+				"digger_den",
+				"queens_court",
+				"tinker_burrow",
+				"market_runner",
+				"swap_post",
+				"scent_marker_work",
+				"honeypot_vault",
+				"mutation_pool",
+				"amber_seep",
+				"nursery",
+				"nursery",
+				"clover",
+			}
+		do
+			if Buildings.byId[id] then
+				BuildingService.addItem(colony, id, 1)
+			end
+		end
+	end
+
+	local function finite(v, path)
+		if type(v) == "number" then
+			if v ~= v or math.abs(v) == math.huge then
+				error(`{path} is {v}`)
+			end
+		elseif type(v) == "table" then
+			for k, item in v do
+				finite(item, path .. "." .. tostring(k))
+			end
+		end
+	end
+
+	local function check()
+		local held, present, slots = {}, {}, {}
+		for player, c in Colonies.all() do
+			local data, who = c.data, "colony " .. c.id
+			present[c.id] = true
+			t.ok(player.Parent, who .. " belongs to someone who left")
+			t.ok(not slots[c.slot], "two colonies on slot " .. c.slot)
+			slots[c.slot] = true
+			finite(data, who)
+			t.ok(data.sugar >= 0 and data.amber >= 0, who .. " is in debt")
+			for id, n in data.inventory do
+				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
+			end
+			for id, n in data.materials do
+				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
+			end
+			t.eq(census(data), owned[c.id], who .. " buildings")
+			local queued = {}
+			for _, uid in data.digQueue do
+				t.ok(not queued[uid], who .. " digs one site twice")
+				queued[uid] = true
+				t.ok(data.buildings[uid] and not data.buildings[uid].built, who .. " digs nothing")
+			end
+			local mirror = World.root.plots[c.slot].buildings
+			for uid, b in data.buildings do
+				local problem = Grid.blocked(
+					Buildings.byId,
+					data.land,
+					data.buildings,
+					Buildings.get(b.id),
+					b.x,
+					b.z,
+					b.rot,
+					uid
+				)
+				t.ok(not problem, `{who} building {uid}: {problem}`)
+				t.ok(b.stored >= 0, who .. " stores less than nothing")
+				t.ok(b.built or queued[uid], `{who} forgot to dig {uid}`)
+				t.ok(
+					mirror[uid] and mirror[uid].x == b.x and mirror[uid].built == b.built,
+					who .. " mirror is stale"
+				)
+			end
+			for uid in mirror do
+				t.ok(data.buildings[uid], who .. " shows a building that is gone")
+			end
+			for uid in data.derived.output do
+				t.ok(data.buildings[uid] and data.buildings[uid].built, who .. " output from nowhere")
+			end
+			t.ok(data.derived.jobs <= data.derived.workers, who .. " works more ants than it has")
+		end
+		local soldiers = {}
+		for _, u in Units.sim.units do
+			if u.alive and u.player then
+				soldiers[u.owner] = (soldiers[u.owner] or 0) + 1
+			end
+		end
+		for id, n in soldiers do
+			local c = Colonies.byId(id)
+			t.ok(c, "soldiers of someone who left")
+			t.ok(n <= c.data.derived.soldierCap, `colony {id} has {n} soldiers`)
+		end
+		for id, land in World.root.territories do
+			t.ok(land.progress >= 0 and land.progress <= 1, id .. " progress")
+			if land.owner then
+				t.ok(present[land.owner], id .. " is held by someone who left")
+				held[land.owner] = (held[land.owner] or 0) + 1
+			end
+		end
+		for id, n in held do
+			local c = Colonies.byId(id)
+			t.ok(n <= c.data.derived.conquerCap, `colony {id} holds {n}`)
+			t.eq(c.data.derived.conquered, n, "conquered count")
+		end
+		for a, set in World.root.allies do
+			for b in set do
+				t.ok(present[a] and present[b] and World.areAllies(b, a), "one-sided or stale alliance")
+			end
+		end
+		h:assertClean()
+	end
+
+	for i = 1, SEATS do
+		local id = tostring(100 + i)
+		seats[i] = { id = id, away = true }
+		owned[id] = {}
+		join(i)
+	end
+	h:advance(2)
+	for i = 1, SEATS do
+		local c = Colonies.get(seats[i].player)
+		owned[seats[i].id] = census(c.data)
+		endow(c)
+		h:request(seats[i].player, "Ready")
+	end
+
+	local function leave(i)
+		local seat = seats[i]
+		local c = Colonies.get(seat.player)
+		h:leave(seat.player)
+		seat.away = true
+		if c then
+			local copy = table.clone(c.data)
+			copy.derived = nil
+			left[seat.id] = serde.encode("json", copy)
+		end
+	end
+	local function compareSaves()
+		for id, text in left do
+			local record = serde.decode("json", store["p_" .. id])
+			-- Released, or already loaded by the next visit, which leaves `by` empty until it saves.
+			if record.lock == nil or (Colonies.byId(id) and record.by == nil) then
+				local was = serde.decode("json", text)
+				was.lastSeen, record.data.lastSeen = 0, 0
+				t.eq(record.data, was, "save of " .. id)
+				left[id] = nil
+				compared += 1
+			end
+		end
+	end
+
+	local started = h.time
+	while h.time - started < minutes * 60 do
+		for i, seat in seats do
+			local c = not seat.away and Colonies.get(seat.player)
+			if c then
+				for _ = 1, rng:NextInteger(2, 6) do
+					actions[pick(names)](i, c.data)
+				end
+			end
+		end
+		if chance(0.05) then
+			h.dataStoreFails = rng:NextInteger(1, 3)
+		end
+		local i = rng:NextInteger(1, SEATS)
+		local seat = seats[i]
+		if seat.away then
+			join(i)
+			if chance(0.3) then
+				leave(i) -- gone again before the save has loaded
+			end
+		elseif chance(0.08) and Colonies.get(seat.player) then
+			leave(i)
+			if chance(0.5) then
+				join(i) -- straight back in, while the last save is still on its way
+			end
+		end
+		if chance(0.01) then
+			Events.begin(pick({ "rain", "termites", "mantis", "drought" }))
+		elseif chance(0.02) then
+			Events.finish()
+		end
+		h:advance(BATCH, 0.1)
+		check()
+		compareSaves()
+		for _, s in seats do
+			s.away = s.away or h.kicked[s.player] ~= nil
+		end
+	end
+	return calls, accepted, visits, compared
+end
+
+return {
+	["six players do anything at all and nothing breaks"] = function(t)
+		local minutes = tonumber(process.env.CHAOS_MINUTES) or 20
+		local calls, accepted, visits, compared = run(t, minutes, tonumber(process.env.CHAOS_SEED) or 1)
+		print(`  chaos: {calls} requests, {accepted} accepted, {visits} visits, {compared} saves compared`)
+		t.ok(accepted > calls / 20, "the requests are not all nonsense")
+		t.ok(compared > 3, "saves were compared")
+	end,
+}

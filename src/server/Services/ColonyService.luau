@@ -52,7 +52,8 @@ local byId: { [string]: Colony } = {}
 local internals: { [Colony]: { session: any, writer: Patch.Writer, sources: Modifiers.Sources, resolved: Modifiers.Resolved } } =
 	{}
 local loading: { [Player]: boolean } = {}
-local saving = 0
+local pending = 0 -- loads and last saves still running; shutdown waits for them
+local closing = false
 
 function ColonyService.get(player: Player): Colony?
 	return colonies[player]
@@ -106,11 +107,11 @@ local function newColony(player: Player, slot: string, session: any, data: any):
 		end
 	end
 	function colony.give(_: any, currency: Currency, amount: number)
-		assert(amount >= 0 and amount == amount, "give: bad amount")
+		assert(amount >= 0 and amount < math.huge, "give: bad amount") -- also false for NaN
 		writer:set({ currency }, data[currency] + amount)
 	end
 	function colony.spend(_: any, currency: Currency, amount: number): boolean
-		assert(amount >= 0 and amount == amount, "spend: bad amount")
+		assert(amount >= 0 and amount < math.huge, "spend: bad amount")
 		if data[currency] < amount then
 			return false
 		end
@@ -156,7 +157,15 @@ end
 -- Yields. True only when the save is durable; ProcessReceipt depends on that.
 function ColonyService.save(colony: Colony): boolean
 	local inner = internals[colony]
-	return inner ~= nil and store:save(inner.session, saveData(colony))
+	if not inner then
+		return false
+	end
+	local saved = store:save(inner.session, saveData(colony))
+	if inner.session.lost and colonies[colony.player] == colony then
+		-- Another server owns this colony now; nothing done here would last.
+		colony.player:Kick("Your colony was opened in another yard. Please rejoin.")
+	end
+	return saved
 end
 
 local function freeSlot(): string?
@@ -169,17 +178,22 @@ local function freeSlot(): string?
 	return nil
 end
 
+-- Field by field: the whole plot, buildings included, is far too big to resend for a new colour.
 local function publishIdentity(colony: Colony)
 	local identity = colony.data.identity
-	local base: Patch.Path = { "plots", colony.slot }
 	local plot = World.root.plots[colony.slot]
-	plot.owner = colony.id
-	plot.ownerName = colony.player.DisplayName
-	plot.name = identity.name
-	plot.color = identity.color
-	plot.emblem = identity.emblem
-	plot.land = colony.data.land
-	World.writer:touch(base)
+	local fields = {
+		owner = colony.id,
+		ownerName = colony.player.DisplayName,
+		name = identity.name,
+		color = identity.color,
+		emblem = identity.emblem,
+	}
+	for key, value in fields :: { [string]: any } do
+		if (plot :: any)[key] ~= value then
+			World.set({ "plots", colony.slot, key }, value)
+		end
+	end
 end
 ColonyService.publishIdentity = publishIdentity
 
@@ -188,24 +202,46 @@ local function onJoin(player: Player)
 		return
 	end
 	loading[player] = true
-	local session = store:load("p_" .. player.UserId)
-	loading[player] = nil
-	if not session then
-		player:Kick("Your colony is still being saved by another server. Please rejoin in a minute.")
+	pending += 1
+	local function gone(): boolean
+		return closing or not player.Parent
+	end
+	local session = store:load("p_" .. player.UserId, gone)
+	-- Gives the profile back exactly as it was found.
+	local function refuse(reason: string?)
+		if session then
+			store:save(session, session.data, true)
+		end
+		loading[player] = nil
+		pending -= 1
+		if reason and player.Parent then
+			player:Kick(reason)
+		end
+	end
+	if gone() then
+		refuse()
+		return
+	elseif not session then
+		refuse("Your colony is still being saved by another yard. Please rejoin in a minute.")
 		return
 	end
-	if not player.Parent then -- left while loading
-		store:save(session, session.data, true)
+	local upgraded, result = pcall(function()
+		return Template.upgrade(Patch.clone(session.data), Clock.now())
+	end)
+	if not upgraded then
+		warn(`[ColonyService] can't read the save of {player.UserId}: {result}`)
+		refuse("Your colony could not be opened. Please try another yard.")
 		return
 	end
 	local slot = freeSlot()
 	if not slot then
-		store:save(session, session.data, true)
-		player:Kick("This yard is full. Please try another server.")
+		refuse("This yard is full. Please try another one.")
 		return
 	end
+	loading[player] = nil
+	pending -= 1
 
-	local data = Template.upgrade(session.data, Clock.now()) :: any
+	local data = result :: any
 	if data.identity.name == "" then
 		local index = tonumber(slot) :: number
 		data.identity = {
@@ -239,6 +275,7 @@ local function onJoin(player: Player)
 	local colony = newColony(player, slot, session, data)
 	colonies[player] = colony
 	byId[colony.id] = colony
+	World.set({ "plots", slot, "land" }, data.land)
 	publishIdentity(colony)
 	Bus.joined:Fire(colony)
 end
@@ -257,9 +294,9 @@ local function onLeave(player: Player)
 	internals[colony] = nil
 	World.set({ "plots", colony.slot }, { land = {}, buildings = {} })
 	World.set({ "leaders", colony.id }, nil)
-	saving += 1
+	pending += 1
 	store:save(inner.session, data, true)
-	saving -= 1
+	pending -= 1
 end
 
 local function flush()
@@ -289,8 +326,10 @@ end
 function ColonyService.Start()
 	Players.PlayerAdded:Connect(onJoin)
 	Players.PlayerRemoving:Connect(onLeave)
+	-- Deferred until every service has started: without DataStores (Studio) loading does not yield, and the services
+	-- below would miss the join.
 	for _, player in Players:GetPlayers() :: { any } do
-		task.spawn(onJoin, player)
+		task.defer(onJoin, player)
 	end
 
 	local elapsed = 0
@@ -315,13 +354,14 @@ function ColonyService.Start()
 	end)
 
 	game:BindToClose(function()
+		closing = true
 		for _, player in Players:GetPlayers() :: { any } do
 			task.spawn(onLeave, player)
 		end
 		local deadline = os.clock() + 25
 		repeat
 			task.wait(0.1)
-		until (saving == 0 and next(colonies) == nil) or os.clock() > deadline
+		until (pending == 0 and next(colonies) == nil) or os.clock() > deadline
 	end)
 end
 return ColonyService

@@ -180,8 +180,14 @@ local function mutate(colony: Colony)
 		local aura = Buildings.get(pool.id).aura
 		if pool.built and aura and aura.stat == "mutate" and random:NextNumber() < aura.pct then
 			local candidates: { string } = {}
-			for _, uid in Production.foragers(buildings) do
-				if not buildings[uid].mutation and Production.inReach(pool, buildings[uid]) then
+			for uid, b in buildings do
+				local def = Buildings.get(b.id)
+				if
+					b.built
+					and not b.mutation
+					and (Buildings.isForager(def) or def.unit)
+					and Production.inReach(pool, b)
+				then
 					table.insert(candidates, uid)
 				end
 			end
@@ -192,8 +198,11 @@ local function mutate(colony: Colony)
 				end, random:NextNumber()) :: Mutations.MutationDef
 				BuildingService.setMutation(colony, uid, mutation.id)
 				colony:effect("mutation", { uid = uid, mutation = mutation.id })
-				local name = Buildings.get(buildings[uid].id).name
-				colony:toast("reward", `{name} turned {mutation.name}: x{mutation.mult} output!`)
+				local def = Buildings.get(buildings[uid].id)
+				local gain = if def.unit
+					then `soldiers {math.round((mutation.soldiers - 1) * 100)}% stronger`
+					else `x{mutation.mult} output`
+				colony:toast("reward", `{def.name} turned {mutation.name}: {gain}!`)
 			end
 		end
 	end
@@ -203,7 +212,7 @@ end
 local function onOpen(colony: Colony)
 	local data = colony.data
 	local now = Clock.now()
-	local earliest = now - math.min(now - data.lastSeen, colony:stat("offline.minutes") * 60)
+	local earliest = now - math.clamp(now - data.lastSeen, 0, colony:stat("offline.minutes") * 60)
 	local lastFinish = earliest
 	local summary = ProductionService.away(colony)
 	summary.built = BuildingService.finishedAway(colony)

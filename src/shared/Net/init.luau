@@ -38,6 +38,9 @@ end
 local buckets: { [Player]: { [string]: { tokens: number, at: number } } } = {}
 
 local function allow(player: Player, name: string, rate: number): boolean
+	if not player.Parent then
+		return false -- sent before leaving, handled after: forget() has already run
+	end
 	local mine = buckets[player]
 	if not mine then
 		mine = {}

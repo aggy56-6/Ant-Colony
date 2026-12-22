@@ -8,6 +8,7 @@ local Server = script.Parent.Parent
 local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
+local Mutations = require(Shared.Config.Mutations)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Grid = require(Shared.Logic.Grid)
@@ -21,7 +22,14 @@ type Colony = ColonyService.Colony
 type Unit = Combat.Unit
 type Zone = Combat.Zone
 
-type Barracks = { uid: string, def: Types.BuildingDef, unit: Types.UnitDef, alive: number, nextAt: number }
+type Barracks = {
+	uid: string,
+	def: Types.BuildingDef,
+	unit: Types.UnitDef,
+	alive: number,
+	nextAt: number,
+	mutation: string?,
+}
 type Force = {
 	barracks: { [string]: Barracks },
 	order: { Barracks }, -- strongest first, so they fill the soldier cap first
@@ -105,12 +113,29 @@ local function auraBonus(colony: Colony, uid: string, stat: string): number
 end
 
 local function statsOf(colony: Colony, uid: string, def: Types.UnitDef): Combat.Stats
+	local mutation = Mutations.byId[colony.data.buildings[uid].mutation or ""]
+	local mutated = if mutation then mutation.soldiers else 1
 	return {
-		hp = colony:stat("unit.hp", def.class, def.hp) * auraBonus(colony, uid, "unit.hp"),
-		damage = colony:stat("unit.damage", def.class, def.damage) * auraBonus(colony, uid, "unit.damage"),
+		hp = colony:stat("unit.hp", def.class, def.hp) * auraBonus(colony, uid, "unit.hp") * mutated,
+		damage = colony:stat("unit.damage", def.class, def.damage)
+			* auraBonus(colony, uid, "unit.damage")
+			* mutated,
 		range = colony:stat("unit.range", def.class, def.range),
 		speed = colony:stat("unit.speed", def.class, def.speed),
 	}
+end
+
+-- A smaller cap applies at once, so a queen can't be crowned just to hatch extra soldiers. The weakest go first.
+local function disband(force: Force, cap: number)
+	while #force.units > cap do
+		local weakest = force.units[1]
+		for _, u in force.units do
+			if u.def.tier < weakest.def.tier then
+				weakest = u
+			end
+		end
+		sim:remove(weakest)
+	end
 end
 
 local function restat(colony: Colony)
@@ -129,7 +154,9 @@ local function restat(colony: Colony)
 	for _, uid in force.turrets do
 		sim.turrets[colony.slot .. ":" .. uid].damage = colony:stat("unit.damage", nil, Units.turret.damage)
 	end
-	colony:derive("soldierCap", math.floor(colony:stat("soldiers.cap")))
+	local cap = math.floor(colony:stat("soldiers.cap"))
+	colony:derive("soldierCap", cap)
+	disband(force, cap)
 end
 
 ---------------------------------------------------------------- barracks
@@ -227,8 +254,11 @@ local function rescan(colony: Colony)
 			end
 		end
 	end
+	local reload: { [string]: number } = {}
 	for _, uid in force.turrets do
-		sim.turrets[colony.slot .. ":" .. uid] = nil
+		local key = colony.slot .. ":" .. uid
+		reload[key] = sim.turrets[key].readyAt
+		sim.turrets[key] = nil
 	end
 	force.turrets = {}
 	force.order = {}
@@ -240,22 +270,37 @@ local function rescan(colony: Colony)
 		if def.unit then
 			local barracks = force.barracks[uid]
 			if not barracks then
-				barracks = { uid = uid, def = def, unit = Units.byId[def.unit], alive = 0, nextAt = 0 }
+				barracks = {
+					uid = uid,
+					def = def,
+					unit = Units.byId[def.unit],
+					alive = 0,
+					nextAt = 0,
+					mutation = b.mutation,
+				}
 				force.barracks[uid] = barracks
+			elseif barracks.mutation ~= b.mutation then
+				barracks.mutation = b.mutation
+				for _, u in force.units do
+					if u.barracks == uid then
+						table.insert(spawnQueue, u) -- a repeated spawn updates the client's copy
+					end
+				end
 			end
 			table.insert(force.order, barracks)
 		elseif def.tag == "turret" then
 			local at = Territories.plotCFrame(tonumber(colony.slot) :: number)
 				* Grid.localCFrame(def, b.x, b.z, b.rot).Position
+			local key = colony.slot .. ":" .. uid
 			table.insert(force.turrets, uid)
-			sim.turrets[colony.slot .. ":" .. uid] = {
+			sim.turrets[key] = {
 				owner = colony.id,
 				x = at.X,
 				z = at.Z,
 				damage = Units.turret.damage,
 				range = Units.turret.range,
 				cooldown = Units.turret.cooldown,
-				readyAt = 0,
+				readyAt = reload[key] or 0, -- moving things about must not reload it
 			}
 		end
 	end
@@ -393,6 +438,8 @@ local function fireReady(name: string, ...: any)
 end
 
 local function spawnRow(u: Unit): UnitCodec.Spawn
+	local force = forces[u.owner]
+	local barracks = force and force.barracks[u.barracks or ""]
 	return {
 		nid = u.nid,
 		def = Units.index[u.def.id],
@@ -401,7 +448,7 @@ local function spawnRow(u: Unit): UnitCodec.Spawn
 		x = u.x,
 		z = u.z,
 		hp = u.hp / u.maxHp,
-		flags = 0,
+		flags = if barracks and barracks.mutation then 1 else 0,
 	}
 end
 
@@ -434,7 +481,9 @@ local function snapshot()
 	refreshAt = first + REFRESH
 	for i, u in units do
 		local hp = u.hp / u.maxHp
-		if
+		if not u.alive then
+			continue -- removed since the last tick; its death is already on its way
+		elseif
 			(i - 1 - first) % count < REFRESH
 			or math.abs(u.x - u.sentX) + math.abs(u.z - u.sentZ) > 0.3
 			or math.abs(hp - u.sentHp) > 0.004

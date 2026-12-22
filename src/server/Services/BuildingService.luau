@@ -113,7 +113,7 @@ local function progress(colony: Colony, site: Site, now: number)
 	site.at = now
 end
 
--- Shares the diggers out again and rewrites every countdown. Call after progress().
+-- Shares the diggers out again and rewrites the countdowns that changed. Call after progress().
 local function allocate(colony: Colony, site: Site)
 	local data = colony.data
 	site.diggers = math.max(1, math.floor(colony:stat("diggers")))
@@ -124,6 +124,7 @@ local function allocate(colony: Colony, site: Site)
 	for i, uid in data.digQueue do
 		local b = data.buildings[uid]
 		busy += counts[i]
+		local wasQueued, wasDoneAt = b.queued, b.doneAt
 		b.lastTick = site.at
 		if counts[i] > 0 then
 			site.speeds[uid] = Digging.speed(counts[i], site.buildSpeed)
@@ -133,7 +134,10 @@ local function allocate(colony: Colony, site: Site)
 			b.queued = true
 			b.doneAt = nil
 		end
-		colony:touch({ "buildings", uid })
+		-- Most jobs go on as before, and a long queue is too much to resend on every change.
+		if b.queued ~= wasQueued or math.abs((b.doneAt or 0) - (wasDoneAt or 0)) > 0.01 then
+			colony:touch({ "buildings", uid })
+		end
 	end
 	colony:derive("diggers", site.diggers)
 	colony:derive("diggersBusy", busy)

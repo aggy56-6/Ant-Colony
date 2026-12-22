@@ -9,6 +9,7 @@ local ColonyService = require(script.Parent.ColonyService)
 type Colony = ColonyService.Colony
 
 local RESPAWN_TIME = 3
+local STREAM_TIMEOUT = 2 -- seconds to let the destination reach the client, so nobody lands on missing ground
 local CharacterService = {}
 
 local function homeCFrame(colony: Colony): CFrame
@@ -26,8 +27,11 @@ local function applySpeed(colony: Colony)
 end
 
 local function spawnCharacter(colony: Colony)
-	if ColonyService.get(colony.player) == colony then
-		pcall(colony.player.LoadCharacterAsync, colony.player)
+	while ColonyService.get(colony.player) == colony do
+		if pcall(colony.player.LoadCharacterAsync, colony.player) then
+			return
+		end
+		task.wait(RESPAWN_TIME) -- characters never load by themselves here, so nobody else would try again
 	end
 end
 
@@ -61,6 +65,10 @@ function CharacterService.Start()
 			target = Territories.MARKET * CFrame.new(0, 4, -34) * CFrame.Angles(0, math.pi, 0)
 		else
 			target = CFrame.new(0, 4, 70)
+		end
+		pcall(colony.player.RequestStreamAroundAsync, colony.player, target.Position, STREAM_TIMEOUT)
+		if colony.player.Character ~= character then
+			return false, "Try again in a moment"
 		end
 		character:PivotTo(target)
 		return true

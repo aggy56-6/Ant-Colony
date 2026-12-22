@@ -1,15 +1,28 @@
 --!strict
 -- Session-locked saves on top of DataStoreService. A profile is only ever writable by one server:
--- load() takes a lock inside UpdateAsync, save() refreshes it, release() drops it. If the lock is lost, saving stops.
+-- load() takes a lock inside UpdateAsync, save() refreshes it, a releasing save drops it. If the lock is lost, the
+-- session dies and saving stops. Within one server a key has one session at a time: a quick rejoin waits for the last
+-- save of the visit before it.
 local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
 
-export type Record = { data: any, lock: { job: string, at: number }? }
-export type Session = { key: string, data: any, alive: boolean, started: number?, written: number? }
+-- `by` is the session that wrote the record last
+export type Record = { data: any, lock: { job: string, at: number }?, by: string? }
+export type Session = {
+	key: string,
+	id: string,
+	data: any,
+	alive: boolean, -- may still write
+	lost: boolean, -- another server took the profile over
+	started: number,
+	written: number,
+}
 
 local LOCK_TTL = 600 -- a crashed server's lock is ignored after this long
 local LOAD_ATTEMPTS = 8
 local RETRY_WAIT = 4
+local SAVE_TRIES = 3
+local RELEASE_TRIES = 7 -- half a minute: nobody is left to try again after this one
 
 local ProfileStore = {}
 ProfileStore.__index = ProfileStore
@@ -28,10 +41,27 @@ local function retry<T>(attempts: number, fn: () -> T): (boolean, T | string)
 	return false, tostring(result)
 end
 
+-- JSON has no NaN or infinity; a profile holding one must never replace a good save. Returns where it is.
+local function broken(v: any, path: string): string?
+	if type(v) == "number" and (v ~= v or math.abs(v) == math.huge) then
+		return path
+	elseif type(v) == "table" then
+		for k, item in v do
+			local at = broken(item, `{path}.{tostring(k)}`)
+			if at then
+				return at
+			end
+		end
+	end
+	return nil
+end
+
 function ProfileStore.new(name: string)
 	local self = setmetatable({
 		store = nil :: any,
-		memory = {} :: { [string]: any },
+		memory = nil :: { [string]: any }?, -- stands in for the store in Studio only
+		busy = {} :: { [string]: boolean }, -- keys with a session here, until its last save is done
+		sessions = 0,
 		job = if game.JobId ~= "" then game.JobId else "studio",
 	}, ProfileStore)
 	local ok, store = pcall(DataStoreService.GetDataStore, DataStoreService, name)
@@ -43,17 +73,38 @@ function ProfileStore.new(name: string)
 	end
 	if ok then
 		self.store = store
-	else
+	elseif RunService:IsStudio() then
+		self.memory = {}
 		warn("[ProfileStore] DataStores unavailable; saves are in memory only for this session")
+	else
+		warn(`[ProfileStore] DataStores unavailable, nobody can load: {store}`)
 	end
 	return self
 end
 
--- Yields. Returns nil when the profile is locked elsewhere or the DataStore is down; the caller must kick, never play on.
-function ProfileStore.load(self: any, key: string): Session?
-	if not self.store then
-		return { key = key, data = self.memory[key], alive = true }
+local function open(self: any, key: string, data: any): Session
+	self.sessions += 1
+	local id = `{self.job}:{self.sessions}`
+	return { key = key, id = id, data = data, alive = true, lost = false, started = 0, written = 0 }
+end
+
+-- Yields. Returns nil when the profile is locked elsewhere, the DataStore is down or `cancelled` says so; the caller
+-- must kick, never play on. Every session has to end in a releasing save.
+function ProfileStore.load(self: any, key: string, cancelled: (() -> boolean)?): Session?
+	local giveUp = os.clock() + LOAD_ATTEMPTS * RETRY_WAIT
+	while self.busy[key] do
+		if os.clock() > giveUp or (cancelled and cancelled()) then
+			return nil
+		end
+		task.wait(0.25)
 	end
+	if self.memory then
+		self.busy[key] = true
+		return open(self, key, self.memory[key])
+	elseif not self.store then
+		return nil
+	end
+	self.busy[key] = true
 	for attempt = 1, LOAD_ATTEMPTS do
 		local locked = false
 		local ok, record = retry(3, function()
@@ -68,52 +119,75 @@ function ProfileStore.load(self: any, key: string): Session?
 			end)
 		end)
 		if ok and not locked and record then
-			return { key = key, data = (record :: any).data, alive = true }
+			return open(self, key, (record :: any).data)
 		end
-		if attempt < LOAD_ATTEMPTS then
-			task.wait(RETRY_WAIT) -- usually the previous server is still saving
+		if attempt == LOAD_ATTEMPTS or (cancelled and cancelled()) then
+			break
 		end
+		task.wait(RETRY_WAIT) -- usually the previous server is still saving
 	end
+	self.busy[key] = nil
 	return nil
 end
 
--- Yields. `release` drops the lock. Returns true only when the data is durably stored.
+-- Yields. `release` drops the lock and ends the session. Returns true only when the data is durably stored.
 function ProfileStore.save(self: any, session: Session, data: any, release: boolean?): boolean
 	if not session.alive then
+		if release then
+			self.busy[session.key] = nil
+		end
 		return false
 	end
 	if release then
 		session.alive = false
 	end
-	if not self.store then
-		self.memory[session.key] = data
-		return true
+	local fault = broken(data, "data")
+	if fault then
+		warn(`[ProfileStore] {session.key} has a bad number at {fault}; keeping the last good save`)
+	end
+	if self.memory then
+		if not fault then
+			self.memory[session.key] = data
+		end
+		if release then
+			self.busy[session.key] = nil
+		end
+		return fault == nil
 	end
 	-- A retried older save must not land on top of a newer one.
-	local order = (session.started or 0) + 1
-	session.started = order
+	session.started += 1
+	local order = session.started
 	local lost = false
-	local ok, err = retry(if release then 5 else 3, function()
+	local ok, err = retry(if release then RELEASE_TRIES else SAVE_TRIES, function()
 		lost = false
 		return self.store:UpdateAsync(session.key, function(old: Record?): Record?
-			if old and old.lock and old.lock.job ~= self.job then
-				lost = true
+			if session.written > order then
 				return nil
-			elseif (session.written or 0) > order then
+			elseif not (old and old.lock and old.lock.job == self.job) then
+				-- Our own release may have landed although the call reported an error.
+				lost = not (release and old and old.by == session.id)
 				return nil
 			end
-			return { data = data, lock = if release then nil else { job = self.job, at = os.time() } }
+			return {
+				data = if fault then old.data else data,
+				lock = if release then nil else { job = self.job, at = os.time() },
+				by = session.id,
+			}
 		end)
 	end)
+	if release then
+		self.busy[session.key] = nil
+	end
 	if lost then
 		session.alive = false
+		session.lost = true
 		warn(`[ProfileStore] lost the lock on {session.key}; not saving`)
 		return false
 	elseif not ok then
 		warn(`[ProfileStore] save failed for {session.key}: {err}`)
 	else
-		session.written = math.max(session.written or 0, order)
+		session.written = math.max(session.written, order)
 	end
-	return ok
+	return ok and fault == nil
 end
 return ProfileStore

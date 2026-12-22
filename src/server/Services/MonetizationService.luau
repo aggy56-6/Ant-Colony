@@ -13,6 +13,7 @@ local BuildingService = require(script.Parent.BuildingService)
 type Colony = ColonyService.Colony
 
 local RECEIPTS_KEPT = 100
+local CONFIRM_WAITS = { 0, 2, 4, 8, 15, 30 } -- Roblox may answer from a cache for a while after a purchase
 
 local MonetizationService = {}
 
@@ -35,23 +36,49 @@ function MonetizationService.setPass(colony: Colony, key: string, owned: boolean
 	end
 end
 
+-- Yields. nil when Roblox can't say.
+local function owns(colony: Colony, passId: number): boolean?
+	local ok, owned = pcall(
+		MarketplaceService.UserOwnsGamePassAsync,
+		MarketplaceService,
+		colony.player.UserId :: any,
+		passId
+	)
+	return if ok then owned == true else nil
+end
+
 -- Yields. A failed lookup keeps the cached answer, so an outage never takes a pass away.
 local function refreshPasses(colony: Colony)
 	for _, pass in Shop.passes do
 		if pass.id ~= 0 then
-			local ok, owned = pcall(
-				MarketplaceService.UserOwnsGamePassAsync,
-				MarketplaceService,
-				colony.player.UserId :: any,
-				pass.id
-			)
+			local owned = owns(colony, pass.id)
 			if ColonyService.get(colony.player) ~= colony then
 				return
-			elseif ok then
-				MonetizationService.setPass(colony, pass.key, owned == true)
+			elseif owned ~= nil then
+				MonetizationService.setPass(colony, pass.key, owned)
 			end
 		end
 	end
+end
+
+local confirming: { [string]: boolean } = {} -- "user id:pass key"
+
+-- Yields. An exploiter can make "purchase finished" fire without paying, so it only means "look again".
+local function confirmPass(colony: Colony, pass: { key: string, id: number, name: string })
+	for _, wait in CONFIRM_WAITS do
+		if wait > 0 then
+			task.wait(wait)
+		end
+		local owned = owns(colony, pass.id)
+		if ColonyService.get(colony.player) ~= colony or colony:pass(pass.key) then
+			return
+		elseif owned then
+			MonetizationService.setPass(colony, pass.key, true)
+			colony:toast("reward", `{pass.name} is yours. Thank you!`)
+			return
+		end
+	end
+	colony:toast("info", `{pass.name} will be ready the next time you join`)
 end
 
 type Product = {
@@ -130,8 +157,12 @@ function MonetizationService.Start()
 			end
 			for _, pass in Shop.passes do
 				if pass.id ~= 0 and pass.id == passId then
-					MonetizationService.setPass(colony, pass.key, true)
-					colony:toast("reward", `{pass.name} is yours. Thank you!`)
+					local key = `{colony.id}:{pass.key}`
+					if not confirming[key] then
+						confirming[key] = true
+						confirmPass(colony, pass)
+						confirming[key] = nil
+					end
 				end
 			end
 		end

@@ -58,12 +58,17 @@ end
 -- migrations[n] upgrades a version n profile to n + 1
 local migrations: { [number]: (any) -> () } = {}
 
--- Upgrades old saves and fills in top-level keys added since they were written.
+-- Keys that hold a fixed set of fields. The others are open-ended maps and lists, where a missing entry means "none".
+local RECORDS = { "research", "queens", "quests", "shop", "identity" }
+
+-- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it
+-- back from here would damage it.
 function Template.upgrade(saved: any, now: number): Types.Profile
 	local fresh = Template.new(now)
 	if type(saved) ~= "table" then
 		return fresh
 	end
+	assert((saved.version or 1) <= Game.DATA_VERSION, "saved by a newer version of the game")
 	while (saved.version or 1) < Game.DATA_VERSION do
 		local v = saved.version or 1
 		local step = migrations[v] or error(`no migration from save version {v}`)
@@ -73,6 +78,13 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 	for key, value in fresh :: any do
 		if saved[key] == nil then
 			saved[key] = value
+		end
+	end
+	for _, key in RECORDS do
+		for field, value in (fresh :: any)[key] do
+			if saved[key][field] == nil then
+				saved[key][field] = value
+			end
 		end
 	end
 	return saved

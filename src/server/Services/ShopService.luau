@@ -157,6 +157,12 @@ function ShopService.Start()
 	end)
 
 	Bus.joined:Connect(function(colony: Colony)
+		local items = colony.data.shop.items
+		for i = #items, 1, -1 do
+			if not Buildings.byId[items[i].id] then
+				table.remove(items, i) -- retired from the catalogue
+			end
+		end
 		task.defer(function() -- after shop.luck and shop.restock are known
 			if ColonyService.get(colony.player) == colony and Clock.now() >= colony.data.shop.restockAt then
 				restock(colony)
