@@ -1,5 +1,5 @@
 --!strict
--- Housing. `majors` = how many of the housed workers may grow into majors (they count as 2 staff).
+-- Housing. `majors` = how many of the housed workers may grow into majors (Game.MAJOR_BONUS more output at the forager they staff).
 local Types = require(script.Parent.Parent.Types)
 
 -- id, name, rarity, cost, buildTime, workers, majors, w, d, desc

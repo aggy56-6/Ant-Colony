@@ -120,6 +120,7 @@ local function newColony(player: Player, slot: string, session: any, data: any):
 	function colony.setSource(self: any, key: string, modifiers: { Types.Modifier })
 		(inner.sources :: any)[key] = if #modifiers > 0 then modifiers else nil
 		inner.resolved = Modifiers.resolve(inner.sources)
+		self:derive("landMult", self:stat("land.price"))
 		Bus.modifiers:Fire(self)
 	end
 	function colony.stat(_: any, stat: string, tag: string?, base: number?): number
@@ -208,7 +209,8 @@ local function onJoin(player: Player)
 	if data.identity.name == "" then
 		local index = tonumber(slot) :: number
 		data.identity = {
-			name = player.DisplayName:sub(1, 12) .. "'s Mound",
+			-- cut on a character boundary: half a character is invalid UTF-8 and could never be saved
+			name = player.DisplayName:sub(1, (utf8.offset(player.DisplayName, 13) or 0) - 1) .. "'s Mound",
 			color = index,
 			emblem = Palette.emblems[index],
 		}
@@ -229,6 +231,9 @@ local function onJoin(player: Player)
 		researchSlots = 1,
 		queenSlots = 1,
 		craftSlots = 1,
+		queenLuck = 1,
+		landMult = 1,
+		output = {},
 	} :: Types.Derived
 
 	local colony = newColony(player, slot, session, data)

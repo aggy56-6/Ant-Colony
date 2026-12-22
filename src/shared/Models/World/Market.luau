@@ -1,0 +1,350 @@
+--!strict
+-- The Market Log: a fallen, hollow log with its front rotted open. Built in Territories.MARKET's frame: visitors
+-- stand at -Z looking in. Stalls carry a ProximityPrompt whose "Screen" attribute names the UI screen to open.
+local Kit = require(script.Parent.Parent.Kit)
+local Props = require(script.Parent.Props)
+local V, C = Vector3.new, CFrame.new
+local rgb = Kit.rgb
+local Angles = CFrame.Angles
+local M = Enum.Material
+
+local BARK, INNER = rgb(128, 90, 62), rgb(232, 186, 128)
+local PLANK, TRIM = rgb(206, 154, 98), rgb(160, 110, 68)
+local INK = rgb(44, 36, 40)
+local R = 31
+local AXIS = C(0, 23, 14)
+
+local function eyes(m: Model, cf: CFrame, spread: number, size: number)
+	for _, x in { -spread, spread } do
+		Kit.ball(m, cf * C(x, 0, 0), size, { color = rgb(255, 255, 255), shadow = false })
+		Kit.ball(m, cf * C(x, 0, -size * 0.32), size * 0.55, { color = INK, shadow = false })
+	end
+end
+
+local function prompt(m: Model, cf: CFrame, screen: string, object: string, action: string)
+	local anchor =
+		Kit.block(m, cf, V(2, 2, 2), { transparency = 1, shadow = false, name = "Stall_" .. screen })
+	local p = Instance.new("ProximityPrompt")
+	p.ObjectText = object
+	p.ActionText = action
+	p.MaxActivationDistance = 16
+	p.RequiresLineOfSight = false
+	p.HoldDuration = 0
+	p:SetAttribute("Screen", screen)
+	p.Parent = anchor
+end
+
+-- Board whose -Z face shows a SurfaceGui; returns the face part.
+local function board(m: Model, cf: CFrame, w: number, h: number, name: string): Part
+	Kit.block(m, cf * C(0, 0, 0.9), V(w + 3, h + 3, 1.4), { color = TRIM, material = M.Wood, collide = true })
+	return Kit.block(m, cf, V(w, h, 0.6), { color = rgb(70, 52, 44), name = name })
+end
+
+local function sign(m: Model, cf: CFrame, text: string, w: number, h: number)
+	Kit.block(m, cf * C(0, 0, 0.6), V(w + 1.6, h + 1.6, 1), { color = TRIM, material = M.Wood })
+	local face = Kit.block(m, cf, V(w, h, 0.6), { color = rgb(250, 230, 190), name = "Sign" })
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 24
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = rgb(110, 66, 40)
+	label.Text = text
+	label.Parent = gui
+	gui.Parent = face
+end
+
+local function counter(m: Model, cf: CFrame, awning: Color3)
+	Kit.block(m, cf * C(0, 2, 0), V(20, 4, 5), { color = PLANK, material = M.Wood, collide = true })
+	Kit.block(m, cf * C(0, 4.3, -0.4), V(22, 0.8, 7), { color = rgb(236, 192, 132), material = M.Wood })
+	for _, x in { -10, 10 } do
+		Kit.cylinder(m, cf * C(x, 7.5, -2.6), 15, 1.1, { color = TRIM, material = M.Wood })
+	end
+	for i = 0, 5 do
+		Kit.block(
+			m,
+			cf * C(-10 + i * 4, 15.4, -1.4) * Angles(-0.32, 0, 0),
+			V(4, 0.8, 10),
+			{ color = if i % 2 == 0 then awning else rgb(255, 248, 234), material = M.Fabric }
+		)
+	end
+end
+
+local function snail(m: Model, cf: CFrame)
+	local skin, shell = rgb(244, 204, 150), rgb(238, 126, 88)
+	Kit.egg(m, cf * C(0, 1.4, 1), V(5.4, 3, 13), { color = skin })
+	Kit.egg(m, cf * C(0, 4.4, -4) * Angles(0.25, 0, 0), V(4.6, 8, 4.4), { color = skin })
+	Kit.egg(m, cf * C(0, 6.2, 3), V(6, 11, 11), { color = shell })
+	for i, s in { 9, 6.4, 3.6 } do -- spiral
+		for _, side in { -1, 1 } do
+			Kit.cylinder(
+				m,
+				cf * C(side * (2.4 + i * 0.35), 6.4, 3) * Angles(0, 0, math.pi / 2),
+				0.6,
+				s,
+				{ color = if i % 2 == 0 then shell else rgb(255, 206, 142), shadow = false }
+			)
+		end
+	end
+	for _, x in { -1.3, 1.3 } do
+		Kit.limb(m, cf * V(x * 0.7, 7.4, -4.6), cf * V(x, 11, -5.4), 0.7, { color = skin })
+	end
+	eyes(m, cf * C(0, 11.4, -5.4), 1.3, 1.9)
+	Kit.egg(m, cf * C(0, 5.8, -6.2), V(2, 0.5, 0.6), { color = rgb(170, 84, 66), shadow = false })
+	Kit.cylinder(m, cf * C(0, 8.4, -4.6), 0.8, 5, { color = rgb(92, 172, 96) }) -- shopkeeper's visor
+end
+
+local function beetle(m: Model, cf: CFrame)
+	local shell, dark = rgb(64, 142, 128), rgb(48, 56, 66)
+	Kit.egg(m, cf * C(0, 5.6, 1.4), V(9, 11, 7), { color = shell, reflectance = 0.08 })
+	Kit.block(m, cf * C(0, 5.8, 4.8), V(0.5, 9, 0.6), { color = dark, shadow = false })
+	Kit.egg(m, cf * C(0, 5, -1), V(6.4, 8.4, 4), { color = rgb(240, 214, 164) })
+	Kit.egg(m, cf * C(0, 12, 0), V(6.6, 5.4, 5.6), { color = dark })
+	eyes(m, cf * C(0, 12.6, -2.4), 1.5, 1.8)
+	Kit.cylinder(m, cf * C(1.5, 12.6, -3.4) * Angles(math.pi / 2, 0, 0), 0.2, 2.9, {
+		color = rgb(255, 214, 90),
+		transparency = 0.5,
+		shadow = false,
+	}) -- monocle
+	for _, x in { -1, 1 } do
+		Kit.limb(m, cf * V(x * 1.4, 14, -0.4), cf * V(x * 3, 18, -1.6), 0.6, { color = dark })
+		Kit.ball(m, cf * C(x * 3, 18, -1.6), 1.3, { color = rgb(255, 196, 70) })
+		Kit.limb(m, cf * V(x * 4, 7, 0), cf * V(x * 5.6, 5, -4.6), 1.1, { color = dark })
+	end
+	Kit.cylinder(m, cf * C(0, 15.2, 0.6), 3.4, 3.8, { color = rgb(196, 60, 70) })
+	Kit.cylinder(m, cf * C(0, 13.8, 0.6), 0.6, 6, { color = rgb(196, 60, 70) })
+end
+
+local function queen(m: Model, cf: CFrame)
+	local body, gold = rgb(196, 92, 60), rgb(255, 204, 70)
+	Kit.cylinder(m, cf * C(0, 1, 0), 2, 17, { color = rgb(150, 74, 140), collide = true })
+	Kit.cylinder(m, cf * C(0, 2.6, 0), 1.4, 14, { color = gold })
+	Kit.egg(m, cf * C(0, 6.4, 4.4) * Angles(-0.3, 0, 0), V(8, 7.6, 13), { color = body })
+	Kit.block(
+		m,
+		cf * C(0, 6.6, 5) * Angles(-0.3, 0, 0),
+		V(8.2, 0.8, 9),
+		{ color = rgb(244, 172, 110), shadow = false }
+	)
+	Kit.egg(m, cf * C(0, 9, -2.6), V(4.6, 5, 5.4), { color = body })
+	Kit.egg(m, cf * C(0, 13.6, -4.6), V(6.6, 5.8, 5.6), { color = body })
+	eyes(m, cf * C(0, 14, -7), 1.6, 1.8)
+	for i = -1, 1 do
+		Kit.wedge(
+			m,
+			cf * C(i * 1.7, 17.6 + (if i == 0 then 0.6 else 0), -4.4),
+			V(1.5, 3, 1.4),
+			{ color = gold }
+		)
+	end
+	Kit.cylinder(m, cf * C(0, 16.4, -4.4), 1.2, 5, { color = gold })
+	for _, x in { -1, 1 } do
+		Kit.limb(m, cf * V(x * 1.6, 15.6, -6), cf * V(x * 4.4, 19, -8.6), 0.6, { color = body })
+		Kit.limb(m, cf * V(x * 1.8, 8.6, -3), cf * V(x * 5.4, 3, -6), 0.9, { color = body })
+		Kit.egg(m, cf * C(x * 9.5, 2.2, -2), V(3.4, 4.8, 3.4), { color = rgb(255, 246, 226) })
+	end
+end
+
+local function moth(parent: Model, cf: CFrame)
+	local m = Kit.model("Moth")
+	local fur, wing = rgb(236, 228, 246), rgb(142, 124, 206)
+	Kit.egg(m, cf * C(0, 6, 1), V(6, 9, 6), { color = fur })
+	Kit.ball(m, cf * C(0, 11.6, -0.4), 5.6, { color = fur })
+	eyes(m, cf * C(0, 12, -2.6), 1.4, 2.1)
+	for _, x in { -1, 1 } do
+		Kit.egg(m, cf * C(x * 7.4, 9, 3) * Angles(0, x * 0.35, x * -0.5), V(13, 12, 1), { color = wing })
+		Kit.egg(
+			m,
+			cf * C(x * 6, 3.6, 3) * Angles(0, x * 0.35, x * 0.5),
+			V(9, 8, 1),
+			{ color = Kit.shade(wing, 0.25) }
+		)
+		Kit.egg(
+			m,
+			cf * C(x * 8.4, 9.4, 2.2) * Angles(0, x * 0.35, 0),
+			V(3.6, 3.6, 1),
+			{ color = rgb(255, 222, 120) }
+		)
+		Kit.egg(
+			m,
+			cf * C(x * 2.4, 15.4, -1) * Angles(0, 0, x * -0.6),
+			V(1.4, 5, 0.8),
+			{ color = rgb(120, 98, 170) }
+		)
+	end
+	m.Parent = parent
+end
+
+return function(m: Model, rng: Random)
+	-- clearing and boardwalk
+	for i, s in { { 0, -6, 180 }, { -74, 6, 90 }, { 78, 4, 96 }, { 0, -46, 92 } } do
+		Props.disc(m, C(s[1], 0, s[2]), 0.18 + i * 0.012, s[3], rgb(196, 152, 104))
+	end
+	for i = 0, 13 do
+		Kit.block(
+			m,
+			C(-65 + i * 10, -0.1, -2),
+			V(9.6, 1, 34 + rng:NextNumber(-3, 3)),
+			{ color = Kit.shade(PLANK, rng:NextNumber(-0.12, 0.12)), material = M.Wood, shadow = false }
+		)
+	end
+	-- the log: bark staves around a horizontal axis, open from the floor to just above head height at the front
+	for i = 0, 7 do
+		local a = math.rad(-48 + i * 23) -- 0 = straight back (+Z), 90 = up
+		local stave = AXIS * Angles(-a, 0, 0)
+		local len = 146 + i % 3 * 5
+		Kit.block(
+			m,
+			stave * C(0, 0, R + 2),
+			V(len, 14, 5),
+			{ color = Kit.shade(BARK, (i % 3 - 1) * 0.08), material = M.Wood, collide = i < 4 }
+		)
+		Kit.block(
+			m,
+			stave * C(0, 0, R - 1),
+			V(140, 12.4, 2),
+			{ color = Kit.shade(INNER, (i % 2) * -0.07), material = M.Wood }
+		)
+	end
+	-- the front edge rotted away unevenly
+	for i = 0, 8 do
+		local drop = 9 + i * 7 % 10
+		Kit.block(
+			m,
+			AXIS
+				* Angles(math.rad(-124), 0, 0)
+				* C(-66 + i * 16.5, drop / 2 - 1, R + 2)
+				* Angles(-0.12, 0, i % 3 * 0.05 - 0.05),
+			V(17, drop, 4.6),
+			{ color = Kit.shade(BARK, (i % 3 - 1) * 0.08), material = M.Wood }
+		)
+	end
+	-- sawn ends with growth rings
+	for _, side in { -1, 1 } do
+		for i, d in { 71, 62, 44, 25 } do
+			Kit.cylinder(m, AXIS * C(side * (72 + i * 0.35), 0, 0) * Angles(0, 0, math.pi / 2), 3, d, {
+				color = if i == 1
+					then Kit.shade(BARK, -0.1)
+					elseif i % 2 == 0 then INNER
+					else Kit.shade(INNER, -0.16),
+				material = M.Wood,
+				collide = i == 1,
+			})
+		end
+	end
+	-- moss, shoots and shelf fungus on top
+	for i = 1, 8 do
+		local a = math.rad(62 + i * 37 % 45)
+		local top = AXIS
+			* C(-78 + i * 17, 0, 0)
+			* Angles(-a, 0, 0)
+			* C(0, 0, R + 4.6)
+			* Angles(math.pi / 2, 0, 0)
+		Kit.egg(
+			m,
+			top,
+			V(rng:NextNumber(16, 28), 4, rng:NextNumber(12, 18)),
+			{ color = if i % 2 == 0 then rgb(120, 178, 66) else rgb(98, 158, 60), material = M.Grass }
+		)
+	end
+	Props.mushroom(m, C(-52, 55, 14), 18, rgb(228, 74, 58), true)
+	Props.mushroom(m, C(-38, 56, 18), 11, rgb(228, 74, 58))
+	Props.grass(m, C(46, 55, 16), rng, 15, 5)
+	-- snapped branch, a landmark from the road
+	Props.twig(m, V(30, 50, 14), V(46, 86, 8), 12, BARK)
+	Props.leaf(m, C(56, 88, 4) * Angles(0.3, -1.2, 0.4), 28, rgb(124, 190, 66))
+	Props.leaf(m, C(44, 97, 2) * Angles(0.7, 0.6, 0), 24, rgb(146, 208, 80))
+
+	sign(m, C(0, 64, -2), "MARKET LOG", 58, 13)
+	for _, x in { -18, 18 } do
+		Kit.limb(m, V(x, 58, -1), V(x, 50, 2), 2, { color = TRIM })
+	end
+
+	local shop = C(-46, 0.4, -4)
+	counter(m, shop, rgb(244, 98, 78))
+	snail(m, shop * C(0, 0, 11))
+	sign(m, shop * C(0, 21, -4), "BUY", 13, 5)
+	for i, c in { rgb(232, 66, 62), rgb(255, 196, 60), rgb(120, 196, 84) } do
+		Kit.ball(m, shop * C(-7 + i * 2.6, 5.8, -1.6), 2.4, { color = c })
+	end
+	Props.acorn(m, shop * C(7, 4.6, -1), 4)
+	prompt(m, shop * C(0, 6, -5), "shop", "Snail's Stall", "Buy")
+
+	local sell = C(-14, 0.4, -4)
+	counter(m, sell, rgb(66, 170, 150))
+	beetle(m, sell * C(0, 0, 9))
+	sign(m, sell * C(0, 21, -4), "SELL", 13, 5)
+	Kit.cylinder(m, sell * C(6, 5.2, -1), 1, 5, { color = rgb(255, 204, 70), material = M.Metal }) -- scales
+	Kit.block(m, sell * C(-5, 6.4, -1), V(4, 3.4, 3.4), { color = rgb(255, 250, 240) }) -- sugar cube
+	Kit.block(
+		m,
+		sell * C(-2.4, 5.8, -2.4) * Angles(0, 0.5, 0),
+		V(2.2, 2.2, 2.2),
+		{ color = rgb(255, 250, 240) }
+	)
+	prompt(m, sell * C(0, 6, -5), "sell", "Beetle Merchant", "Sell")
+
+	board(m, C(17, 14, 6) * Angles(0.04, 0, 0), 32, 24, "PriceBoard")
+	for _, x in { 4, 30 } do
+		Kit.cylinder(m, C(x, 8, 7.6), 16, 1.6, { color = TRIM, material = M.Wood })
+	end
+
+	local stand = C(52, 0.4, 2)
+	queen(m, stand)
+	sign(m, stand * C(0, 25, 4), "QUEENS", 18, 5)
+	for _, x in { -8, 8 } do
+		Kit.cylinder(m, stand * C(x, 13, 5), 26, 1.1, { color = TRIM, material = M.Wood })
+	end
+	prompt(m, stand * C(0, 7, -9), "queens", "Royal Nursery", "Visit the queens")
+
+	-- moth's landing pad: a broad toadstool lit by lanterns
+	local pad = C(102, 0, -14)
+	Kit.cylinder(m, pad * C(0, 2, 0), 4, 15, { color = rgb(240, 230, 210), collide = true })
+	Kit.cylinder(m, pad * C(0, 4.2, 0), 2.4, 34, { color = rgb(112, 92, 176), collide = true })
+	Kit.cylinder(m, pad * C(0, 5.1, 0), 1, 28, { color = rgb(150, 130, 214) })
+	Kit.ring(pad * C(0, 5.7, 0), 6, 11, function(_, spot)
+		Kit.egg(m, spot, V(3.4, 0.7, 3.4), { color = rgb(238, 230, 255), shadow = false })
+	end)
+	for _, x in { -17, 17 } do
+		Kit.cylinder(m, pad * C(x, 10, 6), 20, 1.4, { color = TRIM, material = M.Wood })
+		local lamp = Kit.ball(
+			m,
+			pad * C(x, 21.5, 6),
+			5,
+			{ color = rgb(206, 186, 255), material = M.Neon, shadow = false, name = "Lantern" }
+		)
+		Kit.light(lamp, rgb(196, 170, 255), 30, 1.2)
+	end
+	moth(m, pad * C(0, 5.6, 0))
+	sign(m, pad * C(0, 24, 10), "NIGHT MARKET", 26, 6)
+	for _, x in { -11, 11 } do
+		Kit.cylinder(m, pad * C(x, 11, 11), 22, 1.2, { color = TRIM, material = M.Wood })
+	end
+	prompt(m, pad * C(0, 8, -12), "nightMarket", "Moth Trader", "Browse")
+
+	-- leaderboard: a standing slab of bark
+	local slab = C(-98, 0, -16) * Angles(0, -0.45, 0)
+	Kit.block(m, slab * C(0, 17, 2.4), V(38, 34, 3), { color = BARK, material = M.Wood, collide = true })
+	board(m, slab * C(0, 18, 0), 30, 26, "LeaderBoard")
+	Kit.wedge(
+		m,
+		slab * C(0, 37, 2.4) * Angles(0, math.pi / 2, 0),
+		V(3, 6, 19),
+		{ color = BARK, material = M.Wood }
+	)
+	Kit.egg(m, slab * C(0, 35, -0.4), V(7, 7, 2), { color = rgb(255, 206, 70), reflectance = 0.1 })
+	for _, x in { -20, 20 } do
+		Props.pebble(m, slab * C(x, 0, 0), rng, 8)
+	end
+
+	for i, p in { V(-62, 0, -52), V(126, 0, -20), V(-86, 0, 24), V(92, 0, 26), V(-30, 0, 58), V(34, 0, 60) } do
+		Props.grass(m, C(p), rng, 24, 5)
+		if i > 3 then
+			Props.daisy(m, C(p + V(12, 0, 4)), rng, 40, rgb(255, 250, 244))
+		end
+	end
+end

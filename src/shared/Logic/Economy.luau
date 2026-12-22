@@ -1,0 +1,95 @@
+--!strict
+-- Prices, ownership rules and odds shared by the server and the shop screens.
+local Shared = script.Parent.Parent
+local Types = require(Shared.Types)
+local Game = require(Shared.Config.Game)
+local Buildings = require(Shared.Config.Buildings)
+local Materials = require(Shared.Config.Materials)
+local Rarity = require(Shared.Config.Rarity)
+local Queens = require(Shared.Config.Queens)
+local Pick = require(script.Parent.Pick)
+
+local Economy = {}
+
+-- Sugar for a sale, before an occupier's tribute. `income` is derived.incomeMult.
+function Economy.saleValue(material: string, amount: number, marketMult: number, income: number): number
+	return math.floor(Materials.byId[material].price * amount * marketMult * income + 1e-6)
+end
+
+function Economy.sellBack(def: Types.BuildingDef): (number, number) -- sugar, amber
+	return math.floor(def.cost * Game.SELL_BACK), math.floor((def.amber or 0) * Game.SELL_BACK)
+end
+
+function Economy.placed(data: Types.Profile, id: string): number
+	local n = 0
+	for _, b in data.buildings do
+		if b.id == id then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Copies a colony may still get before the building's limit, counting its inventory.
+function Economy.room(data: Types.Profile, def: Types.BuildingDef): number
+	if not def.limit then
+		return math.huge
+	end
+	return math.max(0, def.limit - Economy.placed(data, def.id) - (data.inventory[def.id] or 0))
+end
+
+function Economy.unlocked(data: Types.Profile, def: Types.BuildingDef): boolean
+	return def.requires == nil or data.research.done[def.requires] == true
+end
+
+-- Uncommon is the floor of a rotating slot, so luck lifts everything above it.
+function Economy.shopWeight(rarity: string, luck: number): number
+	local weight = Rarity.shopWeight[rarity] or 0
+	return if rarity == "Uncommon" then weight else weight * luck
+end
+
+function Economy.queenWeight(queen: Types.QueenDef, luck: number): number
+	return if queen.rarity == "Common" then queen.weight else queen.weight * luck
+end
+
+-- True chance (0..1) of one queen at a given luck. Shown in the Queen's Court.
+function Economy.queenChance(queen: Types.QueenDef, luck: number): number
+	local total = 0
+	for _, q in Queens.list do
+		total += Economy.queenWeight(q, luck)
+	end
+	return Economy.queenWeight(queen, luck) / total
+end
+
+-- A fresh shop: every unlocked Common, then up to SHOP_SLOTS different rarer items. `random` returns 0..1.
+function Economy.rollShop(data: Types.Profile, luck: number, random: () -> number): { Types.ShopItem }
+	local pools: { [string]: { Types.BuildingDef } } = {}
+	local items: { Types.ShopItem } = {}
+	local function add(def: Types.BuildingDef)
+		local range = Rarity.stock[def.rarity]
+		local stock = range[1] + math.floor(random() * (range[2] - range[1] + 1))
+		table.insert(items, { id = def.id, stock = math.min(stock, Economy.room(data, def)) })
+	end
+	for _, def in Buildings.list do
+		if def.shop and Economy.unlocked(data, def) and Economy.room(data, def) > 0 then
+			if def.rarity == "Common" then
+				add(def)
+			else
+				pools[def.rarity] = pools[def.rarity] or {}
+				table.insert(pools[def.rarity], def)
+			end
+		end
+	end
+	for _ = 1, Game.SHOP_SLOTS do
+		local rarity = Pick.weighted(Rarity.order, function(r)
+			return if pools[r] and #pools[r] > 0 then Economy.shopWeight(r, luck) else 0
+		end, random())
+		if not rarity then
+			break
+		end
+		local pool = pools[rarity]
+		add(table.remove(pool, math.min(#pool, 1 + math.floor(random() * #pool))) :: Types.BuildingDef)
+	end
+	return items
+end
+return Economy

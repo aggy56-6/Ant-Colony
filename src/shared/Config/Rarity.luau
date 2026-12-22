@@ -12,7 +12,7 @@ local Rarity = {
 		Divine = Color3.fromRGB(255, 225, 120),
 		Titan = Color3.fromRGB(60, 230, 200),
 	} :: { [string]: Color3 },
-	-- Chance that a rotating shop slot shows an item of this rarity, before luck. Luck multiplies every weight past Common.
+	-- Chance that a rotating shop slot shows an item of this rarity, before luck. Luck multiplies every weight past Uncommon.
 	shopWeight = {
 		Common = 0,
 		Uncommon = 45,

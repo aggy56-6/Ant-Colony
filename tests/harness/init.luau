@@ -345,11 +345,11 @@ function Mock.__index(inst, key)
 		elseif key == "WorldPivot" and info.isa.Model then
 			return inst:GetPivot()
 		elseif key == "AbsoluteSize" then
-			return roblox.Vector2.new(1920, 1080)
+			return inst._h.viewport
 		elseif key == "AbsolutePosition" then
 			return roblox.Vector2.zero
 		elseif key == "ViewportSize" then
-			return roblox.Vector2.new(1920, 1080)
+			return inst._h.viewport
 		end
 		if inst._real then
 			local ok, value = pcall(function()
@@ -638,8 +638,8 @@ function Methods.GetPivot(self)
 	if self._props.PrimaryPart then
 		return self._props.PrimaryPart.CFrame
 	end
-	if self._pivot then
-		return self._pivot
+	if self._props.WorldPivot then
+		return self._props.WorldPivot
 	end
 	local cf = self:GetBoundingBox()
 	return cf
@@ -653,11 +653,13 @@ function Methods.PivotTo(self, cf)
 	descend(self, function(d)
 		if d._info.isa.BasePart then
 			d.CFrame = delta * d.CFrame
-		elseif d._pivot then
-			d._pivot = delta * d._pivot
+		elseif d._props.WorldPivot then
+			d._props.WorldPivot = delta * d._props.WorldPivot
 		end
 	end)
-	self._pivot = cf
+	if self._info.isa.Model then
+		self._props.WorldPivot = cf
+	end
 end
 function Methods.GetBoundingBox(self)
 	local V = roblox.Vector3
@@ -949,6 +951,12 @@ ClassMethods.Workspace = {
 	Raycast = function(self, origin, direction, params)
 		return if self._h.raycast then self._h.raycast(origin, direction, params) else nil
 	end,
+	BulkMoveTo = function(_, parts, frames)
+		assert(#parts == #frames, "BulkMoveTo: one CFrame per part")
+		for i, part in parts do
+			part.CFrame = frames[i]
+		end
+	end,
 	GetPartBoundsInBox = function()
 		return {}
 	end,
@@ -1097,14 +1105,43 @@ ClassMethods.UserInputService = {
 	IsMouseButtonPressed = function()
 		return false
 	end,
-	GetLastInputType = function()
-		return roblox.Enum.UserInputType.MouseMovement
+	GetLastInputType = function(self)
+		return self._h.lastInputType or roblox.Enum.UserInputType.MouseMovement
 	end,
 	GetFocusedTextBox = function()
 		return nil
 	end,
 	GetStringForKeyCode = function(_, key)
 		return key.Name
+	end,
+}
+-- Bound actions see input first, highest priority first, newest first within one priority. See Harness:input.
+ClassMethods.ContextActionService = {
+	BindActionAtPriority = function(self, name, fn, _touchButton, priority, ...)
+		local h = self._h
+		self:UnbindAction(name)
+		h.order += 1
+		table.insert(
+			h.actions,
+			{ name = name, fn = fn, priority = priority, order = h.order, inputs = { ... } }
+		)
+		table.sort(h.actions, function(a, b)
+			if a.priority ~= b.priority then
+				return a.priority > b.priority
+			end
+			return a.order > b.order
+		end)
+	end,
+	BindAction = function(self, name, fn, touchButton, ...)
+		self:BindActionAtPriority(name, fn, touchButton, 2000, ...)
+	end,
+	UnbindAction = function(self, name)
+		for i, a in self._h.actions do
+			if a.name == name then
+				table.remove(self._h.actions, i)
+				return
+			end
+		end
 	end,
 }
 ClassMethods.GuiService = {
@@ -1733,6 +1770,37 @@ function Harness:request(player, name, ...)
 	return table.unpack(out, 1, out.n)
 end
 
+-- Feed one input event through ContextActionService and then UserInputService.
+-- h:input(Enum.KeyCode.R, "Begin"); h:input(Enum.UserInputType.Touch, "Change", Vector3.new(x, y, 0), sameInputObject)
+function Harness:input(what, state, position, object)
+	local isKey = what.EnumType == roblox.Enum.KeyCode
+	local input = object or self:instance("InputObject")
+	local props = input._props
+	props.KeyCode = if isKey then what else nil
+	props.UserInputType = if not isKey
+		then what
+		elseif what.Name:find("^Button") or what.Name:find("^DPad") then roblox.Enum.UserInputType.Gamepad1
+		else roblox.Enum.UserInputType.Keyboard
+	props.UserInputState = (roblox.Enum.UserInputState :: any)[state]
+	props.Position = position or props.Position or roblox.Vector3.zero
+	props.Delta = props.Delta or roblox.Vector3.zero
+	if isKey then
+		self.keys[what] = if state == "Begin" then true else nil
+	end
+	local sunk = false
+	for _, action in table.clone(self.actions) do
+		if not sunk and table.find(action.inputs, what) then
+			self:_spawn(function()
+				sunk = action.fn(action.name, props.UserInputState, input)
+					~= roblox.Enum.ContextActionResult.Pass
+			end)
+		end
+	end
+	local event = ({ Begin = "InputBegan", Change = "InputChanged", End = "InputEnded" })[state]
+	self:_fire(self:service("UserInputService"), event, input, sunk)
+	return input
+end
+
 function Harness:join(name, userId)
 	local p = self:instance("Player", nil, name)
 	p._props.UserId, p._props.DisplayName = userId, name
@@ -1787,6 +1855,7 @@ function Harness.new(options)
 		timers = {},
 		cancelled = setmetatable({}, { __mode = "k" }),
 		renderSteps = {},
+		actions = {}, -- ContextActionService bindings
 		errors = {},
 		warnings = {},
 		unimplemented = {},
@@ -1805,6 +1874,7 @@ function Harness.new(options)
 		dataStoreCalls = 0,
 		dataStoreFails = 0,
 		policy = { ArePaidRandomItemsRestricted = false },
+		viewport = options.viewport or roblox.Vector2.new(1920, 1080), -- what AbsoluteSize and ViewportSize report
 	}, Harness)
 	h.game = h:instance("DataModel", nil, "Game")
 	for _, name in

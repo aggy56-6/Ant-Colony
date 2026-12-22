@@ -175,10 +175,12 @@ export type Building = {
 	lastTick: number, -- server time `stored` was last brought up to date
 	worker: boolean, -- staffed
 	mutation: string?,
+	work: number?, -- unfinished only: digger-seconds left at `lastTick`
 }
 
 export type QuestSlot = { id: string, progress: number, claimed: boolean }
-export type ArmySlot = { name: string, target: string? } -- target = territory id or nil (home)
+-- target = territory or event outpost id, nil = home; queue = targets still to come (Instinctive Conquest)
+export type ArmySlot = { name: string, target: string?, queue: { string }? }
 export type CraftSlot = { recipe: string, doneAt: number }
 export type ShopItem = { id: string, stock: number }
 
@@ -223,12 +225,17 @@ export type Derived = {
 	conquered: number,
 	conquerCap: number,
 	armySlots: number,
-	incomeMult: number,
+	incomeMult: number, -- everything a sale is multiplied by besides the market price
 	friendBoost: number,
 	researchSlots: number,
 	queenSlots: number,
 	craftSlots: number,
+	queenLuck: number,
+	landMult: number, -- for Grid.chunkPrice
+	output: { [string]: Output }, -- by building uid; staffed foragers only. Logic/Production.stored turns it into a live count
 }
+
+export type Output = { rate: number, cap: number } -- units per second, most it can hold
 
 export type PlayerState = Profile & { derived: Derived }
 
@@ -259,12 +266,14 @@ export type PublicTerritory = {
 	protectedUntil: number?,
 	defenders: number, -- hostile units left inside
 }
+-- Enemy camps during an event; their ids are valid SendArmy targets while they stand
+export type EventOutpost = { name: string, x: number, z: number, radius: number, defenders: number }
 export type LeaderRow = { name: string, sugar: number, kills: number, conquered: number }
 export type WorldState = {
 	plots: { [string]: PublicPlot },
 	territories: { [string]: PublicTerritory },
 	market: { prices: { [string]: number }, nextAt: number }, -- multiplier, 1 = normal
-	event: { id: string?, endsAt: number, nextAt: number },
+	event: { id: string?, endsAt: number, nextAt: number, outposts: { [string]: EventOutpost }? },
 	boss: { unit: string, name: string, hp: number, maxHp: number }?,
 	nightMarket: { open: boolean, changesAt: number, items: { { id: string, amber: number, stock: number } } },
 	allies: { [string]: { [string]: boolean } }, -- symmetric

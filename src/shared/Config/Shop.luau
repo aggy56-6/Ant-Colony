@@ -110,5 +110,5 @@ return {
 		FIRSTDIG = { amber = 50 },
 		SUGARRUSH = { sugar = 2500 },
 	} :: { [string]: { amber: number?, sugar: number? } },
-	welcomeGift = { amber = 25 }, -- one-time claim button on the HUD
+	welcomeGift = { amber = 25 } :: { amber: number?, sugar: number? }, -- one-time claim button on the HUD
 }

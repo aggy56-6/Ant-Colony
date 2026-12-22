@@ -48,7 +48,7 @@ return {
 		SendMaterials = { args = { T.str(20), id, T.int(1, 1000000) }, rate = 2 },
 		-- misc
 		SetSetting = { args = { T.str(24), T.setting }, rate = 10 },
-		SetIdentity = { args = { T.str(20), T.int(1, 10), T.str(16) }, rate = 1 },
+		SetIdentity = { args = { T.str(60), T.int(1, 10), T.str(16) }, rate = 1 },
 		Teleport = { args = { T.oneOf({ "home", "market", "picnic" }) }, rate = 1 },
 	} :: { [string]: Request },
 
@@ -56,6 +56,11 @@ return {
 	events = {
 		State = {}, -- batched patches, see Net/Patch
 		Toast = {}, -- (kind: "info"|"good"|"bad"|"reward", text: string)
+		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
+		-- "offline" ProductionService.Away, "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
+		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key
+		-- War effects: "captured" { territory }, "bossDefeated" { unit, share, amber },
+		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
 		Units = {}, -- (spawns: buffer?, deaths: buffer?) see Net/UnitCodec
 		UnitMoves = { unreliable = true }, -- buffer

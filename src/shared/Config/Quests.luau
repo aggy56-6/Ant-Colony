@@ -45,7 +45,8 @@ for i, r in rows do
 	Quests.list[i] = def
 	Quests.byId[def.id] = def
 end
--- Every QUEST_TIER_SIZE completed quests in a day: 25 Amber, 3 times, then a crafted building.
+-- Every QUEST_TIER_SIZE claimed quests, over any number of days: 25 Amber, 3 times, then a crafted building, then again.
+Quests.pattern = { "Easy", "Easy", "Medium", "Medium", "Hard", "Insane" } -- difficulty of each daily slot; repeats
 Quests.tiers =
 	{ { amber = 25 }, { amber = 25 }, { amber = 25 }, { building = "elder_marker" } } :: { { amber: number?, building: string? } }
 return Quests

@@ -5,7 +5,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
 
 export type Record = { data: any, lock: { job: string, at: number }? }
-export type Session = { key: string, data: any, alive: boolean }
+export type Session = { key: string, data: any, alive: boolean, started: number?, written: number? }
 
 local LOCK_TTL = 600 -- a crashed server's lock is ignored after this long
 local LOAD_ATTEMPTS = 8
@@ -89,12 +89,17 @@ function ProfileStore.save(self: any, session: Session, data: any, release: bool
 		self.memory[session.key] = data
 		return true
 	end
+	-- A retried older save must not land on top of a newer one.
+	local order = (session.started or 0) + 1
+	session.started = order
 	local lost = false
 	local ok, err = retry(if release then 5 else 3, function()
 		lost = false
 		return self.store:UpdateAsync(session.key, function(old: Record?): Record?
 			if old and old.lock and old.lock.job ~= self.job then
 				lost = true
+				return nil
+			elseif (session.written or 0) > order then
 				return nil
 			end
 			return { data = data, lock = if release then nil else { job = self.job, at = os.time() } }
@@ -106,6 +111,8 @@ function ProfileStore.save(self: any, session: Session, data: any, release: bool
 		return false
 	elseif not ok then
 		warn(`[ProfileStore] save failed for {session.key}: {err}`)
+	else
+		session.written = math.max(session.written or 0, order)
 	end
 	return ok
 end

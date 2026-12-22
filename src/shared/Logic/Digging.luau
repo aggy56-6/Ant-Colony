@@ -1,0 +1,46 @@
+--!strict
+-- How diggers share the dig queue. Everyone takes one job in queue order; spare diggers then double up from the front.
+local Types = require(script.Parent.Parent.Types)
+local Game = require(script.Parent.Parent.Config.Game)
+local Digging = {}
+
+-- Diggers on each of `jobs` queue positions.
+function Digging.allocate(jobs: number, diggers: number): { number }
+	local out: { number } = {}
+	for i = 1, jobs do
+		out[i] = 0
+	end
+	local left = diggers
+	for _ = 1, Game.MAX_DIGGERS_PER_JOB do
+		for i = 1, jobs do
+			if left <= 0 then
+				return out
+			end
+			out[i] += 1
+			left -= 1
+		end
+	end
+	return out
+end
+
+-- Work per second done by `count` diggers on one job.
+function Digging.speed(count: number, buildSpeed: number): number
+	local total = 0
+	for i = 1, count do
+		total += Game.EXTRA_DIGGER_SPEED ^ (i - 1)
+	end
+	return total * buildSpeed
+end
+
+-- 0..1 progress of an unfinished building, for bars on the client.
+function Digging.progress(b: Types.Building, def: Types.BuildingDef, now: number): number
+	if b.built or def.buildTime <= 0 then
+		return 1
+	end
+	local work = b.work or def.buildTime
+	if b.doneAt and b.doneAt > b.lastTick then
+		work *= math.clamp((b.doneAt - now) / (b.doneAt - b.lastTick), 0, 1)
+	end
+	return math.clamp(1 - work / def.buildTime, 0, 1)
+end
+return Digging

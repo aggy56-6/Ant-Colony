@@ -61,6 +61,7 @@ for _, item in items do
 				r = inst.Reflectance,
 				mat = inst.Material.Name,
 				o = offset,
+				ns = if inst.CastShadow then nil else true,
 			})
 			local light = inst:FindFirstChildWhichIsA("PointLight")
 			if light then

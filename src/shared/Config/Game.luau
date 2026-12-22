@@ -9,8 +9,8 @@ local Game = {
 	PLOT_TILES = 64,
 	CHUNK_TILES = 8, -- land is bought in 8x8-tile chunks
 	START_CHUNKS = { "2,0", "3,0", "4,0", "5,0", "2,1", "3,1", "4,1", "5,1", "2,2", "3,2", "4,2", "5,2" },
-	LAND_BASE_COST = 2500,
-	LAND_GROWTH = 1.35,
+	LAND_BASE_COST = 1500,
+	LAND_GROWTH = 1.25,
 
 	START_SUGAR = 500,
 	START_AMBER = 0,
@@ -31,6 +31,7 @@ local Game = {
 		["workers.cap"] = 50,
 		["workers.perChamber"] = 0,
 		["workers.mult"] = 1,
+		["workers.bonus"] = 0, -- workers that come from territories; they also raise the cap
 		["majors.chance"] = 0,
 		["soldiers.cap"] = 20,
 		["diggers"] = 5,
@@ -67,6 +68,7 @@ local Game = {
 	MARKET_INTERVAL = 180,
 	MARKET_MIN = 0.7,
 	MARKET_MAX = 1.5,
+	MARKET_STEP = 0.22, -- largest price change per interval
 	SHOP_SLOTS = 12, -- plus every Common item, which never sells out of the rotation
 
 	EVENT_GAP = 900, -- seconds between event rolls
@@ -77,6 +79,8 @@ local Game = {
 	SIM_HZ = 10,
 	SNAPSHOT_HZ = 5,
 	CAPTURE_DECAY = 0.5, -- of capture speed, when a contender leaves
+	CAPTURE_CREW_BONUS = 0.05, -- extra capture speed per unit after the first
+	CAPTURE_CREW_MAX = 1.5,
 	NEW_PLAYER_PROTECTION = 1800, -- seconds the front outpost cannot be attacked by other players
 	HOME_TRIBUTE = 0.15, -- share of sale income a home's occupier skims; the owner loses nothing else
 	FRIEND_BOOST = 0.1, -- per friend in the server
@@ -84,6 +88,11 @@ local Game = {
 
 	QUEEN_ROLL_COST = 125,
 	QUEST_TIER_SIZE = 3,
+
+	HAUL_SECONDS = 10, -- how often granaries, auto collect and auto sell run
+	MAJOR_BONUS = 0.5, -- extra output of a forager staffed by a major
+	AMBER_SEEP = { amber = 4, seconds = 1800 },
+	MUTATE_SECONDS = 60, -- each Mutation Pool rolls this often
 
 	AUTOSAVE_SECONDS = 120,
 }

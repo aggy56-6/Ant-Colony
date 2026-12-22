@@ -1,0 +1,613 @@
+local Harness = require("../harness")
+
+local function boot(options)
+	local h = Harness.new(options)
+	local services = h:service("ServerScriptService"):FindFirstChild("Server"):FindFirstChild("Services")
+	for _, name in
+		{
+			"UnitService",
+			"TerritoryService",
+			"ArmyService",
+			"EventService",
+			"WorldService",
+			"LeaderboardService",
+		}
+	do
+		local module = services:FindFirstChild(name)
+		if module then
+			module:Destroy()
+		end
+	end
+	h:runScripts("server")
+	h:advance(0.1)
+	return h, h:serverModule("Services/ColonyService")
+end
+local function join(h, name, id)
+	local p = h:join(name, id)
+	h:advance(1)
+	return p, h:serverModule("Services/ColonyService").get(p)
+end
+-- The same player on a fresh server after `gap` seconds.
+local function rejoin(h, p, gap, setup)
+	h:leave(p)
+	h:advance(1)
+	local h2 = boot({ stores = h.stores, epoch = h.epoch + h.time + gap, jobId = "job-2" })
+	if setup then
+		setup(h2)
+	end
+	local p2, c2 = join(h2, p.Name, p.UserId)
+	return h2, p2, c2
+end
+local function build(h, p, colony, id, x, z)
+	colony:set({ "inventory", id }, (colony.data.inventory[id] or 0) + 1)
+	local ok, uid = h:request(p, "Place", id, x, z, 0)
+	assert(ok, uid)
+	local b = colony.data.buildings[uid]
+	if not b.built then
+		b.work = 0
+		colony:touch({ "buildings", uid })
+		h:serverModule("Bus").modifiers:Fire(colony)
+		h:advance(60, 1)
+	end
+	return uid
+end
+
+return {
+	["placing spends one item, once, and only where it is legal"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		t.eq(h:request(p, "Place", "nursery", 20, 2, 0), false, "not owned")
+		t.eq(h:request(p, "Place", "crumb_pile", 0, 40, 0), false, "off the land")
+		t.eq(h:request(p, "Place", "crumb_pile", 26, 10, 0), false, "occupied")
+		t.eq(c.data.inventory.crumb_pile, 2, "failures cost nothing")
+		t.ok(h:request(p, "Place", "crumb_pile", 20, 2, 0))
+		t.ok(h:request(p, "Place", "crumb_pile", 24, 2, 0))
+		t.eq(h:request(p, "Place", "crumb_pile", 28, 2, 0), false, "none left")
+		t.eq(c.data.inventory.crumb_pile, nil)
+		c:set({ "inventory", "queens_court" }, 1)
+		t.eq(h:request(p, "Place", "queens_court", 30, 0, 0), false, "needs research")
+		c:set({ "inventory", "digger_den" }, 2)
+		t.ok(h:request(p, "Place", "digger_den", 32, 2, 0))
+		t.eq(h:request(p, "Place", "digger_den", 40, 2, 0), false, "limit")
+		t.eq(c.data.derived.diggers, 6, "instant building works at once")
+		h:assertClean()
+	end,
+	["dig queue: sharing, priority, countdowns"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		c:set({ "inventory", "nursery" }, 9)
+		local uids = {}
+		for i = 1, 7 do
+			local ok, uid =
+				h:request(p, "Place", "nursery", 16 + ((i - 1) % 5) * 6, if i > 5 then 4 else 0, 0)
+			t.ok(ok, uid)
+			uids[i] = uid
+		end
+		local b = c.data.buildings
+		local now = h.epoch + h.time
+		t.near(b[uids[1]].doneAt, now + 15, 0.5)
+		t.ok(b[uids[6]].queued and b[uids[6]].doneAt == nil, "sixth waits for a digger")
+		t.eq(c.data.derived.diggersBusy, 5)
+		t.ok(h:request(p, "PrioritizeDig", uids[7]))
+		t.ok(b[uids[7]].doneAt, "jumped the queue")
+		t.ok(b[uids[5]].queued, "and pushed the last one out")
+		h:advance(16)
+		t.ok(b[uids[1]].built and b[uids[7]].built)
+		-- 5 and 6 are left for 5 diggers: 3 + 2
+		t.eq(c.data.derived.diggersBusy, 5)
+		h:advance(15)
+		t.eq(#c.data.digQueue, 0)
+		t.eq(c.data.derived.workers, 4 + 7 * 4)
+		local world = h:serverModule("World").root.plots["1"].buildings
+		t.ok(world[uids[6]].built, "mirrored for everyone")
+		-- a lone job gets three diggers: 15 s of work at 1.96x
+		t.ok(h:request(p, "Place", "nursery", 28, 4, 0))
+		h:advance(7)
+		t.eq(#c.data.digQueue, 1)
+		h:advance(1)
+		t.eq(#c.data.digQueue, 0)
+		h:assertClean()
+	end,
+	["selling and picking up return the right things exactly once"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local uid = build(h, p, c, "crumb_pile", 20, 2)
+		h:advance(20)
+		local sugar = c.data.sugar
+		t.ok(h:request(p, "SellBuilding", uid))
+		t.eq(h:request(p, "SellBuilding", uid), false)
+		t.eq(c.data.sugar, sugar + 15)
+		t.ok(c.data.materials.crumbs > 10, "its output went to the stores")
+		local again = build(h, p, c, "crumb_pile", 20, 2)
+		local had = c.data.inventory.crumb_pile
+		t.ok(h:request(p, "PickUp", again))
+		t.eq(h:request(p, "PickUp", again), false)
+		t.eq(c.data.inventory.crumb_pile, had + 1)
+		c.data.sugar = 1500
+		t.ok(h:request(p, "BuyLand", 1, 0))
+		t.eq(h:request(p, "BuyLand", 1, 0), false, "already owned")
+		t.eq(c.data.sugar, 0)
+		t.ok(h:serverModule("World").root.plots["1"].land["1,0"])
+		h:assertClean()
+	end,
+	["production, collecting and selling cannot be doubled"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local uid = build(h, p, c, "crumb_pile", 20, 2)
+		h:request(p, "Collect", uid)
+		c:set({ "materials" }, {})
+		h:advance(100, 1)
+		c:setSource("test", { { stat = "forage.rate", op = "pct", value = 1 } })
+		h:advance(100, 1)
+		local ok, got = h:request(p, "Collect", uid)
+		t.ok(ok)
+		t.near(got.crumbs, 180, 2, "100 s at 0.6 then 100 s at 1.2")
+		t.eq(h:request(p, "Collect", uid), false)
+		local sugar, price = c.data.sugar, h:serverModule("World").root.market.prices.crumbs
+		local sold, sale = h:request(p, "Sell", "crumbs")
+		t.ok(sold)
+		t.eq(sale.total, math.floor(got.crumbs * 3 * price + 1e-6))
+		t.eq(h:request(p, "Sell", "crumbs"), false)
+		t.eq(c.data.sugar, sugar + sale.total)
+		h:advance(5000, 5)
+		local _, full = h:request(p, "Collect", uid)
+		t.eq(full.crumbs, 720, "capped at ten minutes of output")
+		t.eq(h:request(p, "Sell", "gold"), false)
+		h:assertClean()
+	end,
+	["shop purchases respect stock, money and limits"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local item
+		for _, i in c.data.shop.items do
+			if i.id == "egg_chamber" then
+				item = i
+			end
+		end
+		item.stock = 3
+		t.eq(h:request(p, "BuyItem", "egg_chamber", 4), false)
+		c.data.sugar = 300
+		t.ok(h:request(p, "BuyItem", "egg_chamber", 2))
+		t.eq(h:request(p, "BuyItem", "egg_chamber", 1), false, "broke")
+		t.eq(c.data.sugar, 0)
+		t.eq(item.stock, 1)
+		t.eq(c.data.inventory.egg_chamber, 2)
+		t.eq(h:request(p, "BuyItem", "royal_vat", 1), false, "never sold")
+		table.insert(c.data.shop.items, { id = "digger_den", stock = 3 })
+		c.data.sugar = 1e6
+		t.eq(h:request(p, "BuyItem", "digger_den", 2), false, "limit 1")
+		t.ok(h:request(p, "BuyItem", "digger_den", 1))
+		t.eq(h:request(p, "BuyItem", "digger_den", 1), false)
+		-- the rotation survives a rejoin, then restocks on time
+		local at = c.data.shop.restockAt
+		local h2, _, c2 = rejoin(h, p, 5)
+		t.near(c2.data.shop.restockAt, at, 0.01)
+		h2:advance(300, 1)
+		t.ok(c2.data.shop.restockAt > at)
+		h:assertClean()
+		h2:assertClean()
+	end,
+	["runners buy flagged items at restock"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		t.eq(h:request(p, "SetAutoBuy", "nursery", true), false, "no post yet")
+		c:set({ "research", "done", "auto_buy" }, true)
+		build(h, p, c, "market_runner", 18, 2)
+		c.data.sugar = 1400
+		for _, i in c.data.shop.items do
+			if i.id == "nursery" then
+				i.stock = 5
+			end
+		end
+		t.ok(h:request(p, "SetAutoBuy", "nursery", true))
+		t.eq(c.data.inventory.nursery, 2, "as many as it can pay for")
+		t.eq(c.data.sugar, 0)
+		c.data.sugar = 700
+		h:advance(301, 1)
+		t.eq(c.data.inventory.nursery, 3)
+		h:assertClean()
+	end,
+	["offline foraging is capped per forager, and by offline time for haulers"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local uid = build(h, p, c, "crumb_pile", 20, 2)
+		h:request(p, "Collect", uid)
+		local h2, p2, c2 = rejoin(h, p, 86400)
+		local _, got = h2:request(p2, "Collect", uid)
+		t.eq(got.crumbs, 360, "ten minutes of output")
+		c2:set({ "passes", "auto_collect" }, true)
+		c2:set({ "materials" }, {})
+		local h3, p3, c3 = rejoin(h2, p2, 86400)
+		t.near(c3.data.materials.crumbs, 0.6 * 7200, 5, "two hours, not a day")
+		-- a granary fills only to storage.cap
+		c3:set({ "passes" }, {})
+		c3:set({ "materials" }, { crumbs = 4900 })
+		build(h3, p3, c3, "granary", 24, 2)
+		h3:advance(300, 5)
+		t.eq(c3.data.materials.crumbs, 5000)
+		h3:assertClean()
+	end,
+	["digs and research carry on across servers"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		c:set({ "inventory", "clay_flats" }, 1) -- 300 s of work
+		local _, uid = h:request(p, "Place", "clay_flats", 18, 2, 0)
+		h:request(p, "Place", "crumb_pile", 30, 2, 0)
+		c.data.sugar = 1e6
+		t.ok(h:request(p, "StartResearch", "crowd_1")) -- 120 s
+		t.eq(h:request(p, "StartResearch", "crowd_1"), false, "no double start")
+		t.eq(h:request(p, "StartResearch", "dig_1"), false, "one slot")
+		t.eq(c.data.sugar, 1e6 - 15000)
+		h:advance(30)
+		local left = c.data.buildings[uid].doneAt - (h.epoch + h.time)
+		local h2, p2, c2 = rejoin(h, p, 60)
+		local b = c2.data.buildings[uid]
+		t.near(b.doneAt - (h2.epoch + h2.time), left - 62, 1.5, "digging went on")
+		t.eq(c2.data.research.done.crowd_1, nil)
+		h2:advance(35, 1)
+		t.eq(c2.data.research.done.crowd_1, true)
+		t.eq(c2.data.derived.workerCap, 55)
+		local h3, _, c3 = rejoin(h2, p2, 3600)
+		t.ok(c3.data.buildings[uid].built)
+		t.eq(#c3.data.digQueue, 0)
+		t.eq(c3.data.derived.workers, 12)
+		h:assertClean()
+		h2:assertClean()
+		h3:assertClean()
+	end,
+	["a chamber dug offline does not backdate its workers"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		c.data.buildings["2"] = nil -- one chamber, two workers
+		c:set({ "inventory", "crumb_pile" }, 3)
+		for i = 1, 3 do
+			h:request(p, "Place", "crumb_pile", 16 + i * 4, 2, 0)
+		end
+		h:advance(20)
+		t.eq(c.data.derived.jobs, 2)
+		c:set({ "inventory", "clay_flats" }, 1)
+		h:request(p, "Place", "clay_flats", 18, 14, 0)
+		local left = c.data.buildings["6"].doneAt - (h.epoch + h.time)
+		local h2, _, c2 = rejoin(h, p, left + 48)
+		local out = c2.data.derived.output["5"]
+		t.ok(out, "third forager is staffed now")
+		local stored = h2:shared("Logic/Production").stored(c2.data.buildings["5"], out, h2.epoch + h2.time)
+		t.near(stored, 0.6 * 50, 2, "only since the chamber was finished")
+	end,
+	["receipts: replayed, failed saves, unknown products"] = function(t)
+		local h = boot()
+		local Shop = h:shared("Config/Shop")
+		Shop.products[1].id = 101
+		Shop.products[5].id = 105
+		local p, c = join(h, "A", 1)
+		local process = h:service("MarketplaceService").ProcessReceipt
+		local function receipt(id, product, player)
+			local out
+			h:env("server").spawn(function()
+				out = process({ PurchaseId = id, ProductId = product, PlayerId = player or 1 }).Name
+			end)
+			h:advance(20)
+			return out
+		end
+		t.eq(receipt("r1", 101), "PurchaseGranted")
+		t.eq(receipt("r1", 101), "PurchaseGranted")
+		t.eq(c.data.amber, 50, "granted once")
+		h.dataStoreFails = 3
+		t.eq(receipt("r2", 101), "NotProcessedYet", "save failed")
+		t.eq(receipt("r2", 101), "PurchaseGranted")
+		t.eq(c.data.amber, 100, "the retry does not grant twice")
+		t.eq(receipt("r3", 0), "NotProcessedYet")
+		t.eq(receipt("r4", 101, 99), "NotProcessedYet", "not in this server")
+		t.eq(receipt("r5", 105), "PurchaseGranted")
+		t.eq(c.data.inventory.nursery, 2)
+		t.ok(c.data.claims.starter_pack)
+		local h2, _, c2 = rejoin(h, p, 5, function(h2)
+			h2:shared("Config/Shop").products[1].id = 101
+		end)
+		local again = h2:service("MarketplaceService").ProcessReceipt
+		h2:env("server").spawn(function()
+			again({ PurchaseId = "r1", ProductId = 101, PlayerId = 1 })
+		end)
+		h2:advance(2)
+		t.eq(c2.data.amber, 150, "remembered across servers")
+		h:assertClean()
+		h2:assertClean()
+	end,
+	["a stale save retried late never overwrites a newer one"] = function(t)
+		local h, Colonies = boot()
+		local _, c = join(h, "A", 1)
+		h.dataStoreFails = 1
+		h:env("server").spawn(function()
+			Colonies.save(c)
+		end)
+		h:advance(0.05)
+		c:give("amber", 9)
+		h:env("server").spawn(function()
+			Colonies.save(c)
+		end)
+		h:advance(5)
+		local record = require("@lune/serde").decode("json", h.stores[h:shared("Config/Game").DATASTORE].p_1)
+		t.eq(record.data.amber, 9)
+	end,
+	["gamepasses: owned, bought, cached through an outage"] = function(t)
+		local h = boot()
+		local Shop = h:shared("Config/Shop")
+		Shop.passes[3].id, Shop.passes[7].id = 33, 77
+		h.passes["1:33"] = true
+		local p, c = join(h, "A", 1)
+		t.eq(c.data.derived.workerCap, 100)
+		t.eq(c.data.derived.workers, 8, "doubled chambers")
+		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 77, true)
+		h:advance(0.1)
+		t.eq(c.data.derived.incomeMult, 2)
+		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 0, true)
+		h:assertClean()
+	end,
+	["queens: court needed, one free roll, duplicates, thrones, policy"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		t.eq(h:request(p, "RollQueen"), false)
+		c:set({ "research", "done", "royal_court" }, true)
+		build(h, p, c, "queens_court", 18, 0)
+		local ok, first = h:request(p, "RollQueen")
+		t.ok(ok, first)
+		t.eq(h:request(p, "RollQueen"), false, "no Amber")
+		t.eq(c.data.amber, 0)
+		c.data.amber = 125 * 40
+		local refunds = 0
+		for _ = 1, 40 do
+			h:advance(1, 0.5)
+			local rolled, r = h:request(p, "RollQueen")
+			t.ok(rolled, r)
+			refunds += r.amber
+		end
+		t.eq(c.data.amber, refunds)
+		t.ok(refunds > 0)
+		t.eq(h:request(p, "EquipQueen", "nobody", true), false)
+		c.data.queens.owned.goldie = 1
+		c.data.queens.owned.sorrel = 1
+		t.ok(h:request(p, "EquipQueen", "goldie", true))
+		t.eq(c.data.derived.incomeMult, 1.3)
+		t.eq(h:request(p, "EquipQueen", "goldie", true), false)
+		t.eq(h:request(p, "EquipQueen", "sorrel", true), false, "one throne")
+		t.ok(h:request(p, "EquipQueen", "goldie", false))
+		t.eq(c.data.derived.incomeMult, 1)
+		h:assertClean()
+
+		local strict = boot()
+		strict.policy.ArePaidRandomItemsRestricted = true
+		local p2, c2 = join(strict, "B", 2)
+		c2:set({ "research", "done", "royal_court" }, true)
+		build(strict, p2, c2, "queens_court", 18, 0)
+		t.eq(strict:request(p2, "RollQueen"), false)
+		t.eq(c2.data.queens.freeRollUsed, false)
+	end,
+	["crafting takes its inputs once and pays out once"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		c:set({ "research", "done", "tinkering" }, true)
+		build(h, p, c, "tinker_burrow", 18, 2)
+		c:set({ "materials" }, { pollen = 2000, honeydew = 4000 })
+		c:set({ "inventory", "scent_marker_work" }, 2)
+		t.ok(h:request(p, "Craft", "elder_marker"))
+		t.eq(h:request(p, "Craft", "elder_marker"), false, "one bench")
+		t.eq(c.data.materials, { pollen = 1000, honeydew = 2000 })
+		t.eq(h:request(p, "ClaimCraft", "1"), false, "too early")
+		h:advance(1201, 5)
+		t.ok(h:request(p, "ClaimCraft", "1"))
+		t.eq(h:request(p, "ClaimCraft", "1"), false)
+		t.eq(c.data.inventory.elder_marker, 1)
+		t.eq(h:request(p, "Craft", "royal_vat"), false, "tier locked")
+		t.eq(h:request(p, "UnlockCraftTier", 3), false, "in order")
+		c.data.sugar = 1e7
+		h:advance(2)
+		t.ok(h:request(p, "UnlockCraftTier", 2))
+		t.eq(c.data.sugar, 0)
+		h:assertClean()
+	end,
+	["quests count, pay once, and roll over at midnight"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local Bus = h:serverModule("Bus")
+		t.eq(#c.data.quests.slots, 5)
+		c.data.quests.slots = {
+			{ id = "crumbs", progress = 0, claimed = false },
+			{ id = "kills_s", progress = 0, claimed = false },
+			{ id = "chambers", progress = 0, claimed = false },
+			{ id = "earn", progress = 0, claimed = false },
+			{ id = "lab", progress = 0, claimed = false },
+		}
+		Bus.metric:Fire(c, "collect", 400, "seeds")
+		Bus.metric:Fire(c, "collect", 600, "crumbs")
+		Bus.metric:Fire(c, "kill", 24, "soldier")
+		t.eq(c.data.quests.slots[1].progress, 500)
+		t.eq(c.data.stats.collect, 1000)
+		t.ok(h:request(p, "ClaimQuest", 1))
+		t.eq(h:request(p, "ClaimQuest", 1), false)
+		t.eq(h:request(p, "ClaimQuest", 2), false)
+		t.eq(h:request(p, "ClaimQuest", 9), false)
+		t.eq(c.data.amber, 5)
+		t.eq(h:request(p, "ClaimQuestTier"), false)
+		Bus.metric:Fire(c, "kill", 1, "soldier")
+		c.data.quests.completed = 2
+		c:setSource("test", { { stat = "quest.slots", op = "add", value = 1 } })
+		t.eq(#c.data.quests.slots, 6, "extra slot appears at once")
+		h:advance(86400, 30)
+		t.eq(c.data.quests.completed, 3, "the unclaimed one was paid")
+		t.eq(c.data.amber, 10)
+		t.eq(c.data.quests.slots[1].claimed, false)
+		t.ok(h:request(p, "ClaimQuestTier"))
+		t.eq(h:request(p, "ClaimQuestTier"), false)
+		t.eq(c.data.amber, 35)
+		h:assertClean()
+	end,
+	["codes and the welcome gift work once"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		t.ok(h:request(p, "RedeemCode", " firstdig "))
+		t.eq(h:request(p, "RedeemCode", "FIRSTDIG"), false)
+		t.ok(h:request(p, "ClaimWelcome"))
+		h:advance(3)
+		t.eq(h:request(p, "ClaimWelcome"), false)
+		t.eq(h:request(p, "RedeemCode", "nope"), false)
+		t.eq(c.data.amber, 75)
+		h:assertClean()
+	end,
+	["alliances: consent, slots, gifts, cleanup"] = function(t)
+		local h = boot()
+		local World = h:serverModule("World")
+		local a, ca = join(h, "A", 1)
+		local b, cb = join(h, "B", 2)
+		local c = join(h, "C", 3)
+		t.eq(h:request(a, "RequestAlly", "1"), false, "not yourself")
+		t.ok(h:request(a, "RequestAlly", "2"))
+		t.eq(World.areAllies("1", "2"), false, "asking is not enough")
+		t.ok(h:request(b, "RequestAlly", "1"))
+		t.ok(World.areAllies("1", "2") and World.areAllies("2", "1"))
+		t.eq(h:request(c, "RequestAlly", "1"), false, "one ally each")
+		ca:set({ "materials" }, { crumbs = 100 })
+		t.eq(h:request(a, "SendMaterials", "2", "crumbs", 50), false, "needs a Swap Post")
+		build(h, a, ca, "swap_post", 18, 2)
+		t.ok(h:request(a, "SendMaterials", "2", "crumbs", 60))
+		t.eq(h:request(a, "SendMaterials", "2", "crumbs", 60), false, "only 40 left")
+		t.eq(ca.data.materials.crumbs, 40)
+		t.eq(cb.data.materials.crumbs, 60)
+		t.eq(h:request(a, "SendMaterials", "3", "crumbs", 1), false, "not an ally")
+		h:leave(b)
+		h:advance(1)
+		t.eq(World.areAllies("1", "2"), false)
+		t.ok(h:request(a, "RequestAlly", "3"))
+		t.ok(h:request(c, "BreakAlly", "1"), "decline")
+		t.ok(h:request(c, "RequestAlly", "1"))
+		t.eq(World.areAllies("1", "3"), false, "the declined request is gone")
+		h:assertClean()
+	end,
+	["friend boost follows friends in and out"] = function(t)
+		local h = boot()
+		h.friends["1:2"] = true
+		local _, ca = join(h, "A", 1)
+		local b, cb = join(h, "B", 2)
+		t.eq(ca.data.derived.friendBoost, 0.1)
+		t.eq(cb.data.derived.incomeMult, 1.1)
+		h:leave(b)
+		h:advance(1)
+		t.eq(ca.data.derived.friendBoost, 0)
+		t.eq(ca.data.derived.incomeMult, 1)
+		h:assertClean()
+	end,
+	["identity and settings are checked"] = function(t)
+		local h = boot()
+		local p, c = join(h, "Ünïcödé Ñamé", 1)
+		join(h, "B", 2)
+		local name = c.data.identity.name
+		t.ok(utf8.len(name), "never cut inside a character")
+		t.eq(h:request(p, "SetIdentity", "New Name", 1, "mandible"), false, "needs the pass")
+		t.ok(h:request(p, "SetIdentity", name, 7, "star"))
+		h:advance(3)
+		t.eq(h:request(p, "SetIdentity", name, 2, "star"), false, "colour taken")
+		c:set({ "passes", "custom_colony" }, true)
+		h:advance(3)
+		t.eq(h:request(p, "SetIdentity", "badword hill", 7, "star"), false)
+		h:advance(3)
+		t.ok(h:request(p, "SetIdentity", " Fern Hill ", 7, "star"))
+		t.eq(h:serverModule("World").root.plots["1"].name, "Fern Hill")
+		t.ok(h:request(p, "SetSetting", "music", 5))
+		t.eq(c.data.settings.music, 1, "clamped")
+		t.eq(h:request(p, "SetSetting", "music", "loud"), false)
+		t.eq(h:request(p, "SetSetting", "autobuy:nursery", true), false)
+		t.eq(h:request(p, "SetSetting", "junk", 1), false)
+		h:assertClean()
+	end,
+	["market stays in bounds, occupiers skim, auto sell waits for its price"] = function(t)
+		local h = boot()
+		local World = h:serverModule("World")
+		local Game = h:shared("Config/Game")
+		local a, ca = join(h, "A", 1)
+		local _, cb = join(h, "B", 2)
+		local before = World.root.market.prices.crumbs
+		for _ = 1, 40 do
+			h:advance(180, 5)
+			for _, price in World.root.market.prices do
+				t.ok(price >= Game.MARKET_MIN and price <= Game.MARKET_MAX)
+			end
+		end
+		t.ok(World.root.market.prices.crumbs ~= before)
+		World.set({ "event", "id" }, "drought")
+		h:serverModule("Bus").eventStarted:Fire("drought")
+		t.ok(World.root.market.prices.crumbs >= Game.MARKET_MIN + 0.3)
+
+		World.set({ "territories", "home_1", "owner" }, "2")
+		ca:set({ "materials" }, { crumbs = 1000 })
+		local sa, sb = ca.data.sugar, cb.data.sugar
+		local _, sale = h:request(a, "Sell")
+		t.ok(sale.tribute > 0)
+		t.eq(ca.data.sugar - sa, sale.total)
+		t.eq(cb.data.sugar - sb, sale.tribute)
+		t.eq(sale.tribute, math.floor((sale.total + sale.tribute) * Game.HOME_TRIBUTE))
+
+		ca:set({ "materials" }, { crumbs = 1000 })
+		h:request(a, "SetSetting", "autoSellAt", 0.5)
+		h:advance(11)
+		t.eq(ca.data.materials.crumbs, 1000, "needs the pass")
+		ca:set({ "passes", "auto_sell" }, true)
+		h:request(a, "SetSetting", "autoSellAt", 3)
+		h:advance(11)
+		t.eq(ca.data.materials.crumbs, 1000, "price too low")
+		h:request(a, "SetSetting", "autoSellAt", 0.5)
+		h:advance(11)
+		t.eq(ca.data.materials.crumbs, nil)
+		h:assertClean()
+	end,
+	["night market opens on schedule and its stock is shared"] = function(t)
+		local h = boot()
+		local World = h:serverModule("World")
+		local Game = h:shared("Config/Game")
+		local a, ca = join(h, "A", 1)
+		t.eq(h:request(a, "BuyNightItem", "snail_shell"), false)
+		h:advance(Game.NIGHT_MARKET_CLOSED, 5)
+		local market = World.root.nightMarket
+		t.ok(market.open)
+		t.eq(#market.items, 6)
+		local item = market.items[1]
+		item.stock = 1
+		t.eq(h:request(a, "BuyNightItem", item.id), false, "no Amber")
+		ca.data.amber = item.amber * 3
+		t.ok(h:request(a, "BuyNightItem", item.id))
+		t.eq(h:request(a, "BuyNightItem", item.id), false, "sold out")
+		t.eq(ca.data.amber, item.amber * 2)
+		h:advance(Game.NIGHT_MARKET_OPEN, 5)
+		t.eq(World.root.nightMarket.open, false)
+		h:assertClean()
+	end,
+	["pools mutate, seeps drip, and the player is told what happened while away"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local uid = build(h, p, c, "crumb_pile", 20, 2)
+		build(h, p, c, "amber_seep", 34, 0)
+		build(h, p, c, "mutation_pool", 24, 0)
+		c.data.amber = 0
+		h:shared("Config/Buildings").get("mutation_pool").aura.pct = 1
+		h:advance(61, 1)
+		local mutation = t.ok(c.data.buildings[uid].mutation, "mutated")
+		local mult = h:shared("Config/Mutations").byId[mutation].mult
+		t.eq(c.data.derived.output[uid].rate, 0.6 * mult)
+		t.eq(h:serverModule("World").root.plots["1"].buildings[uid].mutation, mutation)
+		t.eq(h:request(p, "PickUp", uid), false, "a mutation can't be lost by accident")
+		h:request(p, "Collect", uid)
+
+		local h2, p2, c2 = rejoin(h, p, 3600)
+		t.eq(c2.data.amber, 8)
+		local summary
+		h2:runScripts("client", p2)
+		h2:find("ReplicatedStorage/Shared/Net", h2:env("client", p2)).on("Effect", function(name, data)
+			if name == "offline" then
+				summary = data
+			end
+		end)
+		h2:advance(2)
+		t.ok(summary, "offline summary sent")
+		t.eq(summary.amber, 8)
+		t.near(summary.waiting.crumbs, 360 * mult, 3)
+		h2:assertClean()
+	end,
+}
