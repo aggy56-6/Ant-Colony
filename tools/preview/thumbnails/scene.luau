@@ -278,21 +278,14 @@ return function(h, env, set)
 			C(-13, 0, 10) * A(0, -0.55, 0) * A(-0.2, 0, 0),
 			{ brow = 0.5, eye = 1.15, pupil = 1.05, attack = 0.3, aim = V(9, 2, -34), cam = V(4, 5, -44) }
 		)
-		ant(
-			"hero",
-			"worker",
-			RED,
-			1.9,
-			C(8.5, 0, -17) * A(0, 0.75, 0),
-			{
-				brow = -0.35,
-				mouth = "gasp",
-				eye = 1.45,
-				pupil = 0.8,
-				aim = V(-6, 22, -30),
-				cam = V(4, 5, -44),
-			}
-		)
+		ant("hero", "worker", RED, 1.9, C(8.5, 0, -17) * A(0, 0.75, 0), {
+			brow = -0.35,
+			mouth = "gasp",
+			eye = 1.45,
+			pupil = 0.8,
+			aim = V(-6, 22, -30),
+			cam = V(4, 5, -44),
+		})
 		for row = 0, 8 do
 			for i = 0, 9 do
 				local x = 21 + i * 5.6 + (row % 2) * 2.8 - row * 0.2
