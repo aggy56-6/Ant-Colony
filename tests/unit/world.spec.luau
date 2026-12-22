@@ -67,14 +67,28 @@ end
 return {
 	["part budgets hold"] = function(t)
 		local total = #parts(root)
-		t.ok(total <= 6000, "yard has " .. total .. " parts")
+		t.ok(total <= 10000, "yard has " .. total .. " parts")
 		for _, def in Territories.list do
 			if def.kind ~= "Home" then
 				local count = #parts(root:FindFirstChild(def.id))
-				local most = if def.kind == "Picnic" then 220 else 90
+				local most = if def.kind == "Picnic" then 220 else 170
 				t.ok(count > 25 and count <= most, `{def.id} has {count} parts`)
 			end
 		end
+	end,
+	["what low detail can drop is only decoration"] = function(t)
+		local dropped = 0
+		for _, layer in root:GetChildren() do
+			local fine = layer:FindFirstChild("Fine")
+			for _, p in if fine then parts(fine) else {} do
+				dropped += 1
+				t.ok(
+					not p.CanCollide and not p.CanTouch and not p.CanQuery,
+					`{layer.Name} fine part at {p.Position}`
+				)
+			end
+		end
+		t.ok(dropped > 2000, dropped .. " parts can be dropped")
 	end,
 	["every part is anchored and within engine limits"] = function(t)
 		for _, p in parts(root) do

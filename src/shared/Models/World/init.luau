@@ -6,6 +6,7 @@ local Kit = require(script.Parent.Kit)
 local Layout = require(script.Layout)
 local Ground = require(script.Ground)
 local Backdrop = require(script.Backdrop)
+local Clutter = require(script.Clutter)
 local Scatter = require(script.Scatter)
 local Market = require(script.Market)
 
@@ -54,7 +55,7 @@ function World.build(parent: Instance)
 	layer("Fence", true, Backdrop.fence)
 	layer("House", true, Backdrop.house)
 	layer("Sky", true, Backdrop.sky)
-	layer("Clutter", true, Backdrop.clutter)
+	layer("Clutter", true, Clutter.build)
 	for _, def in Territories.list do
 		local model = World.site(def)
 		if model then
