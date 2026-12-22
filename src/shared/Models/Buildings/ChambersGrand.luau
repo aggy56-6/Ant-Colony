@@ -113,7 +113,7 @@ function B.mushroom_block(m: Model, c: Context)
 end
 
 function B.pinecone_spire(m: Model, c: Context)
-	local wood = rgb(146, 96, 58)
+	local wood = rgb(166, 106, 62)
 	Soil.pad(m, 41, 41, rgb(104, 118, 64))
 	Kit.cylinder(m, C(0, 1.2, 0), 2.4, 31, solid(Soil.mid, M.Ground))
 	Kit.egg(m, C(0, 17.4, 0), V(20, 36, 20), solid(shade(wood, -0.35), M.Wood))
@@ -131,7 +131,7 @@ function B.pinecone_spire(m: Model, c: Context)
 			r,
 			function(i, cf)
 				Kit.egg(m, cf * A(-0.62, 0, 0) * C(0, 0, -1), V(8.6 * size, 2 * size, 7.6 * size), {
-					color = shade(wood, (i + row) % 3 * 0.1 + t * 0.1),
+					color = shade(wood, (i + row) % 3 * 0.12 - 0.1 + t * 0.25),
 					material = M.Wood,
 					shadow = row % 2 == 0,
 				})
@@ -180,7 +180,7 @@ function B.pinecone_spire(m: Model, c: Context)
 end
 
 function B.twin_termitary(m: Model, c: Context)
-	local clay = rgb(196, 104, 66)
+	local clay = rgb(214, 118, 72)
 	Soil.pad(m, 50, 35, rgb(150, 96, 62))
 	local function tower(x: number, h: number, w: number, z: number, lean: number)
 		-- fused fins: tall eggs of different heights round one core
@@ -193,7 +193,7 @@ function B.twin_termitary(m: Model, c: Context)
 				m,
 				C(x + math.cos(a) * w * 0.32, fin * 0.48, z + math.sin(a) * w * 0.32) * A(0, -a, lean * 0.6),
 				V(w * 0.44, fin, w * 0.26),
-				{ color = shade(clay, (i % 3 - 1) * 0.1), material = M.Ground, collide = i % 2 == 0 }
+				{ color = shade(clay, (i % 3 - 1) * 0.17), material = M.Ground, collide = i % 2 == 0 }
 			)
 		end
 		-- vent lights all the way up
@@ -233,9 +233,25 @@ function B.twin_termitary(m: Model, c: Context)
 		Kit.block(m, C(0, y - 0.2 - i * 0.4, -1.2), V(reach * 2, 0.3, 0.3), small(Props.cream))
 	end
 	-- fungus gardens and cousins' chimneys at the foot
-	for i, p in { V(-1.6, 0, -9), V(1.8, 0, -7.4), V(0.4, 0, -11.6) } do
-		Props.mushroom(m, C(p), 4.6 - i * 0.7, 3.6 - i * 0.4, rgb(246, 232, 206))
+	local caps = { rgb(250, 196, 84), rgb(236, 104, 84), rgb(252, 230, 196) }
+	for i, p in { V(-1.6, 0, -9), V(2, 0, -7), V(0.6, 0, -12) } do
+		Props.mushroom(m, C(p), 7.6 - i * 1.3, 6 - i * 0.8, caps[i])
 	end
+	-- lights strung from beacon to beacon
+	local from, to = V(-12.2, 41.4, 1.6), V(12.2, 32, 0)
+	local before = from
+	for i = 1, 5 do
+		local t = i / 5
+		local at = from:Lerp(to, t) - V(0, 5 * math.sin(t * PI), 0)
+		Kit.limb(m, before, at, 0.25, small(Props.cream))
+		if i < 5 then
+			local color = if i % 2 == 1 then rgb(255, 214, 110) else c.colony
+			Kit.ball(m, C(at - V(0, 0.9, 0)), 1.9, neon(color, "Glow"))
+		end
+		before = at
+	end
+	-- the neighbours, waving from the upper bridge
+	Props.face(m, C(0.4, 13.4, -0.4), 3.4, rgb(246, 214, 168))
 	for i, p in { V(-1, 0, 8), V(2.6, 0, 10), V(22.4, 0, 6) } do
 		local h = 12 - i * 2.4
 		Kit.egg(m, C(p + V(0, h * 0.44, 0)), V(4.4, h, 4.4), solid(shade(clay, i * 0.06), M.Ground))

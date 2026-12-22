@@ -360,9 +360,9 @@ function B.dream_hollow(m: Model, c: Context)
 end
 
 function B.elder_root(m: Model, c: Context)
-	local bark = rgb(116, 74, 50)
+	local bark = rgb(142, 94, 62)
 	local ember = rgb(255, 118, 36)
-	local leaf = rgb(112, 164, 62)
+	local leaves = { rgb(106, 168, 66), rgb(166, 208, 78), rgb(80, 146, 72) }
 	Soil.pad(m, 41, 41, rgb(92, 104, 56))
 	Kit.cylinder(m, C(0, 1, 0), 2, 27, solid(rgb(96, 70, 50), M.Ground))
 	-- trunk
@@ -418,6 +418,12 @@ function B.elder_root(m: Model, c: Context)
 			{ color = shade(bark, 0.16), material = M.Wood }
 		)
 	end
+	-- old eyes that have watched every colony come and go
+	for side = -1, 1, 2 do
+		local eye = C(side * 4.9, 20.6, -4.6) * A(0, -side * 0.35, side * 0.12)
+		Kit.egg(m, eye, V(4.6, 5, 3), small(Props.white))
+		Kit.egg(m, eye * C(-side * 0.5, -0.3, -1), V(2.6, 3, 1.8), small(rgb(84, 48, 34)))
+	end
 	-- branches and canopy
 	local branches = {
 		{ V(0, 23, 1), V(-10, 33, -2), V(-14, 37, -3) },
@@ -443,7 +449,7 @@ function B.elder_root(m: Model, c: Context)
 			m,
 			C(k.at) * A(0, i, 0),
 			V(k.size, k.size * 0.6, k.size * 0.92),
-			{ color = shade(leaf, (i % 3 - 1) * 0.12), material = M.Grass }
+			{ color = leaves[i % 3 + 1], material = M.Grass }
 		)
 	end
 	-- sap lanterns on strings

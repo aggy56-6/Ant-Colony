@@ -3,6 +3,7 @@
 local Kit = require(script.Parent.Parent.Kit)
 local M = require(script.Parent.Parent.BuildingParts.Military)
 local Soil = require(script.Parent.Parent.BuildingParts.Soil)
+local Props = require(script.Parent.Parent.BuildingParts.Props)
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb, look, solid, tiny = Kit.rgb, M.look, M.solid, M.tiny
@@ -158,6 +159,9 @@ function B.war_table(m, c)
 	Soil.pennant(m, C(-3.4, 6.6, 3), 5, c.colony, 1.1)
 	Soil.pennant(m, C(2, 6, -3), 4, enemy)
 	Soil.pennant(m, C(-3.6, 5.6, -2.8), 3.4, c.colony, 0.8)
+	Kit.cylinder(m, C(0, 0.9, 0.6), 1, 10, tiny(M.gold))
+	Props.face(m, C(5, 6.6, -1) * A(0, 0.4, 0), 2.4, c.colony) -- playing pieces
+	Props.face(m, C(-1.4, 6.5, -5) * A(0, 0.1, 0), 2.2, enemy)
 	Kit.limb(m, V(-2.2, 5.6, 1), V(1, 5.6, -2), 0.3, M.glow(rgb(255, 230, 90), "Route"))
 	-- spyglass on a tripod
 	for i = 0, 2 do
@@ -180,27 +184,43 @@ function B.amber_seep(m, c)
 		rgb(255, 176, 50)
 	Soil.pad(m, 20.6, 20.6)
 	Kit.cylinder(m, C(0, 7, 4), 14, 10, solid(M.bark)) -- pine stump
-	Kit.cylinder(m, C(0, 14.2, 4), 0.8, 9, M.wood)
-	Kit.cylinder(m, C(0, 14.5, 4), 0.6, 5, tiny(M.twig))
+	Kit.cylinder(m, C(0, 14.2, 4), 0.8, 10.6, M.wood)
+	Kit.cylinder(m, C(0, 14.5, 4), 0.6, 7, tiny(M.twig))
+	Kit.cylinder(m, C(0, 14.7, 4), 0.6, 3.4, tiny(M.wood))
 	for i, p in { V(-9, 0, 5), V(9, 0, 4), V(5, 0, -4.6), V(-5.4, 0, -4), V(0, 0, 10) } do
-		M.spike(m, V(p.X * 0.3, 5.4 + i % 2, 4 + (p.Z - 4) * 0.3), p, 3.4, M.bark)
+		M.spike(m, V(p.X * 0.3, 5.4 + i % 2, 4 + (p.Z - 4) * 0.3), p, 3.6, if i > 2 then M.twig else M.bark)
 	end
+	-- a branch with fresh needles
 	Kit.limb(m, V(3.4, 10, 3), V(8, 14.4, 1), 2, M.bark)
-	M.spike(m, V(7.6, 13.4, 1.2), V(10, 17, 0), 3, M.leafDark, 1)
-	-- sap running into a pool
-	M.spike(m, V(0, 13.6, -0.6), V(0, 1, -2.6), 3, amber, 1.8)
-	M.spike(m, V(-2.6, 12, -0.4), V(-2.4, 4.6, -1.6), 1.6, amber)
-	M.spike(m, V(2.4, 11, -0.4), V(2.6, 6, -1.4), 1.3, amber)
-	Kit.ball(m, C(0, 12.6, -0.6), 2.4, M.glow(glow))
+	for i, tip in { V(10.4, 18, 0), V(7.4, 18.6, 2), V(11, 14.6, -1) } do
+		M.spike(m, V(7.6, 13.6, 1.2), tip, 2, if i % 2 == 0 then M.leaf else M.leafDark, 0.8)
+	end
+	-- the hollow glows from inside
+	Kit.egg(m, C(0, 10.4, -0.9), V(5.4, 7.6, 1.8), tiny(M.barkDark))
+	Kit.egg(m, C(0, 10.4, -1.3), V(4, 6, 1.6), M.glow(glow))
+	-- sap running into a gold-rimmed pool
+	M.spike(m, V(0, 12.6, -1.2), V(0, 0.6, -3.4), 3.4, amber, 2)
+	M.spike(m, V(-3, 12, -0.4), V(-2.6, 4.2, -1.8), 1.7, amber)
+	M.spike(m, V(3, 11, -0.4), V(2.8, 5.4, -1.6), 1.4, amber)
 	Kit.cylinder(m, C(0, 0.5, -5.4), 1, 9.6, M.stoneDark)
-	local pool = Kit.cylinder(m, C(0, 0.8, -5.4), 0.8, 8.2, M.glow(glow))
+	Kit.cylinder(m, C(0, 0.7, -5.4), 1, 8.8, tiny(M.gold))
+	local pool = Kit.cylinder(m, C(0, 0.9, -5.4), 0.8, 7.8, M.glow(glow))
 	Kit.light(pool, glow, 18, 1)
-	-- a gnat caught long ago
-	Kit.egg(m, C(-7, 2.4, -6.4) * A(0, 0.3, 0.2), V(4.4, 5.4, 4.4), amber)
-	Kit.egg(m, C(-7, 2.4, -6.4) * A(0, 0, 0.7), V(1, 2.4, 1), tiny(M.black))
-	Kit.egg(m, C(6.4, 1.2, -6.4), V(3, 3, 3), amber)
-	Kit.ball(m, C(0, 3.4, -3.6), 1.2, M.glow(glow, "Bob"))
-	Soil.pennant(m, C(-3, 14, 5), 4.6, c.colony, 1.2)
+	-- a gnat caught long ago, still looking surprised
+	Kit.egg(m, C(-7, 3, -6.2) * A(0, 0.3, 0.2), V(5, 6.4, 5), amber)
+	Kit.egg(m, C(-7, 2.4, -6.2) * A(0, 0, 0.5), V(1.1, 2.4, 1.1), tiny(M.black))
+	Props.face(m, C(-6.8, 4, -6.8) * A(0, 0.25, 0.1), 1.7, rgb(92, 62, 66))
+	-- cut gems set out for collection
+	for i, p in { V(6.8, 0, -6.4), V(5, 0, -8), V(8.4, 0, -4.4) } do
+		Props.crystal(m, C(p) * A(0.1, i * 0.9, i * 0.12 - 0.24), 4.6 - i * 0.7, 1.7, amber)
+	end
+	for i, p in { V(-5, 10, 4.6), V(-5.2, 7.4, 3) } do -- bracket fungus steps
+		Kit.egg(m, C(p), V(4.4, 1.1, 4.4), tiny(look(rgb(244, 206, 130))))
+		Kit.egg(m, C(p + V(0, 0.4, 0)), V(3.4 - i * 0.2, 0.9, 3.4), tiny(look(rgb(222, 120, 60))))
+	end
+	Kit.ball(m, C(0, 3.4, -4.4), 1.2, M.glow(glow, "Bob"))
+	Kit.cylinder(m, C(0, 12.7, 4), 1, 10.3, tiny(M.cloth(c.colony)))
+	Soil.pennant(m, C(-3, 14, 6), 5, c.colony, 1.3)
 end
 
 function B.swap_post(m, c)

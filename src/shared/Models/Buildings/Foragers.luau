@@ -175,10 +175,10 @@ function B.leaf_station(m: Model, c: Context)
 end
 
 function B.seed_mill(m: Model, c: Context)
-	local bread = tint("antbread")
+	local bread = rgb(230, 164, 92)
 	Soil.pad(m, 14.4, 14.4, Soil.mid)
 	Soil.mound(m, C(0, 0, 1), V(12, 4.4, 11.4), shade(Soil.light, 0.08))
-	Soil.door(m, C(0, 0, -5.2), 3, 4, Soil.light, c.colony)
+	Soil.door(m, C(0, 0, -5.2), 3, 4, Soil.mid, c.colony)
 	-- a lost shirt button for a millstone, turned by a twig crank
 	Kit.cylinder(m, C(0, 4.6, 1), 1, 8.4, solid(Props.stone, M.Slate))
 	Kit.cylinder(m, C(0, 5.6, 1), 1, 7.6, solid(rgb(84, 156, 190)))
@@ -198,9 +198,13 @@ function B.seed_mill(m: Model, c: Context)
 	-- loaves
 	for i, p in { V(-4.7, 0.9, -3.6), V(-3, 0.9, -5), V(-3.9, 2.1, -4.4), V(4.4, 0.9, -4.2) } do
 		local cf = C(p) * A(0, 0.7 + i, 0)
-		Kit.egg(m, cf, V(2, 1.6, 2.6), small(shade(bread, -0.12 + i * 0.03)))
-		Kit.block(m, cf * C(0, 0.66, 0) * A(0, 0.6, 0), V(1.3, 0.25, 0.25), small(shade(bread, 0.5)))
+		Kit.egg(m, cf, V(2, 1.6, 2.6), small(shade(bread, -0.12 + i * 0.05)))
+		Kit.block(m, cf * C(0, 0.66, 0) * A(0, 0.6, 0), V(1.4, 0.3, 0.35), small(shade(bread, 0.6)))
 	end
+	-- a sack of flour, tied at the neck
+	Kit.egg(m, C(4.9, 1.6, -2), V(2.8, 3.6, 2.6), { color = Props.cream, material = M.Fabric })
+	Kit.cylinder(m, C(4.9, 3.4, -2), 0.8, 1.5, small(Props.cream, M.Fabric))
+	Kit.cylinder(m, C(4.9, 3.2, -2), 0.4, 1.2, small(c.colony))
 end
 
 function B.berry_patch(m: Model, c: Context)
@@ -208,7 +212,7 @@ function B.berry_patch(m: Model, c: Context)
 	Soil.pad(m, 17.4, 17.4, Soil.dark)
 	-- hollowed strawberry with a front door
 	Kit.egg(m, C(0, 3.9, 1.6), V(11, 9.6, 10.4), solid(red))
-	Kit.egg(m, C(0, 1.9, 1.6), V(8.2, 5.6, 8), solid(shade(red, -0.12)))
+	Kit.egg(m, C(0, 1.9, 1.6), V(8.4, 5.6, 8.2), solid(shade(red, 0.14)))
 	Soil.door(m, C(0, 0, -4.4), 3.1, 3.4, shade(red, -0.25), c.colony)
 	for row = 0, 1 do
 		for i = -2, 2 do
@@ -229,6 +233,7 @@ function B.berry_patch(m: Model, c: Context)
 		Kit.egg(m, cf * A(-0.35, 0, 0), V(2.2, 0.5, 5), { color = Props.green })
 	end)
 	twig(m, V(0, 8.4, 1.6), V(1.2, 11, 2.6), 0.7, Props.green)
+	Soil.window(m, C(-2.7, 5.6, -2.95) * A(0.18, 0.55, 0), 1.7, Props.green)
 	for _, p in { V(-6, 1.3, -4.2), V(6.2, 1.1, -3.4) } do
 		Kit.egg(m, C(p), V(2.8, 3, 2.8), small(shade(red, 0.12)))
 		Kit.egg(m, C(p + V(0, 1.4, 0)), V(2.4, 0.5, 2.4), small(Props.green))
@@ -236,7 +241,6 @@ function B.berry_patch(m: Model, c: Context)
 end
 
 function B.fungus_garden(m: Model, c: Context)
-	local pale = tint("fungus")
 	Soil.pad(m, 17.4, 17.4, Soil.dark)
 	-- stepped bed of chewed leaves
 	Kit.cylinder(m, C(0, 0.8, 1), 1.6, 15, solid(rgb(74, 108, 56), M.Grass))
@@ -251,12 +255,12 @@ function B.fungus_garden(m: Model, c: Context)
 			C(p) * A(0, 0, (i % 3 - 1) * 0.1),
 			heights[i],
 			heights[i] * 0.95,
-			pale:Lerp(rgb(176, 146, 226), 0.35 + 0.2 * (i % 3)),
+			({ rgb(176, 126, 232), rgb(232, 150, 214), rgb(140, 150, 240) })[i % 3 + 1],
 			rgb(250, 246, 255)
 		)
 	end
 	for _, p in { V(-2, 3.2, -1.6), V(2.1, 3.2, -1.9), V(4.6, 1.8, 5), V(-5.6, 1.8, 3.4) } do
-		Kit.ball(m, C(p), 1.8, small(shade(pale, 0.3)))
+		Kit.ball(m, C(p), 1.8, neon(rgb(226, 206, 255)))
 	end
 	Kit.ball(m, C(0, 9.2, 0.4), 1, neon(c.colony, "Glow"))
 end
@@ -338,7 +342,7 @@ function B.pebble_mine(m: Model, c: Context)
 	local grey = tint("pebbles")
 	Soil.pad(m, 20.2, 20.2, Soil.dark)
 	-- a cairn of river stones with the shaft beneath
-	Kit.egg(m, C(-4.2, 3, 4), V(11, 8, 10), solid(shade(grey, -0.2), M.Slate))
+	Kit.egg(m, C(-4.2, 3, 4), V(11, 8, 10), solid(rgb(126, 138, 160), M.Slate))
 	Kit.egg(m, C(4, 2.6, 4.6), V(10.6, 7.2, 9), solid(shade(grey, -0.05), M.Slate))
 	Kit.egg(m, C(-0.6, 7.6, 4.4), V(10, 5.4, 8), solid(shade(grey, 0.18), M.Slate))
 	Kit.egg(m, C(0.8, 11.4, 4.4) * A(0, 0, 0.1), V(6.4, 3.4, 5.4), solid(rgb(176, 140, 128), M.Slate))
@@ -350,6 +354,7 @@ function B.pebble_mine(m: Model, c: Context)
 	end
 	twig(m, V(-3.6, 5, -3.2), V(3.6, 5, -3.2), 1)
 	Kit.block(m, C(0, 5.9, -3.3), V(4, 1.2, 0.4), small(c.colony))
+	Props.face(m, C(-0.2, 2.6, -3.4), 3, Props.ant)
 	-- rails and a bottle-cap cart
 	for side = -1, 1, 2 do
 		Kit.block(m, C(side * 0.9, 0.55, -5.8), V(0.3, 0.3, 7), small(rgb(150, 150, 160), M.Metal))

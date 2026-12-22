@@ -3,6 +3,7 @@
 local Kit = require(script.Parent.Parent.Kit)
 local M = require(script.Parent.Parent.BuildingParts.Military)
 local Soil = require(script.Parent.Parent.BuildingParts.Soil)
+local Props = require(script.Parent.Parent.BuildingParts.Props)
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb, look, solid, tiny = Kit.rgb, M.look, M.solid, M.tiny
@@ -26,7 +27,11 @@ function B.ladybird_lodge(m, c)
 		M.leafBlade(m, V(x * 6, 0.6, -6.4), V(x * 10, 2.6, -9.6), 4, M.leaf)
 	end
 	Soil.door(m, C(0, 0, -8), 4.6, 4, Soil.dark, c.colony)
-	M.shield(m, C(0, 7.4, -7.6) * A(math.rad(28), 0, 0), 3.2, c.colony)
+	Kit.egg(m, C(0, 6.6, -4.8), V(9.4, 5.6, 5.6), M.black)
+	for _, x in { -1, 1 } do
+		Kit.egg(m, C(x * 2.2, 7.3, -7), V(3, 3.4, 1.8), tiny(look(Props.white)))
+		Kit.egg(m, C(x * 1.9, 7.2, -7.7), V(1.7, 2, 1), tiny(look(Props.ink)))
+	end
 	Kit.cylinder(m, C(0, 12.6, 0.8), 2.6, 0.6, tiny(M.leafDark))
 	Kit.ring(C(0, 13.9, 0.8), 6, 1.9, function(_, cf)
 		Kit.egg(m, cf, V(1.7, 0.5, 2.8), tiny(M.silk))
@@ -193,6 +198,7 @@ function B.lacewing_loft(m, c)
 	end
 	Kit.limb(m, V(8.4, 21, 0.6), V(8.4, 17.8, 0.6), 0.2, tiny(M.silk))
 	Kit.egg(m, C(8.4, 16, 0.6), V(2.8, 4, 2.8), M.glow(mint, "Bob"))
+	Props.face(m, C(5.4, 15.3, 1) * A(0, 0.3, 0), 3, rgb(206, 240, 176)) -- a patient tucked in
 	-- nurse's sign
 	Kit.limb(m, V(-6.6, 0, -8.4), V(-6.6, 8.6, -8.4), 0.7, M.twig)
 	M.disc(m, C(-6.6, 8.4, -8.9), 5, 0.5, look(c.colony))

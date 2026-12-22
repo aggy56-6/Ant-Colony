@@ -52,7 +52,7 @@ end
 
 function B.spitter_perch(m, c)
 	local acid = rgb(170, 240, 40)
-	Soil.mound(m, C(0, 0, 0), V(11.4, 1.8, 11.4))
+	Soil.mound(m, C(0, 0, 0), V(11.4, 1.8, 11.4), Soil.light)
 	Kit.limb(m, V(0, 0, 0.8), V(0, 7, 0.8), 4.6, solid(M.bark)) -- stump
 	for i, p in { V(-4.4, 0.4, -0.6), V(4.4, 0.4, 0), V(1.6, 0.4, 5), V(-2.4, 0.4, 4.6) } do
 		M.spike(m, V(0, 3.2 + i * 0.2, 0.8), p, 2, M.bark)
@@ -76,15 +76,14 @@ function B.beetle_stable(m, c)
 	Soil.pad(m, 20.6, 17.6)
 	Kit.block(m, C(0, 0.35, 1.4), V(17, 0.7, 13), solid(card)) -- matchbox on its side
 	Kit.block(m, C(0, 7.8, 0.8), V(18, 0.7, 14.4), solid(card))
-	Kit.block(m, C(0, 4, 7.6), V(17, 6.9, 0.7), solid(card))
-	Kit.block(m, C(0, 4, 7.2), V(16.6, 6.8, 0.3), tiny(M.hole))
+	Kit.block(m, C(0, 4, 7.6), V(17, 6.9, 0.7), solid(look(rgb(112, 78, 54), Enum.Material.Cardboard)))
+	Props.face(m, C(4.3, 3.7, -3) * A(0, 0.25, 0), 5.4, rgb(48, 128, 112)) -- waiting to be let out
 	for _, x in { -1, 1 } do
 		Kit.block(m, C(x * 8.6, 4, 1.2), V(0.7, 7, 13.4), solid(card))
 		Kit.block(m, C(x * 9, 4, 1.4), V(0.2, 3.6, 12), tiny(look(rgb(122, 58, 50), Enum.Material.Sand))) -- striker
-		Kit.egg(m, C(x * 4.3, 0.9, 2), V(7, 1.8, 9), tiny(look(rgb(236, 200, 92), Enum.Material.Grass))) -- straw
+		Kit.egg(m, C(x * 4.3, 0.9, 2), V(7, 2.4, 10), tiny(look(rgb(250, 208, 92), Enum.Material.Grass))) -- straw
 		Kit.cylinder(m, C(x * 9.2, 1.6, -6.9), 3.2, 0.8, M.bark) -- hitching post
 		Kit.ball(m, C(x * 9.2, 3.4, -6.9), 1.2, tiny(look(c.colony)))
-		Kit.limb(m, V(x * 9.2, 2.6, -6.9), V(x * 6, 1, -3.4), 0.25, tiny(M.silk)) -- leash
 	end
 	Kit.block(m, C(0, 4, 1.2), V(0.6, 7, 13), card)
 	Kit.block(m, C(0, 8.3, 0.8), V(14, 0.5, 11), look(c.colony))
@@ -117,29 +116,44 @@ function B.bullet_den(m, c)
 	end
 	M.shield(m, C(0, 7.3, -7.5) * A(math.rad(24), 0, 0), 3.6, c.colony, M.black)
 	Kit.cylinder(m, C(0, 11, 1), 0.8, 4.4, M.black)
+	Kit.cylinder(m, C(0, 5.8, 1), 0.4, 17.4, tiny(M.gold))
+	Props.face(m, C(0, 2, -9), 3.3, rgb(96, 58, 50)) -- a guard at the door
+	for _, x in { -1, 1 } do -- net full of leaves on the helmet
+		Kit.egg(m, C(x * 5.6, 8, -4.4) * A(0.5, x * 0.6, x * -0.5), V(4, 0.8, 3), tiny(M.leaf))
+		Kit.egg(m, C(x * 3.6, 9.7, -2.4) * A(0.4, x * 0.9, x * -0.3), V(3.4, 0.8, 2.6), tiny(M.leafDark))
+	end
 	M.horn(m, { V(0, 10.6, 1.4), V(0, 13.6, 2.4), V(0, 15.9, 1.6), V(0, 16.6, -3.8) }, 2, sting) -- stinger spike
 	Kit.ball(m, C(0, 16.2, -4), 1, M.glow(rgb(255, 120, 40)))
 end
 
 function B.wing_roost(m, c)
-	local seed = look(rgb(222, 186, 116), Enum.Material.Fabric)
-	Soil.mound(m, C(0, 0, 1), V(20, 3.4, 19))
-	Soil.door(m, C(0, 0, -8), 4, 4, Soil.dark, c.colony)
+	local seed = look(rgb(236, 190, 104), Enum.Material.Fabric)
+	Soil.mound(m, C(0, 0, 1), V(20, 3.4, 19), Soil.light)
+	Soil.door(m, C(0, 0, -8), 4, 4, Soil.mid, c.colony)
 	Kit.limb(m, V(0, 1, 2), V(0, 10, 2), 3.2, solid(M.bark))
 	for _, x in { -1, 1 } do
-		Kit.limb(m, V(0, 7, 2), V(x * 6.5, 12.6, 1), 1.7, M.bark)
 		Kit.limb(m, V(0, 4.4, 2), V(x * 7, 6.4, -3), 1.2, M.bark)
-		M.leafBlade(m, V(x * 4, 6.4, -1), V(x * 11, 7, -6), 6.4, M.leaf) -- landing leaves
-		M.leafBlade(m, V(x * 3.4, 12.6, -2.6), V(x * 11.4, 13.4, 3), 6.4, M.leafDark)
-		-- maple-seed wings
-		M.leafBlade(m, V(x * 1, 11.4, 2.4), V(x * 9.4, 21.6, 3.6), 5, seed, V(0, 0.2, 1))
-		Kit.limb(m, V(x * 0.8, 12.2, 2.3), V(x * 6.4, 20.6, 3.2), 0.6, tiny(M.twig))
-		Kit.ball(m, C(x * 1.3, 11.4, 2.2), 3.4, M.twig)
+		M.leafBlade(m, V(x * 4, 6.4, -1), V(x * 11, 7, -6), 6.8, M.leaf) -- landing leaves
+		Kit.limb(m, V(x * 4.6, 6.8, -1.6), V(x * 10.4, 7.3, -5.6), 0.35, tiny(look(rgb(176, 216, 132))))
+		-- maple-seed wings, spread like the fliers that live here
+		M.leafBlade(m, V(x * 1.4, 11, 3), V(x * 10.8, 20.4, 3.6), 6, seed, V(0, 0.2, 1))
+		for i, up in { 0.35, 0.6 } do
+			local at = V(x * 1.4, 11, 2.7):Lerp(V(x * 10.8, 20.4, 3.3), up)
+			Kit.limb(m, at, at + V(x * 2.2, 0.4 + i * 0.3, 0), 0.3, tiny(M.twig))
+		end
+		Kit.limb(m, V(x * 1, 10.8, 2.7), V(x * 8.8, 19.2, 3.2), 0.7, tiny(M.twig))
 		Kit.limb(m, V(x * 8.6, 6.2, -4), V(x * 8.6, 2.6, -4), 0.2, tiny(M.silk))
 		M.banner(m, C(x * 6.6, 5.8, -4.6), 2.6, 4, c.colony)
 	end
-	Kit.cylinder(m, C(0, 8.4, 2), 1, 3.6, tiny(M.cloth(c.colony)))
-	Kit.stack(m, C(0, 9.6, 1.6), 1.6, 5, 6.4, 2, M.twig) -- nest cup
+	Kit.cylinder(m, C(0, 8, 2), 1, 3.8, tiny(M.cloth(c.colony)))
+	-- nest cup with a fledgling flier in goggles
+	Kit.stack(m, C(0, 9.2, 1.4), 2.2, 5, 7.6, 2, M.twig)
+	Kit.cylinder(m, C(0, 11.5, 1.4), 0.5, 6.6, tiny(look(rgb(232, 196, 112), Enum.Material.Grass)))
+	Props.face(m, C(0, 12.9, 0.4), 4.2, rgb(182, 98, 62))
+	Kit.cylinder(m, C(0, 13.6, 0.5), 0.7, 4.3, tiny(look(c.colony)))
+	for _, x in { -1, 1 } do
+		M.spike(m, V(x * 0.6, 14, 0.2), V(x * 1.9, 17.2, -0.8), 0.5, tiny(M.barkDark))
+	end
 end
 
 function B.venom_school(m, c)
@@ -278,35 +292,47 @@ function B.drummer_hall(m, c)
 		Kit.cylinder(m, C(x * 6.8, 2.9, -6.4), 0.5, 3.3, tiny(skin))
 	end
 	M.shield(m, C(0, 8.4, -6.3), 3, M.gold.color :: Color3, M.barkDark)
+	for _, y in { 1.8, 7.4 } do -- brass hoops
+		Kit.cylinder(m, C(0, y, 1), 0.5, 11.7, tiny(M.gold))
+	end
+	Kit.cylinder(m, C(0, 9.4, 1), 0.6, 5, tiny(look(rgb(250, 232, 196), Enum.Material.Fabric)))
+	Props.face(m, C(0, 1.8, -7.1), 2.8, rgb(176, 98, 64)) -- the drummer on a break
 	Soil.pennant(m, C(-6, 9, 4.4), 5, c.colony)
 end
 
 function B.medic_nook(m, c)
-	local tape = look(rgb(232, 184, 146), Enum.Material.Fabric)
-	local pad = look(rgb(250, 246, 238), Enum.Material.Fabric)
-	local herb = rgb(60, 180, 110)
-	Soil.pad(m, 17.6, 17.6)
+	local tape = look(rgb(238, 178, 132), Enum.Material.Fabric)
+	local pad = look(rgb(252, 248, 240), Enum.Material.Fabric)
+	local herb, tonic = rgb(60, 190, 110), rgb(255, 120, 160)
+	Soil.pad(m, 17.6, 17.6, rgb(122, 150, 84))
 	for _, x in { -1, 1 } do -- sticking-plaster tent
 		local slope = C(x * 3.35, 5, 1.4) * A(0, 0, math.rad(-56) * x)
 		Kit.block(m, slope, V(11.6, 0.6, 11), solid(tape))
 		Kit.block(m, slope * C(0, 0.2, 0), V(5, 0.6, 7.4), tiny(pad))
-		Kit.egg(m, C(x * 5.6, 0.9, -5.2), V(4, 3.2, 3.6), pad) -- cotton wool
-		Kit.egg(m, C(x * 7.2, 0.6, -3), V(2.8, 2.4, 2.8), tiny(pad))
-		for i = 0, 1 do
-			M.spike(m, V(x * 7, 0, 5.4 + i), V(x * (8.6 - i * 2), 5.4 + i * 2, 7.6), 1.3, M.leaf) -- aloe
+		for _, z in { -4.4, 4.4 } do -- breathing holes in the plaster
+			for i = -1, 1, 2 do
+				Kit.cylinder(m, slope * C(i * 4, 0.12, z), 0.6, 0.8, tiny(look(rgb(206, 140, 98))))
+			end
 		end
+		Kit.egg(m, C(x * 6, 1, -4.4), V(4, 3.2, 3.6), pad) -- cotton wool
+		M.spike(m, V(x * 7, 0, 5.4), V(x * 8.4, 6, 7.6), 1.5, M.leaf) -- aloe
+		M.spike(m, V(x * 7, 0, 6.4), V(x * 6, 7.8, 7.8), 1.5, M.leafDark)
 	end
 	Kit.block(m, C(0, 2.6, 5.6), V(5.4, 5.2, 0.4), M.hole)
-	Kit.block(m, C(0, 0.4, 0.6), V(8, 0.6, 9), tiny(pad))
+	-- the nurse, at the bedside
+	Kit.block(m, C(0, 0.8, -0.4), V(6.4, 1.2, 8), tiny(pad))
+	Kit.block(m, C(0, 1.1, 1), V(6.6, 1, 5.4), tiny(M.cloth(c.colony)))
+	Props.face(m, C(0, 3.4, -2), 3.4, rgb(240, 214, 172))
+	Kit.cylinder(m, C(0, 5, -1.9), 0.9, 2.3, tiny(pad))
 	Kit.limb(m, V(0, 9.9, -5), V(0, 9.9, 7.6), 0.8, M.twig)
 	Kit.limb(m, V(0, 9.6, -4.9), V(0, 13, -4.9), 0.5, M.twig)
 	M.disc(m, C(0, 12.4, -5.1), 5, 0.5, look(c.colony))
 	M.disc(m, C(0, 12.4, -5.3), 4, 0.5, tiny(pad))
 	Kit.block(m, C(0, 12.4, -5.6), V(2.8, 0.9, 0.3), M.glow(herb))
 	Kit.block(m, C(0, 12.4, -5.6), V(0.9, 2.8, 0.32), M.glow(herb))
-	Kit.cylinder(m, C(-7, 2.2, -7), 3.2, 1.8, M.glass(rgb(255, 210, 160), 0.35)) -- tonic vial
-	Kit.cylinder(m, C(-7, 4, -7), 0.6, 1.2, tiny(M.wood))
-	Kit.egg(m, C(-7, 0.4, -7), V(2.8, 1.6, 2.8), tiny(M.stone))
+	Kit.cylinder(m, C(-6.8, 2, -7), 4, 2.4, M.glass(rgb(255, 236, 240), 0.5)) -- tonic vial
+	Kit.cylinder(m, C(-6.8, 1.4, -7), 2.6, 2.1, M.glow(tonic))
+	Kit.cylinder(m, C(-6.8, 4.3, -7), 0.8, 1.6, tiny(M.wood))
 	Soil.pennant(m, C(7.2, 0, -6.8), 7, c.colony)
 end
 

@@ -3,6 +3,7 @@
 local Kit = require(script.Parent.Parent.Kit)
 local M = require(script.Parent.Parent.BuildingParts.Military)
 local Soil = require(script.Parent.Parent.BuildingParts.Soil)
+local Props = require(script.Parent.Parent.BuildingParts.Props)
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb, look, solid, tiny = Kit.rgb, M.look, M.solid, M.tiny
@@ -69,7 +70,7 @@ end
 
 function B.hercules_forge(m, c)
 	local olive = look(rgb(178, 166, 62), nil, { reflectance = 0.1 })
-	local horn = look(rgb(38, 32, 34), nil, { reflectance = 0.18 })
+	local horn = look(rgb(62, 48, 54), nil, { reflectance = 0.14 })
 	local ember = rgb(255, 136, 40)
 	Kit.block(m, C(0, 0.8, 1), V(44, 1.6, 38), solid(M.stoneDark))
 	Kit.block(m, C(0, 7.4, 6), V(33, 12, 25), solid(M.bark))
@@ -105,7 +106,8 @@ function B.hercules_forge(m, c)
 	M.horn(m, { V(0, 15.6, -10), V(0, 17.4, -16.6), V(0, 23, -21.6) }, 4, horn)
 	Kit.egg(m, C(0, 34, -16.6), V(2.2, 3, 2.6), tiny(horn))
 	for _, x in { -1, 1 } do
-		Kit.ball(m, C(x * 5.6, 17, -11), 2.6, M.glow(ember))
+		Kit.egg(m, C(x * 4.6, 18.8, -11.2), V(4.6, 5.2, 3.6), tiny(look(Props.white)))
+		Kit.egg(m, C(x * 4.2, 18.7, -12.5), V(2.6, 3.2, 1.9), tiny(look(Props.ink)))
 		M.spike(m, V(x * 6, 20, -6), V(x * 14, 27, -10.6), 3, horn)
 	end
 	Kit.block(m, C(0, 13.2, -9.4), V(34, 2.2, 4), M.wood)
