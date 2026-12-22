@@ -11,18 +11,6 @@ local M = Enum.Material
 local Backdrop = {}
 local EDGE = Layout.YARD + 20
 
-local function wedgePair(m: Model, cf: CFrame, width: number, height: number, depth: number, look: Kit.Look)
-	-- gable: two wedges back to back, ridge along local Z
-	for _, side in { -1, 1 } do
-		Kit.wedge(
-			m,
-			cf * C(side * width / 4, height / 2, 0) * Angles(0, side * -math.pi / 2, 0),
-			V(depth, height, width / 2),
-			look
-		)
-	end
-end
-
 function Backdrop.fence(m: Model, rng: Random)
 	local pickets, height = 24, 190
 	local pitch = EDGE * 2 / pickets
@@ -34,7 +22,14 @@ function Backdrop.fence(m: Model, rng: Random)
 			local color = Kit.shade(rgb(250, 238, 216), rng:NextNumber(-0.09, 0))
 			local spot = wall * C(-EDGE + (i - 0.5) * pitch, 0, -EDGE)
 			Kit.block(m, spot * C(0, h / 2, 0), V(pitch - 9, h, 9), { color = color, material = M.Wood })
-			wedgePair(m, spot * C(0, h, 0), pitch - 9, 30, 9, { color = color, material = M.Wood })
+			-- the point is one square on its corner, its lower half inside the picket
+			local square = (pitch - 9) / math.sqrt(2)
+			Kit.block(
+				m,
+				spot * C(0, h, 0) * Angles(0, 0, math.pi / 4),
+				V(square, square, 8.8),
+				{ color = color, material = M.Wood }
+			)
 		end
 		for _, y in { 52, 148 } do
 			Kit.block(
@@ -112,7 +107,7 @@ end
 
 function Backdrop.sky(m: Model, rng: Random)
 	local greens = { rgb(108, 172, 78), rgb(92, 156, 74), rgb(134, 190, 84), rgb(120, 180, 92) }
-	-- tree crowns behind the fence
+	-- tree crowns behind the fence, which hides their trunks
 	for side = 0, 2 do
 		local wall = Angles(0, (side - 1) * math.pi / 2, 0)
 		for i = 1, 6 do
@@ -120,13 +115,6 @@ function Backdrop.sky(m: Model, rng: Random)
 			local size = rng:NextNumber(260, 420)
 			local spot = wall * C(x, 0, -EDGE - rng:NextNumber(220, 340))
 			local color = Props.pick(rng, greens)
-			Kit.cylinder(
-				m,
-				spot * C(0, 130, 0),
-				260,
-				54,
-				{ color = rgb(140, 100, 72), material = M.Wood, shadow = false }
-			)
 			Kit.egg(
 				m,
 				spot * C(0, 230 + size * 0.2, 0),

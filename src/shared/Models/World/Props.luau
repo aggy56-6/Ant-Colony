@@ -146,20 +146,13 @@ function Props.mushroom(parent: Instance, cf: CFrame, height: number, cap: Color
 		{ color = rgb(240, 230, 210) }
 	)
 	Kit.egg(parent, cf * C(0, height * 0.74, 0), V(height, height * 0.52, height), { color = cap })
-	Kit.cylinder(
-		parent,
-		cf * C(0, height * 0.66, 0),
-		height * 0.05,
-		height * 0.8,
-		{ color = rgb(250, 236, 214), shadow = false }
-	)
 	if spots then
 		for i = 0, 2 do
-			local spot = cf * Angles(0, i * 2.1, 0) * C(0, height * 0.92, -height * 0.24)
+			local spot = cf * Angles(0, i * 2.1, 0) * C(0, height * 0.965, -height * 0.25)
 			Kit.egg(
 				parent,
 				spot * Angles(-0.5, 0, 0),
-				V(0.2, 0.08, 0.2) * height,
+				V(0.24, 0.07, 0.24) * height,
 				{ color = rgb(255, 250, 240), shadow = false }
 			)
 		end

@@ -108,11 +108,11 @@ function Ground.lanes(model: Model, rng: Random)
 		strip(lane.width + 3, -0.1, VERGE)
 		strip(lane.width - 3, index % 2 * 0.04, PATH)
 		-- overlapping puddles of soil break the ruler-straight edge
-		local steps = math.max(2, math.round(length / 24))
+		local steps = math.max(2, math.round(length / 34))
 		for i = 1, steps do
 			local along = ((i - 0.5) / steps - 0.5) * length
 			local side = if i % 2 == 0 then 1 else -1
-			local spot = frame * C(side * rng:NextNumber(0.5, 2), 0, along)
+			local spot = frame * C(side * rng:NextNumber(1, 2.6), 0, along)
 			Props.disc(model, spot, -0.05, lane.width * rng:NextNumber(0.92, 1.12), PATH)
 			if lane.width > 12 and i % 2 == 1 then
 				local rim = frame * C(-side * (lane.width / 2 + rng:NextNumber(1.5, 3)), 0, along)
@@ -148,7 +148,10 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 		local edge = plot * CFrame.Angles(0, side * math.pi / 2, 0)
 		local from = -rim
 		while from < rim - 1 do
-			local to = math.min(rim, from + 32.6)
+			local to = from + 32.6
+			if to > rim - 6 then -- no stub buried in the corner stone
+				to = rim
+			end
 			if side == 0 and from > -40 and from < 0 then
 				to = -16
 			end
