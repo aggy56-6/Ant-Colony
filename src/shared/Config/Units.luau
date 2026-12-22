@@ -1,19 +1,20 @@
 --!strict
--- Unit stats. hp and dps rise together so equal-tier duels last roughly 6-10 s; higher tiers win by quality.
+-- Unit stats. hp and dps rise together so equal-tier duels last roughly 8-20 s; higher tiers win by quality.
+-- Ground melee can't reach fliers: spitters, venom adepts and other fliers answer them.
 local Types = require(script.Parent.Parent.Types)
 
 -- id, name, class, tier, hp, damage, cooldown, range, speed, radius, splash, air, ground, projectile, heal, model, scale
 -- stylua: ignore start
 local rows: { { any } } = {
 	{ "worker_guard", "Guard Ant", "infantry", 1, 100, 10, 0.8, 4, 15, 1.2, 0, false, true, "melee", 0, "ant", 0.9 },
-	{ "soldier", "Soldier Ant", "infantry", 1, 120, 12, 0.8, 4, 14, 1.4, 0, false, true, "melee", 0, "soldier", 1 },
+	{ "soldier", "Soldier Ant", "infantry", 1, 170, 16, 0.8, 4, 14, 1.4, 0, false, true, "melee", 0, "soldier", 1 },
 	{ "spitter", "Acid Spitter", "infantry", 2, 80, 26, 1.6, 34, 12, 1.3, 0, true, true, "spit", 0, "spitter", 1 },
 	{ "ground_beetle", "Ground Beetle", "heavy", 2, 650, 38, 1.0, 5, 20, 2.4, 0, false, true, "melee", 0, "beetle", 1 },
 	{ "bullet_ant", "Bullet Ant", "heavy", 3, 1000, 95, 1.4, 5, 13, 2.4, 0, false, true, "sting", 0, "bullet", 1.5 },
 	{ "drummer", "War Drummer", "support", 3, 700, 20, 1.2, 5, 14, 1.8, 0, false, true, "melee", 0, "drummer", 1.3 },
 	{ "flying_ant", "Winged Ant", "flying", 3, 700, 60, 0.9, 16, 26, 1.8, 0, true, true, "spit", 0, "alate", 1.2 },
 	{ "medic", "Medic Ant", "support", 4, 600, 0, 1.5, 14, 16, 1.4, 0, false, false, "spit", 60, "medic", 1.1 },
-	{ "venom_adept", "Venom Adept", "infantry", 4, 420, 55, 0.7, 22, 15, 1.4, 0, true, true, "spit", 0, "spitter", 1.25 },
+	{ "venom_adept", "Venom Adept", "infantry", 4, 800, 55, 0.7, 22, 15, 1.4, 0, true, true, "spit", 0, "spitter", 1.25 },
 	{ "bombardier", "Bombardier Beetle", "artillery", 4, 480, 190, 2.6, 52, 11, 2.2, 8, false, true, "glob", 0, "bombardier", 1.2 },
 	{ "wasp", "Paper Wasp", "flying", 5, 950, 95, 0.8, 14, 34, 2, 0, true, true, "sting", 0, "wasp", 1.3 },
 	{ "velvet_ant", "Velvet Ant", "heavy", 5, 2400, 170, 1.1, 6, 16, 2.4, 0, false, true, "sting", 0, "velvet", 1.6 }, -- fliers cannot target it, see Sim
@@ -48,6 +49,21 @@ local Units = {
 		banner_major = { radius = 25, stat = "unit.damage", pct = 0.2 },
 	} :: { [string]: { radius: number, stat: string, pct: number } },
 	noAirTarget = { velvet_ant = true } :: { [string]: boolean }, -- fliers can't target these
+
+	-- Behaviour shared by every unit. Distances in studs, times in seconds.
+	combat = {
+		aggro = 30, -- marching units notice enemies this close
+		leash = 40, -- how far a unit strays from its post, or from where a chase began
+		notice = 14, -- garrisons pick fights this far outside their territory's edge
+		detour = 26, -- marchers keep this far outside territories they were not sent to
+		spitSpeed = 75,
+		globSpeed = 50,
+		splashShare = 0.5, -- damage to units near the one that was hit
+		guardHeal = 0.12, -- of max health per second, once intruders are gone
+		homeHeal = 0.05, -- same, for soldiers resting at their own mound
+		restDelay = 5, -- seconds without a fight before healing
+	},
+	turret = { damage = 80, cooldown = 1.2, range = 48 }, -- each Thorn Tower; it cannot be destroyed
 }
 for i, r in rows do
 	local def: Types.UnitDef = {

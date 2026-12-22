@@ -82,4 +82,15 @@ Events.bossRewards = {
 	{ share = 0.35, amber = 60 },
 }
 Events.outpostAmber = 10
+-- Termite outposts sit between the axes, clear of every territory. angle is in sectors past an axis.
+Events.outpost = {
+	name = "Termite Outpost",
+	radius = 26,
+	angle = 0.25,
+	distance = 345,
+	defenders = { { unit = "termite", count = 4 }, { unit = "termite_gunner", count = 2 } },
+}
+-- Bosses are sized to the yard: `seconds` of every soldier's combined damage as health, and a blow worth `hit` of the
+-- average soldier's health. minScale keeps an unarmed yard's boss at a share of its Config/Units stats.
+Events.boss = { seconds = 60, hit = 0.25, minScale = 0.02 }
 return Events

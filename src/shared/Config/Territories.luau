@@ -25,7 +25,7 @@ local kinds: { Types.TerritoryKindDef } = {
 	{ kind = "DewWell", name = "Dew Well", workers = 20, income = 0.15, research = 0, captureTime = 20, respawn = 75, difficulty = "Medium",
 		defenders = { { unit = "ground_beetle", count = 2 }, { unit = "soldier", count = 4 }, { unit = "spitter", count = 2 } } },
 	{ kind = "PebbleGarrison", name = "Pebble Garrison", workers = 10, income = 0.15, research = 0, captureTime = 18, respawn = 60, difficulty = "Easy",
-		defenders = { { unit = "soldier", count = 5 }, { unit = "spitter", count = 1 } } },
+		defenders = { { unit = "soldier", count = 5 }, { unit = "spitter", count = 2 } } },
 	{ kind = "TwigCamp", name = "Twig Camp", workers = 5, income = 0.05, research = 0, captureTime = 12, respawn = 45, difficulty = "Very easy",
 		defenders = { { unit = "worker_guard", count = 2 } } },
 	{ kind = "Home", name = "Home Mound", workers = 0, income = 0, research = 0, captureTime = 45, respawn = 0, difficulty = "Player",
