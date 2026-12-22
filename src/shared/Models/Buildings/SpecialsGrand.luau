@@ -29,6 +29,7 @@ function B.tinker_burrow(m, c)
 	Soil.door(m, C(0, 0, -6.4), 4.6, 4, brass.color :: Color3, M.metal.color :: Color3)
 	gear(m, C(-6.4, 7, -4.4) * A(0, 0.35, 0), 5.4, brass)
 	gear(m, C(6.8, 9.6, -3.6) * A(0, -0.5, 0.2), 6.6, M.metal)
+	Props.face(m, C(0, 2, -6.9), 3.1, Props.ant) -- the tinker
 	-- wind-up key turning on the lid
 	Kit.cylinder(m, C(0, 11, 2.4), 2.6, 1.4, brass)
 	for _, x in { -1, 1 } do
@@ -132,6 +133,10 @@ function B.market_runner(m, c)
 	Kit.cylinder(m, C(-6.6, 2, 3.4), 2.4, 3.4, look(rgb(250, 202, 62)))
 	Kit.block(m, C(5.6, 2.3, 3.8), V(3.6, 3, 3.6), M.look(rgb(196, 150, 100), Enum.Material.Cardboard))
 	Kit.block(m, C(5.6, 2.35, 3.8), V(0.6, 3.05, 3.7), tiny(M.cloth(c.colony)))
+	-- the runner, ready to serve
+	Kit.egg(m, C(0, 2.6, -1), V(3.4, 4.4, 3.2), look(rgb(150, 92, 60)))
+	Props.face(m, C(0, 5.9, -1.6), 4.2, rgb(182, 112, 70))
+	Kit.cylinder(m, C(0, 4.3, -1.2), 0.7, 3.2, tiny(M.cloth(c.colony)))
 	-- button sign with a running stripe
 	Kit.limb(m, V(0, 11.4, 6.6), V(0, 15, 6.2), 0.8, M.twig)
 	M.disc(m, C(0, 16, 5.8), 6.6, 0.9, look(rgb(70, 170, 200)))

@@ -43,7 +43,7 @@ function B.digger_den(m, c)
 end
 
 function B.tunnel_school(m, c)
-	local frame = look(rgb(48, 158, 92))
+	local frame = look(rgb(64, 178, 106))
 	Soil.pad(m, 20.6, 20.6)
 	-- a toy ant farm
 	Kit.block(m, C(0, 1.2, 2), V(18.4, 2.4, 9), solid(frame))
@@ -83,6 +83,7 @@ function B.tunnel_school(m, c)
 		look(rgb(214, 238, 246), Enum.Material.Glass, { transparency = 0.75, shadow = false })
 	)
 	Soil.door(m, C(0, 0, -5.4), 4, 5, Soil.mid, c.colony)
+	Props.face(m, C(7.4, 3.4, -6.4) * A(0, 0.25, 0), 3, Props.ant) -- a pupil popping up
 	M.shield(m, C(0, 14.2, -1.7), 3, c.colony, M.gold)
 end
 
