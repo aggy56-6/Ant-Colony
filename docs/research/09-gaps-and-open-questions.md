@@ -169,3 +169,12 @@ Mirroring Mini War's mechanics, loop and system structure is fine; those are gen
 [V1-0100]: https://www.youtube.com/watch?v=i6fqLBI-cu8&t=60s "50k Points, uploaded Dec 10 2026, 01:00 (Codex)"
 [V1-0129]: https://www.youtube.com/watch?v=i6fqLBI-cu8&t=89s "50k Points, uploaded Dec 10 2026, 01:29 (Codex)"
 [DOC]: https://claude.ai/artifact/UpGDyhbonUdQLm6tjAoRBG "Claude research doc, Dec 22 2026 (written-source research)"
+
+## Settled by the owner's phone screenshots (Dec 22, 2026)
+
+- Shop restock takes 5 minutes: the header read "4min 59s" as "Shop has been restocked!" appeared.
+- Military tab by rarity (owner's count): 2 Common, 2 Uncommon, 3 or 4 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret.
+- Sold-out items stay in the list, dimmed, and can still be bought with Robux. Items behind research show "Research Needed!".
+- Shop shows stock per item (both Commons had 3 left) and a paid Restock button.
+- Buildings without a civilian show a large "No Civilians!" sign; working ones show "Producing..." with a bar and "+4".
+- Phone layout: three large menu icons on the left, calendar, settings and badges as round buttons at the top right.
