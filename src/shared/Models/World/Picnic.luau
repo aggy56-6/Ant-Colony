@@ -78,6 +78,15 @@ local function sandwich(m: Model, cf: CFrame)
 			{ color = rgb(136, 210, 80) }
 		)
 	end)
+	-- cheese corners drooping over the bread
+	for _, side in { -1, 1 } do
+		Kit.wedge(
+			m,
+			cf * C(side * 9, 12.6, -w / 2 - 0.8) * Angles(math.pi, 0, 0) * Angles(0, side * math.pi / 2, 0),
+			V(1, 5, 9),
+			{ color = rgb(255, 212, 84), shadow = false }
+		)
+	end
 	-- the olive that holds the flagpole, see Layout.flag
 	Kit.ball(m, cf * C(0, 49, 0), 7, { color = rgb(110, 156, 58) })
 end
@@ -125,6 +134,20 @@ local function apple(m: Model, cf: CFrame)
 	Kit.limb(m, cf * V(0, 28, 0), cf * V(2, 38, 1), 1.8, { color = Props.BARK, material = M.Wood })
 	Props.leaf(m, cf * C(8, 37, 2) * Angles(0.2, -1.4, 0.3), 15, rgb(112, 186, 66))
 	Kit.egg(m, cf * C(-7, 22, -14.6), V(5, 8, 2), { color = rgb(255, 196, 186), shadow = false })
+	-- somebody lives here
+	local green = rgb(156, 214, 84)
+	Kit.cylinder(m, cf * C(5, 14, -14.8) * Angles(math.pi / 2, 0, 0), 2, 7, { color = rgb(120, 32, 30) })
+	Kit.block(m, cf * C(5, 14, -17), V(4, 4, 4), { color = Kit.shade(green, -0.14) })
+	Kit.block(m, cf * C(5, 16.6, -19.6) * Angles(0.3, 0, 0), V(4.6, 4.6, 4.2), { color = green })
+	for _, side in { -1, 1 } do
+		Kit.block(
+			m,
+			cf * C(5 + side * 1.7, 18, -21.4),
+			V(1.5, 1.8, 1),
+			{ color = rgb(28, 24, 30), shadow = false }
+		)
+		Kit.block(m, cf * C(5 + side * 1.8, 18.4, -21.9), V(0.7, 0.7, 0.3), { color = CREAM, shadow = false })
+	end
 end
 
 local function basket(m: Model, cf: CFrame)
@@ -188,6 +211,11 @@ local function cup(m: Model, cf: CFrame)
 	end
 	Kit.cylinder(m, lie * C(0, 16.2, 0), 1, 24, { color = CREAM })
 	Kit.cylinder(m, lie * C(0, 16.6, 0), 0.6, 21, { color = rgb(150, 92, 40), shadow = false })
+	Kit.cylinder(m, lie * C(0, -16.2, 0), 1, 15, { color = Kit.shade(CREAM, -0.08) })
+	local bend = lie * V(4, 25, 5)
+	local straw = { color = rgb(238, 82, 92) }
+	Kit.limb(m, lie * V(-4, 6, 5), bend, 2, straw)
+	Kit.limb(m, bend, bend + V(5, 5, 0), 2, straw)
 	local mouth = (lie * C(0, 26, 0)).Position
 	local spill = C(mouth.X, 0, mouth.Z)
 	local juice = rgb(255, 160, 58)
@@ -201,9 +229,11 @@ local function melon(m: Model, cf: CFrame)
 	Kit.cylinder(m, lean, 8, 44, { color = rgb(54, 140, 62), collide = true })
 	Kit.cylinder(m, lean, 8.5, 41, { color = rgb(226, 244, 196) })
 	Kit.cylinder(m, lean, 9, 37.5, { color = rgb(244, 78, 84) })
-	Kit.ring(lean * C(0, 4.5, 0), 7, 12, function(_, rim)
-		Kit.egg(m, rim, V(1.6, 0.8, 2.8), { color = rgb(54, 34, 34), shadow = false })
-	end)
+	for i, ring in { { 7, 13 }, { 3, 6 } } do -- seeds on the face the blanket sees
+		Kit.ring(lean * C(0, -4.5, 0) * Angles(0, i * 0.3, 0), ring[1], ring[2], function(_, rim)
+			Kit.egg(m, rim, V(1.9, 0.9, 3.4), { color = rgb(54, 34, 34), shadow = false })
+		end)
+	end
 	Kit.ball(m, cf * C(0, 5, 12), 11, { color = rgb(120, 84, 190) })
 	Kit.ball(m, cf * C(9, 4, 11), 8, { color = rgb(136, 98, 206) })
 end
@@ -218,6 +248,9 @@ local function cheese(m: Model, cf: CFrame)
 	)
 	Kit.block(m, cf * C(0, 20.4, 16.4), V(28, 1, 1.4), { color = rgb(228, 74, 52) })
 	Kit.block(m, cf * C(0, 10, 17.4), V(28.4, 20.6, 1.2), { color = rgb(228, 74, 52) })
+	for _, p in { { 5, 9, 6 }, { 9, -3, 4 }, { -4, 12, 4 } } do -- and in the top
+		Kit.cylinder(m, cf * C(p[1], 20, p[2]), 0.4, p[3], { color = hole, shadow = false })
+	end
 	-- holes sit on the cut face, which runs diagonally: x = -28/34 z
 	local slope = 28 / 34
 	for _, p in { { 13, 6, 6 }, { 6, 12, 4 }, { 7, -1, 5 } } do
@@ -243,7 +276,18 @@ local function cookies(m: Model, cf: CFrame, rng: Random)
 		)
 	end
 	-- the one somebody already nibbled
-	Kit.egg(m, cf * C(-14, 8, -14) * Angles(1.1, 0.7, 0), V(20, 5, 20), { color = dough })
+	local loose = cf * C(-14, 8, -14) * Angles(1.1, 0.7, 0)
+	Kit.egg(m, loose, V(20, 5, 20), { color = dough })
+	for i = 0, 7 do -- chips on both faces
+		local p = Layout.polar(i * 110, 3 + i % 4 * 1.4)
+		local up = if i < 4 then 1 else -1
+		Kit.block(
+			m,
+			loose * C(p.X, up * 2.1, p.Z) * Angles(0, i, 0),
+			V(2.4, 1.4, 2),
+			{ color = rgb(96, 58, 40), shadow = false }
+		)
+	end
 	Kit.ball(m, cf * C(rng:NextNumber(11, 13), 1.6, -16), 4, { color = dough })
 end
 
@@ -260,9 +304,9 @@ local function strawberry(m: Model, cf: CFrame)
 	end
 	Kit.egg(m, cf * C(0, 12, 0), V(29, 27, 29), { color = red })
 	Kit.egg(m, cf * C(0, 15.5, 0), V(23, 33, 23), { color = red })
-	for i = 1, 6 do
-		local seat = cf * Angles(0, i * 1.05, 0) * C(0, 10 + i % 2 * 9, -13.8 + i % 2 * 2.4)
-		Kit.egg(m, seat, V(1.2, 2.2, 0.8), { color = rgb(255, 214, 110), shadow = false })
+	for i = 1, 9 do
+		local seat = cf * Angles(0, i * 0.7, 0) * C(0, 10 + i % 2 * 9, -14.3 + i % 2 * 1.9)
+		Kit.egg(m, seat, V(1.6, 2.6, 0.9), { color = rgb(255, 214, 110), shadow = false })
 	end
 	Kit.ring(cf * C(0, 2.6, 0), 5, 11, function(_, rim)
 		Kit.egg(m, rim * Angles(0.2, 0, 0), V(8, 1.4, 17), { color = rgb(104, 178, 62) })

@@ -64,7 +64,7 @@ local variants: { Variant } = {
 					last = p
 				end
 				local berry = foot * C(3, 11, -1)
-				for i = 0, 2 do
+				for i = 0, if d == 82 then 1 else 2 do
 					Kit.ball(m, berry * C(i * 2 - 2, i % 2 * -2, 0), 4, { color = rgb(92, 44, 110) })
 				end
 			end
@@ -102,7 +102,9 @@ local variants: { Variant } = {
 				Kit.ring(head * C(0, 5, 0), 4, 2.2, function(_, spike)
 					Kit.egg(m, spike * Angles(-0.4, 0, 0), V(3, 9, 3), { color = rgb(196, 92, 210) })
 				end)
-				Props.blade(m, rim(d, 42), 12, 3, 0.9, rgb(126, 164, 116))
+				if i < 3 then
+					Props.blade(m, rim(d, 42), 12, 3, 0.9, rgb(126, 164, 116))
+				end
 			end
 		end,
 	},
@@ -125,26 +127,37 @@ local variants: { Variant } = {
 	},
 }
 
-local function tent(m: Model, cf: CFrame, leaf: Color3, twig: Color3)
+-- A leaf folded over a ridge pole, stitched along the hem, with a lit way in.
+local function tent(m: Model, cf: CFrame, leaf: Color3, twig: Color3, flag: Color3?)
 	for _, side in { -1, 1 } do
-		Kit.egg(
+		Kit.block(
 			m,
-			cf * C(side * 4, 4.8, 0) * Angles(0, 0, side * 0.72),
-			V(1.2, 15, 17),
-			{ color = if side > 0 then leaf else Kit.shade(leaf, 0.12) }
+			cf * C(side * 3.8, 4.9, 0) * Angles(0, 0, side * 0.64),
+			V(0.9, 12.6, 15),
+			{ color = if side > 0 then leaf else Kit.shade(leaf, 0.12), material = M.Fabric }
 		)
 	end
-	Kit.limb(m, cf * V(0, 10, -9.5), cf * V(0, 10, 8), 1.2, { color = twig, material = M.Wood })
+	local pole = { color = twig, material = M.Wood }
+	Kit.limb(m, cf * V(0, 10, -9.5), cf * V(0, 10, 8.6), 1.2, pole)
 	for _, side in { -1, 1 } do
-		Kit.limb(
+		Kit.limb(m, cf * V(side * 7.4, 0, -7.9), cf * V(side * -1.6, 12.4, -7.9), 1, pole)
+	end
+	-- the back is closed; from the front it reads as a dark triangle
+	Kit.block(
+		m,
+		cf * C(0, 1.6, 5) * Angles(0, 0, math.pi / 4),
+		V(8.6, 8.6, 0.8),
+		{ color = Kit.shade(leaf, -0.6), shadow = false }
+	)
+	if flag then
+		Kit.limb(m, cf * V(0, 10, 8), cf * V(0, 17, 8.4), 0.6, pole)
+		Kit.wedge(
 			m,
-			cf * V(side * 7, 0, -7),
-			cf * V(side * -1.4, 12, -7),
-			1,
-			{ color = twig, material = M.Wood }
+			cf * C(0, 15, 5.6) * Angles(0, math.pi, 0),
+			V(0.4, 3.6, 5),
+			{ color = flag, material = M.Fabric, shadow = false }
 		)
 	end
-	Kit.egg(m, cf * C(0, 3.6, 5), V(9, 10, 3), { color = Kit.shade(leaf, -0.55), shadow = false })
 end
 
 return function(m: Model, index: number, rng: Random)
@@ -164,27 +177,34 @@ return function(m: Model, index: number, rng: Random)
 			Kit.egg(m, stake * C(0, h, 0), V(2, 4.6, 2), { color = rgb(234, 196, 142) })
 		end
 		-- lashing rail
-		Kit.limb(
-			m,
-			rim(arc[1], R) * V(0, 6, 0),
-			rim((arc[1] + arc[2]) / 2, R) * V(0, 6.4, 0),
-			1.1,
-			{ color = v.leaf }
-		)
-		Kit.limb(
-			m,
-			rim((arc[1] + arc[2]) / 2, R) * V(0, 6.4, 0),
-			rim(arc[2], R) * V(0, 6, 0),
-			1.1,
-			{ color = v.leaf }
-		)
+		local spans = if arc[3] > 4 then 2 else 1
+		for i = 1, spans do
+			local from = arc[1] + (arc[2] - arc[1]) * (i - 1) / spans
+			local to = arc[1] + (arc[2] - arc[1]) * i / spans
+			Kit.limb(
+				m,
+				rim(from, R) * V(0, if i == 2 then 6.4 else 6, 0),
+				rim(to, R) * V(0, if i < spans then 6.4 else 6, 0),
+				1.1,
+				{ color = v.leaf }
+			)
+		end
 	end
-	tent(m, rim(48, 21) * Angles(0, math.pi, 0), v.leaf, v.twig)
+	tent(m, rim(48, 21) * Angles(0, math.pi, 0), v.leaf, v.twig, rgb(255, 206, 76))
 	tent(m, rim(312, 21) * Angles(0, math.pi, 0), Kit.shade(v.leaf, -0.1), v.twig)
+	-- stolen goods: a crate and a sugar cube
+	local stash = rim(214, 21) * Angles(0, 0.5, 0)
+	Kit.block(
+		m,
+		stash * C(0, 2.2, 0),
+		V(6, 4.4, 5),
+		{ color = Kit.shade(v.twig, 0.3), material = M.WoodPlanks }
+	)
+	Kit.block(m, stash * C(0.6, 6, 0) * Angles(0, 0.6, 0), V(3.2, 3.2, 3.2), { color = rgb(255, 252, 244) })
 	-- campfire, off to one side so the flag has the middle
 	local fire = rim(146, 19)
-	for i = 0, 2 do
-		local a = i * 2.1
+	for i = 0, 1 do
+		local a = i * 1.7
 		Kit.limb(
 			m,
 			fire * V(math.sin(a) * 3.4, 0.4, math.cos(a) * 3.4),

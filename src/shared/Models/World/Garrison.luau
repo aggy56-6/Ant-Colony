@@ -137,6 +137,15 @@ return function(m: Model, index: number, rng: Random)
 	Props.disc(m, C(), 0.2, 76, Kit.shade(v.stone, -0.22), M.Pebble)
 	Props.disc(m, C(), 0.26, 66, Kit.shade(v.stone, 0.12), M.Pebble)
 	Props.disc(m, C(), 0.32, 26, Kit.shade(v.stone, -0.1), M.Pebble)
+	-- a worn ring of flagstones round the middle
+	Kit.ring(C(0, -0.14, 0), 6, 21, function(i, spot)
+		Kit.block(
+			m,
+			spot * Angles(0, i % 3 * 0.12 - 0.1, 0),
+			V(13 + i % 2 * 3, 1, 8),
+			{ color = Kit.shade(v.stone, i % 3 * 0.09 - 0.02), material = M.Slate, shadow = false }
+		)
+	end)
 	for _, d in { 25, 98, 262, 335 } do
 		v.tower(m, rim(d, R + 3), rng, v)
 	end
@@ -160,6 +169,16 @@ return function(m: Model, index: number, rng: Random)
 		{ color = Kit.shade(v.stone, -0.08), material = M.Slate }
 	)
 	Props.pebble(m, C(4, 29, a.Z), rng, 8, v.accent)
+	Kit.egg(m, C(-9, 29.4, a.Z), V(15, 2.4, 10), { color = rgb(112, 172, 72), material = M.Grass }) -- moss
+	for _, x in { -5, 5 } do -- lanterns under the lintel
+		Kit.block(m, C(x, 23.2, a.Z), V(0.9, 4, 0.9), { color = rgb(70, 62, 66), shadow = false })
+		Kit.block(
+			m,
+			C(x, 19.8, a.Z),
+			V(2.6, 3.4, 2.6),
+			{ color = rgb(255, 212, 120), material = M.Neon, shadow = false }
+		)
+	end
 	-- rubble and greenery outside the wall
 	for i, d in { 45, 80, 280, 315 } do
 		Props.pebble(m, rim(d, R + 13), rng, rng:NextNumber(3, 6), v.stone)
