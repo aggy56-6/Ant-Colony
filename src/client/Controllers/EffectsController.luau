@@ -1,0 +1,388 @@
+--!strict
+-- One-shot visuals: shots and blows, hatching and falling, sales, collecting, digging and captured flags.
+-- Most are read from replicated state, so every client sees them; "Effect" payloads cover the rest.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local Shared = ReplicatedStorage.Shared
+local Types = require(Shared.Types)
+local Buildings = require(Shared.Config.Buildings)
+local Materials = require(Shared.Config.Materials)
+local Palette = require(Shared.Config.Palette)
+local Territories = require(Shared.Config.Territories)
+local Grid = require(Shared.Logic.Grid)
+local Net = require(Shared.Net)
+local UnitCodec = require(Shared.Net.UnitCodec)
+local Client = script.Parent.Parent
+local State = require(Client.State)
+local Movers = require(Client.Effects.Movers)
+local Particles = require(Client.Effects.Particles)
+local UnitRenderer = require(script.Parent.UnitRenderer)
+
+local EffectsController = {}
+
+local SOIL = Color3.fromRGB(150, 116, 82)
+local SUGAR = Color3.fromRGB(255, 252, 244)
+local GOLD = Color3.fromRGB(255, 208, 92)
+local THORN = Color3.fromRGB(122, 84, 52)
+local STING = Color3.fromRGB(255, 236, 150)
+local HEAL = Color3.fromRGB(128, 240, 190)
+local SPIT = Color3.fromRGB(190, 232, 70)
+local SPIT_BY_UNIT: { [string]: Color3 } = {
+	venom_adept = Color3.fromRGB(200, 96, 240),
+	flying_ant = Color3.fromRGB(255, 190, 80),
+	dragonfly = Color3.fromRGB(110, 226, 240),
+	emperor_moth = Color3.fromRGB(255, 160, 110),
+	bombardier = Color3.fromRGB(255, 150, 50),
+	firefly = Color3.fromRGB(222, 255, 90),
+	termite_gunner = Color3.fromRGB(236, 210, 130),
+}
+local SHOTS_PER_PACKET = 28
+
+local lowDetail = false
+local rng = Random.new()
+
+-- Within `range` of the camera and not behind it.
+local function inView(at: Vector3, range: number): boolean
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return false
+	end
+	local delta = at - camera.CFrame.Position
+	return delta.Magnitude < (if lowDetail then range * 0.45 else range)
+		and delta:Dot(camera.CFrame.LookVector) > -10
+end
+
+local function crumbs(at: Vector3, count: number, color: Color3, size: number, force: number)
+	for _ = 1, if lowDetail then count // 3 else count do
+		local a = rng:NextNumber(0, 2 * math.pi)
+		local out = rng:NextNumber(0.3, 1) * force
+		Movers.scatter(
+			{ shape = "block", size = Vector3.one * size * rng:NextNumber(0.7, 1.2), color = color },
+			at,
+			Vector3.new(math.cos(a) * out, rng:NextNumber(1.1, 1.8) * force, math.sin(a) * out),
+			rng:NextNumber(0.7, 1.1)
+		)
+	end
+end
+
+---------------------------------------------------------------- shots
+
+local function chest(u: UnitRenderer.Unit): Vector3
+	return u.position + Vector3.new(0, u.def.radius * 0.7 + 0.6, 0)
+end
+
+local function slam(at: Vector3, radius: number, color: Color3, delay: number, heavy: boolean)
+	local ground = Vector3.new(at.X, 0.25, at.Z)
+	Movers.ring(ground, radius, color, if heavy then 0.55 else 0.35, delay, if heavy then 0.35 else 0.6)
+	task.delay(delay, function()
+		Particles.burst("dust", ground, SOIL, if heavy then 24 else 8, if heavy then radius * 0.45 else 2.2)
+		if heavy then
+			crumbs(ground + Vector3.yAxis, 10, SOIL, 1.1, 16)
+		end
+	end)
+end
+
+local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
+	local def = from.def
+	local a, b = chest(from), chest(to)
+	local color = SPIT_BY_UNIT[def.id] or SPIT
+	local delay = UnitRenderer.strikeDelay(def)
+	local big = math.clamp(def.scale, 0.8, 3)
+	if def.heal then
+		Movers.throw(
+			{ shape = "ball", size = Vector3.one * 0.7, color = HEAL, neon = true },
+			a,
+			b,
+			3,
+			40,
+			delay,
+			function()
+				Particles.burst("spark", b, HEAL, 5, 0.9)
+			end
+		)
+	elseif def.projectile == "spit" then
+		local size = 0.45 * big
+		Movers.throw(
+			{ shape = "ball", size = Vector3.one * size, color = color, neon = true },
+			a,
+			b,
+			(b - a).Magnitude * 0.07,
+			85,
+			delay,
+			function()
+				if def.splash then
+					slam(b, def.splash, color, 0, false)
+				elseif not lowDetail then
+					Particles.burst("splash", b, color, 4, size * 1.6)
+				end
+			end
+		)
+	elseif def.projectile == "glob" then
+		local ground = Vector3.new(b.X, to.position.Y + 0.3, b.Z)
+		Movers.throw(
+			{ shape = "ball", size = Vector3.one * big, color = color, neon = true },
+			a + Vector3.new(0, def.radius * 0.6, 0),
+			ground,
+			(b - a).Magnitude * 0.28,
+			60,
+			delay,
+			function()
+				Movers.ring(ground, def.splash or 6, color, 0.45, 0, 0.35)
+				Particles.burst("splash", ground, color, if lowDetail then 6 else 14, big * 1.5)
+			end
+		)
+	elseif def.projectile == "beam" then
+		Movers.beam(a, b, 0.4 * big, color, 0.22, delay)
+		Movers.flash(b, 1.6 * big, color, 0.2, delay)
+	elseif def.projectile == "sting" then
+		if (b - a).Magnitude > from.def.radius + to.def.radius + 6 then
+			Movers.beam(a, b, 0.12 * big, STING, 0.12, delay)
+		end
+		Movers.flash(b, 0.8 + 0.7 * big, STING, 0.16, delay)
+		if def.splash and not lowDetail then
+			slam(to.position, def.splash, STING, delay, def.tier >= 12)
+		end
+	elseif def.splash then
+		slam(to.position, def.splash, SOIL, delay, def.tier >= 12)
+	else
+		local middle = a:Lerp(b, 0.6)
+		task.delay(delay, function()
+			Particles.burst("dust", middle, SOIL, if lowDetail then 1 else 3, 0.8 * big)
+		end)
+	end
+end
+
+local function onShots(packet: buffer)
+	local shown = 0
+	for _, s in UnitCodec.decodeShots(packet) do
+		local from, to = UnitRenderer.get(s.from), UnitRenderer.get(s.to)
+		if from and to and inView(to.position, if from.def.tier >= 12 then 500 else 190) then
+			shot(from, to)
+			shown += 1
+			if shown >= SHOTS_PER_PACKET then
+				return
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------- places
+
+local function buildingAt(slot: number, b: { id: string, x: number, z: number, rot: number }): Vector3?
+	local def = Buildings.byId[b.id]
+	return if def
+		then (Territories.plotCFrame(slot) * Grid.localCFrame(def, b.x, b.z, b.rot)).Position
+		else nil
+end
+
+local function mySlot(): number?
+	local mine = tostring((Players.LocalPlayer :: Player).UserId)
+	for slot, plot in State.world.plots do
+		if plot.owner == mine then
+			return tonumber(slot)
+		end
+	end
+	return nil
+end
+
+local function thornShots(list: { { slot: string, uid: string, target: number } })
+	for _, s in list do
+		local plot = State.world.plots[s.slot]
+		local b = plot and plot.buildings[s.uid]
+		local target = UnitRenderer.get(s.target)
+		local from = b and buildingAt(tonumber(s.slot) or 1, b)
+		if from and target and inView(from, 220) then
+			local to = chest(target)
+			Movers.throw(
+				{ shape = "block", size = Vector3.new(0.3, 0.3, 2), color = THORN },
+				from + Vector3.new(0, 7, 0),
+				to,
+				2,
+				110,
+				0,
+				function()
+					Particles.burst("dust", to, SOIL, 2, 0.8)
+				end
+			)
+		end
+	end
+end
+
+local function sale(payload: { total: number, auto: boolean })
+	local character = (Players.LocalPlayer :: Player).Character
+	if payload.auto or not character then
+		return
+	end
+	local at = character:GetPivot().Position + Vector3.new(0, 2, 0)
+	local cubes = math.clamp(math.floor(math.log10(math.max(10, payload.total)) * 5), 6, 32)
+	crumbs(at, cubes, SUGAR, 0.75, 13)
+	Particles.burst("spark", at, GOLD, if lowDetail then 6 else 18, 1.2)
+end
+
+local function onEffect(name: string, payload: any)
+	if name == "thornShots" then
+		thornShots(payload)
+	elseif name == "sale" then
+		sale(payload)
+	elseif name == "mutation" then
+		local slot = mySlot()
+		local b = State.me.buildings[payload.uid]
+		local at = slot and b and buildingAt(slot, b)
+		if at then
+			Movers.ring(at + Vector3.new(0, 0.3, 0), 12, GOLD, 0.8, 0, 0.4)
+			Particles.burst("spark", at + Vector3.new(0, 5, 0), GOLD, 26, 2)
+		end
+	elseif name == "bossDefeated" then
+		local at = Territories.byId.picnic.position + Vector3.new(0, 4, 0)
+		Movers.ring(at, 60, GOLD, 1.2, 0, 0.4)
+		crumbs(at, 30, SUGAR, 1.6, 26)
+		Particles.burst("spark", at, GOLD, 40, 4)
+	end
+end
+
+---------------------------------------------------------------- state watchers
+
+-- Captured: a wave in the new owner's colour rolls out from the flag, for everyone nearby.
+local owners: { [string]: string } = {}
+local function watchTerritories(territories: { [string]: Types.PublicTerritory }?)
+	if not territories then
+		return
+	end
+	for id, t in territories do
+		local owner = t.owner or ""
+		local before = owners[id]
+		owners[id] = owner
+		if before == nil or before == owner or owner == "" then
+			continue
+		end
+		local def = Territories.byId[id]
+		if not def or not inView(def.position, 420) then
+			continue
+		end
+		local color = GOLD
+		for _, plot in State.world.plots do
+			if plot.owner == owner and plot.color then
+				color = Palette.colony[plot.color] or GOLD
+			end
+		end
+		local ground = def.position + Vector3.new(0, 0.3, 0)
+		Movers.ring(ground, def.radius * 1.15, color, 0.9, 0, 0.3)
+		Movers.ring(ground, def.radius * 0.8, SUGAR, 0.8, 0.18, 0.55)
+		Particles.burst(
+			"spark",
+			def.position + Vector3.new(0, 12, 0),
+			color,
+			if lowDetail then 10 else 30,
+			2.4
+		)
+		crumbs(def.position + Vector3.new(0, 10, 0), 12, color, 0.9, 14)
+	end
+end
+
+type Seen = { stored: number, built: boolean }
+local seen: { [string]: Seen } = {}
+local digging: { Vector3 } = {}
+local firstLook = true
+local function watchBuildings(buildings: { [string]: Types.Building }?)
+	local slot = mySlot()
+	if not buildings or not slot then
+		return
+	end
+	table.clear(digging)
+	for uid, b in buildings do
+		local old = seen[uid]
+		if not old then
+			old = { stored = b.stored, built = b.built }
+			seen[uid] = old
+			local at = if firstLook then nil else buildingAt(slot, b)
+			if at then
+				Particles.burst("dust", at + Vector3.yAxis, SOIL, 12, 3)
+			end
+		else
+			local at = if (b.built and not old.built) or b.stored < old.stored - 0.5
+				then buildingAt(slot, b)
+				else nil
+			if at then
+				if b.built and not old.built then
+					Movers.ring(at + Vector3.new(0, 0.3, 0), 11, GOLD, 0.6, 0, 0.5)
+					Particles.burst("dust", at + Vector3.yAxis, SOIL, 14, 3.5)
+					Particles.burst("spark", at + Vector3.new(0, 5, 0), GOLD, 12, 1.6)
+				elseif inView(at, 160) then
+					local def = Buildings.byId[b.id]
+					local material = def and def.material and Materials.byId[def.material]
+					crumbs(at + Vector3.new(0, 4, 0), 6, if material then material.color else SUGAR, 0.8, 10)
+				end
+			end
+			old.stored, old.built = b.stored, b.built
+		end
+		if not b.built and b.doneAt then
+			local at = buildingAt(slot, b)
+			if at then
+				table.insert(digging, at)
+			end
+		end
+	end
+	for uid in seen do
+		if not buildings[uid] then
+			seen[uid] = nil
+		end
+	end
+	firstLook = false
+end
+
+local function digDust()
+	while true do
+		task.wait(if lowDetail then 1.6 else 0.7)
+		for _, at in digging do
+			if inView(at, 170) then
+				local a = rng:NextNumber(0, 2 * math.pi)
+				local spot = at + Vector3.new(math.cos(a) * 4, 0.8, math.sin(a) * 4)
+				Particles.burst("dust", spot, SOIL, 3, 1.8)
+				crumbs(spot, 1, SOIL, 0.7, 9)
+			end
+		end
+	end
+end
+
+function EffectsController.Init()
+	local folder = Instance.new("Folder")
+	folder.Name = "Effects"
+	folder.Parent = Workspace
+	Movers.Init(folder)
+	Particles.Init(folder)
+	Net.on("Effect", onEffect)
+	Net.on("UnitShots", onShots)
+	UnitRenderer.hatched:Connect(function(u: UnitRenderer.Unit)
+		if inView(u.position, 150) then
+			Particles.burst("dust", Vector3.new(u.position.X, 0.6, u.position.Z), SOIL, 6, u.def.radius * 1.1)
+		end
+	end)
+	UnitRenderer.died:Connect(function(u: UnitRenderer.Unit)
+		local boss = u.def.tier >= 12
+		if inView(u.position, if boss then 600 else 170) then
+			Particles.burst(
+				"dust",
+				Vector3.new(u.position.X, 0.8, u.position.Z),
+				SOIL,
+				if boss then 40 else 5,
+				u.def.radius * 1.2
+			)
+			if boss then
+				slam(u.position, 40, GOLD, 0.35, true)
+			end
+		end
+	end)
+end
+
+function EffectsController.Start()
+	State.observe("me.settings.lowDetail", function(value: any)
+		lowDetail = value == true
+	end)
+	State.observe("world.territories", watchTerritories)
+	State.observe("me.buildings", watchBuildings)
+	task.spawn(digDust)
+	RunService.PreRender:Connect(Movers.step)
+end
+return EffectsController
