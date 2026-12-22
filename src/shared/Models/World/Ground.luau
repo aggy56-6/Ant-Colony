@@ -181,6 +181,39 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 	Kit.egg(model, mound * C(0, 10, 0), V(54, 42, 54), { color = rgb(180, 132, 88), material = M.Ground })
 	Kit.cylinder(model, mound * C(0, 29.6, 0), 5, 24, { color = rgb(194, 146, 100), material = M.Ground })
 	Kit.cylinder(model, mound * C(0, 32.2, 0), 0.6, 17, { color = rgb(70, 46, 34), shadow = false })
+	-- somebody is home: a doorway, lit windows and moss on the shoulders
+	Kit.cylinder(
+		model,
+		mound * C(0, 6, -36) * CFrame.Angles(math.pi / 2, 0, 0),
+		14,
+		20,
+		{ color = rgb(206, 158, 108), material = M.Ground }
+	)
+	Kit.cylinder(
+		model,
+		mound * C(0, 6, -36.4) * CFrame.Angles(math.pi / 2, 0, 0),
+		14,
+		15.6,
+		{ color = rgb(66, 42, 32), shadow = false }
+	)
+	for i, x in { -0.62, 0, 0.62 } do
+		local y = if i == 2 then 23 else 17
+		local r = 27 * math.sqrt(1 - ((y - 10) / 21) ^ 2)
+		local pane = mound
+			* C(math.sin(x) * r, y, -math.cos(x) * r)
+			* CFrame.Angles(0, -x, 0)
+			* CFrame.Angles(math.pi / 2, 0, 0)
+		Kit.cylinder(model, pane, 2.4, 7.4, { color = rgb(120, 82, 56), material = M.Wood })
+		Kit.cylinder(model, pane, 3, 5.4, { color = rgb(255, 208, 120), material = M.Neon, shadow = false })
+	end
+	for _, side in { -1, 1 } do
+		Kit.egg(
+			model,
+			mound * C(side * 30, 11.6, -11) * CFrame.Angles(0, 0, side * -0.45),
+			V(18, 4, 24),
+			{ color = if side < 0 then rgb(120, 178, 66) else rgb(104, 164, 62), material = M.Grass }
+		)
+	end
 	Kit.ring(mound, 5, 40, function(_, spot)
 		Props.pebble(model, spot, rng, rng:NextNumber(5, 10))
 	end)

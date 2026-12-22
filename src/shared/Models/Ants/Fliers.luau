@@ -139,6 +139,14 @@ local function wasp(o: {
 				)
 			end)
 			r.egg(
+				hj,
+				V(0, y + 0.76, -1.86),
+				Vector3.one * 0.3,
+				rgb(255, 70, 110),
+				nil,
+				{ material = Enum.Material.Neon }
+			)
+			r.egg(
 				BODY,
 				V(0, y + 0.1, -0.15),
 				V(1.75 * f, 1.4 * f, 1.0),
@@ -148,6 +156,7 @@ local function wasp(o: {
 			)
 			for side = -1, 1, 2 do
 				r.taper(hj, V(side * 0.3, y - 0.3, -1.75), V(side * 0.12, y - 0.45, -2.25), 0.24, o.dark)
+				r.taper(hj, V(side * 0.14, y + 0.34, -2.02), V(side * 0.92, y + 0.7, -1.82), 0.16, o.dark)
 				r.taper(aj, V(side * 0.4, y - 0.3, 2.3), V(side * 0.7, y - 0.4, 3.0), 0.16, o.dark)
 			end
 			wings(r, {

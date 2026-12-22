@@ -87,6 +87,9 @@ local function mantis(old: boolean)
 			r.limb(aj, V(0.3, 2.55, 1.4), V(0.6, 2.35, 2.05), 0.13, scar)
 			r.limb(hj, V(-0.5, 4.25, -1.5), V(-0.2, 3.6, -1.62), 0.1, scar)
 			r.egg(aj, V(-0.75, 2.2, 1.9), V(0.5, 0.14, 2.6), pale, nil, nil, CFrame.Angles(0, -0.25, 0.5))
+			for side = -1, 1, 2 do
+				r.taper(hj, V(side * 0.3, 4.08, -1.72), V(side * 1.15, 4.5, -1.45), 0.17, rgb(92, 62, 44))
+			end
 			for i = -2, 2 do
 				r.taper(
 					hj,

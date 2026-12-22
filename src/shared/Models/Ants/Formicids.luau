@@ -340,7 +340,7 @@ local function termite(nozzle: boolean, king: boolean)
 				r.block(
 					hj,
 					cf.Position,
-					V(0.24, 0.55, 0.14),
+					V(0.3, 0.66, 0.14),
 					gold,
 					nil,
 					{ reflectance = 0.2 },
@@ -364,6 +364,15 @@ local function termite(nozzle: boolean, king: boolean)
 					nil,
 					nil,
 					CFrame.Angles(0.5, 0, 0)
+				)
+			end
+			for side = -1, 1, 2 do -- royal scowl
+				r.taper(
+					hj,
+					headAt + V(side * 0.16, 0.42, -0.86),
+					headAt + V(side * 0.98, 0.78, -0.62),
+					0.17,
+					plate
 				)
 			end
 			for side = -1, 1, 2 do -- stubs of shed royal wings

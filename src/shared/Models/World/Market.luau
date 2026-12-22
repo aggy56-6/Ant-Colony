@@ -237,6 +237,37 @@ return function(m: Model, rng: Random)
 			})
 		end
 	end
+	-- the end walls catch the lamplight, each with a round window
+	for _, side in { -1, 1 } do
+		local wall = AXIS * C(side * 70.6, 0, 0) * Angles(0, 0, math.pi / 2)
+		Kit.cylinder(m, wall, 1.4, 62, { color = Kit.shade(INNER, -0.12), material = M.Wood })
+		Kit.cylinder(m, wall * C(0, side * 0.3, 0), 1.6, 17, { color = TRIM, material = M.Wood })
+		Kit.cylinder(
+			m,
+			wall * C(0, side * 0.6, 0),
+			1.6,
+			13,
+			{ color = rgb(255, 222, 150), material = M.Neon, shadow = false }
+		)
+	end
+	-- lamps strung across the opening
+	local last = V(-68, 42, -10)
+	for i = 1, 8 do
+		local at = V(-68 + i * 17, if i % 2 == 0 then 42 else 36, -10)
+		Kit.limb(m, last, at, 0.5, { color = rgb(92, 68, 52), shadow = false })
+		if i % 2 == 1 then
+			local lamp = Kit.ball(m, C(at - V(0, 2, 0)), 4.4, {
+				color = if i % 4 == 1 then rgb(255, 214, 120) else rgb(255, 170, 110),
+				material = M.Neon,
+				shadow = false,
+				name = "Lantern",
+			})
+			if i == 3 or i == 5 then
+				Kit.light(lamp, rgb(255, 206, 140), 40, 1)
+			end
+		end
+		last = at
+	end
 	-- moss, shoots and shelf fungus on top
 	for i = 1, 8 do
 		local a = math.rad(62 + i * 37 % 45)
@@ -273,11 +304,29 @@ return function(m: Model, rng: Random)
 		Kit.ball(m, shop * C(-7 + i * 2.6, 5.8, -1.6), 2.4, { color = c })
 	end
 	Props.acorn(m, shop * C(7, 4.6, -1), 4)
+	-- a crate of seedlings beside the counter
+	local crate = shop * C(-16.5, 0, 0) * Angles(0, 0.25, 0)
+	Kit.block(
+		m,
+		crate * C(0, 2.6, 0),
+		V(8, 5.2, 6),
+		{ color = PLANK, material = M.WoodPlanks, collide = true }
+	)
+	Kit.block(m, crate * C(0, 4.6, 0), V(8.6, 1.2, 6.6), { color = TRIM, material = M.Wood })
+	for i = -1, 1 do
+		Kit.egg(
+			m,
+			crate * C(i * 2.4, 6.6, i % 2 * 0.8) * Angles(0, 0, i * -0.3),
+			V(3.2, 5, 3.2),
+			{ color = if i == 0 then rgb(146, 208, 80) else rgb(108, 176, 68) }
+		)
+	end
+	Kit.ball(m, crate * C(0, 9.6, 0), 2.4, { color = rgb(250, 150, 190) })
 	prompt(m, shop * C(0, 6, -5), "shop", "Snail's Stall", "Buy")
 
 	local sell = C(-14, 0.4, -4)
 	counter(m, sell, rgb(66, 170, 150))
-	beetle(m, sell * C(0, 0, 9))
+	beetle(m, sell * C(0, -2.4, 9))
 	sign(m, sell * C(0, 21, -4), "SELL", 13, 5)
 	Kit.cylinder(m, sell * C(6, 5.2, -1), 1, 5, { color = rgb(255, 204, 70), material = M.Metal }) -- scales
 	Kit.block(m, sell * C(-5, 6.4, -1), V(4, 3.4, 3.4), { color = rgb(255, 250, 240) }) -- sugar cube
@@ -287,6 +336,20 @@ return function(m: Model, rng: Random)
 		V(2.2, 2.2, 2.2),
 		{ color = rgb(255, 250, 240) }
 	)
+	-- the day's takings: a sack of sugar and stacked coins
+	local sack = sell * C(14.5, 0, -1)
+	Kit.egg(m, sack * C(0, 3.4, 0), V(7.4, 8, 6.6), { color = rgb(244, 226, 190), material = M.Fabric })
+	Kit.cylinder(m, sack * C(0, 7.6, 0), 1.8, 3.4, { color = rgb(244, 226, 190), material = M.Fabric })
+	Kit.cylinder(m, sack * C(0, 7, 0), 0.8, 2.8, { color = rgb(66, 170, 150), shadow = false })
+	for i = 1, 3 do
+		Kit.cylinder(
+			m,
+			sack * C(-5.6 + i * 0.3, i * 0.9 - 0.4, -2.6 - i % 2 * 0.4),
+			0.9,
+			4.2,
+			{ color = Kit.shade(rgb(255, 204, 70), i % 2 * -0.12), material = M.Metal }
+		)
+	end
 	prompt(m, sell * C(0, 6, -5), "sell", "Beetle Merchant", "Sell")
 
 	board(m, C(17, 14, 6) * Angles(0.04, 0, 0), 32, 24, "PriceBoard")
@@ -295,6 +358,15 @@ return function(m: Model, rng: Random)
 	end
 
 	local stand = C(52, 0.4, 2)
+	for i, color in { rgb(150, 74, 140), rgb(236, 176, 214) } do -- royal rug
+		Kit.cylinder(
+			m,
+			stand * C(0, 0.12 + i * 0.12, -13),
+			0.4,
+			17 - i * 3,
+			{ color = color, material = M.Fabric, shadow = false }
+		)
+	end
 	queen(m, stand)
 	sign(m, stand * C(0, 25, 4), "QUEENS", 18, 5)
 	for _, x in { -8, 8 } do
@@ -342,6 +414,14 @@ return function(m: Model, rng: Random)
 		Props.pebble(m, slab * C(x, 0, 0), rng, 8)
 	end
 
+	for i = 0, 6 do -- pebbles marking the edge of the clearing
+		Props.pebble(
+			m,
+			C(-54 + i * 18 + rng:NextNumber(-3, 3), 0, -84 + math.abs(i - 3) * 8),
+			rng,
+			5 + i % 3 * 2
+		)
+	end
 	for i, p in { V(-62, 0, -52), V(126, 0, -20), V(-86, 0, 24), V(92, 0, 26), V(-30, 0, 58), V(34, 0, 60) } do
 		Props.grass(m, C(p), rng, 24, 5)
 		if i > 3 then
