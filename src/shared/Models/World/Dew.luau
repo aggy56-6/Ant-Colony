@@ -144,8 +144,8 @@ local features: { (Model, CFrame, Random) -> () } = {
 			last = p
 		end
 		stream(m, at * V(-6, 36, -18.4), at * V(-7, 0.8, -26), 2.4)
-		Kit.egg(m, at * C(9, 38.4, 0), V(9, 5, 9), { color = rgb(255, 216, 60) }) -- a bobbing toy
-		Kit.ball(m, at * C(9, 43, -2), 5.6, { color = rgb(255, 216, 60) })
+		Kit.block(m, at * C(9, 38.4, 0), V(7, 4, 7.4), { color = rgb(255, 216, 60) }) -- a bobbing toy
+		Kit.block(m, at * C(9, 42.4, -1.8), V(4.6, 4.4, 4.4), { color = rgb(255, 216, 60) })
 		Kit.wedge(m, at * C(9, 42.6, -5.4), V(2.6, 1.6, 2.6), { color = rgb(255, 136, 40) })
 	end,
 	function(m, at) -- Birdbath, with a robin that never moves in on ants
@@ -158,19 +158,30 @@ local features: { (Model, CFrame, Random) -> () } = {
 		Kit.cylinder(m, at * C(0, 38.6, 2), 2, 44, stone)
 		Kit.cylinder(m, at * C(0, 39.3, 2), 1, 38, { color = WATER, reflectance = 0.12 })
 		local bird = at * C(10, 48, 0) * Angles(0, 0.5, 0)
-		Kit.egg(m, bird, V(13, 13, 18), { color = rgb(128, 104, 88) })
-		Kit.egg(m, bird * C(0, -1, -3.4), V(11, 11, 13), { color = rgb(240, 112, 58) })
-		Kit.ball(m, bird * C(0, 8, -6), 9.6, { color = rgb(136, 110, 92) })
-		Kit.wedge(m, bird * C(0, 7.6, -11.6), V(2, 1.8, 4), { color = rgb(250, 190, 70) })
+		Kit.block(m, bird * C(0, 0.6, 1), V(10, 10, 14), { color = rgb(128, 104, 88) })
+		Kit.block(m, bird * C(0, -1.4, -4.6), V(8.4, 8.6, 5.6), { color = rgb(240, 112, 58) })
+		Kit.block(m, bird * C(0, 8.4, -5.4), V(8, 7, 7.4), { color = rgb(136, 110, 92) })
+		Kit.wedge(m, bird * C(0, 7.6, -10.8), V(2.4, 1.8, 3.8), { color = rgb(250, 190, 70) })
 		Kit.block(m, bird * C(0, 1.4, 12) * Angles(0.3, 0, 0), V(6, 1.2, 11), { color = rgb(98, 78, 66) })
 		for _, x in { -1, 1 } do
-			Kit.egg(
+			Kit.block(
 				m,
-				bird * C(x * 6.4, 0.6, 1.4) * Angles(0.2, 0, 0),
-				V(2.4, 9, 14),
+				bird * C(x * 5.6, 1.4, 2) * Angles(0.2, 0, 0),
+				V(1.6, 6.4, 11),
 				{ color = rgb(104, 82, 70) }
 			)
-			Kit.ball(m, bird * C(x * 3.6, 9.4, -9), 1.7, { color = rgb(30, 26, 30) })
+			Kit.block(
+				m,
+				bird * C(x * 3.4, 9, -8.4),
+				V(1.8, 2, 1.8),
+				{ color = rgb(30, 26, 30), shadow = false }
+			)
+			Kit.block(
+				m,
+				bird * C(x * 3.5, 9.4, -9.2),
+				V(0.8, 0.8, 0.5),
+				{ color = rgb(255, 252, 244), shadow = false }
+			)
 		end
 		stream(m, at * V(-10, 38, -17), at * V(-11, 0.8, -25), 2)
 	end,
@@ -206,6 +217,24 @@ return function(m: Model, index: number, rng: Random)
 	Props.disc(m, C(), 0.2, 76, rgb(214, 196, 150), M.Sand)
 	Props.disc(m, C(), 0.26, 58, rgb(120, 196, 216), M.Sand)
 	water(m, C(), 54, 0.66)
+	-- lily pads, one in flower
+	for i, p in { { -14, 8, 9 }, { 13, -12, 7 } } do
+		Kit.cylinder(
+			m,
+			C(p[1], 0.32, p[2]),
+			0.24 + i * 0.06,
+			p[3],
+			{ color = if i == 1 then rgb(104, 182, 84) else rgb(128, 200, 92), shadow = false }
+		)
+	end
+	for i = 0, 1 do
+		Kit.block(
+			m,
+			C(-14, 0.9 + i * 0.6, 8) * Angles(0, i * 0.785, 0),
+			V(4.4 - i * 1.4, 0.9, 4.4 - i * 1.4),
+			{ color = if i == 0 then rgb(255, 178, 206) else rgb(255, 226, 236), shadow = false }
+		)
+	end
 
 	for _, arc in { { 8, 50, 4 }, { 118, 164, 4 }, { 196, 242, 4 }, { 310, 352, 4 } } do
 		for i = 1, arc[3] do

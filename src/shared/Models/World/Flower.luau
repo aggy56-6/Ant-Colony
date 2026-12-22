@@ -173,6 +173,22 @@ local function flower(m: Model, base: CFrame, v: Variant, scale: number, lean: n
 	end
 end
 
+-- A block bumblebee on its rounds. Five parts.
+local function bee(m: Model, cf: CFrame)
+	local ink = rgb(56, 46, 50)
+	Kit.block(m, cf, V(4, 3.8, 5), { color = rgb(255, 200, 52), material = M.Fabric })
+	Kit.block(m, cf * C(0, 0, 0.6), V(4.2, 4, 1.4), { color = ink, shadow = false })
+	Kit.block(m, cf * C(0, 0, -3), V(3.2, 2.8, 1.8), { color = ink })
+	for _, x in { -1, 1 } do
+		Kit.block(
+			m,
+			cf * C(x * 3, 2.6, 0) * Angles(0, x * -0.3, x * 0.35),
+			V(5, 0.2, 2.6),
+			{ color = rgb(236, 244, 250), transparency = 0.25, shadow = false }
+		)
+	end
+end
+
 local function still(m: Model, cf: CFrame, liquid: Color3, tall: number)
 	-- seed pod on a stalk with a bubbling extract inside
 	Kit.cylinder(
@@ -232,8 +248,9 @@ return function(m: Model, index: number, rng: Random)
 		end
 	end
 	for _, d in { 22, 62 } do
-		Props.grass(m, rim(d, 46), rng, 15, 3)
+		Props.grass(m, rim(d, 46), rng, 15, if index == 5 then 2 else 3)
 	end
+	bee(m, rim(18, 30) * C(0, 24, 0) * Angles(0, -1.9, 0.1))
 	for i = 0, 2 do -- fallen petals
 		local spot = rim(56 + i * 9, 34 - i * 3) * C(0, 0.6, 0) * Angles(0.05, i * 2, 0)
 		Kit.egg(m, spot, V(5, 0.6, 8), { color = v.petal, shadow = false })

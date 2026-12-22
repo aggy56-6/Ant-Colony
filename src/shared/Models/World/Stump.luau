@@ -36,7 +36,6 @@ local variants: { Variant } = {
 			end
 			Props.acorn(m, rim(33, 56), 13)
 			Props.acorn(m, rim(42, 58) * Angles(0, 0, 1.3) * C(0, -4, 0), 10)
-			Props.grass(m, rim(140, 58), rng, 12, 4)
 		end,
 	},
 	{ -- Birch: pale, banded with dark dashes
@@ -47,7 +46,7 @@ local variants: { Variant } = {
 			for i, d in { 20, 45, 100, 124, 150, 212, 236, 262, 318, 340 } do
 				Kit.block(
 					m,
-					rim(d, R + 3.7) * C(rng:NextNumber(-2, 2), 5 + i * 3 % 10, 0),
+					rim(d, R) * Angles(-0.1, 0, 0) * C(rng:NextNumber(-2, 2), 5 + i * 3 % 10, -3.7),
 					V(6, 1.3, 1),
 					{ color = rgb(66, 58, 56), shadow = false }
 				)
@@ -97,7 +96,7 @@ local variants: { Variant } = {
 		tall = 1.1,
 		extra = function(m)
 			for i, d in { 33, 107, 141, 219, 253, 327 } do
-				local hole = rim(d, R + 3.4) * C(0, 8, 0)
+				local hole = rim(d, R) * Angles(-0.1, 0, 0) * C(0, 7, -3.8)
 				Kit.egg(m, hole, V(10, 13, 2), { color = rgb(48, 32, 26), shadow = false })
 				local glow = Kit.egg(
 					m,
@@ -119,7 +118,10 @@ local variants: { Variant } = {
 			for i, d in { 26, 92, 116, 154, 208, 246, 268, 332 } do
 				local ember = Kit.block(
 					m,
-					rim(d, R + 3.2) * C(0, 5 + i * 3 % 7, 0) * Angles(0, 0, i * 0.7),
+					rim(d, R)
+						* Angles(-0.1, 0, 0)
+						* C(0, 5 + i * 3 % 5, -3.4)
+						* Angles(0, 0, (i % 3 - 1) * 0.6),
 					V(1, 7, 1.6),
 					{ color = rgb(255, 118, 40), material = M.Neon, shadow = false }
 				)
@@ -149,6 +151,14 @@ return function(m: Model, index: number, rng: Random)
 			82 - i * 13.4,
 			if i % 2 == 0 then v.wood else Kit.shade(v.wood, -0.14),
 			M.Wood
+		)
+	end
+	for i, d in { 40, 165, 290 } do -- drying cracks
+		Kit.block(
+			m,
+			rim(d, 25) * C(0, -0.01, 0) * Angles(0, 0.1, 0),
+			V(1.1 - i * 0.15, 1, 20),
+			{ color = Kit.shade(v.wood, -0.45), shadow = false }
 		)
 	end
 	-- two short walls facing the plot, two long ones facing the Picnic
@@ -188,12 +198,31 @@ return function(m: Model, index: number, rng: Random)
 	for _, d in { 20, 47, 92, 124, 158, 202, 236, 268, 313, 340 } do -- root flares
 		local root = rim(d + rng:NextNumber(-3, 3), R + 5)
 		local reach = rng:NextNumber(20, 27)
-		Kit.egg(
+		-- wedges falling away from the wall
+		Kit.wedge(
 			m,
-			root * Angles(-0.42, 0, 0) * C(0, 1, -2),
-			V(9, 11, reach),
+			root * C(0, 4, -reach / 2 + 4),
+			V(8, 9 + reach * 0.2, reach - 5),
 			{ color = Kit.shade(v.bark, 0.06), material = M.Wood }
 		)
+	end
+	if index ~= 1 and index ~= 3 then -- torches by the plot-side gate
+		for _, d in { -11, 11 } do
+			local post = rim(d, R + 2)
+			Kit.cylinder(
+				m,
+				post * C(0, 7, 0),
+				14,
+				1.8,
+				{ color = Kit.shade(v.bark, -0.2), material = M.Wood }
+			)
+			Kit.block(
+				m,
+				post * C(0, 15.4, 0) * Angles(0, 0.8, 0),
+				V(2.6, 3.8, 2.6),
+				{ color = rgb(255, 178, 70), material = M.Neon, shadow = false }
+			)
+		end
 	end
 	v.extra(m, rng)
 end
