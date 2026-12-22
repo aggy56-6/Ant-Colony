@@ -120,6 +120,31 @@ local function tour(t, w)
 end
 
 return {
+	["windows leave the menus, counters and hotbar in sight"] = function(t)
+		for _, size in
+			{
+				PHONE,
+				roblox.Vector2.new(932, 430),
+				roblox.Vector2.new(1920, 1080),
+				roblox.Vector2.new(1366, 768),
+			}
+		do
+			local w = boot({ viewport = size })
+			local View = w.client("UI/View")
+			local share = View.windowWidth / View.width
+			t.ok(share > 0.5 and share < 0.7, `{size}: {share} of the width`)
+			local top = View.windowY - View.windowHeight / 2
+			local bottom = View.windowY + View.windowHeight / 2
+			t.ok(top >= 88, `{size}: clear of the top buttons, {top}`)
+			t.ok(bottom <= View.height - 100, `{size}: clear of the hotbar, {bottom}`)
+			w.Bridge.open:Fire("shop")
+			w.h:advance(1)
+			local panel = w.gui.Windows.Root.Panel
+			local zoom = panel:FindFirstChildOfClass("UIScale").Scale
+			t.near(panel.Size.X.Offset * zoom, View.windowWidth, 1)
+			w.h:assertClean()
+		end
+	end,
 	["every screen and tab opens and closes"] = function(t)
 		tour(t, boot())
 	end,

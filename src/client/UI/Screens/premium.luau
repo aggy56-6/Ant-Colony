@@ -333,6 +333,7 @@ local function packs(ctx: Window.Context, currency: string)
 		Motion.drift(card, 22, 5 + i, 0.2)
 		local room = height - View.touch - 24
 		local size = math.min(room - 10, 108 + i * 14)
+		local lift = if room < 130 then 8 else 0
 		Motion.bob(
 			Icons.view(currency, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -345,14 +346,14 @@ local function packs(ctx: Window.Context, currency: string)
 		)
 		local amount =
 			Ui.title("", if top then 48 else 58, if currency == "sugar" then "silver" else "gold", {
-				Position = UDim2.new(0.5, 0, 0, room // 2 - 22),
+				Position = UDim2.new(0.5, 0, 0, room // 2 - 22 - lift),
 				Size = UDim2.new(0.5, -12, 0, 56),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 4,
 				Parent = card,
 			}, 4)
 		Ui.fit(product.name, 23, {
-			Position = UDim2.new(0.5, 0, 0, room // 2 + 34),
+			Position = UDim2.new(0.5, 0, 0, room // 2 + 34 - lift - lift // 2),
 			Size = UDim2.new(0.5, -12, 0, 26),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
@@ -361,7 +362,7 @@ local function packs(ctx: Window.Context, currency: string)
 		if RIBBON[i] then
 			local ribbon = Ui.frame({
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -10, 0, 8),
+				Position = UDim2.new(1, -10, 0, if room < 130 then -14 else 8), -- on the edge when there is no space inside
 				Size = UDim2.fromOffset(170, 34),
 				BackgroundColor3 = Theme.white,
 				ZIndex = 5,

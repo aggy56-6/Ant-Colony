@@ -148,8 +148,8 @@ local function identity(ctx: Window.Context)
 		title.Text = name
 	end)
 
-	-- all ten fit on one row
-	local across = #Palette.colony
+	-- one row of ten, or two rows big enough for thumbs
+	local across = if View.compact then 5 else #Palette.colony
 	local swatch = math.min(View.touch + 2, math.floor((ctx.width - flagWidth - 44) / across) - 10)
 	local function pickGrid(order: number, count: number): Frame
 		local rows = math.ceil(count / across)

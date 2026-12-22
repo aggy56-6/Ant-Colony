@@ -147,7 +147,7 @@ end
 
 local function door(doc: Types.Supercolony, card: Frame)
 	local matriarch = Common.rank() == 3
-	local tall = View.touch
+	local tall = if View.compact then 64 else View.touch
 	local second = 46 + tall + 6
 	heading("Front door", card)
 	local function text(y: number, title: string)
@@ -187,9 +187,10 @@ local function door(doc: Types.Supercolony, card: Frame)
 		end
 	end
 	Common.careful(if Logic.count(doc.members) == 1 then "Disband" else "Leave", "berry", {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -14, 1, -12),
-		Size = UDim2.fromOffset(180, View.touch),
+		-- in the free corner: a phone has no room for it under the last row
+		AnchorPoint = Vector2.new(if View.compact then 0 else 1, 1),
+		Position = if View.compact then UDim2.new(0, 14, 1, -8) else UDim2.new(1, -14, 1, -12),
+		Size = UDim2.fromOffset(180, if View.compact then 66 else View.touch),
 		Parent = card,
 	}, function(button)
 		Actions.send(button, nil, "LeaveSupercolony")

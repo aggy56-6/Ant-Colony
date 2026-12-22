@@ -33,7 +33,7 @@ export type Screen = {
 	title: string,
 	icon: string,
 	tabs: { Tab }?,
-	width: number?, -- desktop size; phones always use the whole screen
+	width: number?, -- desktop size, when it needs less than View.windowWidth
 	height: number?,
 	build: (Context) -> (),
 }
@@ -48,6 +48,7 @@ local HEADER = 72
 local RAIL = 158
 local PAD = 14
 local TICK = 0.25
+local DIM = 0.75 -- the game stays easy to see around the window
 local LEAVE = 0.18 -- seconds to drop out of sight
 
 local function walletPill(icon: string, color: Color3): (Frame, TextLabel)
@@ -86,8 +87,11 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	local current = tab or (if #tabs > 0 then tabs[1].id else "")
 	local closed = false
 
-	local width = if View.compact then View.width - 20 else math.min(screen.width or 1220, View.width - 60)
-	local height = if View.compact then View.height - 20 else math.min(screen.height or 740, View.height - 70)
+	local zoom = View.windowZoom
+	local width, height = View.windowWidth / zoom, View.windowHeight / zoom
+	if not View.compact then
+		width, height = math.min(screen.width or width, width), math.min(screen.height or height, height)
+	end
 
 	local shade = Instance.new("TextButton")
 	shade.Name = "Shade"
@@ -96,17 +100,18 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	shade.Selectable = false
 	shade.Modal = true -- frees the mouse when the camera has locked it
 	shade.BackgroundColor3 = Color3.fromRGB(24, 14, 8)
-	shade.BackgroundTransparency = 0.45
+	shade.BackgroundTransparency = DIM
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.Parent = layer
 	frameTrove:add(shade)
 
 	local pop = Instance.new("UIScale")
+	pop.Scale = zoom
 	local panel = Ui.frame({
 		Name = "Panel",
 		Active = true, -- clicks inside must not reach the shade
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, View.windowY),
 		Size = UDim2.fromOffset(width, height),
 		BackgroundColor3 = Theme.white,
 	}, { Ui.corner(26), Ui.stroke(5), Ui.gradient(Theme.soil, Theme.soilDark), pop })
@@ -286,8 +291,8 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			Bridge.sound:Fire("close")
 			panel.Name = "Leaving"
 			panel.Interactable = false
-			Ui.tween(pop, LEAVE, { Scale = 0.8 })
-			Ui.tween(panel, LEAVE, { Position = UDim2.new(0.5, 0, 0.5, View.height) })
+			Ui.tween(pop, LEAVE, { Scale = 0.8 * zoom })
+			Ui.tween(panel, LEAVE, { Position = UDim2.new(0.5, 0, 0, View.windowY + View.height) })
 			task.delay(LEAVE, function()
 				panel:Destroy()
 			end)
@@ -374,12 +379,12 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	if not Motion.still() then
 		Motion.arrive(panel, Vector2.new(0, 90))
 		local open = Motion.spring(panel, 0.82, 2.6, 0.5, function(value)
-			pop.Scale = value
+			pop.Scale = value * zoom
 		end)
 		open.set(0.82)
 		open.to(1)
 		shade.BackgroundTransparency = 1
-		Ui.tween(shade, 0.2, { BackgroundTransparency = 0.45 })
+		Ui.tween(shade, 0.2, { BackgroundTransparency = DIM })
 	end
 	if usingGamepad() and not GuiService.SelectedObject then
 		GuiService.SelectedObject = close.root -- a screen with nothing to select still needs a way out

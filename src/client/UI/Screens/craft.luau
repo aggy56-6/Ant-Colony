@@ -49,7 +49,7 @@ local function affordable(recipe: Types.RecipeDef): boolean
 end
 
 local function build(ctx: Window.Context)
-	local benchHeight = View.touch + 26
+	local benchHeight = View.touch + (if View.compact then 14 else 26)
 	local benches = Ui.frame(
 		{ Size = UDim2.new(1, 0, 0, benchHeight), Parent = ctx.body },
 		{ Ui.list("x", 12) }
@@ -111,13 +111,14 @@ local function build(ctx: Window.Context)
 		end
 	end)
 
+	local short = if View.compact then 28 else 0 -- phones leave out the description, so a whole card fits
 	local columns = math.max(2, math.floor(ctx.width / 330))
 	local cell = math.floor((ctx.width - 26 - 12 * (columns - 1)) / columns)
 	local grid = Ui.scroll({
 		Position = UDim2.fromOffset(0, benchHeight + 12),
 		Size = UDim2.new(1, 0, 1, -benchHeight - 12),
 		Parent = ctx.body,
-	}, { Ui.grid(UDim2.fromOffset(cell, 322 + View.touch - 54), 12), Ui.pad(4, 4, 10, 4) })
+	}, { Ui.grid(UDim2.fromOffset(cell, 322 - short + View.touch - 54), 12), Ui.pad(4, 4, 10, 4) })
 
 	local paints: { () -> () } = {}
 	for i, recipe in Recipes.list do
@@ -143,10 +144,11 @@ local function build(ctx: Window.Context)
 				TextColor3 = Theme.textDim,
 				Position = UDim2.fromOffset(14, 120),
 				Size = UDim2.new(1, -28, 0, 24),
+				Visible = short == 0,
 			}),
 		})
 		local needs = Ui.frame({
-			Position = UDim2.fromOffset(12, 146),
+			Position = UDim2.fromOffset(12, 146 - short),
 			Size = UDim2.new(1, -24, 0, 96),
 			Parent = root,
 		}, { Ui.list("y", 4) })

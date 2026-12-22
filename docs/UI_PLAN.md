@@ -21,7 +21,8 @@ The owner supplied screenshots of current viral games (shop, index, daily reward
 - [x] Offline earnings greeting: total worth, count-up, sell-all button; HUD line with earnings while away
 - [x] Loading screen: ants marching across, in ReplicatedFirst
 - [x] Console: LB/RB change tabs, B closes, focus ring, focus lands in the content, a way into the HUD
-- [x] Phone: every screen checked at 812x375, touch targets of at least 44 px
+- [x] Phone: every screen checked at 812x375; HUD touch targets of at least 44 px, most inside windows about 35 px
+- [x] Windows take only the middle of the screen, as in the owner's reference screenshots: about two thirds of the width, between the side columns, under the top buttons and above the hotbar. `View.windowWidth`, `windowHeight` and `windowZoom` (phones draw the inside at 80%) set this for every screen
 - [x] Shop front page: animated banners for packs, passes with big art
 - [x] Daily rewards, seven days, day 7 the big one (server, save field, screen)
 - [x] Colony Index: silhouettes until discovered, progress bar and a small bonus per finished set (server, save field, screen)

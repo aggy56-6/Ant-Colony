@@ -130,7 +130,7 @@ local function map(ctx: Window.Context, focus: string?)
 	local start = Vector2.new(
 		math.clamp(at.X.Offset + (canvas.X - size - mapWidth) / 2, 0, math.max(0, canvas.X - mapWidth)),
 		math.clamp(at.Y.Offset + (canvas.Y - size - ctx.height) / 2, 0, math.max(0, canvas.Y - ctx.height))
-	) * View.scale
+	) * View.scale * View.windowZoom
 	window.CanvasPosition = start
 	ctx.trove:add(task.defer(function()
 		window.CanvasPosition = start
@@ -655,7 +655,7 @@ local function armies(ctx: Window.Context)
 		Parent = ctx.body,
 	})
 	local rowHeight = View.touch + 14
-	local columns = if ctx.width > 900 then 2 else 1
+	local columns = if ctx.width > 1000 then 2 else 1
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, cardHeight + 44),
 		Size = UDim2.new(1, 0, 1, -cardHeight - 44),
