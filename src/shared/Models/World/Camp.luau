@@ -78,7 +78,7 @@ local variants: { Variant } = {
 				for i = -1, 1 do
 					local frond = rim(d, 41) * Angles(0, i * 0.8, 0) * Angles(-0.5 - math.abs(i) * 0.2, 0, 0)
 					Kit.egg(m, frond * C(0, 12, 0), V(1, 25, 0.8), { color = rgb(74, 134, 62) })
-					for j = 0, 2 do
+					for j = 0, if i == 0 then 2 else 1 do
 						Kit.egg(
 							m,
 							frond * C(0, 8 + j * 5, 0),
@@ -144,7 +144,7 @@ local function tent(m: Model, cf: CFrame, leaf: Color3, twig: Color3)
 			{ color = twig, material = M.Wood }
 		)
 	end
-	Kit.egg(m, cf * C(0, 3.6, 5), V(9, 10, 3), { color = rgb(66, 46, 38), shadow = false })
+	Kit.egg(m, cf * C(0, 3.6, 5), V(9, 10, 3), { color = Kit.shade(leaf, -0.55), shadow = false })
 end
 
 return function(m: Model, index: number, rng: Random)
@@ -200,5 +200,20 @@ return function(m: Model, index: number, rng: Random)
 		{ color = rgb(255, 160, 50), material = M.Neon, shadow = false }
 	)
 	Kit.light(flame, rgb(255, 170, 80), 22, 1.2)
+	Kit.egg(
+		m,
+		fire * C(0, 2.4, -0.6),
+		V(1.8, 3.6, 2.4),
+		{ color = rgb(255, 226, 120), material = M.Neon, shadow = false }
+	)
+	for _, side in { -1, 1 } do -- somewhere to sit
+		Kit.limb(
+			m,
+			fire * V(side * 8, 1.3, -4),
+			fire * V(side * 8.6, 1.3, 4),
+			2.8,
+			{ color = Kit.shade(v.twig, 0.12), material = M.Wood }
+		)
+	end
 	v.extra(m, rng)
 end

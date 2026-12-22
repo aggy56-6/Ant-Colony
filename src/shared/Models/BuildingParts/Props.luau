@@ -10,6 +10,9 @@ Props.twigColor = Kit.rgb(142, 100, 64)
 Props.green = Kit.rgb(104, 168, 70)
 Props.cream = Kit.rgb(246, 236, 210)
 Props.stone = Kit.rgb(152, 152, 158)
+Props.white = Kit.rgb(252, 249, 240)
+Props.ink = Kit.rgb(34, 27, 32)
+Props.ant = Kit.rgb(206, 132, 76)
 Props.gold = Kit.rgb(255, 196, 56)
 
 -- Main mass: solid to walk into, casts a shadow.
@@ -79,6 +82,23 @@ function Props.crystal(parent: Instance, cf: CFrame, height: number, width: numb
 	tipLook.color = Kit.shade(look.color or Color3.new(1, 1, 1), 0.3)
 	Kit.block(parent, cf * C(0, shaft / 2, 0), V(width, shaft, width), look)
 	Kit.wedge(parent, cf * C(0, shaft + tip / 2, 0), V(width, tip, width), tipLook)
+end
+
+-- Block ant face looking along -Z, like the walking ones, for residents at windows and in nests. Five parts.
+function Props.face(parent: Instance, cf: CFrame, size: number, color: Color3)
+	local w, h, d = size * 0.92, size * 0.78, size * 0.8
+	Kit.block(parent, cf, V(w, h, d), { color = color, shadow = false })
+	local eye = size * 0.27
+	for side = -1, 1, 2 do
+		local at = cf * C(side * (w / 2 - eye * 0.42), size * 0.06, -d / 2 + eye * 0.4)
+		Kit.block(parent, at, V(eye, eye * 1.12, eye), Props.small(Props.ink))
+		Kit.block(
+			parent,
+			at * C(side * eye * 0.1, eye * 0.24, -eye * 0.36),
+			V(eye * 0.46, eye * 0.46, eye * 0.36),
+			Props.small(Props.white)
+		)
+	end
 end
 
 function Props.drop(parent: Instance, cf: CFrame, diameter: number, color: Color3, name: string?)

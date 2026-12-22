@@ -42,6 +42,10 @@ function B.grass_tuft(m, c)
 			V(math.sin(a) * lean * 1.25, c.rng:NextNumber(4, 6.6) - lean * 0.7, math.cos(a) * lean * 1.25)
 		M.spike(m, root, tip, 0.85, if i % 2 == 0 then M.leaf else M.leafDark, 0.3)
 	end
+	for i, p in { V(1.5, 1.9, -1.5), V(-1.7, 2.3, -0.9), V(0.3, 1.4, -2) } do -- buds
+		local petal = ({ rgb(255, 214, 80), rgb(250, 150, 190), rgb(252, 250, 244) })[i]
+		Kit.egg(m, C(p) * A(-0.4, 0, 0), V(1.1, 0.8, 1.1), tiny(look(petal)))
+	end
 end
 
 function B.toadstool(m)
@@ -67,6 +71,10 @@ function B.pebble_lamp(m, c)
 	Kit.light(Kit.egg(m, C(0, 3.4, 0), V(2.6, 2.8, 2.6), M.glow(glow)), glow, 16, 1)
 	Kit.egg(m, C(0, 4.8, 0), V(2.4, 0.9, 2.4), M.stone)
 	Kit.egg(m, C(1.9, 0.5, -1.6), V(1.2, 1, 1.1), tiny(M.stone))
+	Kit.egg(m, C(-0.5, 5.2, 0.2) * A(0, 0, 0.12), V(1.7, 0.5, 1.6), tiny(M.leaf)) -- moss
+	Kit.egg(m, C(-1.7, 0.9, 0.9), V(1.9, 1, 1.9), tiny(M.leafDark))
+	Kit.cylinder(m, C(-1.7, 0.7, -1.7), 1.4, 0.45, tiny(M.bone)) -- a toadstool keeping warm
+	Kit.egg(m, C(-1.7, 1.5, -1.7), V(1.5, 0.9, 1.5), tiny(look(rgb(232, 84, 66))))
 end
 
 function B.daisy(m)

@@ -3,19 +3,29 @@
 local Kit = require(script.Parent.Parent.Kit)
 local M = require(script.Parent.Parent.BuildingParts.Military)
 local Soil = require(script.Parent.Parent.BuildingParts.Soil)
+local Props = require(script.Parent.Parent.BuildingParts.Props)
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb, look, solid, tiny = Kit.rgb, M.look, M.solid, M.tiny
 local B: { [string]: M.Builder } = {}
 
 function B.digger_den(m, c)
-	Soil.mound(m, C(0, 0, 1.6), V(16.6, 5.4, 14))
+	Soil.mound(m, C(0, 0, 1.6), V(16.6, 5.4, 14), Soil.light)
 	for _, x in { -1, 1 } do -- pit props
 		Kit.limb(m, V(x * 2.8, 0, -5.6), V(x * 2.4, 4.8, -5.4), 1, M.wood)
 	end
 	Kit.limb(m, V(-3.6, 4.9, -5.4), V(3.6, 4.9, -5.4), 1.1, M.wood)
-	Soil.door(m, C(0, 0, -5), 4, 4, Soil.dark, Soil.dark)
+	Soil.door(m, C(0, 0, -5), 4, 4, Soil.mid, Soil.dark)
+	Props.face(m, C(-0.2, 1.7, -5.4) * A(0.05, 0.2, 0), 2.8, Props.ant) -- first out of the shaft
 	Kit.egg(m, C(-5.4, 0.8, -5.6), V(4.4, 3.6, 4), look(Soil.light, Enum.Material.Ground)) -- spoil heap
+	for i, p in { V(-6.6, 2, -6.2), V(-4.8, 2.5, -5.9), V(6, 3.7, -5.2) } do -- finds
+		Kit.block(
+			m,
+			C(p) * A(i, i * 1.7, 0.6),
+			Vector3.one * 1.1,
+			tiny(look(({ rgb(98, 206, 226), rgb(250, 196, 70), rgb(232, 120, 190) })[i]))
+		)
+	end
 	-- teaspoon shovel
 	Kit.limb(m, V(-5.4, 1, -5.6), V(-4, 10.4, -3.4), 0.7, M.metal)
 	Kit.egg(m, C(-3.8, 11.6, -3.1) * A(0.2, 0.3, -0.15), V(2.6, 3.6, 0.7), M.metal)
@@ -33,7 +43,7 @@ function B.digger_den(m, c)
 end
 
 function B.tunnel_school(m, c)
-	local frame = look(rgb(48, 158, 92))
+	local frame = look(rgb(64, 178, 106))
 	Soil.pad(m, 20.6, 20.6)
 	-- a toy ant farm
 	Kit.block(m, C(0, 1.2, 2), V(18.4, 2.4, 9), solid(frame))
@@ -73,6 +83,7 @@ function B.tunnel_school(m, c)
 		look(rgb(214, 238, 246), Enum.Material.Glass, { transparency = 0.75, shadow = false })
 	)
 	Soil.door(m, C(0, 0, -5.4), 4, 5, Soil.mid, c.colony)
+	Props.face(m, C(7.4, 3.4, -6.4) * A(0, 0.25, 0), 3, Props.ant) -- a pupil popping up
 	M.shield(m, C(0, 14.2, -1.7), 3, c.colony, M.gold)
 end
 
@@ -219,7 +230,16 @@ function B.thinking_moss(m, c)
 		Kit.ball(m, C(p), 0.9 + i * 0.45, M.glow(idea, "Bob"))
 	end
 	Kit.limb(m, V(0, 9, 0.4), V(0, 11.2, 0), 0.4, tiny(M.leaf))
-	Kit.egg(m, C(0, 3.2, -4.9), V(3, 1.6, 0.8), M.glow(idea))
+	-- it is awake, and it has an idea
+	for _, x in { -1, 1 } do
+		Kit.egg(m, C(x * 1.7, 4.8, -4.7), V(2.5, 2.9, 1.8), tiny(look(Props.white)))
+		Kit.egg(m, C(x * 1.5, 5.3, -5.25), V(1.4, 1.6, 1.1), tiny(look(Props.ink)))
+		Kit.egg(m, C(x * 1.9, 6.7, -4.8) * A(0.3, 0, x * 0.3), V(3, 0.9, 1.5), tiny(deep))
+	end
+	Kit.egg(m, C(0, 2.6, -4.6), V(1.8, 0.9, 1), tiny(M.hole))
+	for i, p in { V(-5.6, 0.6, -2.6), V(4.6, 0.5, -4.9) } do
+		Kit.egg(m, C(p), V(2.4, 1.8, 2) * (1.1 - i * 0.15), M.stoneDark)
+	end
 end
 
 function B.thorn_wall(m, c)
@@ -247,8 +267,9 @@ end
 
 function B.council_hill(m, c)
 	Soil.pad(m, 26, 26)
-	Soil.mound(m, C(0, 0, 1), V(25, 5, 23))
+	Soil.mound(m, C(0, 0, 1), V(25, 5, 23), Soil.light)
 	Kit.cylinder(m, C(0, 4.4, 1), 1.4, 15, solid(M.leaf)) -- trodden lawn on top
+	Kit.cylinder(m, C(0, 4.9, 1), 0.6, 7, tiny(look(rgb(214, 178, 124), Enum.Material.Ground)))
 	Soil.door(m, C(0, 0, -10.6), 4.4, 4, Soil.dark, c.colony)
 	for _, x in { -1, 1 } do
 		Soil.lantern(m, C(x * 4, 3.6, -10.4), 1.5, Soil.lamp)
@@ -256,7 +277,16 @@ function B.council_hill(m, c)
 	-- a round of pebble seats, one per colony
 	Kit.ring(C(0, 5.6, 1), 5, 5.2, function(i, cf)
 		if i > 1 then -- the gap faces the path
-			Kit.egg(m, cf, V(3.2, 2.2, 2.6), if i % 2 == 0 then M.stone else M.stoneDark)
+			Kit.egg(m, cf, V(3.4, 2.2, 2.8), if i % 2 == 0 then M.stone else M.stoneDark)
+			if i == 3 or i == 4 then -- two elders already in their places
+				local at = C(cf.Position + V(0, 2, 0))
+				Props.face(
+					m,
+					at * A(0, i * 0.3 - 1.05, 0),
+					2.8,
+					if i == 3 then Props.ant else rgb(150, 76, 60)
+				)
+			end
 		end
 	end)
 	Kit.cylinder(m, C(0, 6.4, 1), 3, 2.4, M.bark) -- speaker's stump
@@ -265,7 +295,7 @@ function B.council_hill(m, c)
 	for i, color in { rgb(58, 134, 232), rgb(246, 178, 44), rgb(160, 90, 220), rgb(82, 184, 82) } do
 		local side = if i <= 2 then -1 else 1
 		local z = if i % 2 == 0 then 7.4 else 1.5
-		M.standard(m, C(side * 8, 3.4, z), 9.5, 2.6, 3.4, color)
+		Soil.pennant(m, C(side * 8, 3.4, z) * A(0, if side < 0 then math.pi else 0, 0), 9.5, color, 1.7)
 	end
 	M.standard(m, C(0, 4.4, 7.6), 14.5, 4.2, 5.4, c.colony)
 end

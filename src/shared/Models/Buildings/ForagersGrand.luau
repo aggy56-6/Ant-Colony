@@ -159,7 +159,7 @@ end
 
 function B.crystal_grotto(m: Model, c: Context)
 	local ice = tint("quartz")
-	local rock = rgb(98, 96, 112)
+	local rock = rgb(112, 104, 134)
 	Soil.pad(m, 23, 23, Soil.dark)
 	-- split geode: rough shell outside, banded rim, crystals inside
 	Kit.egg(m, C(0, 8, 4.4), V(20.6, 18, 12.6), solid(rock, M.Slate))
@@ -178,7 +178,11 @@ function B.crystal_grotto(m: Model, c: Context)
 	end
 	local heart = Kit.cylinder(m, face * C(0, -0.9, 0), 4.6, 6, neon(rgb(90, 190, 255), "Glow"))
 	Kit.light(heart, ice, 22, 1.5)
-	local look = { color = rgb(112, 196, 244), transparency = 0.06, reflectance = 0.12 }
+	local looks = {
+		{ color = rgb(96, 200, 250), transparency = 0.06, reflectance = 0.12 },
+		{ color = rgb(176, 134, 250), transparency = 0.06, reflectance = 0.12 },
+		{ color = rgb(250, 154, 220), transparency = 0.06, reflectance = 0.12 },
+	}
 	for i = 1, 9 do
 		local a = i / 9 * 2 * PI
 		Props.crystal(
@@ -191,12 +195,12 @@ function B.crystal_grotto(m: Model, c: Context)
 				),
 			4.4 + i % 3 * 1.1,
 			1.7,
-			look
+			looks[i % 3 + 1]
 		)
 	end
 	Soil.door(m, C(0, 0, -6.4), 3.4, 6, shade(rock, -0.1), c.colony)
 	for i, p in { V(-6.6, 0, -4.6), V(-8.6, 0, -2.4), V(6.4, 0, -5), V(8.6, 0, -2), V(5, 0, -7) } do
-		Props.crystal(m, C(p) * A(0.12 * (i - 3), i, (3 - i) * 0.1), 6.4 - i % 3 * 1.4, 1.8, look)
+		Props.crystal(m, C(p) * A(0.12 * (i - 3), i, (3 - i) * 0.1), 6.8 - i % 3 * 1.4, 2, looks[i % 3 + 1])
 	end
 	Soil.pennant(m, C(-2, 16.4, 4.4), 5, c.colony, 1.3)
 end
@@ -423,8 +427,8 @@ end
 function B.glowworm_den(m: Model, c: Context)
 	local glow = tint("glow")
 	local lit = rgb(64, 224, 48)
-	local rock = rgb(62, 70, 74)
-	Soil.pad(m, 29, 26, rgb(56, 60, 52))
+	local rock = rgb(78, 88, 104)
+	Soil.pad(m, 29, 26, rgb(72, 88, 66))
 	Kit.egg(m, C(0, 6.6, 2.4), V(27, 15, 19), solid(rock, M.Slate))
 	Kit.egg(m, C(-2.4, 12.4, 3), V(19, 12, 15), solid(shade(rock, 0.08), M.Slate))
 	Kit.egg(m, C(-7, 13.6, 1.6), V(10, 5, 9), small(rgb(70, 110, 62), M.Grass))
@@ -475,7 +479,9 @@ function B.glowworm_den(m: Model, c: Context)
 		end
 	end
 	for side = -1, 1, 2 do
-		Kit.ball(m, C(-9.35 + side * 0.65, 20.2, -3.75 - side * 0.5), 1, small(rgb(24, 28, 26)))
+		local eye = V(-9.3 + side * 0.95, 20.4, -4 - side * 0.7)
+		Kit.ball(m, C(eye), 1.9, small(Props.white))
+		Kit.ball(m, C(eye + V(-0.3, 0, -0.5)), 1.15, small(Props.ink))
 		twig(
 			m,
 			V(-8.6 + side * 0.8, 21, -3 - side * 0.4),

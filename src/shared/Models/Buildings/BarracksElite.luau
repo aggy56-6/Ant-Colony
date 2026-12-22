@@ -3,6 +3,7 @@
 local Kit = require(script.Parent.Parent.Kit)
 local M = require(script.Parent.Parent.BuildingParts.Military)
 local Soil = require(script.Parent.Parent.BuildingParts.Soil)
+local Props = require(script.Parent.Parent.BuildingParts.Props)
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb, look, solid, tiny = Kit.rgb, M.look, M.solid, M.tiny
@@ -27,6 +28,8 @@ function B.hornet_keep(m, c)
 			look(rgb(110, 22, 26), nil, { reflectance = 0.2 })
 		)
 		M.horn(m, { V(x * 4.4, 4.2, -8), V(x * 5, 1.6, -10.6), V(x * 2.6, 0.7, -12.4) }, 1.6, M.black)
+		Kit.egg(m, C(x * 5.3, 11, -8.1), V(1.2, 1.9, 1), M.glow(rgb(255, 226, 190), "Glint"))
+		Kit.egg(m, C(x * 3.2, 12.2, -7.6) * A(0, 0, x * 0.45), V(4.4, 0.9, 1.6), tiny(M.black)) -- stern brows
 		M.horn(m, { V(x * 1.6, 13.4, -6.4), V(x * 3.4, 18.6, -8), V(x * 6.6, 20.6, -10) }, 0.8, M.black)
 		-- side towers with sting spires
 		Kit.cylinder(m, C(x * 11.4, 5, 4), 10, 6, solid(paper))
@@ -308,18 +311,19 @@ end
 
 function B.tarantula_burrow(m, c)
 	local fur, furDark =
-		look(rgb(70, 50, 48), Enum.Material.Fabric), look(rgb(44, 32, 36), Enum.Material.Fabric)
+		look(rgb(122, 82, 74), Enum.Material.Fabric), look(rgb(82, 56, 62), Enum.Material.Fabric)
 	local knee = look(rgb(240, 120, 40), Enum.Material.Fabric)
 	local web = look(rgb(245, 245, 250), nil, { transparency = 0.1, shadow = false })
-	Soil.mound(m, C(0, 0, 2), V(35, 9, 33), Soil.dark)
+	Soil.mound(m, C(0, 0, 2), V(35, 9, 33), Soil.mid)
 	Kit.egg(m, C(0, 14, 9.6), V(20, 17, 19), fur) -- abdomen
 	Kit.egg(m, C(0, 15.4, 16), V(8, 9, 7), tiny(knee))
 	Kit.egg(m, C(0, 9.4, -4.4), V(15.6, 9, 14), solid(furDark)) -- the head is the porch
 	Soil.door(m, C(0, 0, -12.4), 7.2, 7, furDark.color :: Color3, c.colony)
 	for _, x in { -1, 1 } do
 		M.horn(m, { V(x * 3.4, 9, -10.4), V(x * 4.8, 7.6, -13.6), V(x * 3, 2.6, -15.2) }, 2.4, M.black) -- fangs
-		Kit.ball(m, C(x * 1.5, 11.6, -10.3), 2.3, M.glow(rgb(255, 60, 50)))
-		Kit.ball(m, C(x * 4, 11.8, -9.2), 1.7, M.glow(rgb(255, 60, 50)))
+		Kit.egg(m, C(x * 2, 12.1, -9.8), V(4, 4.6, 3), tiny(look(Props.white)))
+		Kit.egg(m, C(x * 1.7, 12, -10.9), V(2.3, 2.8, 1.7), tiny(look(Props.ink)))
+		Kit.ball(m, C(x * 5.1, 11.4, -8.4), 1.7, M.glow(rgb(255, 90, 60)))
 		for i, z in { -8, -1, 6, 12 } do -- eight arching legs
 			local kneeAt = V(x * (13.4 - i * 0.5), 21 + (i % 2) * 2.4, z * 1.1 - 1)
 			Kit.limb(m, V(x * 5, 9.4, z * 0.4), kneeAt, 2.7, fur)

@@ -1,247 +1,264 @@
 --!strict
--- Mantis, tarantula, scorpion and centipede.
+-- Mantis, tarantula, scorpion and centipede in blocks.
 local Kit = require(script.Parent.Parent.Kit)
 local Pose = require(script.Parent.Pose)
 local Rigger = require(script.Parent.Rigger)
-local K, ROOT, BODY = Pose.Kind, Rigger.ROOT, Rigger.BODY
-local V, rgb = Vector3.new, Kit.rgb
+local K, BODY = Pose.Kind, Rigger.BODY
+local V, rgb, turn = Vector3.new, Kit.rgb, CFrame.Angles
 type R = Rigger.Rigger
 
 local INK = Rigger.INK
-
--- True arched legs, one femur each, for bodies where the legs are the silhouette.
-local function archedLegs(
-	r: R,
-	o: {
-		hips: { Vector3 }, -- right side
-		knees: { Vector3 },
-		feet: { Vector3 },
-		thick: number,
-		femur: Color3,
-		shin: Color3,
-	}
-)
-	for i, h in o.hips do
-		for side = -1, 1, 2 do
-			local function m(v: Vector3): Vector3
-				return V(side * v.X, v.Y, v.Z)
-			end
-			local phase = if i % 2 == 1 then 0 else math.pi
-			local f = r.joint(K.Femur, m(h), ROOT, { phase = phase, amp = 0.24 })
-			r.limb(f, m(h), m(o.knees[i]), o.thick, o.femur)
-			local s = r.joint(K.Tibia, m(o.knees[i]), f, { side = side, phase = phase, amp = 0.16 })
-			local foot = m(o.feet[i])
-			r.limb(
-				s,
-				m(o.knees[i]) + (m(o.knees[i]) - foot).Unit * o.thick * 0.4,
-				foot,
-				o.thick * 0.78,
-				o.shin
-			)
-		end
-	end
-end
+local NEON: Kit.Look = { material = Enum.Material.Neon }
 
 local function mantis(old: boolean)
 	return function(r: R)
-		local green = if old then rgb(126, 118, 62) else rgb(104, 184, 66)
-		local pale = if old then rgb(178, 160, 96) else rgb(176, 220, 112)
-		local dark = Kit.shade(green, -0.35)
+		local green = if old then rgb(140, 130, 70) else rgb(112, 194, 74)
+		local pale = if old then rgb(190, 172, 106) else rgb(184, 228, 120)
+		local dark = Kit.shade(green, -0.3)
+		local thorn = rgb(104, 72, 52)
 		-- low abdomen, body reared up at the front
 		local aj = r.joint(K.Abdomen, V(0, 1.75, 0.3), BODY, { amp = 0.12 })
-		r.egg(aj, V(0, 1.8, 1.5), V(1.5, 1.2, 3.0), green, "keep", { shadow = true })
-		r.egg(aj, V(0, 2.05, 1.65), V(1.15, 1.05, 3.1), r.colony, "colony", { shadow = true })
-		r.egg(aj, V(0, 2.22, 1.6), V(0.35, 1.0, 3.0), dark)
-		r.limb(BODY, V(0, 1.75, 0.5), V(0, 3.55, -0.95), 0.72, green, "keep", { shadow = true })
-		r.limb(BODY, V(0, 2.95, -0.47), V(0, 3.3, -0.75), 0.9, r.colony)
+		r.block(aj, V(0, 1.78, 1.3), V(1.2, 0.9, 2.2), green, "keep", { shadow = true })
+		r.block(aj, V(0, 1.72, 2.6), V(0.86, 0.62, 0.6), dark, nil, { shadow = true })
+		r.block(aj, V(0, 2.28, 1.45), V(1.06, 0.2, 2.5), r.colony, "colony", { shadow = true })
+		r.block(aj, V(0, 2.4, 1.4), V(0.26, 0.14, 2.3), dark)
+		r.limb(BODY, V(0, 1.75, 0.45), V(0, 2.75, -0.35), 0.76, green, nil, { shadow = true })
+		r.limb(BODY, V(0, 1.75, 0.45), V(0, 3.75, -1.05), 0.66, green, "only", { shadow = true })
+		r.limb(BODY, V(0, 2.6, -0.25), V(0, 3.55, -0.98), 0.58, green, nil, { shadow = true })
+		r.limb(BODY, V(0, 2.98, -0.53), V(0, 3.25, -0.74), 0.74, r.colony)
 		local hj = r.joint(K.Head, V(0, 3.55, -0.95), BODY)
-		-- triangular face: wide on top, pointed chin
-		r.egg(hj, V(0, 3.85, -1.2), V(1.55, 0.75, 0.85), green, "keep", { shadow = true })
-		r.egg(hj, V(0, 3.55, -1.38), V(0.62, 0.85, 0.62), pale)
-		r.eyes(hj, V(0.68, 4.0, -1.25), 0.72)
+		-- triangular face in steps: wide on top, narrow chin
+		local headAt, head = V(0, 3.98, -1.22), V(1.5, 0.62, 0.72)
+		r.block(hj, headAt, head, green, "keep", { shadow = true })
+		r.block(hj, V(0, 3.58, -1.28), V(0.86, 0.34, 0.62), green)
+		r.block(hj, V(0, 3.34, -1.32), V(0.46, 0.26, 0.5), pale)
+		r.eyes(hj, headAt, head, 0.46, 0.08)
+		if not old then
+			local root = V(0.2, 4.28, -1.4)
+			r.antenna(hj, root, root + V(0.3, 0.7, -0.1), root + V(0.75, 0.95, -0.85), 0.1, dark)
+		end
 		for side = -1, 1, 2 do
-			local root = V(side * 0.2, 4.15, -1.35)
-			local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-			r.limb(a, root, root + V(side * 0.6, 1.1, -0.7), 0.1, dark)
-			-- folded raptorial arm: upper arm forward, spiked blade hanging down
-			local shoulder = V(side * 0.4, 3.1, -0.75)
+			-- folded raptorial arm: upper arm forward, toothed blade hanging down
+			local shoulder = V(side * 0.34, 3.0, -0.7)
 			local elbow = V(side * 0.85, 3.05, -2.05)
 			local arm = r.joint(K.Arm, shoulder, BODY, { side = side, amp = 0.75, phase = side })
-			r.limb(arm, shoulder, elbow, 0.4, green)
+			r.limb(arm, shoulder, elbow, 0.38, green, nil, { shadow = true })
 			local blade = r.joint(K.Arm, elbow, arm, { side = side, amp = -1.5 })
-			r.limb(blade, elbow + V(0, 0.18, 0), V(side * 0.7, 1.55, -1.6), 0.36, pale)
-			r.limb(blade, V(side * 0.72, 1.75, -1.68), V(side * 0.55, 1.1, -2.25), 0.2, dark)
+			r.limb(blade, elbow + V(0, 0.16, 0), V(side * 0.72, 1.75, -1.66), 0.32, pale)
+			r.limb(blade, V(side * 0.72, 1.86, -1.62), V(side * 0.6, 1.25, -2.15), 0.2, dark)
+			r.block(blade, V(side * 0.77, 2.4, -1.64), V(0.14, 0.7, 0.18), dark, "fine", nil, turn(0.3, 0, 0))
 		end
-		archedLegs(r, {
-			hips = { V(0.25, 1.75, 0.35), V(0.25, 1.75, 0.8) },
-			knees = { V(1.35, 2.35, -0.1), V(1.4, 2.35, 1.5) },
-			feet = { V(1.9, 0.1, -0.7), V(2.0, 0.1, 2.3) },
-			thick = 0.24,
-			femur = green,
-			shin = dark,
-		})
+		for i, l in
+			{
+				{ hip = V(0.4, 1.7, 0.3), knee = V(1.35, 2.75, -0.2), foot = V(2.0, 0, -0.95) },
+				{ hip = V(0.4, 1.7, 0.8), knee = V(1.4, 2.75, 1.5), foot = V(2.1, 0, 2.4) },
+			}
+		do
+			r.leg({
+				hip = l.hip,
+				knee = l.knee,
+				foot = l.foot,
+				thick = 0.22,
+				color = green,
+				shin = dark,
+				phase = if i == 1 then 0 else 0.5,
+			})
+		end
 		if old then
-			-- battle scars, a torn wing case and a crown of thorns
-			local scar = rgb(232, 206, 170)
-			r.limb(aj, V(0.35, 2.55, 0.9), V(0.62, 2.35, 1.6), 0.13, scar)
-			r.limb(aj, V(0.3, 2.55, 1.4), V(0.6, 2.35, 2.05), 0.13, scar)
-			r.limb(hj, V(-0.5, 4.25, -1.5), V(-0.2, 3.6, -1.62), 0.1, scar)
-			r.egg(aj, V(-0.75, 2.2, 1.9), V(0.5, 0.14, 2.6), pale, nil, nil, CFrame.Angles(0, -0.25, 0.5))
-			for i = -2, 2 do
-				r.limb(
+			-- battle scars, a torn wing case, a scowl and a crown of thorns
+			local scar = rgb(238, 214, 180)
+			r.block(aj, V(0.61, 1.9, 0.9), V(0.06, 0.12, 0.7), scar, nil, nil, turn(0.4, 0, 0))
+			r.block(aj, V(0.61, 1.9, 1.5), V(0.06, 0.12, 0.7), scar, nil, nil, turn(0.4, 0, 0))
+			r.block(aj, V(-0.78, 2.2, 1.8), V(0.5, 0.12, 2.2), pale, nil, nil, turn(0, -0.25, 0.5))
+			for side = -1, 1, 2 do
+				r.block(
 					hj,
-					V(i * 0.24, 4.1, -1.05),
-					V(i * 0.36, 4.75 - math.abs(i) * 0.1, -0.85),
-					0.17,
-					rgb(92, 62, 44)
+					headAt + V(side * 0.5, 0.3, -0.36),
+					V(0.8, 0.17, 0.2),
+					thorn,
+					nil,
+					nil,
+					turn(0, 0, side * 0.32)
 				)
 			end
-			r.egg(
+			for i = -2, 2 do
+				r.limb(hj, V(i * 0.26, 4.2, -1.05), V(i * 0.36, 4.9 - math.abs(i) * 0.14, -0.85), 0.17, thorn)
+			end
+			r.block(
 				BODY,
-				V(0, 2.35, 0.25),
-				V(1.2, 0.9, 0.9),
-				rgb(86, 120, 58),
+				V(0, 2.35, 0.3),
+				V(0.96, 0.5, 0.8),
+				rgb(96, 134, 64),
 				nil,
-				{ material = Enum.Material.Grass }
+				{ material = Enum.Material.Grass },
+				turn(0.6, 0, 0)
 			)
 		end
-		return r.finish(4, 1.0, 0.1)
+		return r.finish(
+			if old then 3.4 else 4,
+			1.0,
+			0.1,
+			if old then { bob = 0.26, roll = 0.045, lift = 0.7 } else { lift = 0.6 }
+		)
 	end
 end
 
 local function spider(r: R)
-	local fur = rgb(74, 50, 46)
-	local orange = rgb(238, 128, 52)
+	local fur, soft = rgb(92, 64, 58), rgb(122, 86, 74)
+	local orange = rgb(240, 136, 58)
 	local fuzz = Enum.Material.Fabric
 	local y = 1.45
-	r.egg(BODY, V(0, y, -0.55), V(1.9, 1.25, 1.9), fur, "keep", { shadow = true, material = fuzz })
+	local face, front = V(0, y, -0.6), V(1.6, 1.0, 1.5)
+	r.block(BODY, face, front, fur, "keep", { shadow = true, material = fuzz })
+	r.block(BODY, face + V(0, 0.52, 0.2), V(1.1, 0.16, 0.9), soft, nil, { material = fuzz })
 	local aj = r.joint(K.Abdomen, V(0, y + 0.1, 0.25), BODY, { amp = 0.25 })
-	r.egg(aj, V(0, y + 0.45, 1.55), V(2.5, 2.2, 2.7), fur, "keep", { shadow = true, material = fuzz })
+	r.block(aj, V(0, y + 0.35, 1.5), V(2.1, 1.6, 2.1), fur, "keep", { shadow = true, material = fuzz })
+	r.block(aj, V(0, y + 1.2, 1.45), V(1.6, 0.3, 1.6), soft, nil, { material = fuzz })
+	r.block(aj, V(0, y + 0.3, 2.66), V(1.4, 1.1, 0.4), soft, nil, { material = fuzz })
 	-- hourglass on the back in the colony's colour
-	r.egg(aj, V(0, y + 0.72, 1.1), V(1.9, 2.1, 1.5), r.colony, "colony")
-	r.egg(aj, V(0, y + 0.62, 2.05), V(1.6, 2.05, 1.4), r.colony)
-	r.eyes(BODY, V(0.3, y + 0.5, -1.27), 0.54)
+	r.block(aj, V(0, y + 1.36, 1.0), V(1.15, 0.2, 0.5), r.colony, "colony")
+	r.block(aj, V(0, y + 1.36, 1.45), V(0.5, 0.2, 0.5), r.colony)
+	r.block(aj, V(0, y + 1.36, 1.9), V(1.15, 0.2, 0.5), r.colony)
+	r.eyes(BODY, face, front, 0.42, 0.14)
 	for side = -1, 1, 2 do
-		r.egg(BODY, V(side * 0.68, y + 0.38, -1.02), Vector3.one * 0.32, INK)
-		local root = V(side * 0.32, y - 0.05, -1.35)
+		r.block(BODY, face + V(side * 0.2, 0.28, -0.74), Vector3.one * 0.2, INK) -- the small middle pair
+		local root = V(side * 0.32, y - 0.15, -1.3)
 		local j = r.joint(K.Arm, root, BODY, { side = side, amp = 0.9 })
-		r.egg(j, root + V(0, -0.05, -0.2), V(0.5, 0.6, 0.7), orange)
-		r.limb(j, root + V(0, -0.2, -0.42), root + V(-side * 0.08, -1.0, -0.6), 0.2, INK)
+		r.block(j, root + V(0, -0.1, -0.2), V(0.44, 0.5, 0.5), orange)
+		r.limb(j, root + V(0, -0.25, -0.34), root + V(-side * 0.06, -0.8, -0.42), 0.18, INK)
 	end
-	archedLegs(r, {
-		hips = { V(0.6, y, -1.1), V(0.75, y, -0.7), V(0.75, y, -0.35), V(0.6, y, 0) },
-		knees = { V(1.6, 2.75, -2.0), V(2.0, 2.75, -1.0), V(2.0, 2.75, 0.15), V(1.6, 2.75, 1.05) },
-		feet = { V(2.2, 0.12, -3.1), V(3.0, 0.12, -1.35), V(3.0, 0.12, 0.6), V(2.2, 0.12, 2.3) },
-		thick = 0.4,
-		femur = orange,
-		shin = fur,
-	})
-	return r.finish(4, 0.9, 0.3)
+	for i, l in
+		{
+			{ V(0.6, y, -1.1), V(1.7, 2.8, -1.9), V(2.3, 0, -3.1) },
+			{ V(0.7, y, -0.75), V(2.0, 2.85, -1.0), V(3.1, 0, -1.4) },
+			{ V(0.7, y, -0.4), V(2.0, 2.85, 0.15), V(3.1, 0, 0.65) },
+			{ V(0.6, y, -0.05), V(1.7, 2.8, 1.05), V(2.3, 0, 2.4) },
+		}
+	do
+		r.leg({
+			hip = l[1],
+			knee = l[2],
+			foot = l[3],
+			thick = 0.36,
+			color = orange,
+			shin = fur,
+			toe = orange,
+			phase = if i % 2 == 1 then 0 else 0.5,
+		})
+	end
+	return r.finish(4, 0.9, 0.3, { bob = 0.2, lift = 0.6 })
 end
 
 local function scorpion(r: R)
-	local sand = rgb(206, 146, 74)
-	local dark = rgb(126, 74, 42)
+	local sand = rgb(216, 158, 84)
+	local dark = rgb(142, 88, 54)
 	local y = 0.95
-	r.egg(BODY, V(0, y, 0.15), V(1.75, 1.05, 2.8), sand, "keep", { shadow = true })
-	r.egg(BODY, V(0, y + 0.1, 0.3), V(1.5, 1.05, 1.5), r.colony, "colony")
-	r.egg(BODY, V(0, y + 0.02, -1.05), V(1.6, 0.95, 1.2), dark, nil, { shadow = true })
-	r.eyes(BODY, V(0.34, y + 0.42, -1.4), 0.46)
+	r.block(BODY, V(0, y, 0.55), V(1.5, 0.8, 1.9), sand, "keep", { shadow = true })
+	r.block(BODY, V(0, y + 0.42, 0.2), V(1.3, 0.2, 0.5), r.colony, "colony")
+	r.block(BODY, V(0, y + 0.42, 0.85), V(1.16, 0.2, 0.5), r.colony)
+	local face, front = V(0, y + 0.04, -0.85), V(1.4, 0.84, 1.0)
+	r.block(BODY, face, front, dark, nil, { shadow = true })
+	r.eyes(BODY, face, front, 0.36, 0.12)
 	for side = -1, 1, 2 do
-		local shoulder = V(side * 0.6, y, -1.3)
-		local elbow = V(side * 1.65, y + 0.15, -1.9)
+		local shoulder = V(side * 0.6, y, -1.1)
+		local elbow = V(side * 1.65, y + 0.15, -1.75)
 		local arm = r.joint(K.Arm, shoulder, BODY, { side = side, amp = 0.12, phase = side })
-		r.limb(arm, shoulder, elbow, 0.36, sand)
+		r.limb(arm, shoulder, elbow, 0.34, sand)
 		-- a fat claw with one moving finger
-		r.egg(arm, elbow + V(-side * 0.02, 0.02, -0.6), V(1.0, 0.78, 1.35), sand, "keep", { shadow = true })
-		r.limb(arm, elbow + V(side * 0.22, 0, -1.0), elbow + V(side * 0.02, 0, -2.0), 0.3, dark)
+		r.block(
+			arm,
+			elbow + V(-side * 0.02, 0.02, -0.55),
+			V(0.86, 0.66, 1.0),
+			sand,
+			"keep",
+			{ shadow = true }
+		)
+		r.limb(arm, elbow + V(side * 0.26, 0, -0.95), elbow + V(side * 0.12, 0, -1.85), 0.3, dark)
 		local hinge = elbow + V(-side * 0.25, 0, -0.95)
 		local finger = r.joint(K.Jaw, hinge, arm, { side = -side, amp = 1.2 })
-		r.limb(finger, hinge, hinge + V(-side * 0.05, 0, -0.9), 0.26, dark)
+		r.limb(finger, hinge, hinge + V(-side * 0.05, 0, -0.8), 0.26, dark)
 	end
 	-- tail: three links whipping forward together
 	local a = V(0, y + 0.1, 1.4)
 	local b, c, d = V(0, 2.0, 2.45), V(0, 3.35, 2.35), V(0, 4.05, 1.25)
 	local t1 = r.joint(K.Arm, a, BODY, { amp = 0.6 })
-	r.limb(t1, a, b, 0.66, sand, nil, { shadow = true })
+	r.limb(t1, a, b, 0.62, sand, nil, { shadow = true })
 	local t2 = r.joint(K.Arm, b, t1, { amp = 0.55, phase = 0.6 })
-	r.limb(t2, b, c, 0.58, sand, nil, { shadow = true })
+	r.limb(t2, b, c, 0.52, sand, nil, { shadow = true })
 	r.limb(BODY, a, V(0, 3.7, 2.0), 0.6, sand, "only")
-	r.egg(t2, b, Vector3.one * 0.8, r.colony)
+	r.block(t2, b, Vector3.one * 0.7, r.colony, nil, nil, turn(-0.4, 0, 0))
 	local t3 = r.joint(K.Arm, c, t2, { amp = 0.15, phase = 1.2 })
-	r.limb(t3, c, d, 0.5, sand, nil, { shadow = true })
-	r.egg(t3, c, Vector3.one * 0.72, r.colony)
-	r.egg(t3, d + V(0, 0, -0.1), V(0.8, 0.8, 0.95), dark, nil, { shadow = true })
-	r.limb(
-		t3,
-		d + V(0, 0, -0.45),
-		d + V(0, -0.55, -1.0),
-		0.22,
-		rgb(190, 255, 90),
-		nil,
-		{ material = Enum.Material.Neon }
-	)
+	r.limb(t3, c, d, 0.44, sand, nil, { shadow = true })
+	r.block(t3, c, Vector3.one * 0.62, r.colony, nil, nil, turn(0.4, 0, 0))
+	r.block(t3, d + V(0, 0, -0.1), V(0.68, 0.66, 0.74), dark, nil, { shadow = true })
+	r.limb(t3, d + V(0, -0.05, -0.4), d + V(0, -0.55, -0.85), 0.2, rgb(190, 255, 90), nil, NEON)
 	r.legs({
-		at = { -0.55, 0.05, 0.65 },
-		foot = { -0.9, 0.2, 1.4 },
-		hip = y + 0.05,
-		knee = 1.35,
-		reach = 1.85,
-		thick = 0.26,
-		color = dark,
+		at = { -0.5, 0.15, 0.85 },
+		foot = { -1.2, 0.25, 1.9 },
+		hip = y,
+		spread = 0.6,
+		knee = 1.45,
+		kneeY = 1.65,
+		reach = 1.95,
+		thick = 0.24,
+		color = sand,
+		shin = dark,
 	})
-	return r.finish(3, 0.5, 0.05)
+	return r.finish(3, 0.5, 0.05, { bob = 0.12 })
 end
 
 local function centipede(r: R)
-	local red = rgb(176, 50, 36)
-	local plate = rgb(214, 82, 44)
+	local red = rgb(190, 62, 44)
+	local plate = rgb(222, 94, 52)
 	local leg = rgb(250, 190, 70)
-	local y = 0.85
-	local hj = r.joint(K.Segment, V(0, y, -1.9), BODY, { amp = 0.12 })
-	r.egg(hj, V(0, y + 0.1, -2.75), V(1.6, 1.05, 1.45), red, "keep", { shadow = true })
-	r.eyes(hj, V(0.48, y + 0.45, -3.02), 0.52)
+	local y = 1.0
+	local hj = r.joint(K.Segment, V(0, y, -2.2), BODY, { amp = 0.12 })
+	local headAt, head = V(0, y + 0.1, -2.95), V(1.5, 1.0, 1.2)
+	r.block(hj, headAt, head, red, "keep", { shadow = true })
+	r.eyes(hj, headAt, head, 0.4, 0.14)
+	local root = V(0.35, y + 0.55, -3.35)
+	r.antenna(hj, root, root + V(0.45, 0.6, -0.4), root + V(1.0, 0.35, -1.5), 0.16, leg)
 	for side = -1, 1, 2 do
-		local root = V(side * 0.35, y + 0.35, -3.3)
-		local a = r.joint(K.Antenna, root, hj, { side = side, phase = side })
-		r.limb(a, root, root + V(side * 0.9, 0.8, -1.1), 0.18, leg)
-		local jaw = V(side * 0.6, y - 0.1, -3.05)
+		local jaw = V(side * 0.55, y - 0.2, -3.45)
 		local j = r.joint(K.Jaw, jaw, hj, { side = side, amp = 1.2 })
-		r.limb(j, jaw, jaw + V(-side * 0.25, 0, -1.0), 0.32, INK)
+		r.limb(j, jaw, jaw + V(-side * 0.12, 0, -0.75), 0.3, INK)
 	end
-	-- seven links, each hung on the one in front so a wave runs down the body
+	-- six links, each hung on the one in front so a wave runs down the body; every pair of feet lands in turn
 	local parent = BODY
-	for i = 1, 7 do
-		local z = -1.85 + (i - 1) * 0.98
-		local pivot = V(0, y, z - 0.45)
+	for i = 1, 6 do
+		local z = -1.75 + (i - 1) * 1.14
+		local pivot = V(0, y, z - 0.52)
 		local joint =
-			r.joint(K.Segment, pivot, parent, { amp = if i == 1 then 0.02 else 0.17, phase = -i * 0.95 })
+			r.joint(K.Segment, pivot, parent, { amp = if i == 1 then 0.02 else 0.11, phase = -i * 0.95 })
 		parent = joint
-		local w = 1.65 - math.abs(i - 3) * 0.07
-		local striped = i % 2 == 0
-		r.egg(
+		local w = 1.6 - math.abs(i - 3) * 0.08
+		r.block(
 			joint,
-			V(0, y + 0.08, z),
-			V(w, 1.05, 1.35),
-			if striped then r.colony else plate,
-			if i == 2 or i == 4 or i == 6 then "colony" else nil,
+			V(0, y + 0.06, z),
+			V(w, 0.92, 1.0),
+			if i % 2 == 0 then r.colony else plate,
+			if i % 2 == 0 then "colony" else nil,
 			{ shadow = true }
 		)
-		-- one bar per pair, rowing in a wave
-		local rake = 0.25 + i * 0.07
-		for side = -1, 1, 2 do
-			local hip = V(side * 0.45, y, z)
-			local f = r.joint(K.Femur, hip, joint, { phase = -i * 1.1, amp = 0.38 })
-			r.limb(f, hip, V(side * 1.75, 0.12, z + rake), 0.27, leg)
-		end
+		r.leg({
+			parent = joint,
+			hip = V(0.6, y, z),
+			knee = V(1.35, y + 0.55, z - 0.05),
+			foot = V(1.9, 0, z + 0.15),
+			thick = 0.24,
+			pointed = true,
+			color = leg,
+			shin = Kit.shade(leg, -0.16),
+			phase = (i - 1) * 0.36 % 1,
+		})
 	end
 	r.limb(BODY, V(0, y, -2.5), V(0, y, 4.4), 0.95, plate, "only")
-	local tail = V(0, y, 4.35)
-	local tj = r.joint(K.Segment, tail, parent, { amp = 0.2, phase = -7.5 })
+	local tail = V(0, y, 4.45)
+	local tj = r.joint(K.Segment, tail, parent, { amp = 0.2, phase = -6.6 })
 	for side = -1, 1, 2 do
-		r.limb(tj, tail + V(side * 0.25, 0, 0.1), tail + V(side * 0.75, 0.35, 1.5), 0.22, red)
+		r.limb(tj, tail + V(side * 0.3, 0, 0), tail + V(side * 0.75, 0.3, 1.2), 0.22, red)
 	end
-	return r.finish(4, 1.1, 0.12)
+	return r.finish(3, 1.1, 0.12, { bob = 0.1, roll = 0.03, lift = 0.35 })
 end
 
 return {

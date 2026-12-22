@@ -99,53 +99,75 @@ local function snail(m: Model, cf: CFrame)
 	Kit.cylinder(m, cf * C(0, 8.4, -4.6), 0.8, 5, { color = rgb(92, 172, 96) }) -- shopkeeper's visor
 end
 
+-- Dark square corner eyes with a glint, as on the walking ants. `head` is the size of the block they sit on.
+local function blockEyes(m: Model, cf: CFrame, head: Vector3, size: number)
+	for _, x in { -1, 1 } do
+		local at = cf * C(x * (head.X / 2 - size * 0.4), head.Y * 0.08, -head.Z / 2 + size * 0.4)
+		Kit.block(m, at, V(size, size * 1.12, size), { color = rgb(24, 20, 26), shadow = false })
+		Kit.block(
+			m,
+			at * C(x * size * 0.1, size * 0.24, -size * 0.36),
+			V(0.46, 0.46, 0.36) * size,
+			{ color = rgb(255, 252, 244), shadow = false }
+		)
+	end
+end
+
+local function bar(m: Model, a: Vector3, b: Vector3, thick: number, color: Color3)
+	local up = (b - a).Unit
+	local cf = CFrame.fromMatrix((a + b) / 2, up:Cross(Vector3.yAxis).Unit, up)
+	Kit.block(m, cf, V(thick, (b - a).Magnitude, thick), { color = color })
+end
+
 local function beetle(m: Model, cf: CFrame)
-	local shell, dark = rgb(64, 142, 128), rgb(48, 56, 66)
-	Kit.egg(m, cf * C(0, 5.6, 1.4), V(9, 11, 7), { color = shell, reflectance = 0.08 })
-	Kit.block(m, cf * C(0, 5.8, 4.8), V(0.5, 9, 0.6), { color = dark, shadow = false })
-	Kit.egg(m, cf * C(0, 5, -1), V(6.4, 8.4, 4), { color = rgb(240, 214, 164) })
-	Kit.egg(m, cf * C(0, 12, 0), V(6.6, 5.4, 5.6), { color = dark })
-	eyes(m, cf * C(0, 12.6, -2.4), 1.5, 1.8)
-	Kit.cylinder(m, cf * C(1.5, 12.6, -3.4) * Angles(math.pi / 2, 0, 0), 0.2, 2.9, {
+	local shell, dark = rgb(64, 142, 128), rgb(120, 176, 160)
+	Kit.block(m, cf * C(0, 5, 1.6), V(8, 9, 5), { color = shell })
+	Kit.block(m, cf * C(0, 5.4, 4.4), V(6, 7, 1.2), { color = Kit.shade(shell, 0.15) })
+	Kit.block(m, cf * C(0, 4.8, -1.3), V(5.4, 7.6, 1.4), { color = rgb(240, 214, 164) })
+	local head = V(6, 4.8, 5)
+	Kit.block(m, cf * C(0, 12, 0), head, { color = dark })
+	blockEyes(m, cf * C(0, 12, 0), head, 1.7)
+	Kit.cylinder(m, cf * C(2.2, 12.4, -2.75) * Angles(math.pi / 2, 0, 0), 0.2, 2.9, {
 		color = rgb(255, 214, 90),
 		transparency = 0.5,
 		shadow = false,
 	}) -- monocle
 	for _, x in { -1, 1 } do
-		Kit.limb(m, cf * V(x * 1.4, 14, -0.4), cf * V(x * 3, 18, -1.6), 0.6, { color = dark })
-		Kit.ball(m, cf * C(x * 3, 18, -1.6), 1.3, { color = rgb(255, 196, 70) })
-		Kit.limb(m, cf * V(x * 4, 7, 0), cf * V(x * 5.6, 5, -4.6), 1.1, { color = dark })
+		bar(m, cf * V(x * 1.4, 14, -0.8), cf * V(x * 2.8, 17, -1), 0.6, dark)
+		bar(m, cf * V(x * 2.8, 17, -0.9), cf * V(x * 4, 16.4, -3.4), 0.5, rgb(255, 196, 70))
+		bar(m, cf * V(x * 4, 7, 0), cf * V(x * 5.6, 5, -4.6), 1.1, dark)
 	end
-	Kit.cylinder(m, cf * C(0, 15.2, 0.6), 3.4, 3.8, { color = rgb(196, 60, 70) })
-	Kit.cylinder(m, cf * C(0, 13.8, 0.6), 0.6, 6, { color = rgb(196, 60, 70) })
+	Kit.block(m, cf * C(0, 15.8, 0.6), V(3.4, 3, 3.2), { color = rgb(196, 60, 70) })
+	Kit.block(m, cf * C(0, 14.5, 0.6), V(5.4, 0.6, 5), { color = rgb(196, 60, 70) })
 end
 
 local function queen(m: Model, cf: CFrame)
-	local body, gold = rgb(196, 92, 60), rgb(255, 204, 70)
+	local body, gold = rgb(214, 118, 66), rgb(255, 204, 70)
+	local grain = M.Wood
 	Kit.cylinder(m, cf * C(0, 1, 0), 2, 17, { color = rgb(150, 74, 140), collide = true })
 	Kit.cylinder(m, cf * C(0, 2.6, 0), 1.4, 14, { color = gold })
-	Kit.egg(m, cf * C(0, 6.4, 4.4) * Angles(-0.3, 0, 0), V(8, 7.6, 13), { color = body })
-	Kit.block(
-		m,
-		cf * C(0, 6.6, 5) * Angles(-0.3, 0, 0),
-		V(8.2, 0.8, 9),
-		{ color = rgb(244, 172, 110), shadow = false }
-	)
-	Kit.egg(m, cf * C(0, 9, -2.6), V(4.6, 5, 5.4), { color = body })
-	Kit.egg(m, cf * C(0, 13.6, -4.6), V(6.6, 5.8, 5.6), { color = body })
-	eyes(m, cf * C(0, 14, -7), 1.6, 1.8)
+	-- a queen's great abdomen in three stepped blocks
+	local tail = cf * C(0, 6.6, 4.2) * Angles(-0.3, 0, 0)
+	Kit.block(m, tail * C(0, 0, -2.6), V(6, 5.4, 3.4), { color = body, material = grain })
+	Kit.block(m, tail * C(0, 0.2, 0.8), V(7.4, 6.8, 4), { color = Kit.shade(body, 0.1), material = grain })
+	Kit.block(m, tail * C(0, 0, 4), V(5.4, 5, 2.8), { color = Kit.shade(body, -0.12), material = grain })
+	Kit.block(m, tail * C(0, 0.2, 2.7), V(7.7, 7.1, 0.8), { color = rgb(150, 74, 140), shadow = false })
+	Kit.block(m, cf * C(0, 8.8, -2.4), V(4, 5, 4), { color = Kit.shade(body, 0.12), material = grain })
+	local head = V(6.4, 5.2, 5.4)
+	Kit.block(m, cf * C(0, 13.6, -4.6), head, { color = body, material = grain })
+	blockEyes(m, cf * C(0, 13.6, -4.6), head, 1.7)
+	Kit.block(m, cf * C(0, 16.6, -4.4), V(5, 1.1, 4.4), { color = gold })
 	for i = -1, 1 do
-		Kit.wedge(
-			m,
-			cf * C(i * 1.7, 17.6 + (if i == 0 then 0.6 else 0), -4.4),
-			V(1.5, 3, 1.4),
-			{ color = gold }
-		)
+		Kit.block(m, cf * C(i * 1.9, 17.9, -6), V(1, if i == 0 then 2.6 else 1.8, 0.9), { color = gold })
 	end
-	Kit.cylinder(m, cf * C(0, 16.4, -4.4), 1.2, 5, { color = gold })
 	for _, x in { -1, 1 } do
-		Kit.limb(m, cf * V(x * 1.6, 15.6, -6), cf * V(x * 4.4, 19, -8.6), 0.6, { color = body })
-		Kit.limb(m, cf * V(x * 1.8, 8.6, -3), cf * V(x * 5.4, 3, -6), 0.9, { color = body })
+		local elbow = cf * V(x * 4.6, 19, -6)
+		bar(m, cf * V(x * 2.8, 15.6, -5.4), elbow, 0.6, Kit.shade(body, -0.35))
+		bar(m, elbow, cf * V(x * 6, 17.6, -9.6), 0.5, Kit.shade(body, -0.35))
+		-- arms folded on high elbows, hands on the dais
+		local knee = cf * V(x * 5, 8.8, -4)
+		bar(m, cf * V(x * 1.8, 8.6, -3), knee, 0.9, body)
+		bar(m, knee, cf * V(x * 5.2, 3.4, -5.4), 0.8, Kit.shade(body, -0.14))
 		Kit.egg(m, cf * C(x * 9.5, 2.2, -2), V(3.4, 4.8, 3.4), { color = rgb(255, 246, 226) })
 	end
 end
@@ -237,6 +259,37 @@ return function(m: Model, rng: Random)
 			})
 		end
 	end
+	-- the end walls catch the lamplight, each with a round window
+	for _, side in { -1, 1 } do
+		local wall = AXIS * C(side * 70.6, 0, 0) * Angles(0, 0, math.pi / 2)
+		Kit.cylinder(m, wall, 1.4, 62, { color = Kit.shade(INNER, -0.12), material = M.Wood })
+		Kit.cylinder(m, wall * C(0, side * 0.3, 0), 1.6, 17, { color = TRIM, material = M.Wood })
+		Kit.cylinder(
+			m,
+			wall * C(0, side * 0.6, 0),
+			1.6,
+			13,
+			{ color = rgb(255, 222, 150), material = M.Neon, shadow = false }
+		)
+	end
+	-- lamps strung across the opening
+	local last = V(-68, 42, -10)
+	for i = 1, 8 do
+		local at = V(-68 + i * 17, if i % 2 == 0 then 42 else 36, -10)
+		Kit.limb(m, last, at, 0.5, { color = rgb(92, 68, 52), shadow = false })
+		if i % 2 == 1 then
+			local lamp = Kit.ball(m, C(at - V(0, 2, 0)), 4.4, {
+				color = if i % 4 == 1 then rgb(255, 214, 120) else rgb(255, 170, 110),
+				material = M.Neon,
+				shadow = false,
+				name = "Lantern",
+			})
+			if i == 3 or i == 5 then
+				Kit.light(lamp, rgb(255, 206, 140), 40, 1)
+			end
+		end
+		last = at
+	end
 	-- moss, shoots and shelf fungus on top
 	for i = 1, 8 do
 		local a = math.rad(62 + i * 37 % 45)
@@ -273,11 +326,29 @@ return function(m: Model, rng: Random)
 		Kit.ball(m, shop * C(-7 + i * 2.6, 5.8, -1.6), 2.4, { color = c })
 	end
 	Props.acorn(m, shop * C(7, 4.6, -1), 4)
+	-- a crate of seedlings beside the counter
+	local crate = shop * C(-16.5, 0, 0) * Angles(0, 0.25, 0)
+	Kit.block(
+		m,
+		crate * C(0, 2.6, 0),
+		V(8, 5.2, 6),
+		{ color = PLANK, material = M.WoodPlanks, collide = true }
+	)
+	Kit.block(m, crate * C(0, 4.6, 0), V(8.6, 1.2, 6.6), { color = TRIM, material = M.Wood })
+	for i = -1, 1 do
+		Kit.egg(
+			m,
+			crate * C(i * 2.4, 6.6, i % 2 * 0.8) * Angles(0, 0, i * -0.3),
+			V(3.2, 5, 3.2),
+			{ color = if i == 0 then rgb(146, 208, 80) else rgb(108, 176, 68) }
+		)
+	end
+	Kit.ball(m, crate * C(0, 9.6, 0), 2.4, { color = rgb(250, 150, 190) })
 	prompt(m, shop * C(0, 6, -5), "shop", "Snail's Stall", "Buy")
 
 	local sell = C(-14, 0.4, -4)
 	counter(m, sell, rgb(66, 170, 150))
-	beetle(m, sell * C(0, 0, 9))
+	beetle(m, sell * C(0, -2.4, 9))
 	sign(m, sell * C(0, 21, -4), "SELL", 13, 5)
 	Kit.cylinder(m, sell * C(6, 5.2, -1), 1, 5, { color = rgb(255, 204, 70), material = M.Metal }) -- scales
 	Kit.block(m, sell * C(-5, 6.4, -1), V(4, 3.4, 3.4), { color = rgb(255, 250, 240) }) -- sugar cube
@@ -287,6 +358,20 @@ return function(m: Model, rng: Random)
 		V(2.2, 2.2, 2.2),
 		{ color = rgb(255, 250, 240) }
 	)
+	-- the day's takings: a sack of sugar and stacked coins
+	local sack = sell * C(14.5, 0, -1)
+	Kit.egg(m, sack * C(0, 3.4, 0), V(7.4, 8, 6.6), { color = rgb(244, 226, 190), material = M.Fabric })
+	Kit.cylinder(m, sack * C(0, 7.6, 0), 1.8, 3.4, { color = rgb(244, 226, 190), material = M.Fabric })
+	Kit.cylinder(m, sack * C(0, 7, 0), 0.8, 2.8, { color = rgb(66, 170, 150), shadow = false })
+	for i = 1, 3 do
+		Kit.cylinder(
+			m,
+			sack * C(-5.6 + i * 0.3, i * 0.9 - 0.4, -2.6 - i % 2 * 0.4),
+			0.9,
+			4.2,
+			{ color = Kit.shade(rgb(255, 204, 70), i % 2 * -0.12), material = M.Metal }
+		)
+	end
 	prompt(m, sell * C(0, 6, -5), "sell", "Beetle Merchant", "Sell")
 
 	board(m, C(17, 14, 6) * Angles(0.04, 0, 0), 32, 24, "PriceBoard")
@@ -295,6 +380,15 @@ return function(m: Model, rng: Random)
 	end
 
 	local stand = C(52, 0.4, 2)
+	for i, color in { rgb(150, 74, 140), rgb(236, 176, 214) } do -- royal rug
+		Kit.cylinder(
+			m,
+			stand * C(0, 0.12 + i * 0.12, -13),
+			0.4,
+			17 - i * 3,
+			{ color = color, material = M.Fabric, shadow = false }
+		)
+	end
 	queen(m, stand)
 	sign(m, stand * C(0, 25, 4), "QUEENS", 18, 5)
 	for _, x in { -8, 8 } do
@@ -342,6 +436,14 @@ return function(m: Model, rng: Random)
 		Props.pebble(m, slab * C(x, 0, 0), rng, 8)
 	end
 
+	for i = 0, 6 do -- pebbles marking the edge of the clearing
+		Props.pebble(
+			m,
+			C(-54 + i * 18 + rng:NextNumber(-3, 3), 0, -84 + math.abs(i - 3) * 8),
+			rng,
+			5 + i % 3 * 2
+		)
+	end
 	for i, p in { V(-62, 0, -52), V(126, 0, -20), V(-86, 0, 24), V(92, 0, 26), V(-30, 0, 58), V(34, 0, 60) } do
 		Props.grass(m, C(p), rng, 24, 5)
 		if i > 3 then
