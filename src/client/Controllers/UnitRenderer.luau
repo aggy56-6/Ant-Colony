@@ -1,6 +1,7 @@
 --!strict
 -- Draws every soldier on the map from the server's packets. Each unit is a small record; a rig is borrowed from a pool
 -- only while the unit is close enough to see, and all parts move through one BulkMoveTo per frame.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,7 +26,13 @@ local DETAIL_CAP, DETAIL_CAP_LOW = 1440, 560 -- parts in jointed rigs shown at o
 local FULL, FAR, CROWD = 1, 2, 3 -- Ants.build's versions: every detail, a few blocks, or jointed without the small parts
 local FULL_AT = 48 -- studs within which every detail shows
 local BUILDS_PER_FRAME = 8
-local HATCH_TIME, DEATH_TIME = 0.45, 1.1
+local HATCH_TIME = Ants.falls.HATCH_TIME
+local LATE = 0.8 -- seconds a death may wait for the blow that causes it
+local HURT_TIME, CHEER_TIME, GREET_TIME = 0.45, 1.7, 2.4
+local FLASHES, FLASH_TIME = 6, 0.09 -- hits lit up at once, and for how long
+local LOOK_ROUND = 41 -- frames between two looks at who is near, per unit
+local WARY_AT = 26 -- studs at which an enemy makes a unit take guard
+local TURN_CYCLE = 0.9 -- radians turned per cycle of steps on the spot
 local BAR_DISTANCE, BAR_LIMIT = 110, 40
 local OFFSCREEN_PERIOD = 15 -- frames between updates of units nobody is looking at
 local TELEPORT = 40 -- studs in one snapshot; beyond this the unit jumps instead of gliding
@@ -37,10 +44,10 @@ export type Unit = {
 	mutated: boolean,
 	hp: number,
 	position: Vector3, -- as drawn, hover height included
+	fly: boolean,
 }
 type Record = Unit & {
 	key: string, -- model
-	fly: boolean,
 	yaw: number,
 	-- snapshot times and values, oldest first
 	t0: number,
@@ -59,6 +66,24 @@ type Record = Unit & {
 	diesAt: number,
 	attackAt: number,
 	attackTime: number,
+	target: number, -- who it strikes at
+	far: number, -- a stinging flier's way to the target, along and down
+	below: number,
+	hurtAt: number, -- the moment a blow lands; may still lie ahead
+	hurtPower: number,
+	hurtX: number, -- direction of the push, world
+	hurtZ: number,
+	flashed: boolean,
+	cheerAt: number,
+	greetAt: number,
+	greetYaw: number,
+	wary: boolean,
+	alert: number, -- 0..1, `wary` eased
+	turn: number,
+	surge: number,
+	advance: number,
+	spin: number,
+	way: Ants.Way,
 	gait: number,
 	moving: number,
 	drawnAt: number,
@@ -265,6 +290,24 @@ local function add(s: UnitCodec.Spawn, now: number)
 		diesAt = math.huge,
 		attackAt = -math.huge,
 		attackTime = 1,
+		target = 0,
+		far = 0,
+		below = 0,
+		hurtAt = -math.huge,
+		hurtPower = 0,
+		hurtX = 0,
+		hurtZ = 0,
+		flashed = true,
+		cheerAt = -math.huge,
+		greetAt = -math.huge,
+		greetYaw = 0,
+		wary = false,
+		alert = 0,
+		turn = 0,
+		surge = 0,
+		advance = 1,
+		spin = 0,
+		way = Ants.falls.way(fly, def.tier >= 12, s.nid),
 		gait = s.nid * 0.37 % 1,
 		moving = 0,
 		drawnAt = now,
@@ -312,7 +355,8 @@ local function onUnits(spawns: buffer?, deaths: buffer?)
 				units[nid] = nil
 				total -= 1
 				hideBar(nid)
-				u.diesAt = now + DELAY
+				-- a blow still on its way lands first
+				u.diesAt = math.max(now + DELAY, math.min(u.hurtAt, now + LATE))
 				table.insert(dying, u)
 				UnitRenderer.died:Fire(u)
 			end
@@ -341,11 +385,79 @@ local function onMoves(packet: buffer)
 end
 
 local function attackTime(def: Types.UnitDef): number
-	return math.clamp(def.cooldown * 0.85, 0.35, 1.1)
+	-- bosses take their time, so everybody sees it coming
+	return if def.tier >= 12
+		then math.min(def.cooldown * 0.9, 1.5)
+		else math.clamp(def.cooldown * 0.85, 0.35, 1.1)
 end
 -- Seconds between a shot packet and the moment the blow lands on screen.
 function UnitRenderer.strikeDelay(def: Types.UnitDef): number
 	return attackTime(def) * Ants.STRIKE_AT
+end
+
+-- Seconds a shot is in the air; matches the speeds in EffectsController.
+function UnitRenderer.flight(def: Types.UnitDef, distance: number): number
+	return if def.projectile == "glob"
+		then distance / 60
+		elseif def.projectile == "spit" then distance / 85
+		else 0
+end
+
+local function hurt(u: Record, at: number, power: number, dx: number, dz: number)
+	-- one flinch at a time, or a unit under fire would only shiver
+	if power < 0.15 or at < u.hurtAt + HURT_TIME + 0.1 then
+		return
+	end
+	local long = math.max(0.01, math.sqrt(dx * dx + dz * dz))
+	u.hurtAt, u.hurtPower, u.hurtX, u.hurtZ, u.flashed = at, power, dx / long, dz / long, false
+	u.wary = true
+end
+-- How hard a hit from one kind of unit shakes another.
+local function force(from: Types.UnitDef, to: Types.UnitDef): number
+	return math.min(1, math.sqrt(from.damage / to.hp * 6))
+end
+
+local function fallen(nid: number): Record?
+	for i = #dying, 1, -1 do
+		if dying[i].nid == nid then
+			return dying[i]
+		end
+	end
+	return nil
+end
+
+local function strike(u: Record, target: Record, now: number)
+	local def = u.def
+	local dx, dz = target.position.X - u.position.X, target.position.Z - u.position.Z
+	local distance = math.sqrt(dx * dx + dz * dz)
+	if u.fly and def.projectile == "sting" then
+		local size = def.scale
+		u.far = math.clamp(distance - target.def.radius * 0.6 - 0.4 * size, 0, 9 + 2 * size)
+		u.below =
+			math.clamp(u.position.Y - target.position.Y - target.def.radius * 0.7 - 1.7 * size, 0, HOVER)
+	end
+	if def.heal then
+		return
+	end
+	local at = now + UnitRenderer.strikeDelay(def) + UnitRenderer.flight(def, distance)
+	hurt(target, at, force(def, target.def), dx, dz)
+	if target.diesAt < math.huge and target.diesAt < at then -- the death arrived before the shot that caused it
+		target.diesAt = math.min(at, now + LATE)
+	end
+	local splash = def.splash
+	if splash and target.rig then
+		for _, other in units do
+			local ox, oz = other.position.X - target.position.X, other.position.Z - target.position.Z
+			if
+				other ~= target
+				and other.rig
+				and other.slot ~= u.slot
+				and ox * ox + oz * oz < splash * splash
+			then
+				hurt(other, at, 0.7 * force(def, other.def), ox, oz)
+			end
+		end
+	end
 end
 
 local function onShots(packet: buffer)
@@ -355,6 +467,12 @@ local function onShots(packet: buffer)
 		if u and now - u.attackAt > 0.15 then
 			u.attackAt = now
 			u.attackTime = attackTime(u.def)
+			u.target = s.to
+			u.wary = not u.def.heal
+			local target = units[s.to] or fallen(s.to)
+			if target then
+				strike(u, target, now)
+			end
 		end
 	end
 end
@@ -380,7 +498,68 @@ local function sample(u: Record, at: number): (number, number, number)
 	return u.x0, u.z0, u.a0
 end
 
+-- One state for everybody; every field is set anew before each use.
 local pose: Ants.State = { moving = 0, attack = 0, fly = false, gait = 0 }
+local function resetPose(u: Record)
+	pose.moving, pose.attack, pose.fly, pose.gait = u.moving, 0, u.fly, u.gait
+	pose.seed = u.nid
+	pose.advance, pose.spin, pose.turn, pose.surge = u.advance, u.spin, u.turn, u.surge
+	pose.alert, pose.hurt, pose.cheer, pose.greet = u.alert, nil, nil, nil
+	pose.limp, pose.splay, pose.crouch = 0, 0, 0
+end
+
+local flashes: { { light: Highlight, till: number } } = {}
+local function flash(rig: Ants.Rig, now: number)
+	if lowDetail or GuiService.ReducedMotionEnabled then
+		return
+	end
+	for i = 1, FLASHES do
+		local f = flashes[i]
+		if not f then
+			local light = Instance.new("Highlight")
+			light.FillColor = Color3.new(1, 1, 1)
+			light.FillTransparency = 0.4
+			light.OutlineTransparency = 1
+			light.DepthMode = Enum.HighlightDepthMode.Occluded
+			light.Enabled = false
+			light.Parent = folder
+			f = { light = light, till = 0 }
+			flashes[i] = f
+		end
+		if f.till == 0 then
+			f.light.Adornee = rig.model
+			f.light.Enabled = true
+			f.till = now + FLASH_TIME
+			return
+		end
+	end
+end
+local function fadeFlashes(now: number)
+	for _, f in flashes do
+		if f.till > 0 and now >= f.till then
+			f.till = 0
+			f.light.Enabled = false
+			f.light.Adornee = nil :: any
+		end
+	end
+end
+
+-- The blow it is reeling from, turned into its own space.
+local function reel(u: Record, now: number)
+	local p = (now - u.hurtAt) / HURT_TIME
+	if p <= 0 or p >= 1 then
+		return
+	end
+	local c, s = math.cos(u.yaw), math.sin(u.yaw)
+	pose.hurt, pose.hurtPower = p, u.hurtPower
+	pose.hurtX, pose.hurtZ = u.hurtX * c - u.hurtZ * s, u.hurtX * s + u.hurtZ * c
+	if not u.flashed then
+		u.flashed = true
+		if u.rig and u.lod ~= FAR and u.hurtPower > 0.3 then
+			flash(u.rig, now)
+		end
+	end
+end
 
 local function draw(u: Record, rig: Ants.Rig, root: CFrame, now: number)
 	local n = #bulkParts
@@ -396,18 +575,72 @@ local function advance(u: Record, now: number)
 		local dx, dz = x - old.X, z - old.Z
 		local dist = math.sqrt(dx * dx + dz * dz)
 		local speed = dist / dt
-		u.moving += (math.min(1, speed / (u.def.speed * 0.5)) - u.moving) * math.min(1, dt * 10)
-		local rig = u.rig
-		if rig then
-			-- feet follow the ground, but never whirr faster than the eye can read
-			u.gait = (u.gait + math.min(dist / rig.stride, 4.5 * dt)) % 1000
+		-- look the target in the eye while striking
+		local foe = if now - u.attackAt < u.attackTime * 0.6 then units[u.target] else nil
+		if foe and foe ~= u then
+			local fx, fz = foe.position.X - x, foe.position.Z - z
+			if fx * fx + fz * fz > 1 then
+				yaw = math.atan2(-fx, -fz)
+			end
 		end
 		-- smooth the 1.4 degree steps and snap turns of the packed heading
-		u.yaw = mixAngle(u.yaw, yaw, math.min(1, dt * 12))
+		local turned = mixAngle(u.yaw, yaw, math.min(1, dt * 12)) - u.yaw
+		u.yaw += turned
+		local rate = turned / dt
+		local ease = math.min(1, dt * 10)
+		local want = math.max(math.min(1, speed / (u.def.speed * 0.5)), math.min(0.5, math.abs(rate) * 0.3))
+		u.surge += (math.clamp(want - u.moving, -1, 1) - u.surge) * ease
+		u.moving += (want - u.moving) * ease
+		u.turn += (math.clamp(rate / 4, -1, 1) - u.turn) * ease
+		u.alert += ((if u.wary then 1 else 0) - u.alert) * math.min(1, dt * 4)
+		local rig = u.rig
+		if rig then
+			-- Feet follow the ground, along and around, but never whirr faster than the eye can read.
+			local along = dist / rig.stride
+			local cycles = math.min(math.max(along, math.abs(turned) / TURN_CYCLE), 4.5 * dt)
+			if cycles > 0.02 * dt then
+				u.gait = (u.gait + cycles) % 1000
+				u.advance += (math.min(1, along / cycles) - u.advance) * ease
+				u.spin += (math.clamp(turned / cycles, -TURN_CYCLE, TURN_CYCLE) - u.spin) * ease
+			end
+		end
 		u.drawnAt = now
 	end
 	local y = if u.fly then HOVER + math.sin(now * 1.7 + u.nid) * 0.6 else 0
 	u.position = Vector3.new(x, y, z)
+end
+
+-- Now and then each drawn unit looks about: enemies put it on guard, an idle nestmate gets its antennae touched.
+local function lookRound(u: Record, now: number)
+	local at, mate = u.position, nil :: Record?
+	local close = math.huge
+	local wary = now - u.attackAt < 3 or now - u.hurtAt < 3
+	for _, other in units do
+		local delta = other.position - at
+		local gap = math.sqrt(delta.X * delta.X + delta.Z * delta.Z) - other.def.radius
+		if other.slot ~= u.slot then
+			wary = wary or gap < WARY_AT
+		elseif
+			gap < close
+			and other ~= u
+			and other.moving < 0.03
+			and now - other.greetAt > 9
+			and other.fly == u.fly
+		then
+			mate, close = other, gap
+		end
+	end
+	u.wary = wary
+	if mate and not wary and close < u.def.radius + 2.5 and u.moving < 0.03 and now - u.greetAt > 9 then
+		local delta = mate.position - at
+		local heading = math.atan2(-delta.X, -delta.Z)
+		local mine = mixAngle(0, heading - u.yaw, 1)
+		local theirs = mixAngle(0, heading + math.pi - mate.yaw, 1)
+		if math.abs(mine) < 2 and math.abs(theirs) < 2 then
+			u.greetAt, u.greetYaw = now, mine
+			mate.greetAt, mate.greetYaw = now, theirs
+		end
+	end
 end
 
 local function stepLiving(now: number, camera: Camera)
@@ -472,22 +705,32 @@ local function stepLiving(now: number, camera: Camera)
 		end
 		local rig = u.rig :: Ants.Rig
 
+		if lod ~= FAR and (frame + nid) % LOOK_ROUND == 0 then
+			lookRound(u, now)
+		end
+		resetPose(u)
 		local root = CFrame.new(u.position) * CFrame.Angles(0, u.yaw, 0)
 		local age = now - u.bornAt
 		if age < HATCH_TIME then
-			-- pops out of the ground and overshoots
-			local k = age / HATCH_TIME
-			root *= CFrame.new(0, -rig.height * (1 - k) ^ 2 + math.sin(k * math.pi) * 1.6, 0) * CFrame.Angles(
-				(1 - k) * 0.7,
-				0,
-				0
-			)
+			local ground = Vector3.new(u.position.X, 0, u.position.Z)
+			root = CFrame.new(ground)
+				* CFrame.Angles(0, u.yaw, 0)
+				* Ants.falls.hatch(age / HATCH_TIME, rig, u.position.Y, pose)
 		end
 		local attack = (now - u.attackAt) / u.attackTime
-		pose.moving = u.moving
-		pose.attack = if attack < 1 then attack else 0
-		pose.fly = u.fly
-		pose.gait = u.gait
+		if attack < 1 then
+			pose.attack, pose.far, pose.below = attack, u.far, u.below
+		end
+		reel(u, now)
+		local cheer = (now - u.cheerAt) / CHEER_TIME
+		if cheer > 0 and cheer < 1 then
+			pose.cheer = cheer
+		end
+		local greet = (now - u.greetAt) / GREET_TIME
+		if greet < 1 then
+			local e = math.min(1, 4 * greet, 4 * (1 - greet)) * math.max(0, 1 - u.moving * 4) * (1 - u.alert)
+			pose.greet, pose.greetYaw = e, u.greetYaw
+		end
 		draw(u, rig, root, now)
 		if showHealth and u.hp < 1 and u.hp > 0 and distance < BAR_DISTANCE * scale then
 			showBar(u, rig)
@@ -497,12 +740,12 @@ local function stepLiving(now: number, camera: Camera)
 	end
 end
 
--- The fallen flip onto their backs with legs curled, rest a moment, then sink into the soil.
+-- The fallen go down each in their own way, rest a moment, then sink into the soil.
 local function stepDying(now: number)
 	for i = #dying, 1, -1 do
 		local u = dying[i]
 		local rig = u.rig
-		local k = (now - u.diesAt) / DEATH_TIME
+		local k = (now - u.diesAt) / Ants.falls.time[u.way]
 		if k >= 1 or not rig then
 			release(u)
 			dying[i] = dying[#dying]
@@ -512,25 +755,18 @@ local function stepDying(now: number)
 		if k < 0 then
 			advance(u, now)
 		end
-		k = math.max(k, 0)
-		local flip = math.min(1, k / 0.35)
-		local sink = math.max(0, (k - 0.55) / 0.45)
-		local mid = rig.height * 0.42
-		local ground = Vector3.new(u.position.X, 0, u.position.Z)
-		local height = u.position.Y * (1 - flip * flip)
-			+ mid
-			+ math.sin(flip * math.pi) * 1.8
-			- sink * sink * rig.height
+		resetPose(u)
+		local before = math.max(0, 1 - 6 * math.max(0, k)) -- what it was doing fades out as it falls
+		pose.moving, pose.turn, pose.surge, pose.alert =
+			u.moving * before, u.turn * before, u.surge * before, u.alert * before
+		local attack = (now - u.attackAt) / u.attackTime
+		if attack < 1 then
+			pose.attack, pose.far, pose.below = attack, u.far * before, u.below * before
+		end
+		reel(u, now)
+		local ground = CFrame.new(u.position.X, 0, u.position.Z) * CFrame.Angles(0, u.yaw, 0)
 		local side = if u.nid % 2 == 0 then 1 else -1
-		pose.moving, pose.attack, pose.fly, pose.gait = 0, 0, flip > 0.3, u.gait
-		draw(
-			u,
-			rig,
-			CFrame.new(ground + Vector3.new(0, height, 0))
-				* CFrame.Angles(0, u.yaw, flip * math.pi * 0.94 * side)
-				* CFrame.new(0, -mid, 0),
-			now * (1 - flip)
-		)
+		draw(u, rig, ground * Ants.falls.die(u.way, k, rig, side, u.position.Y, pose), now)
 	end
 end
 
@@ -543,6 +779,7 @@ local function step()
 	local now = os.clock()
 	stepLiving(now, camera)
 	stepDying(now)
+	fadeFlashes(now)
 	if #bulkParts > 0 then
 		Workspace:BulkMoveTo(bulkParts :: any, bulkFrames, Enum.BulkMoveMode.FireCFrameChanged)
 		table.clear(bulkParts)
@@ -574,6 +811,31 @@ function UnitRenderer.near(point: Vector3, radius: number): { number }
 		end
 	end
 	return out
+end
+-- World point a unit's shot will leave from at its next strike; nil when it has none or is only a few blocks far away.
+local muzzles: { [string]: Vector3 } = {} -- zero = shoots nothing
+function UnitRenderer.muzzle(nid: number): Vector3?
+	local u = units[nid]
+	local rig = u and u.rig
+	if not rig or u.lod == FAR then
+		return nil
+	end
+	local offset: Vector3 = muzzles[u.def.id] or Ants.muzzle(rig) or Vector3.zero
+	muzzles[u.def.id] = offset
+	if offset == Vector3.zero then
+		return nil
+	end
+	return CFrame.new(u.position) * CFrame.Angles(0, u.yaw, 0) * offset
+end
+-- Everybody of one colony around a point dances, not quite together.
+function UnitRenderer.cheer(slot: number, point: Vector3, radius: number)
+	local now = os.clock()
+	for _, nid in UnitRenderer.near(point, radius) do
+		local u = units[nid]
+		if u.slot == slot and now - u.cheerAt > CHEER_TIME then
+			u.cheerAt = now + 0.2 + nid * 0.137 % 0.8
+		end
+	end
 end
 function UnitRenderer.color(nid: number): Color3
 	local u = units[nid]

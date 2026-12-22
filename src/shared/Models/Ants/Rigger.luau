@@ -1,6 +1,7 @@
 --!strict
 -- Small layer over Kit that records which joint each part hangs on. Species are written in unscaled model space.
 local Kit = require(script.Parent.Parent.Kit)
+local Nature = require(script.Parent.Nature)
 local Pose = require(script.Parent.Pose)
 local K = Pose.Kind
 
@@ -21,7 +22,6 @@ export type LegSpec = {
 	pointed: boolean?, -- ends in the bare shin, for creatures with a great many legs
 	parent: number?, -- joint the hip sits on; the body by default
 	phase: number?, -- of the right leg, in cycles; the left one is half a cycle off
-	groom: boolean?,
 }
 export type Legs = {
 	at: { number }, -- z of each hip, front to back
@@ -271,7 +271,6 @@ function Rigger.new(name: string, colony: Color3, scale: number, detail: Detail,
 				shin = l.shin,
 				toe = l.toe,
 				phase = if i % 2 == 1 then 0 else 0.5,
-				groom = i == 1,
 			})
 		end
 	end
@@ -280,7 +279,7 @@ function Rigger.new(name: string, colony: Color3, scale: number, detail: Detail,
 	local function growLegs(stride: number): { Pose.Leg }
 		local legs: { Pose.Leg } = {}
 		local sweep = stride * Pose.DUTY / 2
-		for _, plan in planned do
+		for n, plan in planned do
 			local l, side = plan.spec, plan.side
 			local parent = l.parent or BODY
 			local toe = Vector3.new(l.thick * 1.45, l.thick * (if l.pointed then 0.3 else 0.8), l.thick * 1.9)
@@ -325,7 +324,9 @@ function Rigger.new(name: string, colony: Color3, scale: number, detail: Detail,
 				femur = groups[1],
 				tibia = groups[2],
 				foot = if middle or l.pointed then 0 else groups[3],
-				groom = l.groom == true and side < 0,
+				row = (n + 1) // 2,
+				last = n > #planned - 2,
+				second = (phase + 0.25) % 1 >= 0.5,
 			})
 		end
 		return legs
@@ -367,8 +368,14 @@ function Rigger.new(name: string, colony: Color3, scale: number, detail: Detail,
 			stride = stride * scale,
 			lunge = lunge * scale,
 			rear = rear or 0,
+			size = scale,
+			belly = 0,
+			wide = 0,
+			detail = if far then 2 elseif middle then 3 else 1,
+			nature = Nature[name] or error("no nature for " .. name),
 		}
 		local stand = Pose.stand(rig)
+		local lowest = math.huge
 		for i, part in parts do
 			local joint = joints[owner[i]]
 			if i > bodyParts then
@@ -388,7 +395,12 @@ function Rigger.new(name: string, colony: Color3, scale: number, detail: Detail,
 				+ math.abs(cf.UpVector.Y) * s.Y
 				+ math.abs(cf.LookVector.Y) * s.Z
 			rig.height = math.max(rig.height, cf.Position.Y + reach / 2)
+			if owner[i] == BODY then
+				lowest = math.min(lowest, cf.Position.Y - reach / 2)
+				rig.wide = math.max(rig.wide, math.abs(cf.Position.X) + part.Size.X / 2)
+			end
 		end
+		rig.belly = if lowest < math.huge then math.max(0, lowest) else 0
 		return rig
 	end
 	return self

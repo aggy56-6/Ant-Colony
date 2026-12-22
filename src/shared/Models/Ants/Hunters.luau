@@ -212,7 +212,7 @@ local function centipede(r: R)
 	local plate = rgb(222, 94, 52)
 	local leg = rgb(250, 190, 70)
 	local y = 1.0
-	local hj = r.joint(K.Segment, V(0, y, -2.2), BODY, { amp = 0.12 })
+	local hj = r.joint(K.Segment, V(0, y, -2.2), BODY, { amp = 0.12, rate = 0 })
 	local headAt, head = V(0, y + 0.1, -2.95), V(1.5, 1.0, 1.2)
 	r.block(hj, headAt, head, red, "keep", { shadow = true })
 	r.eyes(hj, headAt, head, 0.4, 0.14)
@@ -228,8 +228,12 @@ local function centipede(r: R)
 	for i = 1, 6 do
 		local z = -1.75 + (i - 1) * 1.14
 		local pivot = V(0, y, z - 0.52)
-		local joint =
-			r.joint(K.Segment, pivot, parent, { amp = if i == 1 then 0.02 else 0.11, phase = -i * 0.95 })
+		local joint = r.joint(
+			K.Segment,
+			pivot,
+			parent,
+			{ amp = if i == 1 then 0.02 else 0.11, phase = -i * 0.95, rate = i }
+		)
 		parent = joint
 		local w = 1.6 - math.abs(i - 3) * 0.08
 		r.block(
@@ -254,7 +258,7 @@ local function centipede(r: R)
 	end
 	r.limb(BODY, V(0, y, -2.5), V(0, y, 4.4), 0.95, plate, "only")
 	local tail = V(0, y, 4.45)
-	local tj = r.joint(K.Segment, tail, parent, { amp = 0.2, phase = -6.6 })
+	local tj = r.joint(K.Segment, tail, parent, { amp = 0.2, phase = -6.6, rate = 7 })
 	for side = -1, 1, 2 do
 		r.limb(tj, tail + V(side * 0.3, 0, 0), tail + V(side * 0.75, 0.3, 1.2), 0.22, red)
 	end
