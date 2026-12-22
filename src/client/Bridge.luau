@@ -1,0 +1,25 @@
+--!strict
+-- Client-side messages between the UI and the world controllers, so neither requires the other.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+
+return {
+	-- UI asks the world for something
+	place = Signal.new() :: Signal.Signal<string>, -- start placing one `buildingId` from the inventory
+	move = Signal.new() :: Signal.Signal<string>, -- start moving building uid
+	buyLand = Signal.new() :: Signal.Signal<>, -- show purchasable land chunks
+	hammer = Signal.new() :: Signal.Signal<boolean>, -- hammer mode: tapping a building selects it for editing
+	cancel = Signal.new() :: Signal.Signal<>, -- leave any world mode
+	warCamera = Signal.new() :: Signal.Signal<boolean>, -- overhead view (War Table)
+
+	-- World tells the UI
+	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | nil, detail (e.g. building id)
+	selected = Signal.new() :: Signal.Signal<string?>, -- own building uid tapped, nil = deselected
+	territoryTapped = Signal.new() :: Signal.Signal<string>, -- territory id tapped in the world or war view
+	landTapped = Signal.new() :: Signal.Signal<number, number, number>, -- chunk x, z, price: UI confirms, then requests BuyLand
+
+	-- Anyone
+	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies"
+	toast = Signal.new() :: Signal.Signal<string, string>, -- (kind, text), same kinds as the Toast remote
+	sound = Signal.new() :: Signal.Signal<string>, -- "click" "place" "collect" "sell" "error" "reward" "capture" "alarm"
+}
