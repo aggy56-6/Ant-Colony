@@ -15,6 +15,7 @@ local function setup()
 		},
 		materials = {},
 		stats = {},
+		claims = {},
 		armies = {},
 		research = { done = {}, active = {} },
 		quests = { slots = {} },
@@ -34,32 +35,38 @@ return {
 		t.eq(step(), "place")
 		me.inventory.crumb_pile = 1
 		me.buildings["3"] = { id = "crumb_pile" }
-		t.eq(step(), "place2")
-		me.inventory.crumb_pile = nil
-		me.buildings["4"] = { id = "crumb_pile" }
 		t.eq(step(), "dig")
 		me.buildings["3"].built = true
 		me.derived.output["3"] = 0.6
 		t.eq(step(), "collect")
-		me.materials.crumbs = 20
+		me.materials.crumbs = 40
 		t.eq(step(), "sell")
 		me.materials, me.stats.earn = {}, 60
+		t.eq(step(), "gift")
+		me.claims.welcome = true
+		me.inventory.soldier_den = 1
+		t.eq(step(), "barracks")
+		t.eq(Facts.tutorial(me, world, "1").place, "soldier_den", "the one that wins the first battle")
+		me.inventory = {}
+		t.eq(step(), "buyBarracks", "sold it")
+		me.inventory = { crumb_pile = 1 }
+		me.buildings["6"] = { id = "soldier_den" }
+		t.eq(step(), "place2")
+		me.inventory = {}
+		t.eq(step(), "hatch")
+		me.derived.soldiers = 2
+		t.eq(step(), "camp")
+		me.armies["1"] = { target = "twig_1" }
+		t.eq(step(), "march")
+		world.territories.twig_1.owner = "7"
 		t.eq(step(), "chamber")
 		me.inventory.egg_chamber = 1
 		t.eq(step(), "placeChamber", "bought but still in the stash")
 		me.inventory.egg_chamber = nil
 		me.buildings["5"] = { id = "egg_chamber" }
-		t.eq(step(), "barracks")
-		me.inventory.sentry_mound = nil
-		t.eq(step(), "buyBarracks", "sold it")
-		me.buildings["6"] = { id = "sentry_mound" }
-		t.eq(step(), "hatch")
-		me.derived.soldiers = 1
-		t.eq(step(), "camp")
-		me.armies["1"] = { target = "twig_1" }
-		t.eq(step(), "march")
-		world.territories.twig_1.owner = "7"
 		t.eq(step(), "done")
+		world.territories.twig_1.owner, me.stats.capture = nil, 1
+		t.eq(step(), "done", "losing the camp later does not take anyone back")
 		me.settings.tutorial = Facts.TUTORIAL_DONE
 		t.eq(step(), nil)
 	end,

@@ -13,12 +13,14 @@ return {
 	warCamera = Signal.new() :: Signal.Signal<boolean>, -- overhead view (War Table)
 
 	-- World tells the UI
+	cinema = Signal.new() :: Signal.Signal<boolean>, -- a film is on: the interface is out of the way
 	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | nil, detail (e.g. building id)
 	selected = Signal.new() :: Signal.Signal<string?>, -- own building uid tapped, nil = deselected
 	territoryTapped = Signal.new() :: Signal.Signal<string>, -- territory id tapped in the world or war view
 	landTapped = Signal.new() :: Signal.Signal<number, number, number>, -- chunk x, z, price: UI confirms, then requests BuyLand
 
 	-- Anyone
+	gift = Signal.new() :: Signal.Signal<any>, -- the welcome gift was opened; what was in it
 	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies"
 	toast = Signal.new() :: Signal.Signal<string, string>, -- (kind, text), same kinds as the Toast remote
 	sound = Signal.new() :: Signal.Signal<string, number?>, -- a name from SoundController's list, and its pitch

@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
+local Game = require(Shared.Config.Game)
 local Territories = require(Shared.Config.Territories)
 local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
@@ -329,23 +330,45 @@ local function enter()
 	})
 end
 
+-- What an arriving player sees: over the avatar's shoulder, looking slightly down.
+local function arrivalView(root: CFrame): CFrame
+	local ahead = Vector3.new(root.LookVector.X, -ARRIVAL_PITCH, root.LookVector.Z)
+	local head = root.Position + Vector3.new(0, 2, 0)
+	return CFrame.lookAt(head - ahead.Unit * FIRST_ZOOM, head)
+end
+
+-- The view after spawning at home, for a film to end on. The avatar may still be on its way.
+function CameraController.arrival(plot: CFrame): CFrame
+	local character = (Players.LocalPlayer :: Player).Character
+	local at = if character then character:GetPivot() else nil
+	local gate = plot * CFrame.new(0, 3, -Game.PLOT_TILES * Game.TILE / 2 - 10) * CFrame.Angles(0, math.pi, 0)
+	return arrivalView(if at and (at.Position - gate.Position).Magnitude < 20 then at else gate)
+end
+
+-- While held, something else moves the camera and the avatar stands still.
+local held, first = false, true
+local last: Vector3? = nil
+function CameraController.hold(on: boolean)
+	held = on
+	setControls(not on)
+	if not on then
+		last, first = nil, true -- take over the way a fresh spawn does
+	end
+end
+
 local function followArrivals()
 	local player = Players.LocalPlayer :: Player
-	local last: Vector3? = nil
-	local first = true
 	RunService:BindToRenderStep("FaceArrival", Enum.RenderPriority.Camera.Value - 1, function()
 		local character = player.Character
 		local body = character and character:FindFirstChild("HumanoidRootPart")
-		if not body or overhead then
+		if not body or overhead or held then
 			return
 		end
 		local root = (body :: BasePart).CFrame
 		if not last or (root.Position - last).Magnitude > ARRIVAL then
-			local ahead = Vector3.new(root.LookVector.X, -ARRIVAL_PITCH, root.LookVector.Z)
-			local head = root.Position + Vector3.new(0, 2, 0)
 			-- the default camera keeps this direction and its own distance
 			local camera = Workspace.CurrentCamera :: Camera
-			camera.CFrame = CFrame.lookAt(head - ahead.Unit * FIRST_ZOOM, head)
+			camera.CFrame = arrivalView(root)
 			if first then
 				first = false
 				player.CameraMinZoomDistance = FIRST_ZOOM -- pushes the default camera out, then lets go

@@ -226,6 +226,9 @@ function Harness:instance(class, parent, name)
 		_h = self,
 	}, Mock)
 	inst._props.Name = name or class
+	if class == "ScreenGui" then
+		inst._props.Enabled = true -- as in Roblox
+	end
 	if parent then
 		inst.Parent = parent
 	end
@@ -1155,6 +1158,12 @@ ClassMethods.MarketplaceService = {
 		table.insert(self._h.prompts, { player = player, product = id })
 	end,
 }
+ClassMethods.AnalyticsService = {
+	LogOnboardingFunnelStepEvent = function(self, _player, step, name)
+		self._h.funnel = self._h.funnel or {}
+		table.insert(self._h.funnel, `{step} {name}`)
+	end,
+}
 ClassMethods.PolicyService = {
 	GetPolicyInfoForPlayerAsync = function(self)
 		return self._h.policy
@@ -1901,6 +1910,12 @@ function Harness:join(name, userId)
 	p.Parent = self:service("Players")
 	self:_fire(self:service("Players"), "PlayerAdded", p)
 	return p
+end
+-- Makes a new colony one that is past its first minutes: no opening film, no tutorial, no head start on digs.
+function Harness:settle(player)
+	local data = self:serverModule("Services/ColonyService").get(player).data
+	data.settings.tutorial = 100
+	data.stats.build, data.stats.collect = 10, 1
 end
 function Harness:leave(player)
 	if player._props.Parent == nil then

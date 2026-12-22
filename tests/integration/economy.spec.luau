@@ -91,6 +91,7 @@ return {
 	["dig queue: sharing, priority, countdowns"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
+		h:settle(p)
 		c:set({ "inventory", "nursery" }, 9)
 		local uids = {}
 		for i = 1, 7 do
@@ -246,6 +247,7 @@ return {
 	["digs and research carry on across servers"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
+		h:settle(p)
 		c:set({ "inventory", "clay_flats" }, 1) -- 300 s of work
 		local _, uid = h:request(p, "Place", "clay_flats", 18, 2, 0)
 		h:request(p, "Place", "crumb_pile", 30, 2, 0)

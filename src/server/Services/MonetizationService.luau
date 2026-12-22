@@ -255,6 +255,22 @@ function MonetizationService.Start()
 	end)
 	Every(1, endBoosts)
 	-- Roblox only says which product was paid for, so the choice is saved before the player is asked to pay.
+	ColonyService.handle("ClaimWelcome", function(colony)
+		if colony.data.claims.welcome then
+			return false, "Already claimed"
+		end
+		local gift = Shop.welcomeGift
+		colony:set({ "claims", "welcome" }, true)
+		colony:give("amber", gift.amber)
+		for id, count in gift.buildings :: { [string]: number } do
+			BuildingService.addItem(colony, id, count)
+		end
+		for key, seconds in gift.boosts :: { [string]: number } do
+			addBoost(colony, key, seconds)
+		end
+		Bus.giftOpened:Fire(colony)
+		return true, gift
+	end)
 	ColonyService.handle("WishBuilding", function(colony, id)
 		local def = Buildings.byId[id]
 		local product = if def and def.shop then productBy("key", "building_" .. def.rarity:lower()) else nil

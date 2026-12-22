@@ -102,6 +102,54 @@ local function find(player, layer, text)
 	error("nothing called " .. text)
 end
 
+-- A colony at a part of the tutorial, and the controller that guides it
+local function fresh(part)
+	return function(me, world)
+		me.sugar, me.amber, me.settings, me.claims = 500, 0, {}, {}
+		me.buildings = { ["1"] = me.buildings["1"], ["2"] = me.buildings["2"] }
+		me.inventory = { crumb_pile = 2, sentry_mound = 1 }
+		me.research, me.materials, me.armies = { done = {}, active = {} }, {}, { ["1"] = { name = "Army 1" } }
+		me.stats = { play = 60 }
+		me.boosts, me.derived.output = {}, {}
+		world.nightMarket.open, world.event.id = false, nil
+		for _, t in world.territories do
+			t.owner = nil
+		end
+		if part >= 3 then
+			me.inventory.crumb_pile = 1
+			me.buildings["3"] =
+				{ id = "crumb_pile", x = 28, z = 4, rot = 0, built = true, stored = 0, lastTick = 0 }
+			me.derived.output["3"] = { rate = 0.6, cap = 120 }
+			me.materials = { crumbs = 40 }
+		end
+		if part >= 4 then
+			me.materials, me.stats.earn = {}, 120
+		end
+		if part >= 7 then
+			me.claims.welcome, me.inventory, me.derived.soldiers = true, { sentry_mound = 1 }, 2
+			me.buildings["4"] = me.buildings["3"]
+			me.buildings["5"] =
+				{ id = "soldier_den", x = 20, z = 4, rot = 0, built = true, stored = 0, lastTick = 0 }
+		end
+	end
+end
+-- `at` = where the arrow's target is on the phone, as x, y, width, height: layout happens in the browser, after this.
+local function guided(film, at)
+	return function(w)
+		if film then
+			w.State.me.stats = {}
+		end
+		w.env.spawn(w.tutorial().Start)
+		w.h:advance(film or 0.5, 1 / 30)
+		if at then
+			local Guide = w.guide()
+			local target = Guide.find(Guide.aimed)
+			target._props.AbsolutePosition = roblox.Vector2.new(at[1], at[2])
+			target._props.AbsoluteSize = roblox.Vector2.new(at[3], at[4])
+		end
+	end
+end
+
 -- name, action, state tweak, film: { frames, what happens at each frame }
 local SHOTS = {
 	{
@@ -127,6 +175,19 @@ local SHOTS = {
 			world.nightMarket.open = false
 		end,
 	},
+	{ "tutorial_film", guided(4), fresh(1) },
+	{ "tutorial_place", guided(), fresh(1) },
+	{ "tutorial_sell", guided(nil, { 474, 6, 110, 47 }), fresh(3) },
+	{
+		"tutorial_sellall",
+		function(w)
+			guided()(w)
+			w.Bridge.open:Fire("sell")
+		end,
+		fresh(3),
+	},
+	{ "tutorial_gift", guided(nil, { 429, 260, 107, 41 }), fresh(4) },
+	{ "tutorial_camp", guided(nil, { 429, 260, 107, 41 }), fresh(7) },
 	{
 		"hud_boss",
 		function() end,
@@ -301,6 +362,13 @@ for _, size in SIZES do
 				local list = player.PlayerGui[layer]:FindFirstChildWhichIsA("ScrollingFrame", true)
 				list.CanvasPosition = roblox.Vector2.new(0, y)
 			end,
+			State = State,
+			tutorial = function()
+				return h:find(client .. "Controllers/TutorialController", env)
+			end,
+			guide = function()
+				return h:find(client .. "UI/Guide", env)
+			end,
 			Bridge = h:find(client .. "Bridge", env),
 			effect = function(name, data)
 				env.spawn(function()
@@ -322,7 +390,9 @@ for _, size in SIZES do
 			end
 			local guis = {}
 			for _, gui in player.PlayerGui:GetChildren() do
-				table.insert(guis, visit(gui))
+				if not gui:IsA("BillboardGui") then -- those belong in the world
+					table.insert(guis, visit(gui))
+				end
 			end
 			local name = if film
 				then string.format("%s%03d_%d", shot[1], i, size[1])

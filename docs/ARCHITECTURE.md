@@ -47,6 +47,11 @@ Everything stands on y = 0. Sector 1 points to -Z; plots sit 620 studs out facin
 
 `UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
 
+## The first minutes
+A new colony goes from the loading screen into `World/Cutscene` (7 s, any button skips it, never for someone who has played or uses reduced motion) and from there into the tutorial. `Facts.tutorial` works out the current step from saved state alone, so it survives leaving halfway and can never be out of order. `Controllers/TutorialController` shows the way: an arrow on a button (`UI/Guide`; a button gets a name with `Guide.mark`), a beacon and a trail in the yard (`World/Beacon`), and the next building already in hand. `Hud` keeps everything hidden until its step (`from(part, instance)`), offers and the shop included. After the tutorial `Config/Goals` always has one next thing to do, paid by `GoalService`.
+
+The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL`, and the Soldier Den in `Shop.welcomeGift`, without which the first battle is lost. `tests/integration/tutorial.spec.luau` plays it with a player who only presses what the arrow is on. `FunnelService` reports each step to Roblox's onboarding funnel; never renumber its steps.
+
 ## Sound
 
 `SoundController` is the only code that plays anything. The interface asks with `Bridge.sound:Fire(name, pitch?)` and the world with `Bridge.soundAt:Fire(name, position)`; its `CLIPS` table holds every name with its volume and how often it may repeat. Fighting near the camera builds up "heat", which starts the battle music. Effects are slices of one uploaded file (`Config/SoundMap`, written by `tools/audio/build.py`); ids live in `Config/SoundIds`, and while one is 0 its sound falls back to a built-in clip or stays silent. Uploading and licence: `docs/AUDIO.md`.

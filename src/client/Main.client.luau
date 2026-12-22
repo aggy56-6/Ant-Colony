@@ -14,6 +14,7 @@ local ORDER = {
 	"PlacementController",
 	"SoundController",
 	"UIController",
+	"TutorialController",
 }
 
 local loaded: { any } = {}

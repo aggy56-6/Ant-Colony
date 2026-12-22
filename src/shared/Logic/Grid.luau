@@ -77,6 +77,34 @@ function Grid.blocked(
 	return nil
 end
 
+-- The legal spot closest to a tile, or nil within `reach` tiles of it.
+function Grid.nearestFree(
+	defs: Defs,
+	land: { [string]: boolean },
+	buildings: { [string]: any },
+	def: Types.BuildingDef,
+	x: number,
+	z: number,
+	rot: number,
+	reach: number?
+): (number?, number?)
+	for r = 0, reach or 24 do
+		local bestX: number?, bestZ: number?, best = nil, nil, math.huge
+		for dx = -r, r do
+			for dz = -r, r, if math.abs(dx) == r then 1 else math.max(1, 2 * r) do
+				local far = dx * dx + dz * dz
+				if far < best and not Grid.blocked(defs, land, buildings, def, x + dx, z + dz, rot) then
+					bestX, bestZ, best = x + dx, z + dz, far
+				end
+			end
+		end
+		if bestX then
+			return bestX, bestZ
+		end
+	end
+	return nil, nil
+end
+
 -- Tile distance between footprint centres, used by auras.
 function Grid.distance(defs: Defs, a: Placed, b: Placed): number
 	local aw, ad = Grid.footprint(defs[a.id], a.rot)

@@ -12,6 +12,7 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Mutations = require(Shared.Config.Mutations)
+local Shop = require(Shared.Config.Shop)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Net = require(Shared.Net)
@@ -289,6 +290,31 @@ function UIController.Start()
 	guis.Hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(resized)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resized)
 
+	Bridge.cinema:Connect(function(on: boolean)
+		for _, name in { "Hud", "Windows", "Overlay" } do
+			guis[name].Enabled = not on
+		end
+		if not on then
+			build() -- so it swings in now, not unseen behind the film
+		end
+	end)
+	Bridge.gift:Connect(function(gift: any)
+		local items: { Popups.Reward } = { { icon = "amber", text = `+{gift.amber}` } }
+		for id, count in gift.buildings do
+			table.insert(items, {
+				icon = Buildings.get(id).unit and "soldier" or "home",
+				text = `{count}x {Buildings.get(id).name}`,
+			})
+		end
+		for key, seconds in gift.boosts do
+			for _, boost in Shop.boosts do
+				if boost.key == key then
+					table.insert(items, { icon = boost.icon, text = `2x for {Format.time(seconds)}` })
+				end
+			end
+		end
+		Popups.rewards(layers.Overlay, "Free gift!", "gift", "All yours. Welcome to the yard!", items)
+	end)
 	Bridge.open:Connect(open)
 	Bridge.selected:Connect(select)
 	Bridge.territoryTapped:Connect(function(id: string)

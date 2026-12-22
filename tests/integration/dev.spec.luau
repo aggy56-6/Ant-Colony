@@ -38,6 +38,21 @@ return {
 		Dev.run(p, "/dev")
 		h:assertClean()
 	end,
+	["/fresh makes the next visit a first one"] = function(t)
+		local h, p, colony = boot(true)
+		colony:give("sugar", 1e6)
+		h:settle(p)
+		h:serverModule("Services/DevService").run(p, "/fresh")
+		t.ok(colony.data.sugar > 1e6, "nothing happens until they leave")
+		h:leave(p)
+		h:advance(5)
+		local again = h:join("Dev", 1)
+		h:advance(2)
+		local data = h:serverModule("Services/ColonyService").get(again).data
+		t.eq(data.sugar, 500)
+		t.eq(data.settings.tutorial, nil)
+		t.eq(next(data.stats) == nil or (data.stats.build or 0) == 0, true)
+	end,
 	["commands are not even created outside Studio"] = function(t)
 		local h = boot(false)
 		t.eq(#h:service("TextChatService"):GetChildren(), 0)

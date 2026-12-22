@@ -15,6 +15,10 @@ local Game = {
 	START_SUGAR = 500,
 	START_AMBER = 0,
 	START_INVENTORY = { crumb_pile = 2, sentry_mound = 1 },
+	-- The first minute: nobody waits for their first few digs, and the first forager opens full of food.
+	QUICK_DIGS = 4,
+	QUICK_DIG_TIME = 1,
+	FIRST_HAUL = 40,
 	START_BUILDINGS = { -- already built; tile coordinates of the min corner
 		{ id = "egg_chamber", x = 26, z = 10, rot = 0 },
 		{ id = "egg_chamber", x = 34, z = 10, rot = 0 },

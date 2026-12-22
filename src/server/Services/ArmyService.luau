@@ -143,6 +143,7 @@ function ArmyService.Init()
 			return false, reason
 		end
 		setTarget(colony, key, target)
+		Bus.armySent:Fire(colony)
 		return true
 	end)
 

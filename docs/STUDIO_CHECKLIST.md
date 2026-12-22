@@ -5,10 +5,10 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 **Open it**
 1. `rojo build -o AntColony.rbxl`, then open the file in Studio. Good: no errors, and an almost empty Workspace (the yard is built when the game starts).
 2. Publish it privately once (File > Publish), then turn on Game Settings > Security > *Enable Studio Access to API Services*. Saves need both.
-3. Press Play. Good: the loading screen goes away, the camera looks at your mound over your avatar, and Output has no red lines.
+3. Press Play. Good: the loading screen fades into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound), it ends behind your avatar without a jump, and Output has no red lines. Press Play again and skip it halfway. To see it again after that, type `/fresh` in the chat and rejoin.
 
 **First five minutes**
-4. Follow the hint at the bottom. Good: every hint names something you can see and do. Report: the exact hint you got stuck on.
+4. Do only what the arrow shows, with the sound off. Good: the tutorial takes about a minute and you never wonder "now what?". Report: every moment you did, and the words on the card at the time.
 5. Place, turn and move a building. Good: the ghost follows the mouse, green where it fits and red where it doesn't.
 6. Reset the avatar (Esc > Reset). Good: the labels over buildings and flags are still there afterwards. Report: any that vanish.
 7. Upload the sound files first (`docs/AUDIO.md`), then click every kind of button once and listen. Good: each makes a sound, music plays, and it changes when a boss arrives. Report: silent ones, and any that are too loud or get annoying.

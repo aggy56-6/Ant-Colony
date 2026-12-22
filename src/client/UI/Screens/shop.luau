@@ -13,12 +13,16 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Cards = require(UI.Cards)
+local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
 local Store = require(UI.Store)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
+
+local BULK = 10 -- most the server takes in one go
+local bulk = false -- buy as many as possible per tap; kept while the game runs
 
 local KIND: { [string]: string } = {
 	foragers = "forager",
@@ -91,6 +95,21 @@ local function build(ctx: Window.Context)
 		timer.Text = `New stock in {Format.time(State.me.shop.restockAt - Clock.now())}`
 	end)
 
+	local many: Ui.Button
+	many = Ui.button("", "bark", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -6, 0, -4),
+		Size = UDim2.fromOffset(150, 42),
+		TextSize = 22,
+		Parent = ctx.body,
+	}, function()
+		bulk = not bulk
+		many.setText(if bulk then "Buy max" else "Buy 1")
+		many.setTone(if bulk then "leaf" else "bark")
+	end)
+	many.setText(if bulk then "Buy max" else "Buy 1")
+	many.setTone(if bulk then "leaf" else "bark")
+
 	local grid = Ui.scroll({
 		Position = UDim2.fromOffset(0, 44),
 		Size = UDim2.new(1, 0, 1, -44),
@@ -126,11 +145,21 @@ local function build(ctx: Window.Context)
 			TextSize = 28,
 			Parent = card.footer,
 		}, function(button)
+			local count = 1
+			if bulk then
+				local money = if def.cost > 0 then State.me.sugar // def.cost else BULK
+				count =
+					math.clamp(math.min(money, stockOf(def.id) or 1, Economy.room(State.me, def)), 1, BULK)
+			end
 			Actions.send(button, function()
 				Bridge.sound:Fire("place")
-				Bridge.toast:Fire("good", `{def.name} is in your Stash`)
-			end, "BuyItem", def.id, 1)
+				Bridge.toast:Fire(
+					"good",
+					if count > 1 then `{count}x {def.name} in your Stash` else `{def.name} is in your Stash`
+				)
+			end, "BuyItem", def.id, count)
 		end, Icons.at("sugar", 34))
+		Guide.mark("buy:" .. def.id, buy.root)
 		local robux: Ui.Button? = nil
 		if product then
 			robux = Store.buildingButton(def, product, {

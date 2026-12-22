@@ -11,6 +11,7 @@ local Research = require(Shared.Config.Research)
 local Grid = require(Shared.Logic.Grid)
 local Clock = require(Shared.Util.Clock)
 local World = require(script.Parent.Parent.World)
+local Template = require(script.Parent.Parent.Data.Template)
 local Bus = require(script.Parent.Parent.Bus)
 local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
@@ -24,6 +25,7 @@ local function amount(text: string?): number?
 	return if value then value * (SUFFIX[suffix or ""] or 1) else nil
 end
 
+local restarting: { [Colony]: boolean } = {}
 local rushing: { [Colony]: boolean } = {}
 local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string } } = {
 	sugar = {
@@ -57,6 +59,13 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 			local n = math.clamp(math.floor(tonumber(args[2]) or 1), 1, 50)
 			BuildingService.addItem(colony, args[1], n)
 			return `+{n} {Buildings.byId[args[1]].name}`
+		end,
+	},
+	fresh = {
+		help = "/fresh (start over at the next join)",
+		run = function(colony)
+			restarting[colony] = true
+			return "Stop and press Play again to start as a new player"
 		end,
 	},
 	land = {
@@ -162,6 +171,13 @@ function DevService.Start()
 	end
 	Bus.leaving:Connect(function(colony: Colony)
 		rushing[colony] = nil
+		if restarting[colony] then
+			restarting[colony] = nil
+			local data: { [string]: any } = colony.data :: any
+			for key, value in Template.new(Clock.now()) :: any do
+				data[key] = value
+			end
+		end
 	end)
 end
 return DevService

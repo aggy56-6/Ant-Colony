@@ -22,6 +22,9 @@ return {
 	eventStarted = Signal.new() :: Signal.Signal<string>,
 	eventEnded = Signal.new() :: Signal.Signal<string>,
 
+	giftOpened = Signal.new() :: Signal.Signal<Colony>, -- the one-time welcome gift
+	armySent = Signal.new() :: Signal.Signal<Colony>,
+
 	-- Counters for quests, stats and analytics: (colony, metric, amount, arg)
 	--   collect(material) build(kind) kill(unit) capture(territoryKind) hold(territoryKind, seconds) earn buy(id)
 	--   research(id) play(seconds) allied(seconds) bossDamage roll(queenId) craft(id) donate

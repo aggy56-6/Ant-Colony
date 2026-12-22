@@ -16,6 +16,7 @@ local ORDER = {
 	"QuestService",
 	"DailyService",
 	"MonetizationService",
+	"GoalService",
 	"SocialService",
 	-- war
 	"UnitService",
@@ -26,6 +27,7 @@ local ORDER = {
 	-- presentation and bookkeeping
 	"WorldService",
 	"LeaderboardService",
+	"FunnelService",
 	"DevService", -- does nothing outside Studio
 }
 

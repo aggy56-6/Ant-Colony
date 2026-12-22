@@ -213,13 +213,5 @@ function ShopService.Start()
 		grant(colony, reward)
 		return true, reward
 	end)
-	ColonyService.handle("ClaimWelcome", function(colony)
-		if colony.data.claims.welcome then
-			return false, "Already claimed"
-		end
-		colony:set({ "claims", "welcome" }, true)
-		grant(colony, Shop.welcomeGift)
-		return true, Shop.welcomeGift
-	end)
 end
 return ShopService

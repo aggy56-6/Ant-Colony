@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local Client = script.Parent.Parent
 local Ui = require(Client.UI.Ui)
+local Guide = require(Client.UI.Guide)
 local Theme = require(Client.UI.Theme)
 local View = require(Client.UI.View)
 local Pointer = require(script.Parent.Pointer)
@@ -14,6 +15,7 @@ export type Action = {
 	tone: string,
 	run: () -> (),
 	noMouse: boolean?,
+	mark: string?, -- see Guide.mark
 }
 
 local ABOVE_HOTBAR = 132
@@ -69,7 +71,7 @@ local function render()
 	)
 	for i, action in shown do
 		local hint = if kind == "mouse" then action.key elseif kind == "gamepad" then action.pad else nil
-		Ui.button(if hint then `{action.text} [{hint}]` else action.text, action.tone, {
+		local button = Ui.button(if hint then `{action.text} [{hint}]` else action.text, action.tone, {
 			Size = UDim2.fromOffset(width, View.touch),
 			TextSize = 22,
 			LayoutOrder = i,
@@ -78,6 +80,9 @@ local function render()
 		}, function()
 			action.run()
 		end)
+		if action.mark then
+			Guide.mark(action.mark, button.root)
+		end
 	end
 	local pill, label = Ui.pill(text, 22, Theme.soilDark, { LayoutOrder = 1 })
 	Ui.frame({

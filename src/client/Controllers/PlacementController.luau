@@ -15,7 +15,9 @@ local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Economy = require(Shared.Logic.Economy)
 local Grid = require(Shared.Logic.Grid)
+local Production = require(Shared.Logic.Production)
 local Net = require(Shared.Net)
+local Clock = require(Shared.Util.Clock)
 local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
@@ -25,6 +27,7 @@ local ContextBar = require(Client.World.ContextBar)
 local Ghost = require(Client.World.Ghost)
 local LandPlates = require(Client.World.LandPlates)
 local Pointer = require(Client.World.Pointer)
+local Stores = require(Client.World.Stores)
 
 local PRIORITY = 3200 -- above the phone thumbstick (3000) and the overhead view, so grabbing the ghost does nothing else
 local FINGER = 90 -- pixels the ghost floats above a dragging finger, so it stays visible
@@ -222,6 +225,12 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		local ground = Pointer.ground(camera:ViewportPointToRay(size.X / 2, size.Y / 2))
 		local start = if ground then plot:PointToObjectSpace(ground) else Vector3.new(0, 0, -Grid.HALF / 2)
 		set(Grid.tileAt(def, rot, start))
+		if Pointer.kind() == "touch" then -- nothing follows the finger yet, so begin somewhere it can be placed
+			local nx, nz = Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, x, z, rot)
+			if nx and nz then
+				x, z = nx, nz
+			end
+		end
 	end
 
 	-- With no pointer to follow, step to a free neighbour so tapping Place again keeps working.
@@ -371,6 +380,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			noMouse = true,
 			pad = "A",
 			tone = "leaf",
+			mark = "confirm",
 			run = confirm,
 		},
 		{ text = "Rotate", key = "R", pad = "X", tone = "honey", run = s.rotate :: any },
@@ -492,6 +502,15 @@ local function pick(ray: Ray)
 	local uid = BuildingRenderer.pick(ray)
 	if uid then
 		Bridge.sound:Fire("click")
+		local v = BuildingRenderer.view(uid)
+		if
+			v
+			and v.def.material
+			and v.built
+			and Production.stored(State.me.buildings[uid], State.me.derived.output[uid], Clock.now()) >= 1
+		then
+			Stores.collect(v) -- one tap gathers, whatever else it opens
+		end
 		Bridge.selected:Fire(uid)
 	elseif selected then
 		Bridge.selected:Fire(nil)

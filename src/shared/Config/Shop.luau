@@ -477,5 +477,6 @@ return {
 		FIRSTDIG = { amber = 50 },
 		SUGARRUSH = { sugar = 2500 },
 	} :: { [string]: { amber: number?, sugar: number? } },
-	welcomeGift = { amber = 25 } :: { amber: number?, sugar: number? }, -- one-time claim button on the HUD
+	-- Handed over during the tutorial. The den matters: its two soldiers are what makes the first battle a win.
+	welcomeGift = { amber = 25, buildings = { soldier_den = 1 }, boosts = { sugar = 600 } },
 }

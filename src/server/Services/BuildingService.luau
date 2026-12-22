@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
 local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
+local Game = require(Shared.Config.Game)
 local Grid = require(Shared.Logic.Grid)
 local Digging = require(Shared.Logic.Digging)
 local Economy = require(Shared.Logic.Economy)
@@ -146,10 +147,24 @@ local function allocate(colony: Colony, site: Site)
 	colony:derive("diggersBusy", busy)
 end
 
+-- Nothing gathered yet, and no other forager to gather it.
+local function firstForager(colony: Colony, uid: string): boolean
+	local data = colony.data
+	if not Buildings.isForager(Buildings.get(data.buildings[uid].id)) or (data.stats.collect or 0) > 0 then
+		return false
+	end
+	for other, b in data.buildings do
+		if other ~= uid and b.built and Buildings.isForager(Buildings.get(b.id)) then
+			return false
+		end
+	end
+	return true
+end
+
 local function finish(colony: Colony, uid: string, at: number)
 	local b = colony.data.buildings[uid]
 	b.built, b.work, b.doneAt, b.queued = true, nil, nil, nil
-	b.stored, b.lastTick = 0, at
+	b.stored, b.lastTick = if firstForager(colony, uid) then Game.FIRST_HAUL else 0, at
 	local i = table.find(colony.data.digQueue, uid)
 	if i then
 		table.remove(colony.data.digQueue, i)
@@ -318,6 +333,7 @@ local function place(colony: Colony, id: string, x: number, z: number, rot: numb
 	local uid = tostring(data.nextUid)
 	colony:set({ "nextUid" }, data.nextUid + 1)
 	local instant = def.buildTime <= 0
+	local quick = (data.stats.build or 0) + #data.digQueue < Game.QUICK_DIGS
 	withQueue(colony, function()
 		data.buildings[uid] = {
 			id = id,
@@ -328,7 +344,7 @@ local function place(colony: Colony, id: string, x: number, z: number, rot: numb
 			stored = 0,
 			lastTick = Clock.now(),
 			worker = false,
-			work = def.buildTime,
+			work = if quick then math.min(def.buildTime, Game.QUICK_DIG_TIME) else def.buildTime,
 		}
 		if not instant then
 			table.insert(data.digQueue, uid)

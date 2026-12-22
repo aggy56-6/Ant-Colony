@@ -229,14 +229,25 @@ end
 
 ---------------------------------------------------------------- first minutes
 
-Facts.TUTORIAL_DONE = 100 -- value of the "tutorial" setting once the hints are over or skipped
-export type Step = { key: string, text: string, icon: string, open: string? }
--- The current first-minutes hint, worked out from state alone so it can never get stuck or out of order.
+Facts.TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over or skipped
+Facts.TUTORIAL_PARTS = 8
+export type Step = {
+	key: string,
+	part: number, -- 1..TUTORIAL_PARTS, for the dots on the card and for what the HUD shows so far
+	text: string, -- a few words; the arrow does the explaining
+	icon: string,
+	open: string?, -- screen the card opens, and its tab
+	tab: string?,
+	buy: string?, -- building id to buy there
+	place: string?, -- building id to put on the plot
+	action: string?, -- label of the card's own button
+}
+-- Where a new player is in their first minutes, worked out from state alone so it can never get stuck or out of order.
 function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: string?): Step?
 	if (tonumber(me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE then
 		return nil
 	end
-	local foragers, chambers, waiting, barracks = 0, 0, 0, 0
+	local foragers, chambers, waiting, troops = 0, 0, 0, 0
 	for uid, b in me.buildings do
 		local def = Buildings.byId[b.id]
 		if def.material then
@@ -247,82 +258,99 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 		elseif def.workers then
 			chambers += 1
 		elseif def.unit then
-			barracks += 1
+			troops += def.squad or 1
 		end
 	end
-	local spareChamber, spareBarracks: string? = false, nil
+	local chamber: string?, barracks: string?, squad = nil, nil, 0
 	for id, count in me.inventory do
 		local def = Buildings.byId[id]
 		if count > 0 and def then
-			spareChamber = spareChamber or def.workers ~= nil
-			spareBarracks = if def.unit then def.name else spareBarracks
+			chamber = if def.workers then id else chamber
+			if def.unit and (def.squad or 1) > squad then
+				barracks, squad = id, def.squad or 1
+			end
 		end
 	end
+	local pile = (me.inventory.crumb_pile or 0) > 0
 	local earned = (me.stats.earn or 0) > 0
-	if foragers == 0 and (me.inventory.crumb_pile or 0) > 0 then
-		return { key = "place", icon = "stash", text = "Tap a Crumb Pile below and place it on your land" }
-	elseif foragers < 2 and (me.inventory.crumb_pile or 0) > 0 then
-		return { key = "place2", icon = "stash", text = "Nice! Place your second Crumb Pile too" }
+	if foragers == 0 and pile then
+		return {
+			key = "place",
+			part = 1,
+			icon = "m:crumbs",
+			text = "Drop your Crumb Pile!",
+			place = "crumb_pile",
+		}
 	elseif foragers == 0 then
 		return {
 			key = "buyForager",
+			part = 1,
 			icon = "shop",
-			text = "Buy a Crumb Pile so your workers can forage",
+			text = "Buy a Crumb Pile",
 			open = "shop",
+			tab = "foragers",
+			buy = "crumb_pile",
 		}
-	elseif waiting == 0 then
-		return { key = "dig", icon = "shovel", text = "Your diggers are on it. This only takes a moment" }
+	elseif waiting == 0 and not earned then
+		return { key = "dig", part = 1, icon = "shovel", text = "Dig, dig, dig!" }
 	elseif not earned and next(me.materials) == nil then
-		return { key = "collect", icon = "m:crumbs", text = "Tap your Crumb Pile to collect what it gathered" }
+		return { key = "collect", part = 2, icon = "m:crumbs", text = "Grab the crumbs!" }
 	elseif not earned then
-		return { key = "sell", icon = "sell", text = "Sell your materials for Sugar", open = "sell" }
-	elseif chambers <= #Game.START_BUILDINGS and spareChamber then
+		return { key = "sell", part = 3, icon = "sugar", text = "Sell them for Sugar!", open = "sell" }
+	elseif not me.claims.welcome then
+		return { key = "gift", part = 4, icon = "gift", text = "A free gift!", action = "Open!" }
+	elseif troops < 2 and barracks then
+		return { key = "barracks", part = 5, icon = "soldier", text = "Build an army!", place = barracks }
+	elseif troops < 2 then
+		return {
+			key = "buyBarracks",
+			part = 5,
+			icon = "soldier",
+			text = "Buy more soldiers",
+			open = "shop",
+			tab = "barracks",
+			buy = if me.sugar >= Buildings.get("soldier_den").cost then "soldier_den" else "sentry_mound",
+		}
+	elseif foragers < 2 and pile then
+		return {
+			key = "place2",
+			part = 6,
+			icon = "m:crumbs",
+			text = "Soldiers are hatching. More crumbs!",
+			place = "crumb_pile",
+		}
+	end
+	local target = if slot then "twig_" .. slot else ""
+	local camp = world.territories[target]
+	if camp and camp.owner == nil and (me.stats.capture or 0) == 0 then
+		for _, army in me.armies do
+			if army.target == target then
+				return { key = "march", part = 7, icon = "flag", text = "Run with your army!" }
+			end
+		end
+		if me.derived.soldiers < 2 then
+			return { key = "hatch", part = 7, icon = "soldier", text = "Your soldiers are hatching..." }
+		end
+		return { key = "camp", part = 7, icon = "swarm", text = "Take that camp!", action = "Attack!" }
+	elseif chambers <= #Game.START_BUILDINGS and chamber then
 		return {
 			key = "placeChamber",
-			icon = "stash",
-			text = "Place your new chamber so its workers can move in",
+			part = 8,
+			icon = "worker",
+			text = "New home for workers!",
+			place = chamber,
 		}
 	elseif chambers <= #Game.START_BUILDINGS then
 		return {
 			key = "chamber",
+			part = 8,
 			icon = "worker",
-			text = "Buy a chamber: more workers run more foragers",
+			text = "Get more workers!",
 			open = "shop",
-		}
-	elseif barracks == 0 and spareBarracks then
-		return { key = "barracks", icon = "soldier", text = `Place your {spareBarracks} to raise soldiers` }
-	elseif barracks == 0 then
-		return {
-			key = "buyBarracks",
-			icon = "shop",
-			text = "Buy a Sentry Mound to raise your first soldiers",
-			open = "shop",
-		}
-	elseif me.derived.soldiers == 0 then
-		return { key = "hatch", icon = "soldier", text = "Your first soldier is on its way out of the mound" }
-	end
-	local camp = if slot then world.territories["twig_" .. slot] else nil
-	if camp and camp.owner == nil then
-		for _, army in me.armies do
-			if army.target == "twig_" .. (slot :: string) then
-				return {
-					key = "march",
-					icon = "flag",
-					text = "Your army is marching. Hold the camp to raise your flag",
-				}
-			end
-		end
-		return {
-			key = "camp",
-			icon = "swarm",
-			text = "Send Army 1 to the Twig Camp in front of your mound",
-			open = "colony",
+			tab = "chambers",
+			buy = "egg_chamber",
 		}
 	end
-	return {
-		key = "done",
-		icon = "queens",
-		text = "Your colony is thriving. The whole yard is yours to take!",
-	}
+	return { key = "done", part = 8, icon = "queens", text = "The whole yard is yours to take!" }
 end
 return Facts

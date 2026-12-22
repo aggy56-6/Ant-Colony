@@ -12,6 +12,7 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Facts = require(UI.Facts)
+local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -163,6 +164,7 @@ local function build(ctx: Window.Context)
 	}, function(button)
 		Actions.send(button, sold, "Sell")
 	end, Icons.at("sugar", 44))
+	Guide.mark("sellAll", sellAll.root)
 
 	type Row = { root: Frame, paint: () -> () }
 	local rows: { [string]: Row } = {}

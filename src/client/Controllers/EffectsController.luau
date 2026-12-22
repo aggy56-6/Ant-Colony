@@ -19,6 +19,7 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Movers = require(Client.Effects.Movers)
 local Particles = require(Client.Effects.Particles)
+local Shake = require(Client.Effects.Shake)
 local UnitRenderer = require(script.Parent.UnitRenderer)
 
 local EffectsController = {}
@@ -93,6 +94,7 @@ local function slam(at: Vector3, radius: number, color: Color3, delay: number, h
 	task.delay(delay, function()
 		Particles.burst("dust", ground, SOIL, if heavy then 24 else 8, if heavy then radius * 0.45 else 2.2)
 		if heavy then
+			Shake.add(0.8, ground, 220)
 			crumbs(ground + Vector3.yAxis, 10, SOIL, 1.1, 16)
 		end
 	end)
@@ -288,6 +290,7 @@ local function watchTerritories(territories: { [string]: Types.PublicTerritory }
 		if not def or not inView(def.position, 420) then
 			continue
 		end
+		Shake.add(0.5, def.position, 200)
 		local color = GOLD
 		for _, plot in State.world.plots do
 			if plot.owner == owner and plot.color then
@@ -334,6 +337,7 @@ local function watchBuildings(buildings: { [string]: Types.Building }?)
 			if at then
 				if b.built and not old.built then
 					soundAt("built", at)
+					Shake.add(0.35, at)
 					Movers.ring(at + Vector3.new(0, 0.3, 0), 11, GOLD, 0.6, 0, 0.5)
 					Particles.burst("dust", at + Vector3.yAxis, SOIL, 14, 3.5)
 					Particles.burst("spark", at + Vector3.new(0, 5, 0), GOLD, 12, 1.6)
