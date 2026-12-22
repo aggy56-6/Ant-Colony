@@ -1,0 +1,30 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main, research/mini-war]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CompeyDev/setup-rokit@v0.1.2
+      - run: stylua --check src tests tools
+      - run: lune run tests/run
+      - run: rojo build -o game.rbxl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AntColony
+          path: game.rbxl
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/tools
+          key: antcheck-${{ hashFiles('tools/typecheck/**', 'tools/setup.sh') }}
+      - run: tools/setup.sh types
+      - run: tools/typecheck/run.sh
