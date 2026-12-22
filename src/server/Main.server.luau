@@ -1,0 +1,46 @@
+--!strict
+-- Boot order matters: a service may only require services above it. Init runs for all of them before any Start.
+local Services = script.Parent.Services
+local ORDER = {
+	"ColonyService",
+	"CharacterService",
+	-- economy
+	"BuildingService",
+	"ProductionService",
+	"MarketService",
+	"ShopService",
+	"ResearchService",
+	"QueenService",
+	"CraftService",
+	"QuestService",
+	"MonetizationService",
+	"SocialService",
+	-- war
+	"UnitService",
+	"TerritoryService",
+	"ArmyService",
+	"EventService",
+	-- presentation and bookkeeping
+	"WorldService",
+	"LeaderboardService",
+}
+
+local loaded: { { name: string, module: any } } = {}
+for _, name in ORDER do
+	local module = Services:FindFirstChild(name)
+	if module then
+		table.insert(loaded, { name = name, module = (require :: any)(module) })
+	else
+		warn("[Main] missing service " .. name)
+	end
+end
+for _, s in loaded do
+	if s.module.Init then
+		s.module.Init()
+	end
+end
+for _, s in loaded do
+	if s.module.Start then
+		task.spawn(s.module.Start)
+	end
+end

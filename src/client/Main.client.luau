@@ -1,0 +1,37 @@
+--!strict
+-- Client boot: controllers Init, state loads, then controllers Start.
+local Client = script.Parent
+local State = require(Client.State)
+local ORDER = {
+	"CameraController",
+	"InputController",
+	"BuildingRenderer",
+	"UnitRenderer",
+	"AmbientController",
+	"EffectsController",
+	"PlacementController",
+	"SoundController",
+	"UIController",
+}
+
+local loaded: { any } = {}
+for _, name in ORDER do
+	local module = Client.Controllers:FindFirstChild(name)
+	if module then
+		table.insert(loaded, (require :: any)(module))
+	else
+		warn("[Main] missing controller " .. name)
+	end
+end
+for _, c in loaded do
+	if c.Init then
+		c.Init()
+	end
+end
+State.Init()
+State.wait()
+for _, c in loaded do
+	if c.Start then
+		task.spawn(c.Start)
+	end
+end

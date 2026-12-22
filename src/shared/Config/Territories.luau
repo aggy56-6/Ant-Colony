@@ -1,0 +1,101 @@
+--!strict
+-- The yard: six identical 60-degree sectors around the Picnic. Everything is at y = 0.
+-- Along a plot's axis, outward: Picnic, Stump Fort, Pebble Garrison, Twig Camp (that plot's front outpost), plot.
+-- Between axes: Flower Lab, then Dew Well. The Market Log sits between plots 1 and 6, outside the fighting.
+local Types = require(script.Parent.Parent.Types)
+local Game = require(script.Parent.Game)
+
+local Territories = {
+	list = {} :: { Types.TerritoryDef },
+	byId = {} :: { [string]: Types.TerritoryDef },
+	kinds = {} :: { [string]: Types.TerritoryKindDef },
+	PLOT_DISTANCE = 620, -- plot centre to world centre
+	WORLD_RADIUS = 900,
+	MARKET = CFrame.new(), -- set below; faces the centre
+}
+
+-- stylua: ignore start
+local kinds: { Types.TerritoryKindDef } = {
+	{ kind = "Picnic", name = "The Picnic", workers = 30, income = 0.25, research = 0, captureTime = 40, respawn = 120, difficulty = "Deadly",
+		defenders = { { unit = "stag_beetle", count = 2 }, { unit = "bullet_ant", count = 4 }, { unit = "venom_adept", count = 4 }, { unit = "wasp", count = 2 } } },
+	{ kind = "StumpFort", name = "Stump Fort", workers = 15, income = 0.2, research = 0, captureTime = 25, respawn = 90, difficulty = "Hard",
+		defenders = { { unit = "bullet_ant", count = 3 }, { unit = "spitter", count = 4 }, { unit = "soldier", count = 4 } } },
+	{ kind = "FlowerLab", name = "Flower Lab", workers = 15, income = 0.2, research = 0.05, captureTime = 25, respawn = 90, difficulty = "Hard",
+		defenders = { { unit = "ground_beetle", count = 3 }, { unit = "spitter", count = 4 }, { unit = "flying_ant", count = 2 } } },
+	{ kind = "DewWell", name = "Dew Well", workers = 20, income = 0.15, research = 0, captureTime = 20, respawn = 75, difficulty = "Medium",
+		defenders = { { unit = "ground_beetle", count = 2 }, { unit = "soldier", count = 4 }, { unit = "spitter", count = 2 } } },
+	{ kind = "PebbleGarrison", name = "Pebble Garrison", workers = 10, income = 0.15, research = 0, captureTime = 18, respawn = 60, difficulty = "Easy",
+		defenders = { { unit = "soldier", count = 5 }, { unit = "spitter", count = 1 } } },
+	{ kind = "TwigCamp", name = "Twig Camp", workers = 5, income = 0.05, research = 0, captureTime = 12, respawn = 45, difficulty = "Very easy",
+		defenders = { { unit = "worker_guard", count = 2 } } },
+	{ kind = "Home", name = "Home Mound", workers = 0, income = 0, research = 0, captureTime = 45, respawn = 0, difficulty = "Player",
+		defenders = {} },
+}
+-- stylua: ignore end
+for _, k in kinds do
+	Territories.kinds[k.kind] = k
+end
+
+-- Direction of sector `i` (1-based, fractions allowed); sector 1 points to -Z.
+local function dir(i: number): Vector3
+	local a = math.rad((i - 1) * 60)
+	return Vector3.new(math.sin(a), 0, -math.cos(a))
+end
+
+local function add(
+	id: string,
+	kind: Types.TerritoryKind,
+	name: string,
+	i: number,
+	distance: number,
+	radius: number,
+	homeSlot: number?
+)
+	local def: Types.TerritoryDef = {
+		id = id,
+		kind = kind,
+		name = name,
+		position = dir(i) * distance,
+		radius = radius,
+		facing = math.rad(-(i - 1) * 60),
+		homeSlot = homeSlot,
+	}
+	table.insert(Territories.list, def)
+	Territories.byId[id] = def
+end
+
+add("picnic", "Picnic", "The Picnic", 1, 0, 60)
+local stumps =
+	{ "Old Oak Stump", "Birch Stump", "Mossy Stump", "Split Stump", "Hollow Stump", "Charred Stump" }
+local forts = {
+	"Slate Garrison",
+	"Quartz Garrison",
+	"Flint Garrison",
+	"Marble Garrison",
+	"Chalk Garrison",
+	"Basalt Garrison",
+}
+local camps = { "Acorn Camp", "Willow Camp", "Bramble Camp", "Fern Camp", "Thistle Camp", "Maple Camp" }
+local labs = { "Poppy Lab", "Tulip Lab", "Aster Lab", "Violet Lab", "Marigold Lab", "Bluebell Lab" }
+local wells = { "Drip Well", "Puddle Well", "Hose Well", "Bucket Well", "Birdbath Well", "Gutter Well" }
+for i = 1, Game.MAX_PLAYERS do
+	add("stump_" .. i, "StumpFort", stumps[i], i, 155, 36)
+	add("pebble_" .. i, "PebbleGarrison", forts[i], i, 290, 32)
+	add("twig_" .. i, "TwigCamp", camps[i], i, 415, 28, i)
+	add("flower_" .. i, "FlowerLab", labs[i], i + 0.5, 235, 34)
+	add("dew_" .. i, "DewWell", wells[i], i + 0.5, 390, 34)
+	add("home_" .. i, "Home", "Home Mound " .. i, i, Territories.PLOT_DISTANCE, 45, i)
+end
+
+-- Plot frame: origin at the plot centre on the ground, -Z facing the Picnic.
+function Territories.plotCFrame(slot: number): CFrame
+	local p = dir(slot) * Territories.PLOT_DISTANCE
+	return CFrame.lookAt(p, Vector3.zero)
+end
+
+do
+	local p = dir(6.5) * 640
+	Territories.MARKET = CFrame.lookAt(p, Vector3.zero)
+end
+
+return Territories

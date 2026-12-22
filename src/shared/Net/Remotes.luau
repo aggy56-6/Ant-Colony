@@ -1,0 +1,64 @@
+--!strict
+-- The full network surface. Client -> server entries list a validator per argument and a rate limit;
+-- nothing reaches a service unless every argument passes. Add here first, then implement.
+local T = require(script.Parent.Guard)
+
+export type Request = { args: { T.Check }, rate: number } -- calls per second (burst = 2x)
+
+local uid = T.str(16)
+local id = T.str(40)
+
+return {
+	-- Client -> server. Every request returns (ok: boolean, messageOrResult: any).
+	requests = {
+		Ready = { args = {}, rate = 1 },
+		-- building
+		Place = { args = { id, T.int(0, 63), T.int(0, 63), T.int(0, 3) }, rate = 12 },
+		Move = { args = { uid, T.int(0, 63), T.int(0, 63), T.int(0, 3) }, rate = 12 },
+		PickUp = { args = { uid }, rate = 12 }, -- back to inventory; only when built
+		SellBuilding = { args = { uid }, rate = 12 },
+		PrioritizeDig = { args = { uid }, rate = 5 },
+		BuyLand = { args = { T.int(0, 7), T.int(0, 7) }, rate = 5 },
+		-- economy
+		Collect = { args = { uid }, rate = 20 },
+		CollectAll = { args = {}, rate = 2 },
+		Sell = { args = { T.optional(id) }, rate = 5 }, -- nil = everything
+		BuyItem = { args = { id, T.int(1, 10) }, rate = 15 },
+		BuyNightItem = { args = { id }, rate = 5 },
+		SetAutoBuy = { args = { id, T.bool }, rate = 5 },
+		-- progression
+		StartResearch = { args = { id }, rate = 5 },
+		RollQueen = { args = {}, rate = 2 },
+		EquipQueen = { args = { id, T.bool }, rate = 5 },
+		Craft = { args = { id }, rate = 3 },
+		ClaimCraft = { args = { T.str(2) }, rate = 5 },
+		UnlockCraftTier = { args = { T.int(2, 3) }, rate = 2 },
+		ClaimQuest = { args = { T.int(1, 12) }, rate = 5 },
+		ClaimQuestTier = { args = {}, rate = 3 },
+		RedeemCode = { args = { T.str(24) }, rate = 1 },
+		ClaimWelcome = { args = {}, rate = 1 },
+		-- war
+		SendArmy = { args = { T.str(1), T.optional(id) }, rate = 5 }, -- army key, territory id; nil = come home
+		AssignBarracks = { args = { uid, T.str(1) }, rate = 12 },
+		RenameArmy = { args = { T.str(1), T.str(20) }, rate = 1 },
+		QueueConquest = { args = { T.str(1), T.array(id, 10) }, rate = 2 }, -- needs feature:auto_conquer
+		-- social
+		RequestAlly = { args = { T.str(20) }, rate = 2 }, -- user id; accepting = requesting back
+		BreakAlly = { args = { T.str(20) }, rate = 2 },
+		SendMaterials = { args = { T.str(20), id, T.int(1, 1000000) }, rate = 2 },
+		-- misc
+		SetSetting = { args = { T.str(24), T.setting }, rate = 10 },
+		SetIdentity = { args = { T.str(20), T.int(1, 10), T.str(16) }, rate = 1 },
+		Teleport = { args = { T.oneOf({ "home", "market", "picnic" }) }, rate = 1 },
+	} :: { [string]: Request },
+
+	-- Server -> client. `unreliable` ones may drop or reorder and must stay under ~900 bytes.
+	events = {
+		State = {}, -- batched patches, see Net/Patch
+		Toast = {}, -- (kind: "info"|"good"|"bad"|"reward", text: string)
+		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
+		Units = {}, -- (spawns: buffer?, deaths: buffer?) see Net/UnitCodec
+		UnitMoves = { unreliable = true }, -- buffer
+		UnitShots = { unreliable = true }, -- buffer
+	} :: { [string]: { unreliable: boolean? } },
+}
