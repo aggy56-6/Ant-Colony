@@ -1,0 +1,683 @@
+--!strict
+-- World modes: placing and moving buildings, buying land, the hammer, and what a tap in the world selects.
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local Shared = ReplicatedStorage.Shared
+local Client = script.Parent.Parent
+local Types = require(Shared.Types)
+local Buildings = require(Shared.Config.Buildings)
+local Game = require(Shared.Config.Game)
+local Palette = require(Shared.Config.Palette)
+local Territories = require(Shared.Config.Territories)
+local Economy = require(Shared.Logic.Economy)
+local Grid = require(Shared.Logic.Grid)
+local Net = require(Shared.Net)
+local Trove = require(Shared.Util.Trove)
+local Bridge = require(Client.Bridge)
+local State = require(Client.State)
+local BuildingRenderer = require(script.Parent.BuildingRenderer)
+local CameraController = require(script.Parent.CameraController)
+local ContextBar = require(Client.World.ContextBar)
+local Ghost = require(Client.World.Ghost)
+local LandPlates = require(Client.World.LandPlates)
+local Pointer = require(Client.World.Pointer)
+
+local PRIORITY = 3000 -- above movement and the default camera, so grabbing the ghost doesn't also turn the view
+local FINGER = 90 -- pixels the ghost floats above a dragging finger, so it stays visible
+local TAP_TIME, TAP_SLOP = 0.4, 14
+local PLACE_TIMEOUT = 3
+local TILES = Game.PLOT_TILES
+
+type Spot = { id: string, x: number, z: number, rot: number }
+type Pending = Spot & { marker: Model }
+type Session = {
+	name: string, -- "place" | "move" | "land" | "hammer"
+	trove: Trove.Trove,
+	step: (dt: number) -> (),
+	tap: ((ray: Ray) -> ())?, -- mouse click, finger tap or gamepad trigger
+	confirm: (() -> ())?,
+	rotate: (() -> ())?,
+	drag: ((input: InputObject, began: boolean) -> boolean)?,
+}
+
+local PlacementController = {}
+local session: Session? = nil
+local pending: { Pending } = {}
+local lastRot = 0
+local selected: string? = nil
+local lastScold = 0
+
+local function scold(reason: string)
+	Bridge.sound:Fire("error")
+	if os.clock() - lastScold > 0.6 then
+		lastScold = os.clock()
+		Bridge.toast:Fire("bad", reason)
+	end
+end
+
+local function plotFrame(): CFrame?
+	local slot = BuildingRenderer.mySlot()
+	return if slot then Territories.plotCFrame(tonumber(slot) :: number) else nil
+end
+
+local function colonyColor(): Color3
+	return Palette.colony[State.me.identity.color] or Palette.neutral
+end
+
+local function exit()
+	local s = session
+	if s then
+		session = nil
+		s.trove:clean()
+		ContextBar.hide("mode")
+		Bridge.mode:Fire(nil)
+	end
+end
+
+-- Every mode shares one shape: exit() undoes exactly what enter() and the mode's trove set up.
+local function enter(name: string, detail: string?): Session
+	exit()
+	local s: Session = { name = name, trove = Trove.new(), step = function() end }
+	session = s
+	Bridge.mode:Fire(name, detail)
+	return s
+end
+
+---------------------------------------------------------------- placing and moving
+
+local function settle(entry: Pending)
+	local i = table.find(pending, entry)
+	if i then
+		table.remove(pending, i)
+		entry.marker:Destroy()
+	end
+end
+
+-- A request's marker goes once the real building has replicated.
+local function settleArrived()
+	for _, entry in table.clone(pending) do
+		for _, b in State.me.buildings do
+			if b.id == entry.id and b.x == entry.x and b.z == entry.z then
+				settle(entry)
+				break
+			end
+		end
+	end
+end
+
+local function pendingCount(id: string): number
+	local n = 0
+	for _, entry in pending do
+		if entry.id == id then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Everything standing or about to stand on the plot.
+local function occupied(): { [string]: Spot }
+	local all: { [string]: Spot } = {}
+	for uid, b in State.me.buildings do
+		all[uid] = b
+	end
+	for i, entry in pending do
+		all["pending" .. i] = entry
+	end
+	return all
+end
+
+local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
+	local frame = plotFrame()
+	if not frame then
+		return
+	end
+	local plot = frame :: CFrame
+	local s = enter(name, uid or def.id)
+	local moving = if uid then State.me.buildings[uid] else nil
+	local ghost = Ghost.new(def, colonyColor(), plot, Workspace)
+	s.trove:add(ghost.destroy)
+	BuildingRenderer.showGrid(true)
+	s.trove:add(function()
+		BuildingRenderer.showGrid(false)
+	end)
+	if uid then
+		BuildingRenderer.setHidden(uid, true)
+		s.trove:add(function()
+			BuildingRenderer.setHidden(uid, false)
+		end)
+	end
+
+	local rot = if moving then moving.rot else lastRot
+	local x, z = 0, 0
+	local busy = false
+	local covered: { [number]: boolean } = {}
+	local drawn = ""
+
+	local function title(): string
+		if uid then
+			return "Moving " .. def.name
+		end
+		local left = (State.me.inventory[def.id] or 0) - pendingCount(def.id)
+		return `{def.name}  x{left}`
+	end
+
+	local function problem(): string?
+		if not uid then
+			if def.limit and Economy.placed(State.me, def.id) + pendingCount(def.id) >= def.limit then
+				return `Only {def.limit} allowed`
+			elseif not Economy.unlocked(State.me, def) then
+				return "Needs more research first"
+			end
+		end
+		return Grid.blocked(Buildings.byId, State.me.land, occupied(), def, x, z, rot, uid)
+	end
+
+	local function draw()
+		local key = `{x},{z},{rot}`
+		if key ~= drawn then
+			drawn = key
+			ghost.place(x, z, rot, function(tx, tz)
+				return not covered[tx * TILES + tz] and Grid.onLand(State.me.land, tx, tz, 1, 1)
+			end, problem() == nil)
+		end
+	end
+	local function recheck()
+		covered = {}
+		for key, b in occupied() do
+			local other = Buildings.byId[b.id]
+			if key ~= uid and other then
+				local w, d = Grid.footprint(other, b.rot)
+				for tx = b.x, b.x + w - 1 do
+					for tz = b.z, b.z + d - 1 do
+						covered[tx * TILES + tz] = true
+					end
+				end
+			end
+		end
+		drawn = ""
+		ContextBar.setTitle("mode", title())
+	end
+
+	local function set(nx: number, nz: number)
+		local w, d = Grid.footprint(def, rot)
+		x, z = math.clamp(nx, 0, TILES - w), math.clamp(nz, 0, TILES - d)
+	end
+	local function aim(ray: Ray)
+		local ground = Pointer.ground(ray)
+		if ground then
+			set(Grid.tileAt(def, rot, plot:PointToObjectSpace(ground)))
+		end
+	end
+
+	if moving then
+		x, z = moving.x, moving.z
+	else
+		local camera = Workspace.CurrentCamera :: Camera
+		local size = camera.ViewportSize
+		local ground = Pointer.ground(camera:ViewportPointToRay(size.X / 2, size.Y / 2))
+		local start = if ground then plot:PointToObjectSpace(ground) else Vector3.new(0, 0, -Grid.HALF / 2)
+		set(Grid.tileAt(def, rot, start))
+	end
+
+	-- With no pointer to follow, step to a free neighbour so tapping Place again keeps working.
+	local function advance()
+		local w, d = Grid.footprint(def, rot)
+		for _, step in { { w, 0 }, { -w, 0 }, { 0, d }, { 0, -d } } do
+			local nx, nz = x + step[1], z + step[2]
+			if not Grid.blocked(Buildings.byId, State.me.land, occupied(), def, nx, nz, rot) then
+				x, z = nx, nz
+				return
+			end
+		end
+	end
+
+	local function sendPlace()
+		local entry: Pending = {
+			id = def.id,
+			x = x,
+			z = z,
+			rot = rot,
+			marker = ghost.freeze(Workspace),
+		}
+		table.insert(pending, entry)
+		Bridge.sound:Fire("place")
+		task.delay(PLACE_TIMEOUT, settle, entry)
+		task.spawn(function()
+			local ok, reason = Net.request("Place", entry.id, entry.x, entry.z, entry.rot)
+			if not ok then
+				settle(entry)
+				scold(tostring(reason))
+				if session == s then
+					recheck()
+				end
+			end
+		end)
+		if (State.me.inventory[def.id] or 0) - pendingCount(def.id) <= 0 then
+			exit()
+		else
+			recheck()
+			if Pointer.kind() ~= "mouse" then
+				advance()
+			end
+		end
+	end
+
+	local function sendMove(id: string)
+		if moving and moving.x == x and moving.z == z and moving.rot == rot then
+			exit()
+			return
+		end
+		busy = true
+		local tx, tz, trot = x, z, rot
+		task.spawn(function()
+			local ok, reason = Net.request("Move", id, tx, tz, trot)
+			if ok then
+				Bridge.sound:Fire("place")
+				-- keep the original hidden until its new position has replicated
+				local waited = 0
+				while waited < 1 and session == s do
+					local b = State.me.buildings[id]
+					if not b or (b.x == tx and b.z == tz and b.rot == trot) then
+						break
+					end
+					waited += task.wait()
+				end
+				if session == s then
+					exit()
+				end
+			else
+				busy = false
+				scold(tostring(reason))
+			end
+		end)
+	end
+
+	local function confirm()
+		if busy then
+			return
+		end
+		local reason = problem()
+		if reason then
+			scold(reason)
+		elseif uid then
+			sendMove(uid)
+		else
+			sendPlace()
+		end
+	end
+	s.confirm = confirm
+	s.rotate = function()
+		-- turn about the middle of the footprint
+		local w, d = Grid.footprint(def, rot)
+		rot = (rot + 1) % 4
+		lastRot = rot
+		local w2, d2 = Grid.footprint(def, rot)
+		set(math.round(x + (w - w2) / 2), math.round(z + (d - d2) / 2))
+		Bridge.sound:Fire("click")
+	end
+	s.step = function(dt)
+		if not busy and Pointer.kind() ~= "touch" then
+			aim(Pointer.ray())
+		end
+		draw()
+		ghost.step(dt)
+	end
+	s.tap = function(ray)
+		if not busy then
+			aim(ray)
+		end
+		if Pointer.kind() ~= "touch" then -- a finger covers what it taps, so touch confirms with the button
+			confirm()
+		end
+	end
+
+	local finger: InputObject? = nil
+	s.drag = function(input, began)
+		if began then
+			local ground = Pointer.ground(Pointer.rayAt(input.Position))
+			if not ground or finger then
+				return false
+			end
+			local p = plot:PointToObjectSpace(ground)
+			local w, d = Grid.footprint(def, rot)
+			local tx, tz = (p.X + Grid.HALF) / Game.TILE, (p.Z + Grid.HALF) / Game.TILE
+			if tx < x - 2 or tz < z - 2 or tx > x + w + 2 or tz > z + d + 2 then
+				return false
+			end
+			finger = input
+			return true
+		end
+		if input ~= finger then
+			return false
+		end
+		if input.UserInputState == Enum.UserInputState.Change then
+			if not busy then
+				aim(Pointer.rayAt(input.Position - Vector3.new(0, FINGER, 0)))
+			end
+		else
+			finger = nil
+		end
+		return true
+	end
+
+	local actions: { ContextBar.Action } = {
+		{
+			text = if uid then "Move here" else "Place",
+			noMouse = true,
+			pad = "A",
+			tone = "leaf",
+			run = confirm,
+		},
+		{ text = "Rotate", key = "R", pad = "X", tone = "honey", run = s.rotate :: any },
+		{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = exit },
+	}
+	ContextBar.show("mode", title(), actions)
+	for _, path in { "me.buildings", "me.land", "me.inventory" } do
+		s.trove:add(State.observe(path, function()
+			if uid and not State.me.buildings[uid] then
+				exit()
+			elseif not uid and (State.me.inventory[def.id] or 0) <= 0 then
+				exit()
+			else
+				recheck()
+			end
+		end))
+	end
+end
+
+---------------------------------------------------------------- land
+
+local function startLand()
+	local frame = plotFrame()
+	if not frame then
+		return
+	end
+	local plot = frame :: CFrame
+	local s = enter("land")
+	local plates = LandPlates(plot, Workspace)
+	s.trove:add(plates.destroy)
+	local function price(): number
+		return Grid.chunkPrice(State.me.land, State.me.derived.landMult)
+	end
+	local function chunkAt(ray: Ray): (number, number)
+		local ground = Pointer.ground(ray)
+		if not ground then
+			return -1, -1
+		end
+		local p = plot:PointToObjectSpace(ground)
+		local side = Game.CHUNK_TILES * Game.TILE
+		return (p.X + Grid.HALF) // side, (p.Z + Grid.HALF) // side
+	end
+	local affordable: boolean? = nil
+	local function refresh()
+		affordable = State.me.sugar >= price()
+		plates.refresh(State.me.land, price(), State.me.sugar)
+	end
+	s.trove:add(State.observe("me.land", refresh))
+	s.trove:add(State.observe("me.derived.landMult", refresh))
+	s.trove:add(State.observe("me.sugar", function()
+		if (State.me.sugar >= price()) ~= affordable then
+			refresh()
+		end
+	end))
+	s.step = function()
+		if Pointer.kind() ~= "touch" then
+			local cx, cz = chunkAt(Pointer.ray())
+			plates.hover(if Grid.canBuyChunk(State.me.land, cx, cz) then `{cx},{cz}` else nil)
+		end
+	end
+	s.tap = function(ray)
+		local cx, cz = chunkAt(ray)
+		if Grid.canBuyChunk(State.me.land, cx, cz) then
+			plates.hover(`{cx},{cz}`)
+			Bridge.sound:Fire("click")
+			Bridge.landTapped:Fire(cx, cz, price())
+		end
+	end
+	ContextBar.show("mode", "Pick a patch of soil to claim", {
+		{ text = "Done", key = "Q", pad = "B", tone = "berry", run = exit },
+	})
+end
+
+---------------------------------------------------------------- picking
+
+local outline: Highlight? = nil
+local outlined: string? = nil
+local aura: BasePart? = nil
+
+-- Rim light on the hovered or selected building, plus its aura reach when it is the selected one.
+local function mark(uid: string?)
+	local model = if uid then BuildingRenderer.modelOf(uid) else nil
+	if not uid or not model then
+		if outline then
+			outline:Destroy()
+		end
+		outline, outlined = nil, nil
+		return
+	end
+	if not outline then
+		local h = Instance.new("Highlight")
+		h.FillColor = Color3.fromRGB(255, 226, 130)
+		h.FillTransparency = 0.8
+		h.OutlineColor = Color3.fromRGB(255, 250, 225)
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = Workspace
+		outline = h
+	end
+	if outline and (outline.Adornee :: any) ~= model then
+		outline.Adornee = model
+	end
+	outlined = uid
+end
+
+local function onSelected(uid: string?)
+	selected = uid
+	if aura then
+		aura:Destroy()
+		aura = nil
+	end
+	local v = if uid then BuildingRenderer.view(uid) else nil
+	if v then
+		aura = Ghost.aura(v.def, v.cframe, Workspace)
+	end
+	mark(uid)
+end
+
+local function pick(ray: Ray)
+	local uid = BuildingRenderer.pick(ray)
+	if uid then
+		Bridge.sound:Fire("click")
+		Bridge.selected:Fire(uid)
+	elseif selected then
+		Bridge.selected:Fire(nil)
+	end
+	return uid
+end
+
+local function tapWorld(ray: Ray)
+	if pick(ray) or not CameraController.isOverhead() then
+		return
+	end
+	local ground = Pointer.ground(ray)
+	if not ground then
+		return
+	end
+	for _, def in Territories.list do
+		if (def.position - ground).Magnitude <= def.radius then
+			Bridge.sound:Fire("click")
+			Bridge.territoryTapped:Fire(def.id)
+			return
+		end
+	end
+	local none: { [string]: Types.EventOutpost } = {}
+	for id, camp in State.world.event.outposts or none do
+		if (Vector3.new(camp.x, 0, camp.z) - ground).Magnitude <= camp.radius then
+			Bridge.sound:Fire("click")
+			Bridge.territoryTapped:Fire(id)
+			return
+		end
+	end
+end
+
+local function startHammer()
+	local s = enter("hammer")
+	s.tap = pick
+	s.step = function()
+		if Pointer.kind() ~= "touch" then
+			mark(BuildingRenderer.pick(Pointer.ray()) or selected)
+		end
+	end
+	s.trove:add(function()
+		mark(selected)
+	end)
+	ContextBar.show("mode", "Tap a building to manage it", {
+		{ text = "Done", key = "Q", pad = "B", tone = "berry", run = exit },
+	})
+end
+
+---------------------------------------------------------------- input
+
+local function onAction(
+	name: string,
+	state: Enum.UserInputState,
+	input: InputObject
+): Enum.ContextActionResult
+	local s = session
+	if not s then
+		return Enum.ContextActionResult.Pass
+	end
+	if name == "WorldTouch" then
+		local grabbed = s.drag ~= nil and (s.drag :: any)(input, state == Enum.UserInputState.Begin)
+		return if grabbed then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+	end
+	if name == "WorldRotate" and not s.rotate then
+		return Enum.ContextActionResult.Pass
+	end
+	if state == Enum.UserInputState.Begin then
+		if name == "WorldCancel" then
+			exit()
+		elseif name == "WorldRotate" and s.rotate then
+			s.rotate()
+		elseif name == "WorldConfirm" and s.tap then
+			s.tap(Pointer.ray())
+		end
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local presses: { [InputObject]: { at: number, position: Vector3 } } = {}
+
+local function isPointer(input: InputObject): boolean
+	return input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch
+end
+
+local function onTap(input: InputObject)
+	local ray = Pointer.rayAt(input.Position)
+	local s = session
+	if s then
+		if s.tap then
+			s.tap(ray)
+		end
+	else
+		tapWorld(ray)
+	end
+end
+
+function PlacementController.mode(): string?
+	return if session then session.name else nil
+end
+
+function PlacementController.Init()
+	Bridge.place:Connect(function(id)
+		local def = Buildings.byId[id]
+		if not State.ready or not def then
+			return
+		elseif (State.me.inventory[id] or 0) - pendingCount(id) <= 0 then
+			scold("You have none left. Buy more at the Market Log.")
+			return
+		end
+		startGhost("place", def, nil)
+	end)
+	Bridge.move:Connect(function(uid)
+		local b = if State.ready then State.me.buildings[uid] else nil
+		if b then
+			startGhost("move", Buildings.get(b.id), uid)
+		end
+	end)
+	Bridge.buyLand:Connect(startLand)
+	Bridge.hammer:Connect(function(on)
+		if on then
+			startHammer()
+		elseif session and session.name == "hammer" then
+			exit()
+		end
+	end)
+	Bridge.cancel:Connect(exit)
+	Bridge.open:Connect(function(screen)
+		if screen and session and (session.name == "place" or session.name == "move") then
+			exit()
+		end
+	end)
+	Bridge.selected:Connect(onSelected)
+	Bridge.mode:Connect(function(mode)
+		-- the session is live exactly while its keys are bound
+		for _, name in { "WorldCancel", "WorldRotate", "WorldConfirm", "WorldTouch" } do
+			ContextActionService:UnbindAction(name)
+		end
+		if mode then
+			local function bind(name: string, ...: any)
+				ContextActionService:BindActionAtPriority(name, onAction, false, PRIORITY, ...)
+			end
+			bind("WorldCancel", Enum.KeyCode.Q, Enum.KeyCode.ButtonB)
+			bind("WorldRotate", Enum.KeyCode.R, Enum.KeyCode.ButtonX)
+			bind("WorldConfirm", Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2)
+			bind("WorldTouch", Enum.UserInputType.Touch)
+		end
+	end)
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.KeyCode == Enum.KeyCode.Escape then
+			exit() -- the Roblox menu always claims Escape, so it arrives as processed
+		elseif not processed and isPointer(input) then
+			presses[input] = { at = os.clock(), position = input.Position }
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		local press = presses[input]
+		presses[input] = nil
+		if
+			press
+			and os.clock() - press.at <= TAP_TIME
+			and (input.Position - press.position).Magnitude <= TAP_SLOP
+		then
+			onTap(input)
+		end
+	end)
+end
+
+function PlacementController.Start()
+	State.observe("me.buildings", function()
+		settleArrived()
+		if selected and not State.me.buildings[selected] then
+			Bridge.selected:Fire(nil)
+		end
+	end)
+	RunService.RenderStepped:Connect(function(dt)
+		local s = session
+		if s then
+			s.step(dt)
+			ContextBar.step()
+		elseif outlined then
+			mark(selected) -- follows model rebuilds, e.g. when a dig finishes while selected
+		end
+	end)
+	local player = Players.LocalPlayer :: Player
+	player.CharacterRemoving:Connect(exit)
+end
+return PlacementController

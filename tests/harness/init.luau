@@ -4,6 +4,7 @@
 --
 --   local h = Harness.new({ project = true })       -- maps src/ into the tree
 --   local server = h:env("server"); h:runScripts("server")
+--   Harness.new({ world = true }) also builds the scenery, which is skipped by default because it is slow
 --   local player = h:join("Alice", 1001)            -- fires PlayerAdded
 --   local client = h:env("client", player); h:runScripts("client", player)
 --   h:advance(5)                                    -- 5 virtual seconds of Heartbeats and timers
@@ -1896,6 +1897,10 @@ function Harness.new(options)
 	local camera = h:instance("Camera", h.services.Workspace, "Camera")
 	h.services.Workspace._props.CurrentCamera = camera
 	h:instance("Terrain", h.services.Workspace, "Terrain")
+	if not options.world then
+		-- WorldService keeps a yard that is already there; building the real one costs every test ~0.5 s
+		h:instance("Folder", h.services.Workspace, "World")
+	end
 	h.services.Players._props.MaxPlayers = 6
 	local starter = h:instance("StarterPlayerScripts", h.services.StarterPlayer, "StarterPlayerScripts")
 	if options.project ~= false then

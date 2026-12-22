@@ -1,0 +1,126 @@
+--!strict
+-- The small bar shown while the player is in a world mode: what they are doing, and big buttons for touch players.
+local Players = game:GetService("Players")
+local Client = script.Parent.Parent
+local Ui = require(Client.UI.Ui)
+local Theme = require(Client.UI.Theme)
+local View = require(Client.UI.View)
+local Pointer = require(script.Parent.Pointer)
+
+export type Action = {
+	text: string,
+	key: string?,
+	pad: string?,
+	tone: string,
+	run: () -> (),
+	noMouse: boolean?,
+}
+
+local ABOVE_HOTBAR = 132
+local ContextBar = {}
+type Entry = { owner: string, text: string, actions: { Action } }
+local stack: { Entry } = {} -- a mode entered from the overhead view covers its bar, then gives it back
+local gui: ScreenGui? = nil
+local title: TextLabel? = nil
+local kind = ""
+
+function ContextBar.setTitle(owner: string, text: string)
+	local top = stack[#stack]
+	if top and top.owner == owner and title then
+		top.text = text
+		title.Text = text
+	end
+end
+
+local function render()
+	if gui then
+		gui:Destroy()
+	end
+	gui, title = nil, nil
+	local top = stack[#stack]
+	if not top then
+		return
+	end
+	local text, actions = top.text, top.actions
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "ContextBar"
+	screen.ResetOnSpawn = false
+	screen.DisplayOrder = 5
+	local scale = Instance.new("UIScale")
+	scale.Scale = View.scale
+	scale.Parent = screen
+	kind = Pointer.kind()
+
+	local width = 168
+	local shown: { Action } = {}
+	for _, action in actions do
+		if not (action.noMouse and kind == "mouse") then
+			table.insert(shown, action)
+		end
+	end
+	local row = Ui.frame(
+		{ Size = UDim2.fromOffset(#shown * (width + 10), View.touch), LayoutOrder = 2 },
+		{ Ui.list("x", 10, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) }
+	)
+	for i, action in shown do
+		local hint = if kind == "mouse" then action.key elseif kind == "gamepad" then action.pad else nil
+		Ui.button(if hint then `{action.text} [{hint}]` else action.text, action.tone, {
+			Size = UDim2.fromOffset(width, View.touch),
+			TextSize = 22,
+			LayoutOrder = i,
+			Selectable = false,
+			Parent = row,
+		}, function()
+			action.run()
+		end)
+	end
+	local pill, label = Ui.pill(text, 22, Theme.soilDark, { LayoutOrder = 1 })
+	Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -ABOVE_HOTBAR),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		Size = UDim2.new(),
+		Parent = screen,
+	}, { Ui.list("y", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Center }), pill, row })
+	-- gamepads aim with the middle of the screen, so mark it
+	Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(14, 14),
+		BackgroundColor3 = Theme.cream,
+		Visible = kind == "gamepad",
+		Parent = screen,
+	}, { Ui.round(), Ui.stroke(3) })
+	title = label
+	gui = screen
+	screen.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+end
+
+-- Call every frame while a bar is up: switching between mouse, touch and gamepad changes the buttons and hints.
+function ContextBar.step()
+	if gui and Pointer.kind() ~= kind then
+		render()
+	end
+end
+
+function ContextBar.hide(owner: string)
+	for i, entry in stack do
+		if entry.owner == owner then
+			table.remove(stack, i)
+			render()
+			return
+		end
+	end
+end
+
+function ContextBar.show(owner: string, text: string, actions: { Action })
+	for i, entry in stack do
+		if entry.owner == owner then
+			table.remove(stack, i)
+			break
+		end
+	end
+	table.insert(stack, { owner = owner, text = text, actions = actions })
+	render()
+end
+return ContextBar
