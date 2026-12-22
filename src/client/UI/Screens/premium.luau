@@ -10,6 +10,7 @@ local Shop = require(Shared.Config.Shop)
 local Economy = require(Shared.Logic.Economy)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
+local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
@@ -44,11 +45,17 @@ local PACK_ICON = {
 } :: { [string]: string }
 local PACK_TONE =
 	{ starter_pack = "plum", forager_pack = "leaf", digger_pack = "honey", mega_pack = "berry" } :: { [string]: string }
+local PACK_PLACE = {
+	starter_pack = "court",
+	forager_pack = "meadow",
+	digger_pack = "tunnel",
+	mega_pack = "hoard",
+} :: { [string]: string }
 
 local PASS_TONE = { "leaf", "berry", "dew", "plum", "honey" }
--- What sits on each pack of a currency, by position.
-local RIBBON = { [3] = "POPULAR", [4] = "GOOD VALUE", [5] = "BEST VALUE" } :: { [number]: string }
+local PRIZED = 100 -- Robux from which a pass gets the golden frame
 local BOOST_TONE = { sugar = "leaf", speed = "honey", dig = "dew" } :: { [string]: string }
+local BOOST_PLACE = { sugar = "hoard", speed = "meadow", dig = "tunnel" } :: { [string]: string }
 
 local function group(name: string): { Shop.Product }
 	local out: { Shop.Product } = {}
@@ -60,25 +67,7 @@ local function group(name: string): { Shop.Product }
 	return out
 end
 
-local function banner(
-	height: number,
-	order: number,
-	toneName: string,
-	parent: Instance,
-	rim: Instance?
-): Frame
-	local tone = Theme.tones[toneName]
-	local f = Ui.frame({
-		LayoutOrder = order,
-		Size = UDim2.new(1, -8, 0, height),
-		BackgroundColor3 = Theme.white,
-		Parent = parent,
-	}, { Ui.corner(22), Ui.gradient(tone.light, tone.face, 60), rim or Ui.stroke(4) })
-	Motion.drift(f, 22, 6 + order, 0.2)
-	return f
-end
-
-type Cell = { picture: GuiObject, text: string }
+type Cell = { picture: GuiObject, text: string, color: Color3 }
 -- What is inside a bundle, as pictures.
 local function contents(product: Shop.Product): { Cell }
 	local g = product.grant
@@ -87,10 +76,15 @@ local function contents(product: Shop.Product): { Cell }
 		table.insert(cells, {
 			picture = Icons.view("sugar") :: GuiObject,
 			text = "+" .. Format.short(Economy.packSugar(State.me, g.sugar, g.hours)),
+			color = Theme.tones.leaf.face,
 		})
 	end
 	if g.amber then
-		table.insert(cells, { picture = Icons.view("amber") :: GuiObject, text = `+{g.amber}` })
+		table.insert(cells, {
+			picture = Icons.view("amber") :: GuiObject,
+			text = `+{g.amber}`,
+			color = Theme.tones.honey.face,
+		})
 	end
 	for _, boost in Shop.boosts do
 		local seconds = if g.boosts then g.boosts[boost.key] else nil
@@ -98,6 +92,7 @@ local function contents(product: Shop.Product): { Cell }
 			table.insert(cells, {
 				picture = Icons.view(boost.icon) :: GuiObject,
 				text = `{boost.name} {seconds // 3600}h`,
+				color = Theme.tones[BOOST_TONE[boost.key] or "plum"].face,
 			})
 		end
 	end
@@ -107,97 +102,122 @@ local function contents(product: Shop.Product): { Cell }
 			table.insert(cells, {
 				picture = Model3D.building(def.id, Cards.colonyColor()) :: GuiObject,
 				text = `{count}x {def.name}`,
+				color = Cards.tint(def.rarity),
 			})
 		end
 	end
 	return cells
 end
 
+local function hero(icon: string, card: Instance, props: Ui.Props, bob: number)
+	props.ZIndex = 4
+	props.Parent = card
+	Motion.bob(Icons.view(icon, props, 0.08), bob)
+end
+
 local function bundle(ctx: Window.Context, list: Instance, order: number, product: Shop.Product)
-	local HEIGHT = if View.compact then 262 else 250
-	local card = banner(
-		HEIGHT,
-		order,
-		PACK_TONE[product.key] or "dew",
-		list,
-		if product.once then Ui.glow(5, "gold") else nil
-	)
+	local HEIGHT = if View.compact then 262 else 246
+	local LEFT, BUTTON = 218, 250
+	local width = ctx.width - 26
+	local tone = PACK_TONE[product.key] or "dew"
+	local card = Art.banner({
+		width = width,
+		height = HEIGHT,
+		tone = tone,
+		place = PACK_PLACE[product.key],
+		lightAt = Vector2.new(LEFT / 2 / width, 0.52),
+		flow = if product.once then "rainbow" else "gold",
+		order = order,
+	})
 	card.Name = product.key
-	local picture = Icons.view(PACK_ICON[product.key] or "gift", {
-		Position = UDim2.fromOffset(16, 34),
-		Size = UDim2.fromOffset(180, 180),
-		ZIndex = 3,
-		Parent = card,
-	}, 0.08)
-	Motion.bob(picture, 6)
-	Ui.title(string.upper(product.name), 50, "gold", {
-		Position = UDim2.fromOffset(212, 12),
-		Size = UDim2.new(1, -470, 0, 54),
-		ZIndex = 3,
+	card.Parent = list
+	hero(PACK_ICON[product.key] or "gift", card, {
+		Position = UDim2.fromOffset(8, 22),
+		Size = UDim2.fromOffset(204, 204),
+	}, 6)
+	Motion.twinkle(card, 5)
+	Ui.title(string.upper(product.name), 54, "gold", {
+		Position = UDim2.fromOffset(LEFT, 10),
+		Size = UDim2.new(1, -LEFT - 250, 0, 58),
+		ZIndex = 4,
 		Parent = card,
 	}, 5)
-	local side = Ui.fit("", 24, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -18, 0, 24),
-		Size = UDim2.fromOffset(230, 30),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		ZIndex = 3,
-		Parent = card,
-	}, 3)
+
 	local cells = contents(product)
-	local row = Ui.frame({
-		Position = UDim2.fromOffset(212, 74),
-		Size = UDim2.new(1, -230, 0, 94),
-		ZIndex = 3,
-		Parent = card,
-	}, { Ui.list("x", 10) })
-	local cellWidth = math.floor((ctx.width - 26 - 8 - 230 - 10 * (#cells - 1)) / #cells)
+	local GAP = 22
+	local cellWidth = math.floor((width - LEFT - 20 - GAP * (#cells - 1)) / #cells)
 	for i, cell in cells do
-		cell.picture.AnchorPoint = Vector2.new(0.5, 0)
-		cell.picture.Position = UDim2.new(0.5, 0, 0, 2)
-		cell.picture.Size = UDim2.fromOffset(66, 66)
-		Ui.frame({
-			LayoutOrder = i,
-			Size = UDim2.new(0, cellWidth, 1, 0),
-			BackgroundColor3 = Theme.ink,
-			BackgroundTransparency = 0.45,
-			Parent = row,
-		}, {
-			Ui.corner(16),
-			cell.picture :: any,
-			Ui.fit(cell.text, 21, {
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 5, 1, -4),
-				Size = UDim2.new(1, -10, 0, 23),
-				TextXAlignment = Enum.TextXAlignment.Center,
-				ZIndex = 3,
-			}, 2.5),
+		local x = LEFT + (i - 1) * (cellWidth + GAP)
+		Art.tile(cell.picture, cell.text, cell.color, cellWidth, 96, {
+			Position = UDim2.fromOffset(x, 74),
+			ZIndex = 4,
+			Parent = card,
 		})
+		if i > 1 then
+			Art.plus(UDim2.fromOffset(x - GAP / 2, 116)).Parent = card
+		end
 	end
-	Ui.fit(product.desc, 23, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 212, 1, -12 - (View.touch - 30) // 2),
-		Size = UDim2.new(1, -520, 0, 30),
-		ZIndex = 3,
+	local base = HEIGHT - 12 - View.touch
+	Ui.fit(product.desc, 24, {
+		TextWrapped = true,
+		Position = UDim2.fromOffset(LEFT, base),
+		Size = UDim2.new(1, -LEFT - BUTTON - 150, 0, View.touch - 2),
+		ZIndex = 4,
+		Parent = card,
+	}, 2.8)
+	-- Shown only when every part of the pack is on sale by itself and together they really cost more.
+	local apart, apartText = Art.strike("", 30, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -BUTTON - 34, 0, base + View.touch / 2 - 6),
+		Visible = false,
+		ZIndex = 5,
+		Parent = card,
+	})
+	local caption = Ui.label("One by one", 19, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -BUTTON - 30, 0, base + View.touch / 2 - 29),
+		Size = UDim2.fromOffset(120, 21),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Visible = false,
+		ZIndex = 5,
 		Parent = card,
 	}, 2.5)
+	if product.id ~= 0 then
+		Store.worth(product, function(robux, together)
+			if not card.Parent then
+				return
+			end
+			apartText.Text = Store.sign .. Format.commas(robux)
+			apart.Visible, caption.Visible = true, true
+			local old = card:FindFirstChild("Ribbon")
+			if old then
+				old:Destroy()
+			end
+			Art.ribbon(`SAVE {math.floor((1 - together / robux) * 100)}%`, tone, 176, {
+				Position = UDim2.new(1, -216, 0, -12),
+				Parent = card,
+			}, "amber")
+		end)
+	end
 	local button = Store.button(product, {
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -18, 1, -12),
-		Size = UDim2.fromOffset(270, View.touch),
-		ZIndex = 3,
+		Position = UDim2.new(1, -18, 1, -10),
+		Size = UDim2.fromOffset(BUTTON, View.touch + 4),
+		TextSize = 38,
+		ZIndex = 5,
 		Parent = card,
 	})
 	if not product.once then
 		return
 	end
+	local clock, side =
+		Ui.pill("", 22, Theme.ink, { Position = UDim2.fromOffset(10, 8), ZIndex = 6, Parent = card })
+	clock.BackgroundTransparency = 0.2
 	ctx.tick(function()
 		local remaining = State.me.createdAt + Shop.STARTER_PACK_WINDOW - Clock.now()
 		local claimed = State.me.claims[product.key] == true
-		side.Text = if claimed
-			then ""
-			elseif remaining > 0 then `Gone in {Format.time(remaining)}`
-			else "Offer ended"
+		clock.Visible = not claimed
+		side.Text = if remaining > 0 then `Gone in {Format.time(remaining)}` else "Offer ended"
 		if claimed or remaining <= 0 then
 			button.setText(if claimed then "Yours!" else "Gone")
 			button.setEnabled(false)
@@ -212,28 +232,32 @@ local function deals(ctx: Window.Context, list: Instance)
 end
 
 local function boosts(ctx: Window.Context, list: Instance)
-	local ROW = View.touch + 60
+	local ROW = View.touch + 62
+	local width = ctx.width - 26
 	for i, boost in Shop.boosts do
-		local card = banner(ROW, i, BOOST_TONE[boost.key] or "plum", list)
-		Motion.bob(
-			Icons.view(boost.icon, {
-				Position = UDim2.fromOffset(18, 12),
-				Size = UDim2.fromOffset(ROW - 24, ROW - 24),
-				ZIndex = 3,
-				Parent = card,
-			}, 0.1),
-			4
-		)
-		Ui.title(boost.name, 42, "silver", {
-			Position = UDim2.fromOffset(ROW + 14, 14),
-			Size = UDim2.new(1, -ROW - 500, 0, 44),
-			ZIndex = 3,
-			Parent = card,
+		local card = Art.banner({
+			width = width,
+			height = ROW,
+			tone = BOOST_TONE[boost.key] or "plum",
+			place = BOOST_PLACE[boost.key],
+			lightAt = Vector2.new(ROW / 2 / width, 0.5),
+			order = i,
+		})
+		card.Parent = list
+		hero(boost.icon, card, {
+			Position = UDim2.fromOffset(10, -4),
+			Size = UDim2.fromOffset(ROW + 4, ROW + 4),
 		}, 4)
+		Ui.title(string.upper(boost.name), 42, "gold", {
+			Position = UDim2.fromOffset(ROW + 24, 14),
+			Size = UDim2.new(1, -ROW - 510, 0, 46),
+			ZIndex = 4,
+			Parent = card,
+		}, 4.5)
 		local left = Ui.fit("", 24, {
-			Position = UDim2.fromOffset(ROW + 14, 62),
-			Size = UDim2.new(1, -ROW - 500, 0, 30),
-			ZIndex = 3,
+			Position = UDim2.fromOffset(ROW + 24, 64),
+			Size = UDim2.new(1, -ROW - 510, 0, 30),
+			ZIndex = 4,
 			Parent = card,
 		}, 3)
 		ctx.tick(function()
@@ -249,140 +273,157 @@ local function boosts(ctx: Window.Context, list: Instance)
 				Position = UDim2.new(1, -16 - (2 - n) * 232, 0.5, 0),
 				Size = UDim2.fromOffset(222, View.touch + 6),
 				TextSize = 27,
-				ZIndex = 3,
+				ZIndex = 5,
 				Parent = card,
 			}, choice[2])
 		end
 	end
+	Art.section("Right now", Theme.tones.plum.face, { LayoutOrder = 9, Parent = list })
 	local skips = group("skip")
 	local HEIGHT = 208 + View.touch - 54
 	local row = Ui.frame(
-		{ LayoutOrder = 10, Size = UDim2.new(1, -8, 0, HEIGHT), Parent = list },
+		{ LayoutOrder = 10, Size = UDim2.fromOffset(width, HEIGHT), Parent = list },
 		{ Ui.list("x", 14) }
 	)
+	local each = math.floor((width - 14 * (#skips - 1)) / #skips)
 	for i, product in skips do
-		local tone = Theme.tones.plum
-		local card = Ui.frame({
-			LayoutOrder = i,
-			Size = UDim2.new(1 / #skips, -14 * (#skips - 1) / #skips, 1, 0),
-			BackgroundColor3 = Theme.white,
-			Parent = row,
-		}, { Ui.corner(22), Ui.gradient(tone.light, tone.face, 60), Ui.stroke(4) })
-		Motion.drift(card, 22, 6 + i, 0.2)
-		Motion.bob(
-			Icons.view(PACK_ICON[product.key] or "gift", {
-				Position = UDim2.fromOffset(12, 14),
-				Size = UDim2.fromOffset(96, 96),
-				ZIndex = 3,
-				Parent = card,
-			}, 0.1),
-			3
-		)
+		local card = Art.banner({
+			width = each,
+			height = HEIGHT,
+			tone = PASS_TONE[(i + 2) % #PASS_TONE + 1],
+			lightAt = Vector2.new(0.2, 0.32),
+			order = i,
+		})
+		card.Parent = row
+		hero(PACK_ICON[product.key] or "gift", card, {
+			Position = UDim2.fromOffset(6, 6),
+			Size = UDim2.fromOffset(112, 112),
+		}, 3)
 		Ui.fit(product.name, 31, {
-			Position = UDim2.fromOffset(116, 12),
-			Size = UDim2.new(1, -128, 0, 34),
-			ZIndex = 3,
+			Position = UDim2.fromOffset(122, 12),
+			Size = UDim2.new(1, -132, 0, 34),
+			ZIndex = 4,
 			Parent = card,
 		}, 3.5)
 		Ui.fit(product.desc, 20, {
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			Position = UDim2.fromOffset(116, 50),
-			Size = UDim2.new(1, -128, 0, 78),
-			ZIndex = 3,
+			Position = UDim2.fromOffset(122, 50),
+			Size = UDim2.new(1, -132, 0, 80),
+			ZIndex = 4,
 			Parent = card,
 		}, 2.5)
 		Store.button(product, {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 11, 1, -11),
 			Size = UDim2.new(1, -22, 0, View.touch),
-			ZIndex = 4,
+			ZIndex = 5,
 			Parent = card,
 		})
 	end
 end
 
+-- Where each piece of a heap stands, back to front, in shares of the picture's size.
+local HEAP = { { 0, 0.02 }, { -0.36, -0.1 }, { 0.34, -0.14 }, { -0.3, 0.24 }, { 0.32, 0.22 } }
+-- How much more of the currency each Robux buys than in the smallest pack, in percent.
+local function extra(product: Shop.Product, smallest: Shop.Product): number
+	local function rate(p: Shop.Product): number
+		return math.min(
+			if p.grant.hours then p.grant.hours / p.robux else math.huge,
+			(p.grant.amber or p.grant.sugar or 0) / p.robux
+		)
+	end
+	return math.floor((rate(product) / rate(smallest) - 1) * 100)
+end
+
 -- Five sizes of one currency: three above, the two best below.
 local function packs(ctx: Window.Context, currency: string)
 	local list = group(currency)
-	local GAP = 16
+	local GAP = 18
 	local TOP = 3
-	local height = math.floor((ctx.height - GAP - 12) / 2)
+	local height = math.floor((ctx.height - GAP - 22) / 2)
 	for i, product in list do
 		local top = i <= TOP
 		local columns = if top then TOP else #list - TOP
 		local width = math.floor((ctx.width - 12 - GAP * (columns - 1)) / columns)
 		local column = if top then i - 1 else i - TOP - 1
 		local best = i == #list
-		local tone = Theme.tones[if best
+		local tone = if best
 			then "plum"
 			elseif i == #list - 1 then "berry"
 			elseif currency == "sugar" then "leaf"
-			else "honey"]
-		local card = Ui.frame({
-			Name = product.key,
-			Position = UDim2.fromOffset(6 + column * (width + GAP), 6 + (if top then 0 else height + GAP)),
-			Size = UDim2.fromOffset(width, height),
-			BackgroundColor3 = Theme.white,
-			Parent = ctx.body,
-		}, {
-			Ui.corner(22),
-			Ui.gradient(tone.light, tone.face),
-			(if best then Ui.glow(5) else Ui.stroke(4)) :: any,
+			else "honey"
+		local card = Art.banner({
+			width = width,
+			height = height,
+			tone = tone,
+			place = if top then nil else (if best then "court" else "hoard"),
+			lightAt = Vector2.new(0.27, 0.4),
+			flow = if best then "rainbow" elseif i == #list - 1 then "gold" else nil,
 		})
-		Motion.drift(card, 22, 5 + i, 0.2)
-		local room = height - View.touch - 24
-		local size = math.min(room - 10, 108 + i * 14)
-		local lift = if room < 130 then 8 else 0
-		Motion.bob(
-			Icons.view(currency, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.27, 0, 0, room // 2 + 10),
-				Size = UDim2.fromOffset(size, size),
-				ZIndex = 3,
-				Parent = card,
-			}, 0.08),
-			4
-		)
-		local amount =
-			Ui.title("", if top then 48 else 58, if currency == "sugar" then "silver" else "gold", {
-				Position = UDim2.new(0.5, 0, 0, room // 2 - 22 - lift),
-				Size = UDim2.new(0.5, -12, 0, 56),
-				TextXAlignment = Enum.TextXAlignment.Center,
-				ZIndex = 4,
-				Parent = card,
-			}, 4)
-		Ui.fit(product.name, 23, {
-			Position = UDim2.new(0.5, 0, 0, room // 2 + 34 - lift - lift // 2),
-			Size = UDim2.new(0.5, -12, 0, 26),
-			TextXAlignment = Enum.TextXAlignment.Center,
+		card.Name = product.key
+		card.Position = UDim2.fromOffset(6 + column * (width + GAP), 14 + (if top then 0 else height + GAP))
+		card.Parent = ctx.body
+		local room = height - View.touch - 20
+		local size = math.min(room - 4, 104 + i * 14)
+		local lift = if room < 130 then 2 else 0
+		local heap = Ui.frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.27, 0, 0, room // 2 + 6),
+			Size = UDim2.fromOffset(size, size),
 			ZIndex = 4,
 			Parent = card,
-		}, 2.5)
-		if RIBBON[i] then
-			local ribbon = Ui.frame({
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -10, 0, if room < 130 then -14 else 8), -- on the edge when there is no space inside
-				Size = UDim2.fromOffset(170, 34),
-				BackgroundColor3 = Theme.white,
-				ZIndex = 5,
+		})
+		local piece = if i == 1 then 1 else 0.72
+		for n = math.min(i, #HEAP), 1, -1 do -- bigger packs are bigger heaps
+			local at = HEAP[n]
+			Icons.view(currency, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5 + at[1], 0.5 + at[2]),
+				Size = UDim2.fromScale(piece, piece),
+				ZIndex = if at[2] > 0.1 then 6 elseif n == 1 then 5 else 4,
+				Parent = heap,
+			}, 0.08)
+		end
+		Motion.bob(heap, 4)
+		if not top then
+			Motion.twinkle(card, if best then 5 else 3)
+		end
+		local amount =
+			Ui.title("", if top then 48 else 62, if currency == "sugar" then "silver" else "gold", {
+				Position = UDim2.new(0.5, 0, 0, room // 2 - 24 - lift),
+				Size = UDim2.new(0.5, -12, 0, 58),
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 7,
 				Parent = card,
-			}, {
-				Ui.corner(12),
-				Ui.stroke(3.5),
-				Ui.fit(RIBBON[i], 21, {
-					Position = UDim2.fromOffset(6, 5),
-					Size = UDim2.new(1, -12, 1, -10),
-					TextXAlignment = Enum.TextXAlignment.Center,
-				}, 2.5),
-			})
-			Motion.flow(ribbon, if best then "rainbow" else "amber", 3)
+			}, 4.5)
+		Ui.fit(product.name, 23, {
+			Position = UDim2.new(0.5, 0, 0, room // 2 + 34 - lift * 2),
+			Size = UDim2.new(0.5, -12, 0, 26),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 7,
+			Parent = card,
+		}, 2.5)
+		local more = extra(product, list[1])
+		if more > 0 then
+			Art.ribbon(
+				if best then `BEST VALUE +{more}%` else `+{more}% EXTRA`,
+				tone,
+				if best then 236 else 168,
+				{
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -28, 0, if room < 130 then -18 else -13),
+					Parent = card,
+				},
+				if best then "rainbow" elseif top then nil else "amber"
+			)
 		end
 		Store.button(product, {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 12, 1, -12),
+			Position = UDim2.new(0, 12, 1, -11),
 			Size = UDim2.new(1, -24, 0, View.touch),
-			ZIndex = 4,
+			TextSize = 34,
+			ZIndex = 8,
 			Parent = card,
 		})
 		local function paint()
@@ -402,43 +443,52 @@ local function packs(ctx: Window.Context, currency: string)
 end
 
 local function passes(ctx: Window.Context, list: Instance)
-	local PASS = if View.compact then 184 else 176
-	local width = math.floor((ctx.width - 26 - 8 - 14) / 2)
+	local PASS = if View.compact then 190 else 180
+	local width = math.floor((ctx.width - 26 - 14) / 2)
+	Art.section("Yours forever", Theme.tones.honey.face, { LayoutOrder = 1, Parent = list })
 	local grid = Ui.frame({
-		Size = UDim2.new(1, -8, 0, math.ceil(#Shop.passes / 2) * (PASS + 14)),
+		LayoutOrder = 2,
+		Size = UDim2.new(1, 0, 0, math.ceil(#Shop.passes / 2) * (PASS + 14)),
 		Parent = list,
 	}, { Ui.grid(UDim2.fromOffset(width, PASS), 14) })
 	for i, pass in Shop.passes do
+		local prized = pass.robux >= PRIZED
 		-- Two columns: shifting every other row keeps neighbours in different colours.
-		local card = banner(PASS, i, PASS_TONE[(i - 1 + (i - 1) // 2) % #PASS_TONE + 1], grid)
-		Motion.bob(
-			Icons.view(PASS_ICON[pass.key] or "gift", {
-				Position = UDim2.fromOffset(18, 22),
-				Size = UDim2.fromOffset(134, 134),
-				ZIndex = 3,
-				Parent = card,
-			}, 0.1),
-			4
-		)
-		Ui.fit(pass.name, 36, {
-			Position = UDim2.fromOffset(172, 12),
-			Size = UDim2.new(1, -190, 0, 38),
-			ZIndex = 3,
+		local card = Art.banner({
+			width = width,
+			height = PASS,
+			tone = PASS_TONE[(i - 1 + (i - 1) // 2) % #PASS_TONE + 1],
+			lightAt = Vector2.new(0.19, 0.5),
+			flow = if prized then "gold" else nil,
+			order = i,
+		})
+		card.Parent = grid
+		if prized then
+			Motion.twinkle(card, 3)
+		end
+		hero(PASS_ICON[pass.key] or "gift", card, {
+			Position = UDim2.fromOffset(8, 12),
+			Size = UDim2.fromOffset(156, 156),
+		}, 4)
+		Ui.fit(pass.name, 37, {
+			Position = UDim2.fromOffset(174, 12),
+			Size = UDim2.new(1, -190, 0, 40),
+			ZIndex = 4,
 			Parent = card,
 		}, 4)
 		Ui.fit(pass.desc, 22, {
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			Position = UDim2.fromOffset(172, 52),
-			Size = UDim2.new(1, -190, 0, if View.compact then 40 else 50),
-			ZIndex = 3,
+			Position = UDim2.fromOffset(174, 54),
+			Size = UDim2.new(1, -190, 0, if View.compact then 44 else 52),
+			ZIndex = 4,
 			Parent = card,
 		}, 2.5)
 		local button = Store.passButton(pass, {
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -14, 1, -12),
-			Size = UDim2.new(1, -186, 0, View.touch),
-			ZIndex = 3,
+			Size = UDim2.new(1, -188, 0, View.touch),
+			ZIndex = 5,
 			Parent = card,
 		})
 		ctx.observe("me.passes", function(owned: any)
@@ -455,7 +505,7 @@ local function build(ctx: Window.Context)
 		packs(ctx, ctx.tab)
 		return
 	end
-	local list = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 16), Ui.pad(7, 4, 14, 7) })
+	local list = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 20), Ui.pad(16, 6, 16, 7) })
 	if ctx.tab == "boosts" then
 		boosts(ctx, list)
 	elseif ctx.tab == "passes" then
@@ -470,11 +520,11 @@ return {
 	icon = "robux",
 	width = 1300,
 	tabs = {
-		{ id = "deals", label = "Deals", icon = "starter" },
-		{ id = "boosts", label = "Boosts", icon = "speed" },
-		{ id = "sugar", label = "Sugar", icon = "sugar" },
-		{ id = "amber", label = "Amber", icon = "amber" },
-		{ id = "passes", label = "Passes", icon = "queens" },
+		{ id = "deals", tone = "plum", sign = "*", label = "Deals", icon = "starter" },
+		{ id = "boosts", tone = "leaf", sign = "+", label = "Boosts", icon = "speed" },
+		{ id = "sugar", tone = "dew", sign = "•", label = "Sugar", icon = "sugar" },
+		{ id = "amber", tone = "honey", sign = "o", label = "Amber", icon = "amber" },
+		{ id = "passes", tone = "berry", sign = "x", label = "Passes", icon = "queens" },
 	},
 	build = build,
 } :: Window.Screen

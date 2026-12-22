@@ -148,7 +148,7 @@ function Art.strike(text: string, size: number, props: Ui.Props?): (Frame, TextL
 	local label = Ui.label(text, size, {
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, size + 4),
-		TextColor3 = Color3.fromRGB(255, 176, 176),
+		TextColor3 = Color3.fromRGB(255, 150, 150),
 		TextTruncate = Enum.TextTruncate.None,
 	}, 2.5)
 	local root = Ui.frame({
@@ -159,10 +159,10 @@ function Art.strike(text: string, size: number, props: Ui.Props?): (Frame, TextL
 		Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.52),
-			Size = UDim2.new(1, 10, 0, 5),
-			BackgroundColor3 = Color3.fromRGB(255, 60, 70),
+			Size = UDim2.new(1, 10, 0, 3),
+			BackgroundColor3 = Color3.fromRGB(255, 50, 60),
 			ZIndex = 2,
-		}, { Ui.round(), Ui.stroke(1.5) }),
+		}),
 	})
 	return Ui.apply(root, props), label
 end
@@ -264,7 +264,7 @@ export type Banner = {
 	width: number,
 	height: number,
 	tone: string,
-	place: string, -- see Scenery
+	place: string?, -- see Scenery
 	lightAt: Vector2, -- where the hero stands
 	flow: string?, -- moving rim: "gold" or "rainbow"
 	order: number?,
@@ -285,17 +285,19 @@ function Art.banner(b: Banner): Frame
 		Art.rim(22, if b.flow then 3 else 4, 0.3) :: any,
 	})
 	if not Motion.plain then
-		Scenery.rays(tone.face:Lerp(tone.light, 0.6), aspect, 21, b.lightAt, 0.012, {
+		Scenery.rays(tone.face:Lerp(tone.light, 0.6), aspect, 21, b.lightAt, if b.place then 0.012 else nil, {
 			ZIndex = 0,
 			Position = UDim2.fromOffset(1, 1),
 			Size = UDim2.new(1, -2, 1, -2),
 			Parent = root,
 		})
-		Scenery.view(b.place, b.tone, aspect, 21, {
-			Position = UDim2.fromOffset(1, 1),
-			Size = UDim2.new(1, -2, 1, -2),
-			Parent = root,
-		})
+		if b.place then
+			Scenery.view(b.place, b.tone, aspect, 21, {
+				Position = UDim2.fromOffset(1, 1),
+				Size = UDim2.new(1, -2, 1, -2),
+				Parent = root,
+			})
+		end
 	end
 	Motion.drift(root, 22, 8, 0.16)
 	return root

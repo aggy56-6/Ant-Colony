@@ -363,9 +363,11 @@ for _, size in SIZES do
 			or shot[1]:find("robux")
 		then
 			local Shop = h:shared("Config/Shop", env)
-			for _, list in { Shop.passes, Shop.products } do
-				for _, item in list do
-					item.id = 1
+			h.robux = {}
+			for n, list in { Shop.passes, Shop.products } do
+				for i, item in list do
+					item.id = n * 1000 + i
+					h.robux[item.id] = item.robux
 				end
 			end
 		end
