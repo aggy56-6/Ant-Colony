@@ -62,10 +62,6 @@ function B.moth_citadel(m, c)
 	Kit.block(m, C(0, 35.1, 0.8), V(5.6, 0.8, 4.6), tiny(band))
 	Kit.block(m, C(0, 30, -3.2), V(2.6, 2, 0.8), tiny(band))
 	M.eyes(m, C(0, 31.4, 0.4), head, 2.9, M.glow(moon, "Glint"))
-	for _, x in { -1, 1 } do
-		Kit.ball(m, C(x * 3.4, 31.6, -1.6), 3.8, look(rgb(40, 28, 54), nil, { reflectance = 0.25 }))
-		Kit.ball(m, C(x * 3.9, 32.6, -3.1), 0.9, M.glow(moon, "Glint"))
-	end
 	Soil.door(m, C(0, 1, -8.6), 7, 5, silkDim.color :: Color3, c.colony)
 	Kit.block(m, C(0, 0.6, -14.6), V(9, 1.2, 5), solid(silkDim))
 	local lamp = Kit.ball(m, C(0, 40.8, -1), 4.6, M.glow(moon, "Bob"))
