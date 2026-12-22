@@ -348,6 +348,7 @@ local function run(t, minutes, seed)
 	end
 
 	local function check()
+		h:assertClean() -- first: an error halfway through a request explains whatever else is wrong
 		local held, present, slots = {}, {}, {}
 		for player, c in Colonies.all() do
 			local data, who = c.data, "colony " .. c.id
@@ -363,7 +364,16 @@ local function run(t, minutes, seed)
 			for id, n in data.materials do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end
-			t.eq(census(data), owned[c.id], who .. " buildings")
+			local have, off = census(data), {}
+			for id in table.clone(have) do
+				owned[c.id][id] = owned[c.id][id] or 0
+			end
+			for id, n in owned[c.id] do
+				if (have[id] or 0) ~= n then
+					table.insert(off, `{id}: has {have[id] or 0}, should have {n}`)
+				end
+			end
+			t.ok(#off == 0, `{who} buildings: {table.concat(off, "; ")}`)
 			local queued = {}
 			for _, uid in data.digQueue do
 				t.ok(not queued[uid], who .. " digs one site twice")
@@ -426,7 +436,6 @@ local function run(t, minutes, seed)
 				t.ok(present[a] and present[b] and World.areAllies(b, a), "one-sided or stale alliance")
 			end
 		end
-		h:assertClean()
 	end
 
 	for i = 1, SEATS do
