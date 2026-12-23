@@ -255,6 +255,48 @@ return {
 		g.h:assertClean()
 	end,
 
+	["the real client draws them, and forgets them when they go"] = function(t)
+		local g = boot()
+		local _, p = g.join(1, true)
+		g.h:runScripts("client", p)
+		g.Bots.set(3)
+		g.h:advance(150)
+		local function client(path)
+			return g.h:find("StarterPlayer/StarterPlayerScripts/Client/" .. path, g.h:env("client", p))
+		end
+		local State = client("State")
+		local describe = client("World/TerritoryLabel").describe
+		local TerritoryView = client("World/TerritoryView")
+		local function label(id)
+			local def, pub = g.h:shared("Config/Territories").byId[id], State.world.territories[id]
+			local goal = TerritoryView.goal(def, pub, State.world.plots)
+			return describe(id, pub, goal, State.world.plots, g.h.epoch + g.h.time)
+		end
+		local foe = g.wild()[1]
+		t.eq(label("home_" .. foe.slot).title, foe.displayName)
+		t.eq(label("home_" .. foe.slot).holder, "No player here")
+		local camp
+		for id, land in State.world.territories do
+			camp = if (land.owner or ""):find("wild") then id else camp
+		end
+		t.ok(label(t.ok(camp)).holder:find("^Held by Wild %a+ Colony$"))
+		local plots = g.h:service("Workspace").Plots
+		local function parts(slot)
+			local n = 0
+			for _, d in plots["Plot" .. slot]:GetDescendants() do
+				n += if d:IsA("BasePart") then 1 else 0
+			end
+			return n
+		end
+		local slot = foe.slot
+		t.ok(parts(slot) > 0)
+		g.Bots.set(0)
+		g.h:advance(2)
+		t.eq(parts(slot), 0, "bare soil again")
+		t.eq(label("home_" .. slot), nil)
+		g.h:assertClean()
+	end,
+
 	["even a yard with no plot left makes room"] = function(t)
 		local g = boot({ bots = false })
 		g.join(1)

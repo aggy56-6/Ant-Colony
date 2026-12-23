@@ -71,9 +71,9 @@ local Bots = {
 	-- What a player gets for beating them, on top of the usual quests. Sugar only: minutes of the player's own income,
 	-- never less than the floor.
 	LAND_BONUS = { floor = 200, minutes = 2 } :: Bonus,
-	MOUND_BONUS = { floor = 1000, minutes = 8 } :: Bonus,
+	MOUND_BONUS = { floor = 1000, minutes = 4 } :: Bonus,
 	BONUS_GAP = 180,
-	BONUS_PER_HOUR = 5,
+	BONUS_PER_HOUR = 4,
 
 	tempers = {} :: { Temper },
 	names = {
