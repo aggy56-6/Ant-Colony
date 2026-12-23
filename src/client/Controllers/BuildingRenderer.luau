@@ -271,6 +271,11 @@ local function mine(): { [string]: View }
 	return if mySlot and plots[mySlot] then plots[mySlot].views else none
 end
 
+-- The local player's buildings by uid.
+function BuildingRenderer.mine(): { [string]: View }
+	return mine()
+end
+
 function BuildingRenderer.modelOf(uid: string): Model?
 	local v = BuildingRenderer.view(uid)
 	return if v then v.model else nil

@@ -251,6 +251,9 @@ return {
 			t.ok(not seen[goal.id], goal.id)
 			seen[goal.id] = true
 			t.eq(type(goal.have(w.colony.data)), "number", goal.id)
+			if goal.open == "land" then
+				continue -- not a screen: the goal starts land mode, see land.spec
+			end
 			w.Bridge.open:Fire(goal.open, goal.tab)
 			w.h:advance(0.1)
 			t.ok(w.gui.Windows.Root:FindFirstChild("Panel"), `{goal.id} opens {goal.open}`)

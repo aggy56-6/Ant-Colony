@@ -354,7 +354,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Corner",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -MARGIN, 0, 10),
-		Size = UDim2.fromOffset(View.touch * 3 + 24, View.touch),
+		Size = UDim2.fromOffset(View.touch * 4 + 36, View.touch),
 		Visible = compact,
 		Parent = root,
 	}, { Ui.list("x", 12, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
@@ -620,6 +620,29 @@ function Hud.mount(layer: Instance): Hud
 		end))
 	end
 	local autoWidth = if compact then 196 else 208
+	local function buyLand()
+		Bridge.open:Fire(nil)
+		Bridge.buyLand:Fire()
+	end
+	if compact then -- the right side is full on a phone
+		menuButton(
+			"shovel",
+			"",
+			View.touch,
+			"honey",
+			{ Name = "MoreLand", LayoutOrder = 0, Parent = corner },
+			buyLand
+		)
+	else
+		local moreLand = Ui.button("More Land", "honey", {
+			Name = "MoreLand",
+			LayoutOrder = 0,
+			Size = UDim2.fromOffset(autoWidth, View.touch),
+			TextSize = 28,
+			Parent = right,
+		}, buyLand, Icons.at("shovel", 38))
+		from(9, moreLand.root)
+	end
 	local autoSell = Ui.button("Auto Sell", "berry", {
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(autoWidth - 24, View.touch),
@@ -958,6 +981,8 @@ function Hud.mount(layer: Instance): Hud
 				Bridge.sound:Fire("reward")
 				Bridge.toast:Fire("reward", `Goal reached! +{reward.amber} Amber`)
 			end, "ClaimGoal", goal.id)
+		elseif goal.open == "land" then
+			Bridge.buyLand:Fire()
 		else
 			Bridge.open:Fire(goal.open, goal.tab)
 		end
