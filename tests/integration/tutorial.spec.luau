@@ -241,6 +241,23 @@ return {
 		h:advance(1)
 		t.eq(h:request(w.player, "ClaimGoal", first.id), false, "once")
 		t.eq(Goals.current(data).id, Goals.list[2].id)
+		-- a supercolony costs more Amber than anyone has by then, so that goal steps aside
+		local mine = table.clone(data)
+		mine.claims, mine.supercolony = {}, {}
+		for _, goal in Goals.list do
+			if goal.id == "clan" then
+				break
+			end
+			mine.claims[Goals.claimKey(goal.id)] = true
+		end
+		t.eq(Goals.current(mine).id, "tinker")
+		mine.supercolony = { id = "x" }
+		t.eq(Goals.current(mine).id, "clan", "ready to claim once in one")
+		mine.supercolony = {}
+		for _, goal in Goals.list do
+			mine.claims[Goals.claimKey(goal.id)] = goal.id ~= "clan" or nil
+		end
+		t.eq(Goals.current(mine).id, "clan", "last of all")
 	end,
 
 	["every goal opens a real screen and can be read for any colony"] = function(t)

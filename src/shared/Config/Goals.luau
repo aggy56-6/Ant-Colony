@@ -14,6 +14,7 @@ export type Goal = {
 	tab: string?,
 	need: number,
 	amber: number,
+	side: boolean?, -- takes others or a lot of Amber, so it never holds up the goals after it
 	have: (me: Types.PlayerState) -> number,
 }
 
@@ -132,6 +133,7 @@ local list: { Goal } = {
 	{
 		id = "clan",
 		text = "Join a Supercolony",
+		side = true,
 		icon = "supercolony",
 		open = "supercolony",
 		need = 1,
@@ -218,13 +220,17 @@ function Goals.claimKey(id: string): string
 	return "goal_" .. id
 end
 
--- The first one not claimed yet, or nil when all are done.
+-- The first one not claimed yet, or nil when all are done. A side goal waits until the end, unless it is reached before.
 function Goals.current(me: Types.PlayerState): Goal?
+	local later: Goal? = nil
 	for _, goal in list do
 		if not me.claims[Goals.claimKey(goal.id)] then
-			return goal
+			if not goal.side or goal.have(me) >= goal.need then
+				return goal
+			end
+			later = later or goal
 		end
 	end
-	return nil
+	return later
 end
 return Goals
