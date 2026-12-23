@@ -691,6 +691,43 @@ return {
 		t.eq(ca.data.materials.crumbs, nil)
 		h:assertClean()
 	end,
+	["every shop restocks at the same moment, and everybody hears about it"] = function(t)
+		local h = boot()
+		local a, ca = join(h, "A", 1)
+		h:advance(47)
+		local b, cb = join(h, "B", 2)
+		local _, cc = join(h, "C", 3) -- still in the tutorial
+		local heard = {}
+		for _, p in { a, b, h:service("Players"):FindFirstChild("C") } do
+			heard[p.Name] = {}
+			h:settle(p)
+			h:find("ReplicatedStorage/Shared/Net", h:env("client", p)).on("Toast", function(_, text)
+				table.insert(heard[p.Name], text)
+			end)
+			h:request(p, "Ready")
+		end
+		for _, c in { ca, cb } do
+			c:set({ "settings", "tutorial" }, 100)
+		end
+		cc:set({ "settings", "tutorial" }, 0)
+		local at = ca.data.shop.restockAt
+		t.eq(at % 300, 0)
+		t.eq(cb.data.shop.restockAt, at)
+		h:advance(at - (h.epoch + h.time) - 0.5, 0.25)
+		t.eq(ca.data.shop.restockAt, at, "not early")
+		t.eq(#heard.A, 0)
+		h:advance(1, 0.25)
+		for _, c in { ca, cb, cc } do
+			t.eq(c.data.shop.restockAt, at + 300)
+		end
+		t.eq(heard.A, { "Shop has restocked!" })
+		t.eq(heard.B, { "Shop has restocked!" })
+		t.eq(heard.C, {})
+		h:advance(2400, 5)
+		t.ok(table.find(heard.A, "The night market is here!"))
+		t.ok(table.find(heard.B, "The night market is here!"))
+		h:assertClean()
+	end,
 	["night market opens on schedule and its stock is shared"] = function(t)
 		local h = boot()
 		local World = h:serverModule("World")

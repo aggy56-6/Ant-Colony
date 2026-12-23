@@ -12,12 +12,11 @@ local Pick = require(Shared.Logic.Pick)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
-local Every = require(Server.Every)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
 type Colony = ColonyService.Colony
 
-local MIN_RESTOCK = 60
+local TUTORIAL_DONE = 100
 local AUTO_BUY = "autobuy:"
 
 local ShopService = {}
@@ -73,10 +72,16 @@ local function autoBuy(colony: Colony)
 	end
 end
 
+-- Deliveries come at fixed times of day, so everybody's shelves fill at the same moment.
+local function nextDelivery(): number
+	return (Clock.now() // Game.SHOP_RESTOCK + 1) * Game.SHOP_RESTOCK
+end
+
 local function restock(colony: Colony)
+	local slots = math.floor(colony:stat("shop.slots"))
 	colony:set({ "shop" }, {
-		restockAt = Clock.now() + math.max(MIN_RESTOCK, colony:stat("shop.restock")),
-		items = Economy.rollShop(colony.data, colony:stat("shop.luck"), roll),
+		restockAt = nextDelivery(),
+		items = Economy.rollShop(colony.data, colony:stat("shop.luck"), slots, roll),
 	})
 	autoBuy(colony)
 end
@@ -147,6 +152,15 @@ local function grant(colony: Colony, reward: { amber: number?, sugar: number? })
 	colony:give("sugar", reward.sugar or 0)
 end
 
+-- News for the whole yard. Whoever is still learning the basics is left in peace.
+local function tell(text: string)
+	for _, colony in ColonyService.all() do
+		if (tonumber(colony.data.settings.tutorial) or 0) >= TUTORIAL_DONE then
+			colony:toast("info", text)
+		end
+	end
+end
+
 function ShopService.fillShelves(colony: Colony)
 	colony:set({ "shop", "items" }, Economy.fullShelves(colony.data))
 	autoBuy(colony)
@@ -158,6 +172,11 @@ function ShopService.Start()
 		while true do
 			task.wait(math.max(0.1, World.root.nightMarket.changesAt - Clock.now()))
 			setNightMarket(not World.root.nightMarket.open)
+			tell(
+				if World.root.nightMarket.open
+					then "The night market is here!"
+					else "The night market has flown away. See you next time!"
+			)
 		end
 	end)
 
@@ -168,15 +187,28 @@ function ShopService.Start()
 				table.remove(items, i) -- retired from the catalogue
 			end
 		end
-		task.defer(function() -- after shop.luck and shop.restock are known
-			if ColonyService.get(colony.player) == colony and Clock.now() >= colony.data.shop.restockAt then
+		task.defer(function() -- after shop.luck and shop.slots are known
+			if ColonyService.get(colony.player) ~= colony then
+				return
+			elseif Clock.now() >= colony.data.shop.restockAt then
 				restock(colony)
+			elseif colony.data.shop.restockAt ~= nextDelivery() then
+				colony:set({ "shop", "restockAt" }, nextDelivery()) -- saved when everyone had a clock of their own
 			end
 		end)
 	end)
-	Every(1, function(colony)
-		if Clock.now() >= colony.data.shop.restockAt then
-			restock(colony)
+	task.spawn(function()
+		while true do
+			local due = nextDelivery()
+			while Clock.now() < due do
+				task.wait(due - Clock.now())
+			end
+			for _, colony in ColonyService.all() do
+				if Clock.now() >= colony.data.shop.restockAt then
+					task.spawn(restock, colony)
+				end
+			end
+			tell("Shop has restocked!")
 		end
 	end)
 

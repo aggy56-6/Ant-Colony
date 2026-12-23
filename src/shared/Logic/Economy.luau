@@ -99,8 +99,13 @@ function Economy.fullShelves(data: Types.Profile): { Types.ShopItem }
 	return items
 end
 
--- A fresh shop: every unlocked Common, then up to SHOP_SLOTS different rarer items. `random` returns 0..1.
-function Economy.rollShop(data: Types.Profile, luck: number, random: () -> number): { Types.ShopItem }
+-- A fresh shop: every unlocked Common, then up to `slots` different rarer items. `random` returns 0..1.
+function Economy.rollShop(
+	data: Types.Profile,
+	luck: number,
+	slots: number,
+	random: () -> number
+): { Types.ShopItem }
 	local pools: { [string]: { Types.BuildingDef } } = {}
 	local items: { Types.ShopItem } = {}
 	local function add(def: Types.BuildingDef)
@@ -118,7 +123,7 @@ function Economy.rollShop(data: Types.Profile, luck: number, random: () -> numbe
 			end
 		end
 	end
-	for _ = 1, Game.SHOP_SLOTS do
+	for _ = 1, slots do
 		local rarity = Pick.weighted(Rarity.order, function(r)
 			return if pools[r] and #pools[r] > 0 then Economy.shopWeight(r, luck) else 0
 		end, random())

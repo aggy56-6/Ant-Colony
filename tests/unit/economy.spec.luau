@@ -94,7 +94,7 @@ return {
 			local n = 0
 			for _ = 1, 150 do
 				local seen = {}
-				for _, item in Economy.rollShop(data, luck, random) do
+				for _, item in Economy.rollShop(data, luck, 12, random) do
 					local def = Buildings.get(item.id)
 					t.ok(not seen[item.id], "duplicate row")
 					seen[item.id] = true

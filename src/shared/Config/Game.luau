@@ -51,7 +51,7 @@ local Game = {
 		["craft.slots"] = 1,
 		["craft.speed"] = 1,
 		["shop.luck"] = 1,
-		["shop.restock"] = 300, -- seconds
+		["shop.slots"] = 12, -- finds on the shelves, plus every Common item, which never leaves the rotation
 		["queen.luck"] = 1,
 		["queen.slots"] = 1,
 		["quest.slots"] = 5,
@@ -75,7 +75,7 @@ local Game = {
 	MARKET_MIN = 0.7,
 	MARKET_MAX = 1.5,
 	MARKET_STEP = 0.22, -- largest price change per interval
-	SHOP_SLOTS = 12, -- plus every Common item, which never sells out of the rotation
+	SHOP_RESTOCK = 300, -- seconds; the clock is the same for everyone everywhere
 
 	EVENT_GAP = 900, -- seconds between event rolls
 	EVENT_CHANCE = 0.6,
