@@ -85,6 +85,8 @@ local Trial = {}
 Trial.DIRECTIONS = 32
 Trial.DASH = 64
 Trial.PICK = 128
+-- Whoever appears at least this far out came through a gate, not out of the ground.
+Trial.GATE = Config.RADIUS - 7
 local DIRECTIONS, DASH, PICK = Trial.DIRECTIONS, Trial.DASH, Trial.PICK
 
 -- An eighth of the circle written out; the rest by symmetry.
@@ -250,13 +252,26 @@ local function begin(s: State, tell: Tell)
 	tell("wave", s.hero.x, s.hero.z, 0, "", s.wave)
 end
 
--- A place on the floor to come up from: somewhere around the edge, but never close to the champion.
+-- Where a group comes from: through one of the six gates in the rim, or out of the floor. Never close to the champion.
+local GATES = {
+	{ 0.5, 0.8660254 },
+	{ 1, 0 },
+	{ 0.5, -0.8660254 },
+	{ -0.5, -0.8660254 },
+	{ -1, 0 },
+	{ -0.5, 0.8660254 },
+}
 local function hole(s: State): (number, number)
 	local x, z = 0, 0
 	for _ = 1, 6 do
-		local i = floor(roll(s) * DIRECTIONS) + 1
-		local out = RADIUS * (0.45 + 0.47 * roll(s))
-		x, z = DX[i] * out, DZ[i] * out
+		if roll(s) < 0.55 then
+			local gate = GATES[floor(roll(s) * #GATES) + 1]
+			x, z = gate[1] * Trial.GATE, gate[2] * Trial.GATE
+		else
+			local i = floor(roll(s) * DIRECTIONS) + 1
+			local out = RADIUS * (0.3 + 0.45 * roll(s))
+			x, z = DX[i] * out, DZ[i] * out
+		end
 		local dx, dz = x - s.hero.x, z - s.hero.z
 		if dx * dx + dz * dz > 20 * 20 then
 			break
@@ -286,8 +301,8 @@ local function arrive(s: State)
 				add(s, kind, 0, -35)
 			end
 		else
-			local ring = DIRECTIONS // 6
-			add(s, kind, x + DX[n * ring % DIRECTIONS + 1] * 3.2, z + DZ[n * ring % DIRECTIONS + 1] * 3.2)
+			local turn = n * 5 % DIRECTIONS + 1
+			add(s, kind, x + DX[turn] * 3.2, z + DZ[turn] * 3.2)
 			n += 1
 		end
 		i += 1

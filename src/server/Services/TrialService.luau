@@ -223,6 +223,12 @@ function TrialService.set(open: boolean)
 	})
 end
 
+-- The fight a colony is in, if any.
+function TrialService.peek(colony: Colony): Trial.State?
+	local run = runs[colony]
+	return if run then run.state else nil
+end
+
 function TrialService.Start()
 	World.set({ "trial" }, { open = false, changesAt = Clock.now() + Config.FIRST })
 	task.spawn(function()
