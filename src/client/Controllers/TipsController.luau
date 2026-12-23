@@ -43,7 +43,7 @@ local TipsController = {}
 local seen: Tips.Seen = {}
 local marks = { [Tips.DONE] = "", [Tips.SHOWN] = "" } -- noted here first; the server hears of it a little later
 local unsaved: { [string]: boolean } = {}
-local savedAt = 0
+local saveAt = math.huge
 local showing: Showing? = nil
 local quietAt, nextAt = 0, math.huge
 local mode: string?, selected: string? = nil, nil
@@ -66,6 +66,7 @@ local function note(setting: string, tip: Tips.Tip)
 	if not marks[setting]:find(tip.code, 1, true) then
 		marks[setting] ..= tip.code
 		unsaved[setting] = true
+		saveAt = math.min(saveAt, os.clock() + Tips.SAVE) -- things learned together go together
 	end
 end
 
@@ -273,15 +274,16 @@ local function measure(dt: number)
 end
 
 local function save(now: number)
-	if next(unsaved) == nil or now - savedAt < Tips.SAVE then
+	if now < saveAt then
 		return
 	end
-	savedAt = now
+	saveAt = math.huge
 	for setting in unsaved do
 		unsaved[setting] = nil
 		task.spawn(function()
 			if not Net.request("SetSetting", setting, marks[setting]) then
 				unsaved[setting] = true
+				saveAt = os.clock() + Tips.SAVE
 			end
 		end)
 	end

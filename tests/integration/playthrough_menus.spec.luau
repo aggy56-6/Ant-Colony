@@ -260,7 +260,7 @@ return {
 				lowDetail = "Low detail",
 				showHealth = "Health bars",
 				notifications = "News",
-				tips = "Tips",
+				tips = "Show tips",
 			}
 		do
 			local old = settings[key]

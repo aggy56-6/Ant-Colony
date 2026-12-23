@@ -99,7 +99,7 @@ local function general(ctx: Window.Context)
 	switch("lowDetail", "honey", "speed", "Low detail", "Smoother on older phones")
 	switch("showHealth", "berry", "heart", "Health bars", "Over soldiers and bosses")
 	switch("notifications", "leaf", "quests", "News", "Small messages on top")
-	switch("tips", "honey", "book", "Tips", "Handy tricks, one now and then")
+	switch("tips", "honey", "book", "Show tips", "Handy tricks, one now and then")
 end
 
 local function identity(ctx: Window.Context)
