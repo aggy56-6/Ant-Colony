@@ -114,8 +114,6 @@ export type ResearchDef = {
 	requires: { string },
 	modifiers: { Modifier },
 	unlocks: { string }, -- feature or building ids
-	col: number, -- tree layout, integers
-	row: number,
 }
 
 export type QueenDef = {
