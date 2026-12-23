@@ -190,7 +190,8 @@ return {
 		local w = boot()
 		local Walkers = w.client("World/Walkers")
 		local plot = w.h:shared("Config/Territories", w.env).plotCFrame(1)
-		w.workspace.CurrentCamera.CFrame = plot * C.new(0, 40, -120)
+		local ahead = plot * C.new(0, 40, -120) * C.Angles(0, math.pi, 0)
+		w.workspace.CurrentCamera.CFrame = ahead
 		w.h:advance(1)
 		local folder = w.workspace.Ambient.Walkers
 		local housed = Walkers.count(w.State.world.plots["1"].buildings)
@@ -200,6 +201,17 @@ return {
 		local before = part.Position
 		w.h:advance(8, 0.2)
 		t.ok((part.Position - before).Magnitude > 0.5, "it moves")
+		w.workspace.CurrentCamera.CFrame = ahead * C.Angles(0, math.pi, 0)
+		w.h:advance(0.1)
+		before = part.Position
+		w.h:advance(8, 0.2)
+		t.eq(part.Position, before, "nobody poses it behind the camera")
+		w.workspace.CurrentCamera.CFrame = ahead
+		w.h:advance(1 / 60, 1 / 60)
+		t.ok(
+			(part.Position - before).Magnitude > 0.1,
+			"but it is where it should be in the first frame it shows"
+		)
 		w.workspace.CurrentCamera.CFrame = C.new(0, 40, 900)
 		w.h:advance(1)
 		t.eq(#folder:GetChildren(), 0)

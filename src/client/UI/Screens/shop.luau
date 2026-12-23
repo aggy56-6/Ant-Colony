@@ -56,6 +56,7 @@ local PLACE: { [string]: string } = {
 }
 local WIDE = 5 -- place in Rarity.order from which a card is a big one
 local BANNER = 160
+local SECTION = 40 -- at least this much of the list goes to a heading
 local GOAL_REACH = 4 -- a goal may cost this many times what the player holds
 
 local function codes(ctx: Window.Context)
@@ -451,7 +452,8 @@ local function department(ctx: Window.Context)
 	end
 
 	local paints: { () -> () } = {}
-	local function shelf(def: Types.BuildingDef, grid: Instance, cell: number, wide: boolean)
+	-- Puts one card up and returns how to bring it up to date.
+	local function shelf(def: Types.BuildingDef, grid: Instance, cell: number, wide: boolean): () -> ()
 		local card = Cards.building(def, sortKey(def), cell, wide)
 		local product = Store.forBuilding(def)
 		local requires = def.requires
@@ -471,7 +473,9 @@ local function department(ctx: Window.Context)
 				card.cheer("+" .. count)
 			end)
 		end, coin)
-		Guide.mark("buy:" .. def.id, buyButton.root)
+		if shown ~= def.id .. "start" then -- the banner has the arrow already
+			Guide.mark("buy:" .. def.id, buyButton.root)
+		end
 		local robux: Ui.Button? = nil
 		if product then
 			robux = Store.buildingButton(def, product, {
@@ -500,7 +504,7 @@ local function department(ctx: Window.Context)
 			end)
 		end
 		card.root.Parent = grid
-		table.insert(paints, function()
+		return function()
 			local me = State.me
 			local stock = stockOf(def.id)
 			local full = Economy.room(me, def) == 0
@@ -535,9 +539,10 @@ local function department(ctx: Window.Context)
 			if auto then
 				auto.setTone(if me.settings["autobuy:" .. def.id] == true then "plum" else "bark")
 			end
-		end)
+		end
 	end
 
+	local filled = BANNER -- pixels of the list spoken for so far
 	for rank, rarity in Rarity.order do
 		local defs: { Types.BuildingDef } = {}
 		for _, def in Buildings.list do
@@ -558,9 +563,19 @@ local function department(ctx: Window.Context)
 			Size = UDim2.new(1, 0, 0, rows * (Cards.height() + Cards.gap) - Cards.gap + 6),
 			Parent = list,
 		}, { Ui.grid(UDim2.fromOffset(cell, Cards.height()), Cards.gap) })
-		for _, def in defs do
-			shelf(def, grid, cell, wide)
+		for i, def in defs do
+			local above = filled + (i - 1) // columns * (Cards.height() + Cards.gap)
+			if above < ctx.height then
+				table.insert(paints, shelf(def, grid, cell, wide))
+			else -- starts out of sight
+				ctx.later(function()
+					local paint = shelf(def, grid, cell, wide)
+					paint()
+					table.insert(paints, paint)
+				end)
+			end
 		end
+		filled += rows * (Cards.height() + Cards.gap) + SECTION
 		table.insert(paints, function()
 			local n = 0
 			for _, def in defs do

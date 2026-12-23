@@ -10,7 +10,6 @@ local Palette = require(Shared.Config.Palette)
 local Flag = require(Shared.Models.Flag)
 local Kit = require(Shared.Models.Kit)
 local Layout = require(Shared.Models.World.Layout)
-local State = require(Client.State)
 local TerritoryLabel = require(Client.World.TerritoryLabel)
 
 export type Goal = {
@@ -23,7 +22,7 @@ export type Goal = {
 export type View = {
 	def: Types.TerritoryDef,
 	update: (pub: Types.PublicTerritory, plots: { [string]: Types.PublicPlot }, now: number) -> (),
-	step: (dt: number, t: number) -> (), -- animation; cheap when nothing moves
+	step: (dt: number, t: number, wind: boolean) -> (), -- animation; `wind` = somebody is there to see cloth move
 	label: TerritoryLabel.Label,
 	raised: () -> number, -- as drawn
 	destroy: () -> (),
@@ -32,8 +31,6 @@ export type View = {
 local SEGMENTS = 24
 local RING_Y = 0.75 -- above every floor laid by Models/World
 local CLIMB, SWAP = 1.2, 2.5 -- how fast the drawn flag chases the real one, in pole lengths per second
-
-local WAVES = 320 -- studs from the camera within which cloth moves in the wind
 
 local TerritoryView = {}
 
@@ -243,7 +240,7 @@ function TerritoryView.new(def: Types.TerritoryDef, parent: Instance, onTap: (fr
 			drawShield(pub.protectedUntil ~= nil and pub.protectedUntil > now)
 			label.update(pub, goal, plots, now)
 		end,
-		step = function(dt, t)
+		step = function(dt, t, wind)
 			local swapping = flagKey ~= wantKey
 			local target = if swapping then 0 else wantRaised
 			if shown ~= target then
@@ -257,15 +254,8 @@ function TerritoryView.new(def: Types.TerritoryDef, parent: Instance, onTap: (fr
 				shown = 0
 				hang()
 			end
-			if #rest > 0 and not GuiService.ReducedMotionEnabled then
-				local camera = Workspace.CurrentCamera
-				if
-					camera
-					and (camera.CFrame.Position - foot.Position).Magnitude < WAVES
-					and not State.get("me.settings.lowDetail")
-				then
-					wave(t)
-				end
+			if wind and #rest > 0 and not GuiService.ReducedMotionEnabled then
+				wave(t)
 			end
 			if ring then
 				local see = if contested then 0.35 + 0.3 * math.sin(t * 7) else 0.12

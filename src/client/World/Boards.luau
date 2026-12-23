@@ -142,22 +142,36 @@ function Boards.leaders(part: BasePart)
 	for _, c in columns do
 		cell(c.title, 32, c.x, c.w, c.align, head).TextColor3 = Theme.paperEdge
 	end
-	local body = Ui.frame({ Size = UDim2.fromScale(1, 1), Parent = gui })
+	type Line = { root: Frame, cells: { TextLabel } }
+	local lines: { Line } = {} -- one per place, reused: the ranking changes all the time
+	local function lineAt(i: number): Line
+		local root = Ui.frame({
+			Position = UDim2.fromScale(0.03, 0.22 + (i - 1) * 0.125),
+			Size = UDim2.fromScale(0.94, 0.115),
+			BackgroundColor3 = if i == 1 then Theme.tones.honey.lip else Theme.soil,
+			Parent = gui,
+		}, { Ui.corner(12) })
+		cell(tostring(i), 44, 0.02, 0.09, Enum.TextXAlignment.Center, root)
+		local cells = {}
+		for j, c in columns do
+			cells[j] = cell("", 40, c.x, c.w, c.align, root)
+		end
+		lines[i] = { root = root, cells = cells }
+		return lines[i]
+	end
 	State.observe("world.leaders", function(leaders: { [string]: Types.LeaderRow }?)
-		body:ClearAllChildren()
-		for i, row in Boards.ranked(leaders or {}) do
-			local line = Ui.frame({
-				Position = UDim2.fromScale(0.03, 0.22 + (i - 1) * 0.125),
-				Size = UDim2.fromScale(0.94, 0.115),
-				BackgroundColor3 = if i == 1 then Theme.tones.honey.lip else Theme.soil,
-				Parent = body,
-			}, { Ui.corner(12) })
-			cell(tostring(i), 44, 0.02, 0.09, Enum.TextXAlignment.Center, line)
+		local ranked = Boards.ranked(leaders or {})
+		for i, row in ranked do
+			local line = lines[i] or lineAt(i)
+			line.root.Visible = true
 			local values =
 				{ row.name, Format.short(row.sugar), Format.short(row.kills), tostring(row.conquered) }
-			for j, c in columns do
-				cell(values[j], 40, c.x, c.w, c.align, line)
+			for j, value in values do
+				line.cells[j].Text = value
 			end
+		end
+		for i = #ranked + 1, #lines do
+			lines[i].root.Visible = false
 		end
 	end)
 end

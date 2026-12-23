@@ -17,6 +17,8 @@ local Ants = require(Shared.Models.Ants)
 local Movers = require(Client.Effects.Movers)
 local Particles = require(Client.Effects.Particles)
 local State = require(Client.State)
+local Pace = require(Client.Pace)
+local Sight = require(script.Parent.Sight)
 
 -- Plot space, studs. A doorstep, the middle of its building, and whether that is still being dug.
 export type Stop = { x: number, z: number, atX: number, atZ: number, dig: boolean }
@@ -36,6 +38,7 @@ type Walker = Ants.Gait & {
 	loaded: boolean,
 	pace: number, -- 0..1 of its speed: eases in and out
 	speed: number,
+	drawn: boolean, -- in view the last time anybody looked
 }
 type Troop = { frame: CFrame, walkers: { Walker }, stops: { Stop }, boxes: { Box }, color: Color3 }
 
@@ -44,6 +47,7 @@ local REACH, STICK = 260, 40 -- studs from the camera to the plot centre
 local SCALE = 0.62
 local LOOKS = { "worker", "worker_crumb", "worker", "worker_leaf", "worker", "digger" }
 local CLEARANCE = 0.8
+local ROOM = 8 -- studs around a walker that its shadow and thrown soil reach
 local CARRIES = { worker_crumb = true, worker_leaf = true }
 local HANDLING = 1.7 -- seconds to set a load down or pick one up
 local SOIL = Color3.fromRGB(150, 116, 82)
@@ -211,11 +215,13 @@ local function muster(slot: string, plot: Types.PublicPlot)
 			advance = 1,
 			spin = 0,
 			speed = rng:NextNumber(5, 8),
+			drawn = false,
 		})
 	end
 end
 
 local parts: { BasePart }, cframes: { CFrame } = {}, {}
+local frame = 0
 local pose: Ants.State = { moving = 0, attack = 0, fly = false, gait = 0 }
 
 -- One frame on the way or on the doorstep.
@@ -271,13 +277,20 @@ local function step(dt: number)
 	local used = 0
 	table.clear(parts)
 	table.clear(cframes)
-	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
+	local eye = Sight.look()
+	frame += 1
 	for _, troop in troops do
 		for i, w in troop.walkers do
 			walk(troop, w, t, dt)
 			local rig = w.rig
 			local root = troop.frame * CFrame.new(w.x, 0.24, w.z) * CFrame.Angles(0, w.yaw, 0)
 			local own = t + i -- its own clock
+			local fresh = not w.drawn
+			w.drawn = Sight.sees(root.Position, ROOM)
+			if not w.drawn then
+				continue
+			end
+			local distance = (root.Position - eye).Magnitude
 			pose.moving, pose.gait, pose.seed = w.moving, w.gait, i
 			pose.advance, pose.spin, pose.turn, pose.surge = w.advance, w.spin, w.turn, w.surge
 			pose.carry = if CARRIES[w.look] then carried(w, t) else nil
@@ -288,7 +301,7 @@ local function step(dt: number)
 				if
 					tossed ~= math.floor((own - dt) / Ants.SCOOP - Ants.TOSS_AT)
 					and not lowDetail
-					and (root.Position - eye).Magnitude < SPRAY
+					and distance < SPRAY
 				then
 					local mouth = root * Vector3.new(0, 1, -1.6)
 					Particles.burst("dust", mouth, SOIL, 2, 0.8)
@@ -299,6 +312,9 @@ local function step(dt: number)
 						0.7
 					)
 				end
+			end
+			if distance > Pace.smooth and (frame + i) % 2 == 1 and not fresh then
+				continue
 			end
 			Ants.pose(rig, root, own, pose, cframes, used)
 			table.move(rig.parts, 1, #rig.parts, used + 1, parts)

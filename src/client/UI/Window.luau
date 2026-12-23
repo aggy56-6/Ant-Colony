@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
@@ -33,6 +34,7 @@ export type Context = {
 	trove: Trove.Trove, -- cleaned on tab change and close
 	observe: (string, (any) -> ()) -> (),
 	tick: (() -> ()) -> (), -- runs now and four times a second
+	later: (() -> ()) -> (), -- runs in one of the next frames, a few a frame: for what starts out of sight
 	select: (string) -> (), -- switch tab
 	close: () -> (),
 }
@@ -56,6 +58,7 @@ local HEADER = 72
 local RAIL = 158
 local PAD = 14
 local TICK = 0.25
+local PER_FRAME = 3 -- jobs of `later` done in one frame
 local DIM = 0.75 -- the game stays easy to see around the window
 local LEAVE = 0.18 -- seconds to drop out of sight
 local TAB_TONES = { "honey", "dew", "berry", "plum", "leaf", "bark" }
@@ -288,6 +291,26 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		end
 		local trove = Trove.new()
 		tabTrove = trove
+		local jobs: { () -> () }, done = {}, 0
+		local worker: RBXScriptConnection? = nil
+		trove:add(function()
+			if worker then
+				worker:Disconnect()
+			end
+		end)
+		local function work()
+			for _ = 1, PER_FRAME do
+				done += 1
+				jobs[done]()
+				if done == #jobs then
+					table.clear(jobs)
+					done = 0
+					(worker :: RBXScriptConnection):Disconnect()
+					worker = nil
+					break
+				end
+			end
+		end
 		local content = Ui.frame({ Name = "Content", Size = UDim2.fromScale(1, 1), Parent = body })
 		screen.build({
 			body = content,
@@ -307,6 +330,10 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 						fn()
 					end
 				end))
+			end,
+			later = function(job: () -> ())
+				table.insert(jobs, job)
+				worker = worker or RunService.Heartbeat:Connect(work)
 			end,
 			select = function(other: string)
 				detail = nil

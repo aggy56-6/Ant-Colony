@@ -14,6 +14,7 @@ local Grid = require(Shared.Logic.Grid)
 local State = require(Client.State)
 local BuildingView = require(Client.World.BuildingView)
 local Land = require(Client.World.Land)
+local Sight = require(Client.World.Sight)
 local Stores = require(Client.World.Stores)
 local Templates = require(Client.World.Templates)
 type View = BuildingView.View
@@ -28,6 +29,7 @@ local BUDGET = 0.003 -- seconds of model work per frame
 local MAX_JOBS = 8 -- and never more than this many
 local SCAN = 0.2
 local CLOD_LIFE = 0.8
+local ROOM = 8 -- studs around a building that its smoke, flags and shadow reach
 
 local BuildingRenderer = {}
 local plots: { [string]: Plot } = {}
@@ -228,11 +230,13 @@ end
 local parts: { BasePart }, frames: { CFrame } = {}, {}
 local function animate(dt: number, glow: boolean)
 	local now = os.clock()
+	Sight.look()
 	table.clear(parts)
 	table.clear(frames)
 	for _, plot in plots do
 		for _, v in plot.views do
-			if v.tier == 3 or v.popAt or v.bounce then
+			local busy = v.popAt or v.bounce
+			if busy or v.tier == 3 and Sight.sees(v.cframe.Position, v.half + v.height + ROOM) then
 				BuildingView.animate(v, now, glow, parts, frames)
 			end
 		end

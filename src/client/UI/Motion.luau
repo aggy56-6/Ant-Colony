@@ -1,23 +1,27 @@
 --!strict
 -- Everything in the interface that moves by itself: flowing gradients, sheens, halos, bobbing icons, rolling numbers.
--- One loop runs it all. An effect ends with its instance, so callers never clean up.
+-- One loop runs it all. An effect ends with its instance, so callers never clean up, and rests while nobody can see it:
+-- every write makes Roblox draw that whole ScreenGui again.
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-type Effect = { inst: Instance, run: (number) -> () }
+type Effect = { inst: Instance, run: (number) -> (), seen: boolean }
 
 local STEP = 1 / 30 -- smooth enough for drifting colour, half the cost of every frame
 local FRAMES = 48
+local LOOK = 4 -- steps between two checks of whether an effect can be seen
+local AHEAD = 120 -- pixels outside a list within which things already move
 local Motion = {}
 local effects: { Effect } = {}
-local clock, waiting = 0, 0
+local clock, waiting, round = 0, 0, 0
 local running = false
 
 type Moving = { owner: Instance, step: (number) -> boolean, snap: () -> () }
 local springs: { Moving } = {} -- only those on the move
 
 Motion.plain = false -- "Low detail": leaves out what is only decoration
+Motion.slower = 1 -- steps are this many times longer on a device that cannot keep up
 
 function Motion.still(): boolean
 	return GuiService.ReducedMotionEnabled
@@ -34,10 +38,35 @@ local function moveSprings(dt: number)
 	end
 end
 
+-- Hidden, switched off, or scrolled out of its list? Only what is above `inst` counts: effects hide things themselves.
+local function canBeSeen(inst: Instance): boolean
+	local at = inst.Parent
+	local box: GuiObject? = if inst:IsA("GuiObject") then inst :: GuiObject else nil
+	while at do
+		if at:IsA("GuiObject") then
+			local object = at :: GuiObject
+			if not object.Visible then
+				return false
+			elseif box and at:IsA("ScrollingFrame") then
+				local from, size = object.AbsolutePosition.Y, object.AbsoluteSize.Y
+				local top, tall = box.AbsolutePosition.Y, box.AbsoluteSize.Y
+				if top > from + size + AHEAD or top + tall < from - AHEAD then
+					return false
+				end
+			end
+			box = box or object
+		elseif at:IsA("LayerCollector") then
+			return (at :: LayerCollector).Enabled
+		end
+		at = at.Parent
+	end
+	return if GuiService.SelectedObject then true else false -- the ring around what a gamepad has selected belongs to no gui
+end
+
 local function step(dt: number)
 	moveSprings(math.min(dt, 0.05))
 	waiting += dt
-	if waiting < STEP then
+	if waiting < STEP * Motion.slower then
 		return
 	end
 	clock += waiting
@@ -45,10 +74,16 @@ local function step(dt: number)
 	if Motion.still() then
 		return
 	end
+	round += 1
 	for i = #effects, 1, -1 do
 		local effect = effects[i]
 		if effect.inst.Parent then
-			effect.run(clock)
+			if (round + i) % LOOK == 0 then
+				effect.seen = canBeSeen(effect.inst)
+			end
+			if effect.seen then
+				effect.run(clock)
+			end
 		else -- order does not matter, so fill the gap with the last one
 			effects[i] = effects[#effects]
 			effects[#effects] = nil
@@ -129,7 +164,7 @@ end
 -- Pictures that can turn: the frame holding a 3D model -> a function taking degrees.
 Motion.turners = (setmetatable({}, { __mode = "k" }) :: any) :: { [Instance]: (number) -> () }
 
--- Calls `run(seconds)` 30 times a second while `inst` has a parent. It also runs once now, for the resting look.
+-- Calls `run(seconds)` 30 times a second while `inst` has a parent and can be seen. It also runs once now, for the resting look.
 function Motion.add(inst: Instance, run: (number) -> ())
 	run(clock)
 	local dead = false
@@ -138,7 +173,7 @@ function Motion.add(inst: Instance, run: (number) -> ())
 	end)
 	task.defer(function() -- the caller is usually still building the tree
 		if inst.Parent and not dead then
-			table.insert(effects, { inst = inst, run = run })
+			table.insert(effects, { inst = inst, run = run, seen = true })
 		end
 	end)
 	ensureRunning()
@@ -465,10 +500,6 @@ function Motion.twinkle(target: GuiObject, count: number)
 	end
 	local seed = math.random() * 100
 	Motion.add(arms[1].across, function(t)
-		local y = target.AbsolutePosition.Y
-		if y > 2400 or y < -500 then
-			return -- scrolled away
-		end
 		for i, star in arms do
 			local beat = t / 1.7 + seed + i / count
 			local turn = math.floor(beat)

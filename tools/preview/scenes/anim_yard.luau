@@ -24,7 +24,7 @@ return function(h, env, what, frames, move, seconds)
 				{ ["1"] = { owner = "7", color = 2, land = {}, buildings = {}, emblem = "leaf" } },
 				0
 			)
-			view.step(0, now)
+			view.step(0, now, true)
 			for _, d in model:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.CFrame -= def.position

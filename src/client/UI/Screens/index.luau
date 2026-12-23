@@ -148,6 +148,7 @@ local function build(ctx: Window.Context)
 	end
 
 	local allFound = 0
+	local filled = 0 -- pixels of the list spoken for so far
 	local first: Types.BuildingDef? = nil
 	for order, page in Index.pages do
 		local color = Cards.tint(page.id)
@@ -183,11 +184,9 @@ local function build(ctx: Window.Context)
 			Size = UDim2.new(1, -24, 1, -52),
 			Parent = section,
 		}, { Ui.grid(UDim2.fromOffset(cell, cell), GAP) })
-		for i, def in page.items do
+		local function put(i: number)
+			local def = page.items[i]
 			local known = seen[def.id] == true
-			if known and not first then
-				first = def
-			end
 			local button, body = Ui.pressable({ LayoutOrder = i, Parent = grid }, function()
 				details(def, page)
 			end)
@@ -218,6 +217,19 @@ local function build(ctx: Window.Context)
 			})
 			button.Name = def.id
 		end
+		for i, def in page.items do
+			if seen[def.id] and not first then
+				first = def
+			end
+			if filled + (i - 1) // PER_ROW * (cell + GAP) < ctx.height then
+				put(i)
+			else -- starts out of sight
+				ctx.later(function()
+					put(i)
+				end)
+			end
+		end
+		filled += 58 + rows * (cell + GAP)
 	end
 	total.set(allFound / Index.total, `Discovered: {allFound}/{Index.total}`)
 	local start = first or Index.pages[1].items[1]
