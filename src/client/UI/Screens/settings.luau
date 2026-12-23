@@ -7,14 +7,17 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Palette = require(Shared.Config.Palette)
 local Settings = require(Shared.Config.Settings)
+local Tips = require(Shared.Config.Tips)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
+local TipCard = require(UI.TipCard)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
+local Pointer = require(Client.World.Pointer)
 
 local VOLUME_STEP = 0.1
 
@@ -95,7 +98,8 @@ local function general(ctx: Window.Context)
 	volume("sfx", "dew", "sound", "Sounds", "Bites, clicks and birdsong")
 	switch("lowDetail", "honey", "speed", "Low detail", "Smoother on older phones")
 	switch("showHealth", "berry", "heart", "Health bars", "Over soldiers and bosses")
-	switch("notifications", "leaf", "quests", "Tips and news", "Small messages on top")
+	switch("notifications", "leaf", "quests", "News", "Small messages on top")
+	switch("tips", "honey", "book", "Show tips", "Handy tricks, one now and then")
 end
 
 local function identity(ctx: Window.Context)
@@ -265,6 +269,72 @@ local function identity(ctx: Window.Context)
 	paint()
 end
 
+-- Every convenience there is on this device, to look up; the ones the player has used are ticked.
+local function tips(ctx: Window.Context)
+	local kind: Tips.Kind = Pointer.kind()
+	local list: { Tips.Tip } = {}
+	for _, tip in Tips.list do
+		if (tip.text :: any)[kind] then
+			table.insert(list, tip)
+		end
+	end
+	local _, _, count = Art.section("", Theme.tones.honey.face, { Parent = ctx.body })
+	local gap, tall = 10, 82
+	local grid = Ui.grid(UDim2.fromOffset(math.floor((ctx.width - 24 - gap) / 2), tall), gap)
+	local listing = Ui.scroll({
+		Position = UDim2.fromOffset(0, 44),
+		Size = UDim2.new(1, 0, 1, -44),
+		Parent = ctx.body,
+	}, { grid, Ui.pad(4, 6, 8, 4) })
+	local ticks: { [string]: Frame } = {}
+	local function paint()
+		local known = 0
+		for _, tip in list do
+			local on = Tips.known(State.me, tip)
+			known += if on then 1 else 0
+			if ticks[tip.id] then
+				ticks[tip.id].Visible = on
+			end
+		end
+		count.Text = `You use {known} of {#list} tricks`
+	end
+	local function row(i: number, tip: Tips.Tip)
+		local tick = Icons.at("yes", 36, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Visible = false,
+		})
+		ticks[tip.id] = tick
+		Ui.frame(
+			{ Name = tip.id, LayoutOrder = i, BackgroundColor3 = Theme.paper, Parent = listing },
+			{
+				Ui.corner(16),
+				Ui.stroke(3, Theme.paperEdge),
+				TipCard.picture(tip, kind, 56, false, { Position = UDim2.fromOffset(12, 13) }),
+				Ui.fit((tip.text :: any)[kind], 23, {
+					Name = "Words",
+					Position = UDim2.fromOffset(80, 8),
+					Size = UDim2.new(1, -132, 1, -16),
+					TextWrapped = true,
+				}, 2.5),
+				tick,
+			} :: { any }
+		)
+	end
+	for i, tip in list do
+		if i <= 12 then -- what is in sight at once
+			row(i, tip)
+		else
+			ctx.later(function()
+				row(i, tip)
+				paint()
+			end)
+		end
+	end
+	ctx.observe("me.settings", paint)
+	paint()
+end
+
 return {
 	title = "Settings",
 	icon = "settings",
@@ -272,10 +342,13 @@ return {
 	tabs = {
 		{ id = "general", label = "General", icon = "settings", tone = "dew", sign = "+" },
 		{ id = "colony", label = "My Flag", icon = "flag", tone = "leaf", sign = "•" },
+		{ id = "tips", label = "Tips", icon = "book", tone = "honey", sign = "?" },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "colony" then
 			identity(ctx)
+		elseif ctx.tab == "tips" then
+			tips(ctx)
 		else
 			general(ctx)
 		end

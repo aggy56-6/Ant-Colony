@@ -20,6 +20,7 @@ local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
+local Pointer = require(Client.World.Pointer)
 local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
@@ -388,7 +389,7 @@ function Hud.mount(layer: Instance): Hud
 	local badges: { [string]: (string?) -> () } = {}
 	for i, menu in menus do
 		local small = menu.small == true
-		local _, badge = menuButton(
+		local button, badge = menuButton(
 			menu.icon,
 			menu.text,
 			if small then smallTile else tile,
@@ -397,6 +398,7 @@ function Hud.mount(layer: Instance): Hud
 			open(menu.screen)
 		)
 		badges[menu.screen] = badge
+		Guide.mark("menu:" .. menu.screen, button)
 	end
 	local shopBadge, researchBadge, questBadge = badges.shop, badges.research, badges.quests
 	trove:add(SupercolonyInvites.badge(badges.supercolony))
@@ -642,6 +644,7 @@ function Hud.mount(layer: Instance): Hud
 			ZIndex = 6,
 			Parent = run,
 		}, { Ui.corner(18), Ui.stroke(5, Theme.white) })
+		Guide.mark("run", run)
 		trove:add(Bridge.sprinting:Connect(function(on)
 			ring.Visible = on
 		end))
@@ -756,6 +759,7 @@ function Hud.mount(layer: Instance): Hud
 		Parent = workerRow,
 	}, function()
 		local _, short, words = Facts.workforce(me())
+		Bridge.did:Fire("workers")
 		Bridge.toast:Fire(if short then "bad" else "info", words)
 	end)
 	why.Name = "WorkersInfo"
@@ -940,6 +944,9 @@ function Hud.mount(layer: Instance): Hud
 		nil,
 		open("colony", "map")
 	)
+
+	Guide.mark("menu:stash", stash)
+	Guide.mark("menu:swarm", swarm)
 
 	local itemButtons: { TextButton } = {}
 	local itemKey = ""
@@ -1217,6 +1224,12 @@ function Hud.mount(layer: Instance): Hud
 		local current = Facts.tutorial(me(), State.world, mySlot)
 		lesson = current
 		hint.Visible = current ~= nil and mode == nil
+		if current then
+			local text = current.on and current.on[Pointer.kind()] or current.text
+			if hintText.Text ~= text then
+				hintText.Text = text -- also changes within a step, and with the device
+			end
+		end
 		local key = if current then current.key else "over"
 		if key == stepKey then
 			return
@@ -1226,7 +1239,6 @@ function Hud.mount(layer: Instance): Hud
 		if not current then
 			return
 		end
-		hintText.Text = current.text
 		-- lessons are whole sentences: a wider card, on two lines
 		hint.Size = UDim2.fromOffset(if current.lesson then lessonWidth else cardWidth, 86)
 		hintText.TextWrapped = current.lesson ~= nil

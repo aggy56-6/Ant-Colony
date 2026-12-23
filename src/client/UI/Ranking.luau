@@ -4,11 +4,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
+local Bridge = require(script.Parent.Parent.Bridge)
 local State = require(script.Parent.Parent.State)
 local Palette = require(Shared.Config.Palette)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
+local Guide = require(script.Parent.Guide)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -146,6 +148,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 	local function toggle()
 		isOpen = not isOpen
 		chosen = isOpen
+		Bridge.did:Fire("ranking")
 		lay()
 	end
 	if compact then
@@ -157,6 +160,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			Parent = root,
 		}, toggle)
 		button.ZIndex = 2
+		Guide.mark("ranking", button)
 		local label = Ui.fit("", 24, {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -2),
@@ -189,6 +193,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			Parent = panel,
 		}, toggle)
 		button.Name = "RankingButton"
+		Guide.mark("ranking", button)
 	end
 
 	-- Folding away for a moment does not count, so what hangs below stays where it is.

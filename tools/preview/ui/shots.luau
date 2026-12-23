@@ -180,6 +180,43 @@ local function guided(film, at)
 	end
 end
 
+-- A tip comes up after what the player did (`deeds`). `at` = where the button it points at is: on a computer, on a phone.
+local function tip(deeds, at)
+	return function(w)
+		local Tips = w.h:shared("Config/Tips", w.env)
+		Tips.FIRST, Tips.SHOW = 1, 60
+		local input = w.h:service("UserInputService")._props
+		input.MouseEnabled = not input.TouchEnabled
+		local controller = w.tips()
+		w.env.spawn(controller.Init)
+		w.env.spawn(controller.Start)
+		for name, times in deeds do
+			for _ = 1, times do
+				w.Bridge.did:Fire(name)
+			end
+		end
+		w.h:advance(3, 1 / 30)
+		local small = w.h:service("Workspace").CurrentCamera.ViewportSize.X < 1100
+		local box = at and at[if small then 2 else 1]
+		if box then
+			w.h:advance(1.5, 1 / 30)
+			local target = w.guide().find(at.mark)
+			target._props.AbsolutePosition = roblox.Vector2.new(box[1], box[2])
+			target._props.AbsoluteSize = roblox.Vector2.new(box[3], box[4])
+		end
+	end
+end
+-- Nobody fights, and of all tips only this one is new
+local function only(id)
+	return function(me, world, _, shared)
+		world.territories.pebble_1.capturer = nil
+		me.settings.tipsShown = ""
+		for _, t in shared("Config/Tips").list do
+			me.settings.tipsShown ..= if t.id == id then "" else t.code
+		end
+	end
+end
+
 -- name, action, state tweak, film: { frames, what happens at each frame }
 local SHOTS = {
 	{
@@ -371,6 +408,14 @@ local SHOTS = {
 	},
 	{ "tutorial_film", guided(4), fresh(1) },
 	{ "tutorial_place", guided(), fresh(1) },
+	{
+		"tutorial_collect",
+		guided(),
+		function(me, world)
+			fresh(3)(me, world)
+			me.materials = {}
+		end,
+	},
 	{ "tutorial_sell", guided(nil, { 474, 6, 110, 47 }), fresh(3) },
 	{
 		"tutorial_sellall",
@@ -554,6 +599,21 @@ local SHOTS = {
 	},
 	{ "settings", screen("settings") },
 	{ "settings_flag", screen("settings", "colony") },
+	{
+		"settings_tips",
+		screen("settings", "tips"),
+		function(me)
+			me.settings.tipsDone = "bcefhnq"
+		end,
+	},
+	{ "tip_harvest", tip({ card = 3 }), only("harvest") },
+	{ "tip_run", tip({ walked = 30 }, { mark = "run", [2] = { 649, 295, 56, 56 } }), only("run") },
+	{ "tip_home", tip({ ["Teleport:home"] = 2 }), only("home") },
+	{
+		"tip_line",
+		tip({}, { mark = "menu:research", { 16, 281, 126, 126 }, { 120, 60, 50, 50 } }),
+		only("line"),
+	},
 	{ "premium", screen("premium") },
 	{ "premium_deals", live("premium", "deals") },
 	{ "premium_boosts", live("premium", "boosts"), boosted },
@@ -789,6 +849,9 @@ for _, size in SIZES do
 			end,
 			tutorial = function()
 				return h:find(client .. "Controllers/TutorialController", env)
+			end,
+			tips = function()
+				return h:find(client .. "Controllers/TipsController", env)
 			end,
 			guide = function()
 				return h:find(client .. "UI/Guide", env)

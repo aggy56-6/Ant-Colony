@@ -375,6 +375,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		local w2, d2 = Grid.footprint(def, rot)
 		set(math.round(x + (w - w2) / 2), math.round(z + (d - d2) / 2))
 		Bridge.sound:Fire("click")
+		Bridge.did:Fire("rotate")
 	end
 	s.step = function(dt)
 		if not busy and Pointer.kind() ~= "touch" then
@@ -594,6 +595,9 @@ local function showReach()
 	local v = if uid then BuildingRenderer.view(uid) else nil
 	local b = if uid then State.me.buildings[uid] else nil
 	if v and b then
+		if not reached then
+			Bridge.did:Fire("reach")
+		end
 		local r = reached or Reach.new(Workspace, true)
 		reached = r
 		r.show(b, v.cframe, State.me.buildings, BuildingRenderer.mine())
@@ -684,6 +688,7 @@ function PlacementController.quick(what: string)
 		return
 	end
 	local id, def = uid, Buildings.get(b.id)
+	Bridge.did:Fire("quick")
 	if what == "move" then
 		if not s or s.name ~= "move" then
 			Bridge.selected:Fire(nil)

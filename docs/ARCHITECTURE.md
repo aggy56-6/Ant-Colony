@@ -74,6 +74,10 @@ A new colony goes from the loading screen into `World/Cutscene` (7 s, any button
 
 The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL`, and the Soldier Den in `Shop.welcomeGift`, without which the first battle is lost. `tests/integration/tutorial.spec.luau` plays it with a player who only presses what the arrow is on. `FunnelService` reports each step to Roblox's onboarding funnel; never renumber its steps.
 
+## Tips
+
+Conveniences are taught after the tutorial, each once, when they help. `Config/Tips` has the words for each device, the trigger (`ready`) and what counts as having learned it (`learn`, `done`); `Controllers/TipsController` waits for a quiet moment (no window, card, mode, film or fight) and shows one `UI/TipCard`, at least `Tips.GAP` apart. `Bridge.did` tells it what the player did by themselves: every request sent through `Actions.send`, and small things such as `"label"` or `"key:home"`. A new shortcut fires it too. The save holds two settings, `tipsDone` and `tipsShown`, one letter per tip, so a letter is never reused. Settings > Tips lists all of them.
+
 ## Land, tiles and collecting
 
 The shop restocks every `Game.SHOP_RESTOCK` seconds of the wall clock, so at the same moment for everyone; `ShopService` tells the yard about that and about the Night Market.
@@ -110,7 +114,6 @@ Every forager has `jobs` (2 for the first Commons, 15 and more from Epic on, 78 
 ## Ants in the base
 
 - The ants at a forager are its workers: `World/Crews` draws all of a small crew and a share of a large one, ten at most (`WorkSpots.places`; 0 = the building stands still, smoke and lamps out). Where they stand and walk is read off the model by `World/WorkSpots`, once per building id, so a new forager needs nothing extra; `crews.spec` checks that everyone drawn finds room. Their place follows from the clock, so out of view they cost nothing.
-- The ants at a forager are its workers: `World/Crews` draws exactly `crew` of them (0 = the building stands still, smoke and lamps out). Where they stand and walk is read off the model by `World/WorkSpots`, once per building id, so a new forager needs nothing extra; `crews.spec` checks that all its jobs find room. Their place follows from the clock, so out of view they cost nothing.
 - Queens: `Models/Queens` builds and poses them by id (`Body` is shared; `Court` and `Throne` hold the twenty looks; `Gestures` the habits, entrances and the crowning). A new queen in `Config/Queens` needs a look, a habit and a place in `PictureNames`; `queens.spec` says what is missing. Lists show `Icons.queen`, a stage shows a live `UI/QueenView` (few at a time). `World/Court` stands the crowned ones at every Queen's Court nearby, from `plots.<slot>.queens`. Look at them with the preview scenes `queens` and `court`.
 - `World/Walkers` are strollers, 4 to 14 by the size of the colony; they find their way over free tiles round the buildings.
 - Both borrow their models from `World/Workers`. Only the nearest dozen or so have moving legs.

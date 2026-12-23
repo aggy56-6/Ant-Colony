@@ -8,6 +8,9 @@ return {
 	showHealth = { default = true },
 	cameraShake = { default = true },
 	notifications = { default = true },
+	tips = { default = true },
+	tipsDone = { default = "" }, -- Config/Tips: a letter for each one the player has used
+	tipsShown = { default = "" }, -- and for each one they have been shown
 	tutorial = { default = 0, min = 0, max = 100 }, -- last hint step finished
 	autoSellAt = { default = 0, min = 0, max = 3 }, -- Auto Sell pass: lowest price multiplier to sell at; 0 = off
 	pin4 = { default = "" }, -- building ids pinned to hotbar slots 4 to 8, "" = empty

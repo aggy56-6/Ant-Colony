@@ -11,6 +11,7 @@ local Ui = require(Client.UI.Ui)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Pointer = require(script.Parent.Pointer)
 
 export type Label = {
 	kind: string,
@@ -24,6 +25,10 @@ export type Forager = Label & {
 	key: (name: string?) -> (),
 	crew: (here: number, wanted: number) -> (),
 }
+
+-- A panel is a button. Under a finger it is a quarter bigger, and stops shrinking this many studs away, where it is
+-- about 75 x 37 pixels on a phone.
+local FINGER, FINGER_FAR = 1.25, 36
 
 local Labels = {}
 
@@ -97,7 +102,12 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 	local color = if material then Materials.byId[material].color else Theme.tones.honey.face
 	local PANEL, TALL = 2.9, 4
 	local tall = if material then TALL else PANEL
-	local gui, anchor = billboard(at, UDim2.fromScale(8, tall), 130)
+	local touch = Pointer.kind() == "touch"
+	local grow = if touch then FINGER else 1
+	local gui, anchor = billboard(at, UDim2.fromScale(8 * grow, tall * grow), 130)
+	if touch then
+		gui.DistanceUpperLimit = FINGER_FAR
+	end
 	gui.Name = if material then "ForagerPanel" else "GranaryPanel"
 	gui.Active = true
 	local button, whole =

@@ -256,7 +256,12 @@ return {
 		a.press("-")
 		t.near(settings.music, h:shared("Config/Settings").music.default - 0.1, 1e-6) -- the first row
 		for key, title in
-			{ lowDetail = "Low detail", showHealth = "Health bars", notifications = "Tips and news" }
+			{
+				lowDetail = "Low detail",
+				showHealth = "Health bars",
+				notifications = "News",
+				tips = "Show tips",
+			}
 		do
 			local old = settings[key]
 			if old == nil then
