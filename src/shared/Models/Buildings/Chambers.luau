@@ -167,7 +167,7 @@ function B.clay_flats(m: Model, c: Context)
 			m,
 			C(at + V(0, size.Y, 0)),
 			V(size.X + 0.8, 0.6, size.Z + 0.8),
-			small(shade(color, 0.25), M.Sandstone)
+			Kit.studded(small(shade(color, 0.25)))
 		)
 		for j = -1, 1, 2 do -- roof beams poke through the front
 			Kit.cylinder(

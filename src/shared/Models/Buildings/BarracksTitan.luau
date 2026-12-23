@@ -72,12 +72,12 @@ function B.hercules_forge(m, c)
 	local olive = look(rgb(178, 166, 62), nil, { reflectance = 0.1 })
 	local horn = look(rgb(78, 62, 70), nil, { reflectance = 0.05 })
 	local ember = rgb(255, 136, 40)
-	Kit.block(m, C(0, 0.8, 1), V(44, 1.6, 38), solid(M.stoneDark))
+	Kit.block(m, C(0, 0.8, 1), V(44, 1.6, 38), Kit.studded(solid(M.stoneDark)))
 	Kit.block(m, C(0, 7.4, 6), V(33, 12, 25), solid(M.bark))
 	-- wing-case roof in three steps, parted by a dark seam
-	Kit.block(m, C(0, 16, 6.6), V(37, 5.4, 30), olive)
-	Kit.block(m, C(0, 20.6, 7), V(30, 4.4, 24.6), look(rgb(196, 184, 80)))
-	Kit.block(m, C(0, 24, 7.4), V(21, 2.8, 18), look(rgb(214, 202, 104)))
+	Kit.block(m, C(0, 16, 6.6), V(37, 5.4, 30), Kit.studded(olive))
+	Kit.block(m, C(0, 20.6, 7), V(30, 4.4, 24.6), Kit.studded(look(rgb(196, 184, 80))))
+	Kit.block(m, C(0, 24, 7.4), V(21, 2.8, 18), Kit.studded(look(rgb(214, 202, 104))))
 	Kit.block(m, C(0, 21, 7), V(1.4, 9.6, 25.6), tiny(horn))
 	for _, x in { -1, 1 } do
 		for i, p in { V(13, 22.9, 1), V(12.6, 22.9, 13), V(16.6, 18.8, 7), V(6.4, 25.5, 4), V(6, 25.5, 12) } do -- spots

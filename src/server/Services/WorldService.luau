@@ -1,47 +1,26 @@
 --!strict
--- Puts the static yard into Workspace once at boot. A yard already saved into the place wins, so it can be edited by hand.
-local Lighting = game:GetService("Lighting")
+-- Lights the yard and makes sure there is one. A yard saved into the place wins, so it can be edited by hand.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
-local Shared = ReplicatedStorage.Shared
-local WorldModel = require(Shared.Models.World)
-local Sky = require(Shared.Models.World.Sky)
+local Map = require(script.Parent.Parent.Map)
+local WorldModel = require(ReplicatedStorage.Shared.Models.World)
 
 local WorldService = {}
 
-local function light()
-	local sky = Sky.sunny
-	Lighting.ClockTime = sky.clock
-	Lighting.GeographicLatitude = 32
-	Lighting.Brightness = sky.brightness
-	Lighting.Ambient = sky.ambient
-	Lighting.OutdoorAmbient = sky.outdoor
-	Lighting.GlobalShadows = true
-	Lighting.EnvironmentDiffuseScale = 0.6
-	Lighting.EnvironmentSpecularScale = 0.4
-end
-
 function WorldService.Init()
-	light()
-	if Workspace:FindFirstChild("World") then
+	Map.light()
+	local saved = Workspace:FindFirstChild("World")
+	if not saved then
+		Map.build()
 		return
 	end
-	local folder = Instance.new("Folder")
-	folder.Name = "World"
-	WorldModel.build(folder)
-	-- characters are moved to their plots at once; this only keeps them off the void for that first frame
-	local pad = Instance.new("SpawnLocation")
-	pad.Name = "Arrival"
-	pad.Anchored = true
-	pad.CanCollide = false
-	pad.CanQuery = false
-	pad.CanTouch = false
-	pad.Transparency = 1
-	pad.Neutral = true
-	pad.Duration = 0
-	pad.Size = Vector3.new(12, 1, 12)
-	pad.CFrame = CFrame.new(0, 0, 72)
-	pad.Parent = folder
-	folder.Parent = Workspace
+	local version = saved:GetAttribute("Version")
+	if RunService:IsStudio() and version and version ~= WorldModel.VERSION then
+		warn(
+			`The saved map is version {version}, the code builds version {WorldModel.VERSION}. To renew it (this replaces hand edits), `
+				.. "stop, reopen the place and run in the command bar: require(game.ServerScriptService.Server.Map).save()"
+		)
+	end
 end
 return WorldService

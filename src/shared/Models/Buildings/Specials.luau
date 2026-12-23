@@ -46,8 +46,8 @@ function B.tunnel_school(m, c)
 	local frame = look(rgb(64, 178, 106))
 	Soil.pad(m, 20.6, 20.6)
 	-- a toy ant farm
-	Kit.block(m, C(0, 1.2, 2), V(18.4, 2.4, 9), solid(frame))
-	Kit.block(m, C(0, 14.2, 2), V(18.4, 1.6, 7), solid(frame))
+	Kit.block(m, C(0, 1.2, 2), V(18.4, 2.4, 9), Kit.studded(solid(frame), "all"))
+	Kit.block(m, C(0, 14.2, 2), V(18.4, 1.6, 7), Kit.studded(solid(frame), "all"))
 	Kit.block(m, C(0, 7, 2), V(16, 10, 3.6), solid(look(rgb(210, 160, 96), Enum.Material.Sand)))
 	Kit.block(
 		m,
@@ -57,7 +57,7 @@ function B.tunnel_school(m, c)
 	)
 	Kit.block(m, C(0, 11.75, 2), V(16, 0.82, 3.9), tiny(M.leaf))
 	for _, x in { -1, 1 } do
-		Kit.block(m, C(x * 8.6, 7.8, 2), V(1.6, 12, 6), solid(frame))
+		Kit.block(m, C(x * 8.6, 7.8, 2), V(1.6, 12, 6), Kit.studded(solid(frame), "all"))
 		Kit.egg(m, C(x * 7.4, 0.8, -6), V(3.6, 3, 3), look(Soil.light, Enum.Material.Ground))
 		Soil.pennant(m, C(x * 8.6, 15, 2) * A(0, if x < 0 then math.pi else 0, 0), 4.6, c.colony)
 	end
@@ -189,7 +189,10 @@ function B.elder_marker(m, c)
 			m,
 			C(0, 1.6 + i * 3, 0) * A(0, i * 0.35, 0),
 			V(w, 3.2, w),
-			solid(if i % 2 == 0 then M.stone else M.stoneDark)
+			Kit.studded(
+				solid(if i % 2 == 0 then M.stone else M.stoneDark),
+				if i % 2 == 0 then "inlet" else "top"
+			)
 		)
 	end
 	Kit.ring(C(0, 1.5, 0) * A(0, math.pi / 4, 0), 4, 5.4, function(i, cf)

@@ -15,9 +15,9 @@ function B.ladybird_lodge(m, c)
 	Soil.pad(m, 20.4, 20.4)
 	Kit.cylinder(m, C(0, 1.4, 0.8), 2.8, 15, solid(M.black))
 	-- the shell in three steps, a dark seam down the middle
-	Kit.block(m, C(0, 3.6, 0.8), V(16, 6, 15.6), solid(red))
-	Kit.block(m, C(0, 8, 0.8), V(13.2, 3, 12.8), look(rgb(236, 80, 64)))
-	Kit.block(m, C(0, 10.3, 0.8), V(9, 1.8, 8.6), look(rgb(246, 104, 84)))
+	Kit.block(m, C(0, 3.6, 0.8), V(16, 6, 15.6), Kit.studded(solid(red)))
+	Kit.block(m, C(0, 8, 0.8), V(13.2, 3, 12.8), Kit.studded(look(rgb(236, 80, 64))))
+	Kit.block(m, C(0, 10.3, 0.8), V(9, 1.8, 8.6), Kit.studded(look(rgb(246, 104, 84))))
 	Kit.block(m, C(0, 2, 0.8), V(16.4, 0.9, 16), tiny(M.cloth(c.colony)))
 	Kit.block(m, C(0, 8.4, 1), V(0.8, 6, 13.2), tiny(M.black))
 	for _, x in { -1, 1 } do

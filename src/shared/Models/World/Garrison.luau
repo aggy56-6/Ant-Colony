@@ -160,7 +160,7 @@ return function(m: Model, index: number, rng: Random)
 			V(15 - i * 3, 1, 15 - i * 3),
 			{
 				color = if i == 0 then v.accent else Kit.shade(v.stone, 0.24),
-				material = M.Slate,
+				studs = "top",
 				collide = true,
 				shadow = false,
 			}
@@ -197,11 +197,11 @@ return function(m: Model, index: number, rng: Random)
 				m,
 				base * C(0, h / 2, 0),
 				V(8, h, 7),
-				{ color = tone, material = M.Slate, collide = true }
+				{ color = tone, studs = if i % 2 == 0 then "top" else "all", collide = true }
 			)
 			Kit.block(m, base * C(rng:NextNumber(-1.5, 1.5), h + 1.6, 0), V(5.4, 3.4, 5.4), {
 				color = if i % 2 == 0 then v.accent else Kit.shade(tone, 0.16),
-				material = M.Slate,
+				studs = if i % 2 == 0 then "all" else "top",
 			})
 			local z = if i % 2 == 0 then 1 else -1
 			Kit.block(

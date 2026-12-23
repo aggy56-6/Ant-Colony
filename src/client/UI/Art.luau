@@ -324,6 +324,7 @@ function Art.row(
 			picture,
 		}),
 	})
+	Art.bricks(card:FindFirstChild("Plate") :: Frame, height / 5, height, height, 0.8)
 	Ui.apply(card, props, children)
 	Art.dress(card, color, width, height, { sign = "•", rim = 0.72 })
 	return card
@@ -408,6 +409,51 @@ function Art.empty(toneName: string, place: string, icon: string, text: string, 
 	return Ui.apply(card, props)
 end
 
+-- Classic brick studs moulded into a surface of a known size, `pitch` apart: a dark copy below, a light one above.
+-- One label holds every second row, because lines of text cannot stand as close together as the studs do.
+local DOT, GAP, LINE, MIDDLE = 0.342, 0.595, 1.21, 0.658 -- of this font, in ems: dot, dot and space, line, dot below the top
+function Art.bricks(parent: GuiObject, pitch: number, width: number, height: number, strength: number?)
+	if Motion.plain then
+		return
+	end
+	local em = pitch / GAP
+	local columns, rows = math.floor((width - 8) / pitch), math.floor((height - 8) / pitch)
+	if columns < 1 or rows < 1 then
+		return
+	end
+	local left, top = (width - columns * pitch) / 2, (height - rows * pitch) / 2
+	local line = string.rep("• ", columns)
+	local sheet = Ui.frame({
+		Name = "Bricks",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 0,
+		Parent = parent,
+	})
+	for i = 0, 3 do
+		local odd, dark = i % 2, i < 2
+		local lines = (rows + 1 - odd) // 2
+		if lines < 1 then
+			continue
+		end
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextSize = em * LINE
+		label.TextColor3 = if dark then Theme.ink else Theme.white
+		label.TextTransparency = 1 - (strength or 1) * (if dark then 0.2 else 0.36)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextYAlignment = Enum.TextYAlignment.Top
+		label.Text = string.rep(line .. "\n", lines)
+		label.ZIndex = if dark then 1 else 2
+		label.Position = UDim2.fromOffset(
+			left + (pitch - DOT * em) / 2 + (if dark then pitch * 0.05 else 0),
+			top + pitch * (odd + 0.5) - MIDDLE * em + (if dark then pitch * 0.1 else 0)
+		)
+		label.Size = UDim2.fromOffset(width, lines * em * LINE + 2)
+		label.Parent = sheet
+	end
+end
 -- Amber beads in the corners of a panel, held by a dark setting.
 function Art.studs(parent: GuiObject, color: Color3, inset: number, top: number?)
 	for i = 0, 3 do

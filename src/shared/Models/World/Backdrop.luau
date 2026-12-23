@@ -61,7 +61,7 @@ local function birdhouse(m: Instance, at: CFrame, paint: Color3)
 			m,
 			at * C(0, 21 + i * 6, 2),
 			V(46 - i * 14, 6, 36),
-			{ color = Kit.shade(roof, i * 0.1), material = M.Wood }
+			{ color = Kit.shade(roof, i * 0.1), studs = "top" }
 		)
 	end
 	Kit.block(m, at * C(0, 3, 13), V(14, 14, 1.4), { color = rgb(66, 44, 38), shadow = false })
@@ -278,7 +278,7 @@ function Backdrop.house(m: Model)
 			m,
 			C(-290, 13.6 + i * 26, z - 34 + i * 24),
 			V(250 - i * 40, 28.8, 90),
-			{ color = rgb(206, 198, 186), material = M.Slate, collide = true }
+			{ color = rgb(206, 198, 186), studs = "top", collide = true }
 		)
 	end
 	Kit.block(m, C(-290, 230, z + 4), V(190, 380, 23), { color = trim })

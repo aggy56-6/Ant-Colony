@@ -39,6 +39,10 @@ Working title: **Ant Colony**. A persistent six-player yard: dig a mound, forage
 
 Everything stands on y = 0; the flat ground around that height collides, so avatars stand on what they see. Sector 1 points to -Z; plots sit 620 studs out facing the centre, 64x64 tiles of 3 studs. `Territories.plotCFrame(slot) * Grid.localCFrame(def, x, z, rot)` is a building's ground CFrame. Models face -Z with their pivot at the ground centre.
 
+The yard is built by code, but a place can keep a saved copy in Workspace > World (`Map.save()`, see `docs/STUDIO_SETUP.md`), which then wins. After any change to the yard raise `VERSION` in `Models/World/init.luau`; `map.spec` fails until you do, and Studio warns owners of an old copy.
+
+Classic studs: `studs = "top" | "all" | "inlet"` in a Kit `Look` on parts, `Art.bricks` on interface surfaces. Use them on built or toy-like things seen from near; keep creatures, plants, wood grain, cloth and most of the lawn smooth.
+
 The yard may hold 10,000 parts (a test counts them). Parts that only decorate go in a model's `Fine` folder (`Props.fine`), which `DetailController` hides in low-detail mode.
 
 ## Fitting pieces together

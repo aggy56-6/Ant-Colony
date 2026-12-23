@@ -3,8 +3,8 @@
 Everything so far was tested without the real engine. Go in this order. For anything that looks wrong, send a screenshot, the red lines from the Output window, and the step number.
 
 **Open it**
-1. `rojo build -o AntColony.rbxl`, then open the file in Studio. Good: no errors, and an almost empty Workspace (the yard is built when the game starts).
-2. Publish it privately once (File > Publish), then turn on Game Settings > Security > *Enable Studio Access to API Services*. Saves need both.
+1. Follow `docs/STUDIO_SETUP.md` up to the map command. Good: no errors, and the yard stands in Workspace > World.
+2. Turn on Game Settings > Security > *Enable Studio Access to API Services*. Saves need both.
 3. Press Play. Good: the loading screen fades into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound), it ends behind your avatar without a jump, and Output has no red lines. Press Play again and skip it halfway. To see it again after that, type `/fresh` in the chat and rejoin.
 
 **First five minutes**
@@ -45,6 +45,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 25. Dev Console (F9) > Memory, at the start and after 15 minutes. Good: it levels off. Server Stats: Heartbeat 60. Report: both memory numbers if they keep climbing.
 
 **Known unknowns, worth a close look**
+- Classic studs on owned land, stone steps, the gnome's hat and some roofs: they should show as round bumps, about one per stud. Report: a screenshot, also if they are missing.
 - Round pills and toasts should hug their text; text should not be tiny or cut off, also on a 4K screen.
 - You may bump into the invisible corners of round things: their collision shape is a box.
 - Glowing parts and water: report anything that shines too much or shows through things it should be behind.

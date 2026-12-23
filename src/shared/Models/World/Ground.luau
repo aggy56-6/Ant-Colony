@@ -68,7 +68,8 @@ function Ground.lawn(model: Model, rng: Random)
 			end
 		end
 		table.insert(taken, { at = at, reach = size })
-		local look = { color = Props.pick(rng, PATCHES), material = M.Grass, collide = true, shadow = false }
+		local look =
+			{ color = Props.pick(rng, PATCHES), studs = "top" :: "top", collide = true, shadow = false }
 		local spot = C(at) * C(0, Layers.TURF - 0.5, 0)
 		Kit.block(model, spot, V(size, 1, size * 0.62), look)
 		Kit.block(model, spot * C(size * 0.08, 0, size * 0.04), V(size * 0.56, 1, size), look)
@@ -144,7 +145,7 @@ local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
 	for i, w in widths do
 		Props.tier(model, mound * C(0, (i - 1) * 5.6 - 0.5, 0), 6.1, w, {
 			color = Kit.shade(soil, (i - 1) * 0.05 - i % 2 * 0.05),
-			material = M.Ground,
+			studs = if i % 2 == 0 then "all" else "top",
 		})
 	end
 	Kit.block(model, mound * C(0, 33.45, 0), V(15, 0.6, 15), { color = rgb(70, 46, 34), shadow = false })
@@ -170,7 +171,7 @@ local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
 		V(20, 2.8, 3.2),
 		{ color = Kit.shade(Props.BARK, 0.14), material = M.Wood }
 	)
-	Kit.block(model, mound * C(0, 0.4, -48), V(16, 1, 7), { color = Props.STONE[1], material = M.Slate })
+	Kit.block(model, mound * C(0, 0.4, -48), V(16, 1, 7), { color = Props.STONE[1], studs = "top" })
 	-- windows sit on the storeys' front faces
 	for _, w in { { -14, 2, 0 }, { 14, 2, 0 }, { 0, 4, 0 }, { -8, 5, 0 }, { 8, 5, 0 } } do
 		local storey = w[2]
@@ -221,7 +222,7 @@ local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
 		end
 	end
 	local crate = mound * C(52, Layers.LAWN, -22) * CFrame.Angles(0, -0.3, 0)
-	Kit.block(model, crate * C(0, 4, 0), V(12, 8, 11), { color = rgb(206, 154, 98), material = M.WoodPlanks })
+	Kit.block(model, crate * C(0, 4, 0), V(12, 8, 11), { color = rgb(206, 154, 98), studs = "inlet" })
 	for i, p in { V(-3, 8.4, 2), V(3, 8.2, 1), V(0, 8.8, -3) } do
 		Kit.block(fine, crate * C(p) * CFrame.Angles(0, i, 0.2), V(4, 3, 4), {
 			color = Props.PETALS[i + 1],
@@ -248,7 +249,7 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 		model,
 		plot * C(0, Layers.BED - 0.5, 0),
 		V(half * 2, 1, half * 2),
-		{ color = rgb(140, 102, 70), material = M.Ground, collide = true, shadow = false, name = "Bed" }
+		{ color = rgb(140, 102, 70), studs = "top", collide = true, shadow = false, name = "Bed" }
 	)
 	-- unowned soil is broken into turned squares; all of it lies flat, under the owned land and the placing grid
 	local cells = 4
@@ -265,7 +266,7 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 				local size = rng:NextNumber(0.5, 0.78) * cell
 				local look = {
 					color = if rng:NextNumber() < 0.4 then rgb(156, 116, 80) else rgb(128, 92, 63),
-					material = M.Ground,
+					studs = "inlet" :: "inlet",
 					collide = true,
 					shadow = false,
 				}
@@ -346,12 +347,12 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 		-- a cut-stone corner with a lantern
 		local corner = edge * C(-rim - 1, 0, -rim - 1)
 		local stone = Props.STONE[side + 1]
-		Kit.block(model, corner * C(0, 2.4, 0), V(10, 4.8, 10), { color = stone, material = M.Slate })
+		Kit.block(model, corner * C(0, 2.4, 0), V(10, 4.8, 10), { color = stone, studs = "top" })
 		Kit.block(
 			model,
 			corner * C(0, 6, 0),
 			V(7.4, 2.6, 7.4),
-			{ color = Kit.shade(stone, 0.16), material = M.Slate }
+			{ color = Kit.shade(stone, 0.16), studs = "all" }
 		)
 		Kit.block(model, corner * C(0, 9.4, 0), V(4, 4.4, 4), {
 			color = rgb(255, 214, 128),

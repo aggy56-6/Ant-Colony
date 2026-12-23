@@ -14,6 +14,7 @@ for (let i = 0; i < rest.length; i++) { const k = rest[i].slice(2); if (k === "s
 const data = JSON.parse(readFileSync(input, "utf8")).map(d => ({ ...d, parts: Object.values(d.parts), lights: Object.values(d.lights) })); // empty Lua tables arrive as {}
 const three = readFileSync(join(here, "node_modules/three/build/three.module.min.js"), "utf8");
 let core = ""; try { core = readFileSync(join(here, "node_modules/three/build/three.core.min.js"), "utf8"); } catch {}
+const studs = readFileSync(join(here, "studs.js"), "utf8");
 const html = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:${opt.sky};font:600 15px sans-serif">
 <script type="module">
 import * as T from "http://preview/three.module.min.js";
@@ -28,6 +29,8 @@ const wedge = (() => { const g = new T.BufferGeometry(); // Roblox wedge: slope 
 const geo = { block: new T.BoxGeometry(1,1,1), ball: new T.SphereGeometry(.5,24,16), egg: new T.SphereGeometry(.5,24,16),
   cylinder: new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2), wedge, cornerwedge: wedge };
 const rough = { Metal:.35, DiamondPlate:.4, Foil:.25, Glass:.08, Ice:.2, Neon:1, SmoothPlastic:.55, Plastic:.6, Marble:.35, Granite:.6 };
+${studs}
+const studded = studKit(T);
 function build(model, scene) {
   const box = new T.Box3();
   for (const p of model.parts) {
@@ -35,7 +38,7 @@ function build(model, scene) {
     const neon = p.mat === "Neon", glass = p.mat === "Glass" || p.mat === "ForceField";
     const mat = new T.MeshStandardMaterial({ color: c, roughness: rough[p.mat] ?? .85, metalness: p.mat==="Metal"||p.mat==="Foil"?.5:0,
       transparent: p.t>0||glass, opacity: 1-(glass?Math.max(p.t,.25):p.t), emissive: neon?c:new T.Color(0), emissiveIntensity: neon?1.1:0, side: p.s.includes("wedge")?T.DoubleSide:T.FrontSide });
-    const m = new T.Mesh(geo[p.s] ?? geo.block, mat);
+    const m = new T.Mesh(...(p.u ? studded(p, mat) : [geo[p.s] ?? geo.block, mat]));
     const [x,y,z,a,b,cc,d,e,f,g,h,i] = p.m, o = p.o ?? [0,0,0];
     m.matrixAutoUpdate = false;
     m.matrix.set(a,b,cc,x,d,e,f,y,g,h,i,z,0,0,0,1).multiply(new T.Matrix4().makeTranslation(...o));

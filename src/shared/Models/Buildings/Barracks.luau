@@ -86,8 +86,8 @@ function B.beetle_stable(m, c)
 		Kit.ball(m, C(x * 9.2, 3.4, -6.9), 1.2, tiny(look(c.colony)))
 	end
 	Kit.block(m, C(0, 4, 1.2), V(0.6, 7, 13), card)
-	Kit.block(m, C(0, 8.3, 0.8), V(14, 0.5, 11), look(c.colony))
-	Kit.block(m, C(0, 9.4, 1.8), V(5.4, 1.8, 6.6), M.look(rgb(34, 118, 98))) -- beetle on the label
+	Kit.block(m, C(0, 8.3, 0.8), V(14, 0.5, 11), Kit.studded(look(c.colony)))
+	Kit.block(m, C(0, 9.4, 1.8), V(5.4, 1.8, 6.6), Kit.studded(M.look(rgb(34, 118, 98)))) -- beetle on the label
 	Kit.block(m, C(0, 10.6, 1.8), V(3.8, 0.9, 5), M.look(rgb(70, 160, 136)))
 	Kit.block(m, C(0, 9.2, -2.6), V(3.4, 1.5, 2.3), M.look(rgb(28, 78, 86)))
 	for _, x in { -1, 1 } do

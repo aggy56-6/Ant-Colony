@@ -214,13 +214,13 @@ return function(m: Model, index: number, rng: Random)
 	tent(m, rim(312, 21) * Angles(0, math.pi, 0), Kit.shade(v.leaf, -0.1), v.twig)
 	-- stolen goods: a crate and a sugar cube
 	local stash = rim(214, 21) * Angles(0, 0.5, 0)
+	Kit.block(m, stash * C(0, 2.2, 0), V(6, 4.4, 5), { color = Kit.shade(v.twig, 0.3), studs = "inlet" })
 	Kit.block(
 		m,
-		stash * C(0, 2.2, 0),
-		V(6, 4.4, 5),
-		{ color = Kit.shade(v.twig, 0.3), material = M.WoodPlanks }
+		stash * C(0.6, 6, 0) * Angles(0, 0.6, 0),
+		V(3.2, 3.2, 3.2),
+		{ color = rgb(255, 252, 244), studs = "all" }
 	)
-	Kit.block(m, stash * C(0.6, 6, 0) * Angles(0, 0.6, 0), V(3.2, 3.2, 3.2), { color = rgb(255, 252, 244) })
 	-- campfire, off to one side so the flag has the middle
 	local fire = rim(146, 19)
 	for i = 0, 1 do

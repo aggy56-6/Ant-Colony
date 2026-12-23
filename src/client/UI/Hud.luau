@@ -124,6 +124,7 @@ local function menuButton(
 		if text ~= "" then
 			shelf(17).Parent = face
 		end
+		Art.bricks(face, size / 5, size, size)
 		Motion.drift(face, 18, 8, 0.2)
 	else
 		Motion.halo(body, size * 1.5, Color3.fromRGB(255, 236, 130), { ZIndex = 0 })
@@ -230,6 +231,7 @@ function Hud.mount(layer: Instance): Hud
 				Bridge.open:Fire(screen, if step and step.open == screen then step.tab else nil)
 			end
 		end)
+		Art.bricks(own.face, tall / 5, wide + extra - 4, tall + (if extra > 0 then 6 else 0) - 12, 0.7)
 		Guide.mark(screen and (if screen == "shop" then "buy" else screen) or place, own.root)
 	end
 	travelButton(1, "Buy", "dew", 0, "market", "shop")
@@ -762,6 +764,7 @@ function Hud.mount(layer: Instance): Hud
 			lamp(if labelTop then 0.56 else 0.44),
 			shelf(17, labelTop),
 		})
+		Art.bricks(plate, slotSize / 5, slotSize, slotSize)
 		Ui.apply(picture, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, if labelTop then 0.56 else 0.44),

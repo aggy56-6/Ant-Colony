@@ -138,7 +138,7 @@ renderer.outputColorSpace = T.LinearSRGBColorSpace; // colours are used as-is, l
 const wedge = (() => { const g = new T.BufferGeometry(), A=[-.5,-.5,-.5],B=[.5,-.5,-.5],C=[-.5,-.5,.5],D=[.5,-.5,.5],E=[-.5,.5,.5],F=[.5,.5,.5];
   g.setAttribute("position", new T.Float32BufferAttribute([A,B,C,B,D,C,C,D,E,D,F,E,A,E,B,B,E,F,A,C,E,B,F,D].flat(), 3)); g.computeVertexNormals(); return g; })();
 const geo = { block: new T.BoxGeometry(1,1,1), ball: new T.SphereGeometry(.5,24,16), egg: new T.SphereGeometry(.5,24,16), cylinder: new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2), wedge };
-const shotCache = new Map();
+const studded = studKit(T), shotCache = new Map();
 function viewport(n, w, h) {
   const key = JSON.stringify([n.parts, n.camera, n.p.ImageColor3, Math.round(w), Math.round(h)]);
   if (shotCache.has(key)) return shotCache.get(key);
@@ -147,7 +147,7 @@ function viewport(n, w, h) {
   for (const p of arr(n.parts)) {
     const color = new T.Color(...p.c), mat = p.mat === "Neon" ? new T.MeshBasicMaterial({ color }) : new T.MeshLambertMaterial({ color });
     if (p.t > 0) { mat.transparent = true; mat.opacity = 1 - p.t; } mat.side = p.s === "wedge" ? T.DoubleSide : T.FrontSide;
-    const m = new T.Mesh(geo[p.s] ?? geo.block, mat), [x,y,z,a,b,c,d,e,f,g,hh,i] = p.m; m.matrixAutoUpdate = false;
+    const m = new T.Mesh(...(p.u ? studded(p, mat) : [geo[p.s] ?? geo.block, mat])), [x,y,z,a,b,c,d,e,f,g,hh,i] = p.m; m.matrixAutoUpdate = false;
     m.matrix.set(a,b,c,x,d,e,f,y,g,hh,i,z,0,0,0,1).multiply(new T.Matrix4().makeTranslation(...(p.o ?? [0,0,0])));
     const k = p.s === "ball" ? Array(3).fill(Math.min(...p.z)) : p.s === "cylinder" ? [p.z[0], Math.min(p.z[1], p.z[2]), Math.min(p.z[1], p.z[2])] : p.z;
     m.matrix.scale(new T.Vector3(...k)); scene.add(m);

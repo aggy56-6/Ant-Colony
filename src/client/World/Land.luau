@@ -105,7 +105,7 @@ function Land.new(frame: CFrame, parent: Instance): Land
 				if owned[`{cx},{cz}`] then
 					Kit.block(model, at(cx + 0.5, TOP - 0.5, cz + 0.5), Vector3.new(CHUNK, 1, CHUNK), {
 						color = MOSS[(cx + cz) % 2 + 1],
-						material = Enum.Material.Grass,
+						studs = "top",
 						collide = true,
 						shadow = false,
 					})

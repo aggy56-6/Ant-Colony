@@ -3,6 +3,8 @@
 -- ground centre, front facing -Z. No meshes, unions or uploaded assets, so everything works on a blank place.
 local Kit = {}
 
+-- "top": studs above, inlets below. "all" and "inlet" cover every side. For parts seen from near: one stud is one stud.
+export type Studs = "top" | "all" | "inlet"
 export type Look = {
 	color: Color3?,
 	material: Enum.Material?,
@@ -11,10 +13,17 @@ export type Look = {
 	collide: boolean?, -- default false; give big solid shapes true
 	shadow: boolean?, -- default true; switch off for tiny details
 	name: string?,
+	studs: Studs?, -- classic brick surface; these parts are always plastic, the one material it shows on
 }
 
 function Kit.rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
+end
+-- The same look in classic bricks.
+function Kit.studded(look: Look, studs: Studs?): Look
+	local copy = table.clone(look)
+	copy.studs = studs or "top"
+	return copy
 end
 -- amount > 0 lightens, < 0 darkens
 function Kit.shade(color: Color3, amount: number): Color3
@@ -30,15 +39,29 @@ function Kit.model(name: string): Model
 	return m
 end
 
+local SMOOTH, STUDS, INLET = Enum.SurfaceType.Smooth, Enum.SurfaceType.Studs, Enum.SurfaceType.Inlet
+local SURFACES = {
+	top = { top = STUDS, side = SMOOTH, bottom = INLET },
+	all = { top = STUDS, side = STUDS, bottom = STUDS },
+	inlet = { top = INLET, side = INLET, bottom = INLET },
+}
+
 local function finish(part: BasePart, parent: Instance, cf: CFrame, look: Look?)
 	local l: Look = look or {}
 	part.Anchored = true
 	part.CanCollide = l.collide or false
 	part.CanQuery = l.collide or false
 	part.CanTouch = false
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.Material = l.material or Enum.Material.SmoothPlastic
+	if l.studs then
+		local around = SURFACES[l.studs]
+		part.FrontSurface, part.BackSurface = around.side, around.side
+		part.LeftSurface, part.RightSurface = around.side, around.side
+		part.TopSurface, part.BottomSurface = around.top, around.bottom
+	else
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+	end
+	part.Material = if l.studs then Enum.Material.Plastic else l.material or Enum.Material.SmoothPlastic
 	part.Color = l.color or Color3.new(0.6, 0.6, 0.6)
 	part.Transparency = l.transparency or 0
 	part.Reflectance = l.reflectance or 0

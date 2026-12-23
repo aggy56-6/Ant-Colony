@@ -1,4 +1,5 @@
 -- Turns a ScreenGui tree from the headless harness into plain tables for render.mjs.
+local surfaces = require("../surfaces")
 local COMMON = {
 	"AnchorPoint",
 	"AutomaticSize",
@@ -120,6 +121,7 @@ return function(Harness)
 					c = plain(d.Color),
 					t = d.Transparency,
 					mat = d.Material.Name,
+					u = surfaces(d),
 				})
 			end
 		end

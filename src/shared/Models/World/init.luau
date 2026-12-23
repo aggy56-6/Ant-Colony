@@ -20,7 +20,10 @@ local sites: { [string]: Site } = {
 	DewWell = require(script.Dew),
 }
 
-local World = { Layout = Layout }
+-- Raise it with every change to the yard: places keep a saved copy, and this tells them theirs is old.
+local VERSION = 1
+
+local World = { Layout = Layout, VERSION = VERSION }
 
 -- Territory scenery at the origin, or nil for home mounds (the plot bed is theirs).
 function World.site(def: Types.TerritoryDef): Model?

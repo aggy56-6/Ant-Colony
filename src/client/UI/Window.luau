@@ -154,7 +154,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			ZIndex = 0,
 		}),
 	})
-	Motion.pattern(strip, "•", 34, 0.84, width, HEADER, true)
+	Art.bricks(strip, 19, width, HEADER - 7)
 	Motion.drift(strip, 26, 9, 0.24)
 	Ui.frame({ -- the strip's own shadow, so it reads as a thick slab
 		Name = "Lip",

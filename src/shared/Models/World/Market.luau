@@ -54,7 +54,7 @@ end
 
 local function counter(m: Model, cf: CFrame, awning: Color3)
 	Kit.block(m, cf * C(0, 2, 0), V(20, 4, 5), { color = PLANK, material = M.Wood, collide = true })
-	Kit.block(m, cf * C(0, 4.3, -0.4), V(22, 0.8, 7), { color = rgb(236, 192, 132), material = M.Wood })
+	Kit.block(m, cf * C(0, 4.3, -0.4), V(22, 0.8, 7), { color = rgb(236, 192, 132), studs = "top" })
 	for _, x in { -10, 10 } do
 		Kit.cylinder(m, cf * C(x, 7.5, -2.6), 15, 1.1, { color = TRIM, material = M.Wood })
 	end
@@ -97,12 +97,11 @@ local function snail(m: Model, cf: CFrame)
 	Kit.block(m, cf * C(0, 7, -4.6), head, { color = Kit.shade(skin, 0.12) })
 	-- a square spiral, stepping up on both sides
 	for i, s in { 9.6, 6.6, 3.6 } do
-		Kit.block(
-			m,
-			cf * C(0, 6.6, 3) * Angles((i - 1) * 0.4, 0, 0),
-			V(4.4 + i * 1.1, s, s),
-			{ color = if i % 2 == 0 then cream else Kit.shade(shell, (i - 1) * 0.06), shadow = i == 1 }
-		)
+		Kit.block(m, cf * C(0, 6.6, 3) * Angles((i - 1) * 0.4, 0, 0), V(4.4 + i * 1.1, s, s), {
+			color = if i % 2 == 0 then cream else Kit.shade(shell, (i - 1) * 0.06),
+			studs = "all",
+			shadow = i == 1,
+		})
 	end
 	for _, x in { -1.4, 1.4 } do -- eyes on stalks
 		bar(m, cf * V(x, 8.4, -4.8), cf * V(x * 1.2, 10.6, -5.2), 0.7, skin)

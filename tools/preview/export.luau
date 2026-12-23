@@ -5,6 +5,7 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 local Harness = require("../../tests/harness")
+local surfaces = require("./surfaces")
 
 local out, scene = process.args[1], process.args[2]
 local h = Harness.new({ verbose = true })
@@ -60,6 +61,7 @@ for _, item in items do
 				t = inst.Transparency,
 				r = inst.Reflectance,
 				mat = inst.Material.Name,
+				u = surfaces(inst),
 				o = offset,
 				ns = if inst.CastShadow then nil else true,
 			})

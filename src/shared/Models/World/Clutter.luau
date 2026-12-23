@@ -13,16 +13,16 @@ local INK, WHITE = rgb(40, 36, 46), rgb(255, 253, 246)
 local function gnome(m: Model, cf: CFrame)
 	local blue, red, skin = rgb(66, 126, 206), rgb(226, 62, 58), rgb(255, 210, 176)
 	local boot, stone = rgb(104, 72, 54), rgb(196, 182, 162)
-	Props.tier(m, cf, 5, 82, { color = Kit.shade(stone, -0.12), material = M.Slate, collide = true })
-	Props.tier(m, cf * C(0, 5, 0), 4, 70, { color = stone, material = M.Slate, collide = true })
+	Props.tier(m, cf, 5, 82, { color = Kit.shade(stone, -0.12), studs = "top", collide = true })
+	Props.tier(m, cf * C(0, 5, 0), 4, 70, { color = stone, studs = "top", collide = true })
 	for _, x in { -14, 14 } do
 		Kit.block(m, cf * C(x, 15, -8), V(20, 12, 34), { color = boot })
 		Kit.block(m, cf * C(x, 23, 0), V(18, 8, 17), { color = Kit.shade(boot, 0.12) })
 		Kit.block(m, cf * C(x, 11, -8), V(22, 4, 36), { color = Kit.shade(boot, -0.3), shadow = false })
 	end
 	Kit.block(m, cf * C(0, 31, 0), V(44, 12, 36), { color = rgb(120, 92, 70), collide = true })
-	Kit.block(m, cf * C(0, 50, 0), V(56, 30, 48), { color = blue })
-	Kit.block(m, cf * C(0, 69, 0), V(46, 14, 38), { color = Kit.shade(blue, 0.08) })
+	Kit.block(m, cf * C(0, 50, 0), V(56, 30, 48), { color = blue, studs = "all" })
+	Kit.block(m, cf * C(0, 69, 0), V(46, 14, 38), { color = Kit.shade(blue, 0.08), studs = "all" })
 	Kit.block(m, cf * C(0, 35.6, 0), V(58, 4, 50), { color = Kit.shade(blue, 0.45), shadow = false }) -- fur hem
 	Kit.block(m, cf * C(0, 43, 0), V(58, 8, 50), { color = rgb(80, 56, 44) })
 	Kit.block(m, cf * C(0, 43, -25.4), V(16, 13, 3), { color = rgb(255, 206, 76), material = M.Metal })
@@ -49,14 +49,14 @@ local function gnome(m: Model, cf: CFrame)
 	end
 	Kit.block(m, cf * C(0, 91, -21), V(11, 10, 12), { color = rgb(255, 172, 150) })
 	-- hat: a brim and five steps, tipping back
-	Kit.block(m, cf * C(0, 109, 0), V(46, 7, 42), { color = Kit.shade(red, -0.14) })
+	Kit.block(m, cf * C(0, 109, 0), V(46, 7, 42), { color = Kit.shade(red, -0.14), studs = "top" })
 	for i = 0, 4 do
 		local w = 40 - i * 7.6
 		Kit.block(
 			m,
 			cf * C(i * i * 0.5, 118 + i * 12.4, i * i * 0.7) * Angles(i * 0.05, 0, i * -0.04),
 			V(w, 13, w * 0.92),
-			{ color = Kit.shade(red, i * 0.05) }
+			{ color = Kit.shade(red, i * 0.05), studs = if i % 2 == 0 then "all" else "top" }
 		)
 	end
 	Kit.block(m, cf * C(9, 121, -18.6) * Angles(0, 0, 0.2), V(12, 11, 2), { color = rgb(255, 206, 76) }) -- patch
@@ -67,7 +67,7 @@ end
 
 local function flowerpot(m: Model, cf: CFrame, rng: Random)
 	local clay = rgb(222, 124, 82)
-	Props.tier(m, cf, 6, 92, { color = Kit.shade(clay, -0.16), collide = true }) -- saucer
+	Props.tier(m, cf, 6, 92, { color = Kit.shade(clay, -0.16), studs = "top", collide = true }) -- saucer
 	for i = 0, 4 do
 		Props.tier(
 			m,
@@ -77,7 +77,7 @@ local function flowerpot(m: Model, cf: CFrame, rng: Random)
 			{ color = Kit.shade(clay, i % 2 * 0.05), collide = true }
 		)
 	end
-	Props.tier(m, cf * C(0, 86, 0), 16, 112, { color = Kit.shade(clay, 0.12), collide = true })
+	Props.tier(m, cf * C(0, 86, 0), 16, 112, { color = Kit.shade(clay, 0.12), studs = "all", collide = true })
 	Props.tier(m, cf * C(0, 101.4, 0), 1.4, 98, { color = rgb(104, 72, 52), material = M.Ground })
 	for side = 0, 3 do -- a painted zigzag on every face
 		for i = -1, 1 do
@@ -151,6 +151,7 @@ local function trowel(m: Model, cf: CFrame, rng: Random)
 	for i = 0, 3 do -- ribbed grip
 		Kit.block(m, t * C(0, 93.5 + i * 17, 0), V(17 + i % 2 * 3, 17, 17 + i % 2 * 3), {
 			color = Kit.shade(rgb(240, 96, 72), i % 2 * 0.12),
+			studs = "all",
 		})
 	end
 	Kit.block(m, t * C(0, 156.8, 0), V(12, 8, 12), { color = rgb(255, 214, 90) })
@@ -169,16 +170,14 @@ end
 local function wateringCan(m: Model, cf: CFrame)
 	local mint, dark = rgb(98, 196, 172), rgb(70, 160, 142)
 	for i = 0, 3 do
-		Props.tier(
-			m,
-			cf * C(0, 4 + i * 16, 0),
-			16,
-			78 - i * 2,
-			{ color = Kit.shade(mint, i % 2 * 0.08), collide = true }
-		)
+		Props.tier(m, cf * C(0, 4 + i * 16, 0), 16, 78 - i * 2, {
+			color = Kit.shade(mint, i % 2 * 0.08),
+			studs = if i % 2 == 1 then "all" else nil,
+			collide = true,
+		})
 	end
 	for _, y in { 0, 66 } do
-		Props.tier(m, cf * C(0, y, 0), 7, 84, { color = dark })
+		Props.tier(m, cf * C(0, y, 0), 7, 84, { color = dark, studs = "top" })
 	end
 	Props.tier(m, cf * C(0, 72.4, 0), 1, 68, { color = rgb(92, 190, 236), reflectance = 0.1 })
 	Props.bar(m, cf * V(-34, 20, 0), cf * V(-88, 88, 0), 14, { color = mint })

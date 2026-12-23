@@ -1432,7 +1432,7 @@ function Harness:env(role, player)
 				end
 			elseif k == "IsRunning" then
 				return function()
-					return true
+					return not h.editing -- set it for tests of what Studio runs outside a playtest
 				end
 			end
 			local rs = h:service("RunService")

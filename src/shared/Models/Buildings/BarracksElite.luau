@@ -198,12 +198,12 @@ function B.scorpion_gate(m, c)
 	local dark = look(rgb(112, 62, 34), nil, { reflectance = 0.08 })
 	local wall = look(rgb(222, 190, 136), Enum.Material.Sandstone)
 	local wallDark = look(rgb(188, 150, 100), Enum.Material.Sandstone)
-	Kit.block(m, C(0, 0.6, 1), V(35, 1.2, 30), solid(wallDark))
+	Kit.block(m, C(0, 0.6, 1), V(35, 1.2, 30), Kit.studded(solid(wallDark)))
 	Kit.block(m, C(0, 5.6, 6), V(25, 10, 17), solid(wall))
-	Kit.block(m, C(0, 11.6, 7), V(20, 3, 13.6), solid(wallDark))
+	Kit.block(m, C(0, 11.6, 7), V(20, 3, 13.6), Kit.studded(solid(wallDark)))
 	for _, x in { -1, 1 } do -- gate pylons
 		Kit.block(m, C(x * 6.8, 7.4, -5) * A(math.rad(-3), 0, 0), V(5.4, 14, 6), solid(wall))
-		Kit.block(m, C(x * 6.8, 14.8, -4.9), V(6.4, 1.6, 7), wallDark)
+		Kit.block(m, C(x * 6.8, 14.8, -4.9), V(6.4, 1.6, 7), Kit.studded(wallDark))
 		M.spike(m, V(x * 6.8, 12, -4.6), V(x * 8, 21.6, -7), 2, dark)
 		M.banner(m, C(x * 6.8, 13.4, -8.48), 3.8, 9.4, c.colony)
 	end
@@ -255,8 +255,8 @@ function B.mantis_shrine(m, c)
 	local green, pale = look(rgb(112, 186, 62)), look(rgb(186, 222, 110))
 	local wall = look(rgb(246, 236, 208))
 	local lacquer = look(rgb(150, 44, 38))
-	Kit.block(m, C(0, 0.8, 1.6), V(34, 1.6, 31), solid(M.stone))
-	Kit.block(m, C(0, 2.1, 2.4), V(26, 1.2, 25), solid(M.stoneDark))
+	Kit.block(m, C(0, 0.8, 1.6), V(34, 1.6, 31), Kit.studded(solid(M.stone)))
+	Kit.block(m, C(0, 2.1, 2.4), V(26, 1.2, 25), Kit.studded(solid(M.stoneDark)))
 	for i = 0, 1 do
 		Kit.block(m, C(0, 0.5 + i * 0.55, -15.4 + i * 1.6), V(9, 1 + i * 1.1, 2.4), solid(M.stone))
 	end
@@ -270,12 +270,17 @@ function B.mantis_shrine(m, c)
 		end
 		y += h
 		local rw = w + 7 - tier
-		Kit.block(m, C(0, y + 0.5, 4), V(rw, 1.1, rw), if tier % 2 == 1 then M.leafDark else M.leaf)
+		Kit.block(
+			m,
+			C(0, y + 0.5, 4),
+			V(rw, 1.1, rw),
+			Kit.studded(if tier % 2 == 1 then M.leafDark else M.leaf)
+		)
 		Kit.block(
 			m,
 			C(0, y + 1.4, 4),
 			V(rw * 0.72, 1, rw * 0.72),
-			if tier % 2 == 1 then M.leaf else M.leafDark
+			Kit.studded(if tier % 2 == 1 then M.leaf else M.leafDark)
 		)
 		Kit.ring(C(0, y + 0.6, 4) * A(0, math.pi / 4, 0), 4, rw * 0.6, function(_, cf) -- upturned leaf tips
 			M.spike(m, (cf * C(0, -0.1, 4.4)).Position, (cf * C(0, 2.2, -2.4)).Position, 2.6, M.leaf, 1)
