@@ -8,7 +8,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 3. Press Play. Good: the loading screen fades into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound), it ends behind your avatar without a jump, and Output has no red lines. Press Play again and skip it halfway. To see it again after that, type `/fresh` in the chat and rejoin.
 
 **First five minutes**
-   After your first haul the goods bar appears over the hotbar: every item with its amount, and what it all sells for. The tutorial stops four times to explain a counter at the bottom right (Diggers, Soldiers, Conquered, Workers); each waits for "Got it!".
+   After your first haul a slim strip at the edge shows your goods and what they are worth. It sells nothing: the Sell button at the top takes you to the market, where the window opens on arrival. The tutorial stops four times to explain a counter at the bottom right (Diggers, Soldiers, Conquered, Workers); each waits for "Got it!".
    Your avatar's face, "YOUR BASE" and your name should stand over your base, seen from the gate and from the far side of the yard, and disappear once you walk into the middle of it. (In a local two-player test the made-up players have no picture, only their initial.)
 4. Do only what the arrow shows, with the sound off. Good: the tutorial takes about a minute and you never wonder "now what?". Report: every moment you did, and the words on the card at the time.
 5. Stand by a forager. Good: its panel shows its name and a bar filling from left to right; nothing is taken by walking past; E (or a tap) empties it and the goods fly to you.

@@ -113,7 +113,7 @@ return {
 		local h, me = w.h, w.State.me
 		w.h:fire(button(w.gui.Cutscene, "Skip Intro"), "Activated")
 		local started = h.time
-		local reached, order = {}, {}
+		local reached, order, sold = {}, {}, {}
 		local key, stuck = nil, 0
 		while h.time - started < 240 do
 			local step = w.Facts.tutorial(me, w.State.world, "1")
@@ -132,6 +132,9 @@ return {
 				h:fire(t.ok(button(dialog, "Great!")), "Activated")
 			elseif w.Guide.aimed then
 				local target = t.ok(w.Guide.find(w.Guide.aimed))
+				if key == "sell" then
+					table.insert(sold, w.Guide.aimed)
+				end
 				h:fire(target, "Activated")
 			elseif key == "collect" then
 				local bubble = w.gui:FindFirstChild("Collect", true)
@@ -145,6 +148,8 @@ return {
 		end
 		print("  " .. table.concat(order, ", "))
 		t.ok(reached.done, "finished")
+		t.eq(sold[1], "sell", "to the market first")
+		t.eq(sold[#sold], "sellAll", "and sold at the merchant")
 		t.ok(reached.collect < 10, "first building up")
 		t.ok(reached.gift < 25, "first sale")
 		t.ok(reached.camp < 60, "first army")
@@ -167,7 +172,7 @@ return {
 		local w = boot()
 		w.h:advance(1)
 		local hud = w.gui.Hud.Root.Hud
-		for _, name in { "Travel", "Left", "Corner", "Gifts", "Message", "Goal" } do
+		for _, name in { "Travel", "Left", "Ranking", "MoreLand", "Gifts", "Message", "Goal" } do
 			t.eq(hud[name].Visible, false, name)
 		end
 		t.ok(hud.Wallet.Visible and hud.Hotbar.Visible)
@@ -175,7 +180,7 @@ return {
 		w.h:advance(0.4)
 		w.h:fire(t.ok(button(hud.Hint, "Skip Tutorial")), "Activated")
 		w.h:advance(1)
-		for _, name in { "Travel", "Left", "Corner", "Gifts", "Message", "Goal" } do
+		for _, name in { "Travel", "Left", "Ranking", "MoreLand", "Gifts", "Message", "Goal" } do
 			t.eq(hud[name].Visible, true, name)
 		end
 		t.eq(hud.Hint.Visible, false)
