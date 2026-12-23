@@ -734,6 +734,16 @@ local SHOTS = {
 		end,
 	},
 	{
+		"building_night", -- a barracks from the Night Market, with the line about its power
+		function(w)
+			w.Bridge.selected:Fire("7")
+			w.h:advance(1)
+		end,
+		function(me)
+			me.buildings["7"].id = "jewel_spire"
+		end,
+	},
+	{
 		"building_barracks",
 		function(w)
 			w.Bridge.selected:Fire("7")

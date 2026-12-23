@@ -45,6 +45,13 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Look at the leaderboard and hover over the worth card. Good: medals, avatars, and the number stays in place.
 - Open Quests. Good: three hourly quests with a countdown, and challenges to claim. Amber pieces appear on your land now and then; walk over one.
 
+**Launch patch** (pull request 5; the map does not have to be saved again for it)
+- `/sugar 5m`, `/learn`, place strong barracks, then open War Room > The Picnic. Good: its guards are bigger species than before, elite ones dark red, and the card compares your power with theirs. Send everything: it is a long, close fight, and guards never change in the middle of it.
+- Send a strong army to a Twig Camp. Good: two heavy helpers climb out of the ground with a horn and a shake. Report: if it is too easy or no fun.
+- `/amber 9000`, wait for the Night Market or use `/item bolas_den`, `ambush_log`, `vampire_roost`, `jewel_spire`, `acid_crypt`, `eclipse_hall`. Good: you can see each power in a fight (webs, a hidden bug, healing, risen enemies, acid, a shield). Report: any you can't make out.
+- Queue four buildings, leave for a minute and come back. Good: only those with diggers went on, and the window says how many start now. Rejoin at once. Good: the window opens then too.
+- Open Queens, tap several, roll one, crown one. Good: each moves in her own way, and the crowned one stands at your Queen's Court, also for a second player. Report: FPS beside her.
+
 **Tips**
 - On a phone, tap the label over a forager, also one some way off. Good: it empties at once, no card opens, and the label is easy to hit. Report: labels that cover each other.
 - After the tutorial, open a forager's card three times and close it. Good: a small tip comes up after a few seconds with an arrow over a forager; it goes away with a tap, by itself, or with a cheer once you do it. Settings > Tips lists all of them for your device.

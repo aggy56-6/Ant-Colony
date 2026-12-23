@@ -25,7 +25,7 @@ Twenty badges, easiest first. The code is finished: a badge starts working as so
 | 2 | Collector | Own 40 different kinds of buildings. | An open book full of little mounds | Medium | `collector` |
 | 3 | Seven Days Underground | Play on seven different days. | A calendar page with an ant and a 7 | Medium | `week` |
 | 3 | Supercolony | Join or found a supercolony. | Three flags on one mound | Medium | `supercolony` |
-| 3 | Lunch Is Served | Capture the Picnic. | A sandwich carried by ants | Hard | `picnic` |
+| 3 | Lunch Is Served | Capture the Picnic. | A sandwich carried by ants | Very hard | `picnic` |
 | 3 | Pest Control | Help bring down every kind of boss. | Termite, mantis and wasp in a row | Hard | `all_bosses` |
 | 3 | Royal Family | Welcome ten different queens. | Crowns in a ring | Hard | `royal_family` |
 | 4 | Ten Thousand Jaws | Beat 10,000 enemy soldiers. | Two crossed mandibles | Hard | `veteran` |
