@@ -517,7 +517,7 @@ return {
 		local function check(key)
 			local cell = t.ok(Pictures.find(key), `{key}: run tools/pictures, see docs/PICTURES.md`)
 			local place = `{cell.sheet} {cell.x} {cell.y}`
-			t.ok(not taken[place] or key:find("^queen"), key)
+			t.ok(not taken[place], key)
 			t.ok(cell.x + Pictures.CELL <= 1024 and cell.y + Pictures.CELL <= 1024, key)
 			taken[place] = true
 		end
@@ -528,9 +528,8 @@ return {
 			check(`building:{def.id}:0011ff`)
 		end
 		for _, queen in w.h:shared("Config/Queens").list do
-			check(`queen:{queen.color:ToHex()}`)
+			check(`queen:{queen.id}`)
 		end
-		check("queen:?")
 		t.eq(Pictures.find("nest:Swarm:1:2"), nil)
 	end,
 	["goods in the stores show at the edge with their worth, and nothing there sells them"] = function(t)

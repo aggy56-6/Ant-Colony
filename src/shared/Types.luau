@@ -355,6 +355,7 @@ export type PublicPlot = {
 	color: number?,
 	emblem: string?,
 	tag: string?, -- supercolony; unique, so equal tags are mates
+	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },
 }

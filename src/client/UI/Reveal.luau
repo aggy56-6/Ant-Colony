@@ -11,6 +11,7 @@ local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
+local QueenView = require(script.Parent.QueenView)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -71,7 +72,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			Ui.stroke(3.5),
 			Ui.gradient(Ui.shade(tint, 0.35), Ui.shade(tint, -0.35)),
 			Art.rim(16, 3, 0.35) :: any,
-			Icons.queen(shown.color, {
+			Icons.queen(shown.id, {
 				Position = UDim2.fromScale(0.06, 0.06),
 				Size = UDim2.fromScale(0.88, 0.7),
 			}),
@@ -98,6 +99,13 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		local pop = Instance.new("UIScale")
 		local grand = (table.find(Rarity.order, queen.rarity) or 1) >= 4
 		Motion.halo(shade, if grand then 1250 else 950, Ui.shade(color, 0.35))
+		-- she makes her entrance over the card, head and wings free to reach past its edge
+		local visitor = QueenView.new(queen.id, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 30),
+			Size = UDim2.fromOffset(460, 300),
+			ZIndex = 2,
+		}, 460 / 300, "enter")
 		local card = Ui.frame({
 			Name = "Result",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -117,12 +125,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 				BackgroundColor3 = Theme.white,
 				BackgroundTransparency = 0.72,
 			}, { Ui.round() }),
-			Icons.queen(queen.color, {
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 52),
-				Size = UDim2.fromOffset(330, 262),
-				ZIndex = 2,
-			}),
+			visitor.root,
 			Ui.fit(`{queen.name}, {queen.title}`, 34, {
 				Position = UDim2.fromOffset(20, 316),
 				Size = UDim2.new(1, -40, 0, 38),
@@ -150,6 +153,16 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			TextSize = 29,
 			Parent = card,
 		}, close)
+		local poke = Instance.new("TextButton") -- she answers a tap with her own little habit
+		poke.Name = "Poke"
+		poke.Text = ""
+		poke.BackgroundTransparency = 1
+		poke.Selectable = false
+		poke.Position, poke.Size, poke.ZIndex = UDim2.fromOffset(20, 60), UDim2.new(1, -40, 0, 250), 3
+		poke.Activated:Connect(function()
+			visitor.act("own")
+		end)
+		poke.Parent = card
 		pop.Scale = 0.5
 		Ui.tween(pop, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
