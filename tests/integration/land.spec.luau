@@ -113,6 +113,79 @@ return {
 		t.eq(w.Placement.mode(), nil, "none left to place")
 		w.h:assertClean()
 	end,
+	["quick keys move, stash and sell the building under the mouse"] = function(t)
+		local w = boot()
+		local function put(x, z)
+			w.colony:set({ "inventory", "crumb_pile" }, 1)
+			t.ok(w.h:request(w.player, "Place", "crumb_pile", x, z, 0))
+			w.h:advance(30)
+			w.aim(x + 1, z + 1)
+			for uid, b in w.colony.data.buildings do
+				if b.x == x and b.z == z then
+					return uid
+				end
+			end
+			return nil
+		end
+		local function count()
+			return w.colony.data.inventory.crumb_pile or 0
+		end
+		local uid = put(30, 6)
+		t.ok(uid)
+		w.key("F")
+		t.eq(w.Placement.mode(), "move")
+		w.key("Q")
+		w.key("C")
+		w.h:advance(0.5)
+		t.eq(w.colony.data.buildings[uid], nil)
+		t.eq(count(), 1)
+
+		uid = put(30, 6)
+		w.key("X")
+		w.h:advance(0.3)
+		t.ok(w.colony.data.buildings[uid], "one press only asks")
+		t.ok(w.toasts[#w.toasts]:find("Press X again to sell Crumb Pile", 1, true), w.toasts[#w.toasts])
+		w.h:advance(4)
+		w.key("X")
+		w.h:advance(0.3)
+		t.ok(w.colony.data.buildings[uid], "too late, so it asks again")
+		w.key("X")
+		w.h:advance(0.5)
+		t.eq(w.colony.data.buildings[uid], nil)
+		t.eq(count(), 0)
+
+		uid = put(30, 6)
+		w.Bridge.open:Fire("shop")
+		w.h:advance(0.5)
+		w.key("C")
+		w.key("X")
+		w.key("X")
+		w.h:advance(0.5)
+		t.ok(w.colony.data.buildings[uid], "not through a window")
+		w.h:assertClean()
+	end,
+	["the merchant buys buildings from the Stash and the plot"] = function(t)
+		local w = boot()
+		w.colony:set({ "inventory", "crumb_pile" }, 3)
+		w.h:advance(0.3)
+		w.Bridge.open:Fire("sell", "buildings")
+		w.h:advance(1)
+		local function button(name)
+			for _, d in w.player.PlayerGui.Windows:GetDescendants() do
+				if d.Name == name and d.Visible then
+					return d
+				end
+			end
+			return nil
+		end
+		w.h:fire(button("SellAll"), "Activated")
+		w.h:advance(0.3)
+		t.eq(w.colony.data.inventory.crumb_pile, 3, "asks first")
+		w.h:fire(button("SellAll"), "Activated")
+		w.h:advance(1)
+		t.eq(w.colony.data.inventory.crumb_pile, nil)
+		w.h:assertClean()
+	end,
 	["running out of room says how to get more"] = function(t)
 		local w = boot()
 		w.Bridge.place:Fire("crumb_pile")

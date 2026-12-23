@@ -70,6 +70,8 @@ A tile is 2 studs and a plot 96 x 96 of them, sold in chunks of 12 x 12. Buildin
 
 Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Only the Auto Collect pass and Granaries do it for the player.
 
+Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash.
+
 ## Sound
 
 Avatars appear on an invisible pad at their gate (`CharacterService`); the engine places a new character only after `CharacterAdded`, so never move one in that event. The server owns the walking speed (`walk.speed`, sent as the `Walk` attribute); `SprintController` multiplies it by `Game.SPRINT` on the player's own device.

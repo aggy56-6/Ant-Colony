@@ -13,7 +13,8 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 4. Do only what the arrow shows, with the sound off. Good: the tutorial takes about a minute and you never wonder "now what?". Report: every moment you did, and the words on the card at the time.
 5. Stand by a forager. Good: its panel shows its name and a bar filling from left to right; nothing is taken by walking past; E (or a tap) empties it and the goods fly to you.
    Walk to the edge of your land. Good: a "Buy Land" sign with a price stands there; More Land at the right shows every patch for sale.
-   Place, turn and move a building. Good: your other buildings have a thin outline in their rarity's colour, gone when you stop; the ghost follows the mouse, green where it fits and red where it doesn't.
+   Place, turn and move a building. Good: your other buildings have a thin outline in their rarity's colour, gone when you stop;
+   point at a building and press F (move), C (stash) or X twice (sell); and sell a spare one at the merchant's Buildings tab. Good: each acts on the building named; the ghost follows the mouse, green where it fits and red where it doesn't.
 6. Hold Shift while walking. Good: you speed up at once and the view widens a little. On a phone: the Run button sits left of the jump button and does not touch it. Then reset the avatar (Esc > Reset). Good: you come back at your own gate, and the labels over buildings and flags are still there afterwards. Report: any that vanish.
 7. Click every kind of button once and listen. Good: each makes a sound, music plays, and it changes when a boss arrives. Report: silent ones, red "Failed to load sound" lines (then add the game under the sound's Permissions on create.roblox.com), and any that are too loud or get annoying.
 8. Walk to the Market Log, the Picnic and another plot. Good: no flickering ground, no holes, stalls answer to E.

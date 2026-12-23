@@ -44,6 +44,7 @@ type Spot = { id: string, x: number, z: number, rot: number }
 type Pending = Spot & { marker: Model }
 type Session = {
 	name: string, -- "place" | "move" | "land" | "hammer"
+	uid: string?, -- the building being moved
 	trove: Trove.Trove,
 	step: (dt: number) -> (),
 	tap: ((ray: Ray) -> ())?, -- mouse click, finger tap or gamepad trigger
@@ -60,6 +61,8 @@ local pending: { Pending } = {}
 local lastRot = 0
 local selected: string? = nil
 local lastScold = 0
+local armed: { uid: string, at: number }? = nil -- a first press of the sell key
+local SURE = 3 -- seconds for the second press
 
 local function scold(reason: string)
 	Bridge.sound:Fire("error")
@@ -160,6 +163,7 @@ local function occupied(): { [string]: Spot }
 end
 
 local startLand: (backTo: string?) -> ()
+local quickKeys: (withMove: boolean) -> { ContextBar.Action }
 
 local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 	local frame = plotFrame()
@@ -168,6 +172,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 	end
 	local plot = frame :: CFrame
 	local s = enter(name, uid or def.id)
+	s.uid = uid
 	local moving = if uid then State.me.buildings[uid] else nil
 	local ghost = Ghost.new(def, colonyColor(), plot, Workspace)
 	s.trove:add(ghost.destroy)
@@ -433,6 +438,11 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			{ text = "More Land", key = "G", pad = "Y", tone = "dew", run = s.land :: any }
 		)
 	end
+	if uid then
+		for i, action in quickKeys(false) do
+			table.insert(actions, 2 + i, action)
+		end
+	end
 	ContextBar.show("mode", title(), actions)
 	for _, path in { "me.buildings", "me.land", "me.inventory" } do
 		s.trove:add(State.observe(path, function()
@@ -615,9 +625,81 @@ local function startHammer()
 	s.trove:add(function()
 		mark(selected)
 	end)
-	ContextBar.show("mode", "Tap a building to manage it", {
-		{ text = "Done", key = "Q", pad = "B", tone = "berry", run = exit },
-	})
+	local actions = quickKeys(true)
+	table.insert(actions, { text = "Done", key = "Q", pad = "B", tone = "berry", run = exit })
+	ContextBar.show("mode", "Tap a building to manage it", actions)
+end
+
+---------------------------------------------------------------- quick keys
+
+-- Move, stash or sell the building being moved, open, or under the mouse. Selling takes a second press.
+function PlacementController.quick(what: string)
+	if not State.ready or Stores.covered() then
+		return
+	end
+	local s = session
+	local uid: string? = nil
+	if s and s.name == "move" then
+		uid = s.uid
+	elseif not s or s.name == "hammer" then
+		uid = selected or (if Pointer.kind() == "mouse" then BuildingRenderer.pick(Pointer.ray()) else nil)
+	end
+	local b = if uid then State.me.buildings[uid] else nil
+	if not uid or not b then
+		return
+	end
+	local id, def = uid, Buildings.get(b.id)
+	if what == "move" then
+		if not s or s.name ~= "move" then
+			Bridge.selected:Fire(nil)
+			Bridge.move:Fire(id)
+		end
+		return
+	elseif Facts.tutorial(State.me, State.world, BuildingRenderer.mySlot()) then
+		scold("Finish the tutorial first")
+		return
+	end
+	if what == "sell" then
+		local first = armed
+		if not first or first.uid ~= id or os.clock() - first.at > SURE then
+			armed = { uid = id, at = os.clock() }
+			mark(id)
+			Bridge.sound:Fire("click")
+			Bridge.toast:Fire("info", `Press X again to sell {def.name} for {Facts.payback(def, 1)}`)
+			return
+		end
+	end
+	armed = nil
+	task.spawn(function()
+		local ok, reason = Net.request(if what == "sell" then "SellBuilding" else "PickUp", id)
+		if not ok then
+			scold(tostring(reason))
+			return
+		end
+		if s and session == s and s.name == "move" then
+			exit()
+		end
+		if what == "sell" then
+			Bridge.sound:Fire("sell")
+			Bridge.toast:Fire("reward", `Sold {def.name} for {Facts.payback(def, 1)}`)
+		else
+			Bridge.sound:Fire("place")
+			Bridge.toast:Fire("good", `{def.name} is back in your Stash`)
+		end
+	end)
+end
+
+quickKeys = function(withMove)
+	local list: { ContextBar.Action } = {}
+	for _, key in { { "Move", "F", "dew" }, { "Stash", "C", "bark" }, { "Sell", "X", "berry" } } do
+		if withMove or key[1] ~= "Move" then
+			local function run()
+				PlacementController.quick(key[1]:lower())
+			end
+			table.insert(list, { text = key[1], key = key[2], tone = key[3], mouseOnly = true, run = run })
+		end
+	end
+	return list
 end
 
 ---------------------------------------------------------------- input

@@ -171,6 +171,11 @@ local function run(t, minutes, seed)
 				request(i, "SellBuilding", anyKey(data.buildings) or "9")
 			end
 		end,
+		SellItem = function(i, data)
+			if chance(0.3) then
+				request(i, "SellItem", anyKey(data.inventory) or "crumb_pile", rng:NextInteger(1, 3))
+			end
+		end,
 		PrioritizeDig = function(i, data)
 			request(i, "PrioritizeDig", if #data.digQueue > 0 then pick(data.digQueue) else "1")
 		end,

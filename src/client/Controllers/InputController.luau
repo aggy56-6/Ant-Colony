@@ -29,6 +29,10 @@ local InputController = {
 		{ action = "map", key = Enum.KeyCode.M, hint = "M", pad = Enum.KeyCode.DPadDown },
 		{ action = "research", key = Enum.KeyCode.N, hint = "N", pad = Enum.KeyCode.ButtonL2 },
 		{ action = "collect", key = Enum.KeyCode.E, hint = "E", pad = Enum.KeyCode.ButtonX },
+		-- on the building that is open, or under the mouse
+		{ action = "move", key = Enum.KeyCode.F, hint = "F" },
+		{ action = "stash", key = Enum.KeyCode.C, hint = "C" },
+		{ action = "sell", key = Enum.KeyCode.X, hint = "X" },
 		{ action = "home", key = Enum.KeyCode.H, hint = "H", pad = Enum.KeyCode.ButtonL1 },
 	} :: { Binding },
 }
@@ -68,6 +72,8 @@ function InputController.run(action: string)
 		Bridge.open:Fire("colony")
 	elseif action == "research" then
 		Bridge.open:Fire("research")
+	elseif action == "move" or action == "stash" or action == "sell" then
+		PlacementController.quick(action)
 	elseif action == "home" then
 		task.spawn(goHome)
 	end

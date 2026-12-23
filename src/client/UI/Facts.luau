@@ -240,6 +240,11 @@ end
 
 ---------------------------------------------------------------- first minutes
 
+-- What the merchant pays for `count` of a building.
+function Facts.payback(def: Types.BuildingDef, count: number): string
+	local sugar, amber = Economy.sellBack(def)
+	return if amber > 0 then `{Format.short(amber * count)} Amber` else `{Format.short(sugar * count)} Sugar`
+end
 Facts.TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over or skipped
 Facts.TUTORIAL_PARTS = 8
 export type Step = {

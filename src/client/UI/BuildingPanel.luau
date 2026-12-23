@@ -4,12 +4,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
+local Pointer = require(Client.World.Pointer)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
 local Mutations = require(Shared.Config.Mutations)
 local Digging = require(Shared.Logic.Digging)
-local Economy = require(Shared.Logic.Economy)
 local Production = require(Shared.Logic.Production)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -286,13 +286,21 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		end
 		local holder = row(4)
 		local count = if b.built then 3 else 2
-		Ui.button("Move", "dew", { LayoutOrder = 1, Size = wide(count), Parent = holder }, function()
-			Bridge.selected:Fire(nil)
-			Bridge.move:Fire(uid)
-		end)
+		local function named(text: string, key: string): string
+			return if Pointer.kind() == "mouse" then `{text} [{key}]` else text
+		end
+		Ui.button(
+			named("Move", "F"),
+			"dew",
+			{ LayoutOrder = 1, Size = wide(count), Parent = holder },
+			function()
+				Bridge.selected:Fire(nil)
+				Bridge.move:Fire(uid)
+			end
+		)
 		if b.built then
 			Ui.button(
-				"Stash",
+				named("Stash", "C"),
 				"bark",
 				{ LayoutOrder = 2, Size = wide(count), Parent = holder },
 				function(button)
@@ -302,22 +310,26 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				end
 			)
 		end
-		Ui.button("Sell", "berry", { LayoutOrder = 3, Size = wide(count), Parent = holder }, function()
-			local sugar, amber = Economy.sellBack(def)
-			local price = if amber > 0 then `{Format.short(amber)} Amber` else `{Format.short(sugar)} Sugar`
-			Popups.confirm(dialogs, {
-				title = "Sell it?",
-				icon = "sell",
-				text = `Sell this {def.name} for {price}? It's gone for good.`,
-				yes = "Sell",
-				tone = "berry",
-				onYes = function()
-					Actions.send(nil, function()
-						Bridge.sound:Fire("sell")
-					end, "SellBuilding", uid)
-				end,
-			})
-		end)
+		Ui.button(
+			named("Sell", "X"),
+			"berry",
+			{ LayoutOrder = 3, Size = wide(count), Parent = holder },
+			function()
+				local price = Facts.payback(def, 1)
+				Popups.confirm(dialogs, {
+					title = "Sell it?",
+					icon = "sell",
+					text = `Sell this {def.name} for {price}? It's gone for good.`,
+					yes = "Sell",
+					tone = "berry",
+					onYes = function()
+						Actions.send(nil, function()
+							Bridge.sound:Fire("sell")
+						end, "SellBuilding", uid)
+					end,
+				})
+			end
+		)
 		tick()
 	end
 

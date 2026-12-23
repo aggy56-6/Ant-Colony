@@ -342,20 +342,20 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- left column
 	local tile = if compact then math.min(100, (View.height - View.top - 282) / 3) else 104
 	local gap = if compact then 9 else 12
-	local columns = if compact then 2 else 3
+	local columns = 2
+	local cornerTile = if compact then View.touch else 84
 	local left = Ui.frame({
 		Name = "Left",
 		Position = UDim2.fromOffset(MARGIN, View.top + (if compact then 4 else 70)),
 		Size = UDim2.fromOffset(tile * columns + gap * (columns - 1), tile * 3 + gap * 2),
 		Parent = root,
 	}, { Ui.grid(UDim2.fromOffset(tile, tile), gap) })
-	-- Phones keep the left side short, so the thumbstick and the view stay free: `corner` menus go to the top right.
+	-- The left side stays short, so the view (and a thumbstick) stay free: `corner` menus go to the top right.
 	local corner = Ui.frame({
 		Name = "Corner",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -MARGIN, 0, 10),
-		Size = UDim2.fromOffset(View.touch * 4 + 36, View.touch),
-		Visible = compact,
+		Size = UDim2.fromOffset(cornerTile * 4 + 36, cornerTile),
 		Parent = root,
 	}, { Ui.list("x", 12, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
 	local menus: { { icon: string, text: string, tone: string, screen: string, corner: boolean? } } = {
@@ -371,11 +371,11 @@ function Hud.mount(layer: Instance): Hud
 	}
 	local badges: { [string]: (string?) -> () } = {}
 	for i, menu in menus do
-		local small = compact and menu.corner == true
+		local small = menu.corner == true
 		local _, badge = menuButton(
 			menu.icon,
-			if small then "" else menu.text,
-			if small then View.touch else tile,
+			if small and compact then "" else menu.text,
+			if small then cornerTile else tile,
 			menu.tone,
 			{ LayoutOrder = i, Parent = if small then corner else left },
 			open(menu.screen)
@@ -1122,9 +1122,7 @@ function Hud.mount(layer: Instance): Hud
 	from(3, travel, Vector2.new(0, -160))
 	from(9, message)
 	from(9, left, Vector2.new(-360, 0))
-	from(9, corner, Vector2.new(0, -160), function()
-		return compact
-	end)
+	from(9, corner, Vector2.new(0, -160))
 	from(9, chips)
 	from(9, friendRow)
 	from(4, purseRows[2])

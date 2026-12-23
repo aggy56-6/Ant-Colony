@@ -19,6 +19,7 @@ return {
 		Move = { args = { uid, tile, tile, T.int(0, 3) }, rate = 12 },
 		PickUp = { args = { uid }, rate = 12 }, -- back to inventory; only when built
 		SellBuilding = { args = { uid }, rate = 12 },
+		SellItem = { args = { id, T.int(1, 1000) }, rate = 12 }, -- buildings out of the Stash
 		PrioritizeDig = { args = { uid }, rate = 5 },
 		BuyLand = { args = { T.int(0, 7), T.int(0, 7) }, rate = 5 },
 		-- economy

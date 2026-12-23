@@ -6,12 +6,15 @@ local Client = UI.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Game = require(Shared.Config.Game)
+local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
+local Rarity = require(Shared.Config.Rarity)
 local Economy = require(Shared.Logic.Economy)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
+local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
@@ -153,9 +156,142 @@ local function autoTab(ctx: Window.Context)
 	end)
 end
 
+-- Every kind of building the player owns: copies in the Stash go first, then the ones standing on the plot.
+local function buildingsTab(ctx: Window.Context)
+	local note = Ui.fit("", 24, {
+		Size = UDim2.new(1, 0, 0, 36),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = ctx.body,
+	}, 2.5)
+	if (tonumber(State.me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then
+		note.Text = "Finish the tutorial first. You'll need your buildings!"
+		return
+	end
+	note.Text = `The merchant pays back {Facts.pct(Game.SELL_BACK)} of the price`
+	local layout, cell = Cards.layout(ctx.width - 6)
+	local grid = Ui.scroll({
+		Position = UDim2.fromOffset(0, 40),
+		Size = UDim2.new(1, 0, 1, -40),
+		Parent = ctx.body,
+	}, { layout, Ui.pad(8, 4, 14, 4) })
+
+	local function stashed(id: string): number
+		return State.me.inventory[id] or 0
+	end
+	-- Mutated ones are too special for a list: those are sold at the building itself.
+	local function standing(id: string): (number, string?)
+		local n, last = 0, nil :: string?
+		for uid, b in State.me.buildings do
+			if b.id == id and not b.mutation then
+				n += 1
+				if not last or (tonumber(uid) or 0) > (tonumber(last) or 0) then
+					last = uid
+				end
+			end
+		end
+		return n, last
+	end
+
+	type Entry = { card: Cards.Card, paint: () -> () }
+	local entries: { [string]: Entry } = {}
+	local function newEntry(def: typeof(Buildings.list[1])): Entry
+		local rank = table.find(Rarity.order, def.rarity) or 1
+		local card = Cards.building(def, rank * 100 + def.order, cell)
+		local armed: string? = nil -- which button waits for its second press
+		local presses = 0
+		local paint: () -> ()
+		local function certain(which: string): boolean
+			presses += 1
+			if armed == which then
+				armed = nil
+				return true
+			end
+			armed = which
+			paint()
+			local mine = presses
+			task.delay(3, function()
+				if presses == mine then
+					armed = nil
+					paint()
+				end
+			end)
+			return false
+		end
+		local function sold(count: number): () -> ()
+			return function()
+				local what = if count > 1 then `{count} x {def.name}` else def.name
+				Bridge.sound:Fire("sell")
+				Bridge.toast:Fire("reward", `Sold {what} for {Facts.payback(def, count)}`)
+			end
+		end
+		local one = Ui.button("", "leaf", {
+			Name = "SellOne",
+			LayoutOrder = 1,
+			TextSize = 24,
+			Parent = card.footer,
+		}, function(button)
+			local have = stashed(def.id)
+			local _, uid = standing(def.id)
+			-- a spare cheap one goes at once; a dear one, or one in use, asks for a second press
+			if (have == 0 or rank >= 3) and not certain("one") then
+				return
+			end
+			if have > 0 then
+				Actions.send(button, sold(1), "SellItem", def.id, 1)
+			elseif uid then
+				Actions.send(button, sold(1), "SellBuilding", uid)
+			end
+		end)
+		local all = Ui.button("", "honey", {
+			Name = "SellAll",
+			LayoutOrder = 2,
+			Size = UDim2.new(0.42, -6, 1, 0),
+			TextSize = 22,
+			Parent = card.footer,
+		}, function(button)
+			if certain("all") then
+				local count = math.min(stashed(def.id), 1000)
+				Actions.send(button, sold(count), "SellItem", def.id, count)
+			end
+		end)
+		card.root.Parent = grid
+		paint = function()
+			local have = stashed(def.id)
+			local badge = if have > 0 then `x{have}` else `{standing(def.id)} placed`
+			card.setBadge(badge, Theme.tones[if have > 0 then "dew" else "bark"].lip)
+			all.root.Visible = have > 1
+			one.root.Size = UDim2.fromScale(if have > 1 then 0.58 else 1, 1)
+			one.setText(if armed == "one" then "Sure?" else Facts.payback(def, 1))
+			one.setTone(if armed == "one" then "berry" else "leaf")
+			all.setText(if armed == "all" then "Sure?" else `All {have}`)
+			all.setTone(if armed == "all" then "berry" else "honey")
+		end
+		return { card = card, paint = paint }
+	end
+	local function paintAll()
+		for _, def in Buildings.list do
+			local owned = stashed(def.id) > 0 or standing(def.id) > 0
+			local entry = entries[def.id]
+			if owned then
+				entry = entry or newEntry(def)
+				entries[def.id] = entry
+				entry.paint()
+			elseif entry then
+				entry.card.root:Destroy()
+				entries[def.id] = nil
+			end
+		end
+	end
+	ctx.observe("me.inventory", paintAll)
+	ctx.observe("me.buildings", paintAll)
+end
+
 local function build(ctx: Window.Context)
 	if ctx.tab == "auto" then
 		autoTab(ctx)
+		return
+	elseif ctx.tab == "buildings" then
+		buildingsTab(ctx)
 		return
 	end
 	local footer = View.touch + 18
@@ -315,6 +451,7 @@ return {
 	width = 1080,
 	tabs = {
 		{ id = "sell", label = "Sell", icon = "sell", tone = "honey" },
+		{ id = "buildings", label = "Buildings", icon = "stash", tone = "dew" },
 		{ id = "auto", label = "Auto Sell", icon = "clock", tone = "berry", sign = "+" },
 	},
 	build = build,

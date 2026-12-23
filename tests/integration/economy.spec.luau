@@ -126,6 +126,23 @@ return {
 		t.eq(#c.data.digQueue, 0)
 		h:assertClean()
 	end,
+	["buildings are sold straight out of the Stash, never more than are there"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		c:set({ "inventory", "crumb_pile" }, 3)
+		local sugar = c.data.sugar
+		t.eq(h:request(p, "SellItem", "crumb_pile", 4), false)
+		t.eq(h:request(p, "SellItem", "nothing", 1), false)
+		t.eq(h:request(p, "SellItem", "crumb_pile", 0), false)
+		t.eq(h:request(p, "SellItem", "crumb_pile", 0.5), false)
+		t.eq(c.data.sugar, sugar)
+		t.ok(h:request(p, "SellItem", "crumb_pile", 2))
+		t.eq(c.data.inventory.crumb_pile, 1)
+		t.eq(c.data.sugar, sugar + 30)
+		t.ok(h:request(p, "SellItem", "crumb_pile", 1))
+		t.eq(c.data.inventory.crumb_pile, nil)
+		h:assertClean()
+	end,
 	["selling and picking up return the right things exactly once"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)

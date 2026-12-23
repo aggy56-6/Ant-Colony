@@ -122,9 +122,14 @@ local function up(screen: string, name: string): boolean
 	return if gui then gui:FindFirstChild(name, true) :: any ~= nil else false
 end
 
+-- A window or a question covers the world, so keys must not act on what is behind it.
+function Stores.covered(): boolean
+	return up("Windows", "Shade") or up("Overlay", "Dialog")
+end
+
 -- For the collect key. False when there is nothing in reach or something else has the floor.
 function Stores.collectNearest(): boolean
-	if not near or mode or up("Windows", "Shade") or up("Overlay", "Dialog") then
+	if not near or mode or Stores.covered() then
 		return false
 	end
 	Stores.collect(near)

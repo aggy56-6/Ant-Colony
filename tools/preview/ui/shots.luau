@@ -353,6 +353,7 @@ local SHOTS = {
 	{ "shop_first", screen("shop", "foragers"), fresh(3) },
 	{ "shop_codes", screen("shop", "codes") },
 	{ "sell", screen("sell") },
+	{ "sell_buildings", screen("sell", "buildings") },
 	{
 		"sell_auto",
 		screen("sell", "auto"),
