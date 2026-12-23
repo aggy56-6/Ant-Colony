@@ -21,7 +21,8 @@ local Layers = {
 	LAND = LAND, -- owned land
 	GRID = LAND + 0.08, -- thin lines, only seen from near
 	AURA = LAND + STEP,
-	PLATE = LAND + 2 * STEP, -- under a building in hand
+	MARK = LAND + 2 * STEP, -- while building: a rim, and one step higher the rarity's colour, under what stands there
+	PLATE = LAND + 4 * STEP, -- under a building in hand
 }
 
 -- Floors of a territory, from the one that covers the ends of the paths upwards.

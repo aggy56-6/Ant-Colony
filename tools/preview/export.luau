@@ -15,7 +15,7 @@ local items
 local thread = env.spawn(function()
 	items = build(h, env, table.unpack(process.args, 3))
 end)
-h:advance(1)
+h:advance(15)
 if #h.errors > 0 then
 	for _, e in h.errors do
 		print(e)

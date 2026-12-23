@@ -72,6 +72,13 @@ Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key withi
 
 Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash.
 
+## Ants in the base
+
+- The ants at a forager are its workers: `World/Crews` draws exactly `crew` of them (0 = the building stands still, smoke and lamps out). Where they stand and walk is read off the model by `World/WorkSpots`, once per building id, so a new forager needs nothing extra; `crews.spec` checks that all its jobs find room. Their place follows from the clock, so out of view they cost nothing.
+- `World/Walkers` are strollers, 4 to 14 by the size of the colony; they find their way over free tiles round the buildings.
+- Both borrow their models from `World/Workers`. Only the nearest dozen or so have moving legs.
+- `World/Reach` shows an aura's square and what is inside it; the rule is `Production.inReach`.
+
 ## Sound
 
 Avatars appear on an invisible pad at their gate (`CharacterService`); the engine places a new character only after `CharacterAdded`, so never move one in that event. The server owns the walking speed (`walk.speed`, sent as the `Walk` attribute); `SprintController` multiplies it by `Game.SPRINT` on the player's own device.
