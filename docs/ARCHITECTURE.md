@@ -74,11 +74,11 @@ Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key withi
 
 The interface sells goods only at the Market Log (`UI/Market`): the Sell button travels there first, and the window opened anywhere else only shows the way. The strip of goods (`UI/Goods`) shows their worth and sells nothing, which leaves Auto Sell its purpose.
 
+Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash.
+
 ## Workers
 
 Every forager has `jobs` (2 for a Common, 10 for a Titan) and makes `crew / jobs` of its full rate, so nothing without workers. `Production.outputs` fills the jobs that bring in most per worker first. `derived.output` has every built forager; the crew is mirrored in `World.plots[slot].buildings[uid].crew`, so everyone sees as many ants at work as there are. `FocusDig` sends all diggers to one site; `QueueResearch` lines up research that starts, and is paid, when a slot is free.
-
-Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash.
 
 ## Ants in the base
 
@@ -86,6 +86,10 @@ Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab 
 - `World/Walkers` are strollers, 4 to 14 by the size of the colony; they find their way over free tiles round the buildings.
 - Both borrow their models from `World/Workers`. Only the nearest dozen or so have moving legs.
 - `World/Reach` shows an aura's square and what is inside it; the rule is `Production.inReach`.
+
+## Night Market
+
+While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/World/Sky`); an event at night only adds its rain, embers or lightning. `World/Keepers` moves the four shopkeepers and flies the moth in and out. The yard's `Models/World/Market` gives them named, hinged pieces; an older saved yard still opens, but its keepers stand still.
 
 ## Sound
 

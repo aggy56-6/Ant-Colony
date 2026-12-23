@@ -26,6 +26,15 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 12. `/event mantis`. Good: the light changes, the boss appears, and everything goes back to normal after `/event stop`.
 13. `/bots 3`, then watch a neighbouring plot for two minutes. Good: a "Wild ... Colony" digs, hatches ants and takes the camp in front of it. `/bots raid` ends your protection, so one may come for your land after some minutes. `/bots 0` leaves bare soil and no stray ants or flags; `/bots auto` goes back to normal.
 
+**Workers, night and notices** (save the map again first, see `docs/STUDIO_SETUP.md`: the Picnic and the shopkeepers changed)
+- Build foragers until workers run out. Good: each shows as many ants as its card says, and one without workers stands still and makes nothing.
+- Point at a Granary, then at a Forage Marker. Good: a gold square, and gold frames round what it helps. Collect the Granary by hand.
+- Place something. Good: every building stands on a tile in its rarity colour. Report: if the outlines are too strong or too weak.
+- Tap a building being dug and press "All diggers here", then again. Good: all diggers go there, then spread out.
+- Queue three researches. Good: the next starts by itself and is paid only then; "Waiting for Sugar" shows when you can't afford it.
+- Wait for the Night Market. Good: it gets dark, the moth spirals down, the sign counts down from 20 minutes; when it ends the moth flies off and day returns. Report: if the night is too dark or too bright, with a screenshot of your mound.
+- Watch the notices. Good: small, see-through, and never wide or blocky for a moment.
+
 **Robux** (after filling in ids, see `docs/PRODUCTS.md`; Studio purchases are free tests)
 - Buy a boost, a Sugar pack and a sold-out building. Good: each arrives within a few seconds and the boost counts down at the bottom left.
 - Prices should show the Robux sign, not an empty box.
