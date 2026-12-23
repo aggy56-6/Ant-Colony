@@ -144,7 +144,7 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - **The Picnic** (`matches`) is measured against the strongest player's colony of the last quarter of an hour, never below its written line-up. It changes only while it stands complete with nobody near. During the fight one fallen guard is replaced every `relief` seconds, so a trickle of soldiers can't wear it down. `World.territories.picnic.guards` tells everyone what stands there.
 - **Waves**: the head count is written per place, the strength is `share` of the army ordered there (allies of the attacker included, and at least three quarters of the most there has been in this siege). Against fliers, that share of the wave is swapped for species that reach them.
 - Wild colonies judge a place by `TerritoryService.worth`, the war room by `Facts.odds`; both are `Lineup.worth`.
-- `lune run tools/war [seeds] [stage] [place]` fights real sieges at thirteen stages of the game. Run it after changing units, barracks, unit research or these numbers. Aim: the strongest colony takes the Picnic with a mixed army in 5 to 10 minutes and several armies' worth of losses, never with one kind of soldier.
+- `lune run tools/war [seeds] [stage] [place]` fights real sieges at thirteen stages of the game. Run it after changing units, barracks, unit research or these numbers. Aim: the strongest colony takes the Picnic with a mixed army in 5 to 10 minutes and several armies' worth of losses; one kind of soldier rarely manages (only Emperor Moths do).
 
 ## Bot colonies
 
