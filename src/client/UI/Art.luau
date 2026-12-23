@@ -56,7 +56,8 @@ function Art.ribbon(text: string, toneName: string, width: number, props: Ui.Pro
 end
 
 -- Title of a part of a list: a glossy pill with beads running out to both sides, and a note at the right.
-function Art.section(text: string, color: Color3, props: Ui.Props?): (Frame, TextLabel)
+-- Returns the whole, the note and the title.
+function Art.section(text: string, color: Color3, props: Ui.Props?): (Frame, TextLabel, TextLabel)
 	local HEIGHT, PILL = 36, 250
 	local root = Ui.frame({ Size = UDim2.new(1, 0, 0, HEIGHT) })
 	local dark = Ui.shade(color, -0.45)
@@ -81,6 +82,12 @@ function Art.section(text: string, color: Color3, props: Ui.Props?): (Frame, Tex
 			}, { Ui.round(), Ui.stroke(2.5) })
 		end
 	end
+	local title = Ui.fit(text, 24, {
+		Position = UDim2.fromOffset(14, 4),
+		Size = UDim2.new(1, -28, 1, -8),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+	}, 3)
 	local pill = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -92,12 +99,7 @@ function Art.section(text: string, color: Color3, props: Ui.Props?): (Frame, Tex
 		Ui.stroke(4),
 		Ui.gloss(Ui.shade(color, 0.3), color, dark:Lerp(color, 0.45)),
 		Art.rim(18, 3, 0.5) :: any,
-		Ui.fit(text, 24, {
-			Position = UDim2.fromOffset(14, 4),
-			Size = UDim2.new(1, -28, 1, -8),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 3,
-		}, 3),
+		title,
 	})
 	Motion.drift(pill, 18, 7, 0.3)
 	local note = Ui.label("", 20, {
@@ -108,7 +110,7 @@ function Art.section(text: string, color: Color3, props: Ui.Props?): (Frame, Tex
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = root,
 	}, 2)
-	return Ui.apply(root, props), note
+	return Ui.apply(root, props), note, title
 end
 
 -- Striped band across a picture that says why a thing cannot be had.
@@ -294,6 +296,39 @@ function Art.dress(card: GuiObject, color: Color3, width: number, height: number
 	end
 end
 
+-- One line of a list in the colour of what it is about, its picture on a glossy plate. Words start at `height + 14`.
+function Art.row(
+	color: Color3,
+	width: number,
+	height: number,
+	picture: GuiObject,
+	props: Ui.Props?,
+	children: Ui.Children?
+): Frame
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	picture.ZIndex = 3
+	local card = Ui.card({
+		Size = UDim2.fromOffset(width, height),
+		BackgroundColor3 = Theme.paper:Lerp(Ui.shade(color, -0.4), 0.5),
+	}, {
+		Ui.frame({
+			Name = "Plate",
+			Size = UDim2.fromOffset(height, height),
+			BackgroundColor3 = Theme.white,
+		}, {
+			Ui.corner(16),
+			Ui.stroke(3),
+			Ui.gloss(Ui.shade(color, 0.12), Ui.shade(color, -0.3)),
+			Art.rim(16, 3, 0.4, Ui.shade(color, 0.5)) :: any,
+			picture,
+		}),
+	})
+	Ui.apply(card, props, children)
+	Art.dress(card, color, width, height, { sign = "•", rim = 0.72 })
+	return card
+end
+
 export type Banner = {
 	width: number,
 	height: number,
@@ -335,6 +370,42 @@ function Art.banner(b: Banner): Frame
 	end
 	Motion.drift(root, 22, 8, 0.16)
 	return root
+end
+
+-- What a screen shows when it has nothing to list: a picture and a line that says what to do next.
+function Art.empty(toneName: string, place: string, icon: string, text: string, props: Ui.Props?): Frame
+	local card = Art.banner({
+		width = 600,
+		height = 280,
+		tone = toneName,
+		place = place,
+		lightAt = Vector2.new(0.5, 0.35),
+	})
+	Ui.apply(card, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+	Motion.bob(
+		Icons.view(icon, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 12),
+			Size = UDim2.fromOffset(134, 134),
+			ZIndex = 4,
+			Parent = card,
+		}, 0.06),
+		5
+	)
+	local words = Ui.body(text, 25, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 14, 1, -14),
+		Size = UDim2.new(1, -28, 0, 82),
+		BackgroundColor3 = Theme.ink,
+		BackgroundTransparency = 0.25,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		ZIndex = 4,
+		Parent = card,
+	})
+	Ui.corner(14).Parent = words
+	Ui.pad(4, 14).Parent = words
+	return Ui.apply(card, props)
 end
 
 -- Amber beads in the corners of a panel, held by a dark setting.

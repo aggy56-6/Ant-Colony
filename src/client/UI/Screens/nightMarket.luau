@@ -10,6 +10,7 @@ local Economy = require(Shared.Logic.Economy)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
@@ -17,12 +18,7 @@ local Ui = require(UI.Ui)
 local Window = require(UI.Window)
 
 local function build(ctx: Window.Context)
-	Icons.at("clock", 34, { Parent = ctx.body })
-	local timer = Ui.label("", 24, {
-		Position = UDim2.fromOffset(44, 4),
-		Size = UDim2.new(1, -50, 0, 28),
-		Parent = ctx.body,
-	})
+	local _, _, timer = Art.section("", Theme.tones.plum.face, { Parent = ctx.body })
 	ctx.tick(function()
 		local market = State.world.nightMarket
 		timer.Text =
@@ -34,20 +30,13 @@ local function build(ctx: Window.Context)
 		Size = UDim2.new(1, 0, 1, -44),
 		Parent = ctx.body,
 	}, { layout, Ui.pad(8, 4, 14, 4) })
-	local closed = Ui.frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(520, 210),
-		Parent = ctx.body,
-	}, {
-		Icons.at("night", 120, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0) }) :: GuiObject,
-		Ui.body("The moths are asleep. Rare finds for Amber when they return!", 25, {
-			Position = UDim2.fromOffset(0, 130),
-			Size = UDim2.new(1, 0, 0, 70),
-			TextColor3 = Theme.textDim,
-			TextXAlignment = Enum.TextXAlignment.Center,
-		}),
-	})
+	local closed = Art.empty(
+		"plum",
+		"meadow",
+		"night",
+		"The moths are asleep. Rare finds for Amber when they return!",
+		{ Parent = ctx.body }
+	)
 
 	type Entry = { card: Cards.Card, buy: Ui.Button }
 	local entries: { [string]: Entry } = {}

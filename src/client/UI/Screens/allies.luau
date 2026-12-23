@@ -12,6 +12,7 @@ local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local AllyRequests = require(UI.AllyRequests)
+local Art = require(UI.Art)
 local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -40,35 +41,28 @@ local function yard(ctx: Window.Context)
 			elseif asked then "Wants an alliance!"
 			elseif leader then `{Format.short(leader.sugar)} Sugar, holds {leader.conquered}`
 			else "Neighbour"
-		local row = Ui.card(
-			{ LayoutOrder = order, Size = UDim2.new(1, -6, 0, rowHeight), Parent = listing },
+		local left = rowHeight + 14
+		local row = Art.row(
+			color,
+			ctx.width - 16,
+			rowHeight,
+			Icons.emblem(plot.emblem or "leaf", Theme.cream, {
+				Size = UDim2.fromOffset(rowHeight - 16, rowHeight - 16),
+			}),
+			{ LayoutOrder = order, Parent = listing },
 			{
-				Ui.frame({
-					AnchorPoint = Vector2.new(0, 0.5),
-					Position = UDim2.new(0, 10, 0.5, 0),
-					Size = UDim2.fromOffset(94, rowHeight - 22),
-					BackgroundColor3 = color,
-				}, {
-					Ui.corner(12),
-					Ui.stroke(3),
-					Icons.emblem(plot.emblem or "leaf", Theme.cream, {
-						AnchorPoint = Vector2.new(0.5, 0.5),
-						Position = UDim2.fromScale(0.5, 0.5),
-						Size = UDim2.fromOffset(rowHeight - 36, rowHeight - 36),
-					}),
-				}) :: GuiObject,
-				Ui.fit(plot.name or "Colony", 26, {
-					Position = UDim2.new(0, 118, 0.5, -30),
-					Size = UDim2.new(1, -470, 0, 30),
-				}),
+				Ui.fit(plot.name or "Colony", 28, {
+					Position = UDim2.new(0, left, 0.5, -33),
+					Size = UDim2.new(1, -left - 350, 0, 32),
+				}, 3) :: GuiObject,
 				Ui.fit(`{plot.ownerName or ""}  -  {detail}`, 22, {
 					FontFace = Theme.body,
 					TextColor3 = if isAlly
 						then Theme.good
-						elseif asked then Theme.tones.honey.lip
+						elseif asked then Theme.tones.honey.light
 						else Theme.textDim,
-					Position = UDim2.new(0, 118, 0.5, 2),
-					Size = UDim2.new(1, -470, 0, 26),
+					Position = UDim2.new(0, left, 0.5, 3),
+					Size = UDim2.new(1, -left - 350, 0, 26),
 				}),
 			}
 		)
@@ -119,14 +113,14 @@ local function yard(ctx: Window.Context)
 			end
 		end
 		if others == 0 then
-			Ui.body("No neighbours yet. Invite friends for +10% Sugar each!", 25, {
-				LayoutOrder = 50,
-				Size = UDim2.new(1, -20, 0, 70),
-				TextColor3 = Theme.textDim,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextYAlignment = Enum.TextYAlignment.Center,
-				Parent = listing,
-			})
+			local holder = Ui.frame({ LayoutOrder = 50, Size = UDim2.new(1, -6, 0, 300), Parent = listing })
+			Art.empty(
+				"leaf",
+				"meadow",
+				"allies",
+				"No neighbours yet. Invite friends for +10% Sugar each!",
+				{ Parent = holder }
+			)
 		end
 	end
 	-- Plots change with every building placed, so repaint at most once per tick.
@@ -170,24 +164,14 @@ local function send(ctx: Window.Context)
 		hasPost = hasPost or (b.id == "swap_post" and b.built)
 	end
 	if not hasPost or #targets == 0 then
-		Icons.at(if hasPost then "allies" else "lock", 130, {
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Parent = ctx.body,
-		})
-		Ui.body(
+		Art.empty(
+			if hasPost then "leaf" else "plum",
+			if hasPost then "meadow" else "court",
+			if hasPost then "allies" else "night",
 			if hasPost
 				then "Make an ally first, then you can send them materials."
 				else "Build a Swap Post to send materials by moth courier. The Night Market sells them.",
-			25,
-			{
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0.5, 16),
-				Size = UDim2.new(0.75, 0, 0, 70),
-				TextColor3 = Theme.textDim,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				Parent = ctx.body,
-			}
+			{ Parent = ctx.body }
 		)
 		return
 	end
@@ -230,19 +214,22 @@ local function send(ctx: Window.Context)
 				continue
 			end
 			if not row then
-				local amount = Ui.fit("", 22, {
-					TextColor3 = Theme.textDim,
-					Position = UDim2.new(0.36, 0, 0.5, -13),
+				local amount = Ui.fit("", 26, {
+					TextColor3 = Theme.sugar,
+					Position = UDim2.new(0.38, 0, 0.5, -13),
 					Size = UDim2.fromOffset(110, 26),
 				})
-				local root = Ui.card(
-					{ LayoutOrder = -def.order, Size = UDim2.new(1, -6, 0, rowHeight), Parent = listing },
+				local root = Art.row(
+					def.color,
+					ctx.width - 16,
+					rowHeight,
+					Icons.at("m:" .. def.id, rowHeight - 8),
+					{ LayoutOrder = -def.order, Parent = listing },
 					{
-						Icons.at("m:" .. def.id, rowHeight - 12, { Position = UDim2.fromOffset(10, 6) }) :: GuiObject,
-						Ui.fit(def.name, 24, {
-							Position = UDim2.new(0, rowHeight + 8, 0.5, -14),
-							Size = UDim2.new(0.36, -rowHeight - 14, 0, 28),
-						}),
+						Ui.fit(def.name, 26, {
+							Position = UDim2.new(0, rowHeight + 14, 0.5, -15),
+							Size = UDim2.new(0.38, -rowHeight - 20, 0, 30),
+						}, 2.5) :: GuiObject,
 						amount,
 					}
 				)
@@ -276,8 +263,8 @@ return {
 	icon = "allies",
 	width = 1080,
 	tabs = {
-		{ id = "yard", label = "Colonies", icon = "flag" },
-		{ id = "send", label = "Send", icon = "m:leaves" },
+		{ id = "yard", label = "Colonies", icon = "flag", tone = "leaf" },
+		{ id = "send", label = "Send", icon = "m:leaves", tone = "dew" },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "send" then

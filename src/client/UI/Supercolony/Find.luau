@@ -8,14 +8,16 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Logic = require(Shared.Logic.Supercolony)
 local Net = require(Shared.Net)
+local Palette = require(Shared.Config.Palette)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
+local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
-local Common = require(script.Parent.Common)
 
 type Rows = { Types.SupercolonySummary }
 type Results = { found: Rows?, yard: Rows?, top: Rows? }
@@ -33,10 +35,9 @@ return function(ctx: Window.Context)
 	local rowHeight = View.touch + 26
 
 	local function note(order: number, text: string)
-		Ui.fit(text, 24, {
+		Art.section(text, Theme.tones.honey.face, {
 			LayoutOrder = order,
-			Size = UDim2.new(1, -10, 0, 30),
-			TextColor3 = Theme.textDim,
+			Size = UDim2.new(1, -10, 0, 36),
 			Parent = listing,
 		})
 	end
@@ -68,23 +69,22 @@ return function(ctx: Window.Context)
 		end).setEnabled(not mine.request and not full and not weak)
 	end
 	local function row(order: number, s: Types.SupercolonySummary, place: number?)
-		local left = if place then 58 else 12
-		local textLeft = left + rowHeight + 2
+		local textLeft = rowHeight + (if place then 70 else 14)
 		local detail = `{Format.short(s.trophies)} trophies  -  {s.members} / {s.size} members`
 		if s.minStrength > 0 then
 			detail ..= `  -  strength {Format.short(s.minStrength)}`
 		end
-		local card = Ui.card(
-			{ LayoutOrder = order, Size = UDim2.new(1, -6, 0, rowHeight), Parent = listing },
+		local card = Art.row(
+			Palette.colony[s.color] or Palette.neutral,
+			ctx.width - 16,
+			rowHeight,
+			Icons.emblem(s.emblem, Theme.white, { Size = UDim2.fromOffset(rowHeight - 14, rowHeight - 14) }),
+			{ LayoutOrder = order, Parent = listing },
 			{
-				Common.crest(s.color, s.emblem, rowHeight - 18, {
-					AnchorPoint = Vector2.new(0, 0.5),
-					Position = UDim2.new(0, left, 0.5, 0),
-				}) :: GuiObject,
-				Ui.fit(`[{s.tag}] {s.name}`, 26, {
-					Position = UDim2.new(0, textLeft, 0.5, -32),
-					Size = UDim2.new(1, -textLeft - 196, 0, 30),
-				}),
+				Ui.fit(`[{s.tag}] {s.name}`, 28, {
+					Position = UDim2.new(0, textLeft, 0.5, -34),
+					Size = UDim2.new(1, -textLeft - 196, 0, 32),
+				}, 3) :: GuiObject,
 				Ui.fit(detail, 21, {
 					FontFace = Theme.body,
 					TextColor3 = Theme.textDim,
@@ -94,14 +94,23 @@ return function(ctx: Window.Context)
 			}
 		)
 		if place then
-			Ui.fit(tostring(place), 32, {
+			local medal = MEDALS[place] or Theme.soil
+			Ui.frame({
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 6, 0.5, 0),
-				Size = UDim2.fromOffset(46, 36),
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextColor3 = MEDALS[place] or Theme.textDim,
+				Position = UDim2.new(0, rowHeight + 12, 0.5, 0),
+				Size = UDim2.fromOffset(48, 48),
+				BackgroundColor3 = Theme.white,
 				Parent = card,
-			}, 3)
+			}, {
+				Ui.round(),
+				Ui.stroke(3.5),
+				Ui.gloss(Ui.shade(medal, 0.35), medal),
+				Art.rim(24, 3, 0.35) :: any,
+				Ui.fit(tostring(place), 30, {
+					Size = UDim2.fromScale(1, 1),
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}, 3.5),
+			})
 		end
 		if State.me.supercolony.id == s.id then
 			Ui.fit("Yours", 24, {

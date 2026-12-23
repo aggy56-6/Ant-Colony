@@ -12,10 +12,12 @@ local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
+local Motion = require(UI.Motion)
 local Store = require(UI.Store)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -26,6 +28,7 @@ local NODE_W, NODE_H = 214, 88
 local GAP_X, GAP_Y = 26, 38
 local STEP_X, STEP_Y = NODE_W + GAP_X, NODE_H + GAP_Y
 local MARGIN = 20
+local BRANCH_TONE = { Foraging = "leaf", Swarm = "berry", Colony = "honey" } :: { [string]: string }
 
 type Look = { light: Color3, face: Color3, line: Color3 }
 local LOOKS: { [string]: Look } = {
@@ -76,39 +79,45 @@ local function iconFor(def: Types.ResearchDef): string
 	return "research"
 end
 
-local function picture(def: Types.ResearchDef, size: number, at: UDim2): Frame
+local function picture(def: Types.ResearchDef, size: number, at: UDim2, layer: number): Frame
 	local unlocked = def.unlocks[1]
 	if unlocked and Buildings.byId[unlocked] then
 		return Model3D.building(
 			unlocked,
 			Cards.colonyColor(),
-			{ Size = UDim2.fromOffset(size, size), Position = at }
+			{ Size = UDim2.fromOffset(size, size), Position = at, ZIndex = layer }
 		)
 	end
-	return Icons.at(iconFor(def), size, { Position = at })
+	return Icons.at(iconFor(def), size, { Position = at, ZIndex = layer })
 end
 
 local function build(ctx: Window.Context)
 	local branch = ctx.tab
+	local tone = Theme.tones[BRANCH_TONE[branch]]
 	local sideWidth = if View.compact then 360 else 340
+	local heroHeight = if View.compact then 96 else 124
+	local facts = heroHeight + (if View.compact then 78 else 84) -- where the plates with cost and time begin
+	local below = facts + (if View.compact then 46 else 88)
 	local tree = Instance.new("ScrollingFrame")
 	Ui.apply(tree, {
 		Name = "Tree",
 		Size = UDim2.new(1, -sideWidth - 14, 1, 0),
 		ScrollingDirection = Enum.ScrollingDirection.XY,
 		ScrollBarThickness = 8,
-		ScrollBarImageColor3 = Theme.soilLight,
-		BackgroundColor3 = Theme.paperDim,
+		ScrollBarImageColor3 = tone.light,
+		BackgroundColor3 = Theme.soilDark:Lerp(tone.lip, 0.35),
 		BorderSizePixel = 0,
 		Selectable = false,
 		Parent = ctx.body,
-	}, { Ui.corner(16), Ui.stroke(3, Theme.paperEdge) })
+	}, { Ui.corner(16), Ui.stroke(3, tone.face:Lerp(Theme.ink, 0.35)) })
 	local side = Ui.card({
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0, sideWidth, 1, 0),
+		BackgroundColor3 = Theme.paper:Lerp(tone.lip, 0.4),
 		Parent = ctx.body,
 	})
+	Art.dress(side, tone.face, sideWidth, ctx.height, { sign = "•", rim = 0.6 })
 
 	local defs: { Types.ResearchDef } = {}
 	local cols, rows = 0, 0
@@ -120,6 +129,13 @@ local function build(ctx: Window.Context)
 	end
 	tree.CanvasSize = UDim2.fromOffset(cols * STEP_X - GAP_X + MARGIN * 2, rows * STEP_Y - GAP_Y + MARGIN * 2)
 
+	if not Motion.plain then -- roots and spores behind the nodes
+		local wide = math.max(tree.CanvasSize.X.Offset, ctx.width - sideWidth - 14)
+		local tall = math.max(tree.CanvasSize.Y.Offset, ctx.height)
+		local wall = Ui.frame({ Size = UDim2.fromOffset(wide, tall), ZIndex = 0, Parent = tree })
+		Motion.pattern(wall, "•", 34, 0.93, wide, tall)
+	end
+
 	local function corner(def: Types.ResearchDef): (number, number)
 		return MARGIN + (def.col - 1) * STEP_X, MARGIN + (def.row - 1) * STEP_Y
 	end
@@ -127,13 +143,13 @@ local function build(ctx: Window.Context)
 	---------------------------------------------------------------- connectors
 	local lines: { [string]: { Frame } } = {}
 	local function segment(child: string, x1: number, y1: number, x2: number, y2: number)
-		local thick = 7
+		local thick = 9
 		local f = Ui.frame({
 			Position = UDim2.fromOffset(math.min(x1, x2) - thick / 2, math.min(y1, y2) - thick / 2),
 			Size = UDim2.fromOffset(math.abs(x2 - x1) + thick, math.abs(y2 - y1) + thick),
 			BackgroundColor3 = Theme.paperEdge,
 			Parent = tree,
-		}, { Ui.round() })
+		}, { Ui.round(), Ui.stroke(2.5) })
 		lines[child] = lines[child] or {}
 		table.insert(lines[child], f)
 	end
@@ -225,46 +241,70 @@ local function build(ctx: Window.Context)
 		local def = Research.byId[selected]
 		local state = Facts.researchState(State.me, def)
 		local look = LOOKS[state]
-		Ui.frame({
-			Size = UDim2.new(1, 0, 0, 96),
+		local hero = Ui.frame({
+			Size = UDim2.new(1, 0, 0, heroHeight),
 			BackgroundColor3 = Theme.white,
 			Parent = detail,
 		}, {
 			Ui.corner(16),
+			Ui.stroke(3.5),
 			Ui.gradient(look.light, look.face),
-			picture(def, 80, UDim2.fromOffset(8, 8)) :: any,
-			Ui.fit(def.name, 29, {
-				Position = UDim2.fromOffset(94, 12),
-				Size = UDim2.new(1, -104, 0, 72),
+			picture(def, heroHeight - 4, UDim2.fromOffset(4, 2), 3) :: any,
+			Ui.fit(def.name, 31, {
+				Position = UDim2.fromOffset(heroHeight + 6, 10),
+				Size = UDim2.new(1, -heroHeight - 16, 1, -20),
 				TextWrapped = true,
-			}, 3),
+				ZIndex = 3,
+			}, 3.5),
 		})
+		Art.dress(hero, look.face, sideWidth, heroHeight, {
+			light = Vector2.new(heroHeight / 2 / sideWidth, 0.5),
+			rim = 0.35,
+		})
+		Motion.drift(hero, 16, 6, 0.2)
 		Ui.body(def.desc, 25, {
-			Position = UDim2.fromOffset(16, 106),
-			Size = UDim2.new(1, -32, 0, 62),
+			Position = UDim2.fromOffset(16, heroHeight + 8),
+			Size = UDim2.new(1, -32, 0, facts - heroHeight - 14),
 			Parent = detail,
 		})
-		local function fact(y: number, icon: string, text: string, color: Color3?)
-			Icons.at(icon, 34, { Position = UDim2.fromOffset(14, y), Parent = detail })
-			Ui.fit(text, 25, {
-				Position = UDim2.fromOffset(56, y + 3),
-				Size = UDim2.new(1, -70, 0, 28),
-				TextColor3 = color or Theme.text,
-				Parent = detail,
-			})
+		local function fact(y: number, icon: string, text: string, color: Color3?, half: number?)
+			Ui.frame(
+				{
+					Position = UDim2.new(half or 0, if half == 0.5 then 4 else 12, 0, y),
+					Size = UDim2.new(if half then 0.5 else 1, if half then -16 else -24, 0, 38),
+					BackgroundColor3 = Theme.ink,
+					BackgroundTransparency = 0.4,
+					Parent = detail,
+				},
+				{
+					Ui.corner(12),
+					Ui.stroke(2, color or Theme.white, 0.6),
+					Icons.at(icon, 34, { Position = UDim2.fromOffset(5, 2) }),
+					Ui.fit(text, 25, {
+						Position = UDim2.fromOffset(46, 4),
+						Size = UDim2.new(1, -56, 0, 30),
+						TextColor3 = color or Theme.text,
+					}, 2.5),
+				} :: { any }
+			)
 		end
 		if state == "done" then
-			fact(174, "queens", "Learned", Theme.good)
+			fact(facts, "queens", "Learned", Theme.good)
 			return
 		end
 		fact(
-			174,
+			facts,
 			"sugar",
 			Format.short(def.cost),
-			if State.me.sugar >= def.cost then Theme.good else Theme.bad
+			if State.me.sugar >= def.cost then Theme.good else Theme.bad,
+			if View.compact then 0 else nil -- a phone has room for one line only
 		)
-		fact(212, "clock", Format.time(def.time))
-		local action = UDim2.new(0, 14, 0, 260)
+		if View.compact then
+			fact(facts, "clock", Format.time(def.time), nil, 0.5)
+		else
+			fact(facts + 44, "clock", Format.time(def.time))
+		end
+		local action = UDim2.new(0, 14, 0, below + 4)
 		if state == "locked" then
 			local missing: { string } = {}
 			for _, id in def.requires do
@@ -272,13 +312,13 @@ local function build(ctx: Window.Context)
 					table.insert(missing, Research.byId[id].name)
 				end
 			end
-			fact(260, "lock", "Needs " .. table.concat(missing, ", "), Theme.textDim)
+			fact(below, "lock", "Needs " .. table.concat(missing, ", "), Theme.textDim)
 		elseif state == "active" then
-			fact(250, "research", "Learning now", Theme.tones.dew.light)
+			fact(below, "research", "Learning now", Theme.tones.dew.light)
 			local skip = Store.live("finish_research")
 			if skip then
 				Store.button(skip, {
-					Position = UDim2.new(0, 14, 0, 292),
+					Position = UDim2.new(0, 14, 0, below + 46),
 					Size = UDim2.new(1, -28, 0, View.touch),
 					TextSize = 27,
 					Parent = detail,
@@ -325,7 +365,7 @@ local function build(ctx: Window.Context)
 			local state = Facts.researchState(State.me, def)
 			local look = LOOKS[state]
 			states[id] = state
-			node.gradient.Color = ColorSequence.new(look.light, look.face)
+			node.gradient.Color = Ui.glossy(look.light, look.face)
 			node.stroke.Color = if id == selected then Theme.white else Theme.ink
 			node.stroke.Thickness = if id == selected then 6 else 3
 			node.sub.Text = if state == "done"
@@ -364,7 +404,14 @@ local function build(ctx: Window.Context)
 			Ui.corner(18),
 			gradient,
 			stroke,
-			picture(def, 64, UDim2.fromOffset(6, 12)),
+			Art.rim(18, 3, 0.45) :: any,
+			Ui.frame({
+				Position = UDim2.fromOffset(9, 11),
+				Size = UDim2.fromOffset(60, 60),
+				BackgroundColor3 = Theme.ink,
+				BackgroundTransparency = 0.5,
+			}, { Ui.corner(14) }),
+			picture(def, 68, UDim2.fromOffset(5, 7), 3),
 			Ui.fit(def.name, 21, {
 				Position = UDim2.fromOffset(74, 9),
 				Size = UDim2.new(1, -82, 0, 44),

@@ -13,9 +13,12 @@ local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
+local Motion = require(UI.Motion)
+local Scenery = require(UI.Scenery)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -58,21 +61,33 @@ local function build(ctx: Window.Context)
 	local slots: { Bench } = {}
 	for i = 1, MAX_BENCHES do
 		local key = tostring(i)
-		local title = Ui.fit("", 23, { Position = UDim2.fromOffset(66, 9), Size = UDim2.new(1, -230, 0, 26) })
+		local left = benchHeight + 14
+		local title = Ui.fit("", 24, {
+			Position = UDim2.fromOffset(left, 8),
+			Size = UDim2.new(1, -left - 164, 0, 27),
+		}, 2.5)
 		local bar = Ui.bar(Theme.tones.dew.face, {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 66, 1, -11),
-			Size = UDim2.new(1, -230, 0, 25),
-		}, 18)
-		local card = Ui.card({
-			LayoutOrder = i,
-			Size = UDim2.new(0.5, -6, 1, 0),
-			Parent = benches,
-		}, {
-			Icons.at("craft", 50, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0) }) :: GuiObject,
-			title,
-			bar.root,
-		})
+			Position = UDim2.new(0, left, 1, -10),
+			Size = UDim2.new(1, -left - 164, 0, 27),
+		}, 19)
+		local open = i <= State.me.derived.craftSlots
+		local tool = Icons.view(
+			if open then "craft" else "lock",
+			{ Size = UDim2.fromOffset(benchHeight - 16, benchHeight - 16) },
+			0.06
+		)
+		local card = Art.row(
+			if open then Theme.tones.honey.face else Theme.tones.stone.face,
+			(ctx.width - 12) / 2,
+			benchHeight,
+			tool,
+			{ LayoutOrder = i, Parent = benches },
+			{ title :: GuiObject, bar.root }
+		)
+		if State.me.crafting[key] then
+			Motion.rattle(tool, 1.4)
+		end
 		slots[i] = {
 			title = title,
 			bar = bar,
@@ -106,50 +121,69 @@ local function build(ctx: Window.Context)
 				bench.bar.set(0)
 				bench.claim.setEnabled(false)
 			end
+			bench.title.Position =
+				UDim2.fromOffset(benchHeight + 14, if job then 8 else (benchHeight - 27) / 2)
 			bench.bar.root.Visible = job ~= nil
 			bench.claim.root.Visible = job ~= nil
 		end
 	end)
 
-	local short = if View.compact then 28 else 0 -- phones leave out the description, so a whole card fits
+	local short = if View.compact then 34 else 0 -- phones leave out the description, so a whole card fits
 	local columns = math.max(2, math.floor(ctx.width / 330))
 	local cell = math.floor((ctx.width - 26 - 12 * (columns - 1)) / columns)
+	local cellHeight = 276 - short + View.touch
 	local grid = Ui.scroll({
 		Position = UDim2.fromOffset(0, benchHeight + 12),
 		Size = UDim2.new(1, 0, 1, -benchHeight - 12),
 		Parent = ctx.body,
-	}, { Ui.grid(UDim2.fromOffset(cell, 322 - short + View.touch - 54), 12), Ui.pad(4, 4, 10, 4) })
+	}, { Ui.grid(UDim2.fromOffset(cell, cellHeight), 12), Ui.pad(4, 4, 10, 4) })
 
 	local paints: { () -> () } = {}
 	for i, recipe in Recipes.list do
 		local def = Buildings.get(recipe.gives)
-		local root = Ui.card({ LayoutOrder = i, Parent = grid }, {
+		local color = Cards.tint(def.rarity)
+		local root = Ui.card({
+			LayoutOrder = i,
+			BackgroundColor3 = Theme.white,
+			Parent = grid,
+		}, {
+			Ui.gradient(Ui.shade(color, -0.2), Ui.shade(color, -0.68)) :: Instance,
 			Model3D.building(def.id, Cards.colonyColor(), {
-				Position = UDim2.fromOffset(8, 6),
-				Size = UDim2.fromOffset(112, 112),
-			}) :: GuiObject,
-			Ui.fit(recipe.name, 25, {
-				Position = UDim2.fromOffset(126, 12),
-				Size = UDim2.new(1, -138, 0, 52),
+				Position = UDim2.fromOffset(6, 2),
+				Size = UDim2.fromOffset(128, 126),
+				ZIndex = 3,
+			}, { zoom = 1.12, outline = if Motion.plain then nil else 0.045 }) :: GuiObject,
+			Ui.fit(recipe.name, 27, {
+				Position = UDim2.fromOffset(140, 10),
+				Size = UDim2.new(1, -150, 0, 56),
 				TextWrapped = true,
+				ZIndex = 3,
+			}, 3),
+			Art.chip("clock", Format.time(recipe.time), {
+				Position = UDim2.fromOffset(140, 74),
+				Size = UDim2.new(1, -152, 0, 31),
+				ZIndex = 3,
 			}),
-			Icons.at("clock", 26, { Position = UDim2.fromOffset(126, 74) }),
-			Ui.fit(Format.time(recipe.time), 21, {
-				Position = UDim2.fromOffset(158, 75),
-				Size = UDim2.new(1, -170, 0, 24),
-				TextColor3 = Theme.textDim,
-			}),
-			Ui.fit(def.desc, 20, {
+			Ui.fit(def.desc, 21, {
 				FontFace = Theme.body,
-				TextColor3 = Theme.textDim,
-				Position = UDim2.fromOffset(14, 120),
-				Size = UDim2.new(1, -28, 0, 24),
+				Position = UDim2.fromOffset(14, 122),
+				Size = UDim2.new(1, -28, 0, 25),
 				Visible = short == 0,
-			}),
+				ZIndex = 3,
+			}, 2),
 		})
+		Art.dress(root, Ui.shade(color, -0.2), cell, cellHeight, { rim = 0.4 })
+		if not Motion.plain then
+			Scenery.rays(Ui.shade(color, 0.1), cell / 116, 15, Vector2.new(70 / cell, 0.55), nil, {
+				Position = UDim2.fromOffset(3, 3),
+				Size = UDim2.new(1, -6, 0, 116),
+				Parent = root,
+			})
+		end
 		local needs = Ui.frame({
-			Position = UDim2.fromOffset(12, 146 - short),
-			Size = UDim2.new(1, -24, 0, 96),
+			Position = UDim2.fromOffset(10, 150 - short),
+			Size = UDim2.new(1, -20, 0, 106),
+			ZIndex = 3,
 			Parent = root,
 		}, { Ui.list("y", 4) })
 		local function need(
@@ -159,21 +193,36 @@ local function build(ctx: Window.Context)
 			picture: GuiObject,
 			name: string
 		)
-			local label =
-				Ui.fit("", 21, { Position = UDim2.fromOffset(40, 3), Size = UDim2.new(1, -44, 0, 24) })
-			Ui.frame({ Size = UDim2.new(1, 0, 0, 30), Parent = needs }, { picture, label })
+			local label = Ui.fit("", 21, {
+				Position = UDim2.fromOffset(40, 3),
+				Size = UDim2.new(1, -78, 0, 26),
+				ZIndex = 2,
+			}, 2)
+			local mark = Ui.stroke(2, Theme.good) :: UIStroke
+			local tick = Icons.at("yes", 26, {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -5, 0.5, 0),
+			})
+			Ui.frame({
+				Size = UDim2.new(1, 0, 0, 32),
+				BackgroundColor3 = Theme.ink,
+				BackgroundTransparency = 0.35,
+				Parent = needs,
+			}, { Ui.corner(11), mark, picture, label, tick } :: { any })
 			table.insert(paints, function()
 				local have = held(id)
-				label.Text = if amount > 1
-					then `{Format.short(have)} / {Format.short(amount)} {name}`
-					else `{name} {if have >= amount then "(ready)" else "(in Stash)"}`
-				label.TextColor3 = if have >= amount then Theme.good else Theme.bad
+				label.Text = `{Format.short(have)} / {Format.short(amount)} {name}`
+				local enough = have >= amount
+				label.TextColor3 = if enough then Theme.good else Theme.white
+				mark.Color = if enough then Theme.good else Theme.tones.berry.light
+				mark.Transparency = if enough then 0.2 else 0.5
+				tick.Visible = enough
 			end)
 		end
 		for id, amount in recipe.materials do
 			need(id, amount, function(key)
 				return State.me.materials[key] or 0
-			end, Icons.at("m:" .. id, 30), Materials.byId[id].name)
+			end, Icons.at("m:" .. id, 30, { Position = UDim2.fromOffset(4, 1) }), Materials.byId[id].name)
 		end
 		for id, amount in recipe.buildings do
 			need(
@@ -182,7 +231,10 @@ local function build(ctx: Window.Context)
 				function(key)
 					return State.me.inventory[key] or 0
 				end,
-				Model3D.building(id, Cards.colonyColor(), { Size = UDim2.fromOffset(32, 32) }),
+				Model3D.building(id, Cards.colonyColor(), {
+					Position = UDim2.fromOffset(4, 0),
+					Size = UDim2.fromOffset(32, 32),
+				}),
 				Buildings.get(id).name
 			)
 		end
@@ -191,6 +243,7 @@ local function build(ctx: Window.Context)
 			Position = UDim2.new(0, 10, 1, -10),
 			Size = UDim2.new(1, -20, 0, View.touch),
 			TextSize = 25,
+			ZIndex = 4,
 			Parent = root,
 		}, function(button)
 			if tierOpen(recipe.tier) then

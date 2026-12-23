@@ -28,9 +28,7 @@ local function build(ctx: Window.Context)
 	local width = math.floor((ctx.width - GAP * (columns - 1) - 12) / columns)
 	local top = 50
 	local height = math.floor((ctx.height - top - GAP - 10) / 2)
-	local head, timer = Art.section("", Theme.tones.dew.face, { Parent = ctx.body })
-	timer:Destroy()
-	timer = head:FindFirstChildWhichIsA("TextLabel", true) :: TextLabel
+	local _, _, timer = Art.section("", Theme.tones.dew.face, { Parent = ctx.body })
 	local holder = Ui.frame({
 		Position = UDim2.fromOffset(6, top),
 		Size = UDim2.new(1, -12, 1, -top),
