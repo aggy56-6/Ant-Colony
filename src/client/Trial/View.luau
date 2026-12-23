@@ -403,8 +403,11 @@ function View.new(colour: Color3, entry: Logic.Entry): View
 			biteX, biteZ, biteAt = x, z, now
 			Bridge.soundAt:Fire("bite", world(x, 1, z))
 		elseif what == "hit" then
-			if actor and now > actor.lit + FLASH_REST then
-				actor.lit = now + 0.08
+			-- the big ones cover much of the picture: only a blow of the queen lights them up
+			local small = kind ~= "matriarch" and kind ~= "brute"
+			local heavy = current ~= nil and amount >= current.hero.power * 0.9
+			if actor and now > actor.lit + FLASH_REST and (small or heavy) then
+				actor.lit = now + (if small then 0.08 else 0.05)
 			end
 			if
 				(kind == "matriarch" or kind == "brute")
