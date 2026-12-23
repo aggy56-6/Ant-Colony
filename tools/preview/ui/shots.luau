@@ -666,6 +666,18 @@ local SHOTS = {
 	},
 	{ "premium", screen("premium") },
 	{ "premium_deals", live("premium", "deals") },
+	{
+		"premium_deals_low",
+		function(w)
+			w.Bridge.open:Fire("premium", "deals")
+			w.h:advance(0.5)
+			for _, d in w.player.PlayerGui.Windows:GetDescendants() do
+				if d:IsA("ScrollingFrame") then
+					d.CanvasPosition = roblox.Vector2.new(0, 560)
+				end
+			end
+		end,
+	},
 	{ "premium_boosts", live("premium", "boosts"), boosted },
 	{ "premium_sugar", live("premium", "sugar") },
 	{ "premium_amber", live("premium", "amber") },
@@ -709,6 +721,45 @@ local SHOTS = {
 	{ "supercolony_quests", screen("supercolony", "quests"), belong },
 	{ "supercolony_find", rivals },
 	{ "daily", screen("daily") },
+	{
+		"daily_first",
+		screen("daily"),
+		function(me, _, h)
+			me.daily = { day = h.epoch // 86400 - 1, claimed = 0 }
+		end,
+	},
+	{
+		"daily_wait",
+		screen("daily"),
+		function(me, _, h)
+			me.daily = { day = h.epoch // 86400 - 0, claimed = 1 }
+		end,
+	},
+	{
+		"daily_star",
+		screen("daily"),
+		function(me, _, h)
+			me.daily = { day = h.epoch // 86400 - 1, claimed = 1 }
+		end,
+	},
+	{
+		"loot_pack",
+		function(w)
+			w.effect("purchase", "starter_pack")
+		end,
+	},
+	{
+		"loot_star",
+		function(w)
+			w.Bridge.daily:Fire(2, { buildings = { peacock_stage = 1 } })
+		end,
+	},
+	{
+		"loot_day",
+		function(w)
+			w.Bridge.daily:Fire(1, { sugar = 1500 })
+		end,
+	},
 	{ "index", screen("index") },
 	{
 		"building_forager",

@@ -20,7 +20,7 @@ const files = {
   "/nunito.woff2": ["font/woff2", readFileSync(join(modules, "@fontsource/nunito/files/nunito-latin-800-normal.woff2"))],
 };
 if (backdrop) files["/backdrop.png"] = ["image/png", readFileSync(backdrop)];
-for (let i = 1; i < 10; i++) try { files[`/sheet_${i}.png`] = ["image/png", readFileSync(join(here, `../../../assets/pictures/sheet_${i}.png`))]; } catch {}
+for (let i = 1; i < 100; i++) try { files[`/sheet_${i}.png`] = ["image/png", readFileSync(join(here, `../../../assets/pictures/sheet_${i}.png`))]; } catch { break; }
 const html = `<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:Fredoka;src:url(/fredoka.woff2)} @font-face{font-family:Nunito;src:url(/nunito.woff2)}
 *{box-sizing:border-box} body{margin:0;overflow:hidden} #stage{position:relative;overflow:hidden;background:${backdrop ? "url(/backdrop.png) center/cover" : "linear-gradient(#8ec9e8 0,#cfe9ee 38%,#7fb85a 38.2%,#4f8d3c 100%)"}}

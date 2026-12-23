@@ -53,7 +53,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 ## Daily rewards and the Index
 
-`Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.
+`Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. Days with a `star` (2 and 4) give a building found nowhere else, with a picture of its own from day 1: the Peacock Stage and the Rainbow Falls. Neither has a limit or a condition, as they come every week. `Daily.nextStar` is what the calendar, the welcome window and the window after a claim tease. `UI/Loot` lays out what a pack or a day holds, for the cards and for the window that shows it once it is yours. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.
 
 ## Ways to earn Amber
 
@@ -126,6 +126,7 @@ While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/Wo
 - **Stock.** `Shop.nightMarket.shelves`: each night draws a fixed number from every shelf (one great hunter, two hunters, one helper, mound upgrades, a curio), so there is something to want at every stage. The stock is the yard's, first come, first served. Prices: `lune run tools/amber`.
 - **Powers.** Its ants can each do one thing nobody else can. Numbers and the sentence on the card are in `Units.powers`; `Sim/Combat` acts on `kind`. Web and raising work little or not at all on bosses (`BOSS_TIER`).
 - A raised enemy really died, so kills, garrisons and barracks see nothing new. What gets up is a second unit with a `master`: it fills no barracks and no soldier cap, is never saved, and leaves when its time is up or its owner goes.
+- A `champion` (Peacock Spider) has at least `share` times the health and damage of its colony's best other soldier, so a daily reward is strong at any stage. Champions are left out when the best is looked for, so two never lift each other. They keep their place at the cap like supports.
 - Supports have at least `SUPPORT_SHARE` of the health of their colony's toughest soldier and never make room for a fighter at the cap.
 - On screen: `World/Spells` (web, bubble, raised), `UnitRenderer` (hidden, grounded, the rig's `special` move), `EffectsController.power`. `night_fight` and `night_spells` are the preview scenes.
 
@@ -192,7 +193,7 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 
 ## Design decisions (owner's answers and defaults)
 
-- Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this. Ten more hatch the Night Market's ants, for Amber only; they count for the Index like any building.
+- Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this. Ten more hatch the Night Market's ants, for Amber only, and the Peacock Stage comes from the calendar only; they count for the Index like any building.
 - Robux can buy any shop building, sold out or not, as long as its research is done. Prices start in single digits; the full list is in `docs/PRODUCTS.md`.
 
 | Topic | Decision | Source |

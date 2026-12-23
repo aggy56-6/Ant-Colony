@@ -185,6 +185,26 @@ function Idles.stargaze(c: Frame, e: number, f: number, _: number, s: number)
 	c.headYaw += 0.3 * glance(f) * e
 end
 
+-- Peacock spider: the dance. Both front feet wave high while the fan swings from side to side and shivers.
+function Idles.dance(c: Frame, e: number, f: number, t: number, s: number)
+	local beat = sin(f * TAU * 3)
+	Frame.paws(c, e * (0.9 + 0.1 * beat), e * (0.9 - 0.1 * beat), 0.4, 0.8 + 0.08 * sin(t * 8), -0.24)
+	c.tailYaw += 0.42 * beat * e
+	c.middle += (0.2 + 0.05 * sin(t * 30)) * e
+	c.x += 0.2 * s * beat * e
+	c.roll -= 0.06 * beat * e
+	c.y += 0.1 * s * e
+end
+-- and takes a bow, fan folded back.
+function Idles.curtsy(c: Frame, e: number, f: number, _: number, s: number)
+	local bow = bump(f, 0.1, 0.9) * e
+	c.pitch -= 0.2 * bow
+	c.y -= 0.18 * s * bow
+	c.middle -= 0.5 * bow
+	c.armRight += 0.4 * bow
+	c.armLeft += 0.4 * bow
+end
+
 -- Habits of those who never land.
 function Idles.airLook(c: Frame, e: number, f: number)
 	local g = glance(f) * e

@@ -533,4 +533,23 @@ for i, r in amberRows do
 		} :: Types.BuildingDef
 	)
 end
+-- the star of the reward calendar, which nobody sells
+table.insert(
+	list,
+	{
+		id = "peacock_stage",
+		name = "Peacock Stage",
+		rarity = "Legendary",
+		cost = 0,
+		buildTime = 300,
+		unit = "peacock_spider",
+		squad = 1,
+		spawnInterval = 20,
+		size = { 11, 10 },
+		desc = "One spider, seven colours. The show never closes.",
+		kind = "barracks",
+		shop = false,
+		order = 200,
+	} :: Types.BuildingDef
+)
 return list

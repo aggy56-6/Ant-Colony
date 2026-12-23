@@ -11,6 +11,7 @@ local UI = Client.UI
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
+local Daily = require(Shared.Config.Daily)
 local Mutations = require(Shared.Config.Mutations)
 local Shop = require(Shared.Config.Shop)
 local Territories = require(Shared.Config.Territories)
@@ -22,10 +23,12 @@ local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
 local Facts = require(UI.Facts)
 local Hud = require(UI.Hud)
+local Loot = require(UI.Loot)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
 local Reveal = require(UI.Reveal)
+local Store = require(UI.Store)
 local SupercolonyInvites = require(UI.SupercolonyInvites)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -235,10 +238,19 @@ local handlers: { [string]: (any) -> () } = {
 			{ { icon = "amber", text = `+{data.amber}` } }
 		)
 	end,
-	purchase = function()
+	purchase = function(key: string)
 		Bridge.sound:Fire("purchase")
 		if hud then
 			hud.collect()
+		end
+		local product = Store.product(key)
+		if product.group == "bundle" then
+			Loot.show(layers.Overlay, {
+				title = product.name,
+				icon = "starter",
+				intro = "All yours! The buildings are in your Stash.",
+				haul = Loot.ofPack(product),
+			})
 		end
 	end,
 }
@@ -339,6 +351,15 @@ function UIController.Start()
 			end
 		end
 		Popups.rewards(layers.Overlay, "Free gift!", "gift", "All yours. Welcome to the yard!", items)
+	end)
+	Bridge.daily:Connect(function(index: number, haul: any)
+		Loot.show(layers.Overlay, {
+			title = `Day {index}!`,
+			icon = "calendar",
+			intro = if haul.buildings then "It is waiting in your Stash." else "Thanks for coming by today!",
+			haul = haul,
+			tomorrow = index % #Daily.days + 1,
+		})
 	end)
 	Bridge.open:Connect(open)
 	Bridge.selected:Connect(select)

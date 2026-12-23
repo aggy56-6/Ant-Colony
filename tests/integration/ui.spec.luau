@@ -272,12 +272,12 @@ return {
 		w.h.robux[part.id] = nil -- Roblox does not know this one
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(not w.has("Windows", "SAVE 51%"), "one price is missing")
+		t.ok(not w.has("Windows", "SAVE 67%"), "one price is missing")
 		w.open(nil)
 		w.h.robux[part.id] = part.robux
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(w.has("Windows", "SAVE 51%"), "19 instead of 9 + 15 + 15")
+		t.ok(w.has("Windows", "SAVE 67%"), "19 instead of 19 + 9 + 15 + 15")
 		w.h:assertClean()
 	end,
 	["every screen works at phone size on a developed colony"] = function(t)
@@ -525,9 +525,82 @@ return {
 		w.colony:set({ "daily" }, { day = 0, claimed = 1 })
 		w.h:advance(0.3)
 		welcome({ seconds = 90 })
-		w.press("Overlay", "Daily reward")
+		t.ok(w.has("Overlay", "Today's daily reward: Peacock Stage!"), "worth opening")
+		w.press("Overlay", "Get Peacock Stage!")
 		w.h:advance(0.3)
 		t.ok(w.has("Windows", "Daily Rewards"))
+		-- an ordinary day names the next star
+		w.colony:set({ "daily" }, { day = 0, claimed = 2 })
+		w.h:advance(0.3)
+		welcome({ seconds = 90 })
+		t.ok(w.has("Overlay", "The Rainbow Falls comes tomorrow!"), "and what is next")
+		w.press("Overlay", "Daily reward")
+		w.h:assertClean()
+	end,
+	["daily rewards show the stars from the first day, and a claim shows what tomorrow brings"] = function(t)
+		for _, size in { roblox.Vector2.new(1920, 1080), PHONE } do
+			local w = boot({ viewport = size })
+			w.open("daily")
+			w.h:advance(0.3)
+			for _, text in { "Peacock Stage", "Rainbow Falls", "Legendary", "Mythic", "TODAY", "TOMORROW" } do
+				t.ok(w.has("Windows", text), text)
+			end
+			w.press("Windows", "CLAIM")
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "Come back tomorrow for THIS"), "the star of day 2")
+			t.ok(w.has("Overlay", "Peacock Stage"))
+			w.press("Overlay", "Great!")
+			t.ok(w.has("Windows", "Peacock Stage in"), "counting down")
+			w.colony:set({ "daily", "day" }, 0) -- a night has passed
+			w.h:advance(1.2)
+			w.press("Windows", "CLAIM")
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "And the day after: the Rainbow Falls!"))
+			local placing
+			w.Bridge.place:Connect(function(id)
+				placing = id
+			end)
+			w.press("Overlay", "Place it!")
+			t.eq(placing, "peacock_stage", "straight into the ground")
+			t.ok(not w.has("Overlay", "Day 2!"), "closed")
+			w.h:assertClean()
+		end
+	end,
+	["every pack shows its buildings before and after it is bought"] = function(t)
+		local w = boot()
+		local Shop, Buildings = w.h:shared("Config/Shop", w.env), w.h:shared("Config/Buildings", w.env)
+		local Net = w.h:shared("Net")
+		w.open("premium", "deals")
+		w.h:advance(1)
+		local card = {}
+		for _, d in w.gui.Windows:GetDescendants() do
+			card[d.Name] = d
+		end
+		for _, product in Shop.products do
+			if product.group ~= "bundle" then
+				continue
+			end
+			local texts = {}
+			for _, d in card[product.key]:GetDescendants() do
+				if d:IsA("TextLabel") then
+					texts[d.Text] = true
+				end
+			end
+			Net.fire(w.player, "Effect", "purchase", product.key)
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "All yours!"), product.key)
+			for id, count in product.grant.buildings do
+				local def = Buildings.get(id)
+				t.ok(texts[def.name] and texts[def.rarity], `{def.name} on the card of {product.key}`)
+				t.ok(count == 1 or texts["x" .. count], `how many {def.name}`)
+				t.ok(
+					w.has("Overlay", def.name) and w.has("Overlay", def.rarity),
+					def.name .. " in the window"
+				)
+			end
+			w.press("Overlay", "Later")
+			t.ok(not w.has("Overlay", "All yours!"), "closed")
+		end
 		w.h:assertClean()
 	end,
 	["turning the device rebuilds the interface and keeps the screen open"] = function(t)

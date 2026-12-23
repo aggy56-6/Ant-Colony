@@ -37,7 +37,8 @@ type Force = {
 	seats: { [number]: boolean },
 	turrets: { string },
 	rally: boolean, -- home is under attack: resting soldiers gather on the mound
-	toughest: number, -- health of its strongest soldier, which its supports grow with
+	toughest: number, -- health of its strongest soldier, which its supports and champions grow with
+	fiercest: number, -- damage per second of its best one, for the champions
 }
 export type Npc = {
 	owner: string, -- "neutral" or "event"
@@ -117,28 +118,36 @@ local function auraBonus(colony: Colony, uid: string, stat: string): number
 	return total
 end
 
+local function champion(def: Types.UnitDef): boolean
+	local power = Units.powers[def.id]
+	return power ~= nil and power.kind == "champion"
+end
+
 local function statsOf(colony: Colony, uid: string, def: Types.UnitDef): Combat.Stats
 	local mutation = Mutations.byId[colony.data.buildings[uid].mutation or ""]
 	local mutated = if mutation then mutation.soldiers else 1
 	local health = colony:stat("unit.hp", def.class, def.hp)
-	if def.class == "support" then
+	local damage = colony:stat("unit.damage", def.class, def.damage)
+	if champion(def) then
+		local force, share = forces[colony.id], Units.powers[def.id].share :: number
+		health = math.max(health, force.toughest * share)
+		damage = math.max(damage, force.fiercest * share * def.cooldown)
+	elseif def.class == "support" then
 		-- a drummer is worth having beside giants only if it lives as long as they do; a medic heals more with it
 		health = math.max(health, forces[colony.id].toughest * Units.SUPPORT_SHARE)
 	end
 	return {
 		hp = health * auraBonus(colony, uid, "unit.hp") * mutated,
-		damage = colony:stat("unit.damage", def.class, def.damage)
-			* auraBonus(colony, uid, "unit.damage")
-			* mutated,
+		damage = damage * auraBonus(colony, uid, "unit.damage") * mutated,
 		range = colony:stat("unit.range", def.class, def.range),
 		speed = colony:stat("unit.speed", def.class, def.speed),
 	}
 end
 
 -- Who makes room for whom when there are more barracks than the soldier cap allows. A support serves the whole army,
--- so it never has to go for one more fighter.
+-- so it never has to go for one more fighter; a champion outranks every fighter by definition.
 local function rank(def: Types.UnitDef): number
-	return if def.class == "support" then math.huge else def.tier
+	return if def.class == "support" or champion(def) then math.huge else def.tier
 end
 
 local function weakestOf(force: Force): Unit?
@@ -163,11 +172,13 @@ local function restat(colony: Colony)
 	if not force then
 		return
 	end
-	force.toughest = 0
+	force.toughest, force.fiercest = 0, 0
 	for _, barracks in force.order do
 		local def = barracks.unit
-		if def.class ~= "support" then
+		if def.class ~= "support" and not champion(def) then
 			force.toughest = math.max(force.toughest, colony:stat("unit.hp", def.class, def.hp))
+			force.fiercest =
+				math.max(force.fiercest, colony:stat("unit.damage", def.class, def.damage) / def.cooldown)
 		end
 	end
 	local cache: { [string]: Combat.Stats } = {}
@@ -662,8 +673,16 @@ end
 
 function UnitService.Init()
 	Bus.settled:Connect(function(colony: Colony)
-		forces[colony.id] =
-			{ barracks = {}, order = {}, units = {}, seats = {}, turrets = {}, rally = false, toughest = 0 }
+		forces[colony.id] = {
+			barracks = {},
+			order = {},
+			units = {},
+			seats = {},
+			turrets = {},
+			rally = false,
+			toughest = 0,
+			fiercest = 0,
+		}
 		rescan(colony)
 	end)
 	Bus.buildingsChanged:Connect(rescan)

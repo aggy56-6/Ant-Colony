@@ -185,7 +185,7 @@ function draw(n, parent, s, path) {
   else if (border) el.style.boxShadow = `0 0 0 ${border.p.Thickness * q}px ${css(border.p.Color, 1 - border.p.Transparency)}`;
   parent.append(el);
   if (n.class === "ViewportFrame" && n.camera && w > 1) { const img = new Image(); img.src = viewport(n, w, h); img.style.cssText = `width:100%;height:100%;border-radius:${radius}px;opacity:${1 - p.ImageTransparency}`; if (grad && grad.Enabled) img.style.webkitMaskImage = paint(grad, [1, 1, 1], 1); el.append(img); }
-  const sheet = n.class === "ImageLabel" && /^rbxassetid:\/\/(\d)$/.exec(p.Image)?.[1]; // the sheets of tools/pictures
+  const sheet = n.class === "ImageLabel" && /^rbxassetid:\/\/(\d{1,2})$/.exec(p.Image)?.[1]; // the sheets of tools/pictures
   if (sheet) { const [cw, ch] = p.ImageRectSize, k = Math.min(w / cw, h / ch), d = document.createElement("div");
     d.style.cssText = `position:absolute;left:${(w - cw * k) / 2}px;top:${(h - ch * k) / 2}px;width:${cw * k}px;height:${ch * k}px;background:url(/sheet_${sheet}.png) ${-p.ImageRectOffset[0] * k}px ${-p.ImageRectOffset[1] * k}px/${1024 * k}px;${Math.max(...p.ImageColor3) < .1 ? "filter:brightness(0)" : ""}`; el.append(d); }
   let shown = (p.Text ?? "").replaceAll("\ue002", "R$"), color = p.TextColor3;

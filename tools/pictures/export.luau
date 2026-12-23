@@ -18,6 +18,7 @@ local function shared(name)
 	return h:shared("Config/" .. name, env)
 end
 local Icons, Model3D, Pictures = client("Icons"), client("Model3D"), shared("Pictures")
+local uploaded = table.clone(Pictures.sheets)
 for i in Pictures.sheets do
 	Pictures.sheets[i] = 0 -- live models only
 end
@@ -58,9 +59,24 @@ for _, name in known do
 	assert(make[name], `{name} is gone. Remove it from PictureNames and upload every sheet again`)
 	table.insert(sorted, name)
 end
+local first = #sorted + 1
 for _, name in order do
 	if not table.find(known, name) then
 		table.insert(sorted, name)
+	end
+end
+-- A sheet that is uploaded stays as it is: new things would be empty cells on phones. They start on a new one.
+local full = Pictures.PER_ROW * Pictures.PER_ROW
+if first <= #sorted and (uploaded[(first - 1) // full + 1] or 0) > 0 then
+	local retired = 0
+	for _, name in known do
+		retired += if name:find("^retired:") then 1 else 0
+	end
+	for i = 1, -(first - 1) % full do
+		local name = `retired:{retired + i}`
+		make[name] = function() end
+		table.insert(sorted, first, name)
+		first += 1
 	end
 end
 order = sorted

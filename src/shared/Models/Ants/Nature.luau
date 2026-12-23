@@ -67,6 +67,7 @@ local natures = {
 	jewel = nature(Attacks.needle, 0.95, { I.airLook, I.airCurl, I.airSway, I.airDip }),
 	whip = nature(Attacks.crack, 0.7, { I.flourish, I.snapClaws, I.flourish, I.shake }, 0),
 	roller = nature(Attacks.bowl, 0.5, { I.polish, I.stargaze, I.polish, I.look }, 0),
+	peacock = nature(Attacks.dazzle, 0.95, { I.dance, I.look, I.dance, I.curtsy }),
 	boss_mantis = nature(Attacks.scytheSlam, 0.6, { I.wipeScythe, I.sway, I.look }, 0),
 	boss_termite_king = nature(Attacks.kingSlam, 0.6, { I.brandish, I.look, I.clack, I.shake }),
 	boss_wasp_queen = nature(Attacks.queenDive, 0.7, FLIER),
