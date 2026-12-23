@@ -43,8 +43,8 @@ local function grow(h, player, slotColor)
 	World.set({ "territories", "twig_" .. colony.slot, "protectedUntil" }, h.epoch + h.time)
 	local buildings, count, turn = {}, 0, slotColor
 	local now = h.epoch + h.time
-	for z = 0, 56, 8 do
-		for x = 0, 56, 8 do
+	for z = 0, 88, 8 do
+		for x = 0, 88, 8 do
 			if count < SPREAD then
 				count += 1
 				turn += 1

@@ -295,7 +295,7 @@ end
 function B.bark_press(m: Model, c: Context)
 	local fiber = tint("fiber")
 	Soil.pad(m, 20.2, 17.2, Soil.mid)
-	Kit.block(m, C(0, 0.9, 1.6), V(15, 1.8, 9), solid(shade(Props.bark, -0.2), M.Wood))
+	Kit.block(m, C(0, 0.9, 1.6), V(15.1, 1.8, 9.2), solid(shade(Props.bark, -0.2), M.Wood))
 	for side = -1, 1, 2 do
 		twig(m, V(side * 6.4, 0, 1.6), V(side * 6, 12, 1.6), 1.7, Props.bark)
 		twig(m, V(side * 8.6, 0, 4.6), V(side * 6, 8, 1.8), 0.8)
@@ -437,7 +437,7 @@ function B.pollen_hive(m: Model, c: Context)
 	end)
 	Kit.egg(m, face * C(0, 0.2, 0), V(6, 2.8, 6), { color = shade(gold, -0.08), material = M.Sand })
 	Kit.egg(m, face * C(0, -1, 0), V(4.6, 2, 4.6), neon(gold, "Glow"))
-	Props.leaf(m, C(7, 5, 4) * A(-0.3, 1.9, 0.2), 6, 3)
+	Props.leaf(m, C(6.6, 5, 4.3) * A(-0.3, 1.9, 0.2), 6, 3)
 	-- sorting house with an acorn-cap basin of gold dust
 	Soil.mound(m, C(-1, 0, 1), V(15, 5, 12), Soil.light)
 	Kit.cylinder(m, C(-0.6, 5, -0.4), 1.4, 7.6, { color = Props.bark, material = M.Wood })

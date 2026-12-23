@@ -32,9 +32,9 @@ return {
 			return n
 		end
 
-		ask("Place", "crumb_pile", 26, 16, 0)
-		ask("Place", "crumb_pile", 32, 16, 0)
-		ask("Place", "sentry_mound", 28, 2, 0)
+		ask("Place", "crumb_pile", 30, 24, 0)
+		ask("Place", "crumb_pile", 36, 24, 0)
+		ask("Place", "sentry_mound", 36, 2, 0)
 		h:advance(12, 0.1)
 		t.eq(built("crumb_pile"), 2)
 		t.eq(built("sentry_mound"), 1)
@@ -46,8 +46,8 @@ return {
 
 		colony:give("sugar", 1500) -- stands in for the next few minutes of foraging
 		ask("BuyItem", "soldier_den", 2)
-		ask("Place", "soldier_den", 20, 2, 0)
-		ask("Place", "soldier_den", 36, 2, 0)
+		ask("Place", "soldier_den", 28, 2, 0)
+		ask("Place", "soldier_den", 44, 2, 0)
 		h:advance(60, 0.2)
 		t.eq(built("soldier_den"), 2)
 		t.ok(colony.data.derived.soldiers >= 4, "soldiers hatched")

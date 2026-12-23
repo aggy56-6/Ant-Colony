@@ -15,6 +15,7 @@ export type Context = {
 export type Builder = (model: Model, ctx: Context) -> ()
 
 local DRAWN = 3 -- studs per tile the builders draw at; the finished model is shrunk to Game.TILE
+local FLOOR = Vector3.new(0, 0.3, 0) -- just over owned land; shrinking towards it keeps floors clear of the moss
 local builders: { [string]: Builder } = {}
 for _, module in script:GetChildren() do
 	if module:IsA("ModuleScript") then
@@ -35,7 +36,7 @@ local function shrink(model: Model, k: number)
 			local pivot = part.PivotOffset
 			local cf = part.CFrame
 			part.Size *= k
-			part.CFrame = cf.Rotation + cf.Position * k
+			part.CFrame = cf.Rotation + FLOOR:Lerp(cf.Position, k)
 			part.PivotOffset = pivot.Rotation + pivot.Position * k
 		elseif d:IsA("PointLight") then
 			(d :: PointLight).Range *= k

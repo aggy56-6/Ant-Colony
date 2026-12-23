@@ -22,7 +22,7 @@ type View = BuildingView.View
 type Plot = { slot: string, frame: CFrame, folder: Folder, land: Land.Land, views: { [string]: View } }
 
 local HALF_TILE = Game.TILE / 2
-local REACH = { 1100, 380, 150 } -- studs at which tiers 1 (far), 2 and 3 (near) begin
+local REACH = { 1100, 340, 110 } -- studs at which tiers 1 (far), 2 and 3 (near) begin
 -- Building parts in the world at once, all plots together. With the yard's 6000 this keeps Workspace under 12 000.
 local PARTS, PARTS_LOW = 4500, 2200
 local SLACK = 1.08 -- a building may keep its tier this far over the limit, so the last one in doesn't flicker
@@ -301,7 +301,8 @@ function BuildingRenderer.pick(ray: Ray): string?
 			local d = v.cframe:VectorToObjectSpace(ray.Direction)
 			local size = v.def.size
 			local lo = Vector3.new(-size[1] * HALF_TILE, 0, -size[2] * HALF_TILE)
-			local hi = Vector3.new(size[1] * HALF_TILE, math.clamp(v.height * 0.9, 1.5, 30), size[2] * HALF_TILE)
+			local hi =
+				Vector3.new(size[1] * HALF_TILE, math.clamp(v.height * 0.9, 1.5, 30), size[2] * HALF_TILE)
 			local from, to = 0, 2000
 			for _, axis in { "X", "Y", "Z" } do
 				local p, s = (o :: any)[axis] :: number, (d :: any)[axis] :: number

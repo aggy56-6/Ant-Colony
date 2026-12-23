@@ -73,19 +73,19 @@ return {
 	["placing spends one item, once, and only where it is legal"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		t.eq(h:request(p, "Place", "nursery", 20, 2, 0), false, "not owned")
-		t.eq(h:request(p, "Place", "crumb_pile", 0, 40, 0), false, "off the land")
-		t.eq(h:request(p, "Place", "crumb_pile", 26, 10, 0), false, "occupied")
+		t.eq(h:request(p, "Place", "nursery", 28, 2, 0), false, "not owned")
+		t.eq(h:request(p, "Place", "crumb_pile", 8, 40, 0), false, "off the land")
+		t.eq(h:request(p, "Place", "crumb_pile", 39, 15, 0), false, "occupied")
 		t.eq(c.data.inventory.crumb_pile, 2, "failures cost nothing")
-		t.ok(h:request(p, "Place", "crumb_pile", 20, 2, 0))
-		t.ok(h:request(p, "Place", "crumb_pile", 24, 2, 0))
-		t.eq(h:request(p, "Place", "crumb_pile", 28, 2, 0), false, "none left")
+		t.ok(h:request(p, "Place", "crumb_pile", 28, 2, 0))
+		t.ok(h:request(p, "Place", "crumb_pile", 32, 2, 0))
+		t.eq(h:request(p, "Place", "crumb_pile", 36, 2, 0), false, "none left")
 		t.eq(c.data.inventory.crumb_pile, nil)
 		c:set({ "inventory", "queens_court" }, 1)
-		t.eq(h:request(p, "Place", "queens_court", 30, 0, 0), false, "needs research")
+		t.eq(h:request(p, "Place", "queens_court", 38, 0, 0), false, "needs research")
 		c:set({ "inventory", "digger_den" }, 2)
-		t.ok(h:request(p, "Place", "digger_den", 32, 2, 0))
-		t.eq(h:request(p, "Place", "digger_den", 40, 2, 0), false, "limit")
+		t.ok(h:request(p, "Place", "digger_den", 40, 2, 0))
+		t.eq(h:request(p, "Place", "digger_den", 48, 2, 0), false, "limit")
 		t.eq(c.data.derived.diggers, 6, "instant building works at once")
 		h:assertClean()
 	end,
@@ -97,7 +97,7 @@ return {
 		local uids = {}
 		for i = 1, 7 do
 			local ok, uid =
-				h:request(p, "Place", "nursery", 16 + ((i - 1) % 5) * 6, if i > 5 then 4 else 0, 0)
+				h:request(p, "Place", "nursery", 24 + ((i - 1) % 5) * 6, if i > 5 then 4 else 0, 0)
 			t.ok(ok, uid)
 			uids[i] = uid
 		end
@@ -119,7 +119,7 @@ return {
 		local world = h:serverModule("World").root.plots["1"].buildings
 		t.ok(world[uids[6]].built, "mirrored for everyone")
 		-- a lone job gets three diggers: 15 s of work at 1.96x
-		t.ok(h:request(p, "Place", "nursery", 28, 4, 0))
+		t.ok(h:request(p, "Place", "nursery", 36, 4, 0))
 		h:advance(7)
 		t.eq(#c.data.digQueue, 1)
 		h:advance(1)
@@ -129,14 +129,14 @@ return {
 	["selling and picking up return the right things exactly once"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		local uid = build(h, p, c, "crumb_pile", 20, 2)
+		local uid = build(h, p, c, "crumb_pile", 28, 2)
 		h:advance(20)
 		local sugar = c.data.sugar
 		t.ok(h:request(p, "SellBuilding", uid))
 		t.eq(h:request(p, "SellBuilding", uid), false)
 		t.eq(c.data.sugar, sugar + 15)
 		t.ok(c.data.materials.crumbs > 10, "its output went to the stores")
-		local again = build(h, p, c, "crumb_pile", 20, 2)
+		local again = build(h, p, c, "crumb_pile", 28, 2)
 		local had = c.data.inventory.crumb_pile
 		t.ok(h:request(p, "PickUp", again))
 		t.eq(h:request(p, "PickUp", again), false)
@@ -151,7 +151,7 @@ return {
 	["production, collecting and selling cannot be doubled"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		local uid = build(h, p, c, "crumb_pile", 20, 2)
+		local uid = build(h, p, c, "crumb_pile", 28, 2)
 		h:request(p, "Collect", uid)
 		c:set({ "materials" }, {})
 		h:advance(100, 1)
@@ -210,7 +210,7 @@ return {
 		local p, c = join(h, "A", 1)
 		t.eq(h:request(p, "SetAutoBuy", "nursery", true), false, "no post yet")
 		c:set({ "research", "done", "auto_buy" }, true)
-		build(h, p, c, "market_runner", 18, 2)
+		build(h, p, c, "market_runner", 26, 2)
 		c.data.sugar = 1400
 		for _, i in c.data.shop.items do
 			if i.id == "nursery" then
@@ -228,7 +228,7 @@ return {
 	["offline foraging is capped per forager, and by offline time for haulers"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		local uid = build(h, p, c, "crumb_pile", 20, 2)
+		local uid = build(h, p, c, "crumb_pile", 28, 2)
 		h:request(p, "Collect", uid)
 		local h2, p2, c2 = rejoin(h, p, 86400)
 		local _, got = h2:request(p2, "Collect", uid)
@@ -240,7 +240,7 @@ return {
 		-- a granary fills only to storage.cap
 		c3:set({ "passes" }, {})
 		c3:set({ "materials" }, { crumbs = 4900 })
-		build(h3, p3, c3, "granary", 24, 2)
+		build(h3, p3, c3, "granary", 32, 2)
 		h3:advance(300, 5)
 		t.eq(c3.data.materials.crumbs, 5000)
 		h3:assertClean()
@@ -250,8 +250,8 @@ return {
 		local p, c = join(h, "A", 1)
 		h:settle(p)
 		c:set({ "inventory", "clay_flats" }, 1) -- 300 s of work
-		local _, uid = h:request(p, "Place", "clay_flats", 18, 2, 0)
-		h:request(p, "Place", "crumb_pile", 30, 2, 0)
+		local _, uid = h:request(p, "Place", "clay_flats", 26, 2, 0)
+		h:request(p, "Place", "crumb_pile", 38, 2, 0)
 		c.data.sugar = 1e6
 		t.ok(h:request(p, "StartResearch", "crowd_1")) -- 120 s
 		t.eq(h:request(p, "StartResearch", "crowd_1"), false, "no double start")
@@ -280,12 +280,12 @@ return {
 		c.data.buildings["2"] = nil -- one chamber, two workers
 		c:set({ "inventory", "crumb_pile" }, 3)
 		for i = 1, 3 do
-			h:request(p, "Place", "crumb_pile", 16 + i * 4, 2, 0)
+			h:request(p, "Place", "crumb_pile", 24 + i * 4, 2, 0)
 		end
 		h:advance(20)
 		t.eq(c.data.derived.jobs, 2)
 		c:set({ "inventory", "clay_flats" }, 1)
-		h:request(p, "Place", "clay_flats", 18, 14, 0)
+		h:request(p, "Place", "clay_flats", 26, 14, 0)
 		local left = c.data.buildings["6"].doneAt - (h.epoch + h.time)
 		local h2, _, c2 = rejoin(h, p, left + 48)
 		local out = c2.data.derived.output["5"]
@@ -370,7 +370,7 @@ return {
 		local p, c = join(h, "A", 1)
 		t.eq(h:request(p, "RollQueen"), false)
 		c:set({ "research", "done", "royal_court" }, true)
-		build(h, p, c, "queens_court", 18, 0)
+		build(h, p, c, "queens_court", 26, 0)
 		local ok, first = h:request(p, "RollQueen")
 		t.ok(ok, first)
 		t.eq(h:request(p, "RollQueen"), false, "no Amber")
@@ -400,7 +400,7 @@ return {
 		strict.policy.ArePaidRandomItemsRestricted = true
 		local p2, c2 = join(strict, "B", 2)
 		c2:set({ "research", "done", "royal_court" }, true)
-		build(strict, p2, c2, "queens_court", 18, 0)
+		build(strict, p2, c2, "queens_court", 26, 0)
 		t.eq(strict:request(p2, "RollQueen"), false)
 		t.eq(c2.data.queens.freeRollUsed, false)
 	end,
@@ -408,7 +408,7 @@ return {
 		local h = boot()
 		local p, c = join(h, "A", 1)
 		c:set({ "research", "done", "tinkering" }, true)
-		build(h, p, c, "tinker_burrow", 18, 2)
+		build(h, p, c, "tinker_burrow", 26, 2)
 		c:set({ "materials" }, { pollen = 2000, honeydew = 4000 })
 		c:set({ "inventory", "scent_marker_work" }, 2)
 		t.ok(h:request(p, "Craft", "elder_marker"))
@@ -489,7 +489,7 @@ return {
 		t.eq(h:request(c, "RequestAlly", "1"), false, "one ally each")
 		ca:set({ "materials" }, { crumbs = 100 })
 		t.eq(h:request(a, "SendMaterials", "2", "crumbs", 50), false, "needs a Swap Post")
-		build(h, a, ca, "swap_post", 18, 2)
+		build(h, a, ca, "swap_post", 26, 2)
 		t.ok(h:request(a, "SendMaterials", "2", "crumbs", 60))
 		t.eq(h:request(a, "SendMaterials", "2", "crumbs", 60), false, "only 40 left")
 		t.eq(ca.data.materials.crumbs, 40)
@@ -604,9 +604,9 @@ return {
 	["pools mutate, seeps drip, and the player is told what happened while away"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		local uid = build(h, p, c, "crumb_pile", 20, 2)
-		build(h, p, c, "amber_seep", 34, 0)
-		build(h, p, c, "mutation_pool", 24, 0)
+		local uid = build(h, p, c, "crumb_pile", 28, 2)
+		build(h, p, c, "amber_seep", 42, 0)
+		build(h, p, c, "mutation_pool", 32, 0)
 		c.data.amber = 0
 		h:shared("Config/Buildings").get("mutation_pool").aura.pct = 1
 		h:advance(61, 1)
@@ -638,7 +638,7 @@ return {
 		c:setSource("test", { { stat = "build.speed", op = "mult", value = 5000 } })
 		c:set({ "inventory", "nursery" }, 4)
 		for i = 0, 3 do
-			local ok, why = h:request(p, "Place", "nursery", 16 + i * 6, 4, 0)
+			local ok, why = h:request(p, "Place", "nursery", 24 + i * 6, 4, 0)
 			t.ok(ok, tostring(why))
 		end
 		h:advance(30, 0.5)

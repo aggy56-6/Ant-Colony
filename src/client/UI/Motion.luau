@@ -21,6 +21,7 @@ type Moving = { owner: Instance, step: (number) -> boolean, snap: () -> () }
 local springs: { Moving } = {} -- only those on the move
 
 Motion.plain = false -- "Low detail": leaves out what is only decoration
+Motion.menu = false -- a window is open: decoration steps 20 times a second, because each step redraws all of it
 Motion.slower = 1 -- steps are this many times longer on a device that cannot keep up
 
 function Motion.still(): boolean
@@ -66,7 +67,7 @@ end
 local function step(dt: number)
 	moveSprings(math.min(dt, 0.05))
 	waiting += dt
-	if waiting < STEP * Motion.slower then
+	if waiting < STEP * math.max(Motion.slower, if Motion.menu then 1.5 else 1) then
 		return
 	end
 	clock += waiting

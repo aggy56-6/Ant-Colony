@@ -170,13 +170,13 @@ function B.crystal_grotto(m: Model, c: Context)
 	for i, color in bands do
 		Kit.cylinder(
 			m,
-			face * C(0, -i * 0.16, 0),
+			face * C(0, -i * 0.22, 0),
 			5,
 			17.6 - i * 1.5,
 			solid(color, if i == 1 then M.Slate else M.Marble)
 		)
 	end
-	local heart = Kit.cylinder(m, face * C(0, -0.9, 0), 4.6, 6, neon(rgb(90, 190, 255), "Glow"))
+	local heart = Kit.cylinder(m, face * C(0, -1.14, 0), 4.6, 6, neon(rgb(90, 190, 255), "Glow"))
 	Kit.light(heart, ice, 22, 1.5)
 	local looks = {
 		{ color = rgb(96, 200, 250), transparency = 0.06, reflectance = 0.12 },
@@ -229,7 +229,7 @@ function B.nectar_spring(m: Model, c: Context)
 	local tiers = { { 17, 0, 2.4 }, { 11.6, 2.4, 2 }, { 6.4, 4.4, 1.6 } }
 	for i, t in tiers do
 		Kit.cylinder(m, C(0, t[2] + t[3] / 2, 1.4), t[3], t[1], solid(rgb(206, 190, 172), M.Marble))
-		Kit.cylinder(m, C(0, t[2] + t[3], 1.4), 0.3, t[1] - 1.2, {
+		Kit.cylinder(m, C(0, t[2] + t[3], 1.4), 0.44, t[1] - 1.2, {
 			color = shade(pink, 0.1 * i - 0.05),
 			material = M.Glass,
 			reflectance = 0.2,
@@ -264,7 +264,7 @@ local function teacup(m: Model, c: Context, grand: boolean)
 	Soil.pad(m, 26, 23, Soil.mid)
 	Kit.cylinder(m, C(-1, lift / 2, 0.8), lift, 20, solid(shade(china, -0.12), chinaMat))
 	Kit.cylinder(m, C(-1, lift, 0.8), 0.6, 21.4, solid(china, chinaMat))
-	Kit.cylinder(m, C(-1, lift + 0.2, 0.8), 0.5, 19, small(trim, M.Metal))
+	Kit.cylinder(m, C(-1, lift + 0.2, 0.8), 0.64, 19, small(trim, M.Metal))
 	Soil.door(m, C(-1, 0, -10.2), 3.5, 3, shade(china, -0.2), c.colony)
 	local steps = 7
 	local tall = 13
@@ -503,9 +503,9 @@ function B.moonwell(m: Model, c: Context)
 	-- well ring and still water
 	Kit.cylinder(m, C(0, 5.4, 0), 3, 15.4, solid(stone, M.Marble))
 	Kit.cylinder(m, C(0, 6.9, 0), 0.7, 16.4, small(shade(stone, 0.35), M.Marble))
-	local water = Kit.cylinder(m, C(0, 7.2, 0), 0.4, 13.4, neon(rgb(96, 136, 246), "Glow"))
+	local water = Kit.cylinder(m, C(0, 7.2, 0), 0.54, 13.4, neon(rgb(96, 136, 246), "Glow"))
 	Kit.light(water, dew, 30, 1)
-	Kit.cylinder(m, C(0, 7.35, 0), 0.4, 7, neon(rgb(150, 184, 255)))
+	Kit.cylinder(m, C(0, 7.4, 0), 0.58, 7, neon(rgb(150, 184, 255)))
 	-- crescent standing over the water, thick in the middle
 	local segments = 14
 	local function rim(i: number): Vector3

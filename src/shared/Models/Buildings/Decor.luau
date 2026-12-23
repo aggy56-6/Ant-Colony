@@ -89,8 +89,8 @@ end
 
 function B.bottle_cap(m, c)
 	Kit.cylinder(m, C(0, 0.4, 0), 0.8, 16.6, solid(look(c.colony, Enum.Material.Metal)))
-	Kit.cylinder(m, C(0, 0.7, 0), 0.5, 13, tiny(M.bone))
-	Kit.cylinder(m, C(0, 0.85, 0), 0.5, 11.6, tiny(look(c.colony, Enum.Material.Metal)))
+	Kit.cylinder(m, C(0, 0.7, 0), 0.64, 13, tiny(M.bone))
+	Kit.cylinder(m, C(0, 0.92, 0), 0.64, 11.6, tiny(look(c.colony, Enum.Material.Metal)))
 	Kit.ring(C(0, 1.1, 0), 5, 5.2, function(_, cf) -- star pressed into the middle
 		M.spike(m, (cf * C(0, 0, 6.4)).Position, cf.Position, 2.6, tiny(M.bone), 0.4)
 	end)

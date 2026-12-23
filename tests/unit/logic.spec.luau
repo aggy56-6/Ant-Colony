@@ -41,14 +41,14 @@ return {
 	end,
 	["grid placement rules"] = function(t)
 		local def = Buildings.get("nursery") -- 6x4
-		t.eq(Grid.blocked(Buildings.byId, land, {}, def, 16, 0, 0), nil)
-		t.ok(Grid.blocked(Buildings.byId, land, {}, def, 15, 0, 0), "off land")
-		t.ok(Grid.blocked(Buildings.byId, land, {}, def, 43, 0, 0), "too wide")
-		t.eq(Grid.blocked(Buildings.byId, land, {}, def, 43, 0, 1), nil, "rotated fits")
-		local placed = { a = { id = "nursery", x = 20, z = 4, rot = 0 } }
-		t.ok(Grid.blocked(Buildings.byId, land, placed, def, 25, 7, 0), "overlap")
-		t.eq(Grid.blocked(Buildings.byId, land, placed, def, 26, 4, 0), nil, "touching is fine")
-		t.eq(Grid.blocked(Buildings.byId, land, placed, def, 21, 4, 0, "a"), nil, "moving itself")
+		t.eq(Grid.blocked(Buildings.byId, land, {}, def, 24, 0, 0), nil)
+		t.ok(Grid.blocked(Buildings.byId, land, {}, def, 23, 0, 0), "off land")
+		t.ok(Grid.blocked(Buildings.byId, land, {}, def, 67, 0, 0), "too wide")
+		t.eq(Grid.blocked(Buildings.byId, land, {}, def, 67, 0, 1), nil, "rotated fits")
+		local placed = { a = { id = "nursery", x = 28, z = 4, rot = 0 } }
+		t.ok(Grid.blocked(Buildings.byId, land, placed, def, 33, 7, 0), "overlap")
+		t.eq(Grid.blocked(Buildings.byId, land, placed, def, 34, 4, 0), nil, "touching is fine")
+		t.eq(Grid.blocked(Buildings.byId, land, placed, def, 29, 4, 0, "a"), nil, "moving itself")
 		for rot = 0, 3 do
 			local cf = Grid.localCFrame(def, 20, 4, rot)
 			local x, z = Grid.tileAt(def, rot, cf.Position)

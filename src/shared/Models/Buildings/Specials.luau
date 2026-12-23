@@ -55,7 +55,7 @@ function B.tunnel_school(m, c)
 		V(16, 1.8, 3.4),
 		look(rgb(190, 224, 236), Enum.Material.Glass, { transparency = 0.4 })
 	)
-	Kit.block(m, C(0, 11.75, 2), V(16, 0.82, 3.9), tiny(M.leaf))
+	Kit.block(m, C(0, 11.78, 2), V(16, 0.88, 4.04), tiny(M.leaf))
 	for _, x in { -1, 1 } do
 		Kit.block(m, C(x * 8.6, 7.8, 2), V(1.6, 12, 6), Kit.studded(solid(frame), "all"))
 		Kit.egg(m, C(x * 7.4, 0.8, -6), V(3.6, 3, 3), look(Soil.light, Enum.Material.Ground))
@@ -117,9 +117,9 @@ end
 
 -- Aura markers share a scent ring on the ground; everything above it is different per marker.
 local function scentRing(m: Model, d: number, color: Color3)
-	Kit.cylinder(m, C(0, 0.15, 0), 0.5, d, tiny(look(Kit.shade(color, -0.35), Enum.Material.Ground)))
-	Kit.cylinder(m, C(0, 0.3, 0), 0.52, d * 0.86, M.glow(color))
-	Kit.cylinder(m, C(0, 0.4, 0), 0.64, d * 0.76, tiny(look(Soil.dark, Enum.Material.Ground)))
+	Kit.cylinder(m, C(0, 0.18, 0), 0.52, d, tiny(look(Kit.shade(color, -0.35), Enum.Material.Ground)))
+	Kit.cylinder(m, C(0, 0.3, 0), 0.72, d * 0.86, M.glow(color))
+	Kit.cylinder(m, C(0, 0.4, 0), 0.96, d * 0.76, tiny(look(Soil.dark, Enum.Material.Ground)))
 end
 
 function B.scent_marker_work(m, c)

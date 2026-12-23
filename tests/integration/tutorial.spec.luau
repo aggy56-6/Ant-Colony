@@ -189,20 +189,20 @@ return {
 			t.ok(ok, uid)
 			return data.buildings[uid], uid
 		end
-		local pile, uid = place("crumb_pile", 20, 2)
+		local pile, uid = place("crumb_pile", 28, 2)
 		h:advance(1.3)
 		t.ok(pile.built)
 		t.near(pile.stored, 40, 2)
 		t.ok(h:request(w.player, "Collect", uid))
-		local second = place("crumb_pile", 26, 2)
+		local second = place("crumb_pile", 34, 2)
 		h:advance(1.3)
 		t.ok(second.built)
 		t.ok(second.stored < 2, "starts empty")
 		w.colony:set({ "inventory", "crumb_pile" }, 3)
-		place("crumb_pile", 32, 2)
-		place("crumb_pile", 38, 2)
+		place("crumb_pile", 40, 2)
+		place("crumb_pile", 46, 2)
 		h:advance(1.3)
-		local fifth = place("crumb_pile", 20, 16)
+		local fifth = place("crumb_pile", 28, 22)
 		h:advance(2)
 		t.eq(fifth.built, false, "from here on digging takes its time")
 	end,
@@ -267,7 +267,7 @@ return {
 			end,
 		})
 		local h = w.h
-		h:request(w.player, "Place", "crumb_pile", 20, 2, 0)
+		h:request(w.player, "Place", "crumb_pile", 28, 2, 0)
 		h:advance(1.5)
 		h:request(w.player, "CollectAll")
 		h:request(w.player, "Sell")

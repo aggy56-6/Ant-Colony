@@ -84,8 +84,8 @@ function Land.new(frame: CFrame, parent: Instance): Land
 				if alongX and owned[`{first},{row - 1}`] then
 					Kit.block(
 						model,
-						at(first + count / 2, Layers.GRID - 0.02, row),
-						Vector3.new(count * CHUNK, 0.07, 0.24),
+						at(first + count / 2, Layers.GRID - 0.04, row),
+						Vector3.new(count * CHUNK, 0.04, 0.24),
 						look
 					)
 				end

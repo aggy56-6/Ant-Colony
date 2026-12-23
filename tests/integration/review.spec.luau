@@ -234,7 +234,7 @@ return {
 		local c = h:serverModule("Services/ColonyService").get(p)
 		t.eq(c.data.derived.workers, 4, "production saw the join")
 		t.ok(#c.data.shop.items > 0, "the shop too")
-		t.ok(h:request(p, "Place", "crumb_pile", 20, 2, 0))
+		t.ok(h:request(p, "Place", "crumb_pile", 28, 2, 0))
 		h:assertClean()
 		-- a live server must not hand out empty colonies instead
 		local live = Harness.new()
@@ -261,7 +261,7 @@ return {
 		end
 		h:advance(0.3)
 		local seen = patchCounter(h, p)
-		t.ok(h:request(p, "Place", "clay_flats", 56, 40, 0))
+		t.ok(h:request(p, "Place", "clay_flats", 64, 40, 0))
 		h:advance(0.3)
 		t.eq(seen["buildings/" .. first], nil, "its countdown did not change")
 		local n = 0
@@ -289,7 +289,7 @@ return {
 		local tower = build(h, c, "thorn_wall", 20, 2)
 		local turret = h:serverModule("Services/UnitService").sim.turrets
 		turret["1:" .. tower].readyAt = 1e6
-		t.ok(h:request(p, "Move", tower, 24, 2, 0))
+		t.ok(h:request(p, "Move", tower, 32, 2, 0))
 		t.eq(turret["1:" .. tower].readyAt, 1e6)
 		h:assertClean()
 	end,

@@ -29,7 +29,8 @@ local function setup()
 			researchSlots = 1,
 		},
 	}
-	local world = { territories = { twig_1 = {} }, plots = { ["1"] = { owner = "7" } }, event = {} }
+	local world =
+		{ territories = { twig_1 = { progress = 0 } }, plots = { ["1"] = { owner = "7" } }, event = {} }
 	return Facts, me, world, h, env
 end
 

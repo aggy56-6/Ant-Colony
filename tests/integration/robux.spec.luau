@@ -68,7 +68,7 @@ return {
 		local function earned(boosted)
 			local h, _, Shop = boot()
 			local p, c = join(h, "A", 1)
-			h:request(p, "Place", "crumb_pile", 20, 2, 0)
+			h:request(p, "Place", "crumb_pile", 28, 2, 0)
 			h:advance(20)
 			if boosted then
 				buy(h, Shop, "boost_speed_60")
@@ -92,7 +92,7 @@ return {
 		local before = c.data.sugar
 		buy(h, Shop, "sugar_1")
 		t.eq(c.data.sugar - before, 2500)
-		h:request(p, "Place", "crumb_pile", 20, 2, 0)
+		h:request(p, "Place", "crumb_pile", 28, 2, 0)
 		h:advance(20)
 		local uid = next(c.data.derived.output)
 		c.data.derived.output[uid].rate = 1000
@@ -133,7 +133,7 @@ return {
 		local p, c = join(h, "A", 1)
 		c:set({ "inventory", "soldier_den" }, 2)
 		c:set({ "sugar" }, 1e9)
-		h:request(p, "Place", "soldier_den", 18, 2, 0)
+		h:request(p, "Place", "soldier_den", 26, 2, 0)
 		t.eq(#c.data.digQueue, 1)
 		buy(h, Shop, "finish_dig")
 		t.eq(#c.data.digQueue, 0)

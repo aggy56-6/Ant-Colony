@@ -156,7 +156,7 @@ function B.centipede_vault(m, c)
 	-- vault mouth and its coin door, rolled aside
 	M.disc(m, C(0, 4, -14.4), 25.6, 2.4, solid(M.stoneDark))
 	M.disc(m, C(0, 4, -14.8), 20.6, 2.4, M.gold)
-	M.disc(m, C(0, 4, -15.1), 17.6, 2.2, tiny(M.hole))
+	M.disc(m, C(0, 4, -15.12), 17.6, 2.2, tiny(M.hole))
 	local door = C(15.4, 8.4, -17.6) * A(math.rad(8), math.rad(-14), 0)
 	M.disc(m, door, 17, 1.8, solid(M.gold))
 	M.disc(m, door * C(0, 0, -0.4), 14, 1.6, M.look(rgb(206, 150, 46), Enum.Material.Metal))

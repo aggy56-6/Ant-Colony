@@ -18,7 +18,7 @@ function B.ladybird_lodge(m, c)
 	Kit.block(m, C(0, 3.6, 0.8), V(16, 6, 15.6), Kit.studded(solid(red)))
 	Kit.block(m, C(0, 8, 0.8), V(13.2, 3, 12.8), Kit.studded(look(rgb(236, 80, 64))))
 	Kit.block(m, C(0, 10.3, 0.8), V(9, 1.8, 8.6), Kit.studded(look(rgb(246, 104, 84))))
-	Kit.block(m, C(0, 2, 0.8), V(16.4, 0.9, 16), tiny(M.cloth(c.colony)))
+	Kit.block(m, C(0, 2, 0.8), V(16.44, 0.9, 16.04), tiny(M.cloth(c.colony)))
 	Kit.block(m, C(0, 8.4, 1), V(0.8, 6, 13.2), tiny(M.black))
 	for _, x in { -1, 1 } do
 		for _, p in { V(4.4, 9.4, -3), V(4.6, 9.4, 4.4), V(8, 4.2, 1.6) } do
@@ -119,7 +119,7 @@ function B.bumble_burrow(m, c)
 	Kit.limb(m, V(0, 6.6, -3), V(0, 6.6, 9.6), 12.6, solid(clay))
 	Kit.limb(m, V(0, 6.6, -5.4), V(0, 6.6, -2.4), 14.6, solid(clay))
 	M.disc(m, C(0, 6.6, -5.5), 12.2, 0.4, tiny(M.hole))
-	Kit.limb(m, V(0, 6.6, 1.4), V(0, 6.6, 3.8), 12.9, M.cloth(c.colony))
+	Kit.limb(m, V(0, 6.6, 1.4), V(0, 6.6, 3.8), 13.04, M.cloth(c.colony))
 	Kit.egg(m, C(0, 12.6, 3.6), V(11, 3.6, 11), M.leaf) -- moss on top
 	for i, p in { V(-2.6, 14.4, 2), V(2.4, 14.6, 5) } do -- clover flowers
 		Kit.limb(m, V(p.X, 13, p.Z), p + V(0, 2.4, 0), 0.5, tiny(M.leafDark))
@@ -153,7 +153,7 @@ function B.antlion_pit(m, c)
 		end
 	end)
 	Kit.cylinder(m, C(0, 0.6, 0.6), 1, 15, deep)
-	Kit.cylinder(m, C(0, 0.9, 0.6), 0.8, 10.6, look(rgb(150, 108, 66), Enum.Material.Sand))
+	Kit.cylinder(m, C(0, 0.92, 0.6), 0.8, 10.6, look(rgb(150, 108, 66), Enum.Material.Sand))
 	Kit.cylinder(m, C(0, 1.2, 0.6), 0.6, 6.4, tiny(M.hole))
 	for _, x in { -1, 1 } do
 		M.horn(m, {

@@ -22,10 +22,10 @@ function B.tinker_burrow(m, c)
 		look(rgb(108, 162, 170), Enum.Material.Metal), look(rgb(214, 160, 70), Enum.Material.Metal)
 	Soil.pad(m, 23.6, 20.6)
 	Kit.cylinder(m, C(0, 5, 2.4), 10, 14.6, solid(tin)) -- old tin
-	for _, y in { 1, 9.66 } do
+	for _, y in { 1, 9.72 } do
 		Kit.cylinder(m, C(0, y, 2.4), 1, 15.6, M.metal)
 	end
-	Kit.cylinder(m, C(0, 6.6, 2.4), 2, 14.9, tiny(look(c.colony)))
+	Kit.cylinder(m, C(0, 6.6, 2.4), 2, 15.05, tiny(look(c.colony)))
 	Soil.door(m, C(0, 0, -6.4), 4.6, 4, brass.color :: Color3, M.metal.color :: Color3)
 	gear(m, C(-6.4, 7, -4.4) * A(0, 0.35, 0), 5.4, brass)
 	gear(m, C(6.8, 9.6, -3.2) * A(0, -0.5, 0.2), 6.6, M.metal)
@@ -318,7 +318,7 @@ function B.resin_dome(m, c)
 	local resin = look(rgb(255, 170, 50), Enum.Material.Glass, { transparency = 0.45, reflectance = 0.1 })
 	local glow = rgb(255, 190, 80)
 	Kit.cylinder(m, C(0, 0.5, 0), 1, 26.4, solid(M.stoneDark))
-	Kit.cylinder(m, C(0, 0.7, 0), 1, 23, tiny(look(Soil.mid, Enum.Material.Ground)))
+	Kit.cylinder(m, C(0, 0.72, 0), 1, 23, tiny(look(Soil.mid, Enum.Material.Ground)))
 	Kit.egg(m, C(0, 1, 0), V(23.6, 34, 23.6), resin)
 	for i = 0, 3 do -- twig ribs over the resin
 		M.arch(m, C(0, 0.6, 0) * A(0, (i + 0.5) * math.pi / 4, 0), 24, 17.6, 1, 6, M.bark)
