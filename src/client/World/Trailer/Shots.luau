@@ -1,0 +1,230 @@
+--!strict
+-- The trailer's camera, as data: thirty seconds in takes with a cut between them. Times are seconds into the film.
+-- Frames: "plot" is the player's plot (the Picnic at z = -620, Stump Fort -465, gate -96, home mound at the middle),
+-- "yard" has the Picnic at its middle and "market" the Market Log, whose stalls look along -Z.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Territories = require(ReplicatedStorage.Shared.Config.Territories)
+
+export type Key = { t: number, at: Vector3, look: Vector3, fov: number, roll: number? } -- roll in degrees
+export type Walk = { looks: { string }, count: number, speed: number, from: CFrame } -- a column walking along -Z
+export type Take = {
+	scene: string,
+	frame: "plot" | "yard" | "market",
+	keys: { Key },
+	settle: boolean?, -- comes to rest on its last key
+	walk: Walk?,
+}
+
+local V, Angles = Vector3.new, CFrame.Angles
+local Shots = {}
+Shots.LENGTH = 30
+
+-- An outward line across the grass between two Stump Forts, with the tallest food of the Picnic behind it.
+local TRAIL = Angles(0, math.rad(-30), 0)
+local function trail(x: number, y: number, distance: number): Vector3
+	return TRAIL * V(x, y, -distance)
+end
+
+local takes: { Take } = {
+	{
+		scene = "crumb",
+		frame = "yard",
+		walk = {
+			looks = { "worker_crumb" },
+			count = 1,
+			speed = 4.5,
+			from = TRAIL * CFrame.new(0, 0, -178),
+		},
+		keys = {
+			{ t = 0, at = trail(1.6, 1.3, 185), look = trail(0, 3, 172), fov = 58 },
+			{ t = 1.2, at = trail(2.2, 1.9, 190.5), look = trail(0, 3.8, 176), fov = 60 },
+			{ t = 2.5, at = trail(3.4, 3.6, 198), look = trail(-0.5, 7, 178), fov = 64 },
+		},
+	},
+	{
+		scene = "build",
+		frame = "plot",
+		settle = true,
+		keys = {
+			{ t = 2.5, at = V(0, 5.5, -76), look = V(-10, 1, -52), fov = 72 },
+			{ t = 3.4, at = V(0, 5.5, -73), look = V(-9, 1, -48), fov = 72 },
+			{ t = 4.3, at = V(1, 5.5, -70), look = V(10, 1, -46), fov = 72 },
+			{ t = 4.9, at = V(2, 9, -72), look = V(6, 1, -36), fov = 70 },
+			{ t = 6, at = V(58, 62, -92), look = V(0, 0, 4), fov = 66 },
+		},
+	},
+	{
+		scene = "grow",
+		frame = "plot",
+		keys = {
+			{ t = 6, at = V(-26, 4, -84), look = V(-34, 4, -50), fov = 74, roll = 0 },
+			{ t = 7, at = V(-38, 3.6, -48), look = V(-36, 5, -14), fov = 78, roll = 8 },
+			{ t = 8, at = V(-38, 4, -8), look = V(-16, 6, 26), fov = 80, roll = -12 },
+			{ t = 9, at = V(-12, 5, 34), look = V(24, 6, 40), fov = 78, roll = -10 },
+			{ t = 10, at = V(28, 7, 38), look = V(48, 5, 10), fov = 72, roll = 6 },
+		},
+	},
+	{ -- the Instinct Tree fills the screen here once the menus are staged
+		scene = "research",
+		frame = "plot",
+		keys = {
+			{ t = 10, at = V(-6, 88, -10), look = V(-6, 0, -4), fov = 60 },
+			{ t = 11.5, at = V(10, 66, 2), look = V(10, 0, 8), fov = 56 },
+		},
+	},
+	{ -- stands in for the Queen's Court
+		scene = "queen",
+		frame = "plot",
+		settle = true,
+		keys = {
+			{ t = 11.5, at = V(18, 11, 44), look = V(0, 15, 120), fov = 54 },
+			{ t = 13, at = V(7, 9, 66), look = V(0, 14, 120), fov = 48 },
+		},
+	},
+	{
+		scene = "march",
+		frame = "plot",
+		walk = {
+			looks = { "worker", "worker_leaf" },
+			count = 16,
+			speed = 13,
+			from = CFrame.new(0, 0, -84),
+		},
+		keys = {
+			{ t = 13, at = V(1, 11, -44), look = V(0, 4, -96), fov = 66 },
+			{ t = 14.3, at = V(0, 8, -64), look = V(0, 6, -130), fov = 74 },
+		},
+	},
+	{
+		scene = "clash",
+		frame = "plot",
+		keys = {
+			{ t = 14.3, at = V(-29, 6, -453), look = V(-64, 6, -436), fov = 74, roll = 4 },
+			{ t = 14.6, at = V(-28, 6, -450), look = V(4, 5, -466), fov = 72, roll = 0 },
+			{ t = 15.6, at = V(-15, 6, -439), look = V(1, 5, -466), fov = 70 },
+			{ t = 17, at = V(12, 6, -438), look = V(-1, 6, -466), fov = 68 },
+		},
+	},
+	{
+		scene = "flag",
+		frame = "plot",
+		settle = true,
+		keys = {
+			{ t = 17, at = V(24, 5, -448), look = V(0, 20, -465), fov = 70 },
+			{ t = 18.5, at = V(20, 9, -442), look = V(0, 34, -465), fov = 64 },
+		},
+	},
+	{
+		scene = "market",
+		frame = "market",
+		settle = true,
+		keys = {
+			{ t = 18.5, at = V(-46, 92, -104), look = V(0, 14, 0), fov = 66 },
+			{ t = 19.6, at = V(-52, 40, -84), look = V(0, 12, 0), fov = 66 },
+			{ t = 20.8, at = V(-14, 15, -80), look = V(0, 11, 0), fov = 62 },
+			{ t = 22, at = V(42, 12, -66), look = V(0, 11, 0), fov = 58 },
+		},
+	},
+	{
+		scene = "boss",
+		frame = "yard",
+		keys = {
+			{ t = 22, at = V(8, 1.6, 52), look = V(0, 10, 0), fov = 70 },
+			{ t = 23.6, at = V(6, 1.8, 40), look = V(0, 26, 0), fov = 76 },
+			{ t = 24.4, at = V(18, 3, 44), look = V(0, 18, 0), fov = 74 },
+			{ t = 25.8, at = V(46, 6, 26), look = V(0, 14, 0), fov = 68 },
+			{ t = 27, at = V(44, 7, -4), look = V(0, 12, 0), fov = 58 },
+		},
+	},
+	{
+		scene = "empire",
+		frame = "yard",
+		settle = true,
+		keys = {
+			{ t = 27, at = V(0, 26, 70), look = V(0, 8, 0), fov = 60 },
+			{ t = 28, at = V(0, 280, 330), look = V(0, 0, -20), fov = 68 },
+			{ t = 29.5, at = V(0, 760, 940), look = V(0, 0, -90), fov = 74 },
+			{ t = 30, at = V(0, 760, 940), look = V(0, 0, -90), fov = 74 }, -- half a second still, for the loop
+		},
+	},
+}
+Shots.takes = takes
+
+-- Cubic through the keys whose speed follows their times, so uneven keys do not make the camera lurch.
+local function along(keys: { Key }, i: number, u: number, settle: boolean, read: (Key) -> any): any
+	local function slope(k: number): any
+		local a, b = keys[math.max(1, k - 1)], keys[math.min(#keys, k + 1)]
+		local rate = (read(b) - read(a)) * (1 / (b.t - a.t))
+		return if settle and k >= #keys then rate * 0 else rate
+	end
+	local a, b = keys[i], keys[i + 1]
+	local span = b.t - a.t
+	local u2, u3 = u * u, u * u * u
+	return read(a) * (2 * u3 - 3 * u2 + 1)
+		+ slope(i) * (span * (u3 - 2 * u2 + u))
+		+ read(b) * (3 * u2 - 2 * u3)
+		+ slope(i + 1) * (span * (u3 - u2))
+end
+
+function Shots.at(t: number): Take
+	for _, take in takes do
+		if t < take.keys[#take.keys].t then
+			return take
+		end
+	end
+	return takes[#takes]
+end
+
+function Shots.first(scene: string): Take?
+	for _, take in takes do
+		if take.scene == scene then
+			return take
+		end
+	end
+	return nil
+end
+
+function Shots.frame(take: Take, slot: number): CFrame
+	return if take.frame == "plot"
+		then Territories.plotCFrame(slot)
+		elseif take.frame == "market" then Territories.MARKET
+		else CFrame.new()
+end
+
+-- Where the camera is `t` seconds into the film, in world space, and its field of view.
+function Shots.view(take: Take, slot: number, t: number): (CFrame, number)
+	local keys = take.keys
+	local last = #keys
+	t = math.clamp(t, keys[1].t, keys[last].t)
+	local i = 1
+	while i < last - 1 and t >= keys[i + 1].t do
+		i += 1
+	end
+	-- two equal keys at the end hold still: nothing may swing past them
+	if keys[i].at == keys[i + 1].at and keys[i].look == keys[i + 1].look then
+		return Shots.frame(take, slot) * CFrame.lookAt(keys[i].at, keys[i].look), keys[i].fov
+	end
+	if last > 2 and keys[last].at == keys[last - 1].at then
+		keys = table.move(keys, 1, last - 1, 1, {})
+	end
+	local u = (t - keys[i].t) / (keys[i + 1].t - keys[i].t)
+	local settle = take.settle == true
+	local function read(get: (Key) -> any): any
+		return along(keys, i, u, settle, get)
+	end
+	local at = read(function(k)
+		return k.at
+	end)
+	local look = read(function(k)
+		return k.look
+	end)
+	local fov = read(function(k)
+		return k.fov
+	end)
+	local roll = read(function(k)
+		return k.roll or 0
+	end)
+	return Shots.frame(take, slot) * CFrame.lookAt(at, look) * Angles(0, 0, math.rad(roll)), fov
+end
+
+return Shots

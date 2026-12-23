@@ -40,4 +40,7 @@ for _, c in loaded do
 		task.spawn(c.Start)
 	end
 end
-(Players.LocalPlayer :: Player):SetAttribute("ClientReady", true) -- ends the loading screen
+local Trailer = require(Client.World.Trailer)
+Trailer.Start() -- does nothing outside the place the trailer is filmed in
+local player = Players.LocalPlayer :: Player
+player:SetAttribute("ClientReady", true) -- ends the loading screen

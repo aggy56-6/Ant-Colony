@@ -33,6 +33,7 @@ local ORDER = {
 	"LeaderboardService",
 	"FunnelService",
 	"DevService", -- does nothing outside Studio
+	"TrailerService", -- does nothing outside the place the trailer is filmed in
 }
 
 local loaded: { { name: string, module: any } } = {}

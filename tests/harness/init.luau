@@ -262,6 +262,7 @@ local INSTANCE_PROPS = {
 	CurrentPage = true,
 	WalkToPart = true,
 	RespawnLocation = true,
+	ReplicationFocus = true,
 }
 
 local function setParent(inst, parent)
