@@ -104,27 +104,39 @@ return {
 		end
 		t.ok(melee > 15)
 	end,
-	["strikes are smooth, leave from rest and come back to it"] = function(t)
-		for _, def in Units.list do
+	["strikes and powers are smooth, leave from rest and come back to it"] = function(t)
+		local function check(def, special, seconds)
 			local key = Ants.keyFor(def)
 			local rig = Ants.build(key, RED, 1)
 			local fly = flies(rig, key)
-			local seconds = math.clamp(def.cooldown * 0.85, 0.35, 1.1)
+			local moved = 0
 			play(rig, fly, seconds + 0.1, function(state, time)
 				local p = time / seconds
 				state.attack, state.far, state.below = if p < 1 then p else 0, 5, 3
+				state.special = special
 				return HOME
 			end, function(out, last, time)
 				local far, which = jump(rig, out, last)
+				moved += far
 				t.ok(far < (if fly then 4 else 1.7), `{key} part {which} jumps {far} at {time / seconds}`)
 			end)
+			t.ok(moved > 0.5, `{key} hardly moves`)
 			local a, b = {}, {}
 			for _, edge in { 1e-4, 1 - 1e-4 } do
-				local state = { moving = 0, attack = 0, fly = fly, seed = 1, far = 5, below = 3 }
+				local state =
+					{ moving = 0, attack = 0, fly = fly, seed = 1, far = 5, below = 3, special = special }
 				Ants.pose(rig, HOME, 3, state, a)
 				state.attack = edge
 				Ants.pose(rig, HOME, 3, state, b)
 				t.ok(jump(rig, a, b) < 0.05, `{key} is off its rest pose at {edge}`)
+			end
+		end
+		local powers = { web = 0.8, ambush = 0.93, raise = 1, eclipse = 1.7 } -- seconds, see UnitRenderer
+		for _, def in Units.list do
+			check(def, nil, math.clamp(def.cooldown * 0.85, 0.35, 1.1))
+			local power = Units.powers[def.id]
+			if power and powers[power.kind] then
+				check(def, true, powers[power.kind])
 			end
 		end
 	end,

@@ -5,7 +5,9 @@ local Shared = ReplicatedStorage.Shared
 local Emblems = require(Shared.Models.Emblems)
 local Kit = require(Shared.Models.Kit)
 local Materials = require(Shared.Config.Materials)
+local Queens = require(Shared.Models.Queens)
 local Model3D = require(script.Parent.Model3D)
+local QueenView = require(script.Parent.QueenView)
 local Ui = require(script.Parent.Ui)
 
 type Builder = (Model, Color3) -> ()
@@ -245,6 +247,30 @@ icon("research", { yaw = 18, pitch = 12 }, function(m) -- a flask with a sprout 
 	egg(m, CF(0.35, -0.75, -0.92), V(0.3, 0.3, 0.2), rgb(200, 240, 255))
 	egg(m, CF(0.1, -0.3, -1.0), V(0.2, 0.2, 0.14), rgb(200, 240, 255))
 end)
+icon(
+	"trial",
+	{ yaw = 16, pitch = 16 },
+	function(m) -- the host of the challenge: headband, crest, the one antenna he has left
+		local rust, dark = rgb(222, 116, 56), rgb(140, 62, 34)
+		box(m, CF(0, 0, 0), V(2.4, 1.9, 1.7), rust)
+		box(m, CF(0, 0.66, 0), V(2.54, 0.36, 1.84), RED)
+		for i, tall in { 0.8, 0.65, 0.45 } do
+			box(
+				m,
+				CF(0, 0.9 + tall / 2, -0.95 + i * 0.52) * angles(0.2, 0, 0),
+				V(0.8, tall, 0.5),
+				shade(GOLD, (2 - i) * 0.16)
+			)
+		end
+		rod(m, V(0.85, 0.9, -0.3), V(1.35, 1.7, -0.4), 0.26, dark)
+		for _, s in { -1, 1 } do
+			box(m, CF(s * 0.74, 0.02, -0.86), V(0.64, 0.72, 0.2), BLACK)
+			box(m, CF(s * 0.6, 0.2, -0.98), V(0.24, 0.24, 0.1), WHITE)
+			box(m, CF(s * 0.62, -0.78, -1.2) * angles(0, s * 0.3, 0), V(0.42, 0.42, 1.1), WHITE)
+			box(m, CF(s * 0.44, -0.78, -1.76) * angles(0, s * -0.5, 0), V(0.66, 0.38, 0.38), WHITE)
+		end
+	end
+)
 icon("settings", { yaw = 16, pitch = 10 }, function(m)
 	gear(m, STEEL)
 end)
@@ -264,6 +290,27 @@ icon("quests", { yaw = -16, pitch = 10 }, function(m) -- note on a leaf
 end)
 icon("queens", { yaw = 14, pitch = 16 }, function(m)
 	crown(m, CF(0, -0.5, 0), 1.2)
+end)
+icon("trophy", { yaw = 16, pitch = 12 }, function(m) -- gold cup with a red star
+	box(m, CF(0, -1.45, 0), V(1.7, 0.5, 1.3), WOOD)
+	Kit.stack(m, CF(0, -1.2, 0), 0.3, 1.2, 0.6, 3, { color = shade(GOLD, -0.12) })
+	Kit.cylinder(m, CF(0, -0.75, 0), 0.7, 0.42, { color = shade(GOLD, -0.12) })
+	Kit.stack(m, CF(0, -0.6, 0), 1.75, 0.9, 2.25, 6, { color = GOLD })
+	Kit.cylinder(m, CF(0, 1.22, 0), 0.26, 2.5, { color = shade(GOLD, 0.35) })
+	Kit.cylinder(m, CF(0, 1.37, 0), 0.06, 2.05, { color = shade(GOLD, -0.4) })
+	for _, s in { -1, 1 } do
+		local last = V(s * 0.95, 0.9, 0)
+		for _, p in { V(1.55, 0.95, 0), V(1.75, 0.45, 0), V(1.4, -0.1, 0), V(0.75, -0.3, 0) } do
+			local at = V(s * p.X, p.Y, 0)
+			rod(m, last, at, 0.28, shade(GOLD, 0.15))
+			last = at
+		end
+	end
+	for i = 0, 4 do
+		egg(m, CF(0, 0.38, -1.02) * angles(0, 0, i * pi * 0.4) * CF(0, 0.26, 0), V(0.32, 0.62, 0.2), RED)
+	end
+	egg(m, CF(0, 0.38, -1.06), V(0.46, 0.46, 0.2), RED)
+	egg(m, CF(-0.72, 0.75, -0.82), V(0.2, 0.5, 0.14), WHITE)
 end)
 icon("allies", { yaw = 0, pitch = 6 }, function(m)
 	local a, b = Kit.model("a"), Kit.model("b")
@@ -644,44 +691,6 @@ for _, def in Materials.list do
 	}
 end
 
--- Bust of a visiting queen: face, lashes, petal collar and crown. `unknown` flattens her to a silhouette.
-local function queenBust(color: Color3, unknown: boolean): Model
-	local m = Kit.model("queen")
-	egg(m, CF(0, -2.1, 0.35), V(2.2, 1.8, 1.7), shade(color, -0.2))
-	for i = 0, 8 do
-		local a = math.rad(-120 + i * 30)
-		local at = V(math.sin(a) * 1.15, -1.35, -math.cos(a) * 1.0 + 0.2)
-		egg(
-			m,
-			CF(at) * angles(0, -a, 0) * angles(-0.5, 0, 0),
-			V(0.8, 1.05, 0.3),
-			if i % 2 == 0 then rgb(255, 246, 226) else rgb(250, 170, 190)
-		)
-	end
-	egg(m, CF(0, -1.45, -0.95), V(0.5, 0.5, 0.4), GOLD)
-	face(m, color, false)
-	for _, s in { -1, 1 } do
-		for i = 0, 2 do
-			rod(
-				m,
-				V(s * (0.6 + i * 0.13), 0.55 - i * 0.12, -0.92),
-				V(s * (0.78 + i * 0.2), 0.82 - i * 0.16, -1.05),
-				0.09,
-				BLACK
-			)
-		end
-	end
-	crown(m, CF(0, 1.12, 0.05), 0.72)
-	if unknown then
-		for _, part in m:GetDescendants() :: { any } do
-			if part:IsA("BasePart") then
-				part.Color = rgb(74, 52, 44)
-			end
-		end
-	end
-	return m
-end
-
 local Icons = {}
 function Icons.emblem(id: string, color: Color3, props: Ui.Props): Frame
 	return Model3D.lazy(`emblem:{id}:{color:ToHex()}`, function()
@@ -690,11 +699,18 @@ function Icons.emblem(id: string, color: Color3, props: Ui.Props): Frame
 		return m
 	end, { yaw = 0, pitch = 0 }, props)
 end
-function Icons.queen(color: Color3, props: Ui.Props, unknown: boolean?): Frame
-	local hidden = unknown == true
-	return Model3D.lazy(`queen:{if hidden then "?" else color:ToHex()}`, function()
-		return queenBust(color, hidden)
-	end, { yaw = 18, pitch = 6, zoom = 1.05 }, props)
+-- `unknown`: only her outline, for queens the player has yet to meet. `aspect`: width / height of where she stands.
+function Icons.queen(id: string, props: Ui.Props, unknown: boolean?, aspect: number?): Frame
+	return Model3D.lazy(`queen:{id}`, function()
+		return Queens.still(id)
+	end, {
+		yaw = QueenView.options.yaw,
+		pitch = QueenView.options.pitch,
+		zoom = QueenView.options.zoom,
+		figure = true,
+		aspect = aspect,
+		silhouette = unknown,
+	}, props)
 end
 -- For tools/pictures.
 function Icons.names(): { string }

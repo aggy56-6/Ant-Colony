@@ -248,15 +248,43 @@ return {
 		t.eq(a.colony.data.materials.crumbs, 50, table.concat(a.toasts, "; "))
 		t.ok((b.colony.data.materials.crumbs or 0) > had, "arrived")
 		a.open("allies", "yard")
-		a.press("Break")
-		t.ok(not World.areAllies("101", "102"), "parted")
+		-- the ally is told unless the box is cleared, and every time it starts ticked
+		local told, toast = 0, b.colony.toast
+		b.colony.toast = function(self, kind, text)
+			told += if text:find("ended the alliance") then 1 else 0
+			return toast(self, kind, text)
+		end
+		for round, tell in { true, false, true } do
+			a.press("Break")
+			t.ok(World.areAllies("101", "102"), "asks first")
+			a.press("Keep")
+			t.ok(World.areAllies("101", "102"), "kept")
+			a.press("Break")
+			if not tell then
+				a.press("Tell them")
+			end
+			a.press("End it")
+			t.ok(not World.areAllies("101", "102"), "parted")
+			h:advance(1)
+			t.eq(told, if round == 3 then 2 else 1, "told")
+			if round < 3 then
+				t.ok(h:request(a.player, "RequestAlly", "102"))
+				t.ok(h:request(b.player, "RequestAlly", "101"))
+				h:advance(1)
+			end
+		end
 
 		a.open("settings")
 		local settings = a.colony.data.settings
 		a.press("-")
 		t.near(settings.music, h:shared("Config/Settings").music.default - 0.1, 1e-6) -- the first row
 		for key, title in
-			{ lowDetail = "Low detail", showHealth = "Health bars", notifications = "Tips and news" }
+			{
+				lowDetail = "Low detail",
+				showHealth = "Health bars",
+				notifications = "News",
+				tips = "Show tips",
+			}
 		do
 			local old = settings[key]
 			if old == nil then

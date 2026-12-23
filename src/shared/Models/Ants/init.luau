@@ -21,6 +21,8 @@ for _, group in
 		require(script.Beetles).builders,
 		require(script.Fliers).builders,
 		require(script.Hunters).builders,
+		require(script.Night).builders,
+		require(script.Festive).builders,
 	}
 do
 	for key, builder in group do

@@ -101,18 +101,20 @@ end
 local function setNightMarket(isOpen: boolean)
 	local items: { { id: string, amber: number, stock: number } } = {}
 	if isOpen then
-		local pool = table.clone(Shop.nightMarket.pool)
-		for _ = 1, math.min(Shop.nightMarket.slots, #pool) do
-			local row = Pick.weighted(pool, function(r)
-				return r[2]
-			end, roll()) :: { any }
-			table.remove(pool, table.find(pool, row) :: number)
-			local def = Buildings.get(row[1])
-			table.insert(items, {
-				id = def.id,
-				amber = def.amber :: number,
-				stock = random:NextInteger(1, row[3]),
-			})
+		for _, shelf in Shop.nightMarket.shelves do
+			local rows = table.clone(shelf.rows)
+			for _ = 1, shelf.slots do
+				local row = Pick.weighted(rows, function(r)
+					return r[2]
+				end, roll()) :: { any }
+				table.remove(rows, table.find(rows, row) :: number)
+				local def = Buildings.get(row[1])
+				table.insert(items, {
+					id = def.id,
+					amber = def.amber :: number,
+					stock = random:NextInteger(1, row[3]),
+				})
+			end
 		end
 	end
 	World.set({ "nightMarket" }, {
@@ -154,15 +156,18 @@ local function grant(colony: Colony, reward: { amber: number?, sugar: number? })
 end
 
 -- News for the whole yard. Whoever is still learning the basics is left in peace.
-local function tell(text: string)
+local function tell(text: string, kind: ("info" | "quiet")?)
 	for _, colony in ColonyService.all() do
 		if (tonumber(colony.data.settings.tutorial) or 0) >= TUTORIAL_DONE then
-			colony:toast("info", text)
+			colony:toast(kind or "info", text)
 		end
 	end
 end
 
+-- Paid for with Robux, so a delivery that is only seconds away must not clear the shelves again: they stay full until
+-- the one after it.
 function ShopService.fillShelves(colony: Colony)
+	colony:set({ "shop", "restockAt" }, nextDelivery() + Game.SHOP_RESTOCK)
 	colony:set({ "shop", "items" }, Economy.fullShelves(colony.data))
 	autoBuy(colony)
 end
@@ -193,7 +198,7 @@ function ShopService.Start()
 				return
 			elseif Clock.now() >= colony.data.shop.restockAt then
 				restock(colony)
-			elseif colony.data.shop.restockAt ~= nextDelivery() then
+			elseif colony.data.shop.restockAt > nextDelivery() + Game.SHOP_RESTOCK then
 				colony:set({ "shop", "restockAt" }, nextDelivery()) -- saved when everyone had a clock of their own
 			end
 		end)
@@ -209,7 +214,7 @@ function ShopService.Start()
 					task.spawn(restock, colony)
 				end
 			end
-			tell("Shop has restocked!")
+			tell("Shop has restocked!", "quiet") -- the Buy button rings
 		end
 	end)
 

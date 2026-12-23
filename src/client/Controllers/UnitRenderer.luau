@@ -17,6 +17,7 @@ local Ants = require(Shared.Models.Ants)
 local State = require(script.Parent.Parent.State)
 local Pace = require(script.Parent.Parent.Pace)
 local Sides = require(script.Parent.Parent.World.Sides)
+local Spells = require(script.Parent.Parent.World.Spells)
 local Sight = require(script.Parent.Parent.World.Sight)
 
 local DELAY = 0.22 -- seconds behind the newest snapshot, so there are always two to blend between
@@ -37,6 +38,8 @@ local LOOK_ROUND = 41 -- frames between two looks at who is near, per unit
 local WARY_AT = 26 -- studs at which an enemy makes a unit take guard
 local BAR_DISTANCE, BAR_LIMIT = 110, 40
 local OFFSCREEN_PERIOD = 15 -- frames between updates of units nobody is looking at
+local POWER_TIME = { web = 0.8, raise = 1, eclipse = 1.7 } :: { [string]: number } -- how long using a power takes to watch
+local GHOST_OWN, GHOST_ENEMY = 0.5, 0.86 -- how clear hidden ones are to their own side, and to the others
 local TELEPORT = 40 -- studs in one snapshot; beyond this the unit jumps instead of gliding
 
 export type Unit = {
@@ -44,6 +47,7 @@ export type Unit = {
 	def: Types.UnitDef,
 	slot: number,
 	mutated: boolean,
+	elite: boolean,
 	hp: number,
 	position: Vector3, -- as drawn, hover height included
 	fly: boolean,
@@ -68,6 +72,12 @@ type Record = Unit & {
 	diesAt: number,
 	attackAt: number,
 	attackTime: number,
+	special: boolean, -- the attack is the use of its power
+	powerAt: number, -- when that begins; inf = not waiting to
+	status: number, -- UnitCodec.STATUS bits
+	ghost: number, -- how clear its parts are now
+	sunk: number, -- 0..1, how far a flier has been pulled out of the sky
+	spells: { [Spells.Kind]: Spells.Spell },
 	target: number, -- who it strikes at
 	far: number, -- a stinging flier's way to the target, along and down
 	below: number,
@@ -100,6 +110,13 @@ type Bar = { gui: BillboardGui, fill: Frame, nid: number }
 local UnitRenderer = {
 	hatched = Signal.new() :: Signal.Signal<Unit>,
 	died = Signal.new() :: Signal.Signal<Unit>,
+	power = Signal.new() :: Signal.Signal<Unit, Unit?, number>, -- who uses it, on whom, seconds until it shows
+}
+local STATUS = UnitCodec.STATUS
+local SPELLS: { { kind: Spells.Kind, bit: number } } = {
+	{ kind = "web", bit = STATUS.pinned },
+	{ kind = "shield", bit = STATUS.shield },
+	{ kind = "raised", bit = STATUS.raised },
 }
 
 local units: { [number]: Record } = {}
@@ -129,11 +146,21 @@ local idleCount = 0
 local bulkParts: { BasePart } = {}
 local bulkFrames: { CFrame } = {}
 
+local function fade(u: Record, rig: Ants.Rig, ghost: number)
+	if u.ghost ~= ghost then
+		u.ghost = ghost
+		for _, part in rig.parts do
+			part.LocalTransparencyModifier = ghost
+		end
+	end
+end
+
 local function release(u: Record)
 	local rig = u.rig
 	if not rig then
 		return
 	end
+	fade(u, rig, 0) -- the next to wear it may have nothing to hide
 	u.rig = nil
 	if u.lod ~= FAR then
 		detailed -= #rig.parts
@@ -155,7 +182,18 @@ local function release(u: Record)
 	end
 end
 
+local function lift(u: Record, kind: Spells.Kind)
+	local spell = u.spells[kind]
+	if spell then
+		Spells.put(spell, bulkParts, bulkFrames)
+		u.spells[kind] = nil
+	end
+end
+
 local function unmark(u: Record)
+	for _, s in SPELLS do
+		lift(u, s.kind)
+	end
 	if u.mark then
 		Sides.put(u.mark, bulkParts, bulkFrames)
 		u.mark = nil
@@ -163,7 +201,7 @@ local function unmark(u: Record)
 end
 
 local function borrow(u: Record, lod: number, mayBuild: boolean): boolean
-	local color = slotColor(u.slot)
+	local color = if u.elite then Palette.elite else slotColor(u.slot)
 	local look = `{u.def.id}/{color:ToHex()}/{lod}/{u.mutated}`
 	local idle = pool[look]
 	local rig: Ants.Rig
@@ -174,7 +212,8 @@ local function borrow(u: Record, lod: number, mayBuild: boolean): boolean
 		if not mayBuild then
 			return false
 		end
-		local made = Ants.build(u.key, color, u.def.scale * (if u.mutated then 1.15 else 1), lod)
+		local grown = if u.elite then Palette.ELITE_SCALE elseif u.mutated then 1.15 else 1
+		local made = Ants.build(u.key, color, u.def.scale * grown, lod)
 		if u.mutated then
 			for _, part in made.parts do
 				part.Reflectance = 0.3
@@ -278,6 +317,7 @@ local function add(s: UnitCodec.Spawn, now: number)
 		def = def,
 		slot = s.slot,
 		mutated = s.flags % 2 == 1,
+		elite = s.flags // UnitCodec.ELITE % 2 == 1,
 		hp = s.hp,
 		position = Vector3.new(s.x, if fly then HOVER else 0, s.z),
 		key = Ants.keyFor(def),
@@ -299,6 +339,12 @@ local function add(s: UnitCodec.Spawn, now: number)
 		diesAt = math.huge,
 		attackAt = -math.huge,
 		attackTime = 1,
+		special = false,
+		powerAt = math.huge,
+		status = s.flags // 2 % 16,
+		ghost = 0,
+		sunk = 0,
+		spells = {},
 		target = 0,
 		far = 0,
 		below = 0,
@@ -356,7 +402,7 @@ local function move(m: UnitCodec.Move, now: number)
 	u.t2, u.x2, u.z2, u.a2 = now, m.x, m.z, m.yaw
 end
 
-local function onUnits(spawns: buffer?, deaths: buffer?)
+local function onUnits(spawns: buffer?, deaths: buffer?, marks: buffer?)
 	local now = os.clock()
 	if deaths then
 		for _, nid in UnitCodec.decodeDeaths(deaths) do
@@ -367,6 +413,7 @@ local function onUnits(spawns: buffer?, deaths: buffer?)
 				hideBar(nid)
 				-- a blow still on its way lands first
 				unmark(u)
+				u.status = 0
 				u.diesAt = math.max(now + DELAY, math.min(u.hurtAt, now + LATE))
 				table.insert(dying, u)
 				UnitRenderer.died:Fire(u)
@@ -376,6 +423,14 @@ local function onUnits(spawns: buffer?, deaths: buffer?)
 	if spawns then
 		for _, s in UnitCodec.decodeSpawns(spawns) do
 			add(s, now)
+		end
+	end
+	if marks then
+		for _, m in UnitCodec.decodeMarks(marks) do
+			local u = units[m.nid]
+			if u then
+				u.status = m.status
+			end
 		end
 	end
 end
@@ -471,13 +526,35 @@ local function strike(u: Record, target: Record, now: number)
 	end
 end
 
+-- An ambush is the blow that follows in the same packet; every other power waits until the last blow is over.
+local function usePower(u: Record, now: number)
+	local power = Units.powers[u.def.id]
+	if not power then
+		return
+	end
+	local delay = 0
+	if power.kind == "ambush" then
+		u.special, u.attackAt, u.attackTime = true, now, attackTime(u.def)
+		u.status -= bit32.band(u.status, STATUS.hidden)
+	else
+		u.powerAt = math.max(now, u.attackAt + u.attackTime)
+		delay = u.powerAt - now
+	end
+	UnitRenderer.power:Fire(u, units[u.target] or fallen(u.target), delay)
+end
+
 local function onShots(packet: buffer)
 	local now = os.clock()
 	for _, s in UnitCodec.decodeShots(packet) do
 		local u = units[s.from]
-		if u and now - u.attackAt > 0.15 then
-			u.attackAt = now
-			u.attackTime = attackTime(u.def)
+		if u and s.from == s.to then
+			usePower(u, now)
+		elseif u and (now - u.attackAt > 0.15 or u.special) then
+			if not u.special or now - u.attackAt >= u.attackTime then -- a power is played to its end
+				u.special = false
+				u.attackAt = now
+				u.attackTime = attackTime(u.def)
+			end
 			u.target = s.to
 			u.wary = not u.def.heal
 			local target = units[s.to] or fallen(s.to)
@@ -516,7 +593,8 @@ local function resetPose(u: Record)
 	pose.seed = u.nid
 	pose.advance, pose.spin, pose.turn, pose.surge = u.advance, u.spin, u.turn, u.surge
 	pose.alert, pose.hurt, pose.cheer, pose.greet = u.alert, nil, nil, nil
-	pose.limp, pose.splay, pose.crouch = 0, 0, 0
+	pose.special = u.special
+	pose.limp, pose.splay, pose.crouch = 0, 0.6 * u.sunk, 0
 end
 
 local flashes: { { light: Highlight, till: number } } = {}
@@ -601,7 +679,12 @@ local function advance(u: Record, now: number)
 		Ants.follow(u, if u.rig then u.rig.stride else 3, speed / (u.def.speed * 0.5), dist, turned, dt)
 		u.drawnAt = now
 	end
-	local y = if u.fly then HOVER + math.sin(now * 1.7 + u.nid) * 0.6 else 0
+	local y = 0
+	if u.fly then
+		local down = if bit32.btest(u.status, STATUS.pinned) then 1 else 0
+		u.sunk += (down - u.sunk) * math.min(1, dt * 9)
+		y = (HOVER + math.sin(now * 1.7 + u.nid) * 0.6) * (1 - u.sunk)
+	end
 	u.position = Vector3.new(x, y, z)
 end
 
@@ -693,6 +776,10 @@ local function stepLiving(now: number, eye: Vector3)
 		if lod ~= FAR and (frame + nid) % LOOK_ROUND == 0 then
 			lookRound(u, now)
 		end
+		if now >= u.powerAt then
+			u.special, u.attackAt, u.powerAt = true, u.powerAt, math.huge
+			u.attackTime = POWER_TIME[(Units.powers[u.def.id] :: Types.Power).kind] or 1
+		end
 		resetPose(u)
 		local root = CFrame.new(u.position) * CFrame.Angles(0, u.yaw, 0)
 		local age = now - u.bornAt
@@ -718,12 +805,28 @@ local function stepLiving(now: number, eye: Vector3)
 		end
 		draw(u, rig, root, now)
 		local side: Sides.Side = sides[u.slot] or "enemy"
-		if not u.mark or u.mark.side ~= side then
+		local hidden = bit32.btest(u.status, STATUS.hidden)
+		local secret = hidden and side == "enemy" -- a shimmer is all the others get
+		fade(u, rig, if secret then GHOST_ENEMY elseif hidden then GHOST_OWN else 0)
+		if u.mark and (secret or u.mark.side ~= side) then
 			unmark(u)
-			u.mark = Sides.take(side, u.def.radius, folder)
 		end
-		Sides.place(u.mark :: Sides.Mark, u.position, rig.height, now, nid, bulkParts, bulkFrames)
-		if showHealth and u.hp < 1 and u.hp > 0 and distance < BAR_DISTANCE * scale then
+		if not secret then
+			if not u.mark then
+				u.mark = Sides.take(side, u.def.radius, folder)
+			end
+			Sides.place(u.mark :: Sides.Mark, u.position, rig.height, now, nid, bulkParts, bulkFrames)
+		end
+		for _, s in SPELLS do
+			if lod == FAR or not bit32.btest(u.status, s.bit) then
+				lift(u, s.kind)
+				continue
+			end
+			local spell = u.spells[s.kind] or Spells.take(s.kind, u.def.radius, folder)
+			u.spells[s.kind] = spell
+			Spells.place(spell, u.position, rig.height, now, nid, bulkParts, bulkFrames)
+		end
+		if showHealth and not secret and u.hp < 1 and u.hp > 0 and distance < BAR_DISTANCE * scale then
 			showBar(u, rig)
 		else
 			hideBar(nid)

@@ -139,6 +139,72 @@ function Idles.minding(c: Frame, e: number, f: number, _: number, s: number)
 	c.headRoll += 0.16 * e
 end
 
+-- Bolas spider: lets the drop circle, faster and wider, to keep in practice.
+function Idles.twirl(c: Frame, e: number, _: number, t: number)
+	c.whirl += 0.95 * e
+	c.armRight -= (0.25 + 0.06 * sin(t * 9)) * e
+	c.yaw += 0.08 * e
+	c.tailPitch += 0.06 * sin(t * 4.5) * e
+end
+-- Assassin bug: flat on its belly, only the head goes from side to side.
+function Idles.lurk(c: Frame, e: number, f: number, t: number, s: number)
+	c.y -= 0.4 * s * e
+	c.armRight -= 0.45 * e
+	c.armLeft -= 0.45 * e
+	c.headYaw += 0.6 * glance(f) * e
+	c.headPitch += 0.12 * e
+	c.feeler -= (0.25 - 0.1 * sin(t * 13)) * e
+end
+-- and whets the dagger on its forelegs.
+function Idles.whet(c: Frame, e: number, _: number, t: number)
+	c.middle += (0.42 + 0.16 * sin(t * 8)) * e
+	c.armRight += 0.3 * sin(t * 8) * e
+	c.armLeft -= 0.3 * sin(t * 8) * e
+	c.headPitch -= 0.16 * e
+end
+-- Whip scorpion: draws slow figures in the air with the lash.
+function Idles.flourish(c: Frame, e: number, f: number, _: number, s: number)
+	c.middle += 0.42 * sin(f * TAU * 2) * e
+	c.tip += 0.9 * sin(f * TAU * 2 - 1.4) * e
+	c.armYaw += 0.12 * e
+	c.y += 0.05 * s * e
+end
+-- Moon roller: wipes a spot off the moon and rolls it to and fro.
+function Idles.polish(c: Frame, e: number, f: number, t: number, s: number)
+	c.armRight += 0.26 * sin(t * 7) * e
+	c.armLeft += 0.26 * sin(t * 7 + 2) * e
+	c.orb += 0.5 * s * sin(f * TAU * 1.5) * e
+	c.headPitch -= 0.12 * e
+	c.headRoll += 0.12 * sin(f * TAU) * e
+end
+-- and looks up to see whether anybody misses it.
+function Idles.stargaze(c: Frame, e: number, f: number, _: number, s: number)
+	c.pitch += 0.12 * e
+	c.y += 0.14 * s * e
+	c.headPitch += 0.42 * e
+	c.headYaw += 0.3 * glance(f) * e
+end
+
+-- Peacock spider: the dance. Both front feet wave high while the fan swings from side to side and shivers.
+function Idles.dance(c: Frame, e: number, f: number, t: number, s: number)
+	local beat = sin(f * TAU * 3)
+	Frame.paws(c, e * (0.9 + 0.1 * beat), e * (0.9 - 0.1 * beat), 0.4, 0.8 + 0.08 * sin(t * 8), -0.24)
+	c.tailYaw += 0.42 * beat * e
+	c.middle += (0.2 + 0.05 * sin(t * 30)) * e
+	c.x += 0.2 * s * beat * e
+	c.roll -= 0.06 * beat * e
+	c.y += 0.1 * s * e
+end
+-- and takes a bow, fan folded back.
+function Idles.curtsy(c: Frame, e: number, f: number, _: number, s: number)
+	local bow = bump(f, 0.1, 0.9) * e
+	c.pitch -= 0.2 * bow
+	c.y -= 0.18 * s * bow
+	c.middle -= 0.5 * bow
+	c.armRight += 0.4 * bow
+	c.armLeft += 0.4 * bow
+end
+
 -- Habits of those who never land.
 function Idles.airLook(c: Frame, e: number, f: number)
 	local g = glance(f) * e
@@ -161,6 +227,15 @@ function Idles.airCurl(c: Frame, e: number, _: number, t: number)
 	c.headPitch -= 0.32 * e
 	c.pitch += 0.12 * e
 	c.feeler -= 0.3 * e
+end
+
+-- Vampire moth: rolls its tongue out, tastes the air, rolls it up again.
+function Idles.airUnroll(c: Frame, e: number, _: number, t: number)
+	local taste = 0.75 + 0.12 * sin(t * 6)
+	c.middle += taste * e
+	c.tip += taste * e
+	c.headPitch += 0.2 * e
+	c.wing += 0.14 * e
 end
 
 -- Plays whatever this unit is up to at time t. `calm` 0..1 fades it out when there is something better to do.

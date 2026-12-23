@@ -27,7 +27,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 13. `/bots 3`, then watch a neighbouring plot for two minutes. Good: a "Wild ... Colony" digs, hatches ants and takes the camp in front of it. `/bots raid` ends your protection, so one may come for your land after some minutes. `/bots 0` leaves bare soil and no stray ants or flags; `/bots auto` goes back to normal.
 
 **Workers, night and notices** (save the map again first, see `docs/STUDIO_SETUP.md`: the Picnic and the shopkeepers changed)
-- Build foragers until workers run out. Good: each shows as many ants as its card says, and one without workers stands still and makes nothing.
+- Build foragers until workers run out. Good: a fuller crew shows more ants (ten at most), and one without workers stands still and makes nothing.
 - Point at a Granary, then at a Forage Marker. Good: a gold square, and gold frames round what it helps. Collect the Granary by hand.
 - Place something. Good: every building stands on a tile in its rarity colour. Report: if the outlines are too strong or too weak.
 - Tap a building being dug and press "All diggers here", then again. Good: all diggers go there, then spread out.
@@ -44,6 +44,22 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Fight beside another colony. Good: blue discs are yours, gold are allies, red are enemies. Report: if they are too strong or too weak on grass.
 - Look at the leaderboard and hover over the worth card. Good: medals, avatars, and the number stays in place.
 - Open Quests. Good: three hourly quests with a countdown, and challenges to claim. Amber pieces appear on your land now and then; walk over one.
+
+**Launch patch** (pull request 5; the map does not have to be saved again for it)
+
+- [ ] Tutorial and menus in a small and a big window: no sentence is cut off
+- [ ] Last Ant Standing: type `/trial` to open the mound at once; otherwise it opens by the clock every 40 minutes. The boxer ant jumps out, the notice teleports, a run with keyboard, thumbstick and controller, the queen always visible, the Amber arrives, no second run
+- [ ] The Buy button's chime after a restock is pleasant; the quest bar folds and unfolds
+- [ ] Trophies tab with two supercolonies in one yard; ending an alliance with and without telling
+- `/sugar 5m`, `/learn`, place strong barracks, then open War Room > The Picnic. Good: its guards are bigger species than before, elite ones dark red, and the card compares your power with theirs. Send everything: it is a long, close fight, and guards never change in the middle of it.
+- Send a strong army to a Twig Camp. Good: two heavy helpers climb out of the ground with a horn and a shake. Report: if it is too easy or no fun.
+- `/amber 9000`, wait for the Night Market or use `/item bolas_den`, `ambush_log`, `vampire_roost`, `jewel_spire`, `acid_crypt`, `eclipse_hall`. Good: you can see each power in a fight (webs, a hidden bug, healing, risen enemies, acid, a shield). Report: any you can't make out.
+- Queue four buildings, leave for a minute and come back. Good: only those with diggers went on, and the window says how many start now. Rejoin at once. Good: the window opens then too.
+- Open Queens, tap several, roll one, crown one. Good: each moves in her own way, and the crowned one stands at your Queen's Court, also for a second player. Report: FPS beside her.
+
+**Tips**
+- On a phone, tap the label over a forager, also one some way off. Good: it empties at once, no card opens, and the label is easy to hit. Report: labels that cover each other.
+- After the tutorial, open a forager's card three times and close it. Good: a small tip comes up after a few seconds with an arrow over a forager; it goes away with a tap, by itself, or with a cheer once you do it. Settings > Tips lists all of them for your device.
 
 **Robux** (after filling in ids, see `docs/PRODUCTS.md`; Studio purchases are free tests)
 - Buy a boost, a Sugar pack and a sold-out building. Good: each arrives within a few seconds and the boost counts down at the bottom left.

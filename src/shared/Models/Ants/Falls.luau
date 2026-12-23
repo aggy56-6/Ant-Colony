@@ -38,6 +38,9 @@ end
 -- k = 0..1, side = -1 or 1, `hover` = height it falls from.
 function Falls.die(way: Way, k: number, rig: Pose.Rig, side: number, hover: number, state: Pose.State): CFrame
 	k = min(1, max(0, k))
+	if way == "flip" and rig.nature.upright then
+		way = "crumple"
+	end
 	local size, height = rig.size, rig.height
 	local sink = max(0, (k - Falls.SINK_FROM) / (1 - Falls.SINK_FROM))
 	local down = sink * sink * (height + 0.4)

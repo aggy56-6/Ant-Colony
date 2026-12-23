@@ -1,23 +1,28 @@
--- lune run tools/amber [days] [seed]   What free Amber a casual (1 h a day) and an active player (4 h a day) earn.
+-- lune run tools/amber [days] [seed] [army]   What free Amber a casual (1 h a day) and an active player (4 h a day) earn.
 -- The colony is played by tests/support/bot, everything that can be claimed is claimed, and the war is a modest script:
--- a handful of places each visit, one boss an hour. Read it after changing any Amber reward.
+-- a handful of places each visit, one boss an hour. `army` is the one taken into Last Ant Standing, a number in
+-- tests/support/contender (4 = mid game, 5 = late; 0 = none). Read it after changing any Amber reward.
 local process = require("@lune/process")
 local Bot = require("../tests/support/bot")
+local Contender = require("../tests/support/contender")
 
 local DAYS = tonumber(process.args[1]) or 7
 local SEED = tonumber(process.args[2]) or 1
+local ARMY = tonumber(process.args[3]) or 4
 -- Minutes into a visit, place, kind, soldiers beaten there. After these, one more place every half hour.
 local WAR = {
-	{ 6, "twig_1", "TwigCamp", 3 },
-	{ 12, "pebble_1", "PebbleGarrison", 16 },
-	{ 20, "twig_2", "TwigCamp", 3 },
-	{ 26, "pebble_2", "PebbleGarrison", 16 },
-	{ 36, "dew_1", "DewWell", 23 },
-	{ 50, "stump_1", "StumpFort", 27 },
+	{ 6, "twig_1", "TwigCamp", 4 },
+	{ 12, "pebble_1", "PebbleGarrison", 15 },
+	{ 20, "twig_2", "TwigCamp", 4 },
+	{ 26, "pebble_2", "PebbleGarrison", 15 },
+	{ 36, "dew_1", "DewWell", 24 },
+	{ 50, "stump_1", "StumpFort", 30 },
 }
 local LATER = { "FlowerLab", "DewWell", "PebbleGarrison", "StumpFort" }
 local FIRST_HOUR_OF_LAND = 0.4 -- the share of the script a colony manages on its first day
 local BOSS_AMBER = 22 -- 15 to 60 for each boss; one shows up in about three hours of four
+-- Last Ant Standing: how often somebody who is there while the mound is open goes in, and with what skill
+local TRIAL = { share = 0.75, skill = "average" }
 local PLAYERS = {
 	{ name = "casual, 1 h a day", visits = { { 18.2, 19.2 } } },
 	{ name = "active, 4 h a day", visits = { { 9.1, 10.6 }, { 17.2, 19.7 } } },
@@ -33,7 +38,16 @@ local ORDER = {
 	"challenges",
 	"amber drops",
 	"first land",
+	"last ant",
 }
+
+local function dice(seed)
+	local v = seed * 7919 + 1
+	return function()
+		v = v * 48271 % 2147483647
+		return v / 2147483647
+	end
+end
 
 for _, who in PLAYERS do
 	local visits = {}
@@ -49,6 +63,7 @@ for _, who in PLAYERS do
 	end
 	local start, seen, stage, bosses, lastVisit = nil, nil, 0, 0, -1
 	local soldiers = 0
+	local trialDice, trialOpening, trialDay, trialToday = dice(SEED), 0, 0, 0
 	Bot.play({
 		seed = SEED,
 		hours = DAYS * 24,
@@ -130,6 +145,23 @@ for _, who in PLAYERS do
 				end
 				claim("hourly bonus", "ClaimHourlyBonus")
 				claim("challenges", "ClaimChallenges")
+				local T = h:shared("Config/Trial")
+				local opening, open = T.opening(now)
+				if ARMY > 0 and open and opening ~= trialOpening then
+					trialOpening = opening
+					if trialDice() < TRIAL.share then
+						local entry = Contender.entry(h, Contender.ARMIES[ARMY])
+						local skill, seed = Contender.skill(TRIAL.skill), math.floor(trialDice() * 1e6)
+						local wave = Contender.play(h:shared("Logic/Trial"), T, skill, seed, entry).wave
+						if now // 86400 ~= trialDay then
+							trialDay, trialToday = now // 86400, 0
+						end
+						local amber = math.min(T.amber(wave), T.PER_DAY - trialToday)
+						trialToday += amber
+						colony:give("amber", amber)
+						note("last ant", day, amber)
+					end
+				end
 				local drop = data.derived.drop
 				if drop and p.Character and now % 7 < 5 then -- now and then nobody looks
 					p.Character:PivotTo(h:serverModule("Services/BonusService").place(colony, drop))

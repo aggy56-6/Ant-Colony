@@ -5,10 +5,12 @@ local Idles = require(script.Parent.Idles)
 
 export type Nature = {
 	attack: Attacks.Attack,
+	special: Attacks.Attack?, -- how it looks when it uses its power
 	idles: { Idles.Gesture },
 	pace: number, -- 1 = a small, restless ant; heavy bodies breathe and look about more slowly
 	paws: number, -- how many front pairs of legs may leave the ground for a gesture
 	muzzle: number?, -- kind of joint its shots leave from
+	upright: boolean?, -- holds a tail so high over its back that it can never end up lying on it
 }
 type Habits = { Idles.Gesture }
 local I = Idles
@@ -59,12 +61,26 @@ local natures = {
 	lacewing = nature(Attacks.airMend, 0.9, FLIER),
 	firefly = nature(Attacks.beam, 0.9, FLIER),
 	moth = nature(Attacks.gust, 0.6, FLIER),
+	bolas = nature(Attacks.cast, 0.85, { I.twirl, I.look, I.twirl, I.pulse, I.feelAir }, 0),
+	assassin = nature(Attacks.stab, 0.8, { I.lurk, I.look, I.whet, I.lurk }, 0),
+	vampire = nature(Attacks.drink, 0.75, { I.airLook, I.airUnroll, I.airSway, I.airUnroll }),
+	jewel = nature(Attacks.needle, 0.95, { I.airLook, I.airCurl, I.airSway, I.airDip }),
+	whip = nature(Attacks.crack, 0.7, { I.flourish, I.snapClaws, I.flourish, I.shake }, 0),
+	roller = nature(Attacks.bowl, 0.5, { I.polish, I.stargaze, I.polish, I.look }, 0),
+	peacock = nature(Attacks.dazzle, 0.95, { I.dance, I.look, I.dance, I.curtsy }),
 	boss_mantis = nature(Attacks.scytheSlam, 0.6, { I.wipeScythe, I.sway, I.look }, 0),
 	boss_termite_king = nature(Attacks.kingSlam, 0.6, { I.brandish, I.look, I.clack, I.shake }),
 	boss_wasp_queen = nature(Attacks.queenDive, 0.7, FLIER),
 } :: { [string]: Nature }
 
-local HEAD, ABDOMEN, ARM, LOAD = 5, 8, 10, 16 -- Pose.Kind, which cannot be required from here
+natures.bolas.special = Attacks.reel
+natures.assassin.special = Attacks.ambush
+natures.jewel.special = Attacks.beckon
+natures.roller.special = Attacks.eclipse
+natures.scorpion.upright = true
+natures.whip.upright = true
+
+local HEAD, ABDOMEN, ARM, LOAD, BOLAS = 5, 8, 10, 16, 17 -- Pose.Kind, which cannot be required from here
 local muzzles: { [string]: number } = {
 	spitter = ABDOMEN,
 	venom_adept = ABDOMEN,
@@ -78,6 +94,8 @@ local muzzles: { [string]: number } = {
 	moth = HEAD,
 	scorpion = ARM,
 	medic = LOAD,
+	bolas = BOLAS,
+	whip = ARM,
 }
 for key, kind in muzzles do
 	natures[key].muzzle = kind

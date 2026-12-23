@@ -59,6 +59,9 @@ local function run(t, minutes, seed)
 	local crowd = SEATS -- how many people want to be here at the moment
 	local clashes = {} -- wild id -> batches in a player's colour
 	local settlers, crowdEndsAt = {}, 0
+	local spells = 0 -- how often the crowd has changed
+	local Bots = h:shared("Config/Bots")
+	local roomSince, lastWild = nil, 0 -- since when there has been room for another wild colony
 
 	-- Placing and picking up only move an item between the bag and the plot, so the total must stay. Any other change
 	-- to the bag, and every sold building, changes the total.
@@ -135,6 +138,7 @@ local function run(t, minutes, seed)
 		table.insert(QUEENS, q.id)
 	end
 
+	local trialRuns = {} -- [seat] = run id
 	local actions = {
 		Place = function(i, data)
 			local id = anyKey(data.inventory) or "crumb_pile"
@@ -275,6 +279,50 @@ local function run(t, minutes, seed)
 			request(i, "TakeDrop", if drop then drop.id else "1")
 			request(i, "TakeDrop", if drop then drop.id else "1")
 		end,
+		TrialStart = function(i)
+			local body = seats[i].player.Character
+			if body and chance(0.7) then
+				body:PivotTo(body:GetPivot().Rotation + Territories.MOUND.Position)
+			end
+			if not World.root.trial.open and chance(0.3) then
+				h:serverModule("Services/TrialService").set(true)
+			end
+			local player = seats[i].player
+			if chance(0.5) then
+				Colonies.get(player):set({ "queens", "owned", "nettle" }, 1)
+			end
+			calls += 1
+			h:_spawn(function()
+				h.callingPlayer = player
+				local ok, started = remotes.TrialStart:InvokeServer("nettle")
+				if ok then
+					accepted += 1
+					trialRuns[i] = started.id
+				end
+			end)
+		end,
+		TrialMoves = function(i)
+			local fight = h:serverModule("Services/TrialService").peek(Colonies.get(seats[i].player))
+			for _ = 1, 3 do -- sometimes sense, sometimes not
+				local bytes = buffer.create(rng:NextInteger(0, 120))
+				local direction = rng:NextInteger(0, 32)
+				for n = 0, buffer.len(bytes) - 1 do
+					buffer.writeu8(bytes, n, if chance(0.02) then rng:NextInteger(0, 255) else direction)
+				end
+				if fight and fight.phase == "choose" and buffer.len(bytes) > 0 then
+					buffer.writeu8(bytes, 0, 241)
+				end
+				local from = if fight and chance(0.9)
+					then fight.tick + fight.wave - fight.entry.start -- every tick was an input, and every choice
+					else rng:NextInteger(0, 500)
+				request(i, "TrialMoves", trialRuns[i] or "1", from, bytes, 0)
+			end
+		end,
+		TrialStop = function(i)
+			if chance(0.3) then
+				request(i, "TrialStop", trialRuns[i] or "1")
+			end
+		end,
 		RedeemCode = function(i)
 			request(i, "RedeemCode", pick({ "FIRSTDIG", "sugarrush", "nope" }))
 		end,
@@ -335,6 +383,19 @@ local function run(t, minutes, seed)
 		end,
 		Ready = function(i)
 			request(i, "Ready")
+		end,
+		Track = function(i)
+			local what = {
+				"premium",
+				"walking",
+				"tutorial_done",
+				"tutorial_dig",
+				"phone",
+				"amber_15",
+				"swift",
+				"junk",
+			}
+			request(i, "Track", pick({ "device", "doing", "offer" }), pick(what))
 		end,
 		Junk = function(i)
 			local names = {}
@@ -408,6 +469,21 @@ local function run(t, minutes, seed)
 
 	local Economy = h:shared("Logic/Economy")
 	local stocked: { [string]: number } = {} -- goods each player had at the last check
+	-- The limit is checked at the moment goods come in: a forager stashed right after that lowers it, and what is
+	-- carried by then stays. `roomy` keeps the highest limit goods came in under since the last check.
+	local roomy = {}
+	local addMaterial = BuildingService.addMaterial
+	BuildingService.addMaterial = function(colony, material, amount, unlimited)
+		local moved = addMaterial(colony, material, amount, unlimited)
+		if moved > 0 and not unlimited then
+			local most, now =
+				Economy.limit(colony.data.derived.carry, material), colony.data.materials[material]
+			t.ok(now <= most, `colony {colony.id} took {moved} {material} and has {now} with room for {most}`)
+			roomy[colony.id] = roomy[colony.id] or {}
+			roomy[colony.id][material] = math.max(roomy[colony.id][material] or 0, most)
+		end
+		return moved
+	end
 	local function check()
 		h:assertClean() -- first: an error halfway through a request explains whatever else is wrong
 		local held, present, slots = {}, {}, {}
@@ -444,6 +520,10 @@ local function run(t, minutes, seed)
 			t.ok(not slots[c.slot], "two colonies on slot " .. c.slot)
 			slots[c.slot] = true
 			finite(data, who)
+			t.ok(
+				data.trial.today <= h:shared("Config/Trial").PER_DAY,
+				who .. " was paid too much for the fights"
+			)
 			t.ok(data.sugar >= 0 and data.amber >= 0, who .. " is in debt")
 			for id, n in data.inventory do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
@@ -453,12 +533,15 @@ local function run(t, minutes, seed)
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 				if not c.wild then
 					-- what a save or a sold forager left above the limit may stay, but nothing comes on top of it
-					local most = math.max(Economy.limit(data.derived.carry, id), before[id] or math.huge)
+					local came = roomy[c.id] and roomy[c.id][id] or 0
+					local most =
+						math.max(Economy.limit(data.derived.carry, id), before[id] or math.huge, came)
 					t.ok(n <= most, `{who} carries {n} {id} with room for {most}`)
 				end
 			end
 			if not c.wild then
 				stocked[c.id] = table.clone(data.materials)
+				roomy[c.id] = nil
 				for uid, b in data.buildings do
 					local kept = 0
 					for id, n in b.goods or {} do
@@ -541,6 +624,22 @@ local function run(t, minutes, seed)
 			end
 		end
 		t.ok(wild <= math.max(0, SEATS - 1 - people), `{wild} wild colonies crowd {people} people`)
+		local settled = false
+		for _, c in Colonies.all() do
+			settled = settled or (c.ready and not c.wild)
+		end
+		if
+			not settled
+			or wild ~= lastWild
+			or wild >= math.clamp(SEATS - Bots.FREE_PLOTS - people, 0, Bots.MAX)
+		then
+			roomSince = nil
+		else
+			roomSince = roomSince or h.time
+			local waited = h.time - roomSince
+			t.ok(waited <= Bots.ARRIVAL_GAP[2] + 5, `room for a wild colony for {waited} s and none came`)
+		end
+		lastWild = wild
 		for slot, plot in World.root.plots do
 			t.ok(
 				slots[slot] or (not plot.owner and next(plot.buildings) == nil),
@@ -633,8 +732,14 @@ local function run(t, minutes, seed)
 			h.dataStoreFails = rng:NextInteger(1, 3)
 		end
 		if h.time >= crowdEndsAt then
-			crowd = if chance(0.35) then SEATS else rng:NextInteger(1, 4)
-			crowdEndsAt = h.time + rng:NextInteger(120, 420)
+			spells += 1
+			if spells % 4 == 2 then -- quiet for long enough that wild colonies fill the yard, in every run
+				crowd = rng:NextInteger(1, 2)
+				crowdEndsAt = h.time + Bots.MAX * Bots.ARRIVAL_GAP[2] + 60
+			else
+				crowd = if chance(0.35) then SEATS else rng:NextInteger(1, 4)
+				crowdEndsAt = h.time + rng:NextInteger(120, 420)
+			end
 		end
 		local i = rng:NextInteger(1, SEATS)
 		local seat = seats[i]
@@ -682,7 +787,7 @@ return {
 		)
 		t.ok(accepted > calls / 20, "the requests are not all nonsense")
 		t.ok(compared > 3, "saves were compared")
-		-- a full yard has no room for them, which can last for most of a short run
+		-- the quiet spell leaves room for three
 		t.ok(arrived > math.min(2, minutes // 10), "wild colonies came and went")
 	end,
 }

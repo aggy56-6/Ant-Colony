@@ -117,8 +117,10 @@ return {
 		t.eq(plot.ownerName, plot.name)
 		t.ok(plot.color ~= me.data.identity.color and plot.emblem ~= me.data.identity.emblem)
 		local sites, seen = 0, {}
+		local took = false
 		for _ = 1, 600 do
 			g.h:advance(1)
+			took = took or g.heldBy(first.id) >= 1
 			for uid, b in g.World.root.plots[first.slot].buildings do
 				if not b.built and not seen[uid] then
 					seen[uid] = true
@@ -142,7 +144,12 @@ return {
 			end
 			t.ok(buildings >= 6 and buildings <= g.Config.MAX_BUILDINGS)
 		end
-		t.ok(g.heldBy(first.id) >= 1, "it holds land")
+		t.ok(took, "it took land; another wild colony may have it by now")
+		local held = 0
+		for _, c in g.wild() do
+			held += g.heldBy(c.id)
+		end
+		t.ok(held >= 1, "and some of it is in their hands")
 		t.ok(not g.Colonies.bySlot("1").wild and g.heldBy("1") == 0)
 		g.h:assertClean()
 	end,

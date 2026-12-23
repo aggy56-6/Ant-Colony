@@ -16,6 +16,8 @@ return {
 	-- World tells the UI
 	sprinting = Signal.new() :: Signal.Signal<boolean>,
 	cinema = Signal.new() :: Signal.Signal<boolean>, -- a film is on: the interface is out of the way
+	play = Signal.new() :: Signal.Signal<boolean>, -- a run of Last Ant Standing: the yard's interface is hidden meanwhile
+	aside = Signal.new() :: Signal.Signal<string, string>, -- a toast that came during one, (kind, text)
 	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | nil, detail (e.g. building id)
 	selected = Signal.new() :: Signal.Signal<string?>, -- own building uid tapped, nil = deselected
 	ask = Signal.new() :: Signal.Signal<any>, -- a yes/no question over everything, a Popups.Question
@@ -23,9 +25,14 @@ return {
 	landTapped = Signal.new() :: Signal.Signal<number, number, number>, -- chunk x, z, price: UI confirms, then requests BuyLand
 
 	-- Anyone
+	-- The player did something themselves: a request the server accepted, with its first argument, or a convenience that
+	-- needs none, such as "label" or "key:home". Config/Tips tells which ones count as learned.
+	did = Signal.new() :: Signal.Signal<string, any?>,
+	daily = Signal.new() :: Signal.Signal<number, any, number?>, -- a daily reward was claimed: which day, what came out, how many of a star one has
 	gift = Signal.new() :: Signal.Signal<any>, -- the welcome gift was opened; what was in it
 	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies"
-	toast = Signal.new() :: Signal.Signal<string, string>, -- (kind, text), same kinds as the Toast remote
+	offer = Signal.new() :: Signal.Signal<string>, -- Roblox's purchase prompt is about to open for this product or pass key
+	toast = Signal.new() :: Signal.Signal<string, string>, -- (kind, text), same kinds as the Toast remote, and "trophy"
 	sound = Signal.new() :: Signal.Signal<string, number?>, -- a name from SoundController's list, and its pitch
 	soundAt = Signal.new() :: Signal.Signal<string, Vector3>, -- the same, somewhere in the world
 }

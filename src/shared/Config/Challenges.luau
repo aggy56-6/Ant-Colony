@@ -66,7 +66,7 @@ local list: { Challenge } = {
 	{ id = "earn", name = "Sweet Success", text = "Earn %s Sugar", icon = "sugar", tone = "leaf",
 		steps = { 1e4, 1e6, 1e8, 1e10, 1e12 }, have = stat("earn") },
 	{ id = "workers", name = "Full House", text = "House %s workers", icon = "worker", tone = "honey",
-		steps = { 40, 100, 200, 300, 400 }, have = best("workers") },
+		steps = { 40, 120, 300, 600, 1000 }, have = best("workers") },
 	{ id = "land", name = "Room to Grow", text = "Buy %s patches of land", icon = "shovel", tone = "bark",
 		steps = { 2, 8, 16, 28, 45 }, have = function(me)
 			return math.max(0, count(me.land) - #Game.START_CHUNKS)

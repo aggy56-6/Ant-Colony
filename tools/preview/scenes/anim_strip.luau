@@ -1,5 +1,5 @@
 -- Film strips of any move, one row per creature (keys separated by commas). lune run tools/preview/export .out/x.json anim_strip <key> [frames] [move] [from] [to] [lod] [plain]
--- Moves: strike, idle<n> (n-th habit of the species), wary, flinch, cheer, dig, carry, start, stop, turn, hatch,
+-- Moves: strike, special (the use of its power), idle<n> (n-th habit of the species), wary, flinch, cheer, dig, carry, start, stop, turn, hatch,
 -- flip, crumple, topple, drop, tower. The frame of contact stands on red unless plain. Render with --cols <frames> --view -1,0.35,-0.3.
 return function(h, env, key, frames, move, from, to, lod, plain)
 	local g = env.genv
@@ -20,7 +20,8 @@ return function(h, env, key, frames, move, from, to, lod, plain)
 			local state = { moving = 0, attack = 0, fly = fly, gait = 0, seed = 0 }
 			local root, t = CF(0, hover, 0), 0.4 + k
 			local habit = string.match(move, "^idle(%d+)$")
-			if move == "strike" then
+			if move == "strike" or move == "special" then
+				state.special = move == "special"
 				state.attack, state.far, state.below = k, 5, hover - 1
 				t = k * 0.8
 			elseif habit then

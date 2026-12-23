@@ -8,6 +8,7 @@ local State = require(UI.Parent.State)
 local Palette = require(Shared.Config.Palette)
 local Logic = require(Shared.Logic.Supercolony)
 local Types = require(Shared.Types)
+local Format = require(Shared.Util.Format)
 local Art = require(UI.Art)
 local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
@@ -90,6 +91,28 @@ function Common.empty(ctx: Window.Context, page: Frame, icon: string, text: stri
 	}, function()
 		ctx.select("find")
 	end)
+end
+
+-- A cup with a number beside it, for lists; the words after it always start at the same place.
+function Common.tally(trophies: number, words: string, props: Ui.Props, ink: Color3?): Frame
+	local line = Ui.frame(
+		{ Name = "Tally" },
+		{
+			Icons.at("trophy", 28, { Position = UDim2.new(0, 0, 0.5, -14) }),
+			Ui.fit(Format.short(trophies), 22, {
+				Position = UDim2.fromOffset(33, 0),
+				Size = UDim2.new(0, 66, 1, 0),
+				TextColor3 = Theme.tones.honey.light,
+			}, 2),
+			Ui.fit(words, 21, {
+				FontFace = Theme.body,
+				TextColor3 = ink or Theme.textDim,
+				Position = UDim2.fromOffset(106, 0),
+				Size = UDim2.new(1, -106, 1, 0),
+			}),
+		} :: { any }
+	)
+	return Ui.apply(line, props)
 end
 
 -- For steps that can't be undone: the first press arms the button, the second one does it.

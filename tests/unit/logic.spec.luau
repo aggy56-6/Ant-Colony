@@ -89,6 +89,12 @@ return {
 		t.eq(out[3], list[3])
 		local s = { nid = 9, def = 3, slot = 6, army = 4, x = 1, z = -2, hp = 1, flags = 1 }
 		t.eq(Codec.decodeSpawns(Codec.encodeSpawns({ s }))[1], s)
+		-- "elite" has a bit of its own beside "mutated" and every status, and all of them fit in the byte
+		local sum = 1 + Codec.ELITE
+		for _, bit in Codec.STATUS do
+			sum += 2 * bit
+		end
+		t.eq(sum, 63)
 		t.eq(Codec.decodeDeaths(Codec.encodeDeaths({ 5, 65535 })), { 5, 65535 })
 		t.eq(Codec.decodeShots(Codec.encodeShots({ { from = 1, to = 2 } })), { { from = 1, to = 2 } })
 	end,
@@ -155,7 +161,7 @@ return {
 				t.ok(Units.byId[d.unit])
 			end
 			for _, wave in k.reinforcements do
-				for _, d in wave do
+				for _, d in wave.units do
 					t.ok(Units.byId[d.unit])
 				end
 			end
@@ -163,12 +169,44 @@ return {
 		for _, tier in Quests.tiers do
 			t.ok(tier.amber or Buildings.byId[tier.building])
 		end
-		for _, row in Shop.nightMarket.pool do
-			t.ok(Buildings.byId[row[1]], row[1])
-			t.ok(Buildings.byId[row[1]].amber, row[1] .. " has no amber price")
+		local sold = {}
+		for _, shelf in Shop.nightMarket.shelves do
+			t.ok(#shelf.rows >= shelf.slots)
+			for _, row in shelf.rows do
+				t.ok(not sold[row[1]], row[1] .. " is on two shelves")
+				sold[row[1]] = true
+				t.ok(Buildings.byId[row[1]], row[1])
+				t.ok(Buildings.byId[row[1]].amber, row[1] .. " has no amber price")
+			end
+		end
+		for _, b in Buildings.list do
+			t.ok(not b.amber or b.shop or sold[b.id], b.id .. " costs Amber but nobody sells it")
+			if b.kind == "barracks" and not b.shop then
+				t.ok(Units.powers[b.unit], b.unit .. " can do nothing special")
+			end
 		end
 		for _, p in Shop.passes do
 			checkMods(p.key, p.modifiers)
+		end
+		local single = {} -- what one building of a rarity costs
+		for _, p in Shop.products do
+			if p.grant.building then
+				single[p.grant.building] = p.robux
+			end
+		end
+		for _, p in Shop.products do
+			if p.group == "bundle" then
+				local apart = 0
+				t.ok(next(p.grant.buildings or {}), p.key .. " holds nothing to look at")
+				for id, count in p.grant.buildings do
+					local def = Buildings.byId[id]
+					t.ok(def.shop and not def.requires, `{id} in {p.key} is no use on the first day`)
+					t.ok(def.tag ~= "mutate", `{p.key} sells a chance`)
+					t.ok(p.once or not def.limit, `{id} in {p.key} can't be placed twice`)
+					apart += single[def.rarity] * count
+				end
+				t.ok(p.once or apart <= p.robux, `{p.key} undercuts single buildings: {apart} for {p.robux}`)
+			end
 		end
 		local boosts, rarities = {}, {}
 		for _, b in Shop.boosts do

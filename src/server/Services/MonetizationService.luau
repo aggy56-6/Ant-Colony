@@ -2,6 +2,7 @@
 -- Gamepasses and developer products. An id of 0 in Config/Shop means "not created yet" and is never looked up.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
@@ -45,6 +46,13 @@ function MonetizationService.setPass(colony: Colony, key: string, owned: boolean
 	end
 end
 
+-- Yields. Where paid random items are forbidden, a building that works by chance can't be sold for Robux either. An
+-- answer that never comes counts as no.
+local function mayBuyChance(colony: Colony): boolean
+	local ok, policy = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, colony.player)
+	return ok and (policy :: any).ArePaidRandomItemsRestricted == false
+end
+
 -- Yields. nil when Roblox can't say.
 local function owns(colony: Colony, passId: number): boolean?
 	local ok, owned = pcall(
@@ -73,7 +81,7 @@ end
 local confirming: { [string]: boolean } = {} -- "user id:pass key"
 
 -- Yields. An exploiter can make "purchase finished" fire without paying, so it only means "look again".
-local function confirmPass(colony: Colony, pass: { key: string, id: number, name: string })
+local function confirmPass(colony: Colony, pass: Shop.Pass)
 	for _, wait in CONFIRM_WAITS do
 		if wait > 0 then
 			task.wait(wait)
@@ -84,6 +92,7 @@ local function confirmPass(colony: Colony, pass: { key: string, id: number, name
 		elseif owned then
 			MonetizationService.setPass(colony, pass.key, true)
 			colony:toast("reward", `{pass.name} is yours. Thank you!`)
+			Bus.purchased:Fire(colony, pass.key, pass.robux)
 			return
 		end
 	end
@@ -156,12 +165,18 @@ local function wished(colony: Colony, rarity: string): string?
 	return nil
 end
 
+local function inAmber(colony: Colony, product: Shop.Product): number
+	local amber = product.robux * Shop.FALLBACK_AMBER
+	colony:give("amber", amber, "robux")
+	return amber
+end
+
 -- Everything here was paid for, so whatever can no longer be given is made good in Amber.
 local function grant(colony: Colony, product: Shop.Product)
 	local g = product.grant
 	local name, given = product.name, true
-	colony:give("sugar", Economy.packSugar(colony.data, g.sugar, g.hours))
-	colony:give("amber", g.amber or 0)
+	colony:give("sugar", Economy.packSugar(colony.data, g.sugar, g.hours), "robux")
+	colony:give("amber", g.amber or 0, "robux")
 	for id, count in g.buildings or {} :: { [string]: number } do
 		BuildingService.addItem(colony, id, count)
 	end
@@ -189,9 +204,10 @@ local function grant(colony: Colony, product: Shop.Product)
 	if given then
 		colony:toast("reward", `{name} delivered. Thank you!`)
 	else
-		local amber = product.robux * Shop.FALLBACK_AMBER
-		colony:give("amber", amber)
-		colony:toast("reward", `Nothing left for {name} to do, so you got {amber} Amber instead`)
+		colony:toast(
+			"reward",
+			`Nothing left for {name} to do, so you got {inAmber(colony, product)} Amber instead`
+		)
 	end
 	colony:effect("purchase", product.key)
 end
@@ -230,7 +246,15 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 			table.remove(receipts, 1)
 		end
 		colony:touch({ "receipts" })
-		grant(colony, product)
+		local ran, problem = pcall(grant :: any, colony, product)
+		if not ran then -- the receipt is spent, so a retry would give nothing
+			warn(`[Monetization] {product.key} failed: {problem}`)
+			colony:toast(
+				"reward",
+				`{product.name} got stuck, so you got {inAmber(colony, product)} Amber instead`
+			)
+		end
+		Bus.purchased:Fire(colony, product.key, receipt.CurrencySpent or product.robux)
 	end
 	return if ColonyService.save(colony) then Enum.ProductPurchaseDecision.PurchaseGranted else later
 end
@@ -261,7 +285,7 @@ function MonetizationService.Start()
 		end
 		local gift = Shop.welcomeGift
 		colony:set({ "claims", "welcome" }, true)
-		colony:give("amber", gift.amber)
+		colony:give("amber", gift.amber, "welcome")
 		for id, count in gift.buildings :: { [string]: number } do
 			BuildingService.addItem(colony, id, count)
 		end
@@ -280,6 +304,8 @@ function MonetizationService.Start()
 			return false, "Needs more research first"
 		elseif Economy.room(colony.data, def) < 1 then
 			return false, `Only {def.limit} allowed`
+		elseif def.tag == "mutate" and not mayBuyChance(colony) then
+			return false, "Robux can't buy that one in your region"
 		end
 		colony:set({ "wishes", def.rarity }, id)
 		return true, product.id

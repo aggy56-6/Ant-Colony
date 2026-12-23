@@ -32,6 +32,10 @@ export type Frame = {
 	drum: number, -- 1 = the sticks follow `mallet` instead of their own rhythm
 	load: number, -- carried goods lifted
 	coil: number, -- how far a long body rears its front end
+	whirl: number, -- radians a weight on a thread swings out while it circles
+	cast: number, -- and radians it flies forwards
+	orb: number, -- how far a rolling ball is pushed ahead
+	orbUp: number, -- and lifted
 	-- feet
 	pawRight: number, -- front foot off the ground, 0..1, towards the point below
 	pawLeft: number,
@@ -58,6 +62,7 @@ function Frame.clear(f: Frame)
 	f.middle, f.tip = 0, 0
 	f.wing, f.beat, f.feeler, f.spread = 0, 0, 0, 0
 	f.mallet, f.drum, f.load, f.coil = 0, 0, 0, 0
+	f.whirl, f.cast, f.orb, f.orbUp = 0, 0, 0, 0
 	f.pawRight, f.pawLeft = 0, 0
 	f.pawX, f.pawY, f.pawZ = 0, 0, 0
 	f.kickRight, f.kickLeft = 0, 0

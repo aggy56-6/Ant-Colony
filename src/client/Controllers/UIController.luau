@@ -11,6 +11,7 @@ local UI = Client.UI
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
+local Daily = require(Shared.Config.Daily)
 local Mutations = require(Shared.Config.Mutations)
 local Shop = require(Shared.Config.Shop)
 local Territories = require(Shared.Config.Territories)
@@ -22,11 +23,14 @@ local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
 local Facts = require(UI.Facts)
 local Hud = require(UI.Hud)
+local Loot = require(UI.Loot)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
 local Reveal = require(UI.Reveal)
+local Store = require(UI.Store)
 local SupercolonyInvites = require(UI.SupercolonyInvites)
+local TrophyHunt = require(UI.TrophyHunt)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Welcome = require(UI.Welcome)
@@ -46,6 +50,8 @@ local window: Window.Window? = nil
 local openName: string? = nil
 local panel: (() -> ())? = nil
 local panelUid: string? = nil
+local playing = false -- Last Ant Standing has the screen
+local away: Welcome.Summary? = nil -- being shown, so that turning the phone meanwhile does not lose it
 
 local function newGui(name: string, order: number)
 	local gui = Instance.new("ScreenGui")
@@ -131,6 +137,13 @@ local function open(name: string?, detail: any?)
 	end
 end
 
+local function welcome(summary: Welcome.Summary)
+	away = summary
+	Welcome.open(layers.Overlay, summary, function()
+		away = nil
+	end)
+end
+
 local function build()
 	local reopen, tab = openName, if window then window.tab() else nil
 	if window then
@@ -150,20 +163,23 @@ local function build()
 	if reopen then
 		open(reopen, tab)
 	end
+	if away then
+		welcome(away)
+	end
 end
 
 ---------------------------------------------------------------- effects the interface answers
 
 local function toast(kind: string, text: string)
-	if toasts then
+	if playing then
+		Bridge.aside:Fire(kind, text)
+	elseif toasts then
 		toasts.show(kind, text)
 	end
 end
 
 local handlers: { [string]: (any) -> () } = {
-	offline = function(summary)
-		Welcome.open(layers.Overlay, summary)
-	end,
+	offline = welcome,
 	queenRoll = function(roll)
 		Reveal.play(layers.Overlay, roll)
 	end,
@@ -186,9 +202,11 @@ local handlers: { [string]: (any) -> () } = {
 		local def = Territories.byId[data.territory]
 		if def then
 			Bridge.sound:Fire("alarm")
+			Bridge.sound:Fire("horn", 0.7)
+			local lead = if data.elite then `, led by an elite {Units.byId[data.unit].name}` else ""
 			toast(
 				"bad",
-				if data.left == 0 then `Last wave! Hold {def.name}!` else `Reinforcements! Hold {def.name}!`
+				`{if data.left == 0 then "Last wave" else "Reinforcements"} at {def.name}! {data.count} soldiers{lead}`
 			)
 		end
 	end,
@@ -224,10 +242,19 @@ local handlers: { [string]: (any) -> () } = {
 			{ { icon = "amber", text = `+{data.amber}` } }
 		)
 	end,
-	purchase = function()
+	purchase = function(key: string)
 		Bridge.sound:Fire("purchase")
 		if hud then
 			hud.collect()
+		end
+		local product = Store.product(key)
+		if product.group == "bundle" then
+			Loot.show(layers.Overlay, {
+				title = product.name,
+				icon = "starter",
+				intro = "All yours! The buildings are in your Stash.",
+				haul = Loot.ofPack(product),
+			})
 		end
 	end,
 }
@@ -290,6 +317,7 @@ function UIController.Start()
 		Motion.plain = value == true
 	end)
 	build()
+	TrophyHunt.watch()
 	-- Rebuild once a resize settles, not on every frame of a drag.
 	local ticket = 0
 	local function resized()
@@ -312,6 +340,12 @@ function UIController.Start()
 			build() -- so it swings in now, not unseen behind the film
 		end
 	end)
+	Bridge.play:Connect(function(on: boolean)
+		playing = on
+		for _, name in { "Hud", "Windows", "Overlay" } do
+			guis[name].Enabled = not on
+		end
+	end)
 	Bridge.gift:Connect(function(gift: any)
 		local items: { Popups.Reward } = { { icon = "amber", text = `+{gift.amber}` } }
 		for id, count in gift.buildings do
@@ -329,6 +363,26 @@ function UIController.Start()
 		end
 		Popups.rewards(layers.Overlay, "Free gift!", "gift", "All yours. Welcome to the yard!", items)
 	end)
+	Bridge.daily:Connect(function(index: number, haul: any, have: number?)
+		local intro = "Thanks for coming by today!"
+		local info = Daily.days[index]
+		if have then
+			local def = Buildings.get(info.building :: string)
+			intro = if not haul.buildings
+				then `You have all {have} of the {def.name}, so here is Amber!`
+				elseif have == def.limit then `That makes all {have}! It is waiting in your Stash.`
+				else `Number {have} of {def.limit}! It is waiting in your Stash.`
+		elseif haul.buildings then
+			intro = "It is waiting in your Stash."
+		end
+		Loot.show(layers.Overlay, {
+			title = `Day {index}!`,
+			icon = "calendar",
+			intro = intro,
+			haul = haul,
+			tomorrow = index % #Daily.days + 1,
+		})
+	end)
 	Bridge.open:Connect(open)
 	Bridge.selected:Connect(select)
 	Bridge.territoryTapped:Connect(function(id: string)
@@ -339,7 +393,9 @@ function UIController.Start()
 		Popups.confirm(layers.Overlay, question)
 	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.ButtonB then
+		if playing then
+			return
+		elseif input.KeyCode == Enum.KeyCode.ButtonB then
 			if window then
 				Bridge.open:Fire(nil)
 			elseif GuiService.SelectedObject then
@@ -351,6 +407,7 @@ function UIController.Start()
 				GuiService.SelectedObject = nil :: any
 			else
 				GuiService:Select(layers.Hud)
+				Bridge.did:Fire("pad")
 			end
 		end
 	end)

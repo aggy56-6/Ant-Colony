@@ -478,6 +478,151 @@ return {
 		t.eq(waiting(), 3)
 		h:assertClean()
 	end,
+	["trophies: land and bosses pay a little, each place once an hour, and friends cannot pass land around"] = function(
+		t
+	)
+		local h = boot()
+		local Config = h:shared("Config/Supercolony")
+		local Bus, World = h:serverModule("Bus"), h:serverModule("World")
+		local p1, c1 = found(h, 1, "ANT")
+		local _, c2 = join(h, 2, true)
+		local _, c3 = join(h, 3)
+		h:advance(1)
+		local function waiting()
+			local n = 0
+			for _, b in c1.data.supercolony.outbox do
+				n += b.trophies
+			end
+			return n
+		end
+		-- what TerritoryService says when a flag goes up; `from` lost the place just before
+		local function capture(colony, id, from)
+			if from then
+				Bus.territoryChanged:Fire(id, nil, from)
+			end
+			Bus.territoryChanged:Fire(id, colony.id, nil)
+			Bus.metric:Fire(colony, "capture", 1, h:shared("Config/Territories").byId[id].kind)
+		end
+		local function gains(fn)
+			local before = waiting()
+			fn()
+			return waiting() - before
+		end
+		t.eq(
+			gains(function()
+				capture(c1, "twig_4")
+			end),
+			1
+		)
+		t.eq(
+			gains(function()
+				capture(c1, "twig_4", "wild_1")
+				capture(c1, "twig_4", "2")
+			end),
+			0,
+			"the same place again"
+		)
+		t.eq(
+			gains(function()
+				capture(c1, "stump_4", "2")
+			end),
+			4,
+			"a stranger's land"
+		)
+		World.set({ "allies" }, { ["1"] = { ["2"] = true }, ["2"] = { ["1"] = true } })
+		t.eq(
+			gains(function()
+				capture(c1, "stump_5", "2")
+				capture(c1, "home_" .. c2.slot)
+			end),
+			0,
+			"an ally's land and mound"
+		)
+		World.set({ "allies" }, {})
+		World.set({ "plots", c3.slot, "tag" }, "ANT")
+		t.eq(
+			gains(function()
+				capture(c1, "stump_3", "3")
+				capture(c1, "home_" .. c3.slot)
+			end),
+			0,
+			"a member's land and mound"
+		)
+		World.set({ "plots", c3.slot, "tag" }, nil)
+		t.eq(
+			gains(function()
+				capture(c1, "home_" .. c2.slot, nil)
+			end),
+			0,
+			"their mound counted for this hour already"
+		)
+		t.eq(
+			gains(function()
+				capture(c1, "picnic", "2")
+			end),
+			15
+		)
+		t.eq(
+			gains(function()
+				Bus.metric:Fire(c1, "boss", 1, "boss_termite_king")
+			end),
+			10
+		)
+		h:advance(3600, 30)
+		t.eq(c1.data.supercolony.extra, 30)
+		t.eq(
+			gains(function()
+				capture(c1, "picnic", "2")
+			end),
+			Config.EXTRA_CAP - 30,
+			"an hour later it pays again, up to the daily limit"
+		)
+		t.eq(
+			gains(function()
+				capture(c1, "flower_1")
+				Bus.metric:Fire(c1, "boss", 1, "boss_mantis")
+			end),
+			0
+		)
+		h:advance(65, 0.5)
+		t.eq(doc(h, c1.data.supercolony.id).trophies, Config.EXTRA_CAP)
+		h:leave(p1)
+		h:advance(2)
+		local _, again = join(h, 1)
+		t.eq(again.data.supercolony.extra, Config.EXTRA_CAP, "a rejoin doesn't reset it")
+		capture(c2, "flower_1")
+		t.eq(c2.data.supercolony.extra, 0, "nothing without a supercolony")
+		h:assertClean()
+	end,
+	["every way to win trophies names real places and bosses, and an old save gets the new count"] = function(
+		t
+	)
+		local h = Harness.new()
+		local Config = h:shared("Config/Supercolony")
+		local Territories, Units = h:shared("Config/Territories"), h:shared("Config/Units")
+		local ids = {}
+		for _, way in Config.ways do
+			t.ok(not ids[way.id], way.id)
+			ids[way.id] = true
+			t.eq(way.metric ~= nil, way.pays ~= nil, way.id)
+			for arg, pay in way.pays or {} do
+				t.ok(Territories.kinds[arg] or Units.byId[arg], arg)
+				t.ok(pay >= 1 and pay <= 15, arg)
+			end
+		end
+		for kind in Territories.kinds do
+			t.ok(Config.ways[2].pays[kind], kind)
+		end
+		for _, event in h:shared("Config/Events").list do
+			t.ok(not event.boss or Config.ways[3].pays[event.boss], event.id)
+		end
+		t.ok(Config.EXTRA_CAP < Config.VICTIM_CAP, "rivals stay the best way")
+		local saved = h:serverModule("Data/Template").new(0)
+		saved.supercolony.extra = nil
+		saved.supercolony.day = 5
+		local upgraded = h:serverModule("Data/Template").upgrade(saved, 0)
+		t.eq({ upgraded.supercolony.extra, upgraded.supercolony.day }, { 0, 5 })
+	end,
 	["the weekly chest opens once per player and week, even after changing groups"] = function(t)
 		local h = boot()
 		local Config, Logic = h:shared("Config/Supercolony"), h:shared("Logic/Supercolony")

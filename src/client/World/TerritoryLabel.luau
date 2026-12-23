@@ -84,7 +84,13 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 	elseif goal.by then
 		bar = if goal.by == mine then "Your flag is going up" else `{nameOf(goal.by)} is taking it`
 	end
-	local gives = TerritoryLabel.gives(Territories.kinds[def.kind])
+	local kind = Territories.kinds[def.kind]
+	-- what stands there matters more than what it gives, until somebody holds it
+	local gives = if kind.matches
+			and not goal.base
+			and pub.defenders > 0
+		then "As strong as the best colony here"
+		else TerritoryLabel.gives(kind)
 	if pub.protectedUntil and pub.protectedUntil > now then
 		gives = `Sheltered for {Format.time(pub.protectedUntil - now)}`
 	end

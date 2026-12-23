@@ -35,15 +35,15 @@ export type Colony = {
 	touch: (Colony, Patch.Path) -> (),
 	derive: (Colony, string, any) -> (), -- writes data.derived[key] only when it changed
 	-- Wallet
-	give: (Colony, Currency, number) -> (),
-	spend: (Colony, Currency, number) -> boolean,
+	give: (Colony, Currency, number, why: string?) -> (), -- `why` is for analytics: by default the calling service
+	spend: (Colony, Currency, number, why: string?) -> boolean,
 	-- Modifiers
 	setSource: (Colony, string, { Types.Modifier }) -> (), -- replaces everything that source contributed
 	stat: (Colony, string, string?, number?) -> number, -- (stat, tag, base)
 	has: (Colony, string) -> boolean, -- finished research id
 	pass: (Colony, string) -> boolean,
 	-- Messages; dropped until the client is ready
-	toast: (Colony, "info" | "good" | "bad" | "reward", string) -> (),
+	toast: (Colony, "info" | "quiet" | "good" | "bad" | "reward", string) -> (),
 	effect: (Colony, string, any?) -> (),
 }
 
@@ -91,6 +91,11 @@ function ColonyService.handle(name: string, handler: (Colony, ...any) -> (boolea
 	end)
 end
 
+-- The service three calls up: whoever called give() or spend().
+local function caller(): string
+	return (debug.info(3, "s") :: string):match("Services%p([%w_]+)") or "other"
+end
+
 type Owner = { player: Player?, id: string, displayName: string }
 
 local function newColony(owner: Owner, slot: string, session: any, data: any, writer: Patch.Writer): Colony
@@ -117,16 +122,22 @@ local function newColony(owner: Owner, slot: string, session: any, data: any, wr
 			writer:set({ "derived", key }, value)
 		end
 	end
-	function colony.give(_: any, currency: Currency, amount: number)
+	function colony.give(self: any, currency: Currency, amount: number, why: string?)
 		assert(amount >= 0 and amount < math.huge, "give: bad amount") -- also false for NaN
 		writer:set({ currency }, data[currency] + amount)
+		if player and amount > 0 then
+			Bus.wallet:Fire(self, currency, amount, why or caller())
+		end
 	end
-	function colony.spend(_: any, currency: Currency, amount: number): boolean
+	function colony.spend(self: any, currency: Currency, amount: number, why: string?): boolean
 		assert(amount >= 0 and amount < math.huge, "spend: bad amount")
 		if data[currency] < amount then
 			return false
 		end
 		writer:set({ currency }, data[currency] - amount)
+		if player and amount > 0 then
+			Bus.wallet:Fire(self, currency, -amount, why or caller())
+		end
 		return true
 	end
 	function colony.setSource(self: any, key: string, modifiers: { Types.Modifier })
@@ -168,6 +179,7 @@ local function noDerived(): Types.Derived
 		jobs = 0,
 		soldiers = 0,
 		soldierCap = 0,
+		power = 0,
 		diggers = 0,
 		diggersBusy = 0,
 		conquered = 0,
@@ -328,7 +340,7 @@ local function onJoin(player: Player)
 		refuse()
 		return
 	elseif not session then
-		refuse("Your colony is still being saved by another yard. Please rejoin in a minute.")
+		refuse("Your colony is still being saved by another yard. Please rejoin in a few minutes.")
 		return
 	end
 	local upgraded, result = pcall(function()

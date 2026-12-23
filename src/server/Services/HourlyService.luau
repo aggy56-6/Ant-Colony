@@ -15,6 +15,7 @@ local Bus = require(Server.Bus)
 local Every = require(Server.Every)
 local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
+local ProductionService = require(script.Parent.ProductionService)
 type Colony = ColonyService.Colony
 
 local TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over
@@ -154,7 +155,9 @@ local function turn(colony: Colony, joining: boolean)
 		{ hour = hour, slots = Hourly.pick(hour, stageOf(colony)), bonus = false, captured = {}, duels = 0 }
 	)
 	if joining then
-		if amber > 0 then
+		if amber > 0 and not HourlyService.learning(colony) then
+			ProductionService.away(colony).quests = amber -- the welcome window tells
+		elseif amber > 0 then
 			owed[colony] = `Your last hourly quests paid {amber} Amber`
 		end
 	elseif amber > 0 then

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
 local Types = require(Shared.Types)
+local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
 local Quests = require(Shared.Config.Quests)
 local Clock = require(Shared.Util.Clock)
@@ -12,6 +13,9 @@ local Every = require(Server.Every)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
 type Colony = ColonyService.Colony
+
+-- Counters that are also kept by what it was, as "capture:Picnic".
+local DETAILED = { build = true, capture = true, boss = true }
 
 local QuestService = {}
 local random = Random.new()
@@ -96,7 +100,15 @@ local function count(colony: Colony, metric: string, amount: number, arg: string
 	if ColonyService.get(colony.player) ~= colony then
 		return
 	end
-	colony:set({ "stats", metric }, (colony.data.stats[metric] or 0) + amount)
+	local function add(name: string)
+		colony:set({ "stats", name }, (colony.data.stats[name] or 0) + amount)
+	end
+	add(metric)
+	if arg and DETAILED[metric] then
+		add(`{metric}:{arg}`)
+	elseif arg and metric == "buy" and Buildings.byId[arg] and Buildings.byId[arg].amber then
+		add("night")
+	end
 	for i, slot in colony.data.quests.slots do
 		local def = Quests.byId[slot.id]
 		if

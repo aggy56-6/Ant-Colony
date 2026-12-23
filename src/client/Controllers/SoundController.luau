@@ -15,8 +15,17 @@ local Ids = require(Shared.Config.SoundIds)
 local Map = require(Shared.Config.SoundMap)
 local Settings = require(Shared.Config.Settings)
 
--- volume; stand-in file and speed; gap = least seconds between two of them; spread = random pitch
-type Clip = { volume: number, file: string?, speed: number?, gap: number?, spread: number? }
+-- volume; stand-in file and speed; gap = least seconds between two of them; spread = random pitch;
+-- slice = the effect it borrows, if not its own; notes = a little tune of pitches instead of one sound
+type Clip = {
+	volume: number,
+	file: string?,
+	speed: number?,
+	gap: number?,
+	spread: number?,
+	slice: string?,
+	notes: { number }?,
+}
 local PING, SNAP, SWOOSH = "electronicpingshort.wav", "snap.mp3", "swoosh.wav"
 local CLIPS: { [string]: Clip } = {
 	click = { volume = 0.5, file = "clickfast.wav", speed = 1.15 },
@@ -33,6 +42,8 @@ local CLIPS: { [string]: Clip } = {
 	collect = { volume = 0.5, file = PING, speed = 1.5 },
 	reward = { volume = 0.55, file = PING, speed = 0.9 },
 	purchase = { volume = 0.7, file = PING, speed = 0.8 },
+	-- C, E, G on the coin, kept soft: everybody hears it every few minutes
+	restock = { volume = 0.16, slice = "coin", file = PING, spread = 0, gap = 5, notes = { 1.33, 1.68, 2 } },
 	-- colony
 	place = { volume = 0.6, file = SNAP, speed = 0.85 },
 	dig = { volume = 0.35, gap = 0.12, spread = 0.18 },
@@ -58,6 +69,7 @@ local CLIPS: { [string]: Clip } = {
 }
 local FALLBACK = PING -- if a client ever stops shipping one of the others
 local MIN_GAP = 0.05 -- the same sound twice in one frame is only louder
+local NOTE = 0.11 -- seconds from one note of a tune to the next
 local SPREAD = 0.06 -- random pitch, so repeats don't grate
 
 local VOICES = 14 -- world sounds at once; the oldest makes way
@@ -76,12 +88,13 @@ local nextVoice = 1
 local last: { [string]: number } = {}
 local rng = Random.new()
 local heat = 0
+local battleUntil = 0
 
 ---------------------------------------------------------------- effects
 
 -- Points a Sound at a clip. Returns false when there is nothing to play yet.
 local function dress(sound: Sound, name: string, clip: Clip): boolean
-	local slice = Map.effects[name]
+	local slice = Map.effects[clip.slice or name]
 	if Ids.effects ~= 0 and slice then
 		sound.SoundId = "rbxassetid://" .. Ids.effects
 		sound.PlaybackRegionsEnabled = true
@@ -117,7 +130,14 @@ end
 function SoundController.play(name: string, pitch: number?)
 	local clip, sound = CLIPS[name], sounds[name]
 	if clip and sound and due(name, clip) then
-		pitched(sound, clip, pitch)
+		local notes: { number } = clip.notes or { 1 }
+		for i, note in notes do
+			if i == 1 then
+				pitched(sound, clip, (pitch or 1) * note)
+			else
+				task.delay((i - 1) * NOTE, pitched, sound, clip, (pitch or 1) * note)
+			end
+		end
 	end
 end
 
@@ -217,17 +237,22 @@ function SoundController.weather(world: any): string
 	return "ambience_meadow"
 end
 
+-- Soldiers are fighting where the player can see it, or did until a moment ago.
+function SoundController.fighting(): boolean
+	return os.clock() < battleUntil
+end
+
 local function conduct(music: SoundGroup, ambience: SoundGroup)
 	local tune = deck({ "music_day1", "music_day2", "music_battle", "music_night" }, music, MUSIC_VOLUME)
 	local air = deck({ "ambience_meadow", "ambience_rain", "ambience_night" }, ambience, AMBIENCE_VOLUME)
-	local day, dayEnds, battleUntil = "music_day1", 0, 0
+	local day, dayEnds = "music_day1", 0
 	while true do
 		local now = os.clock()
 		if heat >= HEAT_BATTLE then
 			battleUntil = now + BATTLE_LEAST
 		end
 		heat = math.max(0, heat - HEAT_FADE)
-		local mood = SoundController.mood(State.world, now < battleUntil)
+		local mood = SoundController.mood(State.world, SoundController.fighting())
 		if mood == "day" then
 			-- two tunes take turns, each played twice
 			if now > dayEnds then

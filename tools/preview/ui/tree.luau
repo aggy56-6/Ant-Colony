@@ -76,7 +76,41 @@ local PROPS = {
 	UITextSizeConstraint = { "MaxTextSize", "MinTextSize" },
 }
 
+local ORNAMENT = { UICorner = true, UIStroke = true, UIGradient = true }
+
 return function(Harness)
+	-- Nothing to read in it, nothing hidden behind it, and nobody makes room for it.
+	local function ornament(inst)
+		if ORNAMENT[inst.ClassName] or inst.Name == "Bricks" or inst.Name == "Pattern" then
+			return true
+		elseif not inst:IsA("GuiObject") then
+			return false
+		elseif not inst.Visible then
+			return true
+		end
+		local parent = inst.Parent
+		if
+			parent:FindFirstChildWhichIsA("UILayout")
+			or parent:IsA("GuiObject") and parent.AutomaticSize.Name ~= "None"
+			or parent:IsA("ScrollingFrame")
+		then
+			return false
+		end
+		local function matters(d)
+			return d:IsA("GuiObject")
+					and (d.BackgroundTransparency < 0.4 or d:IsA("GuiLabel") and d._info.p.Text)
+				or d:IsA("GuiButton")
+		end
+		if matters(inst) then
+			return false
+		end
+		for _, d in inst:GetDescendants() do
+			if matters(d) then
+				return false
+			end
+		end
+		return true
+	end
 	local function finite(n)
 		return math.clamp(n, -1e9, 1e9)
 	end
@@ -136,7 +170,8 @@ return function(Harness)
 		return out
 	end
 
-	local function visit(inst)
+	-- `bare`: only what decides where words stand and what lies over them, for checking text
+	local function visit(inst, bare)
 		local p = {}
 		local lists = { PROPS[inst.ClassName] or {} }
 		if inst:IsA("GuiObject") then
@@ -153,14 +188,14 @@ return function(Harness)
 		local node = { class = inst.ClassName, name = inst.Name, p = p, kids = {} }
 		if inst:IsA("ViewportFrame") then
 			local camera = inst.CurrentCamera
-			if camera then
+			if camera and not bare then
 				node.camera = { m = { camera.CFrame:GetComponents() }, fov = camera.FieldOfView }
 				node.parts = parts(inst)
 			end
 		else
 			for _, child in inst:GetChildren() do
-				if child:IsA("GuiBase2d") or child:IsA("UIBase") then
-					table.insert(node.kids, visit(child))
+				if (child:IsA("GuiBase2d") or child:IsA("UIBase")) and not (bare and ornament(child)) then
+					table.insert(node.kids, visit(child, bare))
 				end
 			end
 		end

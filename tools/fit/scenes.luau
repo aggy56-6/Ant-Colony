@@ -332,6 +332,35 @@ function Scenes.new()
 		end
 	end
 
+	------------------------------------------------------------ Last Ant Standing: the arena, its fighters, its host
+	local Trial = shared("Models/Trial")
+	scene("trial/arena", {
+		build = function()
+			return { Trial.arena() }
+		end,
+		limit = function()
+			return 150 -- the camera hangs over the sand
+		end,
+	})
+	for _, kind in { "queen", "nipper", "spitter", "brute", "burster", "matriarch", "host" } do
+		for _, state in { "idle", "walk", "windup", "special" } do
+			if not (kind == "burster" and state == "special") then -- it is in pieces
+				scene(`trial/{kind}/{state}`, {
+					build = function()
+						local rig = if kind == "queen"
+							then Trial.queen("ember", COLONY)
+							else Trial.rig(kind, COLONY)
+						Trial.pose(rig, state, 0.12, if state == "walk" then 12 else 0)
+						return { rig.model }
+					end,
+					limit = function()
+						return if kind == "host" then 60 else 110
+					end,
+				})
+			end
+		end
+	end
+
 	------------------------------------------------------------ flags and the interface's own models
 	local Flag = shared("Models/Flag")
 	for _, emblem in Palette.emblems do
@@ -380,9 +409,30 @@ function Scenes.new()
 			Icons.emblem(emblem, COLONY, {})
 		end)
 	end
-	picture("icon/queen", function()
-		Icons.queen(COLONY, {})
-	end)
+	local Queens = shared("Models/Queens")
+	for _, def in shared("Config/Queens").list do
+		for _, plain in { false, true } do
+			for _, act in { "rest", "own", "crowned", "enter" } do
+				scene(`queen/{def.id}/{if plain then "plain" else "full"}/{act}`, {
+					build = function()
+						local rig, frames = Queens.build(def.id, 1, plain), {}
+						if act ~= "rest" then
+							Queens.pose(rig, g.CFrame.identity, 1.3, frames, rig[act], 0.5)
+						end
+						for i, part in rig.parts do
+							part.CFrame = frames[i] or rig.rest[i]
+						end
+						return { rig.model }
+					end,
+					limit = function()
+						return 60
+					end,
+					loose = act == "rest",
+					buried = act == "rest" and not plain,
+				})
+			end
+		end
+	end
 	for kind in fs.readFile("src/client/UI/Scenery.luau"):gmatch("\n\t([%w_]+) = function%(m, c, reach") do
 		picture("scenery/" .. kind, function()
 			Scenery.view(kind, "honey", 2, 8)

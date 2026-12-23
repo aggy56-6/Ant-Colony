@@ -8,10 +8,13 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 ## Where it stands (December 23, 2026)
 
-- Merged into `research/mini-war`: pull requests 1, 2 and 3.
-- Pull request 4 (check whether it is merged): research skill tree, giving up land, stashing unfinished buildings, a carry limit per forager, sharper pictures and a brighter night on phones, hourly quests and challenges, amber drops, marks for whose soldiers are whose, new leaderboard.
+- Merged into `research/mini-war`: pull requests 1 to 4.
+- Pull request 5 (check whether it is merged), the launch patch: Picnic as strong as the best colony, reinforcements that follow the attacker, six Night Market hunters, twenty new queens, only what had diggers is dug while away, steeper worker needs, a welcome window at every return, one-time tips, funnels, badges, a launch check.
+- Also in pull request 5: buildings in every pack, star rewards on days 2 and 4 of the calendar (three of each at most), a quest bar that folds away, a chime when the shop restocks, the minigame "Last Ant Standing" (own queen and a copy of the army, one run per opening, `Config/Trial`), more ways to win trophies and a tab that explains them, a box for telling an ally when an alliance ends, text that sizes itself (`UI/TextFit`).
+- Open: on the smallest phones (667x375) long names in the leaderboard, Index and tiles are under 8 pixels, and there is no automatic test yet that every text fits (`tools/preview/ui/render.mjs --check` finds them by hand). The minigame's difficulty and Amber were only measured with scripted players.
 - Checked by automatic tests and preview pictures. Look, feel and frame rate can only be judged in Studio: `STUDIO_CHECKLIST.md`.
-- The picture sheets for phones are uploaded; not yet seen on a phone (`PICTURES.md`).
+- Picture sheets 1 to 7, 9 and 10 are uploaded. Sheets 8 (queens, Night Market barracks) and 11 (two icons) wait for the owner; phones draw those live until then (`PICTURES.md`).
+- Release: `LAUNCH.md` is the owner's list. Prices are the owner's decision, `PRODUCTS.md` has our advice beside each. Badges: `BADGES.md`. Reading the numbers afterwards: `ANALYTICS.md`. Trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 - Not done: Robux products (`PRODUCTS.md`, every id is still 0), a longer test on a real phone (the owner has tried it once), a public release.
 
 ## How the owner likes to work
@@ -38,7 +41,12 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 - Goods are collected and sold by hand, so that Auto Collect and Auto Sell are worth buying.
 - Every forager lets you carry a set amount of its goods, so everyone has to sell now and then. Granaries are limited too, and storage research is worth buying.
 - Every building with a range has a square range, shown on hover.
-- Outposts are hard: area attacks, long captures, waves of reinforcements.
+- Outposts are hard: area attacks, long captures, waves of reinforcements. Wave size follows the difficulty, wave strength the attacking army.
+- The Picnic follows the strongest colony in the server: just barely beatable to nearly impossible for that colony (`Territories` `matches`, measured with `lune run tools/war`).
+- Night Market ants have a power nobody else has, and stay worth buying to the end.
+- While a player is away only buildings that already had diggers are finished; the queue waits.
+- Foragers need many workers: 15 and more from Epic on.
+- Hidden conveniences are taught once, briefly, when they help. A returning player is always welcomed with what was earned.
 - It is always clear which base and which ants are yours.
 - The tutorial teaches the mechanics but stays short; its button says "Skip tutorial".
 - Start at your own base; sprint to cross the yard.
@@ -49,4 +57,5 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 - The interface that is always on screen is close to its limit of 3,500 objects.
 - Auto Collect owners carry half as much again, as the owner agreed. Both passes together still work best.
-- One long random-play test failed once and never again.
+- The random-play test that failed once in a while was the test's own mistake and is fixed.
+- A new power for a unit needs a `worth` in `Config/Units`, or the Picnic underrates armies that use it.

@@ -356,6 +356,12 @@ function CameraController.hold(on: boolean)
 	end
 end
 
+-- The same for as long as something needs the player's controls but not the camera. The view is the borrower's to put
+-- back; only after a spawn or a teleport meanwhile it starts afresh.
+function CameraController.lend(on: boolean)
+	held = on
+end
+
 local function followArrivals()
 	local player = Players.LocalPlayer :: Player
 	RunService:BindToRenderStep("FaceArrival", Enum.RenderPriority.Camera.Value - 1, function()
