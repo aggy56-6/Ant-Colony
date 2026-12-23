@@ -156,10 +156,10 @@ local function grant(colony: Colony, reward: { amber: number?, sugar: number? })
 end
 
 -- News for the whole yard. Whoever is still learning the basics is left in peace.
-local function tell(text: string)
+local function tell(text: string, kind: ("info" | "quiet")?)
 	for _, colony in ColonyService.all() do
 		if (tonumber(colony.data.settings.tutorial) or 0) >= TUTORIAL_DONE then
-			colony:toast("info", text)
+			colony:toast(kind or "info", text)
 		end
 	end
 end
@@ -214,7 +214,7 @@ function ShopService.Start()
 					task.spawn(restock, colony)
 				end
 			end
-			tell("Shop has restocked!")
+			tell("Shop has restocked!", "quiet") -- the Buy button rings
 		end
 	end)
 
