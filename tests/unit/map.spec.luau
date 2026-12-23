@@ -1,8 +1,8 @@
 -- The yard saved into the place: `Map.save()` from Studio's command bar, and what boot does with the result.
 local Harness = require("../harness")
 
-local VERSION = 1
-local FINGERPRINT = "9677:1945214094"
+local VERSION = 2
+local FINGERPRINT = "9685:359568059"
 
 local function setup()
 	local h = Harness.new({ world = true })
