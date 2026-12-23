@@ -18,7 +18,6 @@ export type Row = {
 	id: string,
 	name: string,
 	color: number,
-	emblem: string,
 	wild: boolean,
 	mine: boolean,
 	sugar: number,
@@ -59,7 +58,6 @@ function Ranking.rows(me: Types.PlayerState, world: Types.WorldState, localId: s
 					then leader.name
 					else ((plot.name or "Colony"):gsub("^Wild ", ""):gsub(" Colony$", "")),
 				color = plot.color or 0,
-				emblem = plot.emblem or "leaf",
 				wild = wild,
 				mine = id == localId,
 				sugar = if id == localId then math.floor(me.sugar) elseif leader then leader.sugar else 0,
@@ -82,9 +80,9 @@ local WIDTH = 344
 local HEAD = 44
 -- right edge and width of the numbers in a row
 local COLUMNS = {
-	{ icon = "sugar", right = 104, width = 82 },
-	{ icon = "soldier", right = 54, width = 44 },
-	{ icon = "flag", right = 8, width = 40 },
+	{ title = "Sugar", right = 104, width = 82 },
+	{ title = "Army", right = 54, width = 44 },
+	{ title = "Land", right = 8, width = 40 },
 }
 
 function Ranking.mount(trove: Trove.Trove): Ranking
@@ -114,18 +112,21 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		Parent = panel,
 	})
 	for _, c in COLUMNS do
-		Icons.view(c.icon, {
+		Ui.fit(c.title, 18, {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -c.right - 6, 0, 8),
-			Size = UDim2.fromOffset(28, 28),
+			Position = UDim2.new(1, -c.right - 6, 0, 11),
+			Size = UDim2.fromOffset(c.width, 24),
+			FontFace = Theme.body,
+			TextColor3 = Theme.textDim,
+			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
 			Parent = panel,
-		}, 0.1)
+		})
 	end
 	local title = Ui.fit("", 24, {
 		Name = "Title",
 		Position = UDim2.fromOffset(14, 6),
-		Size = UDim2.new(1, -170, 0, HEAD - 12),
+		Size = UDim2.new(1, -200, 0, HEAD - 12),
 		ZIndex = 3,
 		Parent = panel,
 	}, 3)
@@ -194,16 +195,17 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 
 	type Line = { root: Frame, name: TextLabel, badge: Frame, look: string, numbers: { TextLabel } }
 	local lines: { Line } = {} -- one per place, reused: the order changes all the time
+	-- a disc in the colony's colour: a 3D emblem in every row costs more than the rest of the board
 	local function lineAt(i: number): Line
 		local badge = Ui.frame({
-			Position = UDim2.new(0, 5, 0.5, -13),
-			Size = UDim2.fromOffset(26, 26),
+			Position = UDim2.new(0, 8, 0.5, -9),
+			Size = UDim2.fromOffset(18, 18),
 			BackgroundColor3 = Theme.white,
 			ZIndex = 2,
-		}, { Ui.corner(8), Ui.stroke(2) })
+		}, { Ui.round(), Ui.stroke(2.5) })
 		local name = Ui.fit("", 21, {
-			Position = UDim2.fromOffset(38, 3),
-			Size = UDim2.new(1, -38 - 190, 1, -6),
+			Position = UDim2.fromOffset(34, 3),
+			Size = UDim2.new(1, -34 - 190, 1, -6),
 			ZIndex = 2,
 		}, 2.5)
 		local row = Ui.frame({
@@ -257,23 +259,13 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			for j, value in values do
 				write(line.numbers[j], value)
 			end
-			local look = `{row.color}{row.emblem}{row.wild}{row.mine}`
+			local look = `{row.color}{row.wild}{row.mine}`
 			if look ~= line.look then
 				line.look = look
 				line.root.BackgroundTransparency = if row.mine then 0.45 else 1
 				line.name.TextColor3 = if row.wild then Theme.textDim else Theme.white
 				line.numbers[1].TextColor3 = if row.wild then Theme.textDim else Theme.sugar
 				line.badge.BackgroundColor3 = Palette.colony[row.color] or Palette.neutral
-				local old = line.badge:FindFirstChild("Emblem")
-				if old then
-					old:Destroy()
-				end
-				Icons.emblem(row.emblem, Theme.cream, {
-					Name = "Emblem",
-					Size = UDim2.fromScale(1, 1),
-					ZIndex = 3,
-					Parent = line.badge,
-				})
 			end
 			if place and row.mine then
 				write(place, `#{i}`)

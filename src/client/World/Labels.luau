@@ -103,32 +103,18 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 	local button, whole =
 		Ui.pressable({ Size = UDim2.fromScale(1, 1), Parent = gui, Selectable = false }, onTap, "")
 	local body = Ui.frame({ Name = "Upper", Size = UDim2.fromScale(1, PANEL / tall), Parent = whole })
+	-- words only: a 3D ant on every panel would cost as much as the panel itself
 	local staff = Ui.fit("", 60, {
 		Name = "Crew",
-		Position = UDim2.fromScale(0.22, 0.08),
-		Size = UDim2.fromScale(0.74, 0.84),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 5,
-	}, 2.5)
-	local pill = Ui.frame({
-		Name = "CrewPill",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.99),
 		Size = UDim2.fromScale(0.66, 0.27),
 		BackgroundColor3 = Theme.soilDark,
-		BackgroundTransparency = 0.25,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = material ~= nil,
 		Parent = whole,
-	}, { Ui.round(), staff })
-	if material then
-		Icons.view("worker", {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0, 0.5),
-			Size = UDim2.fromScale(0.2, 1.15),
-			ZIndex = 6,
-			Parent = pill,
-		})
-	end
+	}, 2.5)
+	Ui.round().Parent = staff
 	button.Name = "Collect"
 	Ui.fit(def.name, 60, {
 		Name = "Title",
@@ -220,11 +206,11 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 	label.crew = function(here: number, wanted: number)
 		staff.Text = if here == 0 then "Needs workers!" else `{here}/{wanted} workers`
 		staff.TextColor3 = if here >= wanted then Theme.white else Theme.tones.honey.light
-		pill.BackgroundColor3 = if here == 0
+		staff.BackgroundColor3 = if here == 0
 			then Theme.tones.berry.face
 			elseif here < wanted then Theme.tones.honey.lip
 			else Theme.soilDark
-		pill.BackgroundTransparency = if here < wanted then 0 else 0.25
+		staff.BackgroundTransparency = if here < wanted then 0 else 0.25
 	end
 	return label
 end

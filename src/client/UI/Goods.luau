@@ -80,7 +80,7 @@ function Goods.mount(trove: Trove.Trove): Goods
 				Position = UDim2.fromScale(0.5, 0.42),
 				Size = UDim2.fromScale(0.84, 0.84),
 				ZIndex = 3,
-			}, 0.06),
+			}),
 			count,
 		})
 		return {

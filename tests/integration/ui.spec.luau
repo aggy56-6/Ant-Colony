@@ -666,7 +666,7 @@ return {
 		w.h:advance(0.5)
 		local panel = w.gui:FindFirstChild("GranaryPanel")
 		t.eq(t.ok(panel, "a panel over it"):FindFirstChild("Count", true).Text, "1.23K")
-		t.eq(panel:FindFirstChild("CrewPill", true).Visible, false, "nobody works there")
+		t.eq(panel:FindFirstChild("Crew", true).Visible, false, "nobody works there")
 		w.Bridge.selected:Fire(uid)
 		w.h:advance(0.3)
 		t.ok(w.has("Hud", "1.2K Crumbs") and w.has("Hud", "30 Berry"))

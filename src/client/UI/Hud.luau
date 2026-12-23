@@ -123,6 +123,7 @@ local function menuButton(
 	local button, body = Ui.pressable(own, onPress)
 	if toneName then
 		local tone = Theme.tones[toneName]
+		local large = size >= 80 -- on a small tile the fine decoration only costs
 		local face = Ui.frame({
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
@@ -133,12 +134,14 @@ local function menuButton(
 			Ui.stroke(4),
 			Ui.gloss(tone.light, tone.face, tone.face:Lerp(tone.lip, 0.45)),
 			Art.rim(18, 3, 0.25) :: any,
-			lamp(0.42),
 		})
 		if text ~= "" then
 			shelf(17).Parent = face
 		end
-		Art.bricks(face, size / 5, size, size)
+		if large then
+			lamp(0.42).Parent = face
+			Art.bricks(face, size / 5, size, size)
+		end
 		Motion.drift(face, 18, 8, 0.2)
 	else
 		Motion.halo(body, size * 1.5, Color3.fromRGB(255, 236, 130), { ZIndex = 0 })
