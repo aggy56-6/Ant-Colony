@@ -55,9 +55,19 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 `Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.
 
+## Ways to earn Amber
+
+- Hourly quests (`Config/Hourly`, `HourlyService`): the clock's hour picks three themes for everybody; the targets come from the colony's income, goods and army. A task that isn't possible is never given. What was finished but not claimed is paid when the hour turns, or at the next visit.
+- Challenges (`Config/Challenges`, `ChallengeService`): tracks of five steps, paid once each. `challenges.best` only ever rises, so losing something takes no step away.
+- Drops and the first capture of the day (`Config/Bonus`, `BonusService`): the server picks a drop's time, tile and amount, and wants the avatar beside it. `derived.drop` shows it to its owner, `World/AmberDrop` draws it.
+- These count `Bus.feat`, not `Bus.metric`: feats leave out whatever could be repeated for nothing. A place counts once an hour, soldiers of players up to `Hourly.DUELS` an hour, goods collected for time away not at all. Placing a stashed building again fires no "build" metric.
+- `lune run tools/amber [days] [seed]` measures Amber a day by source for a casual and an active player. Run it after changing any reward.
+
 ## Interface
 
 `UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. `UI/Ranking` is the leaderboard at the top right (people by Sugar from `World.leaders`, then wild colonies with their land only); it folds away while a window or a building card is open and starts closed on phones. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
+
+The Instinct Tree (`Screens/research`, `UI/Tree`) is three nests on a canvas. `Config/ResearchLayout` says where each chamber lies and how its tunnel winds; a new instinct needs a place there, and `research_layout.spec` checks that nothing runs through anything else. `Tree/Canvas` is the view: drag, flick, pinch, wheel, stick, soft edges. `Tree/Nest` builds what comes near the view, rests what is out of it and shows the state as light. Nothing on the canvas is ever turned, because `ClipsDescendants` does not cut turned things: tunnels and ants are rows of round pieces, and slanted edges are squares half faded by a gradient (`Tree/Shapes`).
 
 ## The first minutes
 A new colony goes from the loading screen into `World/Cutscene` (7 s, any button skips it, never for someone who has played or uses reduced motion) and from there into the tutorial. `Facts.tutorial` works out the current step from saved state alone, so it survives leaving halfway and can never be out of order. `Controllers/TutorialController` shows the way: an arrow on a button (`UI/Guide`; a button gets a name with `Guide.mark`), a beacon and a trail in the yard (`World/Beacon`), and the next building already in hand. `Hud` keeps everything hidden until its step (`from(part, instance)`), offers and the shop included. Steps with a `lesson` explain one counter (`count:...` marks) and wait for "Got it!", which moves the `tutorial` setting up by ten. After the tutorial `Config/Goals` always has one next thing to do, paid by `GoalService`.
@@ -70,11 +80,21 @@ The shop restocks every `Game.SHOP_RESTOCK` seconds of the wall clock, so at the
 
 A tile is 2 studs and a plot 96 x 96 of them, sold in chunks of 12 x 12. Building models are drawn at 3 studs per tile and shrunk by `Models/Buildings`. Saves from before (version 1) are converted in `Data/Template`.
 
-Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`, up to `storage.cap` of each material); that is emptied by hand too. Only the Auto Collect pass fills the stores by itself. The reach of a building is a square (`Grid.distance`).
+Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`); that is emptied by hand too. Only the Auto Collect pass collects by itself; it also lets its owner carry half as much again. The reach of a building is a square (`Grid.distance`).
+
+Everything that holds goods has a limit, and nothing is ever lost at one:
+
+- **A forager** holds `FORAGER_CAP_SECONDS` of its own output (`forage.cap`), then stops.
+- **A granary** holds `storage.cap`. `Production.share` splits the room between the foragers it reaches in proportion to what they have; when it is full they fill their own baskets. More granaries share the load.
+- **The player** (`data.materials`) carries a set amount of each material: `CARRY_SECONDS` of the catalogue output of every built forager that makes it, times `goods.carry` (`Production.carry`, `Economy.limit`). Two Crumb Piles carry twice as many Crumbs; goods nobody here makes get as much room as the best of the others. `BuildingService.addMaterial` is the only way in and returns how much fitted; the caller keeps the rest where it was. An ally gets what fits, and a building with more goods in it than fit can't be stashed or sold. A save from before the limit keeps what it has. One notice comes with the first goods at their limit and one when all are.
+- Crafting uses goods in granaries too (`Economy.owned`), since some recipes need more than anyone carries.
+- In each haul (`ProductionService`, also for the time away) Auto Collect fills what the player carries, then the granaries take the overflow. Goods that Auto Sell is about to sell need no room and are sold in the same moment.
+
+`derived.carry` and `derived.storageCap` tell the client; `Facts.fill` and `Facts.stash` turn them into the text, the bar and the colour used everywhere. After a change to caps, rates or offline time run `lune run tools/pacing`: its goods/s column says how long a cap lasts.
 
 The interface sells goods only at the Market Log (`UI/Market`): the Sell button travels there first, and the window opened anywhere else only shows the way. The strip of goods (`UI/Goods`) shows their worth and sells nothing, which leaves Auto Sell its purpose.
 
-Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash.
+Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash. A building still being dug can be stashed too: nothing of the digging is kept or counted, and above `Game.STASH_ASK` of lost work the interface asks first.
 
 ## Workers
 
@@ -108,6 +128,8 @@ Cross-server groups. One shared document per group (`Data/GroupStore`) decides e
 ## Units
 
 The server simulates at 10 Hz and sends:
+
+`World/Sides` marks whose soldiers are whose: a disc under each one (blue = the player's own, gold = allies, red = everyone else) and a gem over the player's own. Health bars use the same colours.
 
 - `Units` (reliable): spawn and death buffers. On `Bus.ready`, a new client gets every live unit as spawns.
 - `UnitMoves` (unreliable, 5 Hz): changed units plus a slow rotating refresh, at most `UnitCodec.MAX_MOVES` per packet.
@@ -147,6 +169,7 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 | New-player protection | Only the front outpost (Twig Camp) of that plot, for a set time | Owner |
 | Territories after leaving | Released | Owner |
 | Army control | Pick a territory, "Send Army 1". Barracks are assigned to armies | Owner |
+| Giving up territories | From the war room (My Land, weakest first, or a place's card). `TerritoryService.giveUp` calls that colony's armies home and bars it from the place for `Game.GIVE_UP_PAUSE`, also across a rejoin; anyone else may take it at once, but a friend of whoever gave it up gets no "capture" metric until its garrison has been back. `derived.leftLand` tells the client | Owner's request; details by default |
 | Unit stats | Damage, speed and range rise along the progression curve | Owner |
 | HUD, starting values | $500, 5 builders, 20 soldiers, 50 workers, 7 territories, hotbar, side buttons | Owner's screenshot |
 | Home mound captured | Occupier's flag flies and skims 15% of sale income until retaken; nothing is destroyed | Default |

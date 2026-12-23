@@ -137,6 +137,8 @@ function ArmyService.Init()
 					advance(colony, key, id)
 				end
 			end
+		elseif not newOwner then
+			dropInvalid() -- soldiers still there would raise the flag their colony just gave up
 		end
 	end)
 	Bus.buildingRemoved:Connect(function(colony: Colony, uid: string)

@@ -7,8 +7,8 @@ local ORDER = {
 	-- economy
 	"BuildingService",
 	"IndexService",
-	"ProductionService",
 	"MarketService",
+	"ProductionService",
 	"ShopService",
 	"ResearchService",
 	"QueenService",
@@ -18,6 +18,9 @@ local ORDER = {
 	"MonetizationService",
 	"GoalService",
 	"SocialService",
+	"HourlyService",
+	"BonusService",
+	"ChallengeService",
 	-- war
 	"UnitService",
 	"TerritoryService",

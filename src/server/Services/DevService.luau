@@ -14,6 +14,7 @@ local Clock = require(Shared.Util.Clock)
 local World = require(script.Parent.Parent.World)
 local Template = require(script.Parent.Parent.Data.Template)
 local Bus = require(script.Parent.Parent.Bus)
+local BonusService = require(script.Parent.BonusService)
 local BotService = require(script.Parent.BotService)
 local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
@@ -50,6 +51,12 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 			end
 			colony:give("amber", math.floor(n))
 			return `+{args[1]} Amber`
+		end,
+	},
+	drop = {
+		help = "/drop (amber falls on your land)",
+		run = function(colony)
+			return if BonusService.drop(colony) then "Look for the glow" else "No free ground"
 		end,
 	},
 	item = {

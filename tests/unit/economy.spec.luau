@@ -18,6 +18,63 @@ end
 local RATES = { rate = 1, flat = 0, cap = 1 }
 
 return {
+	["granaries share their room fairly, whatever the order"] = function(t)
+		local function total(shares, by)
+			local n = 0
+			for uid, list in shares do
+				for g, amount in list do
+					n += if by == nil or by == uid or by == g then amount else 0
+				end
+			end
+			return n
+		end
+		local both = { ["1"] = { "8", "9" }, ["2"] = { "8" }, ["3"] = { "8", "9" } }
+		-- room for everybody
+		local out = Production.share({ ["1"] = 7, ["2"] = 6, ["3"] = 5 }, both, { ["8"] = 100, ["9"] = 100 })
+		t.eq({ total(out, "1"), total(out, "2"), total(out, "3") }, { 7, 6, 5 })
+		-- one short granary: everyone gets the same share of what they offer
+		local one = { ["1"] = { "8" }, ["2"] = { "8" }, ["3"] = { "8" } }
+		out = Production.share({ ["1"] = 6000, ["2"] = 3000, ["3"] = 3000 }, one, { ["8"] = 1000 })
+		t.eq(total(out, "8"), 1000, "no room wasted")
+		t.near(total(out, "1"), 500, 3)
+		t.near(total(out, "2"), 250, 3)
+		t.near(total(out, "3"), 250, 3)
+		-- who reaches a second granary leaves room for the one who does not
+		out = Production.share({ ["1"] = 900, ["2"] = 900 }, both, { ["8"] = 1000, ["9"] = 1000 })
+		t.eq(total(out), 1800)
+		-- never more than offered or than there is room for, and only whole units
+		local random = h:env("server").genv.Random.new(4)
+		for _ = 1, 300 do
+			local offers, haulers, room = {}, {}, {}
+			for g = 1, random:NextInteger(1, 4) do
+				room["g" .. g] = random:NextInteger(0, 3) * random:NextInteger(0, 4000)
+			end
+			for uid = 1, random:NextInteger(1, 12) do
+				offers[tostring(uid)] = random:NextInteger(0, 5000)
+				haulers[tostring(uid)] = {}
+				for g in room do
+					if random:NextNumber() < 0.6 then
+						table.insert(haulers[tostring(uid)], g)
+					end
+				end
+			end
+			out = Production.share(offers, haulers, room)
+			for uid, list in out do
+				t.ok(total(out, uid) <= offers[uid])
+				for g, n in list do
+					t.ok(n >= 0 and n % 1 == 0 and table.find(haulers[uid], g))
+				end
+				if total(out, uid) < offers[uid] then
+					for _, g in haulers[uid] do
+						t.eq(total(out, g), room[g], "whoever keeps something reaches only full granaries")
+					end
+				end
+			end
+			for g in room do
+				t.ok(total(out, g) <= room[g])
+			end
+		end
+	end,
 	["diggers spread out first, then double up from the front"] = function(t)
 		t.eq(Digging.allocate(3, 2), { 1, 1, 0 })
 		t.eq(Digging.allocate(3, 5), { 2, 2, 1 })

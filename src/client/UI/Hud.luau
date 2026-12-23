@@ -167,7 +167,7 @@ local function menuButton(
 		ZIndex = 4,
 		Parent = body,
 	}, 3)
-	local mark = Ui.fit("", size * 0.24, {
+	local mark = Ui.label("", size * 0.24, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	}, 2)
@@ -418,7 +418,7 @@ function Hud.mount(layer: Instance): Hud
 	tick(function()
 		local ready = Facts.researchReady(me())
 		researchBadge(if ready > 0 then tostring(ready) else nil)
-		local quests = Facts.questsReady(me())
+		local quests = Facts.claims(me())
 		questBadge(if quests > 0 then tostring(quests) else nil)
 		local done = 0
 		for _, job in me().crafting do
@@ -564,26 +564,12 @@ function Hud.mount(layer: Instance): Hud
 		end)
 	end)
 
-	local friendRow = Ui.frame({
+	-- The whole line can be tapped, so the plus itself stays small.
+	local friendRow, friendBody = Ui.pressable({
+		Name = "FriendBoost",
 		LayoutOrder = 4,
-		Size = UDim2.new(1, 0, 0, if compact then View.touch else 34),
+		Size = UDim2.fromOffset(if compact then 218 else 236, if compact then View.touch else 36),
 		Parent = purse,
-	}, { Ui.list("x", 8) })
-	local friendLabel = Ui.label("", if compact then 21 else 23, {
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromScale(0, 1),
-		TextTruncate = Enum.TextTruncate.None,
-		LayoutOrder = 1,
-		Parent = friendRow,
-	}, 2.5)
-	observe("me.derived.friendBoost", function(value: number)
-		friendLabel.Text = `Friend Boost: +{math.round((value or 0) * 100)}%`
-	end)
-	Ui.button("+", "leaf", {
-		LayoutOrder = 2,
-		Size = UDim2.fromOffset(if compact then View.touch else 44, if compact then View.touch else 36),
-		TextSize = 30,
-		Parent = friendRow,
 	}, function()
 		local player = Players.LocalPlayer :: Player
 		local ok = pcall(function()
@@ -593,6 +579,31 @@ function Hud.mount(layer: Instance): Hud
 			Bridge.toast:Fire("bad", "Invites aren't available right now")
 		end
 	end)
+	Ui.list("x", 8).Parent = friendBody
+	local friendLabel = Ui.label("", if compact then 21 else 23, {
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		TextTruncate = Enum.TextTruncate.None,
+		LayoutOrder = 1,
+		Parent = friendBody,
+	}, 2.5)
+	observe("me.derived.friendBoost", function(value: number)
+		friendLabel.Text = `Friend Boost: +{math.round((value or 0) * 100)}%`
+	end)
+	Ui.frame({
+		Name = "Plus",
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(34, 34),
+		BackgroundColor3 = Theme.tones.leaf.face,
+		Parent = friendBody,
+	}, {
+		Ui.corner(10),
+		Ui.stroke(3),
+		Ui.label("+", 30, {
+			Size = UDim2.fromScale(1, 0.94),
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}, 2.5),
+	})
 
 	---------------------------------------------------------------- right column
 	local right = Ui.frame({

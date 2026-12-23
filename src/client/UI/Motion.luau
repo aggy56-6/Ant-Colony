@@ -537,6 +537,13 @@ function Motion.spotlight(target: GuiObject, radius: number): ((number) -> (), (
 	end
 end
 
+-- Calls `step(seconds since the last frame)` every frame until it answers true or `owner` is gone. For movement that
+-- follows the player's hand; everything else belongs in a spring or in `add`.
+function Motion.run(owner: Instance, step: (number) -> boolean, finished: (() -> ())?)
+	table.insert(springs, { owner = owner, step = step, snap = finished or function() end })
+	ensureRunning()
+end
+
 -- Runs `draw(0..1)` every frame for `seconds`, then removes the instance.
 local function play(inst: Instance, seconds: number, draw: (number) -> ())
 	local age = 0

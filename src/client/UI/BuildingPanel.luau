@@ -208,16 +208,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local cap = if output and output.cap > 0 then output.cap else math.max(1, stored)
 			bar.set(stored / cap, `{Format.short(math.floor(stored))} / {Format.short(cap)}`)
 		elseif def.tag == "storage" then
-			local list, total = Facts.granary(b)
-			local cap = Facts.granaryCap(State.me)
-			local most = if list[1] then list[1].amount else 0
-			bar.set(
-				most / cap,
-				if total < 1
-					then "Nothing gathered yet"
-					elseif most >= cap then `Full! {Format.short(math.floor(total))} goods`
-					else `{Format.short(math.floor(total))} goods waiting`
-			)
+			local _, total = Facts.granary(b)
+			local fill = Facts.fill(total, State.me.derived.storageCap)
+			bar.setColor(Theme.level[fill.level])
+			bar.set(fill.share, if total < 1 then "Nothing gathered yet" else `{fill.text} goods`)
 		end
 	end
 
@@ -290,6 +284,14 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					Theme.tones.honey.light
 				)
 			end
+			local carried = Facts.carried(State.me, material.id)
+			line(
+				"stash",
+				if carried.level == "full"
+					then `You carry all the {material.name} you can. Sell some!`
+					else `You carry {carried.text} {material.name}`,
+				if carried.level == "full" then Theme.bad else nil
+			)
 			if mutation then
 				line("speed", `{mutation.name}: {mutation.mult}x output`, Ui.shade(mutation.color, 0.25))
 			end
@@ -312,7 +314,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		elseif def.tag == "storage" then
 			local list, total = Facts.granary(b)
 			if #list == 0 then
-				line("speed", Facts.headline(def).text)
+				line("speed", `Reaches {if def.aura then def.aura.radius else 0} tiles`)
 				line("stash", "Gathers goods from foragers in reach")
 			end
 			for i, pile in list do
@@ -324,6 +326,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					"m:" .. pile.id,
 					`{Format.short(math.floor(pile.amount))} {Materials.byId[pile.id].name}`
 				)
+			end
+			local more = Facts.raises(State.me, "storage.cap")
+			if more then
+				line("research", `Learn {more.name}: {more.desc}`, Theme.tones.honey.light)
 			end
 			bar = Ui.bar(
 				Theme.tones.honey.face,
@@ -365,32 +371,41 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			end)
 		end
 		local holder = row(4)
-		local count = if b.built then 3 else 2
-		Ui.button(
-			named("Move", "F"),
-			"dew",
-			{ LayoutOrder = 1, Size = wide(count), Parent = holder },
+		Ui.button(named("Move", "F"), "dew", { LayoutOrder = 1, Size = wide(3), Parent = holder }, function()
+			Bridge.selected:Fire(nil)
+			Bridge.move:Fire(uid)
+		end)
+		local button: Ui.Button
+		local function stash()
+			local text = Facts.stashed(def, State.me.buildings[uid])
+			Actions.send(button, function()
+				Bridge.toast:Fire("good", text)
+			end, "PickUp", uid)
+		end
+		button = Ui.button(
+			named("Stash", "C"),
+			"bark",
+			{ LayoutOrder = 2, Size = wide(3), Parent = holder },
 			function()
-				Bridge.selected:Fire(nil)
-				Bridge.move:Fire(uid)
+				local now = State.me.buildings[uid]
+				if now and Digging.precious(now, def, Clock.now()) then
+					Popups.confirm(dialogs, {
+						title = "Stash it?",
+						icon = "stash",
+						text = "It isn't finished yet. Digging starts over the next time you place it.",
+						yes = "Stash",
+						tone = "honey",
+						onYes = stash,
+					})
+				else
+					stash()
+				end
 			end
 		)
-		if b.built then
-			Ui.button(
-				named("Stash", "C"),
-				"bark",
-				{ LayoutOrder = 2, Size = wide(count), Parent = holder },
-				function(button)
-					Actions.send(button, function()
-						Bridge.toast:Fire("good", `{def.name} is back in your Stash`)
-					end, "PickUp", uid)
-				end
-			)
-		end
 		Ui.button(
 			named("Sell", "X"),
 			"berry",
-			{ LayoutOrder = 3, Size = wide(count), Parent = holder },
+			{ LayoutOrder = 3, Size = wide(3), Parent = holder },
 			function()
 				local price = Facts.payback(def, 1)
 				Popups.confirm(dialogs, {
@@ -419,6 +434,9 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local crew, jobs = Facts.crew(State.me, uid)
 			local key =
 				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}`
+			if def.material then
+				key ..= Facts.carried(State.me, def.material).text
+			end
 			for _, pile in Facts.granary(b) do
 				key ..= `{pile.id}{math.floor(pile.amount)}`
 			end
@@ -432,6 +450,9 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	trove:add(State.observe("me.assign", refresh))
 	trove:add(State.observe("me.digFocus", refresh))
 	trove:add(State.observe("me.derived", refresh))
+	if def.material then
+		trove:add(State.observe("me.materials." .. def.material, refresh))
+	end
 	trove:add(task.spawn(function()
 		while true do
 			task.wait(0.25)

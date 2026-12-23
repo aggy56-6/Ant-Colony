@@ -15,6 +15,54 @@ local Economy = {}
 function Economy.saleValue(material: string, amount: number, marketMult: number, income: number): number
 	return math.floor(Materials.byId[material].price * amount * marketMult * income + 1e-6)
 end
+
+-- Goods in a store or a granary, all materials together.
+function Economy.held(goods: { [string]: number }): number
+	local total = 0
+	for _, amount in goods do
+		total += amount
+	end
+	return total
+end
+
+-- Most a player carries of one material. `carry` is derived.carry. Goods no forager here makes any more, or that an ally
+-- sent, get as much room as the best of the others, so a granary full of them can still be emptied.
+function Economy.limit(carry: { [string]: number }, material: string): number
+	local own = carry[material]
+	if own then
+		return own
+	end
+	local best = Game.CARRY_LOOSE
+	for _, n in carry do
+		best = math.max(best, n)
+	end
+	return best
+end
+
+-- What crafting can use: the goods carried and those in granaries.
+function Economy.owned(data: Types.PlayerState, material: string): number
+	local total = data.materials[material] or 0
+	for _, b in data.buildings do
+		total += if b.goods then b.goods[material] or 0 else 0
+	end
+	return total
+end
+
+-- Its materials, the most precious first.
+function Economy.dearest(goods: { [string]: number }): { string }
+	local ids: { string } = {}
+	for id in goods do
+		table.insert(ids, id)
+	end
+	local function price(id: string): number
+		return if Materials.byId[id] then Materials.byId[id].price else 0
+	end
+	table.sort(ids, function(a, b)
+		return if price(a) == price(b) then a < b else price(a) > price(b)
+	end)
+	return ids
+end
+
 -- Sugar an hour from everything the staffed foragers bring in, at the given prices.
 function Economy.hourly(data: Types.PlayerState, prices: { [string]: number }): number
 	local total = 0

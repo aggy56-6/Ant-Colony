@@ -65,6 +65,49 @@ local function boot(count, veterans)
 	return g
 end
 
+-- A settled yard without wild colonies, where player `i` holds what the test hands out.
+local function lords(count)
+	local g = boot(count, true)
+	g.h:shared("Config/Bots").MAX = 0
+	for i = 1, count do
+		local colony, toast = g.colonies[i], g.colonies[i].toast
+		colony.heard = {}
+		colony.toast = function(self, kind, text)
+			table.insert(self.heard, text)
+			toast(self, kind, text)
+		end
+		g.build(i, "bullet_den")
+		g.build(i, "bullet_den")
+	end
+	g.h:advance(20)
+	function g.ask(i, name, ...)
+		return g.h:request(g.players[i], name, ...)
+	end
+	-- waits until the place has this owner; false if that takes too long
+	function g.falls(id, owner, seconds)
+		for _ = 1, seconds do
+			if g.territory(id).owner == owner then
+				return true
+			end
+			g.h:advance(1)
+		end
+		return g.territory(id).owner == owner
+	end
+	function g.heard(i, text)
+		for _, line in g.colonies[i].heard do
+			if line:find(text, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+	return g
+end
+local function pact(g, a, b, on)
+	g.World.set({ "allies", a }, if on then { [b] = true } else {})
+	g.World.set({ "allies", b }, if on then { [a] = true } else {})
+end
+
 return {
 	["at the soldier cap, stronger barracks replace the weakest soldiers"] = function(t)
 		local g = boot(1)
@@ -541,6 +584,165 @@ return {
 			unmatched -= 1
 		end
 		t.eq(unmatched, 0, "no ghosts")
+		g.h:assertClean()
+	end,
+	["land can be given up: bonuses go, the army goes home, the garrison returns, and it can be retaken later"] = function(
+		t
+	)
+		local g = lords(2)
+		local colony = g.colonies[1]
+		t.eq(g.ask(1, "GiveUpTerritory", "twig_1"), false, "not held yet")
+		for _, junk in { "atlantis", "", 5, ("x"):rep(80) } do
+			t.eq(g.ask(1, "GiveUpTerritory", junk), false)
+			g.h:advance(1) -- two a second
+		end
+		t.eq(g.ask(1, "GiveUpTerritory"), false)
+		g.h:advance(2)
+		local ok, why = g.ask(1, "GiveUpTerritory", "home_1")
+		t.eq({ ok, why }, { false, "You can't give up your own mound" })
+		g.ask(1, "SendArmy", "1", "twig_1")
+		t.ok(g.falls("twig_1", "1", 60))
+		t.eq(g.metrics["1:capture:TwigCamp"], 1)
+		t.eq(g.ask(2, "GiveUpTerritory", "twig_1"), false, "somebody else's")
+		t.eq(g.territory("twig_1").owner, "1")
+		local income = colony:stat("income")
+
+		t.eq(g.ask(1, "GiveUpTerritory", "twig_1"), true)
+		t.eq(g.ask(1, "GiveUpTerritory", "twig_1"), false, "only once")
+		local twig = g.territory("twig_1")
+		t.eq({ twig.owner, twig.capturer, twig.progress }, { nil, nil, 0 })
+		t.eq(colony.data.derived.conquered, 0)
+		t.eq(colony:stat("workers.bonus"), 0)
+		t.ok(colony:stat("income") < income)
+		t.eq(colony.data.armies["1"].target, nil, "the army that stood there goes home")
+		t.near(colony.data.derived.leftLand.twig_1, g.h.epoch + g.h.time + g.Game.GIVE_UP_PAUSE, 1)
+		for _ = 1, 400 do -- on its way out it must not raise the flag again
+			g.h:advance(0.1)
+			t.eq({ twig.owner, twig.capturer }, { nil, nil })
+		end
+		t.ok(not g.heard(1, "gone"), "and nobody is nagged about it")
+		ok, why = g.ask(1, "SendArmy", "1", "twig_1")
+		t.eq(ok, false)
+		t.ok(why:find("You gave this up", 1, true), why)
+		g.h:advance(40)
+		t.eq(twig.defenders, 2, "the garrison is back")
+
+		g.h:advance(g.Game.GIVE_UP_PAUSE - 78)
+		t.eq(next(colony.data.derived.leftLand), nil)
+		t.eq(g.ask(1, "SendArmy", "1", "twig_1"), true)
+		t.ok(g.falls("twig_1", "1", 60))
+		t.eq(g.metrics["1:capture:TwigCamp"], 2, "won against its garrison, so it counts")
+		g.h:assertClean()
+	end,
+	["giving up makes room below the cap, and the full message says so"] = function(t)
+		local g = lords(1)
+		local colony = g.colonies[1]
+		colony:setSource("test", { { stat = "conquer.cap", op = "add", value = -6 } })
+		g.build(1, "bullet_den")
+		g.build(1, "bullet_den")
+		g.h:advance(20)
+		g.ask(1, "SendArmy", "1", "twig_1")
+		t.ok(g.falls("twig_1", "1", 60))
+		g.ask(1, "SendArmy", "1", "pebble_1")
+		t.eq(g.falls("pebble_1", "1", 100), false, "full")
+		t.ok(g.heard(1, "Give one up in the war room"), "it leads there")
+		t.eq(g.ask(1, "GiveUpTerritory", "twig_1"), true)
+		t.eq(colony.data.armies["1"].target, "pebble_1", "an army elsewhere stays")
+		t.ok(g.falls("pebble_1", "1", 100), "and now it can be taken")
+		t.eq(colony.data.derived.conquered, 1)
+		g.h:assertClean()
+	end,
+	["surrender under attack hands the place to the attacker"] = function(t)
+		local g = lords(2)
+		g.ask(1, "SendArmy", "1", "twig_1")
+		t.ok(g.falls("twig_1", "1", 60))
+		g.ask(1, "SendArmy", "1")
+		g.h:advance(20)
+		g.ask(2, "SendArmy", "1", "twig_1")
+		local twig = g.territory("twig_1")
+		for _ = 1, 400 do
+			g.h:advance(0.25)
+			if twig.capturer == "2" then
+				break
+			end
+		end
+		t.eq({ twig.owner, twig.capturer }, { "1", "2" })
+		t.eq(g.ask(1, "GiveUpTerritory", "twig_1"), true)
+		t.ok(g.heard(2, "gave up"), "the attacker is told")
+		t.ok(g.falls("twig_1", "2", 30))
+		t.eq(g.metrics["2:capture:TwigCamp"], 1, "a rival's capture counts")
+		t.eq(g.ask(1, "SendArmy", "1", "twig_1"), false, "no way back yet, whoever has it")
+		g.h:assertClean()
+	end,
+	["friends may hand land over, but passing it round counts for nothing"] = function(t)
+		local g = lords(2)
+		pact(g, "1", "2", true)
+		g.ask(1, "SendArmy", "1", "twig_1")
+		t.ok(g.falls("twig_1", "1", 60))
+		g.ask(2, "SendArmy", "1", "twig_1")
+		g.h:advance(60)
+		t.eq(g.territory("twig_1").owner, "1")
+		g.ask(1, "GiveUpTerritory", "twig_1")
+		t.ok(g.falls("twig_1", "2", 40), "the friend standing there takes over")
+		t.eq(g.metrics["2:capture:TwigCamp"], nil)
+		t.eq(g.ask(1, "SendArmy", "1", "twig_1"), true, "helping a friend hold it is fine")
+		g.h:advance(60)
+		g.ask(2, "GiveUpTerritory", "twig_1")
+		t.eq(g.colonies[1].data.armies["1"].target, nil, "the first one is still barred")
+		t.eq(g.colonies[2].data.armies["1"].target, nil)
+		g.h:advance(40)
+		t.eq(g.territory("twig_1").owner, nil)
+		t.eq(g.metrics["1:capture:TwigCamp"], 1)
+		g.h:assertClean()
+	end,
+	["an occupied mound can be given back"] = function(t)
+		local g = lords(2)
+		g.build(2, "bullet_den")
+		g.h:advance(20)
+		for _, b in g.colonies[1].data.buildings do -- nobody to defend it
+			if b.id == "bullet_den" then
+				b.id = "egg_chamber"
+			end
+		end
+		g.Bus.buildingsChanged:Fire(g.colonies[1])
+		g.ask(2, "SendArmy", "1", "home_1")
+		t.ok(g.falls("home_1", "2", 120))
+		t.eq(g.ask(1, "GiveUpTerritory", "home_1"), false, "not the resident's to give")
+		t.eq(g.ask(2, "GiveUpTerritory", "home_1"), true)
+		t.eq({ g.territory("home_1").owner, g.territory("home_1").progress }, { nil, 0 })
+		t.eq(g.Units.sim.zones.home_1.owner, "1", "its resident controls it again")
+		t.ok(g.heard(1, "left your mound"), "and is told")
+		t.eq(g.ask(2, "SendArmy", "1", "home_1"), false)
+		-- the next one to live there is somebody else
+		g.h:leave(g.players[1])
+		g.h:advance(1)
+		t.eq(next(g.colonies[2].data.derived.leftLand), nil)
+		g.h:assertClean()
+	end,
+	["a queue skips land given up, and leaving does not shorten the wait"] = function(t)
+		local g = lords(1)
+		local colony, p = g.colonies[1], g.players[1]
+		colony:set({ "research", "done", "auto_conquer" }, true)
+		g.build(1, "bullet_den")
+		g.build(1, "bullet_den")
+		g.h:advance(20)
+		g.ask(1, "SendArmy", "1", "twig_1")
+		t.ok(g.falls("twig_1", "1", 60))
+		colony.data.armies["1"].queue = { "twig_1", "pebble_1" }
+		t.eq(g.ask(1, "GiveUpTerritory", "twig_1"), true)
+		t.eq(colony.data.armies["1"].target, "pebble_1", "straight on to the next one")
+		t.eq(g.ask(1, "QueueConquest", "1", { "pebble_1", "twig_1" }), false)
+		local at = colony.data.derived.leftLand.twig_1
+		g.h:leave(p)
+		g.h:advance(3)
+		local again = g.h:join("P1", 1)
+		g.h:advance(1)
+		local back = g.Colonies.get(again)
+		if back.slot == "1" then
+			t.eq(back.data.derived.leftLand.twig_1, at)
+			t.eq(g.h:request(again, "SendArmy", "1", "twig_1"), false)
+		end
+		t.eq(back.slot, "1", "the test needs the same plot")
 		g.h:assertClean()
 	end,
 }

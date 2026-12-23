@@ -479,6 +479,60 @@ return {
 		t.ok(w.has("Windows", "Auto Sell"), "same tab")
 		w.h:assertClean()
 	end,
+	["phones show images instead of live models once they are uploaded, computers never do"] = function(t)
+		local Desktop = roblox.Vector2.new(1920, 1080)
+		for _, case in { { PHONE, true }, { PHONE, false }, { Desktop, true } } do
+			local w = boot({ viewport = case[1] })
+			local Pictures = w.h:shared("Config/Pictures", w.env)
+			for i in Pictures.sheets do
+				Pictures.sheets[i] = if case[2] then 1000 + i else 0
+			end
+			w.Bridge.open:Fire("index")
+			w.h:advance(2)
+			local images, live = 0, 0
+			for _, d in w.gui.Windows:GetDescendants() do
+				if d:IsA("ImageLabel") and d.Image:find("^rbxassetid://100%d$") then
+					images += 1
+					t.eq(d.ImageRectSize.X, Pictures.CELL)
+				elseif d:IsA("ViewportFrame") then
+					live += 1
+				end
+			end
+			if case[2] and case[1] == PHONE then
+				t.ok(images > 10, `{images} images`)
+			else
+				t.eq(images, 0)
+				t.ok(live > 10, `{live} models`)
+			end
+			w.h:assertClean()
+		end
+	end,
+	["every icon, building and queen has its place on a picture sheet"] = function(t)
+		local w = boot()
+		local Pictures = w.h:shared("Config/Pictures", w.env)
+		for i in Pictures.sheets do
+			Pictures.sheets[i] = i
+		end
+		local taken = {}
+		local function check(key)
+			local cell = t.ok(Pictures.find(key), `{key}: run tools/pictures, see docs/PICTURES.md`)
+			local place = `{cell.sheet} {cell.x} {cell.y}`
+			t.ok(not taken[place] or key:find("^queen"), key)
+			t.ok(cell.x + Pictures.CELL <= 1024 and cell.y + Pictures.CELL <= 1024, key)
+			taken[place] = true
+		end
+		for _, name in w.client("UI/Icons").names() do
+			check(`icon:{name}:e63e38`)
+		end
+		for _, def in w.h:shared("Config/Buildings").list do
+			check(`building:{def.id}:0011ff`)
+		end
+		for _, queen in w.h:shared("Config/Queens").list do
+			check(`queen:{queen.color:ToHex()}`)
+		end
+		check("queen:?")
+		t.eq(Pictures.find("nest:Swarm:1:2"), nil)
+	end,
 	["goods in the stores show at the edge with their worth, and nothing there sells them"] = function(t)
 		local w = boot()
 		local function bar()
@@ -499,6 +553,22 @@ return {
 		local worth = w.client("UI/Facts").stockValue(w.State.me, w.State.world.market.prices)
 		local Format = w.h:shared("Util/Format", w.env)
 		t.eq(bar():FindFirstChild("Worth", true).Text, `Worth {Format.short(worth)}`)
+		local held = bar():FindFirstChild("Held", true)
+		t.eq(held.Text, "42/200")
+		-- a tap on a forager says why nothing comes
+		w.colony:set({ "inventory", "crumb_pile" }, 1)
+		local _, uid = w.h:request(w.player, "Place", "crumb_pile", 28, 4, 0)
+		w.h:serverModule("Services/BuildingService").finishDigging(w.colony)
+		w.colony:set({ "materials", "honey" }, 10)
+		w.colony:set({ "materials", "crumbs" }, 360)
+		w.h:advance(10, 0.5)
+		t.eq(held.Text, "Crumbs full!")
+		t.eq(bar():FindFirstChild("crumbs", true):FindFirstChildOfClass("TextLabel").Text, "FULL")
+		w.client("World/Stores").collect(w.client("Controllers/BuildingRenderer").view(uid))
+		w.h:advance(0.5)
+		t.ok(w.toasts[#w.toasts]:find("carry more Crumbs", 1, true), w.toasts[#w.toasts])
+		w.colony:set({ "materials", "crumbs" }, 40)
+		w.h:advance(0.5)
 		table.clear(w.sent)
 		for _, d in bar():GetDescendants() do
 			t.ok(not d:IsA("TextButton"), "one thing to tap, and it only talks")
@@ -648,12 +718,46 @@ return {
 		w.h:assertClean()
 	end,
 
+	["the light under the pointer never pushes a button's contents aside"] = function(t)
+		local w = boot({ motion = true })
+		w.colony:set({ "materials" }, { crumbs = 900, berry = 40 })
+		w.h:advance(1)
+		local hovered, lit, goods = 0, 0, false
+		for _, d in w.gui:GetDescendants() do
+			if d:IsA("TextButton") then
+				w.h:fire(d, "MouseEnter")
+				hovered += 1
+				goods = goods or d.Name == "Goods"
+			end
+		end
+		for _, d in w.gui:GetDescendants() do
+			if d.Name == "Sheen" or d.Name == "Spotlight" then
+				lit += 1
+				for _, sibling in d.Parent:GetChildren() do
+					t.ok(not sibling:IsA("UIListLayout") and not sibling:IsA("UIGridLayout"), d:GetFullName())
+				end
+			end
+		end
+		t.ok(goods and hovered > 15 and lit > 15, `{hovered} hovered, {lit} lit`)
+	end,
 	["a granary lists what waits in it and is emptied by hand"] = function(t)
 		local w = boot()
 		w.colony:set({ "inventory", "granary" }, 1)
 		local ok, uid = w.h:request(w.player, "Place", "granary", 28, 4, 0)
 		t.ok(ok, uid)
 		local building = w.colony.data.buildings[uid]
+		for i = 0, 5 do -- enough piles to carry it all
+			w.colony:set({ "buildings", `9{i}` }, {
+				id = "crumb_pile",
+				x = 60,
+				z = 4,
+				rot = 0,
+				built = true,
+				stored = 0,
+				lastTick = 1e12,
+				worker = false,
+			})
+		end
 		building.work = 0 -- dug at once
 		w.h:serverModule("Bus").modifiers:Fire(w.colony)
 		w.h:advance(60, 1)
@@ -665,7 +769,7 @@ return {
 			roblox.CFrame.lookAt(at + roblox.Vector3.new(0, 60, 0.01), at)
 		w.h:advance(0.5)
 		local panel = w.gui:FindFirstChild("GranaryPanel")
-		t.eq(t.ok(panel, "a panel over it"):FindFirstChild("Count", true).Text, "1.23K")
+		t.eq(t.ok(panel, "a panel over it"):FindFirstChild("Count", true).Text, "1.23K/8K")
 		t.eq(panel:FindFirstChild("Crew", true).Visible, false, "nobody works there")
 		w.Bridge.selected:Fire(uid)
 		w.h:advance(0.3)
@@ -721,6 +825,107 @@ return {
 		w.h:fire(strip:FindFirstChild("Next_luck_1", true), "Activated")
 		w.h:advance(0.5)
 		t.ok(w.has("Windows", "Remove from queue"), "a tap leads there, also to another branch")
+		w.h:assertClean()
+	end,
+	["land is given up from the war room: list, card, question, and room for more"] = function(t)
+		local w = boot()
+		local World = w.h:serverModule("World")
+		local slot = w.colony.slot
+		local mine = { "stump_" .. slot, "twig_" .. slot, "dew_" .. slot }
+		w.open("colony", "land")
+		t.ok(w.has("Windows", "You hold no land yet"))
+		for _, id in mine do
+			World.set({ "territories", id, "owner" }, "7")
+			World.set({ "territories", id, "progress" }, 1)
+		end
+		w.colony:derive("conquered", 3)
+		w.h:advance(0.5)
+		t.ok(w.has("Windows", "3 of 7 places held"))
+		t.eq(w.client("UI/Facts").held(w.State.world, "7"), { mine[2], mine[3], mine[1] }, "weakest first")
+		local listing = w.button("Windows", "GiveUp").Parent.Parent
+		t.eq(listing:FindFirstChild(mine[2]).LayoutOrder, 1)
+		w.h:fire(w.button("Windows", "GiveUp", listing:FindFirstChild(mine[2])), "Activated")
+		w.h:advance(0.3)
+		for _, r in w.sent do
+			t.ok(r[1] ~= "GiveUpTerritory", "asks first")
+		end
+		t.ok(w.has("Overlay", "You lose 10 workers and 5% income"))
+		w.press("Overlay", "Cancel")
+		t.eq(w.State.world.territories[mine[2]].owner, "7")
+		w.h:fire(w.button("Windows", "GiveUp", listing:FindFirstChild(mine[2])), "Activated")
+		w.h:advance(0.3)
+		w.press("Overlay", "Give up")
+		t.eq(w.last("GiveUpTerritory")[2], mine[2])
+		w.h:advance(0.5)
+		t.eq(w.State.world.territories[mine[2]].owner, nil)
+		t.eq(listing:FindFirstChild(mine[2]), nil)
+		t.ok(w.has("Windows", "2 of 7 places held"))
+		-- its card on the map, as when its flag is tapped in the yard
+		w.Bridge.territoryTapped:Fire(mine[2])
+		w.h:advance(0.4)
+		t.ok(w.has("Windows", "You gave this up. Back in"))
+		w.Bridge.territoryTapped:Fire(mine[3])
+		w.h:advance(0.4)
+		w.press("Windows", "GiveUp")
+		w.press("Overlay", "Give up")
+		t.eq(w.State.world.territories[mine[3]].owner, nil)
+		-- full: someone else's land leads to the list
+		w.colony:setSource("test", { { stat = "conquer.cap", op = "add", value = -6 } })
+		w.Bridge.territoryTapped:Fire("pebble_" .. slot)
+		w.h:advance(0.5)
+		w.press("Windows", "MakeRoom")
+		t.ok(w.has("Windows", "All full!"))
+		w.h:assertClean()
+	end,
+
+	["a building under way can be stashed from its card, with a question once much is dug"] = function(t)
+		local w = boot()
+		local function site(uid, work)
+			w.colony:set({ "buildings", uid }, {
+				id = "mantis_shrine",
+				x = 28,
+				z = 4,
+				rot = 0,
+				built = false,
+				queued = true,
+				stored = 0,
+				lastTick = w.h.epoch + w.h.time,
+				worker = false,
+				work = work,
+			})
+			w.h:advance(0.3)
+			w.Bridge.selected:Fire(uid)
+			w.h:advance(0.3)
+		end
+		local full = w.h:shared("Config/Buildings").get("mantis_shrine").buildTime
+		site("50", full)
+		w.h:fire(w.button("Hud", "Stash [C]", w.gui.Hud.Root.Building), "Activated")
+		w.h:advance(0.5)
+		t.eq(w.State.me.buildings["50"], nil, "just placed: no question")
+		t.eq(w.State.me.inventory.mantis_shrine, 1)
+		t.ok(w.toasts[#w.toasts]:find("Digging starts over", 1, true), w.toasts[#w.toasts])
+		t.eq(w.gui.Hud.Root:FindFirstChild("Building"), nil, "the card closes")
+
+		site("51", full / 2)
+		w.h:fire(w.button("Hud", "Stash [C]", w.gui.Hud.Root.Building), "Activated")
+		w.h:advance(0.4)
+		t.ok(w.State.me.buildings["51"], "asks first")
+		w.press("Overlay", "Stash")
+		t.eq(w.State.me.buildings["51"], nil)
+
+		site("52", full / 2)
+		w.h:input(roblox.Enum.KeyCode.C, "Begin")
+		w.h:advance(0.3)
+		t.ok(w.State.me.buildings["52"], "the key wants a second press")
+		t.ok(w.toasts[#w.toasts]:find("Press C again", 1, true), w.toasts[#w.toasts])
+		w.h:input(roblox.Enum.KeyCode.X, "Begin")
+		w.h:advance(0.3)
+		t.ok(w.State.me.buildings["52"], "and X after C does not sell")
+		w.h:input(roblox.Enum.KeyCode.C, "Begin")
+		w.h:input(roblox.Enum.KeyCode.C, "Begin")
+		w.h:advance(0.5)
+		t.eq(w.State.me.buildings["52"], nil)
+		t.eq(w.State.me.inventory.mantis_shrine, 3)
 		w.h:assertClean()
 	end,
 }

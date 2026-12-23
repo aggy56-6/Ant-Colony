@@ -1,11 +1,16 @@
 --!strict
 -- Shows code-built 3D models inside the interface. Templates are built once and cloned, a few per frame so opening a full
 -- shop tab does not hitch, and inside a scrolling list only the cards near the visible part hold a model at all.
+-- On phones Roblox draws such models in few pixels, so there an uploaded image takes their place where there is one
+-- (Config/Pictures).
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local Motion = require(script.Parent.Motion)
 local Ui = require(script.Parent.Ui)
+local View = require(script.Parent.View)
+local Pictures = require(Shared.Config.Pictures)
 local BuildingModels = require(Shared.Models.Buildings)
 
 export type Options = {
@@ -214,8 +219,60 @@ local function step(dt: number)
 	end
 end
 
+---------------------------------------------------------------- images
+
+local failed: { [number]: boolean } = {} -- sheets that did not load; their models are drawn live
+-- Fetches the sheets early, so that no window opens with empty frames.
+function Model3D.preload()
+	if not (View.compact or View.jump > 0) then
+		return
+	end
+	for i, id in Pictures.sheets do
+		if id > 0 then
+			task.spawn(function()
+				ContentProvider:PreloadAsync(
+					{ `rbxassetid://{id}` } :: { any },
+					function(_, status: Enum.AssetFetchStatus)
+						failed[i] = status == Enum.AssetFetchStatus.Failure
+					end
+				)
+			end)
+		end
+	end
+end
+
+local function picture(key: string, options: Options?, props: Ui.Props?): Frame?
+	local cell = if View.compact or View.jump > 0 then Pictures.find(key) else nil
+	if not cell or failed[cell.sheet] or options and (options.eye or options.spin) then
+		return nil
+	end
+	local root = Ui.frame({ Size = UDim2.fromScale(1, 1) })
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.fromScale(0.5, 0.5)
+	-- An icon's own zoom is in its picture already; a building's comes from the card it is on.
+	local grow = (if options and key:sub(1, 9) == "building:" then options.zoom or 1 else 1) / Pictures.MARGIN
+	image.Size = UDim2.fromScale(grow, grow)
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Image = `rbxassetid://{Pictures.sheets[cell.sheet]}`
+	image.ImageRectOffset = Vector2.new(cell.x, cell.y)
+	image.ImageRectSize = Vector2.new(Pictures.CELL, Pictures.CELL)
+	if options and options.silhouette then
+		image.ImageColor3 = Color3.new()
+	end
+	image.ZIndex = 2
+	image.Parent = root
+	Motion.turners[root] = function() end
+	return Ui.apply(root, props)
+end
+
 -- Shows a cached template, a few frames later when many are requested at once.
 function Model3D.lazy(key: string, build: () -> Model, options: Options?, props: Ui.Props?): Frame
+	local flat = picture(key, options, props)
+	if flat then
+		return flat
+	end
 	local holder = Ui.frame({ Size = UDim2.fromScale(1, 1) })
 	Ui.apply(holder, props)
 	local slot: Slot = {

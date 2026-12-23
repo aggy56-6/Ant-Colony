@@ -13,6 +13,7 @@ local Bots = require(Shared.Config.Bots)
 local Game = require(Shared.Config.Game)
 local Territories = require(Shared.Config.Territories)
 local Clock = require(Shared.Util.Clock)
+local Format = require(Shared.Util.Format)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
 local Combat = require(Server.Sim.Combat)
@@ -36,6 +37,8 @@ type State = {
 	held: number, -- seconds held since the last "hold" metric
 	suspended: boolean, -- an event boss has the place
 	refused: { [string]: boolean }, -- players already told why they can't capture here
+	left: { [string]: number }, -- owner ids that gave it up -> when they may take it again
+	gift: string?, -- who gave it up, while neither its garrison nor an attacker has made it a fight again
 }
 type Crowd = { [string]: number } -- owner id -> units standing in the zone
 
@@ -68,6 +71,7 @@ for _, def in Territories.list do
 		held = 0,
 		suspended = false,
 		refused = {},
+		left = {},
 	}
 	states[def.id] = state
 	table.insert(list, state)
@@ -174,6 +178,50 @@ function TerritoryService.release(id: string)
 	setOwner(state, nil)
 end
 
+-- Tells the client which places it has to stay away from for a while.
+local function syncLeft(id: string)
+	local colony = ColonyService.resident(id)
+	if colony then
+		local places: { [string]: number } = {}
+		for _, state in list do
+			places[state.def.id] = state.left[id]
+		end
+		colony:derive("leftLand", places)
+	end
+end
+
+local function forgive(state: State, id: string)
+	state.left[id] = nil
+	syncLeft(id)
+end
+
+-- A colony lets go of land it holds. It can't take the place back for a while, so that nothing is won by dropping and
+-- retaking, and an army standing there goes home instead of raising the same flag again. Anyone else may take it at
+-- once; the wild garrison returns when nobody does.
+function TerritoryService.giveUp(colony: Colony, id: string): (boolean, string?)
+	local state = states[id]
+	if not state then
+		return false, "No such place"
+	elseif state.def.kind == "Home" and resident(state) == colony then
+		return false, "You can't give up your own mound"
+	elseif state.pub.owner ~= colony.id then
+		return false, "You don't hold that"
+	end
+	local attacker = state.pub.capturer and ColonyService.resident(state.pub.capturer)
+	state.left[colony.id] = Clock.now() + Game.GIVE_UP_PAUSE
+	state.gift = colony.id
+	syncLeft(colony.id)
+	TerritoryService.release(id)
+	local host = if state.def.kind == "Home" then resident(state) else nil
+	if host then
+		host:toast("good", `{colony.displayName} left your mound. It's yours again!`)
+	end
+	if attacker and attacker ~= host then
+		attacker:toast("good", `{colony.displayName} gave up {state.def.name}. Raise your flag!`)
+	end
+	return true
+end
+
 ---------------------------------------------------------------- garrisons
 
 -- Sends the reinforcements away, and with `all` the garrison too.
@@ -221,7 +269,7 @@ end
 local function garrison(state: State)
 	local have: { [string]: number } = {}
 	dismiss(state, false)
-	state.wild, state.wave = true, 0
+	state.wild, state.wave, state.gift = true, 0, nil
 	put(state, "progress", 0)
 	put(state, "capturer", nil)
 	for u in state.guards do
@@ -286,8 +334,11 @@ local function barred(state: State, id: string): string?
 	if colony.wild and not wildMay(state) then
 		return "off limits"
 	end
+	if state.left[id] then
+		return "gone" -- its armies were called home; the rest is only passing through
+	end
 	if TerritoryService.countHeld(id) >= math.floor(colony:stat("conquer.cap")) then
-		return "You already hold as many territories as your colony can manage"
+		return "You can't hold more land. Give one up in the war room to take this!"
 	end
 	if capturingElsewhere(state, id) >= math.floor(colony:stat("conquer.points")) then
 		return "Your colony is busy claiming another territory"
@@ -297,7 +348,7 @@ end
 
 local function warn(state: State, id: string, reason: string)
 	local colony = ColonyService.resident(id)
-	if colony and not state.refused[id] then
+	if colony and not state.refused[id] and not state.left[id] then
 		state.refused[id] = true
 		colony:toast("bad", reason)
 	end
@@ -331,6 +382,7 @@ end
 
 local function finish(state: State, winner: string)
 	local host = resident(state)
+	local gift = state.gift ~= nil and sim:friendly(winner, state.gift)
 	setOwner(state, winner)
 	put(state, "capturer", nil)
 	dismiss(state, true)
@@ -348,7 +400,11 @@ local function finish(state: State, winner: string)
 	end
 	colony:toast("good", `Your flag flies over {place}!`)
 	colony:effect("captured", { territory = state.def.id })
-	if not colony.wild then
+	if not gift then
+		state.gift = nil
+	end
+	-- Land handed over by a friend, or picked up again before its garrison is back, was no conquest.
+	if not colony.wild and not gift then
 		Bus.metric:Fire(colony, "capture", 1, state.def.kind)
 	end
 end
@@ -358,7 +414,7 @@ local function lower(state: State, by: string)
 	local loser = ColonyService.resident(old)
 	local host = resident(state)
 	setOwner(state, nil)
-	state.quietFor = 0
+	state.quietFor, state.gift = 0, nil
 	if state.def.kind == "Home" and host and host.id == by then
 		put(state, "capturer", nil)
 		host:toast("good", "Your mound is yours again!")
@@ -527,6 +583,11 @@ local function step(dt: number)
 			put(state, "protectedUntil", nil)
 			syncZone(state)
 		end
+		for id, at in state.left do
+			if at <= now then
+				forgive(state, id)
+			end
+		end
 		update(state, crowds[state.def.id] or {}, enemies[state.def.id] or 0, dt)
 		local host = if state.def.kind == "Home" then resident(state) else nil
 		if host then
@@ -550,6 +611,11 @@ function TerritoryService.canTarget(colony: Colony, id: string): (boolean, strin
 	local safe = state.zone.safeFor
 	if safe and safe ~= colony.id then
 		return false, "That camp shelters a new colony. Try again later"
+	end
+	local pause = state.left[colony.id]
+	local owner = state.pub.owner
+	if pause and not (owner and sim:friendly(colony.id, owner)) then
+		return false, `You gave this up. Try again in {Format.time(math.max(1, pause - Clock.now()))}`
 	end
 	return true
 end
@@ -584,6 +650,7 @@ function TerritoryService.Init()
 		syncZone(camp)
 		syncZone(states["home_" .. colony.slot])
 		refreshBonuses(colony)
+		syncLeft(colony.id)
 	end)
 	Bus.vacating:Connect(function(colony: Colony)
 		for _, state in list do
@@ -599,6 +666,12 @@ function TerritoryService.Init()
 			end
 			if own then
 				put(state, "protectedUntil", nil)
+				if state.def.kind == "Home" then -- whoever moves in next is somebody else
+					state.gift = nil
+					for id in state.left do
+						forgive(state, id)
+					end
+				end
 				state.zone.safeFor = nil
 				state.zone.owner = pub.owner
 			end
@@ -607,6 +680,7 @@ function TerritoryService.Init()
 end
 
 function TerritoryService.Start()
+	ColonyService.handle("GiveUpTerritory", TerritoryService.giveUp)
 	local lag = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		lag += dt

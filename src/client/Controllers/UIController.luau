@@ -22,6 +22,7 @@ local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
 local Facts = require(UI.Facts)
 local Hud = require(UI.Hud)
+local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
 local Reveal = require(UI.Reveal)
@@ -284,6 +285,7 @@ function UIController.Start()
 	);
 	((Players.LocalPlayer :: Player):WaitForChild("PlayerGui") :: PlayerGui).SelectionImageObject = ring
 	View.update(guis.Hud.AbsoluteSize)
+	Model3D.preload()
 	State.observe("me.settings.lowDetail", function(value)
 		Motion.plain = value == true
 	end)
@@ -333,6 +335,9 @@ function UIController.Start()
 		open("colony", id)
 	end)
 	Bridge.landTapped:Connect(landTapped)
+	Bridge.ask:Connect(function(question: Popups.Question)
+		Popups.confirm(layers.Overlay, question)
+	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject)
 		if input.KeyCode == Enum.KeyCode.ButtonB then
 			if window then

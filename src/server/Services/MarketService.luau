@@ -11,7 +11,6 @@ local Format = require(Shared.Util.Format)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
-local Every = require(Server.Every)
 local ColonyService = require(script.Parent.ColonyService)
 type Colony = ColonyService.Colony
 
@@ -76,6 +75,28 @@ local function sell(colony: Colony, ids: { string }, auto: boolean): Sale?
 	return sale
 end
 
+-- Auto Sell pass: settings.autoSellAt is the lowest price multiplier to sell at; 0 or missing means off.
+function MarketService.autoSells(colony: Colony, material: string): boolean
+	local threshold = colony.data.settings.autoSellAt
+	return type(threshold) == "number"
+		and threshold > 0
+		and colony:pass("auto_sell")
+		and (World.root.market.prices[material] or 0) >= threshold
+end
+
+-- ProductionService calls this around every haul, so that new goods find room and are gone again in the same moment.
+function MarketService.autoSell(colony: Colony)
+	local ids: { string } = {}
+	for id in colony.data.materials do
+		if MarketService.autoSells(colony, id) then
+			table.insert(ids, id)
+		end
+	end
+	if #ids > 0 then
+		sell(colony, ids, true)
+	end
+end
+
 function MarketService.Init()
 	for _, m in Materials.list do
 		base[m.id] = 1
@@ -97,21 +118,6 @@ function MarketService.Start()
 	end
 	Bus.joined:Connect(applyIncome)
 	Bus.modifiers:Connect(applyIncome)
-
-	-- Auto Sell pass: settings.autoSellAt is the lowest price multiplier to sell at; 0 or missing means off.
-	Every(Game.HAUL_SECONDS, function(colony)
-		local threshold = colony.data.settings.autoSellAt
-		if type(threshold) ~= "number" or threshold <= 0 or not colony:pass("auto_sell") then
-			return
-		end
-		local ids: { string } = {}
-		for id in colony.data.materials do
-			if (World.root.market.prices[id] or 0) >= threshold then
-				table.insert(ids, id)
-			end
-		end
-		sell(colony, ids, true)
-	end)
 
 	ColonyService.handle("Sell", function(colony, id: string?)
 		local ids: { string } = {}

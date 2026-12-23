@@ -125,6 +125,12 @@ local function run(t, minutes, seed)
 	for _, r in Research.list do
 		table.insert(RESEARCH, r.id)
 	end
+	local Challenges, Hourly = h:shared("Config/Challenges"), h:shared("Config/Hourly")
+	local CHALLENGES, CHALLENGE_STEPS = {}, 0
+	for _, c in Challenges.list do
+		table.insert(CHALLENGES, c.id)
+		CHALLENGE_STEPS = math.max(CHALLENGE_STEPS, #c.steps)
+	end
 	for _, q in Queens.list do
 		table.insert(QUEENS, q.id)
 	end
@@ -244,11 +250,47 @@ local function run(t, minutes, seed)
 		ClaimQuestTier = function(i)
 			request(i, "ClaimQuestTier")
 		end,
+		ClaimHourly = function(i, data)
+			local n = rng:NextInteger(1, 3)
+			if chance(0.3) and data.hourly.slots[n] then -- random play rarely finishes one
+				data.hourly.slots[n].progress = data.hourly.slots[n].target
+			end
+			request(i, "ClaimHourly", n)
+			request(i, "ClaimHourly", n)
+		end,
+		ClaimHourlyBonus = function(i)
+			request(i, "ClaimHourlyBonus")
+			request(i, "ClaimHourlyBonus")
+		end,
+		ClaimChallenges = function(i)
+			request(i, "ClaimChallenges", if chance(0.5) then pick(CHALLENGES) else nil)
+		end,
+		TakeDrop = function(i, data)
+			local drop, body = data.derived.drop, seats[i].player.Character
+			if drop and body and chance(0.6) then
+				body:PivotTo(
+					h:serverModule("Services/BonusService").place(Colonies.get(seats[i].player), drop)
+				)
+			end
+			request(i, "TakeDrop", if drop then drop.id else "1")
+			request(i, "TakeDrop", if drop then drop.id else "1")
+		end,
 		RedeemCode = function(i)
 			request(i, "RedeemCode", pick({ "FIRSTDIG", "sugarrush", "nope" }))
 		end,
 		ClaimWelcome = function(i)
 			request(i, "ClaimWelcome")
+		end,
+		GiveUpTerritory = function(i, data)
+			local held = {}
+			for id, land in World.root.territories do
+				if land.owner == seats[i].id then
+					table.insert(held, id)
+				end
+			end
+			if chance(0.3) then
+				request(i, "GiveUpTerritory", if #held > 0 and chance(0.8) then pick(held) else pick(TARGETS))
+			end
 		end,
 		SendArmy = function(i)
 			request(
@@ -364,6 +406,8 @@ local function run(t, minutes, seed)
 		end
 	end
 
+	local Economy = h:shared("Logic/Economy")
+	local stocked: { [string]: number } = {} -- goods each player had at the last check
 	local function check()
 		h:assertClean() -- first: an error halfway through a request explains whatever else is wrong
 		local held, present, slots = {}, {}, {}
@@ -404,8 +448,39 @@ local function run(t, minutes, seed)
 			for id, n in data.inventory do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end
+			local before = stocked[c.id] or {}
 			for id, n in data.materials do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
+				if not c.wild then
+					-- what a save or a sold forager left above the limit may stay, but nothing comes on top of it
+					local most = math.max(Economy.limit(data.derived.carry, id), before[id] or math.huge)
+					t.ok(n <= most, `{who} carries {n} {id} with room for {most}`)
+				end
+			end
+			if not c.wild then
+				stocked[c.id] = table.clone(data.materials)
+				for uid, b in data.buildings do
+					local kept = 0
+					for id, n in b.goods or {} do
+						t.ok(n > 0 and n % 1 == 0, `{who}: granary {uid} has {n} {id}`)
+						kept += n
+					end
+					t.ok(kept <= data.derived.storageCap, `{who}: granary {uid} holds {kept}`)
+				end
+			end
+			if c.wild then
+				t.eq(#data.hourly.slots, 0, who .. " has hourly quests")
+				t.ok(next(data.challenges.best) == nil and data.derived.drop == nil, who .. " takes part")
+			end
+			t.ok(#data.hourly.slots <= Hourly.COUNT, who .. " hourly quests")
+			for _, slot in data.hourly.slots do
+				t.ok(slot.progress >= 0 and slot.progress <= slot.target, who .. " hourly progress")
+				t.ok(not slot.claimed or slot.progress == slot.target, who .. " was paid too early")
+			end
+			t.ok(data.bonus.drops <= h:shared("Config/Bonus").drops.perDay, who .. " drops")
+			for id, steps in data.challenges.claimed do
+				t.ok(steps >= 1 and steps <= CHALLENGE_STEPS, `{who} claimed {steps} of {id}`)
+				t.ok(steps <= Challenges.reached(data, Challenges.byId[id]), `{who} was paid for {id}`)
 			end
 			local have, off = census(data), {}
 			local should = owned[c.id] or {}

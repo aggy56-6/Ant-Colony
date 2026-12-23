@@ -10,6 +10,7 @@ local Materials = require(Shared.Config.Materials)
 local Recipes = require(Shared.Config.Recipes)
 local Research = require(Shared.Config.Research)
 local Types = require(Shared.Types)
+local Economy = require(Shared.Logic.Economy)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
@@ -39,7 +40,7 @@ local function tierOpen(tier: number): boolean
 end
 local function affordable(recipe: Types.RecipeDef): boolean
 	for id, need in recipe.materials do
-		if (State.me.materials[id] or 0) < need then
+		if Economy.owned(State.me, id) < need then
 			return false
 		end
 	end
@@ -221,7 +222,7 @@ local function build(ctx: Window.Context)
 		end
 		for id, amount in recipe.materials do
 			need(id, amount, function(key)
-				return State.me.materials[key] or 0
+				return Economy.owned(State.me, key)
 			end, Icons.at("m:" .. id, 30, { Position = UDim2.fromOffset(4, 1) }), Materials.byId[id].name)
 		end
 		for id, amount in recipe.buildings do

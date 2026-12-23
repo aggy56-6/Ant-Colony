@@ -46,6 +46,7 @@ end
 -- options.hours    when to stop, on the clock
 -- options.marks    minutes on the clock at which onMark(row) is called
 -- options.onMark
+-- options.onStep   called with (harness, player, colony, seconds played in this visit) after every round of decisions
 -- options.workers  false leaves out the workers that come with land
 -- Returns { marks = { [minute] = row }, buys = { { at, played, kind, id, rarity, cost } }, reach, first, longest }
 function Bot.play(options)
@@ -427,7 +428,9 @@ function Bot.play(options)
 	end
 	local function mark(minute)
 		local top, best, foragers, count, chunks = -1, "", 0, 0, 0
+		local units = 0
 		for uid, o in data.derived.output do
+			units += o.rate
 			local def = Buildings.get(data.buildings[uid].id)
 			foragers += o.crew
 			if def.order > top and def.kind == "forager" then
@@ -450,6 +453,7 @@ function Bot.play(options)
 			workerCap = data.derived.workerCap,
 			staffed = foragers,
 			best = best,
+			units = units,
 			land = chunks,
 			digging = #data.digQueue,
 		}
@@ -471,13 +475,21 @@ function Bot.play(options)
 				nextMark += 1
 			end
 			holdLand()
-			h:request(p, "CollectAll")
-			h:request(p, "Sell")
+			-- full stores take a few rounds, like after a night away
+			for _ = 1, 40 do
+				h:request(p, "CollectAll")
+				if not h:request(p, "Sell") then
+					break
+				end
+			end
 			measure()
 			for _ = 1, 6 do
 				if not decide() then
 					break
 				end
+			end
+			if options.onStep then
+				options.onStep(h, p, colony, clock() - loginAt)
 			end
 			local t = clock()
 			if t < 600 then

@@ -20,7 +20,9 @@ end
 
 local bad = false
 for seed = 1, tonumber(process.args[1]) or 3 do
-	print(`\nseed {seed}\n  clock  played  sugar    income/s  workers  staffed  land  digs  best forager`)
+	print(
+		`\nseed {seed}\n  clock  played  sugar    income/s  workers  staffed  land  digs  goods/s  best forager`
+	)
 	local log = Bot.play({
 		seed = seed,
 		hours = 24,
@@ -29,7 +31,7 @@ for seed = 1, tonumber(process.args[1]) or 3 do
 		onMark = function(r)
 			print(
 				string.format(
-					"  %5s  %5s   %-8s %-9s %3d/%-4d %4d     %3d   %3d   %s",
+					"  %5s  %5s   %-8s %-9s %3d/%-4d %4d     %3d   %3d   %5.1f    %s",
 					hours(r.minute * 60),
 					hours(r.played * 60),
 					short(r.sugar),
@@ -39,6 +41,7 @@ for seed = 1, tonumber(process.args[1]) or 3 do
 					r.staffed,
 					r.land,
 					r.digging,
+					r.units,
 					r.best
 				)
 			)

@@ -1,0 +1,175 @@
+--!strict
+-- What is being learned (top left) and what comes after it (along the bottom), over the tree.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local State = require(script.Parent.Parent.Parent.State)
+local Game = require(Shared.Config.Game)
+local Research = require(Shared.Config.Research)
+local Clock = require(Shared.Util.Clock)
+local Format = require(Shared.Util.Format)
+local Facts = require(script.Parent.Parent.Facts)
+local Theme = require(script.Parent.Parent.Theme)
+local Ui = require(script.Parent.Parent.Ui)
+local View = require(script.Parent.Parent.View)
+local Worlds = require(script.Parent.Worlds)
+
+export type Line = {
+	strip: Frame,
+	busy: Frame,
+	refresh: () -> (),
+	tick: () -> (),
+}
+
+local HEADING = 128
+local Line = {}
+-- `left` is where the strip begins.
+function Line.new(parent: Instance, branch: string, left: number, pick: (string) -> ()): Line
+	local strip = Ui.frame({
+		Name = "UpNext",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, left, 1, -12),
+		Size = UDim2.new(1, -left - 12, 0, View.touch + 8),
+		Active = true,
+		BackgroundColor3 = Theme.soilDark,
+		BackgroundTransparency = 0.12,
+		Visible = false,
+		ZIndex = 5,
+		Parent = parent,
+	}, { Ui.corner(16), Ui.stroke(3, Theme.tones.dew.lip) })
+	local inLine = Ui.frame({
+		Position = UDim2.fromOffset(HEADING + 14, 4),
+		Size = UDim2.new(1, -HEADING - 18, 1, -8),
+		Parent = strip,
+	}, { Ui.list("x", 6) })
+	Ui.fit("Up next", 24, {
+		Name = "Heading",
+		Position = UDim2.fromOffset(12, 5),
+		Size = UDim2.new(0, HEADING - 6, 0.5, -5),
+		Parent = strip,
+	}, 2.5)
+	local reason = Ui.fit("", 18, {
+		Name = "Reason",
+		Position = UDim2.fromScale(0, 0.5) + UDim2.fromOffset(12, 1),
+		Size = UDim2.new(0, HEADING - 6, 0.5, -6),
+		FontFace = Theme.body,
+		Parent = strip,
+	}, 2)
+
+	local rowHeight = if View.compact then 68 else 46
+	local busy = Ui.frame({
+		Name = "Learning",
+		Position = UDim2.fromOffset(12, 12),
+		Size = UDim2.fromOffset(if View.compact then 250 else 216, 0),
+		ZIndex = 5,
+		Parent = parent,
+	}, { Ui.list("y", 6) })
+	local bars: { [string]: Ui.Bar } = {}
+
+	local self = { strip = strip, busy = busy } :: Line
+	function self.tick()
+		for id, bar in bars do
+			local doneAt = State.me.research.active[id]
+			if doneAt then
+				local time = doneAt - Clock.now()
+				bar.set(1 - time / math.max(1, Research.byId[id].time), Format.time(time))
+			end
+		end
+	end
+	local busyKey, lineKey = "", ""
+	local function paintBusy()
+		local ids: { string } = {}
+		local all = 0
+		for id in State.me.research.active do
+			all += 1
+			-- a phone has no room for what the tree shows anyway
+			if not View.compact or Research.byId[id].branch ~= branch then
+				table.insert(ids, id)
+			end
+		end
+		table.sort(ids, function(a, b)
+			return State.me.research.active[a] < State.me.research.active[b]
+		end)
+		local slots = State.me.derived.researchSlots
+		local key = `{all}/{slots} {table.concat(ids, " ")}`
+		if key == busyKey then
+			return
+		end
+		busyKey = key
+		Ui.clear(busy)
+		table.clear(bars)
+		busy.Size = UDim2.fromOffset(busy.Size.X.Offset, 32 + #ids * (rowHeight + 6))
+		Ui.pill(`Learning {all} of {slots}`, 20, Theme.ink, { LayoutOrder = 0, Parent = busy })
+		for i, id in ids do
+			local def = Research.byId[id]
+			local _, body = Ui.pressable({
+				Name = "Learning_" .. id,
+				LayoutOrder = i,
+				Size = UDim2.new(1, 0, 0, rowHeight),
+				Parent = busy,
+			}, function()
+				pick(id)
+			end)
+			local plate = Ui.frame({
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = Theme.ink,
+				BackgroundTransparency = 0.25,
+				Parent = body,
+			}, {
+				Ui.corner(13),
+				Ui.stroke(2.5, Theme.tones.dew.lip),
+				Ui.fit(def.name, if View.compact then 25 else 19, {
+					Position = UDim2.fromOffset(9, 3),
+					Size = UDim2.new(1, -18, 0.5, -3),
+				}, 2),
+			})
+			bars[id] = Ui.bar(Theme.tones.dew.face, {
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 6, 1, -5),
+				Size = UDim2.new(1, -12, 0.5, -7),
+				Parent = plate,
+			}, if View.compact then 22 else 16)
+		end
+		self.tick()
+	end
+	local function paintLine()
+		local line = Facts.queue(State.me)
+		local waits = Facts.queueWaits(State.me)
+		local key = `{waits}{table.concat(line, " ")}`
+		if key == lineKey then
+			return
+		end
+		lineKey = key
+		strip.Visible = #line > 0
+		reason.Text = if waits then "Waiting for Sugar" else `{#line} of {Game.RESEARCH_QUEUE}`
+		reason.TextColor3 = if waits then Theme.tones.honey.light else Theme.textDim
+		Ui.clear(inLine)
+		for i, id in line do
+			local def = Research.byId[id]
+			local _, body = Ui.pressable({
+				Name = "Next_" .. id,
+				LayoutOrder = i,
+				Size = UDim2.new(1 / Game.RESEARCH_QUEUE, -6, 1, 0),
+				Parent = inLine,
+			}, function()
+				pick(id)
+			end)
+			local tone = Worlds.list[def.branch].tone
+			Ui.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = tone.lip, Parent = body }, {
+				Ui.corner(12),
+				Ui.stroke(2.5),
+				Ui.fit(`{i}. {def.name}`, if View.compact then 22 else 19, {
+					Position = UDim2.fromOffset(7, 3),
+					Size = UDim2.new(1, -14, 1, -6),
+					TextWrapped = true,
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}, 2),
+			})
+		end
+	end
+	function self.refresh()
+		paintBusy()
+		paintLine()
+	end
+	return self
+end
+return Line

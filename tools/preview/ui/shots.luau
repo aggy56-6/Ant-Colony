@@ -92,6 +92,34 @@ local function rivals(w)
 	w.Bridge.open:Fire("supercolony", "find")
 end
 
+-- Everything up to a price learnt, this much Sugar, and perhaps something on the way
+local function learnt(upTo, sugar, active)
+	return function(me, _, h, shared)
+		me.research = { done = {}, active = {}, queue = {} }
+		me.sugar = sugar
+		me.derived.researchSlots = 2
+		for _, def in shared("Config/Research").list do
+			if def.id == active then
+				me.research.active[active] = h.epoch + h.time + def.time * 0.4
+			elseif def.cost <= upTo then
+				me.research.done[def.id] = true
+			end
+		end
+	end
+end
+-- A nest from as far away as the zoom goes
+local function overview(tab)
+	return function(w)
+		w.Bridge.open:Fire("research", tab)
+		w.h:advance(2, 1 / 30)
+		w.h:fire(w.player.PlayerGui.Windows:FindFirstChild("Dismiss", true), "Activated")
+		for _ = 1, 6 do
+			w.h:fire(w.player.PlayerGui.Windows:FindFirstChild("ZoomOut", true), "Activated")
+			w.h:advance(0.4, 1 / 30)
+		end
+	end
+end
+
 -- The middle of the first visible button with this name or text, for pointer events
 local function find(player, layer, text)
 	for _, d in player.PlayerGui:FindFirstChild(layer, true):GetDescendants() do
@@ -163,6 +191,23 @@ local SHOTS = {
 		end,
 	},
 	{ "hud", function() end },
+	{
+		"hud_stores_near",
+		function() end,
+		function(me)
+			me.materials.crumbs, me.materials.berry = 1800, 5400
+		end,
+	},
+	{
+		"hud_stores_full",
+		function(w)
+			w.Bridge.toast:Fire("bad", "You can't carry any more. Sell your goods at the market!")
+		end,
+		function(me)
+			me.materials = table.clone(me.derived.carry)
+			me.buildings["12"].goods.crumbs = 4804
+		end,
+	},
 	{
 		"land_tags", -- the sign and the price tags, laid out flat
 		function(w)
@@ -239,7 +284,7 @@ local SHOTS = {
 					{ "leaf_station", "212/360", 0.59, false, nil, { 1, 3 } },
 					{ "honey_pot", "Full! 4.2K", 1, true, nil, { 4, 4 } },
 					{ "elder_root", "Not working", 0, false, nil, { 0, 7 } },
-					{ "granary", "3.2K", 0.6, false, "E" },
+					{ "granary", "3.2K/8K", 0.4, false, "E" },
 				}
 			do
 				local def = byId[s[1]] or byId.seed_mill
@@ -380,9 +425,57 @@ local SHOTS = {
 	},
 	{ "inventory", screen("inventory") },
 	{ "colony_map", screen("colony", "pebble_1") },
+	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
+	{
+		"colony_full", -- someone else's land while there is no room for more
+		screen("colony", "flower_2"),
+		function(me)
+			me.derived.conquerCap = 3
+		end,
+	},
+	{
+		"colony_left", -- given up a moment ago
+		screen("colony", "stump_1"),
+		function(me, _, h)
+			me.derived.leftLand = { stump_1 = h.epoch + h.time + 272 }
+		end,
+	},
+	{ "colony_land", screen("colony", "land") },
+	{
+		"colony_land_full",
+		screen("colony", "land"),
+		function(me, world)
+			me.derived.conquered, me.derived.conquerCap = 7, 7
+			for _, id in { "stump_1", "flower_1", "home_3", "picnic" } do
+				world.territories[id].owner = "1"
+			end
+			world.territories.stump_1.capturer = "2"
+		end,
+	},
+	{
+		"colony_giveup",
+		function(w)
+			w.Bridge.open:Fire("colony", "land")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "GiveUp"), "Activated")
+		end,
+	},
 	{ "colony_armies", screen("colony", "armies") },
 	{ "colony_digs", screen("colony", "digs") },
 	{ "research", screen("research") },
+	{ "research_early", screen("research", "Foraging"), learnt(8000, 4000) },
+	{ "research_early_swarm", screen("research", "Swarm"), learnt(8000, 4000) },
+	{ "research_early_colony", screen("research", "Colony"), learnt(12000, 16000) },
+	{ "research_mid_foraging", screen("research", "auto_buy"), learnt(3e6, 6e6) },
+	{ "research_mid_swarm", screen("research", "army_4"), learnt(90000, 3e5, "army_4") },
+	{ "research_mid_colony", screen("research", "mind_2"), learnt(1e6, 3e6, "mind_2") },
+	{ "research_late", screen("research", "unlock_frostweb"), learnt(5e9, 3e10, "unlock_frostweb") },
+	{ "research_late_swarm", screen("research", "mantis_pact"), learnt(1e9, 6e9) },
+	{ "research_late_colony", screen("research", "queen_slot"), learnt(1e9, 1e9) },
+	{ "research_locked", screen("research", "tarantula_pact"), learnt(1e6, 6e9) },
+	{ "research_map", overview("Foraging"), learnt(3e6, 6e6) },
+	{ "research_map_swarm", overview("Swarm"), learnt(3e6, 6e6) },
+	{ "research_map_colony", overview("Colony"), learnt(3e6, 6e6) },
 	{
 		"research_queue",
 		screen("research", "swarm_2"),
@@ -392,7 +485,27 @@ local SHOTS = {
 			me.derived.researchSlots = 2
 		end,
 	},
-	{ "research_busy", screen("research", "luck_2") },
+	{ -- the nest showing itself, then an instinct being learned: the light runs on to what it opens
+		"research_film",
+		function(w)
+			w.env.spawn(w.State.Init)
+			w.h:advance(0.1)
+			w.Bridge.open:Fire("research", "bite_3")
+		end,
+		learnt(90000, 3e6, "bite_3"),
+		{
+			110,
+			function(w, i)
+				if i == 62 then
+					local done = table.clone(w.State.me.research.done)
+					done.bite_3 = true
+					w.h:shared("Net").fire(w.player, "State", "patch", {
+						{ p = { "research" }, v = { done = done, active = {}, queue = {} } },
+					})
+				end
+			end,
+		},
+	},
 	{
 		"hud_ranking", -- the leaderboard unfolded, also on a phone
 		function(w)
@@ -401,7 +514,6 @@ local SHOTS = {
 			end
 		end,
 	},
-	{ "research_swarm", screen("research", "Swarm") },
 	{ "queens", screen("queens") },
 	{ "queens_mine", screen("queens", "queens") },
 	{
@@ -413,6 +525,33 @@ local SHOTS = {
 	},
 	{ "craft", screen("craft") },
 	{ "quests", screen("quests") },
+	{
+		"quests_more",
+		function(w)
+			w.Bridge.open:Fire("quests")
+			w.h:advance(1)
+			w.scroll("Windows", 420)
+		end,
+	},
+	{ "quests_hourly", screen("quests", "hourly") },
+	{
+		"quests_hourly_done",
+		screen("quests", "hourly"),
+		function(me)
+			for _, slot in me.hourly.slots do
+				slot.progress, slot.claimed = slot.target, true
+			end
+		end,
+	},
+	{ "quests_challenges", screen("quests", "challenges") },
+	{
+		"quests_challenges_low",
+		function(w)
+			w.Bridge.open:Fire("quests", "challenges")
+			w.h:advance(1)
+			w.scroll("Windows", 700)
+		end,
+	},
 	{ "settings", screen("settings") },
 	{ "settings_flag", screen("settings", "colony") },
 	{ "premium", screen("premium") },
@@ -477,9 +616,27 @@ local SHOTS = {
 		end,
 	},
 	{
+		"building_stash", -- half dug, so it asks first
+		function(w)
+			w.Bridge.selected:Fire("10")
+			w.h:advance(0.3)
+			local mouse = w.h:service("Workspace").CurrentCamera.ViewportSize.X > 1100
+			w.h:fire(find(w.player, "Building", if mouse then "Stash [C]" else "Stash"), "Activated")
+		end,
+	},
+	{
 		"building_granary",
 		function(w)
 			w.Bridge.selected:Fire("12")
+		end,
+	},
+	{
+		"building_granary_full",
+		function(w)
+			w.Bridge.selected:Fire("12")
+		end,
+		function(me)
+			me.buildings["12"].goods.crumbs = 4804
 		end,
 	},
 	{
@@ -580,6 +737,10 @@ for _, size in SIZES do
 					h.robux[item.id] = item.robux
 				end
 			end
+		end
+		local sheets = h:shared("Config/Pictures", env).sheets
+		for i in sheets do
+			sheets[i] = i -- as if they were uploaded
 		end
 		State.ready = true
 		local UI = h:find(client .. "Controllers/UIController", env)

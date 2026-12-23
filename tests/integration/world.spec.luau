@@ -219,10 +219,17 @@ return {
 		local housed = Walkers.count(w.State.world.plots["1"].buildings)
 		t.ok(housed >= 2)
 		t.eq(#folder:GetChildren(), housed)
-		local part = folder:GetChildren()[1]:FindFirstChildWhichIsA("BasePart", true)
-		local before = part.Position
+		-- one of them may be out of view, or stand at a door for a while
+		local part, before = nil, {}
+		for _, walker in folder:GetChildren() do
+			before[walker] = walker:FindFirstChildWhichIsA("BasePart", true).Position
+		end
 		w.h:advance(8, 0.2)
-		t.ok((part.Position - before).Magnitude > 0.5, "it moves")
+		for walker, at in before do
+			local body = walker:FindFirstChildWhichIsA("BasePart", true)
+			part = if (body.Position - at).Magnitude > 0.5 then body else part
+		end
+		t.ok(part, "they move")
 		w.workspace.CurrentCamera.CFrame = ahead * C.Angles(0, math.pi, 0)
 		w.h:advance(0.1)
 		before = part.Position
@@ -302,7 +309,7 @@ return {
 		t.eq(#w.workspace.World:GetChildren(), 0)
 	end,
 	["six grown colonies stay inside the part budget, nearest in full detail"] = function(t)
-		local w = boot()
+		local w = boot({ bots = false }) -- wild ones would dig on in the same plots
 		local ids =
 			{ "crumb_pile", "soldier_den", "mantis_shrine", "root_tower", "royal_vat", "pinecone_spire" }
 		for slot = 1, 6 do

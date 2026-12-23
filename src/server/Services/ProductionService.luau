@@ -7,7 +7,9 @@ local Server = script.Parent.Parent
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Buildings = require(Shared.Config.Buildings)
+local Materials = require(Shared.Config.Materials)
 local Mutations = require(Shared.Config.Mutations)
+local Economy = require(Shared.Logic.Economy)
 local Production = require(Shared.Logic.Production)
 local Pick = require(Shared.Logic.Pick)
 local Clock = require(Shared.Util.Clock)
@@ -16,6 +18,7 @@ local Every = require(Server.Every)
 local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
+local MarketService = require(script.Parent.MarketService)
 type Colony = ColonyService.Colony
 
 local AWAY_NOTICE = 60 -- shorter absences get no summary
@@ -157,33 +160,73 @@ local function refresh(colony: Colony)
 	updateReach(colony)
 end
 
--- Haulers carry what is in reach to their granary, which holds storage.cap of each material until its owner collects it.
--- The Auto Collect pass brings everything straight to the stores; what it brought is returned.
-local function haul(colony: Colony): { [string]: number }
-	local buildings = colony.data.buildings
+-- Buildings that can hold goods, those with the most precious ones first: if not everything fits, that is what to bring.
+local function byWorth(colony: Colony): { string }
+	local uids: { string } = {}
+	local worth: { [string]: number } = {}
+	for uid, b in colony.data.buildings do
+		local best = Buildings.get(b.id).material or Economy.dearest(b.goods or {})[1]
+		if b.built and best then
+			worth[uid] = if Materials.byId[best] then Materials.byId[best].price else 0
+			table.insert(uids, uid)
+		end
+	end
+	table.sort(uids, function(a, b)
+		return if worth[a] == worth[b] then a < b else worth[a] > worth[b]
+	end)
+	return uids
+end
+
+-- Hands everything to the player by itself. What Auto Sell is about to sell needs no room.
+local function gather(colony: Colony): { [string]: number }
 	local moved: { [string]: number } = {}
-	if colony:pass("auto_collect") then
-		for uid in buildings do
-			for material, amount in BuildingService.harvest(colony, uid) do
+	local uids = byWorth(colony)
+	MarketService.autoSell(colony) -- makes room first
+	local function round(allowed: (string) -> number)
+		for _, uid in uids do
+			for material, amount in BuildingService.harvest(colony, uid, allowed) do
 				moved[material] = (moved[material] or 0) + amount
 			end
 		end
-		return moved
 	end
-	local limit = colony:stat("storage.cap")
-	for uid, granaries in open[colony].haulers do
-		local material = Buildings.get(buildings[uid].id).material :: string
+	round(function(material)
+		return if MarketService.autoSells(colony, material) then 0 else BuildingService.room(colony, material)
+	end)
+	round(function(material)
+		return if MarketService.autoSells(colony, material) then math.huge else 0
+	end)
+	return moved
+end
+
+-- Haulers carry what is in reach to their granaries, each of which holds storage.cap goods until its owner collects them.
+-- The Auto Collect pass brings goods straight to the stores, and granaries only get what no longer fits there; what it
+-- brought is returned. Auto Sell goes last, so the stores are empty again when both passes are at work.
+local function haul(colony: Colony): { [string]: number }
+	local buildings = colony.data.buildings
+	local moved = if colony:pass("auto_collect") then gather(colony) else {}
+	local limit = math.floor(colony:stat("storage.cap"))
+	local haulers = open[colony].haulers
+	local offers: { [string]: number }, room: { [string]: number } = {}, {}
+	for uid, granaries in haulers do
+		offers[uid] = BuildingService.waiting(colony, uid)
 		for _, g in granaries do
+			room[g] = room[g] or math.max(0, limit - Economy.held(buildings[g].goods or {}))
+		end
+	end
+	for uid, shares in Production.share(offers, haulers, room) do
+		local material = Buildings.get(buildings[uid].id).material :: string
+		for g, amount in shares do
 			local granary = buildings[g]
 			local goods = granary.goods or {}
-			local amount = BuildingService.take(colony, uid, math.max(0, limit - (goods[material] or 0)))
-			if amount > 0 then
-				goods[material] = (goods[material] or 0) + amount
+			local n = BuildingService.take(colony, uid, amount)
+			if n > 0 then
+				goods[material] = (goods[material] or 0) + n
 				granary.goods = goods
 				colony:touch({ "buildings", g })
 			end
 		end
 	end
+	MarketService.autoSell(colony)
 	return moved
 end
 
@@ -282,9 +325,11 @@ local function onOpen(colony: Colony)
 
 	-- Haulers kept emptying their foragers, so those are not held back by the forager's own cap.
 	local everywhere = colony:pass("auto_collect")
+	local before: { [string]: number } = {}
 	for uid, output in outputs do
 		if everywhere or open[colony].haulers[uid] then
 			local b = data.buildings[uid]
+			before[uid] = b.stored
 			b.stored += output.rate * (now - b.lastTick)
 			b.lastTick = now
 		end
@@ -294,7 +339,8 @@ local function onOpen(colony: Colony)
 	for uid, output in outputs do
 		local b = data.buildings[uid]
 		if everywhere or open[colony].haulers[uid] then
-			b.stored = math.min(b.stored, output.cap)
+			-- With every granary full it could only fill its own basket. One that shrank keeps what was in it.
+			b.stored = math.min(b.stored, math.max(output.cap, before[uid]))
 		end
 		local material = Buildings.get(b.id).material :: string
 		local waiting = math.floor(Production.stored(b, output, now))
@@ -359,6 +405,23 @@ function ProductionService.Start()
 	end)
 	Every(Game.MUTATE_SECONDS, mutate)
 
+	local function nothing(colony: Colony, uids: { string }): string
+		local full: { [string]: number } = {}
+		for _, uid in uids do
+			if BuildingService.waiting(colony, uid) > 0 then
+				local b = colony.data.buildings[uid]
+				for material in b.goods or {} :: { [string]: number } do
+					full[material] = 1
+				end
+				local own = Buildings.get(b.id).material
+				if own then
+					full[own] = 1
+				end
+			end
+		end
+		local list = Economy.dearest(full)
+		return if #list > 0 then BuildingService.fullText(list) else "Nothing to collect yet"
+	end
 	ColonyService.handle("Collect", function(colony, uid)
 		local b = colony.data.buildings[uid]
 		if not b then
@@ -366,19 +429,20 @@ function ProductionService.Start()
 		end
 		local got = BuildingService.harvest(colony, uid)
 		if next(got) == nil then
-			return false, "Nothing to collect yet"
+			return false, nothing(colony, { uid })
 		end
 		return true, got
 	end)
 	ColonyService.handle("CollectAll", function(colony)
 		local got: { [string]: number } = {}
-		for uid in colony.data.buildings do
+		local uids = byWorth(colony)
+		for _, uid in uids do
 			for material, amount in BuildingService.harvest(colony, uid) do
 				got[material] = (got[material] or 0) + amount
 			end
 		end
 		if next(got) == nil then
-			return false, "Nothing to collect yet"
+			return false, nothing(colony, uids)
 		end
 		return true, got
 	end)

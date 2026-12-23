@@ -82,6 +82,7 @@ local function start(colony: Colony, id: string): (boolean, any?)
 	elseif not colony:spend("sugar", def.cost) then
 		return false, "Not enough Sugar"
 	end
+	Bus.metric:Fire(colony, "spend", def.cost)
 	unqueue(colony, id)
 	colony:set({ "research", "active", id }, Clock.now() + def.time / colony:stat("research.speed"))
 	return true

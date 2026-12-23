@@ -243,10 +243,11 @@ local function send(ctx: Window.Context)
 					}, function(button)
 						local count =
 							math.clamp(math.floor((State.me.materials[def.id] or 0) * share), 1, 1000000)
-						Actions.send(button, function()
+						Actions.send(button, function(sent: number)
+							local rest = if sent < count then ". They can't carry more now!" else ""
 							Bridge.toast:Fire(
 								"good",
-								`Sent {Format.short(count)} {def.name} to {target.name}`
+								`Sent {Format.short(sent)} {def.name} to {target.name}{rest}`
 							)
 						end, "SendMaterials", target.owner, def.id, count)
 					end)

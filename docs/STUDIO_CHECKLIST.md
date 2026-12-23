@@ -32,8 +32,18 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Place something. Good: every building stands on a tile in its rarity colour. Report: if the outlines are too strong or too weak.
 - Tap a building being dug and press "All diggers here", then again. Good: all diggers go there, then spread out.
 - Queue three researches. Good: the next starts by itself and is paid only then; "Waiting for Sugar" shows when you can't afford it.
+- Drag, flick and zoom the Instinct Tree with the mouse, on a phone (one finger, two fingers) and with a controller (right stick, triggers). Good: it glides like a map, never opens a chamber by accident, a tap always does, and the yard behind it stays still. Report: anything sticking out over the window's edge, gaps in the pointed chambers, or a hitch while dragging.
 - Wait for the Night Market. Good: it gets dark, the moth spirals down, the sign counts down from 20 minutes; when it ends the moth flies off and day returns. Report: if the night is too dark or too bright, with a screenshot of your mound.
 - Watch the notices. Good: small, see-through, and never wide or blocky for a moment.
+
+**Limits, land, sides and amber** (pull request 4; no need to save the map again)
+- Keep collecting from one Crumb Pile without selling. Good: it stops at 360 Crumbs, a notice says so, and the stash card turns orange, then red. A second pile makes it 720.
+- On a phone, after the picture ids are filled in (`docs/PICTURES.md`): icons are sharp everywhere. At night the ground and your avatar are easy to see.
+- War Room > My Land > give up a place. Good: it asks first, the flag goes, and you can take it back only after 5 minutes.
+- Press C on a building that is still being dug. Good: it goes back to your items; after about a minute of digging it asks first.
+- Fight beside another colony. Good: blue discs are yours, gold are allies, red are enemies. Report: if they are too strong or too weak on grass.
+- Look at the leaderboard and hover over the worth card. Good: medals, avatars, and the number stays in place.
+- Open Quests. Good: three hourly quests with a countdown, and challenges to claim. Amber pieces appear on your land now and then; walk over one.
 
 **Robux** (after filling in ids, see `docs/PRODUCTS.md`; Studio purchases are free tests)
 - Buy a boost, a Sugar pack and a sold-out building. Good: each arrives within a few seconds and the boost counts down at the bottom left.

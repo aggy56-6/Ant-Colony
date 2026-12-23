@@ -5,6 +5,8 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Buildings = require(Shared.Config.Buildings)
+local Challenges = require(Shared.Config.Challenges)
+local Hourly = require(Shared.Config.Hourly)
 local Materials = require(Shared.Config.Materials)
 local Quests = require(Shared.Config.Quests)
 local Research = require(Shared.Config.Research)
@@ -42,6 +44,11 @@ function Facts.headline(def: Types.BuildingDef): Fact
 		return { icon = "soldier", text = `{def.squad or 1}x {Units.byId[def.unit].name}` }
 	elseif def.kind == "decor" then
 		return { icon = "heart", text = "Decoration" }
+	elseif def.tag == "storage" then
+		return {
+			icon = "stash",
+			text = `Holds {Format.short(Game.BASE["storage.cap"])} goods, more with research`,
+		}
 	elseif def.aura then
 		return { icon = "speed", text = `Reaches {def.aura.radius} tiles` }
 	end
@@ -58,9 +65,16 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 			text = `{Format.short(material.price * def.rate * 6)} Sugar / min`,
 		})
 		table.insert(out, { icon = "worker", text = `Needs {def.jobs or 1} workers` })
+		table.insert(out, {
+			icon = "stash",
+			text = `Carry {Format.short(def.rate / 10 * Game.CARRY_SECONDS)} more {material.name}`,
+		})
 	end
 	if def.majors and def.majors > 0 then
 		table.insert(out, { icon = "worker", text = `Room for {def.majors} majors` })
+	end
+	if def.tag == "storage" and def.aura then
+		table.insert(out, { icon = "speed", text = `Reaches {def.aura.radius} tiles` })
 	end
 	if def.unit then
 		local unit = Units.byId[def.unit]
@@ -94,6 +108,25 @@ function Facts.bonuses(kind: Types.TerritoryKindDef): { Fact }
 	if kind.kind == "Home" then
 		table.insert(out, { icon = "sugar", text = `Skims {pct(Game.HOME_TRIBUTE)} of its sales` })
 	end
+	return out
+end
+
+-- Ids of the territories a colony holds, the least useful first.
+function Facts.held(world: Types.WorldState, owner: string): { string }
+	local out: { string } = {}
+	for _, def in Territories.list do
+		local state = world.territories[def.id]
+		if state and state.owner == owner then
+			table.insert(out, def.id)
+		end
+	end
+	local function worth(id: string): number
+		return Territories.worth(Territories.kinds[Territories.byId[id].kind])
+	end
+	table.sort(out, function(a, b)
+		local x, y = worth(a), worth(b)
+		return if x == y then a < b else x < y
+	end)
 	return out
 end
 
@@ -150,6 +183,56 @@ function Facts.questsReady(me: Types.PlayerState): number
 	return n
 end
 
+-- What a quest pays this player: research raises it.
+function Facts.questAmber(me: Types.PlayerState, amber: number): number
+	local bonus = 1
+	for id in me.research.done do
+		local def = Research.byId[id]
+		if def then
+			for _, m in def.modifiers do
+				bonus += if m.stat == "amber.gain" and m.op == "pct" then m.value else 0
+			end
+		end
+	end
+	return math.floor(amber * bonus)
+end
+
+function Facts.hourlyText(slot: Types.HourlySlot): string
+	local def = Hourly.byId[slot.id]
+	local text = if slot.target == 1 and def.one then def.one else def.text
+	local material = if slot.arg then Materials.byId[slot.arg] else nil
+	return (text:gsub("%%s", Format.short(slot.target))) .. (if material then material.name else "")
+end
+
+function Facts.challengeText(c: Challenges.Challenge, step: number): string
+	local need = c.steps[step]
+	return if need == 1 and c.one then c.one else (c.text:gsub("%%s", Format.short(need)))
+end
+
+-- Things to claim on each tab of the quests window. The daily tab counts the reward track too.
+function Facts.dailyClaims(me: Types.PlayerState): number
+	local track = me.quests.completed >= (me.quests.tierClaimed + 1) * Game.QUEST_TIER_SIZE
+	return Facts.questsReady(me) + (if track then 1 else 0)
+end
+function Facts.hourlyClaims(me: Types.PlayerState): number
+	local n = if not me.hourly.bonus and Hourly.allDone(me.hourly.slots) then 1 else 0
+	for _, slot in me.hourly.slots do
+		n += if Hourly.done(slot) and not slot.claimed then 1 else 0
+	end
+	return n
+end
+function Facts.challengeClaims(me: Types.PlayerState): number
+	local n = 0
+	for _, c in Challenges.list do
+		n += if Challenges.waiting(me, c) > 0 then 1 else 0
+	end
+	return n
+end
+-- The badge on the Quests button.
+function Facts.claims(me: Types.PlayerState): number
+	return Facts.dailyClaims(me) + Facts.hourlyClaims(me) + Facts.challengeClaims(me)
+end
+
 -- Workers at one of the player's foragers, and how many it wants.
 function Facts.crew(me: Types.PlayerState, uid: string): (number, number)
 	local output, b = me.derived.output[uid], me.buildings[uid]
@@ -190,18 +273,65 @@ function Facts.granary(b: Types.Building?): ({ Pile }, number)
 	end)
 	return list, total
 end
--- How much of one material a granary holds. Only research raises it.
-function Facts.granaryCap(me: Types.PlayerState): number
-	local cap: number = Game.BASE["storage.cap"]
-	for id in me.research.done do
-		local def = Research.byId[id]
-		if def then
-			for _, m in def.modifiers do
-				cap += if m.stat == "storage.cap" and m.op == "add" then m.value else 0
+-- The next research that raises a stat, for hints like "Learn Wide Granaries". Nil once all of it is learned.
+function Facts.raises(me: Types.PlayerState, stat: string): Types.ResearchDef?
+	local found: Types.ResearchDef? = nil
+	for _, def in Research.list do
+		for _, m in def.modifiers do
+			if m.stat == stat and not me.research.done[def.id] and (not found or def.cost < found.cost) then
+				found = def
 			end
 		end
 	end
-	return cap
+	return found
+end
+
+-- How full something with a limit is: its text, the share for a bar, and whether it is worth a warning.
+export type Fill = { text: string, share: number, level: "ok" | "near" | "full" }
+function Facts.fill(held: number, cap: number): Fill
+	local share = if cap > 0 then held / cap else 1
+	local full = held >= cap
+	return {
+		text = if full
+			then `Full! {Format.short(math.floor(held))}`
+			else `{Format.short(math.floor(held))}/{Format.short(cap)}`,
+		share = math.min(1, share),
+		level = if full then "full" elseif share >= 0.8 then "near" else "ok",
+	}
+end
+-- How much of one material is carried.
+function Facts.carried(me: Types.PlayerState, material: string): Fill
+	return Facts.fill(me.materials[material] or 0, Economy.limit(me.derived.carry, material))
+end
+-- And of everything: "full" once nothing the foragers make has room left, "near" while some goods are at their limit.
+-- `text` names what is full, or counts the goods.
+function Facts.stash(me: Types.PlayerState): Fill
+	local held, most, open = 0, 0, false
+	local full: { string } = {}
+	for _, def in Materials.list do
+		local have = me.materials[def.id] or 0
+		if have > 0 or me.derived.carry[def.id] then
+			local limit = Economy.limit(me.derived.carry, def.id)
+			held += have
+			most += limit
+			if have >= limit then
+				table.insert(full, def.name)
+			else
+				open = true
+			end
+		end
+	end
+	local fill = Facts.fill(held, most)
+	if #full > 0 then
+		fill.level = if open then "near" else "full"
+		fill.text = if not open
+			then "Stash full!"
+			elseif #full == 1 then `{full[1]} full!`
+			else `{#full} goods full!`
+	else
+		fill.level = "ok"
+	end
+	return fill
 end
 
 ---------------------------------------------------------------- research queue
@@ -243,7 +373,7 @@ function Facts.stockValue(me: Types.PlayerState, prices: { [string]: number }): 
 	return total
 end
 
--- What is in the stores and can be sold, the most precious first.
+-- What is carried and can be sold, the most precious first.
 function Facts.goods(me: Types.PlayerState): { Types.MaterialDef }
 	local list = {}
 	for i = #Materials.list, 1, -1 do
@@ -329,6 +459,13 @@ function Facts.hotbar(me: Types.PlayerState, slots: number): { string }
 end
 
 ---------------------------------------------------------------- first minutes
+
+-- What to say once a building went back to the Stash. `b` = how it stood before.
+function Facts.stashed(def: Types.BuildingDef, b: Types.Building?): string
+	return if b and not b.built
+		then `{def.name} is in your Stash. Digging starts over`
+		else `{def.name} is back in your Stash`
+end
 
 -- What the merchant pays for `count` of a building.
 function Facts.payback(def: Types.BuildingDef, count: number): string

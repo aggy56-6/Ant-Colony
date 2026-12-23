@@ -14,6 +14,7 @@ local Game = require(Shared.Config.Game)
 local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Economy = require(Shared.Logic.Economy)
+local Digging = require(Shared.Logic.Digging)
 local Grid = require(Shared.Logic.Grid)
 local Production = require(Shared.Logic.Production)
 local Net = require(Shared.Net)
@@ -63,7 +64,7 @@ local pending: { Pending } = {}
 local lastRot = 0
 local selected: string? = nil
 local lastScold = 0
-local armed: { uid: string, at: number }? = nil -- a first press of the sell key
+local armed: { uid: string, what: string, at: number }? = nil -- a first press of the sell or stash key
 local SURE = 3 -- seconds for the second press
 
 local function scold(reason: string)
@@ -665,7 +666,8 @@ end
 
 ---------------------------------------------------------------- quick keys
 
--- Move, stash or sell the building being moved, open, or under the mouse. Selling takes a second press.
+-- Move, stash or sell the building being moved, open, or under the mouse. Selling takes a second press, and so does
+-- stashing something that is half dug.
 function PlacementController.quick(what: string)
 	if not State.ready or Stores.covered() then
 		return
@@ -692,17 +694,23 @@ function PlacementController.quick(what: string)
 		scold("Finish the tutorial first")
 		return
 	end
-	if what == "sell" then
+	if what == "sell" or Digging.precious(b, def, Clock.now()) then
 		local first = armed
-		if not first or first.uid ~= id or os.clock() - first.at > SURE then
-			armed = { uid = id, at = os.clock() }
+		if not first or first.uid ~= id or first.what ~= what or os.clock() - first.at > SURE then
+			armed = { uid = id, what = what :: string, at = os.clock() }
 			mark(id)
 			Bridge.sound:Fire("click")
-			Bridge.toast:Fire("info", `Press X again to sell {def.name} for {Facts.payback(def, 1)}`)
+			Bridge.toast:Fire(
+				"info",
+				if what == "sell"
+					then `Press X again to sell {def.name} for {Facts.payback(def, 1)}`
+					else "Press C again to stash it. Digging starts over next time"
+			)
 			return
 		end
 	end
 	armed = nil
+	local stashed = Facts.stashed(def, b)
 	task.spawn(function()
 		local ok, reason = Net.request(if what == "sell" then "SellBuilding" else "PickUp", id)
 		if not ok then
@@ -717,7 +725,7 @@ function PlacementController.quick(what: string)
 			Bridge.toast:Fire("reward", `Sold {def.name} for {Facts.payback(def, 1)}`)
 		else
 			Bridge.sound:Fire("place")
-			Bridge.toast:Fire("good", `{def.name} is back in your Stash`)
+			Bridge.toast:Fire("good", stashed)
 		end
 	end)
 end

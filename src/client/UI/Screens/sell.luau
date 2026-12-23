@@ -302,8 +302,16 @@ local function build(ctx: Window.Context)
 		Parent = ctx.body,
 	}, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
 	local _, _, timer = Art.section("", Theme.tones.berry.face, { Parent = ctx.body })
+	local held = Ui.fit("", 22, {
+		Size = UDim2.new(0.5, -150, 0, 36),
+		Position = UDim2.fromOffset(6, 0),
+		Parent = ctx.body,
+	}, 2.5)
 	ctx.tick(function()
 		timer.Text = `Prices move in {Format.time(State.world.market.nextAt - Clock.now())}`
+		local stash = Facts.stash(State.me)
+		held.Text = if stash.level == "ok" then `Stash: {stash.text}` else stash.text
+		held.TextColor3 = if stash.level == "ok" then Theme.textDim else Theme.level[stash.level]
 	end)
 	local empty = Art.empty(
 		"honey",
@@ -414,7 +422,9 @@ local function build(ctx: Window.Context)
 				one.setEnabled(here)
 				local mult = priceOf(def.id)
 				local have = State.me.materials[def.id] or 0
-				amount.Text = `{Format.short(have)} x {Format.short(def.price * mult)}`
+				local carried = Facts.carried(State.me, def.id)
+				amount.Text = `{carried.text} x {Format.short(def.price * mult)}`
+				amount.TextColor3 = if carried.level == "full" then Theme.level.full else Theme.textDim
 				trend.Text = `{Format.percent(mult)} {if mult > 1.005
 					then "▲"
 					elseif mult < 0.995 then "▼"
@@ -453,6 +463,7 @@ local function build(ctx: Window.Context)
 	end
 	ctx.observe("me.materials", paint)
 	ctx.observe("world.market", paint)
+	ctx.observe("me.derived", paint)
 	ctx.tick(function()
 		if Market.here() ~= here then
 			here = not here

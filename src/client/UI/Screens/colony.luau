@@ -100,6 +100,48 @@ local function squad(key: string): number
 	return n
 end
 
+local function bonusText(kind: Types.TerritoryKindDef): string
+	local words = {}
+	for _, fact in Facts.bonuses(kind) do
+		table.insert(words, fact.text)
+	end
+	return table.concat(words, ", ")
+end
+
+-- Asks before letting go of a territory; says what goes with it.
+local function giveUp(id: string)
+	local target = Facts.target(State.world, id)
+	if not target or not target.kind then
+		return
+	end
+	local kind = target.kind
+	local text = if kind.kind == "Home"
+		then "You stop skimming its sales."
+		else `You lose {(bonusText(kind):gsub("%+", ""):gsub(", ", " and "))}.`
+	for _, key in ARMIES do
+		local army = me().armies[key]
+		if army and army.target == id then
+			text ..= ` {army.name} marches home.`
+		end
+	end
+	Bridge.ask:Fire({
+		title = "Give it up?",
+		icon = "flag",
+		text = `{text} You can't retake {target.name} for {math.ceil(Game.GIVE_UP_PAUSE / 60)} minutes.`,
+		yes = "Give up",
+		tone = "berry",
+		onYes = function()
+			Actions.send(nil, function()
+				Bridge.toast:Fire("good", `You gave up {target.name}`)
+			end, "GiveUpTerritory", id)
+		end,
+	})
+end
+
+local function full(): boolean
+	return me().derived.conquered >= me().derived.conquerCap
+end
+
 ---------------------------------------------------------------- map
 
 local function map(ctx: Window.Context, focus: string?)
@@ -345,7 +387,31 @@ local function map(ctx: Window.Context, focus: string?)
 			})
 			return label
 		end
-		if kind and not (isHome and not owner) then
+		if kind and owner == localId() then
+			-- near the top, so that a phone shows it without scrolling
+			local tall = View.touch - 6
+			Ui.frame({ LayoutOrder = 0, Size = UDim2.new(1, -4, 0, tall), Parent = info }, {
+				Icons.view("flag", {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, 4, 0.5, 0),
+					Size = UDim2.fromOffset(34, 34),
+				}, nil, color) :: GuiObject,
+				Ui.fit(ownerName(owner), 25, {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, 44, 0.5, 0),
+					Size = UDim2.new(1, -204, 0, 30),
+				}, 2.5),
+				Ui.button("Give up", "berry", {
+					Name = "GiveUp",
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.fromScale(1, 0),
+					Size = UDim2.fromOffset(150, tall),
+					TextSize = 22,
+				}, function()
+					giveUp(target.id)
+				end).root,
+			})
+		elseif kind and not (isHome and not owner) then
 			line("flag", ownerName(owner), color)
 		end
 		if territory then
@@ -364,16 +430,22 @@ local function map(ctx: Window.Context, focus: string?)
 					)
 				end
 			end))
-			local protection = Ui.fit("", 21, {
-				LayoutOrder = 89,
-				Size = UDim2.new(1, 0, 0, 26),
-				TextColor3 = Theme.tones.dew.lip,
-				Parent = info,
-			})
+			local function note(at: number): TextLabel
+				return Ui.fit("", 21, {
+					LayoutOrder = at,
+					Size = UDim2.new(1, 0, 0, 26),
+					TextColor3 = Theme.tones.dew.light,
+					Parent = info,
+				})
+			end
+			local protection, pause = note(89), note(-1)
 			local function protect()
 				local remaining = (territory.protectedUntil or 0) - Clock.now()
 				protection.Visible = remaining > 0
 				protection.Text = `Sheltered for {Format.time(remaining)}`
+				remaining = (me().derived.leftLand[target.id] or 0) - Clock.now()
+				pause.Visible = remaining > 0
+				pause.Text = `You gave this up. Back in {Format.time(remaining)}`
 			end
 			protect()
 			sideTrove:add(task.spawn(function()
@@ -419,6 +491,17 @@ local function map(ctx: Window.Context, focus: string?)
 				end
 			end
 			return
+		end
+		if territory and owner ~= localId() and full() then
+			Ui.button("Full! Give land up first", "honey", {
+				Name = "MakeRoom",
+				LayoutOrder = -2,
+				Size = UDim2.new(1, -6, 0, View.touch - 6),
+				TextSize = 22,
+				Parent = info,
+			}, function()
+				ctx.select("land")
+			end)
 		end
 		if me().research.done[AUTO_CONQUER] then
 			local at = table.find(plan, target.id)
@@ -557,12 +640,18 @@ local function map(ctx: Window.Context, focus: string?)
 	end
 	local function detailsKey(): string
 		local t = State.world.territories[selected]
-		return if t then `{t.owner}/{(t.defenders or 0) > 0}` else ""
+		return if t
+			then `{t.owner}/{(t.defenders or 0) > 0}/{full()}/{me().derived.leftLand[selected] ~= nil}`
+			else ""
 	end
 	local dirty, painted, detailed = true, "", ""
-	ctx.observe("world.territories", function()
-		dirty = true
-	end)
+	for _, path in
+		{ "world.territories", "me.derived.conquered", "me.derived.conquerCap", "me.derived.leftLand" }
+	do
+		ctx.observe(path, function()
+			dirty = true
+		end)
+	end
 	ctx.observe("me.armies", function()
 		paintNodes()
 		details()
@@ -601,6 +690,130 @@ local function map(ctx: Window.Context, focus: string?)
 			Bridge.warCamera:Fire(true)
 		end)
 	end
+end
+
+---------------------------------------------------------------- your land
+
+-- Everything the player holds, the least useful first, to let go of when there is something better to take.
+local function land(ctx: Window.Context)
+	local _, _, count = Art.section("", Theme.tones.plum.face, { Parent = ctx.body })
+	local hint = Ui.fit("", 22, {
+		FontFace = Theme.body,
+		Position = UDim2.fromOffset(8, 40),
+		Size = UDim2.new(1, -16, 0, 28),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = ctx.body,
+	})
+	local listing = Ui.scroll({
+		Position = UDim2.fromOffset(0, 74),
+		Size = UDim2.new(1, 0, 1, -74),
+		Parent = ctx.body,
+	}, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
+	local empty = Art.empty(
+		"plum",
+		"tunnel",
+		"flag",
+		"You hold no land yet. Send an army from the map!",
+		{ Parent = ctx.body }
+	)
+	local rowHeight = View.touch + 26
+	local wide = if View.compact then 118 else 140
+	local rows: { [string]: { root: Frame, weakest: TextLabel, status: TextLabel } } = {}
+	local function addRow(id: string)
+		local target = Facts.target(State.world, id) :: Facts.Target
+		local kind = target.kind :: Types.TerritoryKindDef
+		local room = rowHeight + 24 + wide * 2 + 18
+		local status = Ui.fit("", 21, {
+			FontFace = Theme.body,
+			TextColor3 = Theme.textDim,
+			Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 + 4),
+			Size = UDim2.new(1, -room, 0, 25),
+		})
+		local weakest = Ui.fit("Weakest", 20, {
+			Position = UDim2.new(1, -room + rowHeight - 86, 0, 12),
+			Size = UDim2.fromOffset(96, 24),
+			TextColor3 = Theme.tones.honey.light,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		}, 2)
+		local root = Art.row(
+			Theme.tones.plum.face,
+			ctx.width - 16,
+			rowHeight,
+			Icons.view(KIND_ICON[kind.kind], { Size = UDim2.fromOffset(rowHeight - 8, rowHeight - 8) }),
+			{ Name = id, Parent = listing },
+			{
+				Ui.fit(target.name, 27, {
+					Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 - 30),
+					Size = UDim2.new(1, -room - 100, 0, 30),
+				}, 2.5) :: GuiObject,
+				status,
+				weakest,
+			}
+		)
+		Ui.button("Show", "dew", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -18 - wide, 0.5, 0),
+			Size = UDim2.fromOffset(wide, View.touch),
+			TextSize = 24,
+			Parent = root,
+		}, function()
+			Bridge.open:Fire("colony", id)
+		end)
+		Ui.button("Give up", "berry", {
+			Name = "GiveUp",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.fromOffset(wide, View.touch),
+			TextSize = 24,
+			Parent = root,
+		}, function()
+			giveUp(id)
+		end)
+		rows[id] = { root = root, weakest = weakest, status = status }
+	end
+	local function paint()
+		local derived = me().derived
+		local held = Facts.held(State.world, localId())
+		count.Text = `{derived.conquered} of {derived.conquerCap} places held`
+		hint.Text = if full()
+			then "All full! Give up a weak place to take a better one."
+			else "Weakest first. You still have room for more."
+		hint.TextColor3 = if full() then Theme.tones.honey.light else Theme.textDim
+		empty.Visible = #held == 0
+		hint.Visible = #held > 0
+		local at: { [string]: number } = {}
+		for i, id in held do
+			at[id] = i
+			if not rows[id] then
+				addRow(id)
+			end
+			local row = rows[id]
+			local state = State.world.territories[id]
+			local words = bonusText(Territories.kinds[Territories.byId[id].kind])
+			row.root.LayoutOrder = i
+			row.weakest.Visible = i == 1 and #held > 1
+			row.status.Text = if state.capturer then "Under attack!  " .. words else words
+			row.status.TextColor3 = if state.capturer then Theme.bad else Theme.textDim
+		end
+		for id, row in rows do
+			if not at[id] then
+				row.root:Destroy()
+				rows[id] = nil
+			end
+		end
+	end
+	local dirty = true
+	for _, path in { "world.territories", "me.derived.conquered", "me.derived.conquerCap" } do
+		ctx.observe(path, function()
+			dirty = true
+		end)
+	end
+	ctx.tick(function()
+		if dirty then
+			dirty = false
+			paint()
+		end
+	end)
 end
 
 ---------------------------------------------------------------- armies
@@ -922,12 +1135,15 @@ return {
 	height = 780,
 	tabs = {
 		{ id = "map", label = "The Yard", icon = "picnic", tone = "leaf" },
+		{ id = "land", label = "My Land", icon = "flag", tone = "plum" },
 		{ id = "armies", label = "Armies", icon = "soldier", tone = "berry" },
 		{ id = "digs", label = "Digs", icon = "shovel", tone = "honey" },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "armies" then
 			armies(ctx)
+		elseif ctx.tab == "land" then
+			land(ctx)
 		elseif ctx.tab == "digs" then
 			digs(ctx)
 		else

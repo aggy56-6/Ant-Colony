@@ -186,7 +186,8 @@ return {
 		t.eq(c.data.sugar, sugar + sale.total)
 		h:advance(5000, 5)
 		local _, full = h:request(p, "Collect", uid)
-		t.eq(full.crumbs, 720, "capped at ten minutes of output")
+		t.eq(full.crumbs, 360, "as much as one pile lets you carry")
+		t.near(c.data.buildings[uid].stored, 360, 1, "capped at ten minutes of its doubled output")
 		t.eq(h:request(p, "Sell", "gold"), false)
 		h:assertClean()
 	end,
@@ -247,33 +248,44 @@ return {
 		local p, c = join(h, "A", 1)
 		local uid = build(h, p, c, "crumb_pile", 28, 2)
 		h:request(p, "Collect", uid)
+		c:set({ "materials" }, {})
 		local h2, p2, c2 = rejoin(h, p, 86400)
 		local _, got = h2:request(p2, "Collect", uid)
 		t.eq(got.crumbs, 360, "ten minutes of output")
 		c2:set({ "passes", "auto_collect" }, true)
 		c2:set({ "materials" }, {})
 		local h3, p3, c3 = rejoin(h2, p2, 86400)
-		t.near(c3.data.materials.crumbs, 0.6 * 7200, 5, "two hours, not a day")
+		-- half as much again with the pass; the rest waits in the forager until that is full too
+		t.eq(c3.data.materials.crumbs, 540)
+		t.near(c3.data.buildings[uid].stored, 360, 5)
 		-- a granary fills only to storage.cap
 		c3:set({ "passes" }, {})
+		c3:setSource("passes", {})
 		c3:set({ "materials" }, { crumbs = 10 })
 		local granary = build(h3, p3, c3, "granary", 32, 2)
 		h3:advance(60, 5)
 		t.ok(c3.data.buildings[granary].goods.crumbs > 10, "brought to the granary")
 		t.eq(c3.data.materials.crumbs, 10, "not to the stores")
-		c3.data.buildings[granary].goods.crumbs = 4990
+		c3.data.buildings[granary].goods.crumbs = 7990
 		h3:advance(300, 5)
-		t.eq(c3.data.buildings[granary].goods.crumbs, 5000)
+		t.eq(c3.data.buildings[granary].goods.crumbs, 8000)
 		local ok, goods = h3:request(p3, "Collect", granary)
 		t.ok(ok)
-		t.eq(goods.crumbs, 5000)
-		t.eq(c3.data.materials.crumbs, 5010, "by hand")
+		t.eq(goods.crumbs, 350, "as much as one can carry")
+		t.eq(c3.data.materials.crumbs, 360, "by hand")
+		t.eq(c3.data.buildings[granary].goods.crumbs, 7650, "the rest stays")
+		c3:set({ "materials" }, {})
+		c3.data.buildings[granary].goods.crumbs = 200
+		-- an empty pile, so that little more comes
+		c3.data.buildings[uid].stored, c3.data.buildings[uid].lastTick = 0, h3.epoch + h3.time
+		t.ok(h3:request(p3, "Collect", granary))
+		t.eq(c3.data.materials.crumbs, 200)
 		t.eq(h3:request(p3, "Collect", granary), false, "once")
-		h3:advance(60, 5)
+		h3:advance(20, 5)
 		local left = c3.data.buildings[granary].goods.crumbs
 		t.ok(left > 0)
 		t.ok(h3:request(p3, "PickUp", granary))
-		t.eq(c3.data.materials.crumbs, 5010 + left, "nothing is lost with the granary")
+		t.eq(c3.data.materials.crumbs, 200 + left, "nothing is lost with the granary")
 		h3:assertClean()
 	end,
 	["a chamber makes foragers faster, and everybody can see who works"] = function(t)
@@ -543,6 +555,7 @@ return {
 		local p, c = join(h, "A", 1)
 		local Bus = h:serverModule("Bus")
 		t.eq(#c.data.quests.slots, 5)
+		c.data.hourly.slots = {} -- they pay too, see amber.spec
 		c.data.quests.slots = {
 			{ id = "crumbs", progress = 0, claimed = false },
 			{ id = "kills_s", progress = 0, claimed = false },
@@ -708,6 +721,7 @@ return {
 		end
 		for _, c in { ca, cb } do
 			c:set({ "settings", "tutorial" }, 100)
+			c:set({ "stats", "drop" }, 10) -- knows about amber drops, so those are not announced
 		end
 		cc:set({ "settings", "tutorial" }, 0)
 		local at = ca.data.shop.restockAt
@@ -764,6 +778,7 @@ return {
 		t.eq(h:serverModule("World").root.plots["1"].buildings[uid].mutation, mutation)
 		t.eq(h:request(p, "PickUp", uid), false, "a mutation can't be lost by accident")
 		h:request(p, "Collect", uid)
+		c.data.hourly.slots = {} -- a finished one would pay as well
 
 		local h2, p2, c2 = rejoin(h, p, 3600)
 		t.eq(c2.data.amber, 8)
@@ -792,5 +807,99 @@ return {
 		h:advance(30, 0.5)
 		t.eq(#c.data.digQueue, 0, "all dug")
 		h:assertClean()
+	end,
+	["an unfinished building can be stashed, and its digging starts over"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		c:set({ "inventory", "nursery" }, 3)
+		local uids = {}
+		for i = 1, 3 do
+			local ok, uid = h:request(p, "Place", "nursery", 24 + i * 6, 0, 0)
+			t.ok(ok, uid)
+			uids[i] = uid
+		end
+		t.ok(h:request(p, "FocusDig", uids[2]))
+		h:advance(2)
+		local built = c.data.stats.build
+		t.ok(c.data.buildings[uids[1]].queued, "everyone is on the second")
+		t.ok(h:request(p, "PickUp", uids[2]))
+		t.eq(h:request(p, "PickUp", uids[2]), false, "once")
+		t.eq(c.data.inventory.nursery, 1)
+		t.eq(c.data.buildings[uids[2]], nil)
+		t.eq(h:serverModule("World").root.plots["1"].buildings[uids[2]], nil)
+		t.eq(#c.data.digQueue, 2)
+		t.eq(c.data.digFocus, nil)
+		t.eq(c.data.derived.diggersBusy, 5, "the diggers went to the others")
+		t.ok(c.data.buildings[uids[1]].doneAt)
+		local ok, uid = h:request(p, "Place", "nursery", 36, 4, 0)
+		t.ok(ok, uid)
+		t.eq(c.data.buildings[uid].work, 15, "nothing is kept")
+		t.eq(c.data.stats.build, built, "nothing counted")
+		h:advance(40)
+		t.eq(c.data.stats.build, built + 3)
+		h:assertClean()
+	end,
+	["placing and stashing again and again wins nothing"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local collected = c.data.stats.collect
+		local quick = h:shared("Config/Game").QUICK_DIGS
+		for _ = 1, 12 do
+			local ok, uid = h:request(p, "Place", "crumb_pile", 28, 2, 0)
+			t.ok(ok, uid)
+			t.ok(h:request(p, "PickUp", uid))
+			h:advance(0.3)
+		end
+		t.eq(c.data.inventory.crumb_pile, 2)
+		t.eq({ c.data.stats.build, c.data.stats.collect, next(c.data.materials) }, { nil, collected, nil })
+		-- the quick digs of the first minutes stay as many as they were
+		c:set({ "inventory", "nursery" }, 9)
+		local fast = {}
+		for i = 1, quick do
+			local _, uid = h:request(p, "Place", "nursery", 24 + (i - 1) * 6, 0, 0)
+			fast[i] = uid
+			t.eq(c.data.buildings[uid].work, 1)
+		end
+		local _, slow = h:request(p, "Place", "nursery", 24, 6, 0)
+		t.eq(c.data.buildings[slow].work, 15)
+		t.ok(h:request(p, "PickUp", slow))
+		_, slow = h:request(p, "Place", "nursery", 24, 6, 0)
+		t.eq(c.data.buildings[slow].work, 15, "no shortcut through the Stash")
+		h:advance(4)
+		t.eq(c.data.stats.build, quick)
+		h:assertClean()
+	end,
+	["stashed in the moment it is finished, a building counts as dug and gives its first haul"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local haul = h:shared("Config/Game").FIRST_HAUL
+		local _, uid = h:request(p, "Place", "crumb_pile", 28, 2, 0)
+		c.data.buildings[uid].work = 0
+		t.ok(h:request(p, "PickUp", uid))
+		t.eq(c.data.stats.build, 1)
+		t.eq(c.data.materials.crumbs, haul)
+		t.eq(c.data.inventory.crumb_pile, 2)
+		t.eq(#c.data.digQueue, 0)
+		_, uid = h:request(p, "Place", "crumb_pile", 28, 2, 0)
+		h:advance(2)
+		t.ok(c.data.buildings[uid].built)
+		t.ok(c.data.buildings[uid].stored < haul, "only the first one is full")
+		h:assertClean()
+	end,
+	["a stashed barracks forgets its army, and a stashed dig is not there after leaving"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		c:set({ "inventory", "soldier_den" }, 1)
+		local _, uid = h:request(p, "Place", "soldier_den", 28, 2, 0)
+		h:advance(1)
+		t.ok(h:request(p, "PickUp", uid))
+		local h2, _, c2 = rejoin(h, p, 600)
+		t.eq(c2.data.inventory.soldier_den, 1)
+		t.eq(#c2.data.digQueue, 0)
+		t.eq(c2.data.buildings[uid], nil)
+		h:assertClean()
+		h2:assertClean()
 	end,
 }

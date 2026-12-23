@@ -20,6 +20,7 @@ local Game = {
 	QUICK_DIGS = 4,
 	QUICK_DIG_TIME = 1,
 	FIRST_HAUL = 40,
+	STASH_ASK = 60, -- digger-seconds of work on an unfinished building above which stashing it asks first
 	START_BUILDINGS = { -- already built; tile coordinates of the min corner
 		{ id = "egg_chamber", x = 39, z = 15, rot = 0 },
 		{ id = "egg_chamber", x = 51, z = 15, rot = 0 },
@@ -30,7 +31,8 @@ local Game = {
 		["forage.rate"] = 1,
 		["forage.flat"] = 0, -- extra units per 10 s per staffed forager
 		["forage.cap"] = 1,
-		["storage.cap"] = 5000,
+		["storage.cap"] = 8000, -- goods one granary holds, all materials together
+		["goods.carry"] = 1, -- times what the foragers let the player carry, see CARRY_SECONDS
 		["sell.price"] = 1,
 		["income"] = 1,
 		["workers.cap"] = 150,
@@ -66,6 +68,9 @@ local Game = {
 	} :: { [string]: number },
 
 	FORAGER_CAP_SECONDS = 600, -- a forager stores this much of its own output
+	-- Every forager lets the player carry this much of its catalogue output, so two make room for twice as many.
+	CARRY_SECONDS = 600,
+	CARRY_LOOSE = 100, -- at least this much of goods no forager here makes, such as gifts
 	SELL_BACK = 0.1, -- share of cost returned when a building is sold
 	MAX_DIGGERS_PER_JOB = 3,
 	EXTRA_DIGGER_SPEED = 0.6, -- 2nd digger adds 60%, 3rd adds 36%
@@ -87,6 +92,7 @@ local Game = {
 	CAPTURE_DECAY = 0.5, -- of capture speed, when a contender leaves
 	CAPTURE_CREW_BONUS = 0.05, -- extra capture speed per unit after the first
 	CAPTURE_CREW_MAX = 1.5,
+	GIVE_UP_PAUSE = 300, -- seconds before a colony can retake land it gave up; longer than any garrison needs to return
 	NEW_PLAYER_PROTECTION = 1800, -- seconds the front outpost cannot be attacked by other players
 	HOME_TRIBUTE = 0.15, -- share of sale income a home's occupier skims; the owner loses nothing else
 	FRIEND_BOOST = 0.1, -- per friend in the server

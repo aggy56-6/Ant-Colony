@@ -16,6 +16,7 @@ local Signal = require(Shared.Util.Signal)
 local Ants = require(Shared.Models.Ants)
 local State = require(script.Parent.Parent.State)
 local Pace = require(script.Parent.Parent.Pace)
+local Sides = require(script.Parent.Parent.World.Sides)
 local Sight = require(script.Parent.Parent.World.Sight)
 
 local DELAY = 0.22 -- seconds behind the newest snapshot, so there are always two to blend between
@@ -92,6 +93,7 @@ type Record = Unit & {
 	look: string,
 	lod: number,
 	seenAt: number,
+	mark: Sides.Mark?,
 }
 type Bar = { gui: BillboardGui, fill: Frame, nid: number }
 
@@ -110,7 +112,7 @@ local lowDetail = false
 local showHealth = true
 local detailed = 0 -- parts in jointed rigs now
 local reach = 1 -- shrinks the full-detail distance while a crowd is over the cap
-local mySlot = 0
+local sides: { [number]: Sides.Side } = {} -- by slot; whoever is not in here is an enemy
 local folder: Folder
 
 ---------------------------------------------------------------- colours
@@ -150,6 +152,13 @@ local function release(u: Record)
 	for _, part in rig.parts do
 		table.insert(bulkParts, part)
 		table.insert(bulkFrames, PARK)
+	end
+end
+
+local function unmark(u: Record)
+	if u.mark then
+		Sides.put(u.mark, bulkParts, bulkFrames)
+		u.mark = nil
 	end
 end
 
@@ -236,9 +245,7 @@ local function showBar(u: Record, rig: Ants.Rig)
 		bar.nid = u.nid
 		local width = math.clamp(u.def.radius * 1.9, 2.6, 12)
 		bar.gui.Size = UDim2.fromScale(width, width * 0.13 + 0.12)
-		bar.fill.BackgroundColor3 = if u.slot == mySlot
-			then Color3.fromRGB(112, 214, 96)
-			else Color3.fromRGB(236, 84, 68)
+		bar.fill.BackgroundColor3 = Sides.colors[UnitRenderer.side(u.nid)]
 		bar.gui.Enabled = true
 	end
 	if bar.gui.Adornee ~= rig.parts[1] :: Instance then
@@ -258,6 +265,7 @@ local function add(s: UnitCodec.Spawn, now: number)
 	local old = units[s.nid]
 	if old then
 		release(old)
+		unmark(old)
 		hideBar(s.nid)
 	else
 		total += 1
@@ -316,6 +324,7 @@ local function add(s: UnitCodec.Spawn, now: number)
 		look = "",
 		lod = 0,
 		seenAt = -math.huge,
+		mark = nil,
 	}
 	units[s.nid] = u
 	if u.bornAt > 0 then
@@ -357,6 +366,7 @@ local function onUnits(spawns: buffer?, deaths: buffer?)
 				total -= 1
 				hideBar(nid)
 				-- a blow still on its way lands first
+				unmark(u)
 				u.diesAt = math.max(now + DELAY, math.min(u.hurtAt, now + LATE))
 				table.insert(dying, u)
 				UnitRenderer.died:Fire(u)
@@ -658,6 +668,7 @@ local function stepLiving(now: number, eye: Vector3)
 		if not visible then
 			if u.rig and now - u.seenAt > 0.6 then
 				release(u)
+				unmark(u)
 				hideBar(nid)
 			end
 			continue
@@ -706,6 +717,12 @@ local function stepLiving(now: number, eye: Vector3)
 			pose.greet, pose.greetYaw = e, u.greetYaw
 		end
 		draw(u, rig, root, now)
+		local side: Sides.Side = sides[u.slot] or "enemy"
+		if not u.mark or u.mark.side ~= side then
+			unmark(u)
+			u.mark = Sides.take(side, u.def.radius, folder)
+		end
+		Sides.place(u.mark :: Sides.Mark, u.position, rig.height, now, nid, bulkParts, bulkFrames)
 		if showHealth and u.hp < 1 and u.hp > 0 and distance < BAR_DISTANCE * scale then
 			showBar(u, rig)
 		else
@@ -813,6 +830,11 @@ function UnitRenderer.cheer(slot: number, point: Vector3, radius: number)
 		end
 	end
 end
+-- Whose side a unit is on, as seen by this player.
+function UnitRenderer.side(nid: number): Sides.Side
+	local u = units[nid]
+	return if u then sides[u.slot] or "enemy" else "enemy"
+end
 function UnitRenderer.color(nid: number): Color3
 	local u = units[nid]
 	return slotColor(if u then u.slot else 0)
@@ -830,15 +852,32 @@ end
 
 function UnitRenderer.Start()
 	startedAt = os.clock()
+	local mine = tostring((Players.LocalPlayer :: Player).UserId)
+	local function choose()
+		local allies = (State.world.allies or {})[mine] or {}
+		for slot = 1, 6 do
+			local plot = (State.world.plots or {})[tostring(slot)]
+			local owner = plot and plot.owner
+			local side: Sides.Side? = if owner == mine
+				then "mine"
+				elseif owner and allies[owner] then "ally"
+				else nil
+			if sides[slot] ~= side then
+				sides[slot] = side :: any
+				for nid, u in units do
+					if u.slot == slot then
+						hideBar(nid) -- comes back in its new colour
+					end
+				end
+			end
+		end
+	end
+	State.observe("world.allies", choose)
 	State.observe("world.plots", function(plots: { [string]: Types.PublicPlot }?)
-		local mine = tostring((Players.LocalPlayer :: Player).UserId)
-		mySlot = 0
+		choose()
 		for slot = 1, 6 do
 			local plot = plots and plots[tostring(slot)]
 			local color = plot and plot.color and Palette.colony[plot.color] or nil
-			if plot and plot.owner == mine then
-				mySlot = slot
-			end
 			if slotColors[slot] ~= color then
 				slotColors[slot] = color :: any
 				for _, u in units do

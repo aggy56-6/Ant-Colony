@@ -1,5 +1,5 @@
 --!strict
--- Life around the game: weather per event, butterflies, strolling workers, the Market Log's boards, moth and stalls.
+-- Life around the game: weather per event, butterflies, strolling workers, falling amber, the Market Log's boards, moth and stalls.
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -8,6 +8,7 @@ local Client = script.Parent.Parent
 local Events = require(Shared.Config.Events)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local AmberDrop = require(Client.World.AmberDrop)
 local Boards = require(Client.World.Boards)
 local Butterflies = require(Client.World.Butterflies)
 local Keepers = require(Client.World.Keepers)
@@ -44,6 +45,7 @@ function AmbientController.Start()
 	Weather.Start(folder)
 	Butterflies.Start(folder)
 	Walkers.Start(folder)
+	AmberDrop.Start()
 	State.observe("me.settings.lowDetail", function(value)
 		lowDetail = value == true
 		Weather.setLowDetail(lowDetail)
