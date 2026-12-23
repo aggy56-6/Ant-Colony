@@ -50,9 +50,9 @@ export type Aura = { radius: number, stat: string, pct: number } -- radius in ti
 export type MaterialDef = { id: string, name: string, price: number, color: Color3, order: number }
 
 export type UnitClass = "infantry" | "heavy" | "flying" | "artillery" | "support" | "titan"
--- What a unit of the Night Market can do beyond fighting; see Config/Units.
+-- What a unit nobody can buy with Sugar does beyond fighting; see Config/Units.
 export type Power = {
-	kind: "aura" | "mend" | "web" | "ambush" | "drain" | "raise" | "cloud" | "eclipse",
+	kind: "aura" | "mend" | "web" | "ambush" | "drain" | "raise" | "cloud" | "eclipse" | "champion",
 	name: string,
 	text: string, -- one sentence for its card
 	worth: number?, -- see Units.worth

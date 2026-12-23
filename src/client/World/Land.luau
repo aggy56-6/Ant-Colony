@@ -80,12 +80,12 @@ function Land.new(frame: CFrame, parent: Instance): Land
 						)
 					end
 				end
-				-- chunk seams are a little stronger
+				-- chunk seams are a little stronger; any wider and they flicker with the soil under a building
 				if alongX and owned[`{first},{row - 1}`] then
 					Kit.block(
 						model,
 						at(first + count / 2, Layers.GRID - 0.037, row),
-						Vector3.new(count * CHUNK, 0.046, 0.24),
+						Vector3.new(count * CHUNK, 0.046, 0.2),
 						look
 					)
 				end

@@ -6,15 +6,14 @@ local UI = script.Parent.Parent
 local Client = UI.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
-local Buildings = require(Shared.Config.Buildings)
 local Shop = require(Shared.Config.Shop)
+local Types = require(Shared.Types)
 local Economy = require(Shared.Logic.Economy)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Art = require(UI.Art)
-local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
-local Model3D = require(UI.Model3D)
+local Loot = require(UI.Loot)
 local Motion = require(UI.Motion)
 local Store = require(UI.Store)
 local Theme = require(UI.Theme)
@@ -35,11 +34,7 @@ local PASS_ICON = {
 	night_shift = "night",
 	swift = "speed",
 } :: { [string]: string }
-local PACK_ICON = {
-	starter_pack = "starter",
-	forager_pack = "m:seeds",
-	digger_pack = "shovel",
-	mega_pack = "robux",
+local SKIP_ICON = {
 	finish_dig = "shovel",
 	finish_research = "research",
 	full_shelves = "shop",
@@ -68,75 +63,62 @@ local function group(name: string): { Shop.Product }
 	return out
 end
 
-type Cell = { picture: GuiObject, text: string, color: Color3 }
--- What is inside a bundle, as pictures.
-local function contents(product: Shop.Product): { Cell }
-	local g = product.grant
-	local cells: { Cell } = {}
-	if g.sugar then
-		table.insert(cells, {
-			picture = Icons.view("sugar") :: GuiObject,
-			text = "+" .. Format.short(Economy.packSugar(State.me, g.sugar, g.hours)),
-			color = Theme.tones.leaf.face,
-		})
-	end
-	if g.amber then
-		table.insert(cells, {
-			picture = Icons.view("amber") :: GuiObject,
-			text = `+{g.amber}`,
-			color = Theme.tones.honey.face,
-		})
-	end
-	for _, boost in Shop.boosts do
-		local seconds = if g.boosts then g.boosts[boost.key] else nil
-		if seconds then
-			table.insert(cells, {
-				picture = Icons.view(boost.icon) :: GuiObject,
-				text = `{boost.name} {seconds // 3600}h`,
-				color = Theme.tones[BOOST_TONE[boost.key] or "plum"].face,
-			})
-		end
-	end
-	for _, def in Buildings.list do
-		local count = if g.buildings then g.buildings[def.id] else nil
-		if count then
-			table.insert(cells, {
-				picture = Model3D.building(def.id, Cards.colonyColor()) :: GuiObject,
-				text = `{count}x {def.name}`,
-				color = Cards.tint(def.rarity),
-			})
-		end
-	end
-	return cells
-end
-
 local function hero(icon: string, card: Instance, props: Ui.Props, bob: number)
 	props.ZIndex = 4
 	props.Parent = card
 	Motion.bob(Icons.view(icon, props, 0.08), bob)
 end
 
+-- The rarest building of the pack stands large at the left, everything else in tiles beside it.
 local function bundle(ctx: Window.Context, list: Instance, order: number, product: Shop.Product)
-	local HEIGHT = if View.compact then 262 else 246
-	local LEFT, BUTTON = 218, 250
+	local HEIGHT = if View.compact then 276 else 262
+	local LEFT, BUTTON = 262, 250
 	local width = ctx.width - 26
 	local tone = PACK_TONE[product.key] or "dew"
+	local cells = Loot.cells(Loot.ofPack(product))
+	local star = table.remove(cells, 1) :: Loot.Cell
+	local def = star.def :: Types.BuildingDef
 	local card = Art.banner({
 		width = width,
 		height = HEIGHT,
 		tone = tone,
 		place = PACK_PLACE[product.key],
-		lightAt = Vector2.new(LEFT / 2 / width, 0.52),
+		lightAt = Vector2.new(LEFT / 2 / width, 0.45),
 		flow = if product.once then "rainbow" else "gold",
 		order = order,
 	})
 	card.Name = product.key
 	card.Parent = list
-	hero(PACK_ICON[product.key] or "gift", card, {
-		Position = UDim2.fromOffset(8, 22),
-		Size = UDim2.fromOffset(204, 204),
-	}, 6)
+	Art.stand(Theme.tones[tone].face, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(LEFT / 2, HEIGHT - 62),
+		Size = UDim2.fromOffset(212, 40),
+		ZIndex = 3,
+		Parent = card,
+	})
+	local picture = star.picture()
+	Ui.apply(picture, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(LEFT / 2, HEIGHT - 56),
+		Size = UDim2.fromOffset(236, HEIGHT - 72),
+		ZIndex = 4,
+		Parent = card,
+	})
+	Motion.bob(picture, 5)
 	Motion.twinkle(card, 5)
+	Ui.fit(if star.count == 1 then star.text else `{star.count}x {star.text}`, 30, {
+		Position = UDim2.fromOffset(12, HEIGHT - 66),
+		Size = UDim2.fromOffset(LEFT - 24, 32),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 5,
+		Parent = card,
+	}, 3.5)
+	Ui.pill(def.rarity, 16, Ui.shade(star.color, -0.3), {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(LEFT / 2, HEIGHT - 9),
+		ZIndex = 5,
+		Parent = card,
+	})
 	Ui.title(string.upper(product.name), 54, "gold", {
 		Position = UDim2.fromOffset(LEFT, 10),
 		Size = UDim2.new(1, -LEFT - 250, 0, 58),
@@ -144,18 +126,17 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		Parent = card,
 	}, 5)
 
-	local cells = contents(product)
 	local GAP = 22
 	local cellWidth = math.floor((width - LEFT - 20 - GAP * (#cells - 1)) / #cells)
 	for i, cell in cells do
 		local x = LEFT + (i - 1) * (cellWidth + GAP)
-		Art.tile(cell.picture, cell.text, cell.color, cellWidth, 96, {
-			Position = UDim2.fromOffset(x, 74),
+		Loot.tile(cell, cellWidth, 108, {
+			Position = UDim2.fromOffset(x, 80),
 			ZIndex = 4,
 			Parent = card,
 		})
 		if i > 1 then
-			Art.plus(UDim2.fromOffset(x - GAP / 2, 116)).Parent = card
+			Art.plus(UDim2.fromOffset(x - GAP / 2, 130)).Parent = card
 		end
 	end
 	local base = HEIGHT - 12 - View.touch
@@ -296,7 +277,7 @@ local function boosts(ctx: Window.Context, list: Instance)
 			order = i,
 		})
 		card.Parent = row
-		hero(PACK_ICON[product.key] or "gift", card, {
+		hero(SKIP_ICON[product.key] or "gift", card, {
 			Position = UDim2.fromOffset(6, 6),
 			Size = UDim2.fromOffset(112, 112),
 		}, 3)

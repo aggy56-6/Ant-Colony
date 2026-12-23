@@ -150,6 +150,32 @@ return {
 		t.near(drummer.maxHp, beetle.maxHp * g.Config.SUPPORT_SHARE, 1)
 		g.h:assertClean()
 	end,
+	["the calendar's champion always beats the colony's best soldier and never makes room"] = function(t)
+		local g = boot(1)
+		g.build(1, "peacock_stage")
+		g.build(1, "soldier_den")
+		g.h:advance(30)
+		local star = g.of(1, "peacock_spider")[1]
+		local own, share = g.Config.byId.peacock_spider, g.Config.powers.peacock_spider.share
+		t.near(star.maxHp, own.hp, 1, "a young colony gets the full size of it")
+		t.near(star.damage, own.damage, 1)
+		for _ = 1, 12 do
+			g.build(1, "hercules_forge")
+		end
+		g.h:advance(700)
+		t.eq(#g.of(1), g.cap)
+		t.eq(#g.of(1, "peacock_spider"), 1, "still on stage")
+		star = g.of(1, "peacock_spider")[1]
+		local best = g.of(1, "hercules")[1]
+		t.near(star.maxHp, best.maxHp * share, 1)
+		t.near(star.damage / own.cooldown, best.damage / best.def.cooldown * share, 1)
+		-- a second one is no reason for the first to grow
+		g.build(1, "peacock_stage")
+		g.h:advance(40)
+		t.eq(#g.of(1, "peacock_spider"), 2)
+		t.near(g.of(1, "peacock_spider")[1].maxHp, best.maxHp * share, 1)
+		g.h:assertClean()
+	end,
 	["clients hear of a status once when it comes and once when it goes"] = function(t)
 		local g = boot(1)
 		g.build(1, "ambush_log")
