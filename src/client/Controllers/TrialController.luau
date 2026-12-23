@@ -18,6 +18,7 @@ local Net = require(Shared.Net)
 local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Door = require(Client.Trial.Door)
 local Screen = require(Client.Trial.Screen)
 local View = require(Client.Trial.View)
 local Pointer = require(Client.World.Pointer)
@@ -51,7 +52,8 @@ type Session = {
 	choosing: boolean,
 	stalled: boolean,
 	dash: boolean, -- wanted at the next tick
-	busy: boolean, -- between two runs
+	cast: boolean,
+	busy: boolean, -- until the run has its result
 }
 
 local TrialController = {}
@@ -103,11 +105,11 @@ local function play(s: Session, f: Fight, input: number): boolean
 		not Logic.step(f.state, input, function(what, x, z, id, kind, amount)
 			s.view.listen(what, x, z, id, kind, amount)
 			if what == "wave" then
-				s.screen.banner(`Wave {amount}`, Screen.about(amount))
+				s.screen.banner(`Wave {amount}`, Screen.about(amount, f.state.entry.start))
 			elseif what == "clear" then
 				s.screen.banner("Wave cleared!")
 			elseif what == "hurt" then
-				s.screen.hurt(amount)
+				s.screen.hurt(amount / f.state.hero.most)
 			end
 		end)
 	then
@@ -148,8 +150,8 @@ local function frame(s: Session, dt: number)
 			f.ahead -= 1
 			local x, z = TrialController.push()
 			s.view.keep(f.state)
-			play(s, f, Logic.input(x, z, s.dash))
-			s.dash = false
+			play(s, f, Logic.input(x, z, s.dash, s.cast))
+			s.dash, s.cast = false, false
 		end
 		if not moving(f) then
 			f.ahead = 1 -- everybody stands where the last tick put them
@@ -263,6 +265,11 @@ local function finished(s: Session, f: Fight, outcome: Screen.Outcome?)
 		return
 	end
 	s.busy, s.paused, s.choosing = false, true, false
+	if outcome.unused then
+		Bridge.toast:Fire("info", "You left before the first enemy came, so your fight is still waiting")
+		task.spawn(leave)
+		return
+	end
 	local own = controls()
 	if own then
 		own:Disable() -- the avatar is free again, and must not walk off behind the result
@@ -270,10 +277,11 @@ local function finished(s: Session, f: Fight, outcome: Screen.Outcome?)
 	s.screen.result(outcome)
 end
 
-local function begin(s: Session, run: { id: string, seed: number })
+type Run = { id: string, seed: number, entry: Logic.Entry }
+local function begin(s: Session, run: Run)
 	local f: Fight = {
 		id = run.id,
-		state = Logic.new(run.seed),
+		state = Logic.new(run.seed, run.entry),
 		inputs = {},
 		marks = {},
 		confirmed = 0,
@@ -284,10 +292,9 @@ local function begin(s: Session, run: { id: string, seed: number })
 	if own then
 		own:Enable()
 	end
-	s.view.reset()
-	s.screen.clear()
-	s.fight, s.paused, s.choosing, s.dash, s.busy = f, false, false, false, true
-	s.screen.banner("Wave 1", Screen.about(1))
+	s.fight, s.busy = f, true
+	local first = run.entry.start
+	s.screen.banner(`Wave {first}`, Screen.about(first, first))
 	task.spawn(function()
 		finished(s, f, converse(s, f))
 	end)
@@ -337,34 +344,16 @@ function leave()
 	s.screen.destroy()
 end
 
-local function again()
-	local s = session
-	if not s or s.busy then
-		return
-	end
-	s.busy = true
-	local ok, run = Net.request("TrialStart")
-	if session ~= s then
-		if ok then -- left while it was asked for
-			Net.request("TrialStop", (run :: any).id)
-		end
-		return
-	elseif not ok then
-		s.busy = false
-		Bridge.sound:Fire("error")
-		Bridge.toast:Fire("bad", tostring(run))
-		task.spawn(leave)
-		return
-	end
-	s.screen.curtain(true)
-	begin(s, run :: any)
-	s.screen.curtain(false)
-end
-
 local function dash()
 	local s = session
 	if s and s.busy and not s.paused and not s.choosing then
 		s.dash = true
+	end
+end
+local function cast()
+	local s = session
+	if s and s.busy and not s.paused and not s.choosing then
+		s.cast = true
 	end
 end
 
@@ -395,9 +384,10 @@ local function bind(trove: Trove.Trove)
 	local taken: { [any]: boolean } = {}
 	local quiet: { Enum.KeyCode } = {}
 	local cards = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
-	local dashes = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonX }
+	local dashes = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2 }
+	local casts = { Enum.KeyCode.E, Enum.KeyCode.Q, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonL2 }
 	local stops = { Enum.KeyCode.P, Enum.KeyCode.ButtonB }
-	for _, list in { cards, dashes, stops } do
+	for _, list in { cards, dashes, casts, stops } do
 		for _, key in list do
 			taken[key] = true
 		end
@@ -420,6 +410,13 @@ local function bind(trove: Trove.Trove)
 		dash()
 		return true
 	end, table.unpack(dashes))
+	action("TrialCast", function(input)
+		if selecting(input) then
+			return false
+		end
+		cast()
+		return true
+	end, table.unpack(casts))
 	action("TrialPick", function(input)
 		for i, key in cards do
 			if input.KeyCode == key then
@@ -452,19 +449,19 @@ local function bind(trove: Trove.Trove)
 	end))
 end
 
--- Goes in, if the server agrees. Called at the mound.
-function TrialController.enter()
-	if session or entering or not State.ready then
+local function go(queen: string)
+	if session or entering then
 		return
 	end
 	entering = true
-	local ok, run = Net.request("TrialStart")
+	local ok, answer = Net.request("TrialStart", queen)
 	if not ok then
 		entering = false
 		Bridge.sound:Fire("error")
-		Bridge.toast:Fire("bad", tostring(run))
+		Bridge.toast:Fire("bad", tostring(answer))
 		return
 	end
+	local run = (answer :: any) :: Run
 	Bridge.sound:Fire("horn")
 	local trove = Trove.new()
 	local screen = Screen.new({
@@ -478,11 +475,9 @@ function TrialController.enter()
 		leave = function()
 			task.spawn(leave)
 		end,
-		again = function()
-			task.spawn(again)
-		end,
+		cast = cast,
 		choose = pick,
-	})
+	}, Config.abilities[queen])
 	screen.curtain(true)
 
 	-- everything below is undone by `trove`, in reverse, whatever ended the visit
@@ -513,7 +508,7 @@ function TrialController.enter()
 		end)
 	end
 
-	local view = View.new(Palette.colony[State.me.identity.color] or Palette.colony[1])
+	local view = View.new(Palette.colony[State.me.identity.color] or Palette.colony[1], run.entry)
 	trove:add(view.destroy)
 	local s: Session = {
 		trove = trove,
@@ -523,6 +518,7 @@ function TrialController.enter()
 		choosing = false,
 		stalled = false,
 		dash = false,
+		cast = false,
 		busy = false,
 	}
 	session, entering = s, false
@@ -538,8 +534,18 @@ function TrialController.enter()
 	trove:add(function()
 		RunService:UnbindFromRenderStep("Trial")
 	end)
-	begin(s, run :: any)
+	begin(s, run)
 	screen.curtain(false)
+end
+
+-- Called at the mound: the card at its door, and from there into the fight.
+function TrialController.enter()
+	if session or entering or not State.ready then
+		return
+	end
+	Door.open(function(queen)
+		task.spawn(go, queen)
+	end)
 end
 
 return TrialController

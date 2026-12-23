@@ -288,10 +288,13 @@ local function run(t, minutes, seed)
 				h:serverModule("Services/TrialService").set(true)
 			end
 			local player = seats[i].player
+			if chance(0.5) then
+				Colonies.get(player):set({ "queens", "owned", "nettle" }, 1)
+			end
 			calls += 1
 			h:_spawn(function()
 				h.callingPlayer = player
-				local ok, started = remotes.TrialStart:InvokeServer()
+				local ok, started = remotes.TrialStart:InvokeServer("nettle")
 				if ok then
 					accepted += 1
 					trialRuns[i] = started.id
@@ -307,10 +310,10 @@ local function run(t, minutes, seed)
 					buffer.writeu8(bytes, n, if chance(0.02) then rng:NextInteger(0, 255) else direction)
 				end
 				if fight and fight.phase == "choose" and buffer.len(bytes) > 0 then
-					buffer.writeu8(bytes, 0, 129)
+					buffer.writeu8(bytes, 0, 241)
 				end
 				local from = if fight and chance(0.9)
-					then fight.tick + fight.wave - 1 -- every tick was an input, and every choice
+					then fight.tick + fight.wave - fight.entry.start -- every tick was an input, and every choice
 					else rng:NextInteger(0, 500)
 				request(i, "TrialMoves", trialRuns[i] or "1", from, bytes, 0)
 			end

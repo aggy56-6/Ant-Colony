@@ -850,19 +850,36 @@ local function trial(show)
 		w.env.spawn(function()
 			local none = function() end
 			local pressed =
-				{ dash = none, pause = none, resume = none, leave = none, again = none, choose = none }
-			local view = w.h:find(client .. "Trial/Screen", w.env).new(pressed)
-			local s = Logic.new(3)
+				{ dash = none, pause = none, resume = none, leave = none, cast = none, choose = none }
+			local view = w.h
+				:find(client .. "Trial/Screen", w.env)
+				.new(pressed, w.h:shared("Config/Trial", w.env).abilities.tempest)
+			local ants = table.create(14, { unit = "soldier", role = "bite", hp = 100, damage = 5 })
+			local s = Logic.new(3, { queen = "tempest", might = 1, start = 1, ants = ants })
+			for i = 1, 4 do
+				s.ants[i].down = true
+			end
 			s.wave, s.score, s.tick, s.kills = 6, 1840, 30 * 97, 61
-			s.hero.hp, s.hero.dashAt = 64, s.tick + 30
+			s.hero.hp, s.hero.dashAt, s.hero.castAt = 64, s.tick + 30, s.tick + 200
 			s.ups = { jaws = 2, moon = 1, shell = 1, acid = 1, wide = 2 }
 			view.update(s)
 			show(view, s)
 		end)
 	end
 end
-local OUTCOME =
-	{ score = 3120, wave = 8, kills = 84, seconds = 171, amber = 17, worth = 17, record = true, full = false }
+local function door(w)
+	w.h:find("StarterPlayer/StarterPlayerScripts/Client/Trial/Door", w.env).open(function() end)
+end
+local OUTCOME = {
+	score = 3120,
+	wave = 8,
+	kills = 84,
+	seconds = 171,
+	amber = 24,
+	record = true,
+	full = false,
+	unused = false,
+}
 for _, shot in
 	{
 		{ "trial_play", trial(function(view)
@@ -883,6 +900,21 @@ for _, shot in
 		{ "trial_pause", trial(function(view)
 			view.paused()
 		end) },
+		{ "trial_door", door },
+		{
+			"trial_locked",
+			door,
+			function(me)
+				me.queens.owned, me.queens.equipped = {}, {}
+			end,
+		},
+		{
+			"trial_used",
+			door,
+			function(me)
+				me.trial.opening = 1
+			end,
+		},
 		{ "trial_result", trial(function(view)
 			view.result(OUTCOME)
 		end) },

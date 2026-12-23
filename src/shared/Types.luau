@@ -266,9 +266,17 @@ export type Profile = {
 	protectedUntil: number, -- front outpost protection for new colonies
 }
 
--- Last Ant Standing: the best run ever, then what the opening of the mound that began at `opening` has paid, and UTC
--- `day` altogether
-export type Trial = { score: number, wave: number, opening: number, paid: number, day: number, today: number }
+-- Last Ant Standing: the best run ever, the last opening of the mound with a run in it and what came of that run, and
+-- the Amber of UTC `day`
+export type Trial = {
+	score: number,
+	wave: number,
+	opening: number,
+	lastWave: number,
+	lastAmber: number,
+	day: number,
+	today: number,
+}
 
 -- A player's side of a supercolony. The shared document decides who is a member; this only remembers where to look.
 export type SupercolonyMembership = {

@@ -557,4 +557,8 @@ function Trial.opening(now: number): (number, boolean, number)
 	end
 	return n, false, from + Trial.PERIOD
 end
+-- When the mound opens the next time, whatever it does now.
+function Trial.again(now: number): number
+	return (now // Trial.PERIOD + 1) * Trial.PERIOD
+end
 return Trial

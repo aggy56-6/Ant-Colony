@@ -1448,12 +1448,18 @@ end
 
 ---------------------------------------------------------------- the whole
 
+-- The wave in which an army of this strength begins, and how many times the health and damage of the smallest it has.
+function Trial.standing(strength: number): (number, number)
+	local rule = Config.army
+	local times = max(rule.least, strength) / rule.base
+	-- 1 + 2 * log2 is the wave that is a match for it
+	return max(1, floor(1.5 + math.log(times, 2) * 2 - rule.early)), times ^ rule.weight
+end
+
 -- What an army turns into. For the server: it uses functions that two machines may round differently.
 function Trial.entry(queen: string, strength: number, squads: { Squad }): Entry
 	local rule = Config.army
-	local times = max(rule.least, strength) / rule.base
-	local might = times ^ rule.weight
-	local even = 1 + math.log(times, 2) * 2 -- the wave that is a match for it
+	local start, might = Trial.standing(strength)
 	-- each kind gets as many of the places as it has of the army's power, and every strong one at least one
 	type Kind = { squad: Squad, power: number, bodies: number }
 	local kinds: { Kind } = {}
@@ -1516,7 +1522,7 @@ function Trial.entry(queen: string, strength: number, squads: { Squad }): Entry
 	return {
 		queen = queen,
 		might = q(might),
-		start = max(1, floor(even - rule.early + 0.5)),
+		start = start,
 		ants = ants,
 	}
 end

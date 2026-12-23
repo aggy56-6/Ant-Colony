@@ -1,10 +1,10 @@
 -- "Last Ant Standing" as the player's device draws it, `seconds` into a fight by a scripted player.
--- lune run tools/preview/export .out/x.json trial_live [seconds] [seed] [skill] [upgrades, comma separated]
+-- lune run tools/preview/export .out/x.json trial_live [seconds] [seed] [skill] [upgrades, comma separated] [queen] [army 1..7]
 -- Then render with --single --fov 52 and the --view and --look it prints.
 local Contender = require("../../../tests/support/contender")
 local CLIENT = "StarterPlayer/StarterPlayerScripts/Client/"
 
-return function(h, env, seconds, seed, skill, ups)
+return function(h, env, seconds, seed, skill, ups, queen, army)
 	local g = env.genv
 	local Logic, Config = h:shared("Logic/Trial", env), h:shared("Config/Trial", env)
 	local State = h:find(CLIENT .. "State", env)
@@ -16,8 +16,9 @@ return function(h, env, seconds, seed, skill, ups)
 	Movers.Init(fx)
 	h:find(CLIENT .. "Effects/Particles", env).Init(fx)
 	local View = h:find(CLIENT .. "Trial/View", env)
-	local view = View.new(h:shared("Config/Palette", env).colony[1])
-	local s = Logic.new(tonumber(seed) or 7)
+	local entry = Contender.entry(h, Contender.ARMIES[tonumber(army) or 4], queen)
+	local view = View.new(h:shared("Config/Palette", env).colony[1], entry)
+	local s = Logic.new(tonumber(seed) or 7, entry)
 	for id in string.gmatch(ups or "", "%a+") do
 		s.ups[id] = (s.ups[id] or 0) + 1
 	end

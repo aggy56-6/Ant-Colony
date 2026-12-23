@@ -293,6 +293,7 @@ return function(h, shared)
 		},
 	}
 	world.trial = {
+		opening = 1,
 		open = true,
 		changesAt = now + 312,
 		best = { name = "KoalaKing", score = 7420, wave = 13 },
