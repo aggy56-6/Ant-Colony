@@ -200,7 +200,7 @@ export type Profile = {
 	land: { [string]: boolean }, -- "cx,cz" chunk keys
 	digQueue: { string }, -- uids in priority order
 	digFocus: string?, -- the building every digger works on
-	research: { done: { [string]: boolean }, active: { [string]: number } }, -- active: id -> doneAt
+	research: { done: { [string]: boolean }, active: { [string]: number }, queue: { string } }, -- active: id -> doneAt
 	queens: { owned: { [string]: number }, equipped: { string }, rolls: number, freeRollUsed: boolean },
 	crafting: { [string]: CraftSlot }, -- "1", "2"...
 	quests: { day: number, slots: { QuestSlot }, completed: number, tierClaimed: number },
@@ -347,7 +347,7 @@ export type PublicTerritory = {
 }
 -- Enemy camps during an event; their ids are valid SendArmy targets while they stand
 export type EventOutpost = { name: string, x: number, z: number, radius: number, defenders: number }
-export type LeaderRow = { name: string, sugar: number, kills: number, conquered: number }
+export type LeaderRow = { name: string, sugar: number, kills: number, conquered: number, soldiers: number }
 export type WorldState = {
 	plots: { [string]: PublicPlot },
 	territories: { [string]: PublicTerritory },

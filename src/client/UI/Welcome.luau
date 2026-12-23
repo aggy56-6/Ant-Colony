@@ -1,5 +1,5 @@
 --!strict
--- Greets a returning player with what the colony earned while they were away, and offers to sell it on the spot.
+-- Greets a returning player with what the colony earned while they were away, and offers the way to the market.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -8,9 +8,9 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Economy = require(Shared.Logic.Economy)
 local Materials = require(Shared.Config.Materials)
-local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
 local Icons = require(script.Parent.Icons)
+local Market = require(script.Parent.Market)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
 local Ui = require(script.Parent.Ui)
@@ -115,24 +115,16 @@ function Welcome.open(layer: Instance, summary: Summary)
 	Motion.cascade(grid)
 
 	local size = UDim2.fromOffset(250, View.touch)
-	if worth > 0 then
-		Ui.button("Keep it", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, close)
+	if next(State.me.materials) then -- what is still in the foragers has to be collected first
+		Ui.button("Later", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, close)
 		Popups.selectOnGamepad(
 			Ui.button(
-				"Sell it all!",
+				"Go and sell!",
 				"leaf",
 				{ Name = "Glint", LayoutOrder = 2, Size = size, Parent = footer },
-				function(button)
-					button.setBusy(true)
-					Net.request("CollectAll") -- refused when nothing is waiting, which is fine
-					local ok, sale = Net.request("Sell")
+				function()
 					close()
-					if ok then
-						Bridge.sound:Fire("reward")
-						Bridge.toast:Fire("reward", `Sold everything for {Format.short(sale.total)} Sugar!`)
-					else
-						Bridge.toast:Fire("bad", tostring(sale))
-					end
+					Market.sell()
 				end
 			)
 		)

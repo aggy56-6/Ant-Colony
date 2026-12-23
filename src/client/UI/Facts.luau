@@ -22,6 +22,13 @@ local function pct(n: number): string
 end
 Facts.pct = pct
 
+local PILE = Buildings.get("crumb_pile")
+-- What a number of workers is good for, in the forager everyone knows.
+function Facts.fills(workers: number): string
+	local piles = workers // (PILE.jobs or 1)
+	return if piles < 1 then "" else `, fills {piles} {PILE.name}{if piles > 1 then "s" else ""}`
+end
+
 -- The one line that sells a building: what it makes, houses or hatches.
 function Facts.headline(def: Types.BuildingDef): Fact
 	if def.material and def.rate then
@@ -30,7 +37,7 @@ function Facts.headline(def: Types.BuildingDef): Fact
 			text = `{Format.short(def.rate)} {Materials.byId[def.material].name} / 10s`,
 		}
 	elseif def.workers then
-		return { icon = "worker", text = `+{def.workers} workers` }
+		return { icon = "worker", text = `+{def.workers} workers{Facts.fills(def.workers)}` }
 	elseif def.unit then
 		return { icon = "soldier", text = `{def.squad or 1}x {Units.byId[def.unit].name}` }
 	elseif def.kind == "decor" then
@@ -50,6 +57,7 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 			icon = "sugar",
 			text = `{Format.short(material.price * def.rate * 6)} Sugar / min`,
 		})
+		table.insert(out, { icon = "worker", text = `Needs {def.jobs or 1} workers` })
 	end
 	if def.majors and def.majors > 0 then
 		table.insert(out, { icon = "worker", text = `Room for {def.majors} majors` })
@@ -140,6 +148,88 @@ function Facts.questsReady(me: Types.PlayerState): number
 		end
 	end
 	return n
+end
+
+-- Workers at one of the player's foragers, and how many it wants.
+function Facts.crew(me: Types.PlayerState, uid: string): (number, number)
+	local output, b = me.derived.output[uid], me.buildings[uid]
+	local wanted = if output and output.jobs then output.jobs elseif b then Buildings.get(b.id).jobs else nil
+	return if output then output.crew or 0 else 0, math.max(1, wanted or 1)
+end
+
+-- The Workers counter, whether it is bad news, and what it means in one sentence.
+function Facts.workforce(me: Types.PlayerState): (string, boolean, string)
+	local have, wanted, busy = me.derived.workers, me.derived.jobs, me.derived.employed or 0
+	if wanted == 0 then
+		return `Workers: {have}`, false, `You have {have} workers. Build foragers to give them jobs!`
+	elseif wanted > have then
+		return `Workers: {busy}/{wanted}`,
+			true,
+			`Your foragers want {wanted} workers, but you have {have}. Dig chambers to make goods faster!`
+	end
+	return `Workers: {busy}/{wanted}`,
+		false,
+		if have > wanted
+			then `Every job is filled. Free workers: {have - wanted}. Build more foragers!`
+			else "Every job is filled. New foragers will need more workers!"
+end
+
+-- What waits in a granary, the most first, with its total.
+export type Pile = { id: string, amount: number }
+function Facts.granary(b: Types.Building?): ({ Pile }, number)
+	local list: { Pile }, total = {}, 0
+	local goods: { [string]: number } = if b and b.goods then b.goods else {}
+	for id, amount in goods do
+		if Materials.byId[id] and amount >= 1 then
+			table.insert(list, { id = id, amount = amount })
+			total += amount
+		end
+	end
+	table.sort(list, function(x, y)
+		return if x.amount == y.amount then x.id < y.id else x.amount > y.amount
+	end)
+	return list, total
+end
+-- How much of one material a granary holds. Only research raises it.
+function Facts.granaryCap(me: Types.PlayerState): number
+	local cap: number = Game.BASE["storage.cap"]
+	for id in me.research.done do
+		local def = Research.byId[id]
+		if def then
+			for _, m in def.modifiers do
+				cap += if m.stat == "storage.cap" and m.op == "add" then m.value else 0
+			end
+		end
+	end
+	return cap
+end
+
+---------------------------------------------------------------- research queue
+
+function Facts.queue(me: Types.PlayerState): { string }
+	return me.research.queue or {}
+end
+
+-- Whether this can join the queue: everything it needs is learned, being learned or in line before it.
+function Facts.canQueue(me: Types.PlayerState, def: Types.ResearchDef): boolean
+	local line = Facts.queue(me)
+	if me.research.done[def.id] or me.research.active[def.id] or table.find(line, def.id) then
+		return false
+	end
+	for _, id in def.requires do
+		if not (me.research.done[id] or me.research.active[id] or table.find(line, id)) then
+			return false
+		end
+	end
+	return true
+end
+
+-- A slot is free, yet the first in line cannot start: it is only missing Sugar.
+function Facts.queueWaits(me: Types.PlayerState): boolean
+	local first = Research.byId[Facts.queue(me)[1] or ""]
+	return first ~= nil
+		and count(me.research.active) < me.derived.researchSlots
+		and Facts.researchState(me, first) == "poor"
 end
 
 -- Sugar for selling everything held right now.
@@ -327,7 +417,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	elseif not earned and next(me.materials) == nil then
 		return { key = "collect", part = 2, icon = "m:crumbs", text = "Tap your Crumb Pile to collect!" }
 	elseif not earned then
-		return { key = "sell", part = 3, icon = "sugar", text = "Sell your crumbs for Sugar!", open = "sell" }
+		return { key = "sell", part = 3, icon = "sugar", text = "Sell your crumbs at the market!" }
 	elseif not me.claims.welcome then
 		return { key = "gift", part = 4, icon = "gift", text = "A free gift!", action = "Open!" }
 	elseif troops < 2 and barracks then
@@ -405,7 +495,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			8,
 			"worker",
 			"workers",
-			`Every forager needs a worker. You have {me.derived.workers}, and chambers bring more!`
+			`Foragers need workers to make goods. You have {me.derived.workers}, and chambers bring more!`
 		)
 	elseif chambers <= #Game.START_BUILDINGS and chamber then
 		return {

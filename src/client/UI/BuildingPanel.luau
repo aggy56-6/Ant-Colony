@@ -48,6 +48,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	local color = Cards.tint(def.rarity)
 	local width = if View.compact then 420 else 390
 	local touch = View.touch
+	local PILES = if View.compact then 3 else 5 -- goods a granary lists by name
 
 	local pop = Instance.new("UIScale")
 	local info = Ui.frame(
@@ -174,6 +175,22 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		return UDim2.new(1 / count, -8 * (count - 1) / count, 1, 0)
 	end
 
+	local function named(text: string, key: string): string
+		return if Pointer.kind() == "mouse" then `{text} [{key}]` else text
+	end
+	local function collect(holder: Frame, count: number): Ui.Button
+		return Ui.button(
+			"Collect",
+			"leaf",
+			{ LayoutOrder = 1, TextSize = 28, Size = wide(count), Parent = holder },
+			function(button)
+				Actions.send(button, function()
+					Bridge.sound:Fire("collect")
+				end, "Collect", uid)
+			end
+		)
+	end
+
 	local bar: Ui.Bar? = nil
 	local function tick()
 		local b = State.me.buildings[uid]
@@ -188,8 +205,19 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		elseif def.material then
 			local output = State.me.derived.output[uid]
 			local stored = Production.stored(b, output, Clock.now())
-			local cap = if output then output.cap else math.max(1, stored)
+			local cap = if output and output.cap > 0 then output.cap else math.max(1, stored)
 			bar.set(stored / cap, `{Format.short(math.floor(stored))} / {Format.short(cap)}`)
+		elseif def.tag == "storage" then
+			local list, total = Facts.granary(b)
+			local cap = Facts.granaryCap(State.me)
+			local most = if list[1] then list[1].amount else 0
+			bar.set(
+				most / cap,
+				if total < 1
+					then "Nothing gathered yet"
+					elseif most >= cap then `Full! {Format.short(math.floor(total))} goods`
+					else `{Format.short(math.floor(total))} goods waiting`
+			)
 		end
 	end
 
@@ -226,14 +254,41 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					"honey"
 				)
 			end
+			local focused = State.me.digFocus == uid
+			if focused then
+				line("shovel", "All diggers work here", Theme.good)
+			end
+			Ui.button(
+				named(if focused then "Spread diggers out" else "All diggers here", "T"),
+				if focused then "honey" else "dew",
+				{ LayoutOrder = 1, TextSize = 26, Size = wide(1), Parent = row(2) },
+				function(button)
+					Actions.send(button, nil, "FocusDig", uid)
+				end
+			)
 		elseif def.material then
 			local output = State.me.derived.output[uid]
 			local material = Materials.byId[def.material]
 			local mutation = if b.mutation then Mutations.byId[b.mutation] else nil
-			if output then
-				line("m:" .. material.id, `{Format.short(output.rate * 60)} {material.name} / min`)
-			else
-				line("worker", "Idle: it needs a free worker", Theme.bad)
+			local crew, jobs = Facts.crew(State.me, uid)
+			local short = crew < jobs
+			line(
+				"m:" .. material.id,
+				`{Format.short(if output then output.rate * 60 else 0)} {material.name} / min`
+			)
+			line(
+				"worker",
+				`{crew}/{jobs} workers`,
+				if crew == 0 then Theme.bad elseif short then Theme.tones.honey.light else nil
+			)
+			if crew == 0 then
+				line("no", "Nobody works here, so it makes nothing!", Theme.bad)
+			elseif short then
+				line(
+					"speed",
+					`Making {Facts.pct(crew / jobs)} speed. It needs more workers!`,
+					Theme.tones.honey.light
+				)
 			end
 			if mutation then
 				line("speed", `{mutation.name}: {mutation.mult}x output`, Ui.shade(mutation.color, 0.25))
@@ -241,16 +296,41 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local made =
 				Ui.bar(material.color, { LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 30), Parent = info }, 20)
 			bar = made
-			Ui.button(
-				"Collect",
-				"leaf",
-				{ LayoutOrder = 1, TextSize = 28, Size = wide(1), Parent = row(1) },
-				function(button)
-					Actions.send(button, function()
-						Bridge.sound:Fire("collect")
-					end, "Collect", uid)
+			local holder = row(1)
+			collect(holder, if short then 2 else 1)
+			if short then
+				Ui.button(
+					"Get Chambers",
+					"honey",
+					{ LayoutOrder = 2, TextSize = 25, Size = wide(2), Parent = holder },
+					function()
+						Bridge.selected:Fire(nil)
+						Bridge.open:Fire("shop", "chambers")
+					end
+				)
+			end
+		elseif def.tag == "storage" then
+			local list, total = Facts.granary(b)
+			if #list == 0 then
+				line("speed", Facts.headline(def).text)
+				line("stash", "Gathers goods from foragers in reach")
+			end
+			for i, pile in list do
+				if i == PILES and #list > PILES then
+					line("stash", `and {#list - i + 1} more kinds`)
+					break
 				end
+				line(
+					"m:" .. pile.id,
+					`{Format.short(math.floor(pile.amount))} {Materials.byId[pile.id].name}`
+				)
+			end
+			bar = Ui.bar(
+				Theme.tones.honey.face,
+				{ LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 30), Parent = info },
+				20
 			)
+			collect(row(1), 1).setEnabled(total >= 1)
 		else
 			for _, fact in Facts.building(def) do
 				line(fact.icon, fact.text)
@@ -286,9 +366,6 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		end
 		local holder = row(4)
 		local count = if b.built then 3 else 2
-		local function named(text: string, key: string): string
-			return if Pointer.kind() == "mouse" then `{text} [{key}]` else text
-		end
 		Ui.button(
 			named("Move", "F"),
 			"dew",
@@ -338,8 +415,13 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	local function refresh()
 		local b = State.me.buildings[uid]
 		if b then
+			local output = State.me.derived.output[uid]
+			local crew, jobs = Facts.crew(State.me, uid)
 			local key =
-				`{b.built}{b.mutation}{State.me.assign[uid]}{State.me.derived.output[uid] ~= nil}{State.me.derived.armySlots}`
+				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}`
+			for _, pile in Facts.granary(b) do
+				key ..= `{pile.id}{math.floor(pile.amount)}`
+			end
 			if key ~= last then
 				last = key
 				render()
@@ -348,6 +430,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	end
 	trove:add(State.observe("me.buildings." .. uid, refresh))
 	trove:add(State.observe("me.assign", refresh))
+	trove:add(State.observe("me.digFocus", refresh))
 	trove:add(State.observe("me.derived", refresh))
 	trove:add(task.spawn(function()
 		while true do

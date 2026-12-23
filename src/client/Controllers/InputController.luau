@@ -33,6 +33,7 @@ local InputController = {
 		{ action = "move", key = Enum.KeyCode.F, hint = "F" },
 		{ action = "stash", key = Enum.KeyCode.C, hint = "C" },
 		{ action = "sell", key = Enum.KeyCode.X, hint = "X" },
+		{ action = "focus", key = Enum.KeyCode.T, hint = "T" }, -- all diggers on the open building
 		{ action = "home", key = Enum.KeyCode.H, hint = "H", pad = Enum.KeyCode.ButtonL1 },
 	} :: { Binding },
 }
@@ -40,6 +41,20 @@ local InputController = {
 -- Building shown in a hotbar slot (4 to 9): the same order the HUD draws.
 function InputController.itemIn(slot: number): string?
 	return if State.ready then Facts.hotbar(State.me, 6)[slot - 3] else nil
+end
+
+-- Puts every digger on the unfinished building whose card is open, or spreads them out again.
+local opened: string? = nil
+local function focus()
+	local uid = opened
+	local b = if uid then State.me.buildings[uid] else nil
+	if not b or b.built or Stores.covered() then
+		return
+	end
+	local ok, reason = Net.request("FocusDig", uid)
+	if not ok then
+		Bridge.toast:Fire("bad", tostring(reason))
+	end
 end
 
 local function goHome()
@@ -60,7 +75,7 @@ function InputController.run(action: string)
 	elseif slot == 2 then
 		Bridge.hammer:Fire(PlacementController.mode() ~= "hammer")
 	elseif slot == 3 then
-		Bridge.open:Fire("colony", "armies")
+		Bridge.open:Fire("colony", "map")
 	elseif slot then
 		local id = InputController.itemIn(slot)
 		if id then
@@ -74,12 +89,17 @@ function InputController.run(action: string)
 		Bridge.open:Fire("research")
 	elseif action == "move" or action == "stash" or action == "sell" then
 		PlacementController.quick(action)
+	elseif action == "focus" then
+		task.spawn(focus)
 	elseif action == "home" then
 		task.spawn(goHome)
 	end
 end
 
 function InputController.Init()
+	Bridge.selected:Connect(function(uid: string?)
+		opened = uid
+	end)
 	for _, b in InputController.BINDINGS do
 		local function run(
 			_name: string,
