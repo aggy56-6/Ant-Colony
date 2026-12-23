@@ -15,7 +15,7 @@ local Pictures = {
 		113477837649360,
 		0, -- the queens and five Night Market barracks, waiting to be uploaded
 		72155066742106,
-		0, -- the two star buildings of the daily rewards
+		87337526615618,
 	} :: { number },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows
