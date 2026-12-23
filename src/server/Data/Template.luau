@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
+local Challenges = require(Shared.Config.Challenges)
 local Game = require(Shared.Config.Game)
 
 local Template = {}
@@ -41,6 +42,9 @@ function Template.new(now: number): Types.Profile
 		queens = { owned = {}, equipped = {}, rolls = 0, freeRollUsed = false },
 		crafting = {},
 		quests = { day = 0, slots = {}, completed = 0, tierClaimed = 0 },
+		hourly = { hour = 0, slots = {}, bonus = false, captured = {}, duels = 0 },
+		challenges = { claimed = {}, best = {}, day = 0 },
+		bonus = { day = 0, drops = 0, land = false },
 		shop = { restockAt = 0, items = {} },
 		armies = { ["1"] = { name = "Army 1" } },
 		assign = {},
@@ -72,7 +76,18 @@ local migrations: { [number]: (any) -> () } = {
 }
 
 -- Keys that hold a fixed set of fields. The others are open-ended maps and lists, where a missing entry means "none".
-local RECORDS = { "research", "queens", "quests", "shop", "identity", "supercolony", "daily" }
+local RECORDS = {
+	"research",
+	"queens",
+	"quests",
+	"hourly",
+	"challenges",
+	"bonus",
+	"shop",
+	"identity",
+	"supercolony",
+	"daily",
+}
 
 -- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it
 -- back from here would damage it.
@@ -88,6 +103,7 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 		step(saved)
 		saved.version = v + 1
 	end
+	local challenged = saved.challenges ~= nil
 	for key, value in fresh :: any do
 		if saved[key] == nil then
 			saved[key] = value
@@ -99,6 +115,10 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 				saved[key][field] = value
 			end
 		end
+	end
+	if not challenged then
+		saved.challenges.best = Challenges.fromOldSave(saved)
+		saved.challenges.day = saved.lastSeen // 86400
 	end
 	return saved
 end

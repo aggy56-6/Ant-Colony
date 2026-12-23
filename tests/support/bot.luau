@@ -46,6 +46,7 @@ end
 -- options.hours    when to stop, on the clock
 -- options.marks    minutes on the clock at which onMark(row) is called
 -- options.onMark
+-- options.onStep   called with (harness, player, colony, seconds played in this visit) after every round of decisions
 -- options.workers  false leaves out the workers that come with land
 -- Returns { marks = { [minute] = row }, buys = { { at, played, kind, id, rarity, cost } }, reach, first, longest }
 function Bot.play(options)
@@ -478,6 +479,9 @@ function Bot.play(options)
 				if not decide() then
 					break
 				end
+			end
+			if options.onStep then
+				options.onStep(h, p, colony, clock() - loginAt)
 			end
 			local t = clock()
 			if t < 600 then

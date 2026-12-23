@@ -55,6 +55,14 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 `Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.
 
+## Ways to earn Amber
+
+- Hourly quests (`Config/Hourly`, `HourlyService`): the clock's hour picks three themes for everybody; the targets come from the colony's income, goods and army. A task that isn't possible is never given. What was finished but not claimed is paid when the hour turns, or at the next visit.
+- Challenges (`Config/Challenges`, `ChallengeService`): tracks of five steps, paid once each. `challenges.best` only ever rises, so losing something takes no step away.
+- Drops and the first capture of the day (`Config/Bonus`, `BonusService`): the server picks a drop's time, tile and amount, and wants the avatar beside it. `derived.drop` shows it to its owner, `World/AmberDrop` draws it.
+- These count `Bus.feat`, not `Bus.metric`: feats leave out whatever could be repeated for nothing. A place counts once an hour, soldiers of players up to `Hourly.DUELS` an hour, goods collected for time away not at all. Placing a stashed building again fires no "build" metric.
+- `lune run tools/amber [days] [seed]` measures Amber a day by source for a casual and an active player. Run it after changing any reward.
+
 ## Interface
 
 `UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. `UI/Ranking` is the leaderboard at the top right (people by Sugar from `World.leaders`, then wild colonies with their land only); it folds away while a window or a building card is open and starts closed on phones. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).

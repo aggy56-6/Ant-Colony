@@ -418,7 +418,7 @@ function Hud.mount(layer: Instance): Hud
 	tick(function()
 		local ready = Facts.researchReady(me())
 		researchBadge(if ready > 0 then tostring(ready) else nil)
-		local quests = Facts.questsReady(me())
+		local quests = Facts.claims(me())
 		questBadge(if quests > 0 then tostring(quests) else nil)
 		local done = 0
 		for _, job in me().crafting do

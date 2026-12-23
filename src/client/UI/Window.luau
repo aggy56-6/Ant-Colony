@@ -24,6 +24,7 @@ export type Tab = {
 	icon: string,
 	tone: string?, -- its own colour, from Theme.tones; otherwise it gets one by position
 	sign: string?, -- letter or mark printed over the wall behind the content
+	mark: (() -> number)?, -- how much waits there, for a red badge on the tab
 }
 export type Context = {
 	body: Frame, -- empty and padded; rebuilt on every tab change
@@ -84,6 +85,35 @@ local function walletPill(icon: string, color: Color3): (Frame, TextLabel)
 		label,
 	})
 	return pill, label
+end
+
+-- A red badge that counts what waits behind a tab. Returns its clean-up.
+local function mark(plate: Frame, waiting: () -> number): thread
+	local label = Ui.fit("", 20, {
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 5,
+	}, 2)
+	local throb = Instance.new("UIScale")
+	local dot = Ui.frame({
+		Name = "Mark",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 5, 0, -5),
+		Size = UDim2.fromOffset(32, 32),
+		BackgroundColor3 = Theme.tones.berry.face,
+		Visible = false,
+		ZIndex = 4,
+		Parent = plate,
+	}, { Ui.round(), Ui.stroke(3, Theme.white), label, throb })
+	Motion.pulse(throb, 0.09, 1.1)
+	return task.spawn(function()
+		while true do
+			local n = waiting()
+			dot.Visible = n > 0
+			label.Text = tostring(n)
+			task.wait(TICK)
+		end
+	end)
 end
 
 local function usingGamepad(): boolean
@@ -427,6 +457,9 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			})
 			plate.Parent = face
 			button.Parent = rail
+			if t.mark then
+				frameTrove:add(mark(plate, t.mark))
+			end
 			local slide = Motion.spring(button, 0, 3, 0.4, function(value)
 				plate.Position = UDim2.fromOffset(value, 0)
 			end)

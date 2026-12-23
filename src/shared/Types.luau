@@ -182,6 +182,13 @@ export type Building = {
 }
 
 export type QuestSlot = { id: string, progress: number, claimed: boolean }
+export type HourlySlot = {
+	id: string,
+	arg: string?, -- the material it is about
+	target: number, -- set for this colony when the hour began
+	progress: number,
+	claimed: boolean,
+}
 -- target = territory or event outpost id, nil = home; queue = targets still to come (Instinctive Conquest)
 export type ArmySlot = { name: string, target: string?, queue: { string }? }
 export type CraftSlot = { recipe: string, doneAt: number }
@@ -204,6 +211,16 @@ export type Profile = {
 	queens: { owned: { [string]: number }, equipped: { string }, rolls: number, freeRollUsed: boolean },
 	crafting: { [string]: CraftSlot }, -- "1", "2"...
 	quests: { day: number, slots: { QuestSlot }, completed: number, tierClaimed: number },
+	-- hour = of the unix clock; captured = territory ids that counted this hour; duels = beaten soldiers of players that did
+	hourly: {
+		hour: number,
+		slots: { HourlySlot },
+		bonus: boolean, -- claimed
+		captured: { [string]: boolean },
+		duels: number,
+	},
+	challenges: { claimed: { [string]: number }, best: { [string]: number }, day: number }, -- steps paid; see Config/Challenges; last UTC day counted
+	bonus: { day: number, drops: number, land: boolean }, -- of UTC `day`: amber drops picked up, first capture paid
 	shop: { restockAt: number, items: { ShopItem } },
 	armies: { [string]: ArmySlot }, -- "1".."4"
 	assign: { [string]: string }, -- barracks uid -> army key
@@ -298,6 +315,7 @@ export type Derived = {
 	diggersBusy: number,
 	conquered: number,
 	conquerCap: number,
+	drop: AmberDrop?, -- lying on the player's own land right now
 	leftLand: { [string]: number }, -- territory id -> when it can be taken again after giving it up
 	armySlots: number,
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
@@ -310,6 +328,8 @@ export type Derived = {
 	supercolony: Supercolony?, -- latest copy of the shared document
 	output: { [string]: Output }, -- by building uid; every built forager, also with nobody at work. Logic/Production.stored turns it into a live count
 }
+
+export type AmberDrop = { id: string, x: number, z: number, amber: number, at: number, gone: number } -- tile; lands and fades
 
 -- Units per second, most it can hold, workers there now and workers wanted. rate = full rate * crew / jobs.
 export type Output = { rate: number, cap: number, crew: number, jobs: number }
