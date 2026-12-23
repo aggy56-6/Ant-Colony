@@ -8,19 +8,34 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 ## Where it stands (December 23, 2026)
 
-- Merged into `research/mini-war`: pull requests 1 to 4.
-- Pull request 5 (check whether it is merged), the launch patch: Picnic as strong as the best colony, reinforcements that follow the attacker, six Night Market hunters, twenty new queens, only what had diggers is dug while away, steeper worker needs, a welcome window at every return, one-time tips, funnels, badges, a launch check.
-- Also in pull request 5: buildings in every pack, star rewards on days 2 and 4 of the calendar (three of each at most), a quest bar that folds away, a chime when the shop restocks, the minigame "Last Ant Standing" (own queen and a copy of the army, one run per opening, `Config/Trial`), more ways to win trophies and a tab that explains them, a box for telling an ally when an alliance ends, text that sizes itself (`UI/TextFit`).
-- Open: on the smallest phones (667x375) long names in the leaderboard, Index and tiles are under 8 pixels, and there is no automatic test yet that every text fits (`tools/preview/ui/render.mjs --check` finds them by hand). The minigame's difficulty and Amber were only measured with scripted players.
-- Checked by automatic tests and preview pictures. Look, feel and frame rate can only be judged in Studio: `STUDIO_CHECKLIST.md`.
-- Picture sheets 1 to 7, 9 and 10 are uploaded. Sheets 8 (queens, Night Market barracks) and 11 (two icons) wait for the owner; phones draw those live until then (`PICTURES.md`).
-- Release: `LAUNCH.md` is the owner's list. Prices are the owner's decision, `PRODUCTS.md` has our advice beside each. Badges: `BADGES.md`. Reading the numbers afterwards: `ANALYTICS.md`. Trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
-- Not done: Robux products (`PRODUCTS.md`, every id is still 0), a longer test on a real phone (the owner has tried it once), a public release.
+Pull requests 1 to 5 are merged into `research/mini-war`. Nothing is open. The game is not released; the owner wants to launch within days.
+
+Pull request 5, the launch patch, brought:
+- War: the Picnic follows the strongest colony, reinforcements follow the attacker. Six Night Market hunters, twenty queens.
+- Economy: only what had diggers is dug while away, foragers need many workers, a welcome window at every return.
+- "Last Ant Standing" (`Config/Trial`, `Logic/Trial`): a mound beside the Night Market opens 8 minutes in every 40. Own queen with her own ability and a copy of the army, one run per opening, at most 160 Amber a day. `/trial` opens it in Studio.
+- Buildings in all four packs; star rewards on days 2 and 4 of the calendar, three of each at most.
+- Quest bar that folds away, a chime on Buy after a restock, one-time tips.
+- Trophies from rivals, captures and bosses (`Config/Supercolony.ways`) with a tab that explains them; a "Tell them" box when an alliance ends.
+- Text that sizes itself (`UI/TextFit`), funnels, badges, a launch check.
+
+All 511 tests passed. **Nothing of it has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`, "Launch patch".
+
+Waiting for the owner:
+- Upload picture sheets 8 (queens, Night Market barracks) and 11 (two icons) and send the ids; put them in `Config/Pictures`. Until then those are drawn live (`PICTURES.md`). Uploaded sheets must not change: new pictures start a new sheet.
+- Create passes, products and badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
+- The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
+
+Not finished:
+- Text: on the smallest phones (667x375) long names in the leaderboard, Index and tiles and the rarity ribbons are under 8 pixels, and toasts stay on one line. The newest screens (minigame, trophies, packs) were not checked for cut text. `tools/preview/ui/render.mjs --check` finds it; no test does yet.
+- The minigame was only measured with scripted players. It raises an active player's free Amber from about 293 to 441 a day; `PER_DAY` and `pay` lower it.
+- Three Peacock Stages let a Night Market army take the Picnic in just under 5 minutes.
 
 ## How the owner likes to work
 
 - Sends short lists while playing. Everything on a list ships in one pull request; new requests join the open one.
 - Likes several agents at once to save time, and pictures of what changed.
+- Has limited usage: keep simulations and repeated full test runs to a minimum, and commit often.
 - Merges pull requests personally. Finish one only when all agents are done and every test passes.
 - After a merge: GitHub Desktop, Fetch origin, Pull origin, with Rojo connected. Say clearly when the map command from `STUDIO_SETUP.md` is needed.
 - Wants plain, short explanations. No hourly scheduled tasks.
