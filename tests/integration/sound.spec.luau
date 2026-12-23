@@ -9,11 +9,11 @@ local function boot(uploaded)
 	local p = h:join("Maple", 7)
 	h:advance(0.5)
 	local env = h:env("client", p)
+	local Ids = h:shared("Config/SoundIds", env)
+	for name in Ids do
+		Ids[name] = if uploaded then 1000 + #name else 0
+	end
 	if uploaded then
-		local Ids = h:shared("Config/SoundIds", env)
-		for name in Ids do
-			Ids[name] = 1000 + #name
-		end
 		h:shared("Config/SoundMap", env).effects.slam = { 0.5, 1 }
 	end
 	h:runScripts("client", p)
@@ -37,6 +37,20 @@ local function sources(dir, out)
 end
 
 return {
+	["every file in assets/audio has its own uploaded id"] = function(t)
+		local Ids, seen, files = require("../../src/shared/Config/SoundIds"), {}, 0
+		for _, file in fs.readDir("assets/audio") do
+			local name = file:match("^(.+)%.ogg$")
+			if name then
+				files += 1
+				local id = Ids[name] or 0
+				t.ok(id > 0 and id % 1 == 0 and not seen[id], name)
+				t.ok(tostring(id):match("^%d+$"), name .. " is written out in full")
+				seen[id] = true
+			end
+		end
+		t.eq(files, 8)
+	end,
 	["every sound the game asks for is known, and every effect is in the packed file"] = function(t)
 		local controller = fs.readFile("src/client/Controllers/SoundController.luau")
 		local clips = controller:match("local CLIPS.-\n}\n")

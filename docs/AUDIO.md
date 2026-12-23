@@ -1,10 +1,12 @@
-# Sound files to upload
+# Sound files
 
-The game's music, ambience and effects go in `assets/audio`. Roblox only plays audio that has been uploaded to it, so they need uploading once. Until then the game uses a few of Roblox's own built-in clips, and there is no music.
+All eight were uploaded on 22 December 2026 and their ids are in `src/shared/Config/SoundIds.luau`. The steps below are for replacing one.
+
+The game's music, ambience and effects go in `assets/audio`. Roblox only plays audio that has been uploaded to it, so each needs uploading once. While an id is 0 the game uses a few of Roblox's own built-in clips, and there is no music.
 
 1. Open [create.roblox.com](https://create.roblox.com) and go to **Creations > Development Items > Audio**. Use the same account or group that owns the game, so it is allowed to play them.
 2. Upload each file from `assets/audio`.
-3. Copy each asset id into `src/shared/Config/SoundIds.luau`, replacing the 0 beside the name of the file. Start with `effects`: that one file holds every effect in the game.
+3. Copy each asset id into `src/shared/Config/SoundIds.luau`, replacing the number beside the name of the file. `effects` is one file that holds every effect in the game.
 4. If a sound stays silent in the game, open it on the same page, go to **Permissions**, and add the game.
 
 | File | Where it plays |
