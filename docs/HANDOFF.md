@@ -9,10 +9,10 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 ## Where it stands (December 23, 2026)
 
 - Merged into `research/mini-war`: pull requests 1, 2 and 3.
-- Pull request 4: research skill tree, giving up land, stashing unfinished buildings, limits on goods, hourly quests and challenges, amber drops, marks for whose soldiers are whose, new leaderboard.
+- Pull request 4 (check whether it is merged): research skill tree, giving up land, stashing unfinished buildings, a carry limit per forager, sharper pictures and a brighter night on phones, hourly quests and challenges, amber drops, marks for whose soldiers are whose, new leaderboard.
 - Checked by automatic tests and preview pictures. Look, feel and frame rate can only be judged in Studio: `STUDIO_CHECKLIST.md`.
-- The picture sheets for phones are uploaded; not yet seen on a real phone (`PICTURES.md`).
-- Not done: Robux products (`PRODUCTS.md`, every id is still 0), a test on a real phone, a public release.
+- The picture sheets for phones are uploaded; not yet seen on a phone (`PICTURES.md`).
+- Not done: Robux products (`PRODUCTS.md`, every id is still 0), a longer test on a real phone (the owner has tried it once), a public release.
 
 ## How the owner likes to work
 
