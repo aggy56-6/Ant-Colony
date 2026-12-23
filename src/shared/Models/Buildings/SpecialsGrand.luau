@@ -22,13 +22,13 @@ function B.tinker_burrow(m, c)
 		look(rgb(108, 162, 170), Enum.Material.Metal), look(rgb(214, 160, 70), Enum.Material.Metal)
 	Soil.pad(m, 23.6, 20.6)
 	Kit.cylinder(m, C(0, 5, 2.4), 10, 14.6, solid(tin)) -- old tin
-	for _, y in { 1, 9.6 } do
+	for _, y in { 1, 9.66 } do
 		Kit.cylinder(m, C(0, y, 2.4), 1, 15.6, M.metal)
 	end
 	Kit.cylinder(m, C(0, 6.6, 2.4), 2, 14.9, tiny(look(c.colony)))
 	Soil.door(m, C(0, 0, -6.4), 4.6, 4, brass.color :: Color3, M.metal.color :: Color3)
 	gear(m, C(-6.4, 7, -4.4) * A(0, 0.35, 0), 5.4, brass)
-	gear(m, C(6.8, 9.6, -3.6) * A(0, -0.5, 0.2), 6.6, M.metal)
+	gear(m, C(6.8, 9.6, -3.2) * A(0, -0.5, 0.2), 6.6, M.metal)
 	Props.face(m, C(0, 2, -6.9), 3.1, Props.ant) -- the tinker
 	-- wind-up key turning on the lid
 	Kit.cylinder(m, C(0, 11, 2.4), 2.6, 1.4, brass)
@@ -92,8 +92,8 @@ function B.queens_court(m, c)
 			Kit.ball(m, cf * C(0, -0.6, -0.4), 0.9, M.glow(rgb(255, 110, 130)))
 		end
 	end)
-	Kit.cylinder(m, C(0, 17.4, 7), 5, 0.8, M.gold)
-	Kit.limb(m, V(0, 19.4, 7), V(0, 19.6, 3), 0.8, M.gold)
+	Kit.cylinder(m, C(0, 16, 8.2), 7.8, 0.8, M.gold)
+	Kit.limb(m, V(0, 19.4, 8.2), V(0, 19.6, 3), 0.8, M.gold)
 	for _, x in { -1, 1 } do
 		Kit.cylinder(m, C(x * 10.4, 3.6, -7.4), 5, 1.6, M.bone) -- pearl lamps
 		Kit.light(
@@ -112,7 +112,7 @@ function B.market_runner(m, c)
 	Kit.block(m, C(0, 0.4, 1), V(18, 0.8, 13), solid(M.wood))
 	for _, x in { -1, 1 } do
 		for _, z in { -4.6, 6.4 } do
-			Kit.cylinder(m, C(x * 8.2, 5.6, z), if z < 0 then 9.4 else 11.8, 0.9, M.twig)
+			Kit.cylinder(m, C(x * 8.2, 5.6, z), if z < 0 then 9.6 else 11.8, 0.9, M.twig)
 		end
 	end
 	Kit.block(m, C(0, 6, 6.6), V(16, 10.6, 0.6), solid(M.wood))
@@ -154,7 +154,7 @@ function B.war_table(m, c)
 	Kit.cylinder(m, C(0, 1.8, 0.6), 3.6, 7, solid(M.barkDark))
 	Kit.cylinder(m, C(0, 4.2, 0.6), 1.4, 18, solid(look(rgb(196, 60, 60)))) -- poker-chip table
 	Kit.ring(C(0, 4.2, 0.6), 8, 8.7, function(_, cf)
-		Kit.block(m, cf, V(3, 1.44, 1), tiny(M.bone))
+		Kit.block(m, cf, V(3, 1.5, 1), tiny(M.bone))
 	end)
 	Kit.cylinder(m, C(0, 5, 0.6), 0.6, 15, look(rgb(128, 178, 84), Enum.Material.Grass)) -- model yard
 	Kit.egg(m, C(3, 5.3, 2.6), V(6, 0.5, 4.4), tiny(look(rgb(70, 160, 220), Enum.Material.Glass)))
@@ -165,8 +165,8 @@ function B.war_table(m, c)
 	Soil.pennant(m, C(2, 6, -3), 4, enemy)
 	Soil.pennant(m, C(-3.6, 5.6, -2.8), 3.4, c.colony, 0.8)
 	Kit.cylinder(m, C(0, 0.9, 0.6), 1, 10, tiny(M.gold))
-	Props.face(m, C(5, 6.6, -1) * A(0, 0.4, 0), 2.4, c.colony) -- playing pieces
-	Props.face(m, C(-1.4, 6.5, -5) * A(0, 0.1, 0), 2.2, enemy)
+	Props.face(m, C(5, 6.22, -1) * A(0, 0.4, 0), 2.4, c.colony) -- playing pieces
+	Props.face(m, C(-1.4, 6.14, -5) * A(0, 0.1, 0), 2.2, enemy)
 	Kit.limb(m, V(-2.2, 5.6, 1), V(1, 5.6, -2), 0.3, M.glow(rgb(255, 230, 90), "Route"))
 	-- spyglass on a tripod
 	for i = 0, 2 do
@@ -209,7 +209,7 @@ function B.amber_seep(m, c)
 	M.spike(m, V(3, 11, -0.4), V(2.8, 5.4, -1.6), 1.4, amber)
 	Kit.cylinder(m, C(0, 0.5, -5.4), 1, 9.6, M.stoneDark)
 	Kit.cylinder(m, C(0, 0.7, -5.4), 1, 8.8, tiny(M.gold))
-	local pool = Kit.cylinder(m, C(0, 0.9, -5.4), 0.8, 7.8, M.glow(glow))
+	local pool = Kit.cylinder(m, C(0, 0.95, -5.4), 0.8, 7.8, M.glow(glow))
 	Kit.light(pool, glow, 18, 1)
 	-- a gnat caught long ago, still looking surprised
 	Kit.egg(m, C(-7, 3, -6.2) * A(0, 0.3, 0.2), V(5, 6.4, 5), amber)
@@ -237,7 +237,7 @@ function B.swap_post(m, c)
 	Kit.block(m, C(0, 5.6, 1.4), V(5.6, 3.6, 6), solid(look(c.colony)))
 	Kit.limb(m, V(0, 7.4, -1.6), V(0, 7.4, 4.4), 5.6, look(c.colony))
 	Kit.block(m, C(0, 6.6, -1.75), V(4, 0.8, 0.3), tiny(M.hole))
-	Kit.block(m, C(0, 5, -1.9), V(3, 2, 0.2) * 0.9, tiny(M.silk))
+	Kit.block(m, C(0, 5, -1.7), V(3, 2, 0.3) * 0.9, tiny(M.silk))
 	Kit.cylinder(m, C(0, 10.4, 3), 0.8, 6.4, M.wood)
 	-- moth courier
 	Kit.block(m, C(0, 12, 2.6) * A(0.2, 0, 0), V(2, 2, 3.4), look(rgb(176, 140, 104), Enum.Material.Fabric))
@@ -265,8 +265,8 @@ function B.swap_post(m, c)
 		Kit.block(m, cf, V(s + 0.1, s + 0.1, 0.4), tiny(M.silk))
 		Kit.block(m, cf, V(0.4, s + 0.12, s + 0.1), tiny(M.silk))
 	end
-	Kit.block(m, C(-5.4, 0.7, -6) * A(0, 0.4, 0), V(4, 0.3, 3), tiny(M.silk)) -- postage stamp
-	Kit.block(m, C(-5.4, 0.8, -6) * A(0, 0.4, 0), V(3, 0.3, 2.2), tiny(look(c.colony)))
+	Kit.block(m, C(-5.4, 0.6, -6) * A(0, 0.4, 0), V(4, 0.3, 3), tiny(M.silk)) -- postage stamp
+	Kit.block(m, C(-5.4, 0.7, -6) * A(0, 0.4, 0), V(3, 0.3, 2.2), tiny(look(c.colony)))
 end
 
 function B.mutation_pool(m, c)
@@ -333,7 +333,7 @@ function B.resin_dome(m, c)
 	end
 	Soil.door(m, C(0, 0.6, -12.6), 5, 3.4, M.barkDark.color :: Color3, c.colony)
 	for _, x in { -1, 1 } do
-		M.shield(m, C(x * 5.6, 3, -12.4) * A(0, x * -0.4, 0), 3.4, c.colony, M.gold)
+		M.shield(m, C(x * 5.6, 2.6, -11.9) * A(0, x * -0.4, 0), 3.4, c.colony, M.gold)
 		M.standard(m, C(x * 9.6, 0.8, -9) * A(0, x * -0.6, 0), 10, 2.6, 5, c.colony)
 	end
 end

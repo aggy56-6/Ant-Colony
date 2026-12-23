@@ -2,6 +2,7 @@
 -- The Market Log: a fallen, hollow log with its front rotted open. Built in Territories.MARKET's frame: visitors
 -- stand at -Z looking in. Stalls carry a ProximityPrompt whose "Screen" attribute names the UI screen to open.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
 local rgb = Kit.rgb
@@ -113,7 +114,7 @@ end
 
 local function beetle(m: Model, cf: CFrame)
 	local shell, dark = rgb(64, 142, 128), rgb(120, 176, 160)
-	Kit.block(m, cf * C(0, 5, 1.6), V(8, 9, 5), { color = shell })
+	Kit.block(m, cf * C(0, 5.15, 1.6), V(8, 9.3, 5), { color = shell })
 	Kit.block(m, cf * C(0, 5.4, 4.4), V(6, 7, 1.2), { color = Kit.shade(shell, 0.15) })
 	Kit.block(m, cf * C(0, 4.8, -1.3), V(5.4, 7.6, 1.4), { color = rgb(240, 214, 164) })
 	local head = V(6, 4.8, 5)
@@ -176,7 +177,7 @@ local function moth(parent: Model, cf: CFrame)
 	for _, x in { -1, 1 } do
 		local fore = cf * C(x * 7.4, 9.4, 3) * Angles(0, x * 0.35, x * 0.3)
 		Kit.block(m, fore, V(10.6, 8.4, 0.7), { color = wing })
-		Kit.block(m, fore * C(x * 5, 0, 0), V(1.4, 6, 0.8), { color = Kit.shade(wing, 0.5), shadow = false })
+		Kit.block(m, fore * C(x * 5, 0, 0), V(1.4, 6, 1), { color = Kit.shade(wing, 0.5), shadow = false })
 		Kit.block(m, fore * C(x * 1.2, 0.4, -0.2), V(3.6, 3.6, 0.7), { color = rgb(255, 222, 120) })
 		Kit.block(
 			m,
@@ -199,7 +200,7 @@ end
 return function(m: Model, rng: Random)
 	-- clearing and boardwalk
 	for i, s in { { 0, -6, 180 }, { -74, 6, 90 }, { 78, 4, 96 }, { 0, -46, 92 } } do
-		Props.disc(m, C(s[1], 0, s[2]), 0.13 + i * 0.05, s[3], rgb(196, 152, 104))
+		Props.disc(m, C(s[1], 0, s[2]), Layers.floor(1) + (i - 1) * 0.01, s[3], rgb(196, 152, 104))
 	end
 	for i = 0, 13 do
 		Kit.block(
@@ -235,14 +236,14 @@ return function(m: Model, rng: Random)
 			AXIS
 				* Angles(math.rad(-124), 0, 0)
 				* C(-66 + i * 16.5, drop / 2 - 1, R + 2)
-				* Angles(-0.12, 0, i % 3 * 0.05 - 0.05),
-			V(17, drop, 4.6),
+				* Angles(-0.02, 0, i % 3 * 0.05 - 0.05),
+			V(17, drop, 4.6 + i % 2 * 0.4),
 			{ color = Kit.shade(BARK, (i % 3 - 1) * 0.08), material = M.Wood }
 		)
 	end
 	-- sawn ends with growth rings
 	for _, side in { -1, 1 } do
-		for i, d in { 71, 62, 44, 25 } do
+		for i, d in { 70.4, 62, 44, 25 } do
 			Kit.cylinder(m, AXIS * C(side * (72 + i * 0.35), 0, 0) * Angles(0, 0, math.pi / 2), 3, d, {
 				color = if i == 1
 					then Kit.shade(BARK, -0.1)
@@ -267,9 +268,9 @@ return function(m: Model, rng: Random)
 		)
 	end
 	-- lamps strung across the opening
-	local last = V(-68, 42, -10)
+	local last = V(-70.2, 42, -10)
 	for i = 1, 8 do
-		local at = V(-68 + i * 17, if i % 2 == 0 then 42 else 36, -10)
+		local at = V(-70.2 + i * 17.55, if i % 2 == 0 then 42 else 36, -10)
 		Kit.limb(m, last, at, 0.5, { color = rgb(92, 68, 52), shadow = false })
 		if i % 2 == 1 then
 			local lamp = Kit.ball(m, C(at - V(0, 2, 0)), 4.4, {
@@ -315,7 +316,7 @@ return function(m: Model, rng: Random)
 	local shop = C(-46, 0.4, -4)
 	counter(m, shop, rgb(244, 98, 78))
 	snail(m, shop * C(0, 0, 11))
-	sign(m, shop * C(0, 21, -4), "BUY", 13, 5)
+	sign(m, shop * C(0, 18.6, -4), "BUY", 13, 5)
 	for i, c in { rgb(232, 66, 62), rgb(255, 196, 60), rgb(120, 196, 84) } do
 		Kit.ball(m, shop * C(-7 + i * 2.6, 5.8, -1.6), 2.4, { color = c })
 	end
@@ -328,7 +329,7 @@ return function(m: Model, rng: Random)
 		V(8, 5.2, 6),
 		{ color = PLANK, material = M.WoodPlanks, collide = true }
 	)
-	Kit.block(m, crate * C(0, 4.6, 0), V(8.6, 1.2, 6.6), { color = TRIM, material = M.Wood })
+	Kit.block(m, crate * C(0, 4.8, 0), V(8.6, 1.2, 6.6), { color = TRIM, material = M.Wood })
 	for i = -1, 1 do
 		Kit.egg(
 			m,
@@ -343,7 +344,7 @@ return function(m: Model, rng: Random)
 	local sell = C(-14, 0.4, -4)
 	counter(m, sell, rgb(66, 170, 150))
 	beetle(m, sell * C(0, -2.4, 9))
-	sign(m, sell * C(0, 21, -4), "SELL", 13, 5)
+	sign(m, sell * C(0, 18.6, -4), "SELL", 13, 5)
 	Kit.cylinder(m, sell * C(6, 5.2, -1), 1, 5, { color = rgb(255, 204, 70), material = M.Metal }) -- scales
 	Kit.block(m, sell * C(-5, 6.4, -1), V(4, 3.4, 3.4), { color = rgb(255, 250, 240) }) -- sugar cube
 	Kit.block(
@@ -377,7 +378,7 @@ return function(m: Model, rng: Random)
 	for i, color in { rgb(150, 74, 140), rgb(236, 176, 214) } do -- royal rug
 		Kit.cylinder(
 			m,
-			stand * C(0, 0.12 + i * 0.12, -13),
+			stand * C(0, 0.1 + i * 0.15, -13),
 			0.4,
 			17 - i * 3,
 			{ color = color, material = M.Fabric, shadow = false }
@@ -408,7 +409,7 @@ return function(m: Model, rng: Random)
 		)
 		Kit.light(lamp, rgb(196, 170, 255), 30, 1.2)
 	end
-	moth(m, pad * C(0, 5.6, 0))
+	moth(m, pad * C(0, 4.15, 0))
 	sign(m, pad * C(0, 24, 10), "NIGHT MARKET", 26, 6)
 	for _, x in { -11, 11 } do
 		Kit.cylinder(m, pad * C(x, 11, 11), 22, 1.2, { color = TRIM, material = M.Wood })

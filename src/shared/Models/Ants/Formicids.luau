@@ -53,7 +53,7 @@ local function ant(r: R, o: Ant): Built
 	-- thorax: three blocks stepping down to the waist
 	r.block(BODY, V(0, 1.36, -0.56), chest, o.chestColor or light, nil, look)
 	r.block(BODY, V(0, 1.3, 0.05), V(chest.X * 0.9, chest.Y * 0.85, 2.1), deep, "only", look) -- one bar from afar
-	r.block(BODY, V(0, 1.26, 0.08), V(chest.X * 0.84, chest.Y * 0.8, 0.7), o.color, nil, look)
+	r.block(BODY, V(0, 1.26, 0.08), V(chest.X * 0.84, chest.Y * 0.84, 0.7), o.color, nil, look)
 	r.block(BODY, V(0, 1.2, 0.62), V(0.4, 0.5, 0.56), deep, nil, look)
 
 	local hj = r.joint(K.Head, V(0, 1.38, -0.86), BODY)
@@ -275,7 +275,7 @@ local function major(r: R)
 	r.block(
 		a.head,
 		a.headAt + V(0, 0.92, 0.2),
-		V(1.5, 0.44, 1.1),
+		V(1.5, 0.44, 1.16),
 		Kit.shade(GOLD, 0.2),
 		nil,
 		{ reflectance = 0.1 }
@@ -463,11 +463,11 @@ local function worker(cargo: "none" | "crumb" | "leaf")
 			local load = r.joint(K.Load, top, a.head)
 			local green = rgb(110, 192, 80)
 			local tilt = turn(0, 0, 0.16)
-			r.block(load, top + V(0, 0.86, 0), V(0.13, 1.5, 1.7), green, "keep", { shadow = true }, tilt)
+			r.block(load, top + V(0, 0.74, 0), V(0.13, 1.5, 1.7), green, "keep", { shadow = true }, tilt)
 			r.block(
 				load,
-				top + V(-0.02, 0.98, 1.05),
-				V(0.13, 0.9, 0.5),
+				top + V(-0.02, 0.86, 1.05),
+				V(0.19, 0.9, 0.5),
 				Kit.shade(green, -0.12),
 				nil,
 				nil,

@@ -55,7 +55,7 @@ function B.tunnel_school(m, c)
 		V(16, 1.8, 3.4),
 		look(rgb(190, 224, 236), Enum.Material.Glass, { transparency = 0.4 })
 	)
-	Kit.block(m, C(0, 11.7, 2), V(16, 0.8, 3.7), tiny(M.leaf))
+	Kit.block(m, C(0, 11.75, 2), V(16, 0.82, 3.9), tiny(M.leaf))
 	for _, x in { -1, 1 } do
 		Kit.block(m, C(x * 8.6, 7.8, 2), V(1.6, 12, 6), solid(frame))
 		Kit.egg(m, C(x * 7.4, 0.8, -6), V(3.6, 3, 3), look(Soil.light, Enum.Material.Ground))
@@ -104,7 +104,7 @@ function B.granary(m, c)
 	M.spike(m, V(0, 16, 1.6), V(0, 20.4, 1.6), 1.8, straw)
 	Soil.door(m, C(0, 3.6, -5.2), 4.4, 3, M.barkDark.color :: Color3, c.colony)
 	Kit.wedge(m, C(0, 1.8, -8.6), V(4.6, 3.6, 5.4), solid(M.wood)) -- ramp
-	for i, p in { V(-6.4, 1, -7), V(-8.4, 0.9, -5), V(-7, 2.8, -5.6), V(-4.6, 0.7, -8.2) } do -- spilled kernels
+	for i, p in { V(-6.4, 1, -7), V(-8.4, 0.9, -5), V(-7, 2.6, -5.6), V(-4.6, 0.7, -8.2) } do -- spilled kernels
 		Kit.egg(m, C(p) * A(0.4, i, 0.2), V(2.6, 2.2, 2), corn)
 	end
 	-- corn cob leaning on the wall
@@ -118,8 +118,8 @@ end
 -- Aura markers share a scent ring on the ground; everything above it is different per marker.
 local function scentRing(m: Model, d: number, color: Color3)
 	Kit.cylinder(m, C(0, 0.15, 0), 0.5, d, tiny(look(Kit.shade(color, -0.35), Enum.Material.Ground)))
-	Kit.cylinder(m, C(0, 0.25, 0), 0.4, d * 0.86, M.glow(color))
-	Kit.cylinder(m, C(0, 0.35, 0), 0.5, d * 0.76, tiny(look(Soil.dark, Enum.Material.Ground)))
+	Kit.cylinder(m, C(0, 0.3, 0), 0.52, d * 0.86, M.glow(color))
+	Kit.cylinder(m, C(0, 0.4, 0), 0.64, d * 0.76, tiny(look(Soil.dark, Enum.Material.Ground)))
 end
 
 function B.scent_marker_work(m, c)
@@ -155,7 +155,7 @@ function B.scent_marker_war(m, c)
 		}, 1.5, M.black)
 	end)
 	Kit.light(Kit.ball(m, C(0, 5.8, 0), 3.4, M.glow(red, "Bob")), red, 14, 1)
-	Kit.cylinder(m, C(0, 2.2, 0), 0.8, 4.4, tiny(M.cloth(c.colony)))
+	Kit.cylinder(m, C(0, 2.3, 0), 0.8, 4.4, tiny(M.cloth(c.colony)))
 end
 
 function B.scent_marker_shell(m, c)
@@ -223,7 +223,7 @@ function B.thinking_moss(m, c)
 				if i == 2 then deep else moss
 			)
 		end
-		Kit.limb(m, V(x * 4.4, 2, -3), V(x * 5.6, 4.6, -4), 0.4, tiny(M.bone))
+		Kit.limb(m, V(x * 3.5, 2.4, -2.4), V(x * 5.6, 4.6, -4), 0.4, tiny(M.bone))
 		Kit.egg(m, C(x * 5.6, 4.7, -4), V(2, 1.3, 2), tiny(look(c.colony)))
 	end
 	for i, p in { V(0, 11.6, 0), V(-2.6, 13.6, 0.6), V(1.4, 15, -0.4) } do -- rising thoughts
@@ -269,10 +269,10 @@ function B.council_hill(m, c)
 	Soil.pad(m, 26, 26)
 	Soil.mound(m, C(0, 0, 1), V(25, 5, 23), Soil.light)
 	Kit.cylinder(m, C(0, 4.4, 1), 1.4, 15, solid(M.leaf)) -- trodden lawn on top
-	Kit.cylinder(m, C(0, 4.9, 1), 0.6, 7, tiny(look(rgb(214, 178, 124), Enum.Material.Ground)))
+	Kit.cylinder(m, C(0, 4.95, 1), 0.6, 7, tiny(look(rgb(214, 178, 124), Enum.Material.Ground)))
 	Soil.door(m, C(0, 0, -10.6), 4.4, 4, Soil.dark, c.colony)
 	for _, x in { -1, 1 } do
-		Soil.lantern(m, C(x * 4, 3.6, -10.4), 1.5, Soil.lamp)
+		Soil.lantern(m, C(x * 3, 3.6, -10.4), 1.5, Soil.lamp)
 	end
 	-- a round of pebble seats, one per colony
 	Kit.ring(C(0, 5.6, 1), 5, 5.2, function(i, cf)

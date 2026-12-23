@@ -2,12 +2,14 @@
 -- Dew Well: a shallow pool ringed with stones, fed by something from the garden on the far side.
 -- Lanes come in at 64.6, 98.4, 180 and their mirrors, so the feature stands at 0 degrees.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
 local rgb = Kit.rgb
 local Angles = CFrame.Angles
 local M = Enum.Material
+local floor = Layers.floor
 
 local WATER = rgb(92, 190, 236)
 local STEEL = { color = rgb(196, 206, 214), material = M.Metal, collide = true }
@@ -72,16 +74,16 @@ local features: { (Model, CFrame, Random) -> () } = {
 		Props.drop(m, at * C(0, 11, -16), 4)
 	end,
 	function(m, at, rng) -- Puddle: lily pads, reeds and a paper boat
-		water(m, at * C(0, 0, 0), 46, 0.9)
-		water(m, at * C(17, 0, 7), 26, 0.76)
+		water(m, at * C(0, 0, 0), 46, 0.66)
+		water(m, at * C(17, 0, 7), 26, 0.62)
 		for _, p in { { -9, 5, 13 }, { 8, 10, 10 }, { 13, -4, 12 } } do
-			Kit.cylinder(m, at * C(p[1], 0.5, p[2]), 0.7, p[3], { color = rgb(104, 182, 84) })
+			Kit.cylinder(m, at * C(p[1], 0.62, p[2]), 0.7, p[3], { color = rgb(104, 182, 84) })
 		end
 		local lily = at * C(-9, 1, 5)
 		Kit.ring(lily, 6, 2.6, function(_, spot)
 			Kit.egg(m, spot * Angles(0.7, 0, 0), V(3, 1.4, 6), { color = rgb(255, 178, 206) })
 		end)
-		Kit.ball(m, lily * C(0, 1.6, 0), 3, { color = rgb(255, 214, 90) })
+		Kit.ball(m, lily * C(0, 1.4, 0), 3, { color = rgb(255, 214, 90) })
 		for i = 0, 4 do
 			local reed = at * C(-20 + i * 9, 0, 17 + i % 2 * 5)
 			local h = 34 + i * 7 % 13
@@ -91,8 +93,8 @@ local features: { (Model, CFrame, Random) -> () } = {
 		end
 		local boat = at * C(5, 2.6, -8) * Angles(0, 0.6, 0)
 		local paper = rgb(255, 250, 240)
-		Kit.wedge(m, boat * C(0, 0, 5) * Angles(0, math.pi, math.pi), V(7, 4, 6), { color = paper })
-		Kit.wedge(m, boat * C(0, 0, -5) * Angles(0, 0, math.pi), V(7, 4, 6), { color = paper })
+		Kit.wedge(m, boat * C(0, 0, 5.5) * Angles(0, math.pi, math.pi), V(7, 4, 6), { color = paper })
+		Kit.wedge(m, boat * C(0, 0, -5.5) * Angles(0, 0, math.pi), V(7, 4, 6), { color = paper })
 		Kit.block(m, boat, V(7, 4, 5), { color = Kit.shade(paper, -0.06) })
 		Kit.wedge(m, boat * C(0, 6, 2), V(0.8, 9, 7), { color = rgb(255, 120, 96) })
 	end,
@@ -156,7 +158,7 @@ local features: { (Model, CFrame, Random) -> () } = {
 		stream(m, at * V(-6, 36, -18.4), at * V(-7, 0.8, -26), 2.4)
 		Kit.block(m, at * C(9, 38.4, 0), V(7, 4, 7.4), { color = rgb(255, 216, 60) }) -- a bobbing toy
 		Kit.block(m, at * C(9, 42.4, -1.8), V(4.6, 4.4, 4.4), { color = rgb(255, 216, 60) })
-		Kit.wedge(m, at * C(9, 42.6, -5.4), V(2.6, 1.6, 2.6), { color = rgb(255, 136, 40) })
+		Kit.wedge(m, at * C(9, 42.6, -5.2), V(2.6, 1.6, 2.6), { color = rgb(255, 136, 40) })
 	end,
 	function(m, at) -- Birdbath, with a robin that never moves in on ants
 		local pale, sand, tile = rgb(236, 222, 198), rgb(214, 192, 164), rgb(104, 190, 196)
@@ -186,7 +188,7 @@ local features: { (Model, CFrame, Random) -> () } = {
 				})
 			end
 		end)
-		for i, p in { V(-9, 4.2, -6), V(5, 8, -6), V(-14, 37, -13) } do
+		for i, p in { V(-9.3, 4.2, -6), V(5, 8, -6), V(-14, 37, -13) } do
 			Kit.block(
 				fine,
 				at * C(p),
@@ -198,7 +200,7 @@ local features: { (Model, CFrame, Random) -> () } = {
 			color = Kit.shade(sand, -0.4),
 			shadow = false,
 		})
-		local bird = at * C(10, 48, 0) * Angles(0, 0.5, 0)
+		local bird = at * C(10, 44.3, 0) * Angles(0, 0.5, 0)
 		Kit.block(m, bird * C(0, 0.6, 1), V(10, 10, 14), { color = rgb(128, 104, 88) })
 		Kit.block(m, bird * C(0, -1.4, -4.6), V(8.4, 8.6, 5.6), { color = rgb(240, 112, 58) })
 		Kit.block(m, bird * C(0, 8.4, -5.4), V(8, 7, 7.4), { color = rgb(136, 110, 92) })
@@ -264,7 +266,7 @@ local features: { (Model, CFrame, Random) -> () } = {
 			V(12.6, 1, 11),
 			{ color = rgb(52, 60, 70) }
 		)
-		water(m, at * C(0, 0, -20), 22, 1.2)
+		water(m, at * C(0, 0, -20), 22, 2 * (floor(3) - Layers.LAWN))
 		stream(m, at * V(0, 6, -10), at * V(0, 0.8, -19), 8)
 		for _, x in { -13, 13 } do
 			Kit.block(
@@ -279,15 +281,15 @@ local features: { (Model, CFrame, Random) -> () } = {
 }
 
 return function(m: Model, index: number, rng: Random)
-	Props.disc(m, C(), 0.2, 76, rgb(214, 196, 150), M.Sand)
-	Props.disc(m, C(), 0.26, 58, rgb(120, 196, 216), M.Sand)
-	water(m, C(), 54, 0.66)
+	Props.disc(m, C(), floor(1), 76, rgb(214, 196, 150), M.Sand)
+	Props.disc(m, C(), floor(2), 58, rgb(120, 196, 216), M.Sand)
+	water(m, C(), 54, floor(3) * 2)
 	-- lily pads, one in flower
 	for i, p in { { -14, 8, 9 }, { 13, -12, 7 } } do
 		Kit.cylinder(
 			m,
-			C(p[1], 0.32, p[2]),
-			0.24 + i * 0.06,
+			C(p[1], floor(4) - 0.2, p[2]),
+			0.34 + i * 0.06,
 			p[3],
 			{ color = if i == 1 then rgb(104, 182, 84) else rgb(128, 200, 92), shadow = false }
 		)
@@ -318,7 +320,7 @@ return function(m: Model, index: number, rng: Random)
 			local tone = if i == 2 then tones[index] else Props.STONE[(i + index) % #Props.STONE + 1]
 			local stone = Props.pebble(m, rim(d, 37), rng, size, tone, true)
 			if i % 2 == 0 then
-				Kit.block(fine, rim(d, 37) * C(0, stone.Size.Y * 0.92, 0) * Angles(0, i, 0), V(5, 0.9, 4), {
+				Kit.block(fine, rim(d, 37) * C(0, stone.Size.Y * 0.95, 0) * Angles(0, i, 0), V(5, 0.9, 4), {
 					color = Props.GRASS[i % 4 + 1],
 					material = M.Grass,
 					shadow = false,
@@ -333,5 +335,5 @@ return function(m: Model, index: number, rng: Random)
 		Props.grass(m, foot, rng, 17, 4)
 		Props.drop(m, foot * C(0, 0, 5) * C(3, 0, 0), rng:NextNumber(3, 5))
 	end
-	features[index](m, rim(0, 62) * Angles(0, math.pi, 0), rng)
+	features[index](m, rim(0, 62) * C(0, Layers.LAWN, 0) * Angles(0, math.pi, 0), rng)
 end

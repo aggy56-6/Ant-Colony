@@ -20,7 +20,7 @@ local function mantis(old: boolean)
 		local aj = r.joint(K.Abdomen, V(0, 1.75, 0.3), BODY, { amp = 0.12 })
 		r.block(aj, V(0, 1.78, 1.3), V(1.2, 0.9, 2.2), green, "keep", { shadow = true })
 		r.block(aj, V(0, 1.72, 2.6), V(0.86, 0.62, 0.6), dark, nil, { shadow = true })
-		r.block(aj, V(0, 2.28, 1.45), V(1.06, 0.2, 2.5), r.colony, "colony", { shadow = true })
+		r.block(aj, V(0, 2.28, 1.45), V(1.06, 0.2, 2.56), r.colony, "colony", { shadow = true })
 		r.block(aj, V(0, 2.4, 1.4), V(0.26, 0.14, 2.3), dark)
 		r.limb(BODY, V(0, 1.75, 0.45), V(0, 2.75, -0.35), 0.76, green, nil, { shadow = true })
 		r.limb(BODY, V(0, 1.75, 0.45), V(0, 3.75, -1.05), 0.66, green, "only", { shadow = true })
@@ -124,7 +124,7 @@ local function spider(r: R)
 		r.block(BODY, face + V(side * 0.2, 0.28, -0.74), Vector3.one * 0.2, INK) -- the small middle pair
 		local root = V(side * 0.32, y - 0.15, -1.3)
 		local j = r.joint(K.Arm, root, BODY, { side = side, amp = 0.9 })
-		r.block(j, root + V(0, -0.1, -0.2), V(0.44, 0.5, 0.5), orange)
+		r.block(j, root + V(0, -0.1, -0.2), V(0.44, 0.54, 0.5), orange)
 		r.limb(j, root + V(0, -0.25, -0.34), root + V(-side * 0.06, -0.8, -0.42), 0.18, INK)
 	end
 	for i, l in
@@ -239,7 +239,7 @@ local function centipede(r: R)
 		r.block(
 			joint,
 			V(0, y + 0.06, z),
-			V(w, 0.92, 1.0),
+			V(w, 0.92 - i % 2 * 0.06, 1.22), -- links overlap, so no daylight shows between them
 			if i % 2 == 0 then r.colony else plate,
 			if i % 2 == 0 then "colony" else nil,
 			{ shadow = true }

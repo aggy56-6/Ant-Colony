@@ -74,7 +74,7 @@ local function flag(m: Model, color: Color3)
 		box(
 			m,
 			CF(-0.62 + i * 0.36, 0.78 + math.sin(i * 1.1) * 0.1, 0),
-			V(0.38, 1.25, 0.16),
+			V(0.36, 1.25, 0.16),
 			shade(color, if i % 2 == 0 then 0 else 0.12)
 		)
 	end
@@ -221,7 +221,7 @@ end
 icon("shop", { yaw = 24, pitch = 30 }, function(m) -- woven basket of finds
 	Kit.stack(m, CF(0, -1.15, 0), 1.5, 1.7, 2.5, 5, { color = rgb(214, 148, 74) })
 	for i = 0, 2 do
-		Kit.cylinder(m, CF(0, -0.9 + i * 0.5, 0), 0.14, 1.95 + i * 0.27, { color = rgb(164, 100, 44) })
+		Kit.cylinder(m, CF(0, -0.9 + i * 0.5, 0), 0.14, 1.97 + i * 0.29, { color = rgb(164, 100, 44) })
 	end
 	Kit.cylinder(m, CF(0, 0.38, 0), 0.26, 2.75, { color = rgb(164, 100, 44) })
 	for _, s in { -1, 1 } do
@@ -235,7 +235,7 @@ icon("shop", { yaw = 24, pitch = 30 }, function(m) -- woven basket of finds
 end)
 icon("research", { yaw = 18, pitch = 12 }, function(m) -- a flask with a sprout in it
 	egg(m, CF(0, -0.45, 0), V(2.3, 2.1, 2.1), rgb(70, 178, 240))
-	egg(m, CF(0, 0, 0), V(2.0, 0.8, 1.9), rgb(140, 220, 255))
+	egg(m, CF(0, 0, 0), V(2.0, 0.84, 2.0), rgb(140, 220, 255))
 	Kit.cylinder(m, CF(0, 0.75, 0), 0.9, 0.85, { color = rgb(196, 236, 255) })
 	Kit.cylinder(m, CF(0, 1.22, 0), 0.24, 1.15, { color = WHITE })
 	rod(m, V(0, 1.2, 0), V(0, 1.9, 0), 0.16, shade(LEAF, -0.2))

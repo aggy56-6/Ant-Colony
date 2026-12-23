@@ -23,12 +23,12 @@ function B.crumb_pile(m: Model, c: Context)
 	local tan = tint("crumbs")
 	local crust, inside = rgb(214, 150, 74), shade(tan, 0.35)
 	Soil.pad(m, 11.6, 11.6, Soil.mid)
-	Soil.mound(m, C(-1.2, 0, 0.4), V(6.6, 3.4, 7), Soil.light)
+	Soil.heap(m, C(-1.2, 0, 0.4), V(6.6, 3.4, 7), Soil.light)
 	Soil.door(m, C(-1.2, 0, -4.2), 2.8, 3.6, Soil.mid, c.colony)
 	-- toasted cracker leaning on the mound
 	local slab = C(0.7, 4, 2.6) * A(0.3, 0.12, -0.14)
 	Kit.block(m, slab, V(8, 7.4, 0.9), solid(crust))
-	Kit.block(m, slab * C(0, 0, -0.08), V(7.2, 6.6, 1), small(rgb(244, 198, 118)))
+	Kit.block(m, slab * C(0, 0, -0.15), V(7.2, 6.6, 0.9), small(rgb(244, 198, 118)))
 	for x = -1, 1 do
 		for y = -1, 1, 2 do
 			Kit.cylinder(
@@ -62,7 +62,7 @@ end
 function B.seed_cache(m: Model, c: Context)
 	local seed = rgb(236, 192, 92)
 	Soil.pad(m, 11.6, 11.6, Soil.dark)
-	Soil.mound(m, C(0, 0, 1), V(10, 3.4, 9), Soil.light)
+	Soil.heap(m, C(0, 0, 1), V(10, 3.4, 9), Soil.light)
 	Soil.door(m, C(0, 0, -4.6), 2.7, 3, Soil.mid, c.colony)
 	-- upturned acorn cap brimming with grass seed
 	Kit.stack(m, C(0, 2.6, 1.2), 2.4, 0, 0, 3, solid(Props.bark, M.Wood), function(t)
@@ -204,7 +204,7 @@ function B.seed_mill(m: Model, c: Context)
 	-- a sack of flour, tied at the neck
 	Kit.egg(m, C(4.9, 1.6, -2), V(2.8, 3.6, 2.6), { color = Props.cream, material = M.Fabric })
 	Kit.cylinder(m, C(4.9, 3.4, -2), 0.8, 1.5, small(Props.cream, M.Fabric))
-	Kit.cylinder(m, C(4.9, 3.2, -2), 0.4, 1.2, small(c.colony))
+	Kit.cylinder(m, C(4.9, 3.2, -2), 0.4, 1.75, small(c.colony))
 end
 
 function B.berry_patch(m: Model, c: Context)
@@ -212,7 +212,6 @@ function B.berry_patch(m: Model, c: Context)
 	Soil.pad(m, 17.4, 17.4, Soil.dark)
 	-- hollowed strawberry with a front door
 	Kit.egg(m, C(0, 3.9, 1.6), V(11, 9.6, 10.4), solid(red))
-	Kit.egg(m, C(0, 1.9, 1.6), V(8.4, 5.6, 8.2), solid(shade(red, 0.14)))
 	Soil.door(m, C(0, 0, -4.4), 3.1, 3.4, shade(red, -0.25), c.colony)
 	for row = 0, 1 do
 		for i = -2, 2 do
@@ -274,7 +273,7 @@ function B.aphid_ranch(m: Model, c: Context)
 	twig(m, V(-4.4, 7.7, 3.4), V(1.2, 10.6, 2.4), 1.3, stemColor)
 	twig(m, V(1.2, 10.5, 2.4), V(6.6, 8.6, 1.4), 1, stemColor)
 	Props.leaf(m, C(6.6, 7.6, -0.8) * A(-0.35, 0.3, 0), 6, 3.6, shade(stemColor, 0.12))
-	Props.leaf(m, C(-6.4, 7.8, 0.4) * A(-0.3, -0.35, 0), 6, 3.6, shade(stemColor, 0.05))
+	Props.leaf(m, C(-5.4, 7.9, 1.4) * A(-0.3, -0.35, 0), 6, 3.6, shade(stemColor, 0.05))
 	local function aphid(cf: CFrame, s: number)
 		Kit.egg(m, cf, V(2.2, 1.9, 2.8) * s, { color = dew:Lerp(rgb(250, 244, 120), 0.4) })
 		Kit.ball(m, cf * C(0, 0, -1.5 * s), 1.3 * s, small(shade(dew, 0.4)))
@@ -360,10 +359,10 @@ function B.pebble_mine(m: Model, c: Context)
 		Kit.block(m, C(side * 0.9, 0.55, -5.8), V(0.3, 0.3, 7), small(rgb(150, 150, 160), M.Metal))
 	end
 	for i = 0, 2 do
-		Kit.block(m, C(0, 0.38, -3.8 - i * 2.2), V(3, 0.25, 0.6), small(Props.bark, M.Wood))
+		Kit.block(m, C(0, 0.42, -3.8 - i * 2.2), V(3, 0.25, 0.6), small(Props.bark, M.Wood))
 	end
 	Kit.cylinder(m, C(0, 1.7, -6.8), 1.6, 3.6, { color = rgb(206, 64, 54), material = M.Metal })
-	Kit.cylinder(m, C(0, 0.95, -6.8), 0.4, 4.1, small(rgb(230, 230, 236), M.Metal))
+	Kit.cylinder(m, C(0, 0.89, -6.8), 0.4, 4.1, small(rgb(230, 230, 236), M.Metal))
 	local tones = { shade(grey, 0.3), rgb(196, 168, 150), rgb(120, 132, 150), shade(grey, 0.5) }
 	for i, p in { V(-0.7, 2.6, -7.2), V(0.8, 2.6, -6.5), V(0, 3.4, -6.9) } do
 		Kit.ball(m, C(p), 1.5, small(tones[i], M.Marble))
@@ -417,7 +416,7 @@ function B.mud_kiln(m: Model, c: Context)
 		local n = i % 4
 		Kit.block(
 			m,
-			C(side * (7 - n % 2 * 0.2), 0.8 + math.floor(n / 2) * 1.2, -5.4 + n % 2 * 2)
+			C(side * (7 - n % 2 * 0.2), 0.8 + math.floor(n / 2) * 1.09, -5.4 + n % 2 * 2)
 				* A(0, side * 0.1 * n, 0),
 			V(3.4, 1.1, 1.7),
 			small(shade(brick, n * 0.08))
