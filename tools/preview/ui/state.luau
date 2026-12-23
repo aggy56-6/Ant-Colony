@@ -199,6 +199,16 @@ return function(h, shared)
 		world.leaders[o[1]] =
 			{ name = o[2], sugar = 10 ^ (tonumber(o[1]) + 3) * 1.7, kills = 12, conquered = tonumber(o[1]) }
 	end
+	world.plots["6"] = {
+		land = {},
+		buildings = {},
+		owner = "wild_1",
+		wild = true,
+		ownerName = "Wild Hollowroot Colony",
+		name = "Wild Hollowroot Colony",
+		color = 6,
+		emblem = "star",
+	}
 	for _, def in Territories.list do
 		world.territories[def.id] =
 			{ progress = 0, contested = false, defenders = if def.kind == "Home" then 0 else 4 }
