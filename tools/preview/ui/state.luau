@@ -282,12 +282,13 @@ return function(h, shared)
 		open = true,
 		changesAt = now + 734,
 		items = {
+			{ id = "jewel_spire", amber = 1500, stock = 2 },
+			{ id = "bolas_den", amber = 400, stock = 2 },
+			{ id = "vampire_roost", amber = 900, stock = 0 },
+			{ id = "drummer_hall", amber = 50, stock = 2 },
 			{ id = "thinking_moss", amber = 125, stock = 2 },
 			{ id = "amber_seep", amber = 220, stock = 1 },
-			{ id = "drummer_hall", amber = 50, stock = 0 },
-			{ id = "banner_court", amber = 1000, stock = 1 },
 			{ id = "snail_shell", amber = 25, stock = 3 },
-			{ id = "lost_marble", amber = 60, stock = 1 },
 		},
 	}
 	return me, world

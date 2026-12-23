@@ -55,6 +55,36 @@ function Facts.headline(def: Types.BuildingDef): Fact
 	return { icon = "craft", text = "Utility" }
 end
 
+-- What a barracks from the Night Market is worth without its power: beside the squad sold for Sugar at the same rarity that
+-- comes closest. Nil for every other building.
+local function might(def: Types.BuildingDef): number
+	local unit = Units.byId[def.unit or ""]
+	return (def.squad or 1) * math.sqrt(unit.hp * unit.damage / unit.cooldown)
+end
+function Facts.compare(def: Types.BuildingDef): Fact?
+	if not def.unit or not def.amber then
+		return nil
+	elseif Units.byId[def.unit].class == "support" then
+		return { icon = "heart", text = "Toughens up with your best soldier" }
+	end
+	local name, gap, share = nil :: string?, math.huge, 1
+	for _, other in Buildings.list do
+		if other.unit and other.shop and other.rarity == def.rarity then
+			local ratio = might(def) / might(other)
+			if math.abs(math.log(ratio)) < gap then
+				name, gap, share = Units.byId[other.unit].name, math.abs(math.log(ratio)), ratio
+			end
+		end
+	end
+	return if name then { icon = "mandibles", text = `{pct(share)} of {name} strength` } else nil
+end
+
+-- The power of the ant that hatches here, in one sentence.
+function Facts.power(def: Types.BuildingDef): string?
+	local power = Units.powers[def.unit or ""]
+	return if power then `{power.name}: {power.text}` else nil
+end
+
 -- Everything worth knowing about a building, for its details panel.
 function Facts.building(def: Types.BuildingDef): { Fact }
 	local out: { Fact } = { Facts.headline(def) }
@@ -75,6 +105,10 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 	end
 	if def.tag == "storage" and def.aura then
 		table.insert(out, { icon = "speed", text = `Reaches {def.aura.radius} tiles` })
+	end
+	local compared = Facts.compare(def)
+	if compared then
+		table.insert(out, compared)
 	end
 	if def.unit then
 		local unit = Units.byId[def.unit]

@@ -24,7 +24,10 @@ local function build(ctx: Window.Context)
 		timer.Text =
 			`{if market.open then "Closes" else "Opens"} in {Format.time(market.changesAt - Clock.now())}`
 	end)
-	local layout, cell = Cards.layout(ctx.width - 6)
+	-- Wide cards: every power is a sentence, and it has to be readable on a phone too.
+	local columns = math.max(1, math.floor(ctx.width / 480))
+	local cell = Cards.width(ctx.width - 6, columns)
+	local layout = Ui.grid(UDim2.fromOffset(cell, Cards.height()), Cards.gap)
 	local grid = Ui.scroll({
 		Position = UDim2.fromOffset(0, 44),
 		Size = UDim2.new(1, 0, 1, -44),
@@ -47,7 +50,7 @@ local function build(ctx: Window.Context)
 			local def = Buildings.get(item.id)
 			present[item.id] = true
 			if not entries[item.id] then
-				local card = Cards.building(def, i, cell)
+				local card = Cards.building(def, i, cell, true)
 				entries[item.id] = {
 					card = card,
 					buy = Ui.button(

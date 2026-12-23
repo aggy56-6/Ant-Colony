@@ -45,7 +45,7 @@ local rows: { { any } } = {
 	{ "bolas_spider", "Bolas Spider", "infantry", 6, 3000, 440, 1.9, 34, 13, 2.8, 0, true, true, "spit", 0, "bolas", 1.4 },
 	{ "assassin_bug", "Assassin Bug", "infantry", 7, 4200, 330, 1.1, 6, 21, 2.6, 0, false, true, "sting", 0, "assassin", 1.5 },
 	{ "vampire_moth", "Vampire Moth", "flying", 7, 2400, 230, 1.0, 12, 30, 2.6, 0, true, true, "sting", 0, "vampire", 1.4 },
-	{ "jewel_wasp", "Jewel Wasp", "flying", 8, 5200, 620, 0.9, 14, 32, 2.8, 0, true, true, "sting", 0, "jewel", 1.7 },
+	{ "jewel_wasp", "Jewel Wasp", "flying", 8, 6000, 720, 0.9, 14, 32, 2.8, 0, true, true, "sting", 0, "jewel", 1.7 },
 	{ "whip_scorpion", "Whip Scorpion", "artillery", 9, 14000, 2200, 2.6, 50, 13, 4.8, 8, true, true, "glob", 0, "whip", 1.9 },
 	{ "moon_roller", "Moon Roller", "titan", 11, 70000, 3600, 1.3, 12, 12, 7, 12, true, true, "melee", 0, "roller", 2.2 },
 }
