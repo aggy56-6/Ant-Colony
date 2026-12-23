@@ -133,7 +133,7 @@ return function(h, env, what, state, frames, seconds, speed)
 		return out
 	end
 	if what == "kinds" then
-		what = "champion,nipper,spitter,brute,burster,matriarch,host"
+		what = "ember,nipper,spitter,brute,burster,matriarch,host"
 	end
 	local n = tonumber(frames) or 1
 	for kind in string.gmatch(what, "[%w_]+") do

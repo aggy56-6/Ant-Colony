@@ -11,9 +11,7 @@ local function boot(options)
 	h:runScripts("server")
 	h:advance(0.1)
 	local Service = h:serverModule("Services/TrialService")
-	if options.open then
-		Service.set(true)
-	end
+	Service.set(options.open == true) -- it goes by the clock on the wall
 	local p = h:join("Watcher", 42)
 	h:advance(0.5)
 	local colony = h:serverModule("Services/ColonyService").get(p)
@@ -164,6 +162,17 @@ return {
 		t.eq(w.notice():FindFirstChild("Hint", true).Text, "You need a queen to enter")
 		w.h:advance(26, 1 / 5)
 		t.eq(w.notice(), nil)
+		w.h:assertClean()
+	end,
+	["whoever has had this opening's run is left in peace"] = function(t)
+		local w = boot()
+		w.set(true)
+		w.h:advance(1, 1 / 30)
+		t.ok(w.notice() and w.player.PlayerGui.Hud:FindFirstChild("Trial", true))
+		w.colony:set({ "trial", "opening" }, w.h:serverModule("World").root.trial.opening)
+		w.h:advance(1, 1 / 30)
+		t.eq(w.notice(), nil)
+		t.eq(w.player.PlayerGui.Hud:FindFirstChild("Trial", true), nil)
 		w.h:assertClean()
 	end,
 	["the news waits for a window, a film and a run, and never comes in the tutorial"] = function(t)

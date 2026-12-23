@@ -26,7 +26,7 @@ local Units = require(script.Parent.Parent.Config.Units)
 local Rigger = require(script.Parent.Ants.Rigger)
 local Rigs = require(script.Rigs)
 
-export type Kind = "champion" | "nipper" | "spitter" | "brute" | "burster" | "matriarch" | "host"
+export type Kind = "nipper" | "spitter" | "brute" | "burster" | "matriarch" | "host"
 export type State =
 	"idle"
 	| "walk"
@@ -78,12 +78,6 @@ export type Rig = {
 type Shape = { scale: number, pace: number, paws: number, time: { [string]: number } }
 
 local SHAPES: { [string]: Shape } = {
-	champion = {
-		scale = 1.5,
-		pace = 1,
-		paws = 1,
-		time = { attack = 0.34, windup = 0.12, special = 0.34, hurt = 0.4, die = 2.4, cheer = 1.5 },
-	},
 	nipper = {
 		scale = 1.35,
 		pace = 1.3,

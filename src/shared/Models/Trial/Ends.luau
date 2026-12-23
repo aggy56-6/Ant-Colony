@@ -71,7 +71,7 @@ local function pancake(k: number, rig: Pose.Rig, state: Pose.State): CFrame
 		* turn(0.06 * sin(k * 30) * (1 - k), 0, 0.1 * sin(k * 34) * (1 - k))
 end
 
--- The champion does it properly: a hop of surprise, a pirouette, a hand to the brow, flat on the back.
+-- An old champion does it properly: a hop of surprise, a pirouette, a hand to the brow, flat on the back.
 local function finale(k: number, rig: Pose.Rig, state: Pose.State, side: number): CFrame
 	local whirl = smooth(k / 0.4)
 	local fall = max(0, min(1, (k - 0.42) / 0.16))
@@ -116,7 +116,6 @@ local function tower(k: number, rig: Pose.Rig, state: Pose.State, side: number):
 end
 
 return {
-	champion = finale,
 	queen = swoon,
 	nipper = popcorn,
 	spitter = balloon,

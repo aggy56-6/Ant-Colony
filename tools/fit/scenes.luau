@@ -342,12 +342,14 @@ function Scenes.new()
 			return 150 -- the camera hangs over the sand
 		end,
 	})
-	for _, kind in { "champion", "nipper", "spitter", "brute", "burster", "matriarch", "host" } do
+	for _, kind in { "queen", "nipper", "spitter", "brute", "burster", "matriarch", "host" } do
 		for _, state in { "idle", "walk", "windup", "special" } do
 			if not (kind == "burster" and state == "special") then -- it is in pieces
 				scene(`trial/{kind}/{state}`, {
 					build = function()
-						local rig = Trial.rig(kind)
+						local rig = if kind == "queen"
+							then Trial.queen("ember", COLONY)
+							else Trial.rig(kind, COLONY)
 						Trial.pose(rig, state, 0.12, if state == "walk" then 12 else 0)
 						return { rig.model }
 					end,
