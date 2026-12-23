@@ -24,6 +24,8 @@ export type View = {
 	built: boolean,
 	color: Color3,
 	mutation: string?,
+	crew: number, -- forager: workers there now. Without any it stands still and its lamps are out
+	staffedAt: number, -- when that last changed
 	cframe: CFrame, -- ground centre
 	half: number, -- half of the footprint's longer side, studs
 	height: number,
@@ -78,6 +80,8 @@ function View.new(
 		built = b.built,
 		color = color,
 		mutation = b.mutation,
+		crew = if def.jobs then b.crew or 0 else 0,
+		staffedAt = -math.huge,
 		cframe = plot * Grid.localCFrame(def, b.x, b.z, b.rot),
 		half = math.max(def.size[1], def.size[2]) * Game.TILE / 2,
 		height = 8,
@@ -157,9 +161,9 @@ local function load(v: View)
 				}
 				table.insert(v.moving, moving)
 			elseif d:IsA("Light") then
-				local light = d :: Light
-				light.Enabled = false
-				table.insert(v.lights, light)
+				local lamp = d :: Light
+				lamp.Enabled = false
+				table.insert(v.lights, lamp)
 			end
 		end
 	else
@@ -185,13 +189,40 @@ local function load(v: View)
 	end
 end
 
+local function idle(v: View): boolean
+	return v.def.jobs ~= nil and v.crew == 0
+end
+
+-- Smoke and glow of a forager go out with its last worker.
+local function light(v: View)
+	local off = idle(v)
+	for _, m in v.moving do
+		if m.kind == "Puff" then
+			m.part.Transparency = if off then 1 else m.clear
+		elseif m.kind == "Glow" then
+			m.part.Transparency = if off then math.max(m.clear, 0.35) else m.clear
+		end
+	end
+	for _, l in v.lights do
+		l.Enabled = v.tier >= 3 and not off
+	end
+end
+
+function View.staff(v: View, crew: number)
+	if crew ~= v.crew then
+		v.crew, v.staffedAt = crew, os.clock()
+		light(v)
+	end
+end
+
 -- Loads, unloads or swaps detail. `parent` receives the model.
 function View.setTier(v: View, tier: Tier, parent: Instance)
 	if tier == 0 then
 		View.unload(v)
 		return
 	end
-	if not v.model then
+	local fresh = not v.model
+	if fresh then
 		load(v)
 	end
 	if tier ~= v.tier then
@@ -202,8 +233,8 @@ function View.setTier(v: View, tier: Tier, parent: Instance)
 	if v.built then
 		attach(v.groups[1], if tier >= 3 then model else nil)
 		attach(v.groups[2], if tier >= 2 then model else nil)
-		for _, light in v.lights do
-			light.Enabled = tier >= 3
+		if fresh or #v.lights > 0 then
+			light(v)
 		end
 	end
 	attach(model, if v.hidden then nil else parent)
@@ -327,12 +358,16 @@ function View.animate(v: View, now: number, glow: boolean, parts: { BasePart }, 
 		end
 		return
 	end
+	local off = idle(v)
+	if off and not v.bounce then
+		return
+	end
 	local first = #frames + 1
-	local calm = GuiService.ReducedMotionEnabled
+	local calm = GuiService.ReducedMotionEnabled or off
 	for _, m in v.moving do
 		local kind, phase, base = m.kind, m.phase, m.base
 		if kind == "Glow" then
-			if glow then
+			if glow and not off then
 				m.part.Transparency = m.clear + (1 - m.clear) * 0.22 * (1 + math.sin(now * 2.2 + phase))
 			end
 			if v.bounce then
