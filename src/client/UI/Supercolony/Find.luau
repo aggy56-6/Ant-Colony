@@ -18,6 +18,7 @@ local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
+local Common = require(script.Parent.Common)
 
 type Rows = { Types.SupercolonySummary }
 type Results = { found: Rows?, yard: Rows?, top: Rows? }
@@ -70,7 +71,7 @@ return function(ctx: Window.Context)
 	end
 	local function row(order: number, s: Types.SupercolonySummary, place: number?)
 		local textLeft = rowHeight + (if place then 70 else 14)
-		local detail = `{Format.short(s.trophies)} trophies  -  {s.members} / {s.size} members`
+		local detail = `{s.members} / {s.size} members`
 		if s.minStrength > 0 then
 			detail ..= `  -  strength {Format.short(s.minStrength)}`
 		end
@@ -85,9 +86,7 @@ return function(ctx: Window.Context)
 					Position = UDim2.new(0, textLeft, 0.5, -34),
 					Size = UDim2.new(1, -textLeft - 196, 0, 32),
 				}, 3) :: GuiObject,
-				Ui.fit(detail, 21, {
-					FontFace = Theme.body,
-					TextColor3 = Theme.textDim,
+				Common.tally(s.trophies, detail, {
 					Position = UDim2.new(0, textLeft, 0.5, 2),
 					Size = UDim2.new(1, -textLeft - 196, 0, 25),
 				}),

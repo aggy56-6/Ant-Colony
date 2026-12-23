@@ -60,7 +60,36 @@ local function belong(me, _, h, shared)
 		{ { seq = 1, sealed = false, sugar = 25000, trophies = 0, week = doc.week.id, quests = {} } }
 	me.derived.supercolony = doc
 end
-local function rivals(w)
+-- And so many of the yard's other colonies in another one
+local function facing(count)
+	return function(me, world, h, shared)
+		belong(me, world, h, shared)
+		world.allies = {}
+		world.plots["4"].owner, world.plots["4"].ownerName = "4", "a_very_long_display_name"
+		world.plots["4"].name, world.plots["4"].color, world.plots["4"].emblem = "Fourth", 3, "leaf"
+		world.leaders["4"] = table.clone(world.leaders["3"])
+		me.supercolony.day = (h.epoch + h.time) // 86400
+		local crests = {
+			{ "3", "BEE", "Not Actually Bees", 7, "crown" },
+			{ "2", "MOSS", "Mossy Union", 3, "leaf" },
+			{ "4", "ZAP", "Thunder Mandibles", 4, "sun" },
+			{ "5", "WEE", "Tiny But Many", 2, "drop" },
+		}
+		for i = 1, count do
+			local c = crests[i]
+			world.plots[c[1]].tag = c[2]
+			world.plots[c[1]].crest = { name = c[3], color = c[4], emblem = c[5] }
+		end
+		me.supercolony.victims, me.supercolony.extra = { ["3"] = 7, ["2"] = 50 }, 12
+		if count == 1 then
+			world.boss = { unit = "boss_mantis", name = "The Old Mantis", hp = 7000, maxHp = 10000 }
+		elseif count == 4 then
+			world.leaders["4"].soldiers = 0
+			world.allies = { ["1"] = { ["5"] = true }, ["5"] = { ["1"] = true } }
+		end
+	end
+end
+local function rivals(w, tab)
 	local rows = {}
 	for i, r in
 		{
@@ -72,7 +101,7 @@ local function rivals(w)
 		}
 	do
 		rows[i] = {
-			id = "g" .. i,
+			id = if r[1] == "OAK" then "9-1" else "g" .. i,
 			tag = r[1],
 			name = r[2],
 			color = r[3],
@@ -89,7 +118,10 @@ local function rivals(w)
 			return true, { yard = { rows[4] }, top = rows }
 		end)
 	end)
-	w.Bridge.open:Fire("supercolony", "find")
+	w.Bridge.open:Fire("supercolony", tab or "find")
+end
+local function trophies(w)
+	rivals(w, "trophies")
 end
 
 -- Everything up to a price learnt, this much Sugar, and perhaps something on the way
@@ -736,6 +768,26 @@ local SHOTS = {
 	},
 	{ "supercolony", screen("supercolony"), belong },
 	{ "supercolony_none", screen("supercolony") },
+	{ "supercolony_trophies0", trophies, facing(0) },
+	{ "supercolony_trophies1", trophies, facing(1) },
+	{ "supercolony_trophies4", trophies, facing(4) },
+	{ "supercolony_war", screen("colony", "home_3"), facing(4) },
+	{
+		"supercolony_notice",
+		function(w)
+			w.Bridge.toast:Fire("trophy", "+7 trophies for [OAK]!")
+			w.Bridge.toast:Fire("info", "That's all from Rowan_22 today")
+		end,
+		belong,
+	},
+	{
+		"supercolony_tip",
+		tip({}, { mark = "menu:supercolony", { 16, 281, 126, 126 }, { 120, 60, 50, 50 } }),
+		function(me, world, h, shared)
+			facing(0)(me, world, h, shared)
+			only("trophies")(me, world, h, shared)
+		end,
+	},
 	{ "supercolony_members", screen("supercolony", "members"), belong },
 	{ "supercolony_perks", screen("supercolony", "perks"), belong },
 	{ "supercolony_quests", screen("supercolony", "quests"), belong },

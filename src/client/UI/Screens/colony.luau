@@ -26,6 +26,7 @@ local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
+local TrophyHunt = require(UI.TrophyHunt)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
@@ -78,6 +79,11 @@ local function ownerName(owner: string?): string
 	end
 	local slot = Facts.slotOf(State.world, owner)
 	return if slot then State.world.plots[slot].name or "A colony" else "A colony"
+end
+-- Who lives at this place, whoever holds it.
+local function residentOf(id: string): string?
+	local def = Territories.byId[id]
+	return if def and def.kind == "Home" then State.world.plots[tostring(def.homeSlot)].owner else nil
 end
 local function researchFor(unlock: string): string
 	for _, def in Research.list do
@@ -528,6 +534,18 @@ local function map(ctx: Window.Context, focus: string?)
 				end))
 			end
 		end
+		local prize = if resident and resident.owner then TrophyHunt.worth()[resident.owner] else nil
+		if resident and prize then
+			local count = line("trophy", "")
+			sideTrove:add(State.observe("me.supercolony", function()
+				count.Text =
+					`1 trophy per soldier, {TrophyHunt.worth()[resident.owner :: string] or 0} left today`
+			end))
+		end
+		local reward = TrophyHunt.land(target.id)
+		if reward > 0 then
+			line("trophy", `Capture: {reward} {if reward == 1 then "trophy" else "trophies"}`)
+		end
 		if isHome and not (resident and resident.owner) then
 			line("home", "Nobody lives here yet")
 			return
@@ -573,7 +591,7 @@ local function map(ctx: Window.Context, focus: string?)
 
 	---------------------------------------------------------------- nodes
 
-	type Node = { id: string, disc: Frame, stroke: UIStroke, marks: Frame, step: TextLabel }
+	type Node = { id: string, disc: Frame, stroke: UIStroke, marks: Frame, step: TextLabel, prize: Frame? }
 	local nodes: { [string]: Node } = {}
 	local function addNode(id: string, position: Vector3, icon: string, nodeSize: number)
 		local button, body = Ui.pressable({
@@ -616,7 +634,19 @@ local function map(ctx: Window.Context, focus: string?)
 				Size = UDim2.fromScale(0.86, 0.86),
 			}),
 		})
-		nodes[id] = { id = id, disc = disc, stroke = stroke, marks = marks, step = step }
+		local def = Territories.byId[id]
+		-- shown while its colony is worth trophies
+		local prize = if def and def.kind == "Home"
+			then Icons.at("trophy", 34, {
+				Name = "Prize",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.92, 0.1),
+				Visible = false,
+				ZIndex = 7,
+				Parent = body,
+			})
+			else nil
+		nodes[id] = { id = id, disc = disc, stroke = stroke, marks = marks, step = step, prize = prize }
 		return button
 	end
 	for _, def in Territories.list do
@@ -637,6 +667,7 @@ local function map(ctx: Window.Context, focus: string?)
 	end
 
 	function paintNodes()
+		local worth = TrophyHunt.worth()
 		for id, node in nodes do
 			local territory = State.world.territories[id]
 			local def = Territories.byId[id]
@@ -651,6 +682,9 @@ local function map(ctx: Window.Context, focus: string?)
 				elseif territory and territory.capturer then ownerColor(territory.capturer)
 				else Theme.ink
 			node.stroke.Thickness = if id == selected then 6 else 3.5
+			if node.prize then
+				node.prize.Visible = worth[residentOf(id) or ""] ~= nil
+			end
 			local at = table.find(plan, id)
 			node.step.Text = if at then tostring(at) else ""
 			Ui.clear(node.marks)
@@ -683,18 +717,33 @@ local function map(ctx: Window.Context, focus: string?)
 				table.insert(parts, `{id}{t.owner}/{t.capturer}`)
 			end
 		end
+		for id in TrophyHunt.worth() do
+			table.insert(parts, "+" .. id)
+		end
 		table.sort(parts)
 		return table.concat(parts)
 	end
 	local function detailsKey(): string
 		local t = State.world.territories[selected]
+		local prize = TrophyHunt.worth()[residentOf(selected) or ""] ~= nil
 		return if t
-			then `{t.owner}/{(t.defenders or 0) > 0}/{full()}/{me().derived.leftLand[selected] ~= nil}`
+			then `{t.owner}/{(t.defenders or 0) > 0}/{full()}/{me().derived.leftLand[selected] ~= nil}/{prize}/{TrophyHunt.land(
+				selected
+			)}`
 			else ""
 	end
 	local dirty, painted, detailed = true, "", ""
 	for _, path in
-		{ "world.territories", "me.derived.conquered", "me.derived.conquerCap", "me.derived.leftLand" }
+		{
+			"world.territories",
+			"world.plots",
+			"world.allies",
+			"me.supercolony",
+			"me.hourly.captured",
+			"me.derived.conquered",
+			"me.derived.conquerCap",
+			"me.derived.leftLand",
+		}
 	do
 		ctx.observe(path, function()
 			dirty = true

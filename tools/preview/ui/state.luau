@@ -175,7 +175,7 @@ return function(h, shared)
 			toadstool = true,
 		},
 		protectedUntil = now + 300,
-		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {} },
+		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {}, extra = 0 },
 		derived = {
 			workers = 38,
 			workerCap = 65,

@@ -12,6 +12,7 @@ local Server = script.Parent.Parent
 local Types = require(Shared.Types)
 local Config = require(Shared.Config.Supercolony)
 local Palette = require(Shared.Config.Palette)
+local Territories = require(Shared.Config.Territories)
 local Logic = require(Shared.Logic.Supercolony)
 local Patch = require(Shared.Net.Patch)
 local Clock = require(Shared.Util.Clock)
@@ -84,9 +85,15 @@ local function setPerks(colony: Colony, levels: { [string]: number })
 	end
 end
 
-local function setTag(colony: Colony, tag: string?)
+-- What everybody in the yard sees of it. Name and crest never change.
+local function setTag(colony: Colony, doc: Doc?)
+	local tag = if doc then doc.tag else nil
 	if World.root.plots[colony.slot].tag ~= tag then
 		World.set({ "plots", colony.slot, "tag" }, tag)
+		World.set(
+			{ "plots", colony.slot, "crest" },
+			if doc then { name = doc.name, color = doc.color, emblem = doc.emblem } else nil
+		)
 	end
 end
 
@@ -151,7 +158,7 @@ local function settle(colony: Colony, doc: Doc)
 		dropReceived(colony, doc)
 		colony:touch({ "supercolony" })
 		show(colony, doc)
-		setTag(colony, doc.tag)
+		setTag(colony, doc)
 		setPerks(colony, doc.research)
 	elseif mine.request == doc.id and mine.id == nil then
 		if member then
@@ -736,6 +743,16 @@ local function countMetric(colony: Colony, metric: string, amount: number)
 	end
 end
 
+-- Starts the day's counts anew when there is a new day. Returns the time.
+local function today(mine: Types.SupercolonyMembership): number
+	local now = Clock.now()
+	if mine.day ~= now // 86400 then
+		mine.day = now // 86400
+		mine.victims, mine.extra = {}, 0
+	end
+	return now
+end
+
 local function scoreKill(killer: Colony, ownerId: string)
 	local victim = ColonyService.byId(ownerId)
 	if not victim or killer == victim then
@@ -746,16 +763,75 @@ local function scoreKill(killer: Colony, ownerId: string)
 	if not batch or not theirs.id or theirs.id == mine.id then
 		return
 	end
-	local today = Clock.now() // 86400
-	if mine.day ~= today then
-		mine.day = today
-		mine.victims = {}
-	end
-	local taken = mine.victims[victim.id] or 0
-	if taken < Config.VICTIM_CAP then
-		mine.victims[victim.id] = taken + 1
+	local now = today(mine)
+	if Logic.trophiesLeft(mine, victim.id, now) > 0 then
+		mine.victims[victim.id] = (mine.victims[victim.id] or 0) + 1
 		batch.trophies += 1
 		killer:touch({ "supercolony" })
+	end
+end
+
+-- Whether this colony is on the player's side: itself, an ally or a member of the same supercolony, whose `tag` it had.
+local function friendly(colony: Colony, other: string, tag: string?): boolean
+	return other == colony.id
+		or World.areAllies(colony.id, other)
+		or (tag ~= nil and tag == World.root.plots[colony.slot].tag)
+end
+
+local lastPlace: { [string]: string } = {} -- user id -> the territory they captured last
+local lost: { [string]: { by: string, tag: string?, at: number } } = {} -- territory id -> who held it before
+
+local function landChanged(id: string, owner: string?, old: string?)
+	if old then
+		local tag: string? = nil
+		for _, plot in World.root.plots do
+			if plot.owner == old then
+				tag = plot.tag
+			end
+		end
+		lost[id] = { by = old, tag = tag, at = Clock.now() }
+	end
+	if owner and ColonyService.byId(owner) then
+		lastPlace[owner] = id
+	end
+end
+
+-- Friends could pass land around for ever, so what one of them held or lives on pays the others nothing.
+local function conquered(colony: Colony): boolean
+	local id = lastPlace[colony.id]
+	local before, def = lost[id], Territories.byId[id]
+	if
+		before
+		and before.by ~= colony.id
+		and Clock.now() - before.at < Config.HANDOVER
+		and friendly(colony, before.by, before.tag)
+	then
+		return false
+	elseif def.kind == "Home" then
+		local plot = World.root.plots[tostring(def.homeSlot)]
+		return plot.owner ~= nil and not friendly(colony, plot.owner, plot.tag)
+	end
+	return true
+end
+
+-- Feats and not metrics: they leave out what could be repeated for nothing, such as the same place twice an hour.
+local function scoreFeat(colony: Colony, metric: string, _: number, arg: string?)
+	for _, way in Config.ways do
+		local pay = if way.metric == metric and way.pays and arg then way.pays[arg] else nil
+		if not pay or (metric == "capture" and not conquered(colony)) then
+			continue
+		end
+		local batch = batchOf(colony)
+		if not batch then
+			return
+		end
+		local mine = mineOf(colony)
+		pay = math.min(pay, Logic.extraLeft(mine, today(mine)))
+		if pay > 0 then
+			mine.extra += pay
+			batch.trophies += pay
+			colony:touch({ "supercolony" })
+		end
 	end
 end
 
@@ -827,6 +903,7 @@ function SupercolonyService.Init()
 		end
 		invites[colony.id] = nil
 		perksOf[colony] = nil
+		lastPlace[colony.id] = nil
 	end)
 	Bus.left:Connect(function(colony: Colony, saved: boolean)
 		local mine = mineOf(colony)
@@ -841,6 +918,8 @@ function SupercolonyService.Init()
 	end)
 	Bus.metric:Connect(countMetric)
 	Bus.unitKilled:Connect(scoreKill)
+	Bus.territoryChanged:Connect(landChanged)
+	Bus.feat:Connect(scoreFeat)
 end
 
 function SupercolonyService.Start()

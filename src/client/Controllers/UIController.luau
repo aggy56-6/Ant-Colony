@@ -30,6 +30,7 @@ local Popups = require(UI.Popups)
 local Reveal = require(UI.Reveal)
 local Store = require(UI.Store)
 local SupercolonyInvites = require(UI.SupercolonyInvites)
+local TrophyHunt = require(UI.TrophyHunt)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Welcome = require(UI.Welcome)
@@ -316,6 +317,7 @@ function UIController.Start()
 		Motion.plain = value == true
 	end)
 	build()
+	TrophyHunt.watch()
 	-- Rebuild once a resize settles, not on every frame of a drag.
 	local ticket = 0
 	local function resized()

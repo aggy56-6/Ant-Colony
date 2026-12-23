@@ -5,6 +5,7 @@ local Tabs = UI.Supercolony
 
 local builders: { [string]: (Window.Context) -> () } = {
 	home = require(Tabs.Home),
+	trophies = require(Tabs.Trophies),
 	members = require(Tabs.Members),
 	perks = require(Tabs.Perks),
 	quests = require(Tabs.Quests),
@@ -17,10 +18,11 @@ return {
 	width = 1140,
 	tabs = {
 		{ id = "home", label = "Council", icon = "supercolony", tone = "plum" },
-		{ id = "members", label = "Members", icon = "worker", tone = "honey" },
+		{ id = "trophies", label = "Trophies", icon = "trophy", tone = "honey" },
+		{ id = "members", label = "Members", icon = "worker", tone = "bark" },
 		{ id = "perks", label = "Perks", icon = "research", tone = "leaf" },
 		{ id = "quests", label = "Quests", icon = "gift", tone = "berry" },
-		{ id = "find", label = "Rankings", icon = "mandibles", tone = "dew" },
+		{ id = "find", label = "Rankings", icon = "queens", tone = "dew" },
 	},
 	build = function(ctx: Window.Context)
 		builders[ctx.tab](ctx)

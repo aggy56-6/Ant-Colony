@@ -13,7 +13,7 @@ export type Words = { mouse: string?, touch: string?, gamepad: string? }
 export type Seen = { [string]: number }
 export type Tip = {
 	id: string,
-	code: string, -- one letter in the save: never reuse or change one
+	code: string, -- one letter in the save, a to z and then A to Z: never reuse or change one
 	icon: string,
 	text: Words,
 	keys: Words?,
@@ -442,6 +442,21 @@ Tips.list = {
 			return has(seen, "played", 900)
 		end,
 		mark = "menu:shop",
+	},
+	{
+		id = "trophies",
+		code = "A",
+		icon = "trophy",
+		text = {
+			mouse = "Trophies come from rivals, land and bosses: Clan, then Trophies",
+			touch = "Trophies come from rivals, land and bosses: Clan, then Trophies",
+			gamepad = "Trophies come from rivals, land and bosses: Clan, then Trophies",
+		},
+		learn = { "trophies" },
+		ready = function(me)
+			return me.supercolony.id ~= nil
+		end,
+		mark = "menu:supercolony",
 	},
 	-- The game shows or says these at the right moment itself, so they only stand on the list.
 	{
