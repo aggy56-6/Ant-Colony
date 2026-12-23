@@ -12,8 +12,8 @@ local Game = require(Shared.Config.Game)
 local Palette = require(Shared.Config.Palette)
 local Research = require(Shared.Config.Research)
 local Territories = require(Shared.Config.Territories)
-local Units = require(Shared.Config.Units)
 local Digging = require(Shared.Logic.Digging)
+local Lineup = require(Shared.Logic.Lineup)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -455,20 +455,68 @@ local function map(ctx: Window.Context, focus: string?)
 				end
 			end))
 		end
+		local guards = if territory then territory.guards else nil
+		if kind and #kind.defenders > 0 and not owner then
+			local odds = Facts.odds(me(), kind, guards)
+			local tone = if odds.level == "good"
+				then Theme.tones.leaf.face
+				elseif odds.level == "even" then Theme.tones.honey.face
+				else Theme.tones.berry.face
+			Ui.frame({
+				Name = "Odds",
+				LayoutOrder = 0,
+				Size = UDim2.new(1, -4, 0, 58),
+				BackgroundColor3 = Ui.shade(tone, -0.35),
+				Parent = info,
+			}, {
+				Ui.corner(10),
+				Icons.view("soldier", {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, 6, 0.5, 0),
+					Size = UDim2.fromOffset(44, 44),
+				}) :: any,
+				Ui.fit(
+					odds.text,
+					24,
+					{ Position = UDim2.fromOffset(56, 4), Size = UDim2.new(1, -64, 0, 28) },
+					2.5
+				),
+				Ui.fit(
+					`Your power {Format.short(me().derived.power)}, theirs {Format.short(
+						math.round(odds.need)
+					)}`,
+					19,
+					{
+						FontFace = Theme.body,
+						Position = UDim2.fromOffset(56, 31),
+						Size = UDim2.new(1, -64, 0, 22),
+					}
+				),
+			})
+		end
 		if kind then
 			for _, fact in Facts.bonuses(kind) do
 				line(fact.icon, fact.text)
 			end
 			if #kind.defenders > 0 and not owner then
-				for _, d in kind.defenders do
-					local unit = Units.byId[d.unit]
-					line("soldier", `{d.count}x {unit.name}{if unit.splash then ", hits groups" else ""}`)
+				if kind.matches then
+					line("picnic", "As strong as the best colony here")
 				end
-				local waves = #kind.reinforcements
-				line(
-					"swarm",
-					`Then hold off {waves} {if waves == 1 then "wave" else "waves"} of reinforcements`
-				)
+				for _, guard in Facts.guards(guards or kind.defenders) do
+					local note = if guard.elite
+						then ", elite"
+						elseif guard.unit.splash then ", hits groups"
+						else ""
+					line("soldier", `{guard.count}x {guard.unit.name}{note}`)
+				end
+				local waves, least, most = #kind.reinforcements, math.huge, 0
+				for _, wave in kind.reinforcements do
+					local n = Lineup.count(wave.units)
+					least, most = math.min(least, n), math.max(most, n)
+				end
+				local size = if least == most then `{most}` else `{least} to {most}`
+				line("swarm", `Then {waves} {if waves == 1 then "wave" else "waves"} of {size} come to help`)
+				line("swarm", "The stronger your army, the stronger they are")
 			end
 		end
 		if target.defenders > 0 then

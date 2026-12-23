@@ -184,7 +184,10 @@ return {
 		t.ok(colony:stat("income") > 1.049)
 		t.eq(colony:stat("workers.bonus"), 10)
 		t.eq(g.metrics["1:capture:TwigCamp"], 1)
-		t.eq(g.metrics["1:kill:worker_guard"], 3, "two on guard, one that came to help")
+		t.ok(
+			(g.metrics["1:kill:worker_guard"] or 0) + (g.metrics["1:kill:soldier"] or 0) >= 4,
+			"two on guard, two that came to help"
+		)
 		g.h:advance(12)
 		t.ok(g.metrics["1:hold:TwigCamp"] >= 10)
 		t.eq(g.h:request(g.players[1], "SendArmy", "1", nil), true)
@@ -252,6 +255,165 @@ return {
 		t.eq(land.capturer, nil)
 		t.eq(land.defenders, 8)
 		g.h:assertClean()
+	end,
+	["the Picnic follows the strongest colony: up at once, down after a while, never in a fight"] = function(
+		t
+	)
+		local g = boot(2, true)
+		g.h:shared("Config/Bots").MAX = 0
+		g.h:shared("Config/Game").EVENT_CHANCE = 0 -- rain would make everybody stronger
+		local Lineup, War = g.h:shared("Logic/Lineup"), g.h:shared("Config/Territories").war
+		local land = g.territory("picnic")
+		local floor = Lineup.strength(g.h:shared("Config/Territories").kinds.Picnic.defenders)
+		local function guards()
+			local dps, hp, n = 0, 0, 0
+			for _, u in g.Units.sim.units do
+				if u.alive and u.owner == "neutral" and u.goal.id == "picnic" then
+					n += 1
+					dps += u.damage / u.def.cooldown
+					hp += u.maxHp
+				end
+			end
+			return math.sqrt(dps * hp), n
+		end
+		g.h:advance(6)
+		t.near(guards(), floor, floor * 0.01, "a young yard finds the usual garrison")
+		local uids = {}
+		for i = 1, 8 do
+			uids[i] = g.build(1, "stag_arena", 16 + i * 4)
+		end
+		g.h:advance(6)
+		local strong, count = guards()
+		local top = g.Units.strength(g.colonies[1])
+		t.eq(g.colonies[1].data.derived.power, math.round(top))
+		t.ok(strong > top * 0.75 and strong < top * 1.1, `{strong} for {top}`)
+		t.eq(count, 16)
+		t.near(Lineup.strength(land.guards), strong, strong * 0.01, "everyone can see what stands there")
+
+		-- barracks put away just before the attack are not forgotten
+		for _, uid in uids do
+			g.colonies[1]:set({ "buildings", uid }, nil)
+		end
+		g.Bus.buildingsChanged:Fire(g.colonies[1])
+		g.h:advance(60)
+		t.near(guards(), strong, strong * 0.01)
+		g.h:advance(War.MEMORY)
+		t.near(guards(), floor, floor * 0.01, "after a quarter of an hour they are")
+
+		-- somebody grows while others fight there
+		g.build(2, "ladybird_lodge")
+		g.h:advance(20)
+		g.h:request(g.players[2], "SendArmy", "1", "picnic")
+		for _ = 1, 100 do
+			g.h:advance(1)
+			if (guards()) < floor * 0.999 or g.Units.sim.zones.picnic.awakeUntil >= g.Units.sim.tick then
+				break
+			end
+		end
+		for i = 1, 8 do
+			g.build(1, "stag_arena", 16 + i * 4)
+		end
+		g.h:advance(5.5)
+		t.ok((guards()) <= floor * 1.01, "nobody changes in the middle of a fight")
+		g.h:request(g.players[2], "SendArmy", "1", nil)
+		g.h:advance(60)
+		t.near(guards(), strong, strong * 0.02, "but soon after")
+		g.h:leave(g.players[1])
+		g.h:advance(8)
+		t.near(guards(), floor, floor * 0.01, "the strongest has left")
+		g.h:assertClean()
+	end,
+	["fallen guards of the Picnic are replaced while it is fought over"] = function(t)
+		local g = boot(1, true)
+		g.h:shared("Config/Bots").MAX = 0
+		g.build(1, "ladybird_lodge")
+		g.build(1, "ladybird_lodge")
+		g.h:advance(40)
+		local sim, land = g.Units.sim, g.territory("picnic")
+		for _, u in sim.units do -- they can only stand there
+			if u.owner == "neutral" and u.goal.id == "picnic" then
+				u.damage = 0
+			end
+		end
+		g.h:request(g.players[1], "SendArmy", "1", "picnic")
+		for _, u in sim.units do
+			if u.owner == "1" then
+				u.x, u.z, u.damage = 0, 20, 0
+			end
+		end
+		g.h:advance(1)
+		local fell = 0
+		for _, u in table.clone(sim.units) do
+			if u.owner == "neutral" and u.goal.id == "picnic" and fell < 3 then
+				fell += 1
+				sim:remove(u)
+			end
+		end
+		g.h:advance(1)
+		t.eq(land.defenders, 13)
+		local relief = g.h:shared("Config/Territories").kinds.Picnic.relief
+		g.h:advance(relief + 1)
+		t.eq(land.defenders, 14, "one at a time")
+		g.h:assertClean()
+	end,
+	["a wave is as heavy as the army it meets, and calling soldiers off does not shrink it much"] = function(
+		t
+	)
+		local function first(barracks, count, trick)
+			local g = boot(1, true)
+			g.h:shared("Config/Bots").MAX = 0
+			local uids = {}
+			for i = 1, count do
+				uids[i] = g.build(1, barracks, 14 + i * 5)
+			end
+			if trick then
+				g.colonies[1]:setSource("test", { { stat = "army.slots", op = "add", value = 1 } })
+				g.h:advance(0.5)
+				for i = 2, count do
+					g.h:advance(0.5)
+					t.eq(g.h:request(g.players[1], "AssignBarracks", uids[i], "2"), true)
+				end
+			end
+			g.h:advance(60)
+			local heard
+			g.h:shared("Net", g.h:env("client", g.players[1])).on("Effect", function(name, data)
+				if name == "reinforcements" then
+					heard = data
+				end
+			end)
+			g.h:request(g.players[1], "SendArmy", "1", "twig_1")
+			if trick then
+				g.h:request(g.players[1], "SendArmy", "2", "twig_1")
+			end
+			for _ = 1, 400 do
+				g.h:advance(0.25)
+				if trick and g.territory("twig_1").progress > 0.2 and not heard then
+					trick = false
+					g.h:request(g.players[1], "SendArmy", "2", nil)
+				end
+				if heard then
+					break
+				end
+			end
+			t.ok(heard, "a wave came")
+			local dps, hp, n = 0, 0, 0
+			for _, u in g.Units.sim.units do
+				if u.alive and u.owner == "neutral" and u.goal.id == "twig_1" then
+					n += 1
+					dps += u.damage / u.def.cooldown
+					hp += u.maxHp
+				end
+			end
+			t.eq({ n, heard.count }, { 2, 2 }, "a small one, at a camp like this")
+			g.h:assertClean()
+			return math.sqrt(dps * hp), g.Units.strength(g.colonies[1]), heard
+		end
+		local weak = first("soldier_den", 2)
+		local strong, army, heard = first("stag_arena", 4)
+		t.ok(strong > weak * 10, `{weak} and {strong}`)
+		t.ok(strong > army * 0.25, `{strong} against {army}`)
+		t.eq(heard.elite, true)
+		t.ok(first("stag_arena", 4, true) > strong * 0.7, "most of the army was called off")
 	end,
 	["a protected camp is closed to everyone else until the timer ends"] = function(t)
 		local g = boot(2)

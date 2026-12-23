@@ -12,6 +12,8 @@ local Types = require(Shared.Types)
 local Bots = require(Shared.Config.Bots)
 local Game = require(Shared.Config.Game)
 local Territories = require(Shared.Config.Territories)
+local Lineup = require(Shared.Logic.Lineup)
+local Units = require(Shared.Config.Units)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bus = require(Server.Bus)
@@ -29,7 +31,11 @@ type State = {
 	pub: Types.PublicTerritory,
 	guards: { [Unit]: boolean }, -- true: posted here; false: came as reinforcements
 	guardCount: number,
-	guardMax: number,
+	lineup: { Types.Posting }, -- the garrison, complete or not
+	guardMax: number, -- soldiers in it
+	strength: number, -- what the lineup is worth
+	reliefIn: number, -- seconds until the next fallen guard is replaced
+	army: { [string]: Siege }, -- the most each colony has had ordered here since the flag last lay on the ground
 	wild: boolean, -- not held by anyone since its garrison last stood here
 	wave: number, -- reinforcements sent against the flag now going up
 	leader: string?, -- player moving the flag right now
@@ -40,8 +46,11 @@ type State = {
 	left: { [string]: number }, -- owner ids that gave it up -> when they may take it again
 	gift: string?, -- who gave it up, while neither its garrison nor an attacker has made it a fight again
 }
+type Siege = { now: number, most: number, air: number } -- strength; `air` = share of it that flies
 type Crowd = { [string]: number } -- owner id -> units standing in the zone
+type Force = { dps: number, health: number, flying: number } -- soldiers added up; `flying` = the fliers' health
 
+local WAR = Territories.war
 local STEP = 0.25
 local REINFORCE_FROM = 26 -- studs outside the circle; inside the leash of the soldiers holding it
 local HOLD_REPORT = 5 -- seconds between "hold" metrics
@@ -53,18 +62,19 @@ local list: { State } = {}
 local rng = Random.new()
 
 for _, def in Territories.list do
-	local guardMax = 0
-	for _, row in Territories.kinds[def.kind].defenders do
-		guardMax += row.count
-	end
+	local kind = Territories.kinds[def.kind]
 	local state: State = {
 		def = def,
-		kind = Territories.kinds[def.kind],
+		kind = kind,
 		zone = sim.zones[def.id],
 		pub = World.root.territories[def.id],
 		guards = {},
 		guardCount = 0,
-		guardMax = guardMax,
+		lineup = kind.defenders,
+		guardMax = Lineup.count(kind.defenders),
+		strength = Lineup.strength(kind.defenders),
+		reliefIn = 0,
+		army = {},
 		wild = true,
 		wave = 0,
 		quietFor = math.huge,
@@ -222,6 +232,44 @@ function TerritoryService.giveUp(colony: Colony, id: string): (boolean, string?)
 	return true
 end
 
+---------------------------------------------------------------- the strongest colony
+
+-- How strong each player's colony was at its best lately. Taking barracks away right before an attack changes nothing.
+local peaks: { [string]: { strength: number, air: number, at: number } } = {}
+
+local function remember()
+	local now = Clock.now()
+	for id in peaks do
+		if not ColonyService.byId(id) then
+			peaks[id] = nil
+		end
+	end
+	for _, colony in ColonyService.all() do
+		local strength, air = UnitService.strength(colony)
+		local peak = peaks[colony.id]
+		if not peak or strength >= peak.strength or now - peak.at >= WAR.MEMORY then
+			peaks[colony.id] = { strength = strength, air = air, at = now }
+		end
+	end
+end
+
+-- Strength of the strongest player's colony here and how much of it flies.
+local function strongest(): (number, number)
+	local best, air = 0, 0
+	for _, peak in peaks do
+		if peak.strength > best then
+			best, air = peak.strength, peak.air
+		end
+	end
+	return best, air
+end
+
+-- What an army of this strength would have to beat at a wild place, reinforcements included.
+function TerritoryService.worth(id: string, army: number): number
+	local state = states[id]
+	return Lineup.worth(state.kind, state.lineup, army)
+end
+
 ---------------------------------------------------------------- garrisons
 
 -- Sends the reinforcements away, and with `all` the garrison too.
@@ -233,63 +281,146 @@ local function dismiss(state: State, all: boolean)
 	end
 end
 
+local function post(state: State, posting: Types.Posting, seat: number, x: number?, z: number?): Unit
+	local hp, damage = Lineup.scales(posting.boost)
+	return UnitService.spawnNpc({
+		owner = "neutral",
+		unit = posting.unit,
+		zone = state.zone,
+		seat = seat,
+		x = x,
+		z = z,
+		hpScale = hp,
+		damageScale = damage,
+		elite = (posting.boost or 1) >= WAR.ELITE,
+	})
+end
+
+-- Strength of everyone fighting for this flag, and how much of it flies. Calling soldiers off shortly before a wave
+-- helps little, because the most there has been still counts.
+local function besiegers(state: State, leader: string): (number, number)
+	local total, flying = 0, 0
+	for id, siege in state.army do
+		if sim:friendly(leader, id) then
+			local strength = math.max(siege.now, siege.most * WAR.SIEGE_MEMORY)
+			total += strength
+			flying += strength * siege.air
+		end
+	end
+	return total, if total > 0 then flying / total else 0
+end
+
 local function reinforce(state: State, leader: string)
 	state.wave += 1
 	local zone = state.zone
+	local wave = Lineup.wave(state.kind, state.wave, besiegers(state, leader))
 	local side = rng:NextNumber(0, 2 * math.pi)
 	local r = zone.radius + REINFORCE_FROM
 	local seat, abreast = 0, 0
-	for _, row in state.kind.reinforcements[state.wave] do
+	local best = wave[1]
+	for _, row in wave do
+		if Lineup.power(Units.byId[row.unit]) > Lineup.power(Units.byId[best.unit]) then
+			best = row
+		end
 		for _ = 1, row.count do
 			seat += 1
 			abreast = (seat // 2) * (if seat % 2 == 0 then 5 else -5) / r
-			local u = UnitService.spawnNpc({
-				owner = "neutral",
-				unit = row.unit,
-				zone = zone,
-				seat = seat,
-				x = zone.x + math.cos(side + abreast) * r,
-				z = zone.z + math.sin(side + abreast) * r,
-			})
+			local a = side + abreast
+			local u = post(state, row, seat, zone.x + math.cos(a) * r, zone.z + math.sin(a) * r)
 			state.guards[u] = false
 			state.guardCount += 1
 		end
 	end
-	local colony = ColonyService.resident(leader)
-	if colony then
-		colony:effect("reinforcements", {
-			territory = state.def.id,
-			x = zone.x + math.cos(side) * r,
-			z = zone.z + math.sin(side) * r,
-			left = #state.kind.reinforcements - state.wave,
-		})
+	for id in state.army do
+		local colony = if sim:friendly(leader, id) then ColonyService.resident(id) else nil
+		if colony then
+			colony:effect("reinforcements", {
+				territory = state.def.id,
+				x = zone.x + math.cos(side) * r,
+				z = zone.z + math.sin(side) * r,
+				left = #state.kind.reinforcements - state.wave,
+				count = seat,
+				unit = best.unit,
+				elite = (best.boost or 1) >= WAR.ELITE,
+			})
+		end
 	end
 end
 
+-- Fills gaps in the line-up with at most `most` new guards. Whoever already stands there and fits stays, with the
+-- strength of the line-up as it is now; whoever doesn't goes.
+local function man(state: State, most: number)
+	local have: { [string]: { Unit } } = {}
+	local taken: { [number]: boolean } = {}
+	for u, posted in state.guards do
+		if posted then
+			have[u.def.id] = have[u.def.id] or {}
+			table.insert(have[u.def.id], u)
+		end
+	end
+	local missing: { Types.Posting } = {}
+	for _, row in state.lineup do
+		for _ = 1, row.count do
+			local u = table.remove(have[row.unit] or {})
+			if u then
+				local hp, damage = Lineup.scales(row.boost)
+				UnitService.scaleNpc(u, hp, damage, (row.boost or 1) >= WAR.ELITE)
+				taken[u.seat] = true
+			else
+				table.insert(missing, row)
+			end
+		end
+	end
+	for _, list in have do
+		for _, u in list do
+			sim:remove(u)
+		end
+	end
+	local seat = 0
+	for i = 1, math.min(most, #missing) do
+		repeat
+			seat += 1
+		until not taken[seat]
+		state.guards[post(state, missing[i], seat)] = true
+		state.guardCount += 1
+	end
+	state.reliefIn = state.kind.relief or 0
+end
+
 local function garrison(state: State)
-	local have: { [string]: number } = {}
 	dismiss(state, false)
+	if state.kind.matches then
+		state.lineup = Lineup.garrison(state.kind, strongest())
+		state.guardMax = Lineup.count(state.lineup)
+		state.strength = Lineup.strength(state.lineup)
+		put(state, "guards", state.lineup)
+	end
+	table.clear(state.army)
 	state.wild, state.wave, state.gift = true, 0, nil
 	put(state, "progress", 0)
 	put(state, "capturer", nil)
-	for u in state.guards do
-		have[u.def.id] = (have[u.def.id] or 0) + 1
-	end
-	local seat = 0
-	for _, row in state.kind.defenders do
-		for i = 1, row.count do
-			seat += 1
-			if i > (have[row.unit] or 0) then
-				local u = UnitService.spawnNpc({
-					owner = "neutral",
-					unit = row.unit,
-					zone = state.zone,
-					seat = seat,
-				})
-				state.guards[u] = true
-				state.guardCount += 1
-			end
+	man(state, math.huge)
+end
+
+-- While the fight for its circle goes on, fallen guards of the hardest place are replaced one by one, so that it can't
+-- be worn down by a trickle of soldiers. Once a flag goes up, the waves take over.
+local function relieve(state: State, dt: number)
+	if state.kind.relief and state.wild and state.guardCount < state.guardMax and state.pub.progress == 0 then
+		state.reliefIn -= dt
+		if state.reliefIn <= 0 then
+			man(state, 1)
 		end
+	end
+end
+
+-- A garrison that follows the strongest colony is changed only while it stands there complete and nobody is near.
+local function refresh(state: State)
+	if state.guardCount < state.guardMax or state.wave > 0 or state.zone.awakeUntil >= sim.tick then
+		return
+	end
+	local wanted = Lineup.strength(Lineup.garrison(state.kind, strongest()))
+	if math.abs(wanted / state.strength - 1) > WAR.REFRESH then
+		garrison(state)
 	end
 end
 
@@ -481,6 +612,7 @@ local function settle(state: State, dt: number)
 		put(state, "progress", math.max(0, pub.progress - step))
 	else
 		state.wave = 0
+		table.clear(state.army)
 		put(state, "capturer", nil)
 	end
 end
@@ -496,8 +628,27 @@ local function guarded(state: State): boolean
 	return false
 end
 
--- `enemies` counts event creatures standing here.
-local function update(state: State, crowd: Crowd, enemies: number, dt: number)
+-- Keeps the books on who has how much of an army ordered here.
+local function count(state: State, army: { [string]: Force })
+	for id, siege in state.army do
+		if not army[id] then
+			siege.now = 0
+		end
+	end
+	for id, force in army do
+		local siege = state.army[id]
+		if not siege then
+			siege = { now = 0, most = 0, air = 0 }
+			state.army[id] = siege
+		end
+		siege.now = math.sqrt(force.dps * force.health)
+		siege.air = force.flying / force.health
+		siege.most = math.max(siege.most, siege.now)
+	end
+end
+
+-- `enemies` counts event creatures standing here, `army` everyone with orders to be here.
+local function update(state: State, crowd: Crowd, enemies: number, army: { [string]: Force }?, dt: number)
 	local pub = state.pub
 	local safe = state.zone.safeFor
 	if safe then
@@ -522,6 +673,8 @@ local function update(state: State, crowd: Crowd, enemies: number, dt: number)
 	end
 	if not visitors then
 		state.refused = {}
+	elseif army and not controller then
+		count(state, army)
 	end
 	local blocked = enemies > 0 or state.suspended or guarded(state)
 	put(state, "contested", contested or (visitors and blocked and pub.progress > 0))
@@ -551,6 +704,9 @@ local function update(state: State, crowd: Crowd, enemies: number, dt: number)
 		end
 	elseif visitors then
 		state.quietFor = 0
+		if guarded(state) and not state.suspended then
+			relieve(state, dt)
+		end
 	elseif not state.suspended and (state.guardCount < state.guardMax or state.wave > 0) then
 		state.quietFor += dt
 		if state.quietFor >= state.kind.respawn then
@@ -560,21 +716,33 @@ local function update(state: State, crowd: Crowd, enemies: number, dt: number)
 end
 
 local function step(dt: number)
+	local armies: { [string]: { [string]: Force } } = {}
 	local crowds: { [string]: Crowd } = {}
 	local enemies: { [string]: number } = {}
 	for _, u in sim.units do
 		local zone = u.zone
 		if not u.alive then
 			continue
-		elseif u.player and zone then
+		end
+		local goal = u.goal
+		if u.player and goal and not goal.owner then -- only wild land sends reinforcements
+			local army = armies[goal.id] or {}
+			armies[goal.id] = army
+			local force = army[u.owner] or { dps = 0, health = 0, flying = 0 }
+			army[u.owner] = force
+			force.dps += u.damage / u.def.cooldown
+			force.health += u.maxHp
+			force.flying += if u.air then u.maxHp else 0
+		end
+		if u.player and zone then
 			local crowd = crowds[zone.id]
 			if not crowd then
 				crowd = {}
 				crowds[zone.id] = crowd
 			end
 			crowd[u.owner] = (crowd[u.owner] or 0) + 1
-		elseif u.owner == "event" and u.goal then
-			enemies[u.goal.id] = (enemies[u.goal.id] or 0) + 1
+		elseif u.owner == "event" and goal then
+			enemies[goal.id] = (enemies[goal.id] or 0) + 1
 		end
 	end
 	local now = Clock.now()
@@ -588,7 +756,7 @@ local function step(dt: number)
 				forgive(state, id)
 			end
 		end
-		update(state, crowds[state.def.id] or {}, enemies[state.def.id] or 0, dt)
+		update(state, crowds[state.def.id] or {}, enemies[state.def.id] or 0, armies[state.def.id], dt)
 		local host = if state.def.kind == "Home" then resident(state) else nil
 		if host then
 			UnitService.setRally(host, state.pub.owner ~= nil or state.pub.capturer ~= nil)
@@ -654,6 +822,7 @@ function TerritoryService.Init()
 	end)
 	Bus.vacating:Connect(function(colony: Colony)
 		for _, state in list do
+			state.army[colony.id] = nil
 			local pub = state.pub
 			local own = state.def.homeSlot ~= nil and tostring(state.def.homeSlot) == colony.slot
 			if pub.owner == colony.id or (own and state.def.kind == "Home") then
@@ -681,9 +850,19 @@ end
 
 function TerritoryService.Start()
 	ColonyService.handle("GiveUpTerritory", TerritoryService.giveUp)
-	local lag = 0
+	local lag, look = 0, math.huge
 	RunService.Heartbeat:Connect(function(dt: number)
 		lag += dt
+		look += dt
+		if look >= WAR.LOOK then
+			look = 0
+			remember()
+			for _, state in list do
+				if state.kind.matches and state.wild and not state.suspended then
+					refresh(state)
+				end
+			end
+		end
 		if lag >= STEP - 1e-6 then
 			local elapsed = math.min(lag, 1)
 			lag = 0

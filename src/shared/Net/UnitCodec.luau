@@ -13,7 +13,7 @@ export type Spawn = {
 	hp: number,
 	flags: number,
 }
--- def = Units.index, slot = plot slot of the owner (0 = neutral, 7 = event enemy), army 0..4, hp = 0..1, flags: bit 0 = hatched by a mutated barracks
+-- def = Units.index, slot = plot slot of the owner (0 = neutral, 7 = event enemy), army 0..4, hp = 0..1, flags: bit 0 = hatched by a mutated barracks, bit 1 = elite
 export type Move = { nid: number, x: number, z: number, hp: number, yaw: number } -- hp 0..1, yaw radians
 export type Shot = { from: number, to: number }
 

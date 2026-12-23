@@ -8,7 +8,6 @@ local Types = require(Shared.Types)
 local Bots = require(Shared.Config.Bots)
 local Buildings = require(Shared.Config.Buildings)
 local Territories = require(Shared.Config.Territories)
-local Units = require(Shared.Config.Units)
 local World = require(Server.World)
 local ArmyService = require(Server.Services.ArmyService)
 local ColonyService = require(Server.Services.ColonyService)
@@ -43,23 +42,6 @@ local rng = Random.new()
 
 local function between(range: { number }): number
 	return rng:NextNumber(range[1], range[2])
-end
-
--- What a wild garrison and its reinforcements are worth, on the scale of UnitService.strength
-local garrison: { [string]: number } = {}
-for kind, row in Territories.kinds do
-	local dps, health = 0, 0
-	for _, d in row.defenders do
-		local unit = Units.byId[d.unit]
-		dps += d.count * unit.damage / unit.cooldown
-		health += d.count * unit.hp
-	end
-	for _, wave in row.reinforcements do -- these come later, against soldiers who have healed or been replaced
-		for _, d in wave do
-			health += d.count * Units.byId[d.unit].hp / 2
-		end
-	end
-	garrison[kind] = math.sqrt(dps * health)
 end
 
 function Warlord.new(now: number): State
@@ -201,7 +183,10 @@ local function decide(colony: Colony, temper: Temper, state: State, yard: Yard, 
 				not land.capturer
 				and not yard.wanted[def.id]
 				and next(yard.present[def.id] or {}) == nil
-				and mine >= (if land.defenders > 0 then garrison[def.kind] * Bots.EXPAND_ODDS else 0)
+				and mine
+					>= (if land.defenders > 0
+						then TerritoryService.worth(def.id, mine) * Bots.EXPAND_ODDS
+						else 0)
 			then
 				table.insert(free, def)
 			end

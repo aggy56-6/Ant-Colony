@@ -47,6 +47,7 @@ export type Npc = {
 	z: number?,
 	hpScale: number?,
 	damageScale: number?,
+	elite: boolean?, -- drawn bigger and darker
 }
 
 local STEP = 1 / Game.SIM_HZ
@@ -69,6 +70,7 @@ end
 
 local forces: { [string]: Force } = {} -- by owner id
 local byNid: { [number]: Unit } = {}
+local elites: { [Unit]: boolean } = {}
 local lastNid = 0
 local spawnQueue: { Unit } = {}
 local deathQueue: { number } = {}
@@ -162,6 +164,7 @@ local function restat(colony: Colony)
 	end
 	local cap = math.floor(colony:stat("soldiers.cap"))
 	colony:derive("soldierCap", cap)
+	colony:derive("power", math.round((UnitService.strength(colony))))
 	disband(force, cap)
 end
 
@@ -386,8 +389,22 @@ function UnitService.spawnNpc(npc: Npc): Unit
 		guard = true,
 	})
 	byNid[nid] = u
+	elites[u] = npc.elite == true
 	table.insert(spawnQueue, u)
 	return u
+end
+
+-- Makes a guard stronger or weaker where it stands. It keeps its share of health.
+function UnitService.scaleNpc(u: Unit, hpScale: number, damageScale: number, elite: boolean)
+	local def = u.def
+	sim:setStats(
+		u,
+		{ hp = def.hp * hpScale, damage = def.damage * damageScale, range = def.range, speed = def.speed }
+	)
+	if (elites[u] or false) ~= elite then
+		elites[u] = elite
+		table.insert(spawnQueue, u) -- a repeated spawn updates the client's copy
+	end
 end
 
 function UnitService.onDied(handler: (Unit, string?) -> ())
@@ -395,13 +412,13 @@ function UnitService.onDied(handler: (Unit, string?) -> ())
 end
 
 -- What a colony's barracks can field, wounded or not: damage per second and health of a full army, multiplied, rooted.
--- Twice the soldiers is twice the number.
-function UnitService.strength(colony: Colony): number
+-- Twice the soldiers is twice the number. Also returns how much of that health flies, 0..1.
+function UnitService.strength(colony: Colony): (number, number)
 	local force = forces[colony.id]
 	if not force then
-		return 0
+		return 0, 0
 	end
-	local dps, health = 0, 0
+	local dps, health, flying = 0, 0, 0
 	local room = colony.data.derived.soldierCap
 	for _, barracks in force.order do
 		local count = math.min(room, barracks.def.squad or 1)
@@ -410,9 +427,10 @@ function UnitService.strength(colony: Colony): number
 			local stats = statsOf(colony, barracks.uid, barracks.unit)
 			dps += count * stats.damage / barracks.unit.cooldown
 			health += count * stats.hp
+			flying += if barracks.unit.class == "flying" then count * stats.hp else 0
 		end
 	end
-	return math.sqrt(dps * health)
+	return math.sqrt(dps * health), if health > 0 then flying / health else 0
 end
 
 -- Combined damage per second of the players' soldiers, and their average health. Bosses are sized by these.
@@ -433,6 +451,7 @@ end
 
 sim.onDeath = function(u: Unit, killer: string?)
 	byNid[u.nid] = nil
+	elites[u] = nil
 	table.insert(deathQueue, u.nid)
 	if u.player then
 		local force = forces[u.owner]
@@ -484,7 +503,7 @@ local function spawnRow(u: Unit): UnitCodec.Spawn
 		x = u.x,
 		z = u.z,
 		hp = u.hp / u.maxHp,
-		flags = if barracks and barracks.mutation then 1 else 0,
+		flags = (if barracks and barracks.mutation then 1 else 0) + (if elites[u] then 2 else 0),
 	}
 end
 

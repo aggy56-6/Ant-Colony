@@ -44,6 +44,7 @@ export type Unit = {
 	def: Types.UnitDef,
 	slot: number,
 	mutated: boolean,
+	elite: boolean,
 	hp: number,
 	position: Vector3, -- as drawn, hover height included
 	fly: boolean,
@@ -163,7 +164,7 @@ local function unmark(u: Record)
 end
 
 local function borrow(u: Record, lod: number, mayBuild: boolean): boolean
-	local color = slotColor(u.slot)
+	local color = if u.elite then Palette.elite else slotColor(u.slot)
 	local look = `{u.def.id}/{color:ToHex()}/{lod}/{u.mutated}`
 	local idle = pool[look]
 	local rig: Ants.Rig
@@ -174,7 +175,8 @@ local function borrow(u: Record, lod: number, mayBuild: boolean): boolean
 		if not mayBuild then
 			return false
 		end
-		local made = Ants.build(u.key, color, u.def.scale * (if u.mutated then 1.15 else 1), lod)
+		local grown = if u.elite then Palette.ELITE_SCALE elseif u.mutated then 1.15 else 1
+		local made = Ants.build(u.key, color, u.def.scale * grown, lod)
 		if u.mutated then
 			for _, part in made.parts do
 				part.Reflectance = 0.3
@@ -278,6 +280,7 @@ local function add(s: UnitCodec.Spawn, now: number)
 		def = def,
 		slot = s.slot,
 		mutated = s.flags % 2 == 1,
+		elite = s.flags // 2 % 2 == 1,
 		hp = s.hp,
 		position = Vector3.new(s.x, if fly then HOVER else 0, s.z),
 		key = Ants.keyFor(def),

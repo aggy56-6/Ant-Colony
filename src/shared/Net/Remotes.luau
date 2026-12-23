@@ -88,7 +88,7 @@ return {
 		-- "offline" ProductionService.Away, "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
 		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
-		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come }, "bossDefeated" { unit, share, amber },
+		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
 		Units = {}, -- (spawns: buffer?, deaths: buffer?) see Net/UnitCodec

@@ -155,7 +155,7 @@ return {
 				t.ok(Units.byId[d.unit])
 			end
 			for _, wave in k.reinforcements do
-				for _, d in wave do
+				for _, d in wave.units do
 					t.ok(Units.byId[d.unit])
 				end
 			end

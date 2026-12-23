@@ -426,6 +426,17 @@ local SHOTS = {
 	{ "inventory", screen("inventory") },
 	{ "colony_map", screen("colony", "pebble_1") },
 	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
+	{ "colony_wild", screen("colony", "stump_1") },
+	{
+		"colony_picnic", -- guarded by the match of a late colony
+		screen("colony", "picnic"),
+		function(_, world, _, shared)
+			local kind = shared("Config/Territories").kinds.Picnic
+			local land = world.territories.picnic
+			land.owner, land.guards = nil, shared("Logic/Lineup").garrison(kind, 256000, 0.2)
+			land.defenders = 16
+		end,
+	},
 	{
 		"colony_full", -- someone else's land while there is no room for more
 		screen("colony", "flower_2"),
@@ -438,6 +449,20 @@ local SHOTS = {
 		screen("colony", "stump_1"),
 		function(me, _, h)
 			me.derived.leftLand = { stump_1 = h.epoch + h.time + 272 }
+		end,
+	},
+	{
+		"reinforcements",
+		function(w)
+			w.h:shared("Net", w.h:env("server")).fire(w.player, "Effect", "reinforcements", {
+				territory = "flower_1",
+				x = 0,
+				z = 0,
+				left = 1,
+				count = 6,
+				unit = "hercules",
+				elite = true,
+			})
 		end,
 	},
 	{ "colony_land", screen("colony", "land") },

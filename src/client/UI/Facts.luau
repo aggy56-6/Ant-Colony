@@ -13,6 +13,7 @@ local Research = require(Shared.Config.Research)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Economy = require(Shared.Logic.Economy)
+local Lineup = require(Shared.Logic.Lineup)
 local Format = require(Shared.Util.Format)
 
 export type Fact = { icon: string, text: string }
@@ -108,6 +109,40 @@ function Facts.bonuses(kind: Types.TerritoryKindDef): { Fact }
 	if kind.kind == "Home" then
 		table.insert(out, { icon = "sugar", text = `Skims {pct(Game.HOME_TRIBUTE)} of its sales` })
 	end
+	return out
+end
+
+-- How the player's soldiers compare with what holds a wild place, waves included.
+export type Odds = { need: number, text: string, level: "good" | "even" | "bad" }
+function Facts.odds(me: Types.PlayerState, kind: Types.TerritoryKindDef, guards: { Types.Posting }?): Odds
+	local need = Lineup.worth(kind, guards or kind.defenders, me.derived.power)
+	local ratio = me.derived.power / need
+	for _, row in Territories.war.odds do
+		if ratio >= row.from then
+			return { need = need, text = row.text, level = row.level :: any }
+		end
+	end
+	error("the last row fits everyone")
+end
+
+-- "2x Centipede, elite", one line per species, the strongest first.
+export type Guard = { unit: Types.UnitDef, count: number, elite: boolean }
+function Facts.guards(list: { Types.Posting }): { Guard }
+	local out: { Guard }, seen = {}, {} :: { [string]: Guard }
+	for _, p in list do
+		local guard = seen[p.unit] :: Guard
+		if not seen[p.unit] then
+			guard = { unit = Units.byId[p.unit], count = 0, elite = false }
+			seen[p.unit] = guard
+			table.insert(out, guard)
+		end
+		guard.count += p.count
+		guard.elite = guard.elite or (p.boost or 1) >= Territories.war.ELITE
+	end
+	table.sort(out, function(a, b)
+		local pa, pb = Lineup.power(a.unit), Lineup.power(b.unit)
+		return if pa == pb then a.unit.id < b.unit.id else pa > pb
+	end)
 	return out
 end
 

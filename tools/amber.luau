@@ -8,12 +8,12 @@ local DAYS = tonumber(process.args[1]) or 7
 local SEED = tonumber(process.args[2]) or 1
 -- Minutes into a visit, place, kind, soldiers beaten there. After these, one more place every half hour.
 local WAR = {
-	{ 6, "twig_1", "TwigCamp", 3 },
-	{ 12, "pebble_1", "PebbleGarrison", 16 },
-	{ 20, "twig_2", "TwigCamp", 3 },
-	{ 26, "pebble_2", "PebbleGarrison", 16 },
-	{ 36, "dew_1", "DewWell", 23 },
-	{ 50, "stump_1", "StumpFort", 27 },
+	{ 6, "twig_1", "TwigCamp", 4 },
+	{ 12, "pebble_1", "PebbleGarrison", 15 },
+	{ 20, "twig_2", "TwigCamp", 4 },
+	{ 26, "pebble_2", "PebbleGarrison", 15 },
+	{ 36, "dew_1", "DewWell", 24 },
+	{ 50, "stump_1", "StumpFort", 30 },
 }
 local LATER = { "FlowerLab", "DewWell", "PebbleGarrison", "StumpFort" }
 local FIRST_HOUR_OF_LAND = 0.4 -- the share of the script a colony manages on its first day

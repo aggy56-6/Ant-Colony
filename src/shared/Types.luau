@@ -87,6 +87,12 @@ export type TerritoryDef = {
 	facing: number, -- radians about Y
 	homeSlot: number?, -- TwigCamp/Home: the plot it belongs to
 }
+-- Soldiers of one species in a wild garrison or a wave of reinforcements. `boost` multiplies what they are worth.
+export type Posting = { unit: string, count: number, boost: number? }
+export type Wave = {
+	share: number, -- its strength next to the army it is sent against; never less than `units` as they stand
+	units: { Posting }, -- how many come, and the least they are; see Logic/Lineup
+}
 export type TerritoryKindDef = {
 	kind: TerritoryKind,
 	name: string,
@@ -94,8 +100,10 @@ export type TerritoryKindDef = {
 	income: number, -- 0.05 = +5% sale income
 	research: number, -- +research speed
 	captureTime: number, -- seconds of uncontested occupation
-	defenders: { { unit: string, count: number } },
-	reinforcements: { { { unit: string, count: number } } }, -- waves, evenly spread over the rise of a flag
+	defenders: { Posting }, -- the least that stands there
+	matches: number?, -- its garrison has this share of the strength of the strongest colony here
+	relief: number?, -- seconds until one fallen guard is replaced while the fight for the place goes on
+	reinforcements: { Wave }, -- evenly spread over the rise of a flag
 	respawn: number, -- seconds before neutral defenders return when nobody holds it
 	difficulty: string,
 }
@@ -309,6 +317,7 @@ export type Derived = {
 	employed: number, -- workers at a forager right now
 	soldiers: number,
 	soldierCap: number,
+	power: number, -- UnitService.strength: what all barracks together can field
 	diggers: number,
 	diggersBusy: number,
 	conquered: number,
@@ -365,6 +374,7 @@ export type PublicTerritory = {
 	contested: boolean,
 	protectedUntil: number?,
 	defenders: number, -- hostile units left inside
+	guards: { Posting }?, -- a garrison that follows the strongest colony (`matches`): what it is made of now
 }
 -- Enemy camps during an event; their ids are valid SendArmy targets while they stand
 export type EventOutpost = { name: string, x: number, z: number, radius: number, defenders: number }

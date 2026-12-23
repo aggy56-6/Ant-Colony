@@ -183,6 +183,7 @@ return function(h, shared)
 			employed = 38,
 			soldiers = 11,
 			soldierCap = 22,
+			power = 9565,
 			diggers = 6,
 			diggersBusy = 2,
 			conquered = 3,
