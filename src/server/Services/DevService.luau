@@ -19,6 +19,7 @@ local BotService = require(script.Parent.BotService)
 local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
 local EventService = require(script.Parent.EventService)
+local TrialService = require(script.Parent.TrialService)
 type Colony = ColonyService.Colony
 
 local SUFFIX = { k = 1e3, m = 1e6, b = 1e9, t = 1e12 } :: { [string]: number }
@@ -138,6 +139,13 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 			end
 			BotService.set(math.clamp(math.floor(n), 0, Game.MAX_PLAYERS))
 			return `{BotService.count()} wild colonies here`
+		end,
+	},
+	trial = {
+		help = "/trial (opens or closes the ant mound)",
+		run = function()
+			TrialService.set(not World.root.trial.open)
+			return if World.root.trial.open then "The mound is open" else "The mound is closed"
 		end,
 	},
 	event = {

@@ -2,6 +2,7 @@
 -- The full network surface. Client -> server entries list a validator per argument and a rate limit;
 -- nothing reaches a service unless every argument passes. Add here first, then implement.
 local Game = require(script.Parent.Parent.Config.Game)
+local Trial = require(script.Parent.Parent.Config.Trial)
 local T = require(script.Parent.Guard)
 
 export type Request = { args: { T.Check }, rate: number } -- calls per second (burst = 2x)
@@ -55,6 +56,11 @@ return {
 		RenameArmy = { args = { T.str(1), T.str(20) }, rate = 1 },
 		QueueConquest = { args = { T.str(1), T.array(id, 10) }, rate = 2 }, -- needs feature:auto_conquer
 		GiveUpTerritory = { args = { id }, rate = 2 }, -- territory id; only land the player holds
+		-- Last Ant Standing, see TrialService
+		TrialStart = { args = {}, rate = 1 }, -- result { id, seed } for Logic/Trial
+		-- run id, number of the first input, the inputs, Logic/Trial.mark after them; result { played, state?, outcome? }
+		TrialMoves = { args = { T.str(16), T.int(0, 1e6), T.bytes(Trial.BATCH), T.int(0, 2 ^ 31) }, rate = 5 },
+		TrialStop = { args = { T.str(16) }, rate = 2 }, -- result TrialService.Outcome
 		-- social
 		RequestAlly = { args = { T.str(20) }, rate = 2 }, -- user id; accepting = requesting back
 		BreakAlly = { args = { T.str(20) }, rate = 2 },

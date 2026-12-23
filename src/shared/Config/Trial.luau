@@ -36,6 +36,8 @@ local Trial = {
 	OPEN = 480,
 	CLOSED = 1920,
 
+	DOOR = 170, -- studs from the middle of the market within which one can go in
+
 	-- How much a player's own device may be ahead of, or behind, the server.
 	AHEAD = 15, -- ticks before the server's clock says so
 	BACKLOG = 10 * TICKS, -- most ticks saved up by a bad connection

@@ -174,6 +174,7 @@ local Tracking = {
 		"settings",
 		"shop",
 		"supercolony",
+		"trial", -- a run of Last Ant Standing
 	},
 	devices = { "phone", "tablet", "computer", "console" },
 
@@ -210,6 +211,7 @@ local Tracking = {
 		HourlyService = { sku = "hourly_quests", kind = "Gameplay" },
 		ChallengeService = { sku = "challenges", kind = "Gameplay" },
 		GoalService = { sku = "goals", kind = "Gameplay" },
+		TrialService = { sku = "last_ant_standing", kind = "Gameplay" },
 		BonusService = { sku = "amber_drops", kind = "Gameplay" },
 		EventService = { sku = "bosses", kind = "Gameplay" },
 		BotService = { sku = "wild_colonies", kind = "Gameplay" },
