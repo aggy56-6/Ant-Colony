@@ -77,7 +77,7 @@ function Scenes.new()
 	end
 	-- how far off a building's part is still drawn (Templates, BuildingRenderer)
 	local function buildingLimit(s)
-		return if s.size < 1.6 then 168 elseif s.size < 7 then 425 else FAR
+		return if s.size < 1.1 then 124 elseif s.size < 7 then 381 else FAR
 	end
 	local function carpet(w, d, y)
 		return Kit.block(nil, C(0, y - 1, 0), V(w, 2, d), MOSS)

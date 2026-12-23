@@ -24,6 +24,8 @@ local FOV = 26
 local PER_FRAME = 2
 local LOOK = 0.15 -- seconds between checks of what has scrolled into view
 local FILL_AHEAD, KEEP = 0.35, 1 -- in heights of the list
+-- Pieces smaller than this share of a building's size are under a pixel or two on a card.
+local SPECK, SPECK_RIM = 0.045, 0.16
 local Model3D = { fov = FOV }
 local templates: { [string]: Model } = {}
 type Slot = {
@@ -77,6 +79,22 @@ local function fill(viewport: ViewportFrame, model: Model, cf: CFrame): Camera
 	return camera
 end
 
+-- Drops what is too small to be seen. The rim needs even less: only what shapes the silhouette.
+local function sift(model: Model, share: number)
+	local _, size = model:GetBoundingBox()
+	local least = math.max(size.X, size.Y, size.Z) * share
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local s = (d :: BasePart).Size
+			if math.max(s.X, s.Y, s.Z) < least then
+				d:Destroy()
+			end
+		elseif d:IsA("Light") then
+			d:Destroy() -- lights do nothing in here
+		end
+	end
+end
+
 local function frame(props: Ui.Props?): ViewportFrame
 	local v = Instance.new("ViewportFrame")
 	v.BackgroundTransparency = 1
@@ -105,7 +123,9 @@ function Model3D.view(model: Model, options: Options?, props: Ui.Props?): Frame
 			ImageTransparency = 0.15,
 			Parent = root,
 		})
-		table.insert(cameras, fill(back, model:Clone() :: Model, cf))
+		local shape = model:Clone() :: Model
+		sift(shape, SPECK_RIM)
+		table.insert(cameras, fill(back, shape, cf))
 	end
 	local front = frame({ ZIndex = 2, Parent = root })
 	if o.silhouette then
@@ -222,7 +242,9 @@ end
 
 function Model3D.building(id: string, colony: Color3, props: Ui.Props?, options: Options?): Frame
 	return Model3D.lazy(`building:{id}:{colony:ToHex()}`, function()
-		return BuildingModels.build(id, colony)
+		local model = BuildingModels.build(id, colony)
+		sift(model, SPECK)
+		return model
 	end, options, props)
 end
 return Model3D

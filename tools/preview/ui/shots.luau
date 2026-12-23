@@ -162,6 +162,139 @@ local SHOTS = {
 	},
 	{ "hud", function() end },
 	{
+		"land_tags", -- the sign and the price tags, laid out flat
+		function(w)
+			local client = "StarterPlayer/StarterPlayerScripts/Client/World/"
+			local new = w.env.genv.Instance.new
+			local shared = "ReplicatedStorage/Shared/"
+			local plot = w.h:find(shared .. "Config/Territories", w.env).plotCFrame(1)
+			local world = w.h:service("Workspace")
+			local land = { ["2,0"] = true }
+			w.h:find(client .. "LandPlates", w.env)(plot, world).refresh(land, 1500, 5000)
+			local Grid = w.h:find(shared .. "Logic/Grid", w.env)
+			local at = roblox.Vector3.new(60 - Grid.HALF, 0, 12 - Grid.HALF)
+			w.h
+				:find(client .. "LandSign", w.env)(world, function() end)
+				.update(plot, plot * at, land, 1500, 5000)
+			local gui = new("ScreenGui")
+			local x = 0
+			for _, name in { "LandTag", "LandSign" } do
+				local tag = w.player.PlayerGui:FindFirstChild(name)
+				local box = new("Frame")
+				box.BackgroundTransparency = 1
+				box.Position = roblox.UDim2.fromOffset(500 + x, 300)
+				box.Size = roblox.UDim2.fromOffset(tag.Size.X.Scale * 24, tag.Size.Y.Scale * 24)
+				box.Parent = gui
+				for _, child in tag:GetChildren() do
+					child.Parent = box
+				end
+				x += 450
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
+		"placing",
+		function(w)
+			w.placement().Init()
+			w.renderer().Start()
+			w.Bridge.place:Fire("toadstool")
+			w.h:advance(0.5)
+		end,
+	},
+	{
+		"lesson", -- the tutorial explains a counter
+		function(w)
+			w.env.spawn(w.tutorial().Start)
+			w.h:advance(0.5, 1 / 30)
+			local target = w.guide().find("count:conquered")
+			local size = w.h:service("Workspace").CurrentCamera.ViewportSize
+			local small = size.X < 1100
+			target._props.AbsolutePosition = if small
+				then roblox.Vector2.new(660, 211)
+				else roblox.Vector2.new(1610, 926)
+			target._props.AbsoluteSize = if small
+				then roblox.Vector2.new(146, 19)
+				else roblox.Vector2.new(300, 42)
+		end,
+		function(me)
+			me.settings = { tutorial = 20 }
+			me.claims = { welcome = true }
+			me.stats = { earn = 100, capture = 1, play = 60 }
+		end,
+	},
+	{
+		"foragers", -- the panels over foragers in their states, drawn flat
+		function(w)
+			local Labels = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/Labels", w.env)
+			local byId = w.h:shared("Config/Buildings", w.env).byId
+			local new = w.env.genv.Instance.new
+			local gui = new("ScreenGui")
+			gui.DisplayOrder = 50
+			for i, s in
+				{
+					{ "crumb_pile", "36/360", 0.1, false, "E" },
+					{ "leaf_station", "212/360", 0.59, false },
+					{ "honey_pot", "Full! 4.2K", 1, true },
+					{ "elder_root", "Needs a worker", 0, false },
+				}
+			do
+				local def = byId[s[1]] or byId.seed_mill
+				local label = Labels.forager(roblox.Vector3.zero, def, function() end)
+				label.set(s[2], s[3], s[4])
+				label.key(s[5])
+				for j, scale in { 1, 0.36 } do
+					local box = new("Frame")
+					box.BackgroundTransparency = 1
+					box.Size = roblox.UDim2.fromOffset(300 * scale, 109 * scale)
+					box.Position = roblox.UDim2.fromOffset(60 + (i - 1) * 340, if j == 1 then 420 else 560)
+					box.Parent = gui
+					for _, child in label.gui:GetChildren() do
+						local copy = if j == 1 then child else child:Clone()
+						copy.Parent = box
+					end
+				end
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
+		"home_sign", -- where it stands on the screen right after arriving; give render.mjs the plot as --backdrop
+		function(w)
+			local Signs = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/HomeSigns", w.env)
+			local new = w.env.genv.Instance.new
+			local size = w.h:service("Workspace").CurrentCamera.ViewportSize
+			local gui = new("ScreenGui")
+			gui.DisplayOrder = 0
+			local small = size.X < 1100
+			local function sign(x, y, pixels, who)
+				local box = new("Frame")
+				box.BackgroundTransparency = 1
+				box.AnchorPoint = roblox.Vector2.new(0.5, 1)
+				box.Position = roblox.UDim2.fromScale(x, y)
+				local side = pixels * math.clamp(size.Y / 900, 0.6, 1.5)
+				box.Size = roblox.UDim2.fromOffset(side, side)
+				box.Parent = gui
+				Signs.draw(box, who)
+			end
+			local rgb = roblox.Color3.fromRGB
+			sign(if small then 0.253 else 0.5, if small then 0.49 else 0.435, 210, {
+				id = 1,
+				name = "Maple",
+				username = "maple_the_ant",
+				color = rgb(226, 72, 60),
+				mine = true,
+			})
+			sign(
+				0.86,
+				0.42,
+				110,
+				{ id = 2, name = "Birch", username = "birch99", color = rgb(70, 140, 235), mine = false }
+			)
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
 		"hud_start",
 		function(w)
 			w.Bridge.toast:Fire("good", "Crumb Pile is in your Stash")
@@ -220,6 +353,7 @@ local SHOTS = {
 	{ "shop_first", screen("shop", "foragers"), fresh(3) },
 	{ "shop_codes", screen("shop", "codes") },
 	{ "sell", screen("sell") },
+	{ "sell_buildings", screen("sell", "buildings") },
 	{
 		"sell_auto",
 		screen("sell", "auto"),
@@ -403,6 +537,15 @@ for _, size in SIZES do
 				list.CanvasPosition = roblox.Vector2.new(0, y)
 			end,
 			State = State,
+			renderer = function()
+				return h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/BuildingRenderer", env)
+			end,
+			placement = function()
+				return h:find(
+					"StarterPlayer/StarterPlayerScripts/Client/Controllers/PlacementController",
+					env
+				)
+			end,
 			tutorial = function()
 				return h:find(client .. "Controllers/TutorialController", env)
 			end,

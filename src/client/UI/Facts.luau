@@ -153,6 +153,17 @@ function Facts.stockValue(me: Types.PlayerState, prices: { [string]: number }): 
 	return total
 end
 
+-- What is in the stores and can be sold, the most precious first.
+function Facts.goods(me: Types.PlayerState): { Types.MaterialDef }
+	local list = {}
+	for i = #Materials.list, 1, -1 do
+		if (me.materials[Materials.list[i].id] or 0) > 0 then
+			table.insert(list, Materials.list[i])
+		end
+	end
+	return list
+end
+
 function Facts.slotOf(world: Types.WorldState, userId: string): string?
 	for slot, plot in world.plots do
 		if plot.owner == userId then
@@ -229,6 +240,11 @@ end
 
 ---------------------------------------------------------------- first minutes
 
+-- What the merchant pays for `count` of a building.
+function Facts.payback(def: Types.BuildingDef, count: number): string
+	local sugar, amber = Economy.sellBack(def)
+	return if amber > 0 then `{Format.short(amber * count)} Amber` else `{Format.short(sugar * count)} Sugar`
+end
 Facts.TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over or skipped
 Facts.TUTORIAL_PARTS = 8
 export type Step = {
@@ -241,7 +257,21 @@ export type Step = {
 	buy: string?, -- building id to buy there
 	place: string?, -- building id to put on the plot
 	action: string?, -- label of the card's own button
+	lesson: number?, -- something to read: what the "tutorial" setting becomes once it was
+	point: string?, -- marked part of the screen it is about
 }
+-- Explains one counter at the bottom right. The setting only grows, so each is read once and none comes back.
+local function lesson(order: number, part: number, icon: string, about: string, text: string): Step
+	return {
+		key = "learn_" .. about,
+		part = part,
+		icon = icon,
+		text = text,
+		action = "Got it!",
+		lesson = order * 10,
+		point = "count:" .. about,
+	}
+end
 -- Where a new player is in their first minutes, worked out from state alone so it can never get stuck or out of order.
 function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: string?): Step?
 	if (tonumber(me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE then
@@ -271,6 +301,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			end
 		end
 	end
+	local read = tonumber(me.settings.tutorial) or 0
 	local pile = (me.inventory.crumb_pile or 0) > 0
 	local earned = (me.stats.earn or 0) > 0
 	if foragers == 0 and pile then
@@ -294,9 +325,9 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	elseif waiting == 0 and not earned then
 		return { key = "dig", part = 1, icon = "shovel", text = "Dig, dig, dig!" }
 	elseif not earned and next(me.materials) == nil then
-		return { key = "collect", part = 2, icon = "m:crumbs", text = "Grab the crumbs!" }
+		return { key = "collect", part = 2, icon = "m:crumbs", text = "Tap your Crumb Pile to collect!" }
 	elseif not earned then
-		return { key = "sell", part = 3, icon = "sugar", text = "Sell them for Sugar!", open = "sell" }
+		return { key = "sell", part = 3, icon = "sugar", text = "Sell your crumbs for Sugar!", open = "sell" }
 	elseif not me.claims.welcome then
 		return { key = "gift", part = 4, icon = "gift", text = "A free gift!", action = "Open!" }
 	elseif troops < 2 and barracks then
@@ -311,12 +342,20 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			tab = "barracks",
 			buy = if me.sugar >= Buildings.get("soldier_den").cost then "soldier_den" else "sentry_mound",
 		}
+	elseif read < 10 then
+		return lesson(
+			1,
+			5,
+			"shovel",
+			"diggers",
+			`Every dig needs a digger. You have {me.derived.diggers}, so dig {me.derived.diggers} things at once!`
+		)
 	elseif foragers < 2 and pile then
 		return {
 			key = "place2",
 			part = 6,
 			icon = "m:crumbs",
-			text = "Soldiers are hatching. More crumbs!",
+			text = "More foragers make more goods!",
 			place = "crumb_pile",
 		}
 	end
@@ -325,19 +364,55 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	if camp and camp.owner == nil and (me.stats.capture or 0) == 0 then
 		for _, army in me.armies do
 			if army.target == target then
-				return { key = "march", part = 7, icon = "flag", text = "Run with your army!" }
+				return {
+					key = "march",
+					part = 7,
+					icon = "flag",
+					text = if camp.progress > 0
+						then "Hold the camp while your flag goes up!"
+						else "Run with your army!",
+				}
 			end
 		end
 		if me.derived.soldiers < 2 then
-			return { key = "hatch", part = 7, icon = "soldier", text = "Your soldiers are hatching..." }
+			return {
+				key = "hatch",
+				part = 7,
+				icon = "soldier",
+				text = "Your barracks is hatching soldiers...",
+			}
+		elseif read < 20 then
+			return lesson(
+				2,
+				7,
+				"soldier",
+				"soldiers",
+				`Barracks hatch soldiers for your army. You can have up to {me.derived.soldierCap}!`
+			)
 		end
 		return { key = "camp", part = 7, icon = "swarm", text = "Take that camp!", action = "Attack!" }
+	elseif read < 30 and (me.stats.capture or 0) > 0 then
+		return lesson(
+			3,
+			7,
+			"flag",
+			"conquered",
+			`This camp gives +{Territories.kinds.TwigCamp.workers} workers. Conquer up to {me.derived.conquerCap} places for more!`
+		)
+	elseif read < 40 and chambers <= #Game.START_BUILDINGS then
+		return lesson(
+			4,
+			8,
+			"worker",
+			"workers",
+			`Every forager needs a worker. You have {me.derived.workers}, and chambers bring more!`
+		)
 	elseif chambers <= #Game.START_BUILDINGS and chamber then
 		return {
 			key = "placeChamber",
 			part = 8,
 			icon = "worker",
-			text = "New home for workers!",
+			text = `Place it for +{Buildings.get(chamber).workers} workers!`,
 			place = chamber,
 		}
 	elseif chambers <= #Game.START_BUILDINGS then
@@ -345,7 +420,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "chamber",
 			part = 8,
 			icon = "worker",
-			text = "Get more workers!",
+			text = "Buy a chamber to get more workers!",
 			open = "shop",
 			tab = "chambers",
 			buy = "egg_chamber",

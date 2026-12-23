@@ -35,6 +35,44 @@ function Guide.find(name: string): GuiObject?
 	return nil
 end
 
+-- Follows a marked part of the screen with a frame and an arrow from its left, without asking for a press.
+export type Note = { aim: (string?) -> (), step: (number) -> () }
+function Guide.note(layer: Frame): Note
+	local ring = Ui.frame({ Name = "NoteRing", Visible = false, Parent = layer }, { Ui.corner(16) })
+	local rim = Ui.stroke(6, GOLD) :: UIStroke
+	rim.Parent = ring
+	local arrow = Ui.label("►", 84, {
+		Name = "NoteArrow",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Size = UDim2.fromOffset(110, 100),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextTruncate = Enum.TextTruncate.None,
+		Visible = false,
+		Parent = layer,
+	}, 6)
+	Motion.flow(arrow, "gold", 1.4, 90)
+	arrow.TextColor3 = Theme.white
+	local name: string? = nil
+	return {
+		aim = function(value)
+			name = value
+		end,
+		step = function(t)
+			local inst = if name then Guide.find(name) else nil
+			ring.Visible, arrow.Visible = inst ~= nil, inst ~= nil
+			if inst then
+				local at = (inst.AbsolutePosition - layer.AbsolutePosition) / View.scale
+				local size = inst.AbsoluteSize / View.scale
+				local beat = if Motion.still() then 0 else math.sin(t * 6)
+				ring.Position = UDim2.fromOffset(at.X - 4, at.Y - 4)
+				ring.Size = UDim2.fromOffset(size.X + 8, size.Y + 8)
+				rim.Transparency = 0.15 + 0.15 * beat
+				arrow.Position = UDim2.fromOffset(at.X - 6 + 10 * beat, at.Y + size.Y / 2)
+			end
+		end,
+	}
+end
+
 export type Pointer = { aim: (string?) -> boolean, step: (number) -> () }
 -- One arrow for the whole tutorial. `aim` returns whether there was something to point at.
 function Guide.pointer(layer: Frame): Pointer

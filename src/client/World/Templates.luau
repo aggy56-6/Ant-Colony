@@ -5,8 +5,8 @@ local Shared = ReplicatedStorage.Shared
 local BuildingModels = require(Shared.Models.Buildings)
 local Mutations = require(Shared.Config.Mutations)
 
-local FINE, MEDIUM = 1.6, 7 -- studs along a part's longest side
-local SHADOW = 3 -- anything smaller casts none; nobody sees it, and each caster is drawn again
+local FINE, MEDIUM = 1.1, 7 -- studs along a part's longest side
+local SHADOW = 2 -- anything smaller casts none; nobody sees it, and each caster is drawn again
 
 export type Template = { model: Model, height: number }
 local cache: { [string]: Template } = {}

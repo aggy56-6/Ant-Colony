@@ -389,8 +389,14 @@ local function map(ctx: Window.Context, focus: string?)
 			end
 			if #kind.defenders > 0 and not owner then
 				for _, d in kind.defenders do
-					line("soldier", `{d.count}x {Units.byId[d.unit].name}`)
+					local unit = Units.byId[d.unit]
+					line("soldier", `{d.count}x {unit.name}{if unit.splash then ", hits groups" else ""}`)
 				end
+				local waves = #kind.reinforcements
+				line(
+					"swarm",
+					`Then hold off {waves} {if waves == 1 then "wave" else "waves"} of reinforcements`
+				)
 			end
 		end
 		if target.defenders > 0 then

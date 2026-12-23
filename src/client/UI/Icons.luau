@@ -452,7 +452,7 @@ end)
 icon("speed", { yaw = 14, pitch = 8 }, function(m)
 	for i = 0, 1 do
 		for _, s in { -1, 1 } do
-			rod(m, V(-0.7 + i * 1.1, s * 0.95, 0), V(0.25 + i * 1.1, 0, 0), 0.48, GOLD)
+			rod(m, V(0.7 - i * 1.1, s * 0.95, 0), V(-0.25 - i * 1.1, 0, 0), 0.48, GOLD)
 		end
 	end
 end)
@@ -710,6 +710,13 @@ function Icons.view(name: string, props: Ui.Props?, outline: number?, tint: Colo
 		entry.build(m, color)
 		return m
 	end, options, props)
+end
+-- The bare model, for use in the yard itself.
+function Icons.model(name: string): Model
+	local entry = list[name] or error("no icon " .. name)
+	local m = Kit.model(name)
+	entry.build(m, RED)
+	return m
 end
 -- Square icon of a fixed size.
 function Icons.at(name: string, size: number, props: Ui.Props?): Frame

@@ -119,28 +119,28 @@ function Bot.play(options)
 			return
 		end
 		tiles, freeSpots, sites, layout = {}, {}, {}, key
-		for z = 0, 63 do
-			for x = 0, 63 do
-				tiles[z * 64 + x] = if data.land[Grid.chunkKey(x, z)] then "" else nil
+		for z = 0, 95 do
+			for x = 0, 95 do
+				tiles[z * 96 + x] = if data.land[Grid.chunkKey(x, z)] then "" else nil
 			end
 		end
 		for uid, b in data.buildings do
 			local size = Buildings.get(b.id).size
 			for z = b.z, b.z + size[2] - 1 do
 				for x = b.x, b.x + size[1] - 1 do
-					tiles[z * 64 + x] = uid
+					tiles[z * 96 + x] = uid
 				end
 			end
 		end
 	end
 	-- Calls visit(uid or "") for each tile of a footprint; false when it leaves the land or visit objects.
 	local function footprint(x, z, w, d, visit)
-		if x + w > 64 or z + d > 64 then
+		if x + w > 96 or z + d > 96 then
 			return false
 		end
 		for tz = z, z + d - 1 do
 			for tx = x, x + w - 1 do
-				local tile = tiles[tz * 64 + tx]
+				local tile = tiles[tz * 96 + tx]
 				if not tile or not visit(tile) then
 					return false
 				end
@@ -157,8 +157,8 @@ function Bot.play(options)
 		local key = w * 100 + d
 		if freeSpots[key] == nil then
 			freeSpots[key] = false
-			for z = 0, 62, 2 do
-				for x = 0, 62, 2 do
+			for z = 0, 94, 2 do
+				for x = 0, 94, 2 do
 					if not freeSpots[key] and footprint(x, z, w, d, isFree) then
 						freeSpots[key] = { x, z }
 					end
@@ -179,8 +179,8 @@ function Bot.play(options)
 		local key = `{w} {d} {def.kind}`
 		if sites[key] == nil then
 			local best = false
-			for z = 0, 62, 2 do
-				for x = 0, 62, 2 do
+			for z = 0, 94, 2 do
+				for x = 0, 94, 2 do
 					local lost, beds, uids = 0, 0, {}
 					local ok = footprint(x, z, w, d, function(uid)
 						if uid ~= "" and not table.find(uids, uid) then
@@ -327,7 +327,7 @@ function Bot.play(options)
 			end
 			local fits = spot(def) ~= nil
 			local area = def.size[1] * def.size[2]
-			local land = if fits then 0 elseif cx then landPrice * area / 64 else math.huge
+			local land = if fits then 0 elseif cx then landPrice * area / 96 else math.huge
 			local function add()
 				if fits then
 					return buy(def)

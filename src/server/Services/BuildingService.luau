@@ -496,6 +496,17 @@ function BuildingService.Start()
 		colony:give("amber", amber)
 		return true, { sugar = sugar, amber = amber }
 	end)
+	ColonyService.handle("SellItem", function(colony, id, count)
+		local def = Buildings.byId[id]
+		if not def or (colony.data.inventory[id] or 0) < count then
+			return false, "Not in your Stash"
+		end
+		BuildingService.addItem(colony, id, -count)
+		local sugar, amber = Economy.sellBack(def)
+		colony:give("sugar", sugar * count)
+		colony:give("amber", amber * count)
+		return true, { sugar = sugar * count, amber = amber * count }
+	end)
 	handleOwn("PrioritizeDig", function(colony, uid)
 		local queue = colony.data.digQueue
 		if not table.find(queue, uid) then

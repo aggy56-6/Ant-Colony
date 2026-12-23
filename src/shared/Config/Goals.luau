@@ -10,7 +10,7 @@ export type Goal = {
 	id: string,
 	text: string,
 	icon: string,
-	open: string, -- screen that helps with it
+	open: string, -- screen that helps with it, or "land" to buy some
 	tab: string?,
 	need: number,
 	amber: number,
@@ -112,7 +112,7 @@ local list: { Goal } = {
 		id = "land_1",
 		text = "Dig into new land",
 		icon = "shovel",
-		open = "colony",
+		open = "land",
 		need = 1,
 		amber = 10,
 		have = function(me)

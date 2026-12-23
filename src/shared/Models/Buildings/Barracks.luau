@@ -80,7 +80,7 @@ function B.beetle_stable(m, c)
 	Props.face(m, C(4.3, 3.7, -3) * A(0, 0.25, 0), 5.4, rgb(48, 128, 112)) -- waiting to be let out
 	for _, x in { -1, 1 } do
 		Kit.block(m, C(x * 8.6, 4, 1.2), V(0.7, 7, 13.4), solid(card))
-		Kit.block(m, C(x * 9, 4, 1.4), V(0.2, 3.6, 12), tiny(look(rgb(122, 58, 50), Enum.Material.Sand))) -- striker
+		Kit.block(m, C(x * 9, 4, 1.4), V(0.34, 3.6, 12), tiny(look(rgb(122, 58, 50), Enum.Material.Sand))) -- striker
 		Kit.egg(m, C(x * 4.3, 0.9, 2), V(7, 2.4, 10), tiny(look(rgb(250, 208, 92), Enum.Material.Grass))) -- straw
 		Kit.cylinder(m, C(x * 9.2, 1.6, -6.9), 3.2, 0.8, M.bark) -- hitching post
 		Kit.ball(m, C(x * 9.2, 3.4, -6.9), 1.2, tiny(look(c.colony)))
@@ -162,7 +162,7 @@ function B.venom_school(m, c)
 	Kit.cylinder(m, C(0, 0.8, 1.5), 1.6, 18, solid(M.stone))
 	Kit.cylinder(m, C(0, 5.8, 1.5), 8.4, 12, solid(M.glass(rgb(210, 235, 225), 0.6))) -- poison bottle
 	Kit.cylinder(m, C(0, 4.9, 1.5), 6.4, 11.2, look(brew, nil, { transparency = 0.15 }))
-	Kit.cylinder(m, C(0, 8.15, 1.5), 0.25, 11.3, M.glow(rgb(206, 130, 255), "Surface"))
+	Kit.cylinder(m, C(0, 8.15, 1.5), 0.33, 11.3, M.glow(rgb(206, 130, 255), "Surface"))
 	Kit.egg(m, C(0, 10, 1.5), V(12, 5, 12), M.glass(rgb(210, 235, 225), 0.6))
 	Kit.cylinder(m, C(0, 13, 1.5), 2.6, 4.8, M.glass(rgb(210, 235, 225), 0.45))
 	Kit.cylinder(m, C(0, 14.7, 1.5), 1.8, 5.4, M.wood)
@@ -209,7 +209,7 @@ function B.bombardier_pit(m, c)
 		end
 	end)
 	Kit.cylinder(m, C(0, 0.35, 0.6), 0.7, 14, look(rgb(60, 40, 36), Enum.Material.CrackedLava))
-	Kit.cylinder(m, C(0, 0.6, 0.6), 0.5, 11, M.glow(heat))
+	Kit.cylinder(m, C(0, 0.66, 0.6), 0.52, 11, M.glow(heat))
 	Kit.egg(m, C(0, 1, 2.6), V(8, 4.6, 7), M.stoneDark)
 	thimble(m, C(0, 2.2, 3) * A(math.rad(-24), 0, 0), 1.75, c.colony, heat)
 	for _, x in { -1, 1 } do
@@ -333,7 +333,7 @@ function B.medic_nook(m, c)
 	Kit.cylinder(m, C(-6.8, 2, -7), 4, 2.4, M.glass(rgb(255, 236, 240), 0.5)) -- tonic vial
 	Kit.cylinder(m, C(-6.8, 1.4, -7), 2.6, 2.1, M.glow(tonic))
 	Kit.cylinder(m, C(-6.8, 4.3, -7), 0.8, 1.6, tiny(M.wood))
-	Soil.pennant(m, C(7.2, 0, -6.8), 7, c.colony)
+	Soil.pennant(m, C(6.4, 0, -6.8), 7, c.colony)
 end
 
 return B

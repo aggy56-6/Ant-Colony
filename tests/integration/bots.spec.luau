@@ -405,12 +405,28 @@ return {
 		local sugar = me.data.sugar
 		local raids, last, most = 0, nil, 0
 		local since = -math.huge
-		for _ = 1, 3000 do
+		local had, goal = {}, {}
+		for second = 1, 3000 do
 			g.h:advance(1)
+			if second % 60 == 0 then -- they win back what a raid took, as anyone would; nobody raids the landless
+				local lost = nil
+				for _, id in { "twig_" .. me.slot, "pebble_" .. me.slot } do
+					lost = if g.World.root.territories[id].owner ~= "1" then id else lost
+				end
+				g.h:request(p, "SendArmy", "1", lost)
+			end
+			for id, land in g.World.root.territories do
+				if land.owner and land.owner ~= "1" then
+					had[land.owner .. id] = g.h.time -- answering an attack on what was its own is no raid
+				end
+			end
 			local now = {}
 			for _, c in g.wild() do
 				local target = c.data.armies["1"].target
-				if target and g.World.root.territories[target].owner == "1" then
+				local defends = target and (had[c.id .. target] or -math.huge) > g.h.time - 300
+				local begins = target and g.World.root.territories[target].owner == "1" and not defends
+				goal[c.id] = if begins or target == goal[c.id] then target else nil -- it lasts until they are called off
+				if goal[c.id] then
 					table.insert(now, c.id)
 				end
 			end

@@ -1,0 +1,214 @@
+--!strict
+-- Who lives where: the owner's face and name over every player's base. Your own is bigger, says so, and shows from
+-- anywhere in the yard; it steps aside once you are in the middle of your base.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local Shared = ReplicatedStorage.Shared
+local Client = script.Parent.Parent
+local Palette = require(Shared.Config.Palette)
+local Territories = require(Shared.Config.Territories)
+local Bridge = require(Client.Bridge)
+local State = require(Client.State)
+local Theme = require(Client.UI.Theme)
+local Ui = require(Client.UI.Ui)
+
+export type Who = { id: number, name: string, username: string?, color: Color3, mine: boolean }
+type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: BillboardGui, anchor: BasePart }
+
+local MINE, OTHERS = 210, 110 -- pixels on a screen 900 high
+local REACH = 700 -- studs from which other people's signs show
+local INSIDE, GATE = 78, 112 -- studs from the middle of the base: hidden, full size
+-- Low from the gate, where little sky fits on the screen; high from afar, where buildings and hedges are in the way.
+local LOW, HIGH, LOW_AT, HIGH_AT = 3, 62, 135, 420
+local SIDE, DOWN, SMALL = 50, 11, 0.7 -- on phones it stands this far left and lower when near: the goal bar fills the middle
+
+local HomeSigns = {}
+local signs: { [string]: Sign } = {}
+local cinema = false
+
+-- Height above the ground and share of the full size, seen from `distance` studs away.
+function HomeSigns.pose(distance: number): (number, number)
+	local far = math.clamp((distance - LOW_AT) / (HIGH_AT - LOW_AT), 0, 1)
+	return LOW + (HIGH - LOW) * far, math.clamp((distance - INSIDE) / (GATE - INSIDE), 0, 1)
+end
+
+-- Draws a sign into a square. Everything is in shares of it, so it can be any size.
+function HomeSigns.draw(parent: Instance, who: Who)
+	local centre = Vector2.new(0.5, 0)
+	local function line(text: string, size: number, y: number, height: number, color: Color3): TextLabel
+		return Ui.fit(text, size, {
+			AnchorPoint = centre,
+			Position = UDim2.fromScale(0.5, y),
+			Size = UDim2.fromScale(1.3, height),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextColor3 = color,
+			ZIndex = 4,
+			Parent = parent,
+		}, 3)
+	end
+	Ui.frame({ -- the pin's point
+		Name = "Point",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.53),
+		Size = UDim2.fromScale(0.2, 0.2),
+		Rotation = 45,
+		BackgroundColor3 = who.color,
+		Parent = parent,
+	}, { Ui.stroke(4) })
+	Ui.frame({
+		Name = "Face",
+		AnchorPoint = centre,
+		Position = UDim2.fromScale(0.5, 0.01),
+		Size = UDim2.fromScale(0.58, 0.58),
+		BackgroundColor3 = Theme.white,
+		ZIndex = 2,
+		Parent = parent,
+	}, { Ui.round(), Ui.stroke(4), Ui.gradient(Ui.shade(who.color, 0.35), Ui.shade(who.color, -0.1)) })
+	local plate = Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.3),
+		Size = UDim2.fromScale(0.49, 0.49),
+		BackgroundColor3 = Ui.shade(who.color, 0.7),
+		ZIndex = 3,
+		Parent = parent,
+	}, { Ui.round(), Ui.stroke(2.5) })
+	-- the initial shows until the picture has loaded, or if it never does
+	Ui.fit(string.upper(who.name:match(utf8.charpattern) or "?"), 90, {
+		Position = UDim2.fromScale(0.15, 0.15),
+		Size = UDim2.fromScale(0.7, 0.7),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = plate,
+	}, 3)
+	local picture = Instance.new("ImageLabel")
+	picture.Name = "Avatar"
+	picture.BackgroundTransparency = 1
+	picture.Size = UDim2.fromScale(1, 1)
+	picture.ZIndex = 2
+	picture.Image = `rbxthumb://type=AvatarHeadShot&id={who.id}&w=150&h=150`
+	local round = Ui.round()
+	round.Parent = picture
+	picture.Parent = plate
+	if who.mine then
+		Ui.frame({
+			Name = "Ribbon",
+			AnchorPoint = centre,
+			Position = UDim2.fromScale(0.5, 0.51),
+			Size = UDim2.fromScale(0.86, 0.17),
+			BackgroundColor3 = Theme.white,
+			ZIndex = 5,
+			Parent = parent,
+		}, {
+			Ui.round(),
+			Ui.stroke(4),
+			Ui.gradient(Theme.tones.honey.light, Theme.tones.honey.face),
+			Ui.fit("YOUR BASE", 44, {
+				Position = UDim2.fromScale(0.06, 0.08),
+				Size = UDim2.fromScale(0.88, 0.84),
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}, 3),
+		})
+	end
+	line(who.name, 60, if who.mine then 0.69 else 0.64, 0.2, Theme.white)
+	if who.username and who.username ~= who.name then
+		line("@" .. who.username, 36, if who.mine then 0.88 else 0.83, 0.12, Color3.fromRGB(216, 228, 242))
+	end
+end
+
+local function remove(slot: string)
+	local sign = signs[slot]
+	if sign then
+		sign.gui:Destroy()
+		sign.anchor:Destroy()
+		signs[slot] = nil
+	end
+end
+
+local function put(slot: string, key: string, who: Who)
+	local plot = Territories.plotCFrame(tonumber(slot) :: number)
+	local at = plot.Position
+	local anchor = Instance.new("Part")
+	anchor.Name = "HomeAnchor"
+	anchor.Anchored = true
+	anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = false, false, false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.one * 0.2
+	anchor.Position = at
+	anchor.Parent = Workspace.CurrentCamera -- local, and never streamed
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "HomeSign"
+	gui.Adornee = anchor
+	gui.SizeOffset = Vector2.new(0, 0.5)
+	gui.AlwaysOnTop = true
+	gui.LightInfluence = 0
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ResetOnSpawn = false
+	gui.Enabled = false
+	HomeSigns.draw(gui, who)
+	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui") -- not in a folder, which a respawn would empty
+	signs[slot] = { key = key, mine = who.mine, at = at, left = plot.RightVector, gui = gui, anchor = anchor }
+end
+
+local function sync()
+	local me = Players.LocalPlayer :: Player
+	for slot, plot in State.world.plots do
+		local id = if plot.owner and not plot.wild then tonumber(plot.owner) else nil
+		if not id then
+			remove(slot)
+			continue
+		end
+		local player = Players:GetPlayerByUserId(id :: any)
+		local name = plot.ownerName or (player and player.DisplayName) or "Someone"
+		local username = if player then player.Name else nil
+		local key = `{id}\0{name}\0{username}\0{plot.color}`
+		if not signs[slot] or signs[slot].key ~= key then
+			remove(slot)
+			put(slot, key, {
+				id = id,
+				name = name,
+				username = username,
+				color = Palette.colony[plot.color or 1] or Palette.colony[1],
+				mine = plot.owner == tostring(me.UserId),
+			})
+		end
+	end
+end
+
+local function step()
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local eye = camera.CFrame.Position
+	local screen = math.clamp(camera.ViewportSize.Y / 900, 0.6, 1.5)
+	for _, sign in signs do
+		local distance = (sign.at - eye).Magnitude
+		local height, share = HomeSigns.pose(distance)
+		local shown = share > 0.05 and not cinema and (sign.mine or distance < REACH)
+		if sign.gui.Enabled ~= shown then
+			sign.gui.Enabled = shown
+		end
+		if shown then
+			local size = math.round((if sign.mine then MINE else OTHERS) * screen * share)
+			if sign.gui.Size.Y.Offset ~= size then
+				sign.gui.Size = UDim2.fromOffset(size, size)
+			end
+			local aside = if screen < SMALL then (HIGH - height) / (HIGH - LOW) else 0
+			local offset = Vector3.new(0, height - DOWN * aside, 0) + sign.left * SIDE * aside
+			if (sign.gui.StudsOffsetWorldSpace - offset).Magnitude > 0.05 then
+				sign.gui.StudsOffsetWorldSpace = offset
+			end
+		end
+	end
+end
+
+function HomeSigns.Start()
+	Bridge.cinema:Connect(function(on)
+		cinema = on
+	end)
+	State.observe("world.plots", sync)
+	Players.PlayerAdded:Connect(sync) -- the plot can be known before the player's name is
+	RunService.PreRender:Connect(step)
+end
+return HomeSigns

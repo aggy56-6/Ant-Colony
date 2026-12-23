@@ -45,7 +45,7 @@ local function between(range: { number }): number
 	return rng:NextNumber(range[1], range[2])
 end
 
--- What a wild garrison is worth, on the scale of UnitService.strength
+-- What a wild garrison and its reinforcements are worth, on the scale of UnitService.strength
 local garrison: { [string]: number } = {}
 for kind, row in Territories.kinds do
 	local dps, health = 0, 0
@@ -53,6 +53,11 @@ for kind, row in Territories.kinds do
 		local unit = Units.byId[d.unit]
 		dps += d.count * unit.damage / unit.cooldown
 		health += d.count * unit.hp
+	end
+	for _, wave in row.reinforcements do -- these come later, against soldiers who have healed or been replaced
+		for _, d in wave do
+			health += d.count * Units.byId[d.unit].hp / 2
+		end
 	end
 	garrison[kind] = math.sqrt(dps * health)
 end
@@ -203,6 +208,17 @@ local function decide(colony: Colony, temper: Temper, state: State, yard: Yard, 
 		end
 	end
 	local from = Territories.plotCFrame(tonumber(colony.slot) :: number).Position
+	if held > temper.land then -- a raid brought more than it wants: the farthest place goes back to the wild
+		table.sort(own, function(a, b)
+			local da = (Territories.byId[a].position - from).Magnitude
+			local db = (Territories.byId[b].position - from).Magnitude
+			return if da == db then a < b else da < db
+		end)
+		local spare = table.remove(own) :: string
+		held -= 1
+		state.shun[spare] = now + 300
+		TerritoryService.release(spare)
+	end
 	local wantsMore = held < temper.land
 	local prize = if held <= temper.land then someone(raids, from) else nil
 	local spot = if wantsMore then someone(free, from) else nil

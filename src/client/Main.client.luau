@@ -6,6 +6,7 @@ local State = require(Client.State)
 local ORDER = {
 	"CameraController",
 	"InputController",
+	"SprintController",
 	"BuildingRenderer",
 	"UnitRenderer",
 	"TerritoryRenderer",

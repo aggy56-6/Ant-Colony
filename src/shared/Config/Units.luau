@@ -8,7 +8,7 @@ local Types = require(script.Parent.Parent.Types)
 local rows: { { any } } = {
 	{ "worker_guard", "Guard Ant", "infantry", 1, 100, 10, 0.8, 4, 15, 1.2, 0, false, true, "melee", 0, "ant", 0.9 },
 	{ "soldier", "Soldier Ant", "infantry", 1, 170, 16, 0.8, 4, 14, 1.4, 0, false, true, "melee", 0, "soldier", 1 },
-	{ "spitter", "Acid Spitter", "infantry", 2, 80, 26, 1.6, 34, 12, 1.3, 0, true, true, "spit", 0, "spitter", 1 },
+	{ "spitter", "Acid Spitter", "infantry", 2, 80, 26, 1.6, 34, 12, 1.3, 5, true, true, "spit", 0, "spitter", 1 },
 	{ "ground_beetle", "Ground Beetle", "heavy", 2, 650, 38, 1.0, 5, 20, 2.4, 0, false, true, "melee", 0, "beetle", 1 },
 	{ "bullet_ant", "Bullet Ant", "heavy", 3, 1000, 95, 1.4, 5, 13, 2.4, 0, false, true, "sting", 0, "bullet", 1.5 },
 	{ "drummer", "War Drummer", "support", 3, 700, 20, 1.2, 5, 14, 1.8, 0, false, true, "melee", 0, "drummer", 1.3 },

@@ -141,13 +141,73 @@ return {
 		t.ok(colony:stat("income") > 1.049)
 		t.eq(colony:stat("workers.bonus"), 5)
 		t.eq(g.metrics["1:capture:TwigCamp"], 1)
-		t.eq(g.metrics["1:kill:worker_guard"], 2)
+		t.eq(g.metrics["1:kill:worker_guard"], 3, "two on guard, one that came to help")
 		g.h:advance(12)
 		t.ok(g.metrics["1:hold:TwigCamp"] >= 10)
 		t.eq(g.h:request(g.players[1], "SendArmy", "1", nil), true)
 		g.h:advance(30)
 		t.eq(g.territory("twig_1").owner, "1", "land stays held without a garrison")
 		t.eq(g.territory("twig_1").defenders, 0)
+		g.h:assertClean()
+	end,
+	["reinforcements interrupt a capture, leave when it is won, and give way to the garrison when it is dropped"] = function(
+		t
+	)
+		local g = boot(1, true)
+		for _ = 1, 8 do
+			g.build(1, "beetle_stable")
+		end
+		g.h:advance(90)
+		local land = g.territory("dew_1")
+		local warned = 0
+		g.h:shared("Net", g.h:env("client", g.players[1])).on("Effect", function(name, data)
+			if name == "reinforcements" then
+				if data.territory ~= "dew_1" then
+					return
+				end
+				t.eq(data.left, 2 - warned)
+				warned += 1
+			end
+		end)
+		g.h:request(g.players[1], "SendArmy", "1", "dew_1")
+		local held, stalled, seconds = 0, 0, 0
+		local before = 0
+		while land.owner == nil and seconds < 240 do
+			g.h:advance(0.5)
+			seconds += 0.5
+			if land.progress > 0 then
+				held += 0.5
+				if land.contested then
+					stalled += 0.5
+					t.ok(land.progress - before < 0.02, "no progress while they are in the circle")
+				end
+			end
+			before = land.progress
+		end
+		t.eq(land.owner, "1")
+		t.eq(warned, 3)
+		t.ok(stalled > 1, "they made it into the circle")
+		t.ok(held > 45, `held for {held}s`)
+		g.h:advance(1)
+		for _, u in g.Units.sim.units do
+			t.ok(u.player or not u.goal or u.goal.id ~= "dew_1", "none left behind")
+		end
+
+		-- half a capture, then home: the flag comes down and the first garrison stands there again
+		land = g.territory("pebble_1")
+		g.h:request(g.players[1], "SendArmy", "1", "pebble_1")
+		for _ = 1, 200 do
+			g.h:advance(0.5)
+			if land.progress > 0.4 then
+				break
+			end
+		end
+		t.ok(land.progress > 0.4 and land.owner == nil)
+		g.h:request(g.players[1], "SendArmy", "1", nil)
+		g.h:advance(150)
+		t.eq(land.progress, 0)
+		t.eq(land.capturer, nil)
+		t.eq(land.defenders, 8)
 		g.h:assertClean()
 	end,
 	["a protected camp is closed to everyone else until the timer ends"] = function(t)
@@ -292,6 +352,7 @@ return {
 	end,
 	["leaving releases land, soldiers, raids and orders aimed at the leaver"] = function(t)
 		local g = boot(2, true)
+		g.h:shared("Config/Bots").MAX = 0 -- a wild colony would take the camp before its garrison is back
 		for i = 1, 2 do
 			g.build(i, "bullet_den")
 			g.build(i, "bullet_den")

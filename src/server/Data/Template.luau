@@ -61,7 +61,15 @@ function Template.new(now: number): Types.Profile
 end
 
 -- migrations[n] upgrades a version n profile to n + 1
-local migrations: { [number]: (any) -> () } = {}
+local migrations: { [number]: (any) -> () } = {
+	-- Tiles went from 3 studs to 2, with 96 to a side instead of 64. Everything keeps its place in the yard; buildings
+	-- cover as many tiles as before, so nothing can come to overlap or leave its land.
+	[1] = function(saved)
+		for _, b in saved.buildings or {} do
+			b.x, b.z = math.floor(b.x * 1.5), math.floor(b.z * 1.5)
+		end
+	end,
+}
 
 -- Keys that hold a fixed set of fields. The others are open-ended maps and lists, where a missing entry means "none".
 local RECORDS = { "research", "queens", "quests", "shop", "identity", "supercolony", "daily" }

@@ -8,10 +8,12 @@ local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
+local Game = require(Shared.Config.Game)
 local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Grid = require(Shared.Logic.Grid)
 local State = require(Client.State)
+local Motion = require(Client.UI.Motion)
 local BuildingView = require(Client.World.BuildingView)
 local Land = require(Client.World.Land)
 local Sight = require(Client.World.Sight)
@@ -20,7 +22,8 @@ local Templates = require(Client.World.Templates)
 type View = BuildingView.View
 type Plot = { slot: string, frame: CFrame, folder: Folder, land: Land.Land, views: { [string]: View } }
 
-local REACH = { 1100, 380, 150 } -- studs at which tiers 1 (far), 2 and 3 (near) begin
+local HALF_TILE = Game.TILE / 2
+local REACH = { 1100, 340, 110 } -- studs at which tiers 1 (far), 2 and 3 (near) begin
 -- Building parts in the world at once, all plots together. With the yard's 6000 this keeps Workspace under 12 000.
 local PARTS, PARTS_LOW = 4500, 2200
 local SLACK = 1.08 -- a building may keep its tier this far over the limit, so the last one in doesn't flicker
@@ -269,6 +272,11 @@ local function mine(): { [string]: View }
 	return if mySlot and plots[mySlot] then plots[mySlot].views else none
 end
 
+-- The local player's buildings by uid.
+function BuildingRenderer.mine(): { [string]: View }
+	return mine()
+end
+
 function BuildingRenderer.modelOf(uid: string): Model?
 	local v = BuildingRenderer.view(uid)
 	return if v then v.model else nil
@@ -298,8 +306,9 @@ function BuildingRenderer.pick(ray: Ray): string?
 			local o = v.cframe:PointToObjectSpace(ray.Origin)
 			local d = v.cframe:VectorToObjectSpace(ray.Direction)
 			local size = v.def.size
-			local lo = Vector3.new(-size[1] * 1.5, 0, -size[2] * 1.5)
-			local hi = Vector3.new(size[1] * 1.5, math.clamp(v.height * 0.9, 1.5, 30), size[2] * 1.5)
+			local lo = Vector3.new(-size[1] * HALF_TILE, 0, -size[2] * HALF_TILE)
+			local hi =
+				Vector3.new(size[1] * HALF_TILE, math.clamp(v.height * 0.9, 1.5, 30), size[2] * HALF_TILE)
 			local from, to = 0, 2000
 			for _, axis in { "X", "Y", "Z" } do
 				local p, s = (o :: any)[axis] :: number, (d :: any)[axis] :: number
@@ -343,7 +352,7 @@ function BuildingRenderer.Start()
 	State.observe("me.settings.lowDetail", function(on: any)
 		lowDetail = on == true
 	end)
-	local sinceScan, frame = SCAN, 0
+	local sinceScan, frame, rested = SCAN, 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		sinceScan += dt
 		frame += 1
@@ -353,7 +362,11 @@ function BuildingRenderer.Start()
 			Stores.update(mine())
 		end
 		work()
-		animate(dt, frame % 4 == 0)
+		rested += dt
+		if not Motion.menu or frame % 2 == 0 then -- behind a window every second frame is plenty
+			animate(rested, frame % 4 == 0)
+			rested = 0
+		end
 	end)
 end
 return BuildingRenderer

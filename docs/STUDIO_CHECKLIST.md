@@ -8,12 +8,17 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 3. Press Play. Good: the loading screen fades into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound), it ends behind your avatar without a jump, and Output has no red lines. Press Play again and skip it halfway. To see it again after that, type `/fresh` in the chat and rejoin.
 
 **First five minutes**
+   After your first haul the goods bar appears over the hotbar: every item with its amount, and what it all sells for. The tutorial stops four times to explain a counter at the bottom right (Diggers, Soldiers, Conquered, Workers); each waits for "Got it!".
+   Your avatar's face, "YOUR BASE" and your name should stand over your base, seen from the gate and from the far side of the yard, and disappear once you walk into the middle of it. (In a local two-player test the made-up players have no picture, only their initial.)
 4. Do only what the arrow shows, with the sound off. Good: the tutorial takes about a minute and you never wonder "now what?". Report: every moment you did, and the words on the card at the time.
-5. Place, turn and move a building. Good: the ghost follows the mouse, green where it fits and red where it doesn't.
-6. Reset the avatar (Esc > Reset). Good: the labels over buildings and flags are still there afterwards. Report: any that vanish.
+5. Stand by a forager. Good: its panel shows its name and a bar filling from left to right; nothing is taken by walking past; E (or a tap) empties it and the goods fly to you.
+   Walk to the edge of your land. Good: a "Buy Land" sign with a price stands there; More Land at the right shows every patch for sale.
+   Place, turn and move a building. Good: your other buildings have a thin outline in their rarity's colour, gone when you stop;
+   point at a building and press F (move), C (stash) or X twice (sell); and sell a spare one at the merchant's Buildings tab. Good: each acts on the building named; the ghost follows the mouse, green where it fits and red where it doesn't.
+6. Hold Shift while walking. Good: you speed up at once and the view widens a little. On a phone: the Run button sits left of the jump button and does not touch it. Then reset the avatar (Esc > Reset). Good: you come back at your own gate, and the labels over buildings and flags are still there afterwards. Report: any that vanish.
 7. Click every kind of button once and listen. Good: each makes a sound, music plays, and it changes when a boss arrives. Report: silent ones, red "Failed to load sound" lines (then add the game under the sound's Permissions on create.roblox.com), and any that are too loud or get annoying.
 8. Walk to the Market Log, the Picnic and another plot. Good: no flickering ground, no holes, stalls answer to E.
-9. Send Army 1 to the Twig Camp. Good: soldiers walk smoothly, the ring fills and your flag goes up.
+9. Send Army 1 to the Twig Camp. Good: soldiers walk smoothly, the ring fills, one more guard climbs out of the ground and stops it until your army beats it, and your flag goes up. Later, at a Dew Well or Stump Fort: bombardiers hit whole groups, and three waves come with a warning and a horn.
 10. Stop, press Play again. Good: your colony is as you left it, with a welcome-back summary.
 
 **Late game.** Type `/dev` in the chat (its button is at the top left) for the Studio cheats, such as `/sugar 5m`, `/land`, `/learn`.

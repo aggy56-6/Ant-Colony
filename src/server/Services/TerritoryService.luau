@@ -1,7 +1,8 @@
 --!strict
 -- Who holds what. Neutral garrisons, flag captures, new-colony protection, and the bonuses land gives.
 -- `progress` is how high the current flag flies: a holder's flag is lowered from 1 to 0, then the newcomer's is
--- raised from 0 to 1. A Home Mound with no owner is under its resident's control.
+-- raised from 0 to 1. While a flag goes up over wild land, reinforcements climb out of the ground nearby; it stops
+-- rising as long as any of them stand in the circle. A Home Mound with no owner is under its resident's control.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
@@ -25,9 +26,11 @@ type State = {
 	kind: Types.TerritoryKindDef,
 	zone: Combat.Zone,
 	pub: Types.PublicTerritory,
-	guards: { [Unit]: boolean },
+	guards: { [Unit]: boolean }, -- true: posted here; false: came as reinforcements
 	guardCount: number,
 	guardMax: number,
+	wild: boolean, -- not held by anyone since its garrison last stood here
+	wave: number, -- reinforcements sent against the flag now going up
 	leader: string?, -- player moving the flag right now
 	quietFor: number, -- seconds an unheld territory has gone without visitors while short of guards
 	held: number, -- seconds held since the last "hold" metric
@@ -37,12 +40,14 @@ type State = {
 type Crowd = { [string]: number } -- owner id -> units standing in the zone
 
 local STEP = 0.25
+local REINFORCE_FROM = 26 -- studs outside the circle; inside the leash of the soldiers holding it
 local HOLD_REPORT = 5 -- seconds between "hold" metrics
 
 local TerritoryService = {}
 local sim = UnitService.sim
 local states: { [string]: State } = {}
 local list: { State } = {}
+local rng = Random.new()
 
 for _, def in Territories.list do
 	local guardMax = 0
@@ -57,6 +62,8 @@ for _, def in Territories.list do
 		guards = {},
 		guardCount = 0,
 		guardMax = guardMax,
+		wild = true,
+		wave = 0,
 		quietFor = math.huge,
 		held = 0,
 		suspended = false,
@@ -129,6 +136,7 @@ local function setOwner(state: State, owner: string?)
 	end
 	put(state, "owner", owner)
 	state.held = 0
+	state.wild = state.wild and not owner
 	state.refused = {}
 	syncZone(state)
 	for _, id in { old :: any, owner :: any } do
@@ -168,8 +176,54 @@ end
 
 ---------------------------------------------------------------- garrisons
 
+-- Sends the reinforcements away, and with `all` the garrison too.
+local function dismiss(state: State, all: boolean)
+	for u, posted in table.clone(state.guards) do
+		if all or not posted then
+			sim:remove(u)
+		end
+	end
+end
+
+local function reinforce(state: State, leader: string)
+	state.wave += 1
+	local zone = state.zone
+	local side = rng:NextNumber(0, 2 * math.pi)
+	local r = zone.radius + REINFORCE_FROM
+	local seat, abreast = 0, 0
+	for _, row in state.kind.reinforcements[state.wave] do
+		for _ = 1, row.count do
+			seat += 1
+			abreast = (seat // 2) * (if seat % 2 == 0 then 5 else -5) / r
+			local u = UnitService.spawnNpc({
+				owner = "neutral",
+				unit = row.unit,
+				zone = zone,
+				seat = seat,
+				x = zone.x + math.cos(side + abreast) * r,
+				z = zone.z + math.sin(side + abreast) * r,
+			})
+			state.guards[u] = false
+			state.guardCount += 1
+		end
+	end
+	local colony = ColonyService.resident(leader)
+	if colony then
+		colony:effect("reinforcements", {
+			territory = state.def.id,
+			x = zone.x + math.cos(side) * r,
+			z = zone.z + math.sin(side) * r,
+			left = #state.kind.reinforcements - state.wave,
+		})
+	end
+end
+
 local function garrison(state: State)
 	local have: { [string]: number } = {}
+	dismiss(state, false)
+	state.wild, state.wave = true, 0
+	put(state, "progress", 0)
+	put(state, "capturer", nil)
 	for u in state.guards do
 		have[u.def.id] = (have[u.def.id] or 0) + 1
 	end
@@ -198,9 +252,7 @@ function TerritoryService.suspend(id: string, suspended: boolean)
 	state.quietFor = 0
 	if suspended then
 		TerritoryService.release(id)
-		for u in table.clone(state.guards) do
-			sim:remove(u)
-		end
+		dismiss(state, true)
 	end
 end
 
@@ -281,6 +333,7 @@ local function finish(state: State, winner: string)
 	local host = resident(state)
 	setOwner(state, winner)
 	put(state, "capturer", nil)
+	dismiss(state, true)
 	local colony = ColonyService.resident(winner)
 	if not colony then
 		return
@@ -351,8 +404,11 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 		end
 	end
 	put(state, "progress", math.min(1, pub.progress + step))
+	local waves = #state.kind.reinforcements
 	if pub.progress >= 1 then
 		finish(state, leader)
+	elseif state.wild and state.wave < waves and pub.progress >= (state.wave + 1) / (waves + 1) then
+		reinforce(state, leader)
 	end
 end
 
@@ -368,8 +424,20 @@ local function settle(state: State, dt: number)
 	elseif pub.progress > 0 then
 		put(state, "progress", math.max(0, pub.progress - step))
 	else
+		state.wave = 0
 		put(state, "capturer", nil)
 	end
+end
+
+-- Posted guards must fall before a flag goes up; reinforcements only count once they reach the circle.
+local function guarded(state: State): boolean
+	local zone = state.zone
+	for u, posted in state.guards do
+		if posted or (u.x - zone.x) ^ 2 + (u.z - zone.z) ^ 2 <= zone.radius * zone.radius then
+			return true
+		end
+	end
+	return false
 end
 
 -- `enemies` counts event creatures standing here.
@@ -399,7 +467,7 @@ local function update(state: State, crowd: Crowd, enemies: number, dt: number)
 	if not visitors then
 		state.refused = {}
 	end
-	local blocked = state.guardCount + enemies > 0 or state.suspended
+	local blocked = enemies > 0 or state.suspended or guarded(state)
 	put(state, "contested", contested or (visitors and blocked and pub.progress > 0))
 
 	if state.def.kind == "Home" and not resident(state) then
@@ -427,7 +495,7 @@ local function update(state: State, crowd: Crowd, enemies: number, dt: number)
 		end
 	elseif visitors then
 		state.quietFor = 0
-	elseif not state.suspended and state.guardCount < state.guardMax then
+	elseif not state.suspended and (state.guardCount < state.guardMax or state.wave > 0) then
 		state.quietFor += dt
 		if state.quietFor >= state.kind.respawn then
 			garrison(state)
@@ -490,7 +558,7 @@ function TerritoryService.Init()
 	UnitService.onDied(function(u)
 		if u.owner == "neutral" and u.goal then
 			local state = states[u.goal.id]
-			if state.guards[u] then
+			if state.guards[u] ~= nil then
 				state.guards[u] = nil
 				state.guardCount -= 1
 				state.quietFor = 0

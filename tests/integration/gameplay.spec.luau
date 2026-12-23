@@ -46,7 +46,7 @@ local function boot()
 	end)
 	-- point the camera, and so the harness's pointer ray, straight down at a tile
 	function w.aim(x, z)
-		local at = (w.plot * C.new(x * 3 - 96, 0, z * 3 - 96)).Position
+		local at = (w.plot * C.new(x * 2 - 96, 0, z * 2 - 96)).Position
 		w.camera.CFrame = C.lookAt(at + V.new(0, 60, 0.01), at)
 		h:advance(0.1)
 	end
@@ -83,7 +83,7 @@ return {
 		h:advance(0.1)
 		t.eq(w.Placement.mode(), "place")
 		t.ok(h:service("Workspace"):FindFirstChild("Ghost"), "ghost")
-		w.aim(20, 4)
+		w.aim(28, 4)
 		h:input(Enum.KeyCode.R, "Begin")
 		h:advance(0.1)
 		w.click()
@@ -95,7 +95,7 @@ return {
 		for uid, b in State.me.buildings do
 			if b.id == "crumb_pile" then
 				placed = uid
-				t.eq({ b.x, b.z, b.rot }, { 18, 2, 1 })
+				t.eq({ b.x, b.z, b.rot }, { 26, 2, 1 })
 			end
 		end
 		t.ok(w.Renderer.modelOf(placed), "dig site is drawn")
@@ -103,7 +103,7 @@ return {
 		w.click()
 		t.eq(w.sent.Place, 1)
 		t.eq(w.toasts[#w.toasts], "Something is in the way")
-		w.aim(25, 4)
+		w.aim(33, 4)
 		w.click()
 		h:advance(0.5)
 		t.eq(w.sent.Place, 2)
@@ -118,13 +118,13 @@ return {
 	["place: off the land never sends, a server refusal cleans up"] = function(t)
 		local w = boot()
 		w.Bridge.place:Fire("crumb_pile")
-		w.aim(60, 60)
+		w.aim(90, 90)
 		w.click()
 		t.eq(w.sent.Place, 0)
-		t.eq(w.toasts[#w.toasts], "Outside your land")
+		t.eq(w.toasts[#w.toasts], "That's outside your land. Press G to buy more!")
 		w.h:advance(1)
 		-- the server changes its mind between the ghost and the click
-		w.aim(20, 4)
+		w.aim(28, 4)
 		w.h:service("ReplicatedStorage").Remotes.Place._props.OnServerInvoke = function()
 			return false, "Slow down!"
 		end
@@ -143,11 +143,11 @@ return {
 		local w = boot()
 		local h = w.h
 		h.lastInputType = Enum.UserInputType.Touch
-		w.aim(20, 4)
+		w.aim(28, 4)
 		w.Bridge.place:Fire("crumb_pile")
 		h:advance(0.1)
 		local finger = h:input(Enum.UserInputType.Touch, "Begin", V.new(900, 500, 0))
-		w.aim(25, 8)
+		w.aim(33, 8)
 		h:input(Enum.UserInputType.Touch, "Change", V.new(950, 520, 0), finger)
 		h:input(Enum.UserInputType.Touch, "End", V.new(950, 520, 0), finger)
 		h:advance(0.1)
@@ -164,7 +164,7 @@ return {
 		t.eq(w.sent.Place, 1)
 		local found
 		for _, b in w.State.me.buildings do
-			found = found or (b.id == "crumb_pile" and b.x == 23 and b.z == 6)
+			found = found or (b.id == "crumb_pile" and b.x == 31 and b.z == 6)
 		end
 		t.ok(found, "placed where the finger left it")
 		h:assertClean()
@@ -172,7 +172,7 @@ return {
 	["move: hides the original, keeps it on cancel, moves it on confirm"] = function(t)
 		local w = boot()
 		local h = w.h
-		w.aim(28, 12)
+		w.aim(41, 17)
 		h:advance(1)
 		t.eq(w.Renderer.pick(w.camera:ViewportPointToRay(0, 0)), "1")
 		local model = t.ok(w.Renderer.modelOf("1"))
@@ -184,15 +184,15 @@ return {
 		t.eq(w.Placement.mode(), nil)
 		t.ok(model.Parent, "back after cancelling")
 		w.Bridge.move:Fire("1")
-		w.aim(20, 20)
+		w.aim(30, 26)
 		w.click()
 		h:advance(0.5)
 		t.eq(w.sent.Move, 1)
 		local b = w.State.me.buildings["1"]
-		t.eq({ b.x, b.z }, { 18, 18 })
+		t.eq({ b.x, b.z }, { 28, 24 })
 		t.ok(model.Parent)
 		t.near(
-			(model:GetPivot().Position - (w.plot * C.new(20 * 3 - 96, 0, 20 * 3 - 96)).Position).Magnitude,
+			(model:GetPivot().Position - (w.plot * C.new(30 * 2 - 96, 0, 26 * 2 - 96)).Position).Magnitude,
 			0,
 			0.01
 		)
@@ -232,14 +232,14 @@ return {
 		w.Bridge.selected:Connect(function(uid)
 			table.insert(picks, uid or "none")
 		end)
-		w.aim(28, 12)
+		w.aim(41, 17)
 		w.h:advance(1)
 		w.click()
 		t.eq(picks, { "1" })
 		w.h:input(Enum.KeyCode.Two, "Begin")
 		w.h:advance(0.1)
 		t.eq(w.Placement.mode(), "hammer")
-		w.aim(36, 12)
+		w.aim(53, 17)
 		t.ok(w.h:service("Workspace"):FindFirstChildOfClass("Highlight"), "hover outline")
 		w.click()
 		t.eq(picks, { "1", "2" })
@@ -249,25 +249,69 @@ return {
 		t.eq(w.h:service("Workspace"):FindFirstChildOfClass("Highlight"), nil)
 		w.h:assertClean()
 	end,
-	["walking up to a forager collects it, once"] = function(t)
+	["foragers are emptied by hand: a tap on the panel, or E next to one, never by walking past"] = function(
+		t
+	)
 		local w = boot()
 		local h = w.h
-		t.eq(h:request(w.player, "Place", "crumb_pile", 18, 2, 0), true)
-		local at = (w.plot * C.new(20 * 3 - 96, 3, 4 * 3 - 96)).Position
-		w.player.Character:PivotTo(C.new(at + V.new(200, 0, 0)))
-		h:advance(0.1)
-		w.aim(20, 4)
-		h:advance(40)
-		t.eq(w.sent.Collect, 0, "too far away")
-		local label
-		for _, d in w.player.PlayerGui:GetDescendants() do
-			label = label or (d.Name == "Collect" and d)
-		end
-		t.ok(label, "output bubble")
-		w.player.Character:PivotTo(C.new(at))
+		t.eq(h:request(w.player, "Place", "crumb_pile", 36, 4, 0), true)
 		h:advance(0.5)
+		local uid
+		for id, b in w.State.me.buildings do
+			uid = if b.id == "crumb_pile" then id else uid
+		end
+		local at = w.Renderer.view(uid).cframe.Position + V.new(0, 3, 0)
+		local function stand(where)
+			w.player.Character:PivotTo(C.new(where))
+			h:advance(0.5) -- the camera turns after a teleport
+			w.camera.CFrame = C.lookAt(at + V.new(0, 60, 0.01), at)
+		end
+		stand(at + V.new(200, 0, 0))
+		local function panel()
+			return w.player.PlayerGui:FindFirstChild("ForagerPanel")
+		end
+		local function press(key)
+			h:input(Enum.KeyCode[key], "Begin")
+			h:input(Enum.KeyCode[key], "End")
+			h:advance(0.5)
+		end
+		h:advance(40)
+		t.eq(panel():FindFirstChild("Title", true).Text, "Crumb Pile")
+		t.ok(panel():FindFirstChild("Count", true).Text:find("^%d+/%d+$"))
+		local filled = panel():FindFirstChild("Fill", true).Size.X.Scale
+		t.ok(filled > 0.05 and filled < 1)
+		t.eq(panel():FindFirstChild("Key", true).Visible, false)
+		press("E")
+		t.eq(w.sent.Collect, 0, "out of reach")
+
+		stand(at)
+		h:advance(3)
+		t.eq(w.sent.Collect, 0, "walking past takes nothing")
+		t.eq(panel():FindFirstChild("Key", true).Visible, true)
+		w.Bridge.open:Fire("shop")
+		h:advance(1)
+		press("E")
+		t.eq(w.sent.Collect, 0, "not behind a window")
+		w.Bridge.open:Fire(nil)
+		h:advance(1)
+		local flying = 0
+		h:service("GuiService").ReducedMotionEnabled = false
+		h:input(Enum.KeyCode.E, "Begin")
+		h:input(Enum.KeyCode.E, "End")
+		h:advance(0.4)
+		for _, child in w.camera:GetChildren() do
+			flying += if child.Name == "m:crumbs" then 1 else 0
+		end
 		t.eq(w.sent.Collect, 1)
+		t.ok(flying >= 3, `{flying} crumbs in the air`)
+		h:advance(2)
+		t.eq(w.camera:FindFirstChild("m:crumbs"), nil, "all arrived")
 		t.ok(w.State.me.materials.crumbs > 10)
+
+		h:advance(10)
+		h:fire(panel():FindFirstChild("Collect", true), "Activated")
+		h:advance(0.5)
+		t.eq(w.sent.Collect, 2, "a tap on the panel")
 		h:assertClean()
 	end,
 	["overhead view: freezes the avatar, reports territories, restores everything"] = function(t)
@@ -326,7 +370,7 @@ return {
 		local flat = V.new(look.X, 0, look.Z).Unit
 		t.near((flat - V.new(want.X, 0, want.Z).Unit).Magnitude, 0, 0.01)
 		t.ok(look.Y < 0, "slightly down")
-		w.aim(20, 4)
+		w.aim(28, 4)
 		local before = w.camera.CFrame
 		body:PivotTo(far * C.new(0, 0, -3))
 		h:advance(0.1)
@@ -379,7 +423,7 @@ return {
 		local w = boot()
 		local h = w.h
 		local other = h:join("Neighbour", 43)
-		w.aim(28, 12)
+		w.aim(41, 17)
 		h:advance(2)
 		local world, gui = w.count()
 		local actions = #h.actions
@@ -398,7 +442,7 @@ return {
 			w.Bridge.warCamera:Fire(false)
 			h:advance(0.7)
 		end
-		w.aim(28, 12)
+		w.aim(41, 17)
 		h:advance(2)
 		local world2, gui2 = w.count()
 		t.eq(world2, world, "world instances")

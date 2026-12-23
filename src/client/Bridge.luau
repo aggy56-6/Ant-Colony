@@ -11,8 +11,10 @@ return {
 	hammer = Signal.new() :: Signal.Signal<boolean>, -- hammer mode: tapping a building selects it for editing
 	cancel = Signal.new() :: Signal.Signal<>, -- leave any world mode
 	warCamera = Signal.new() :: Signal.Signal<boolean>, -- overhead view (War Table)
+	sprint = Signal.new() :: Signal.Signal<>, -- run button: start or stop running
 
 	-- World tells the UI
+	sprinting = Signal.new() :: Signal.Signal<boolean>,
 	cinema = Signal.new() :: Signal.Signal<boolean>, -- a film is on: the interface is out of the way
 	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | nil, detail (e.g. building id)
 	selected = Signal.new() :: Signal.Signal<string?>, -- own building uid tapped, nil = deselected

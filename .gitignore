@@ -6,3 +6,4 @@
 sourcemap.json
 /.out/
 node_modules/
+/.claude/worktrees/

@@ -124,7 +124,9 @@ local function open(name: string?, detail: any?)
 		openName = name
 		window = Window.open(layers.Windows, screen, tab, detail, function()
 			window, openName = nil, nil
+			Motion.menu = false
 		end)
+		Motion.menu = true
 	end
 end
 
@@ -177,6 +179,16 @@ local handlers: { [string]: (any) -> () } = {
 		if def then
 			Bridge.sound:Fire("capture")
 			toast("reward", `You captured {def.name}!`)
+		end
+	end,
+	reinforcements = function(data)
+		local def = Territories.byId[data.territory]
+		if def then
+			Bridge.sound:Fire("alarm")
+			toast(
+				"bad",
+				if data.left == 0 then `Last wave! Hold {def.name}!` else `Reinforcements! Hold {def.name}!`
+			)
 		end
 	end,
 	tribute = function(data)

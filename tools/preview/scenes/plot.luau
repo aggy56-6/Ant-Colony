@@ -84,7 +84,7 @@ return function(h, env, mode)
 	State.ready = true
 	local camera = g.workspace.CurrentCamera
 	local function look(x, tz)
-		local at = (plot * g.CFrame.new(x * 3 - 96, 0, tz * 3 - 96)).Position
+		local at = (plot * g.CFrame.new(x * 2 - 96, 0, tz * 2 - 96)).Position
 		camera.CFrame = g.CFrame.lookAt(at + g.Vector3.new(0, tonumber(mode) or 40, 0.01), at)
 	end
 	look(32, 20)
@@ -110,7 +110,7 @@ return function(h, env, mode)
 		{ color = Kit.rgb(122, 178, 72) }
 	)
 	local avatar = Kit.model("Avatar")
-	local at = plot * g.CFrame.new(29 * 3 - 96, 0.2, 6 * 3 - 94)
+	local at = plot * g.CFrame.new(44 * 2 - 96, 0.2, 9 * 2 - 94)
 	local skin, shirt = { color = Kit.rgb(245, 205, 48) }, { color = Kit.rgb(13, 105, 172) }
 	Kit.block(avatar, at * g.CFrame.new(0, 3, 0), g.Vector3.new(2, 2, 1), shirt)
 	for side = -1, 1, 2 do

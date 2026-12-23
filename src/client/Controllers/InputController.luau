@@ -9,6 +9,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Facts = require(Client.UI.Facts)
+local Stores = require(Client.World.Stores)
 local PlacementController = require(script.Parent.PlacementController)
 
 export type Binding = { action: string, key: Enum.KeyCode, hint: string, pad: Enum.KeyCode? }
@@ -27,7 +28,12 @@ local InputController = {
 		{ action = "shop", key = Enum.KeyCode.B, hint = "B", pad = Enum.KeyCode.DPadUp },
 		{ action = "map", key = Enum.KeyCode.M, hint = "M", pad = Enum.KeyCode.DPadDown },
 		{ action = "research", key = Enum.KeyCode.N, hint = "N", pad = Enum.KeyCode.ButtonL2 },
-		{ action = "home", key = Enum.KeyCode.H, hint = "H", pad = Enum.KeyCode.ButtonL3 },
+		{ action = "collect", key = Enum.KeyCode.E, hint = "E", pad = Enum.KeyCode.ButtonX },
+		-- on the building that is open, or under the mouse
+		{ action = "move", key = Enum.KeyCode.F, hint = "F" },
+		{ action = "stash", key = Enum.KeyCode.C, hint = "C" },
+		{ action = "sell", key = Enum.KeyCode.X, hint = "X" },
+		{ action = "home", key = Enum.KeyCode.H, hint = "H", pad = Enum.KeyCode.ButtonL1 },
 	} :: { Binding },
 }
 
@@ -66,6 +72,8 @@ function InputController.run(action: string)
 		Bridge.open:Fire("colony")
 	elseif action == "research" then
 		Bridge.open:Fire("research")
+	elseif action == "move" or action == "stash" or action == "sell" then
+		PlacementController.quick(action)
 	elseif action == "home" then
 		task.spawn(goHome)
 	end
@@ -81,6 +89,11 @@ function InputController.Init()
 			local steering = (GuiService.SelectedObject :: GuiObject?) ~= nil and input.KeyCode ~= b.key -- a gamepad moving through a menu
 			if steering or UserInputService:GetFocusedTextBox() then
 				return Enum.ContextActionResult.Pass
+			end
+			if b.action == "collect" then
+				-- with nothing to collect the key belongs to the market's stalls
+				local took = state == Enum.UserInputState.Begin and State.ready and Stores.collectNearest()
+				return if took then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
 			end
 			if state == Enum.UserInputState.Begin then
 				InputController.run(b.action)

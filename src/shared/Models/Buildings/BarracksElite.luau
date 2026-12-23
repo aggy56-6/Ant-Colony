@@ -62,7 +62,7 @@ function B.dragonfly_dock(m, c)
 	Kit.egg(m, C(0, 0, 0), V(32.6, 1.5, 26.8), look(Soil.mid, Enum.Material.Ground))
 	Kit.egg(
 		m,
-		C(0, 0.38, 0.4),
+		C(0, 0.44, 0.4),
 		V(29.6, 1.2, 23.6),
 		look(rgb(60, 150, 205), Enum.Material.Glass, { reflectance = 0.2 })
 	)
@@ -288,8 +288,8 @@ function B.mantis_shrine(m, c)
 		y += 1.9
 	end
 	-- crowning mantis head
-	local head = V(7.6, 3, 3.2)
-	Kit.block(m, C(0, y + 1.1, 3.2), V(4, 2.4, 3), green)
+	local head = V(7.6, 3.12, 3.2)
+	Kit.block(m, C(0, y + 1.16, 3.2), V(4, 2.4, 3), green)
 	Kit.block(m, C(0, y - 0.1, 2.6), V(2.2, 1.6, 2.6), pale)
 	Kit.block(m, C(0, y + 3.2, 3), head, green)
 	M.eyes(m, C(0, y + 3.2, 3), head, 2.2, M.glow(rgb(255, 226, 130)))

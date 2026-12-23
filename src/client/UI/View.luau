@@ -16,6 +16,7 @@ local View = {
 	windowY = 450, -- its centre
 	windowZoom = 1, -- on phones everything inside is drawn smaller, so it holds as much as on a desktop
 	jump = 0, -- virtual height at the bottom right kept free for the jump button
+	jumpSize = 0, -- that button in real pixels; Roblox draws it this big and one and a half times this from the edge
 }
 
 -- Returns true when the layout must be rebuilt.
@@ -26,7 +27,10 @@ function View.update(size: Vector2): boolean
 	local compact = scale < 0.815
 	local jump = 0
 	if UserInputService.TouchEnabled then
-		jump = if math.min(size.X, size.Y) <= 500 then 96 else 146
+		View.jumpSize = if math.min(size.X, size.Y) <= 500 then 70 else 120
+		jump = if View.jumpSize == 70 then 96 else 216
+	else
+		View.jumpSize = 0
 	end
 	jump = math.ceil(jump / scale)
 	local changed = scale ~= View.scale

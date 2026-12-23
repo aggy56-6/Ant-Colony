@@ -1,22 +1,25 @@
 --!strict
 -- The full network surface. Client -> server entries list a validator per argument and a rate limit;
 -- nothing reaches a service unless every argument passes. Add here first, then implement.
+local Game = require(script.Parent.Parent.Config.Game)
 local T = require(script.Parent.Guard)
 
 export type Request = { args: { T.Check }, rate: number } -- calls per second (burst = 2x)
 
 local uid = T.str(16)
 local id = T.str(40)
+local tile = T.int(0, Game.PLOT_TILES - 1)
 
 return {
 	-- Client -> server. Every request returns (ok: boolean, messageOrResult: any).
 	requests = {
 		Ready = { args = {}, rate = 1 },
 		-- building
-		Place = { args = { id, T.int(0, 63), T.int(0, 63), T.int(0, 3) }, rate = 12 },
-		Move = { args = { uid, T.int(0, 63), T.int(0, 63), T.int(0, 3) }, rate = 12 },
+		Place = { args = { id, tile, tile, T.int(0, 3) }, rate = 12 },
+		Move = { args = { uid, tile, tile, T.int(0, 3) }, rate = 12 },
 		PickUp = { args = { uid }, rate = 12 }, -- back to inventory; only when built
 		SellBuilding = { args = { uid }, rate = 12 },
+		SellItem = { args = { id, T.int(1, 1000) }, rate = 12 }, -- buildings out of the Stash
 		PrioritizeDig = { args = { uid }, rate = 5 },
 		BuyLand = { args = { T.int(0, 7), T.int(0, 7) }, rate = 5 },
 		-- economy
@@ -78,7 +81,7 @@ return {
 		-- "offline" ProductionService.Away, "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
 		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
-		-- War effects: "captured" { territory }, "bossDefeated" { unit, share, amber },
+		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come }, "bossDefeated" { unit, share, amber },
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
 		Units = {}, -- (spawns: buffer?, deaths: buffer?) see Net/UnitCodec

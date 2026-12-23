@@ -15,6 +15,7 @@ export type Action = {
 	tone: string,
 	run: () -> (),
 	noMouse: boolean?,
+	mouseOnly: boolean?,
 	mark: string?, -- see Guide.mark
 }
 
@@ -61,7 +62,7 @@ local function render()
 	local width = 168
 	local shown: { Action } = {}
 	for _, action in actions do
-		if not (action.noMouse and kind == "mouse") then
+		if not (action.noMouse and kind == "mouse") and (kind == "mouse" or not action.mouseOnly) then
 			table.insert(shown, action)
 		end
 	end

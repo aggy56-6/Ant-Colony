@@ -73,7 +73,7 @@ return {
 				local w = boot({ motion = true })
 				w.h:advance(at, 1 / 30)
 				if how == "button" then
-					w.h:fire(t.ok(button(w.gui.Cutscene, "Skip"), "a Skip button"), "Activated")
+					w.h:fire(t.ok(button(w.gui.Cutscene, "Skip Intro"), "a Skip button"), "Activated")
 				else
 					w.h:input(Enum.KeyCode.Space, "Begin")
 				end
@@ -111,7 +111,7 @@ return {
 	["doing only what the arrow shows leads through the whole tutorial"] = function(t)
 		local w = boot({ motion = true })
 		local h, me = w.h, w.State.me
-		w.h:fire(button(w.gui.Cutscene, "Skip"), "Activated")
+		w.h:fire(button(w.gui.Cutscene, "Skip Intro"), "Activated")
 		local started = h.time
 		local reached, order = {}, {}
 		local key, stuck = nil, 0
@@ -149,6 +149,9 @@ return {
 		t.ok(reached.gift < 25, "first sale")
 		t.ok(reached.camp < 60, "first army")
 		t.ok(reached.done < 150, "all of it")
+		for _, about in { "diggers", "soldiers", "conquered", "workers" } do
+			t.ok(reached["learn_" .. about], `explains {about}`)
+		end
 		t.eq(me.settings.tutorial, 100, "and it stays finished")
 		t.eq(w.colony.data.stats.capture, 1)
 		t.ok(w.colony.data.derived.soldiers >= 2, "nobody died")
@@ -170,7 +173,7 @@ return {
 		t.ok(hud.Wallet.Visible and hud.Hotbar.Visible)
 		w.Bridge.cancel:Fire()
 		w.h:advance(0.4)
-		w.h:fire(t.ok(button(hud.Hint, "Skip")), "Activated")
+		w.h:fire(t.ok(button(hud.Hint, "Skip Tutorial")), "Activated")
 		w.h:advance(1)
 		for _, name in { "Travel", "Left", "Corner", "Gifts", "Message", "Goal" } do
 			t.eq(hud[name].Visible, true, name)
@@ -186,20 +189,20 @@ return {
 			t.ok(ok, uid)
 			return data.buildings[uid], uid
 		end
-		local pile, uid = place("crumb_pile", 20, 2)
+		local pile, uid = place("crumb_pile", 28, 2)
 		h:advance(1.3)
 		t.ok(pile.built)
 		t.near(pile.stored, 40, 2)
 		t.ok(h:request(w.player, "Collect", uid))
-		local second = place("crumb_pile", 26, 2)
+		local second = place("crumb_pile", 34, 2)
 		h:advance(1.3)
 		t.ok(second.built)
 		t.ok(second.stored < 2, "starts empty")
 		w.colony:set({ "inventory", "crumb_pile" }, 3)
-		place("crumb_pile", 32, 2)
-		place("crumb_pile", 38, 2)
+		place("crumb_pile", 40, 2)
+		place("crumb_pile", 46, 2)
 		h:advance(1.3)
-		local fifth = place("crumb_pile", 20, 16)
+		local fifth = place("crumb_pile", 28, 22)
 		h:advance(2)
 		t.eq(fifth.built, false, "from here on digging takes its time")
 	end,
@@ -248,6 +251,9 @@ return {
 			t.ok(not seen[goal.id], goal.id)
 			seen[goal.id] = true
 			t.eq(type(goal.have(w.colony.data)), "number", goal.id)
+			if goal.open == "land" then
+				continue -- not a screen: the goal starts land mode, see land.spec
+			end
 			w.Bridge.open:Fire(goal.open, goal.tab)
 			w.h:advance(0.1)
 			t.ok(w.gui.Windows.Root:FindFirstChild("Panel"), `{goal.id} opens {goal.open}`)
@@ -264,7 +270,7 @@ return {
 			end,
 		})
 		local h = w.h
-		h:request(w.player, "Place", "crumb_pile", 20, 2, 0)
+		h:request(w.player, "Place", "crumb_pile", 28, 2, 0)
 		h:advance(1.5)
 		h:request(w.player, "CollectAll")
 		h:request(w.player, "Sell")

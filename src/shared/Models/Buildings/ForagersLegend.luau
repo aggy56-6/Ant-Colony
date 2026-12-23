@@ -310,7 +310,9 @@ function B.dream_hollow(m: Model, c: Context)
 			Kit.light(puff, lilac, 50, 2)
 		end
 	end
-	for i, p in { V(-2, 16.6, -7.4), V(4.4, 13, -8), V(-6.4, 9, -6.7), V(0.6, 7.6, -8.45), V(6.6, 17.6, -5) } do
+	for i, p in
+		{ V(-2, 16.6, -7.4), V(4.4, 13, -8), V(-6.35, 9.05, -6.6), V(0.6, 7.6, -8.45), V(6.6, 17.6, -5) }
+	do
 		Kit.block(
 			m,
 			C(p) * A(PI / 4, i, PI / 4),

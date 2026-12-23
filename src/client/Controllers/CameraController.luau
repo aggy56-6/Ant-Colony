@@ -26,7 +26,7 @@ local BLEND = 0.55 -- seconds
 local BOUND = Territories.WORLD_RADIUS * 0.85
 local PRIORITY = 3100 -- above walking and the phone thumbstick (3000), below world modes
 local ARRIVAL = 60 -- studs in one frame: a spawn or a teleport, never a walk
-local ARRIVAL_PITCH = 0.3 -- looking slightly down
+local ARRIVAL_PITCH = 0.15 -- nearly level, so the name over the base is in view
 local FIRST_ZOOM = 28 -- far enough out to see the mound over the avatar
 local NEAREST_ZOOM = 0.5 -- Roblox's own default
 

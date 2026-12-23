@@ -24,6 +24,7 @@ local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
 local Guide = require(script.Parent.Guide)
+local Goods = require(script.Parent.Goods)
 local Icons = require(script.Parent.Icons)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
@@ -34,11 +35,22 @@ local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
 local TIPS = {
+	"", -- how to run, on this device
+	"Foragers make goods. Sell the goods for Sugar!",
 	"Prices change every few minutes. Sell high!",
 	"Territories feed extra workers and pay more Sugar",
 	"Play with friends for +10% Sugar each",
 }
 local TIP_SECONDS = 14
+local function runTip(): string
+	local using = UserInputService:GetLastInputType().Name
+	if using:find("Gamepad", 1, true) then
+		return "Click the left stick to run!"
+	end
+	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		then "Tap Run to cross the yard faster!"
+		else "Hold Shift to run!"
+end
 local MARGIN = 14
 
 export type Hud = { destroy: () -> (), allyAsked: () -> (), collect: () -> () }
@@ -316,13 +328,13 @@ function Hud.mount(layer: Instance): Hud
 			local turn = math.floor((os.clock() - shownAt) / TIP_SECONDS) % (#TIPS + 1)
 			local hourly = if turn == 0 then Economy.hourly(me(), State.world.market.prices) else 0
 			if turn > 0 then
-				message.Text = TIPS[turn]
+				message.Text = if turn == 1 then runTip() else TIPS[turn]
 			elseif hourly >= 1 then
 				message.Text =
-					`Your colony earns {Format.short(hourly)} Sugar an hour, even while you're away!`
+					`Your foragers make goods worth {Format.short(hourly)} Sugar an hour, even while you're away!`
 				message.TextColor3 = Theme.good
 			else
-				message.Text = "Your colony keeps foraging while you're away!"
+				message.Text = "Your foragers keep making goods while you're away!"
 			end
 		end
 	end)
@@ -330,20 +342,20 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- left column
 	local tile = if compact then math.min(100, (View.height - View.top - 282) / 3) else 104
 	local gap = if compact then 9 else 12
-	local columns = if compact then 2 else 3
+	local columns = 2
+	local cornerTile = if compact then View.touch else 84
 	local left = Ui.frame({
 		Name = "Left",
 		Position = UDim2.fromOffset(MARGIN, View.top + (if compact then 4 else 70)),
 		Size = UDim2.fromOffset(tile * columns + gap * (columns - 1), tile * 3 + gap * 2),
 		Parent = root,
 	}, { Ui.grid(UDim2.fromOffset(tile, tile), gap) })
-	-- Phones keep the left side short, so the thumbstick and the view stay free: `corner` menus go to the top right.
+	-- The left side stays short, so the view (and a thumbstick) stay free: `corner` menus go to the top right.
 	local corner = Ui.frame({
 		Name = "Corner",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -MARGIN, 0, 10),
-		Size = UDim2.fromOffset(View.touch * 3 + 24, View.touch),
-		Visible = compact,
+		Size = UDim2.fromOffset(cornerTile * 4 + 36, cornerTile),
 		Parent = root,
 	}, { Ui.list("x", 12, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
 	local menus: { { icon: string, text: string, tone: string, screen: string, corner: boolean? } } = {
@@ -359,11 +371,11 @@ function Hud.mount(layer: Instance): Hud
 	}
 	local badges: { [string]: (string?) -> () } = {}
 	for i, menu in menus do
-		local small = compact and menu.corner == true
+		local small = menu.corner == true
 		local _, badge = menuButton(
 			menu.icon,
-			if small then "" else menu.text,
-			if small then View.touch else tile,
+			if small and compact then "" else menu.text,
+			if small then cornerTile else tile,
 			menu.tone,
 			{ LayoutOrder = i, Parent = if small then corner else left },
 			open(menu.screen)
@@ -579,7 +591,58 @@ function Hud.mount(layer: Instance): Hud
 			VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		}),
 	})
+	---------------------------------------------------------------- run button, left of Roblox's jump button
+	if View.jump > 0 then
+		local small = View.jumpSize < 100
+		local size = math.floor(View.jumpSize * (if small then 0.8 else 0.7) / View.scale)
+		local run = menuButton("speed", "Run", size, "dew", {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(
+				1,
+				-math.ceil((View.jumpSize * 1.5 + 2) / View.scale),
+				1,
+				-math.ceil((if small then 24 else 108) / View.scale)
+			),
+			Parent = root,
+		}, function()
+			Bridge.sprint:Fire()
+		end)
+		local ring = Ui.frame({
+			Name = "On",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Visible = false,
+			ZIndex = 6,
+			Parent = run,
+		}, { Ui.corner(18), Ui.stroke(5, Theme.white) })
+		trove:add(Bridge.sprinting:Connect(function(on)
+			ring.Visible = on
+		end))
+	end
 	local autoWidth = if compact then 196 else 208
+	local function buyLand()
+		Bridge.open:Fire(nil)
+		Bridge.buyLand:Fire()
+	end
+	if compact then -- the right side is full on a phone
+		menuButton(
+			"shovel",
+			"",
+			View.touch,
+			"honey",
+			{ Name = "MoreLand", LayoutOrder = 0, Parent = corner },
+			buyLand
+		)
+	else
+		local moreLand = Ui.button("More Land", "honey", {
+			Name = "MoreLand",
+			LayoutOrder = 0,
+			Size = UDim2.fromOffset(autoWidth, View.touch),
+			TextSize = 28,
+			Parent = right,
+		}, buyLand, Icons.at("shovel", 38))
+		from(9, moreLand.root)
+	end
 	local autoSell = Ui.button("Auto Sell", "berry", {
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(autoWidth - 24, View.touch),
@@ -639,8 +702,10 @@ function Hud.mount(layer: Instance): Hud
 		observe("me.derived", function(derived: any)
 			label.Text = `{name}: {derived[value]}/{derived[cap]}`
 		end)
-		from(if value == "conquered" then 7 elseif value == "soldiers" then 5 else 8, row)
+		from(if value == "conquered" then 7 elseif value == "workers" then 8 else 5, row)
+		Guide.mark("count:" .. (if value == "diggersBusy" then "diggers" else value), row)
 	end
+	-- the tutorial explains each of these when it first matters
 	counter(3, "flag", "Conquered", Color3.fromRGB(255, 122, 104), "conquered", "conquerCap")
 	counter(4, "shovel", "Diggers", Color3.fromRGB(255, 218, 84), "diggersBusy", "diggers")
 	counter(5, "soldier", "Soldiers", Color3.fromRGB(150, 226, 92), "soldiers", "soldierCap")
@@ -870,6 +935,10 @@ function Hud.mount(layer: Instance): Hud
 	observe("me.inventory", paintItems)
 	observe("me.settings", paintItems)
 
+	-- What the foragers made, waiting to be sold
+	local goods = Goods.mount(trove, open("sell"))
+	goods.root.Parent = root
+
 	---------------------------------------------------------------- the next goal
 	local goalWidth = if compact then 400 else 440
 	local goalText = Ui.fit("", 25, {
@@ -912,6 +981,8 @@ function Hud.mount(layer: Instance): Hud
 				Bridge.sound:Fire("reward")
 				Bridge.toast:Fire("reward", `Goal reached! +{reward.amber} Amber`)
 			end, "ClaimGoal", goal.id)
+		elseif goal.open == "land" then
+			Bridge.buyLand:Fire()
 		else
 			Bridge.open:Fire(goal.open, goal.tab)
 		end
@@ -962,11 +1033,12 @@ function Hud.mount(layer: Instance): Hud
 	end)
 
 	---------------------------------------------------------------- the tutorial card
-	local cardWidth = if compact then 640 else 700
+	local cardWidth = if compact then 700 else 760
+	local lessonWidth = if compact then 760 else 850
 	local hintIcon = Ui.frame({ Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(66, 66) })
 	local hintText = Ui.fit("", 34, {
 		Position = UDim2.fromOffset(90, 10),
-		Size = UDim2.new(1, -190, 1, -20),
+		Size = UDim2.new(1, -242, 1, -20),
 	}, 3)
 	local hint, hintBody = Ui.pressable({
 		Name = "Hint",
@@ -1014,10 +1086,10 @@ function Hud.mount(layer: Instance): Hud
 			Parent = dotRow,
 		}, { Ui.round(), Ui.stroke(3) })
 	end
-	Ui.button("Skip", "bark", {
+	Ui.button("Skip Tutorial", "bark", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(84, if compact then View.touch - 8 else 46),
+		Size = UDim2.fromOffset(136, if compact then View.touch - 8 else 46),
 		TextSize = 21,
 		ZIndex = 5,
 		Parent = hintBody,
@@ -1026,13 +1098,16 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	local action = Ui.button("", "leaf", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -104, 0.5, 0),
+		Position = UDim2.new(1, -156, 0.5, 0),
 		Size = UDim2.fromOffset(176, if compact then View.touch - 4 else 62),
 		TextSize = 34,
 		ZIndex = 5,
 		Parent = hintBody,
 	}, function(button)
-		if lesson and lesson.key == "gift" then
+		if lesson and lesson.lesson then
+			Bridge.sound:Fire("click")
+			Actions.send(button, nil, "SetSetting", "tutorial", lesson.lesson)
+		elseif lesson and lesson.key == "gift" then
 			Actions.send(button, function(gift: any)
 				Bridge.gift:Fire(gift)
 			end, "ClaimWelcome")
@@ -1047,9 +1122,7 @@ function Hud.mount(layer: Instance): Hud
 	from(3, travel, Vector2.new(0, -160))
 	from(9, message)
 	from(9, left, Vector2.new(-360, 0))
-	from(9, corner, Vector2.new(0, -160), function()
-		return compact
-	end)
+	from(9, corner, Vector2.new(0, -160))
 	from(9, chips)
 	from(9, friendRow)
 	from(4, purseRows[2])
@@ -1087,7 +1160,10 @@ function Hud.mount(layer: Instance): Hud
 			return
 		end
 		hintText.Text = current.text
-		hintText.Size = UDim2.new(1, if current.action then -380 else -190, 1, -20)
+		-- lessons are whole sentences: a wider card, on two lines
+		hint.Size = UDim2.fromOffset(if current.lesson then lessonWidth else cardWidth, 86)
+		hintText.TextWrapped = current.lesson ~= nil
+		hintText.Size = UDim2.new(1, if current.action then -432 else -242, 1, -20)
 		action.root.Visible = current.action ~= nil
 		action.setText(current.action or "")
 		Ui.clear(hintIcon)
@@ -1115,6 +1191,12 @@ function Hud.mount(layer: Instance): Hud
 		mode = value
 		paintHint()
 	end))
+	-- Over the hotbar, or over the tutorial card while that is there. Building needs the place for its own bar.
+	table.insert(ticks, function()
+		local early = lesson ~= nil and lesson.part < 3
+		goods.show(mode == nil and not early)
+		goods.root.Position = UDim2.new(0.5, 0, 1, -slotSize - (if hint.Visible then 142 else 20))
+	end)
 	trove:add(task.spawn(function()
 		while true do
 			task.wait(0.25)
