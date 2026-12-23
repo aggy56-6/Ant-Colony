@@ -550,6 +550,7 @@ return {
 		local p, c = join(h, "A", 1)
 		local Bus = h:serverModule("Bus")
 		t.eq(#c.data.quests.slots, 5)
+		c.data.hourly.slots = {} -- they pay too, see amber.spec
 		c.data.quests.slots = {
 			{ id = "crumbs", progress = 0, claimed = false },
 			{ id = "kills_s", progress = 0, claimed = false },
@@ -715,6 +716,7 @@ return {
 		end
 		for _, c in { ca, cb } do
 			c:set({ "settings", "tutorial" }, 100)
+			c:set({ "stats", "drop" }, 10) -- knows about amber drops, so those are not announced
 		end
 		cc:set({ "settings", "tutorial" }, 0)
 		local at = ca.data.shop.restockAt
@@ -771,6 +773,7 @@ return {
 		t.eq(h:serverModule("World").root.plots["1"].buildings[uid].mutation, mutation)
 		t.eq(h:request(p, "PickUp", uid), false, "a mutation can't be lost by accident")
 		h:request(p, "Collect", uid)
+		c.data.hourly.slots = {} -- a finished one would pay as well
 
 		local h2, p2, c2 = rejoin(h, p, 3600)
 		t.eq(c2.data.amber, 8)

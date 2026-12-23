@@ -18,6 +18,9 @@ local ORDER = {
 	"MonetizationService",
 	"GoalService",
 	"SocialService",
+	"HourlyService",
+	"BonusService",
+	"ChallengeService",
 	-- war
 	"UnitService",
 	"TerritoryService",

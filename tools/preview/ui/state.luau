@@ -98,6 +98,23 @@ return function(h, shared)
 			completed = 5,
 			tierClaimed = 1,
 		},
+		hourly = {
+			hour = now // 3600,
+			slots = {
+				{ id = "earn", target = 86000, progress = 86000, claimed = false },
+				{ id = "gather_best", arg = "berry", target = 1400, progress = 512, claimed = false },
+				{ id = "capture", target = 2, progress = 2, claimed = true },
+			},
+			bonus = false,
+			captured = {},
+			duels = 0,
+		},
+		challenges = {
+			claimed = { foragers = 1, earn = 2, index = 1, capture = 1, days = 1, collect = 5 },
+			best = { foragers = 14, workers = 118, held = 5, kill = 1284, capture = 31, days = 9 },
+			day = now // 86400,
+		},
+		bonus = { day = now // 86400, drops = 7, land = true },
 		shop = {
 			restockAt = now + 187,
 			items = {
@@ -130,7 +147,7 @@ return function(h, shared)
 			["3"] = { name = "Army 3", target = "flower_1" },
 		},
 		assign = { ["6"] = "2", ["7"] = "3" },
-		stats = { earn = 5000 },
+		stats = { earn = 5000000, collect = 26000000, craft = 2, drop = 41, hourly = 12 },
 		settings = { tutorial = 100, pin4 = "wasp_nest" },
 		identity = { name = "Maple's Mound", color = 1, emblem = "mandible" },
 		passes = {},

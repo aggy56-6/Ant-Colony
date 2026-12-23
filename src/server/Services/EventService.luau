@@ -86,6 +86,7 @@ local function rewardBoss(u: Unit)
 		end
 		if colony and amber > 0 then
 			colony:give("amber", amber)
+			Bus.metric:Fire(colony, "boss", 1, u.def.id)
 			colony:toast(
 				"reward",
 				`{u.def.name} has fallen! You dealt {math.floor(share * 100 + 0.5)}%: +{amber} Amber`

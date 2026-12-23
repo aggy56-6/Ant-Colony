@@ -41,6 +41,7 @@ local function buy(colony: Colony, item: Types.ShopItem, count: number): (boolea
 	colony:touch({ "shop", "items" })
 	BuildingService.addItem(colony, item.id, count)
 	Bus.metric:Fire(colony, "buy", count, item.id)
+	Bus.metric:Fire(colony, "spend", def.cost * count)
 	return true
 end
 

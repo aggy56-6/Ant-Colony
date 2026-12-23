@@ -525,6 +525,33 @@ local SHOTS = {
 	},
 	{ "craft", screen("craft") },
 	{ "quests", screen("quests") },
+	{
+		"quests_more",
+		function(w)
+			w.Bridge.open:Fire("quests")
+			w.h:advance(1)
+			w.scroll("Windows", 420)
+		end,
+	},
+	{ "quests_hourly", screen("quests", "hourly") },
+	{
+		"quests_hourly_done",
+		screen("quests", "hourly"),
+		function(me)
+			for _, slot in me.hourly.slots do
+				slot.progress, slot.claimed = slot.target, true
+			end
+		end,
+	},
+	{ "quests_challenges", screen("quests", "challenges") },
+	{
+		"quests_challenges_low",
+		function(w)
+			w.Bridge.open:Fire("quests", "challenges")
+			w.h:advance(1)
+			w.scroll("Windows", 700)
+		end,
+	},
 	{ "settings", screen("settings") },
 	{ "settings_flag", screen("settings", "colony") },
 	{ "premium", screen("premium") },

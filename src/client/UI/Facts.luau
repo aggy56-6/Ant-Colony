@@ -5,6 +5,8 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Buildings = require(Shared.Config.Buildings)
+local Challenges = require(Shared.Config.Challenges)
+local Hourly = require(Shared.Config.Hourly)
 local Materials = require(Shared.Config.Materials)
 local Quests = require(Shared.Config.Quests)
 local Research = require(Shared.Config.Research)
@@ -175,6 +177,56 @@ function Facts.questsReady(me: Types.PlayerState): number
 		end
 	end
 	return n
+end
+
+-- What a quest pays this player: research raises it.
+function Facts.questAmber(me: Types.PlayerState, amber: number): number
+	local bonus = 1
+	for id in me.research.done do
+		local def = Research.byId[id]
+		if def then
+			for _, m in def.modifiers do
+				bonus += if m.stat == "amber.gain" and m.op == "pct" then m.value else 0
+			end
+		end
+	end
+	return math.floor(amber * bonus)
+end
+
+function Facts.hourlyText(slot: Types.HourlySlot): string
+	local def = Hourly.byId[slot.id]
+	local text = if slot.target == 1 and def.one then def.one else def.text
+	local material = if slot.arg then Materials.byId[slot.arg] else nil
+	return (text:gsub("%%s", Format.short(slot.target))) .. (if material then material.name else "")
+end
+
+function Facts.challengeText(c: Challenges.Challenge, step: number): string
+	local need = c.steps[step]
+	return if need == 1 and c.one then c.one else (c.text:gsub("%%s", Format.short(need)))
+end
+
+-- Things to claim on each tab of the quests window. The daily tab counts the reward track too.
+function Facts.dailyClaims(me: Types.PlayerState): number
+	local track = me.quests.completed >= (me.quests.tierClaimed + 1) * Game.QUEST_TIER_SIZE
+	return Facts.questsReady(me) + (if track then 1 else 0)
+end
+function Facts.hourlyClaims(me: Types.PlayerState): number
+	local n = if not me.hourly.bonus and Hourly.allDone(me.hourly.slots) then 1 else 0
+	for _, slot in me.hourly.slots do
+		n += if Hourly.done(slot) and not slot.claimed then 1 else 0
+	end
+	return n
+end
+function Facts.challengeClaims(me: Types.PlayerState): number
+	local n = 0
+	for _, c in Challenges.list do
+		n += if Challenges.waiting(me, c) > 0 then 1 else 0
+	end
+	return n
+end
+-- The badge on the Quests button.
+function Facts.claims(me: Types.PlayerState): number
+	return Facts.dailyClaims(me) + Facts.hourlyClaims(me) + Facts.challengeClaims(me)
 end
 
 -- Workers at one of the player's foragers, and how many it wants.

@@ -30,6 +30,11 @@ function Grid.localCFrame(def: Types.BuildingDef, x: number, z: number, rot: num
 		* CFrame.Angles(0, -math.pi / 2 * rot, 0)
 end
 
+-- Plot-space CFrame of the middle of one tile.
+function Grid.tileCFrame(x: number, z: number): CFrame
+	return CFrame.new((x + 0.5) * TILE - HALF, 0, (z + 0.5) * TILE - HALF)
+end
+
 -- Min-corner tile that centres a footprint on a plot-space point.
 function Grid.tileAt(def: Types.BuildingDef, rot: number, localPoint: Vector3): (number, number)
 	local w, d = Grid.footprint(def, rot)

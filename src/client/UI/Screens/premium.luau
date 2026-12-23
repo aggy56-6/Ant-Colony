@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
 local Client = UI.Parent
+local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Shop = require(Shared.Config.Shop)
@@ -336,12 +337,61 @@ local function extra(product: Shop.Product, smallest: Shop.Product): number
 	return math.floor((rate(product) / rate(smallest) - 1) * 100)
 end
 
+-- Points at the quests, for whoever would rather play for Amber.
+local function earn(ctx: Window.Context, parent: GuiObject, y: number, height: number)
+	local tone = Theme.tones.leaf
+	local card = Ui.card({
+		Name = "Free",
+		Position = UDim2.fromOffset(6, y),
+		Size = UDim2.fromOffset(ctx.width - 12, height),
+		BackgroundColor3 = Theme.paper:Lerp(tone.lip, 0.8),
+		Parent = parent,
+	}, {
+		Icons.at("quests", height - 8, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 12, 0.5, 0),
+			ZIndex = 3,
+		}) :: GuiObject,
+		Ui.fit("Earn Amber for free with quests and challenges!", 25, {
+			Position = UDim2.fromOffset(height + 18, 0),
+			Size = UDim2.new(1, -height - 210, 1, 0),
+			ZIndex = 3,
+		}, 3),
+	})
+	Art.dress(card, tone.face, ctx.width - 12, height, { sign = "•", rim = 0.5 })
+	Ui.button("Quests", "leaf", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(160, height - 12),
+		TextSize = 26,
+		ZIndex = 4,
+		Parent = card,
+	}, function()
+		Bridge.open:Fire("quests", "hourly")
+	end)
+end
+
 -- Five sizes of one currency: three above, the two best below.
 local function packs(ctx: Window.Context, currency: string)
 	local list = group(currency)
 	local GAP = 18
 	local TOP = 3
-	local height = math.floor((ctx.height - GAP - 22) / 2)
+	-- Amber can be earned too, and this page says so. Phones have no room to spare, so there it is under the packs.
+	local free = currency == "amber"
+	local strip = View.touch + 12
+	local fits = not free or not View.compact
+	local height = math.floor((ctx.height - GAP - 22 - (if free and fits then strip + 6 else 0)) / 2)
+	local holder: GuiObject = ctx.body
+	if not fits then
+		holder = Ui.scroll({
+			AutomaticCanvasSize = Enum.AutomaticSize.None,
+			CanvasSize = UDim2.fromOffset(0, ctx.height + strip),
+			Parent = ctx.body,
+		})
+	end
+	if free then
+		earn(ctx, holder, height * 2 + GAP + 26, strip - 4)
+	end
 	for i, product in list do
 		local top = i <= TOP
 		local columns = if top then TOP else #list - TOP
@@ -363,7 +413,7 @@ local function packs(ctx: Window.Context, currency: string)
 		})
 		card.Name = product.key
 		card.Position = UDim2.fromOffset(6 + column * (width + GAP), 14 + (if top then 0 else height + GAP))
-		card.Parent = ctx.body
+		card.Parent = holder
 		local room = height - View.touch - 20
 		local size = math.min(room - 4, 104 + i * 14)
 		local lift = if room < 130 then 2 else 0

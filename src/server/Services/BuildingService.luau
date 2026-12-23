@@ -269,12 +269,18 @@ local function finish(colony: Colony, uid: string, at: number)
 	end
 end
 
+-- Finished buildings put back in the Stash, by id: digging those again is not another building for the quests.
+local again: { [Colony]: { [string]: number } } = {}
+
 local function announce(colony: Colony, finished: { string })
 	for _, uid in finished do
 		local b = colony.data.buildings[uid]
 		if b then
 			local def = Buildings.get(b.id)
-			if not colony.wild then
+			local before = if again[colony] then again[colony][b.id] or 0 else 0
+			if before > 0 then
+				again[colony][b.id] = before - 1
+			elseif not colony.wild then
 				Bus.metric:Fire(colony, "build", 1, if Buildings.isForager(def) then "forager" else def.kind)
 			end
 			Bus.buildingFinished:Fire(colony, uid)
@@ -534,7 +540,7 @@ function BuildingService.Start()
 			progress(colony, site, math.max(site.at, now))
 			allocate(colony, site)
 		end
-		sites[colony] = nil
+		sites[colony], again[colony] = nil, nil
 		finishedAway[colony] = nil
 		toldFull[colony] = nil
 	end)
@@ -585,6 +591,11 @@ function BuildingService.Start()
 		end
 		remove(colony, uid)
 		BuildingService.addItem(colony, b.id, 1)
+		if b.built then
+			local mine = again[colony] or {}
+			again[colony] = mine
+			mine[b.id] = (mine[b.id] or 0) + 1
+		end
 		return true
 	end)
 	handleOwn("SellBuilding", function(colony, uid)
@@ -603,6 +614,9 @@ function BuildingService.Start()
 			return false, "Not in your Stash"
 		end
 		BuildingService.addItem(colony, id, -count)
+		if again[colony] and again[colony][id] then
+			again[colony][id] = math.min(again[colony][id], colony.data.inventory[id] or 0)
+		end
 		local sugar, amber = Economy.sellBack(def)
 		colony:give("sugar", sugar * count)
 		colony:give("amber", amber * count)
@@ -636,11 +650,13 @@ function BuildingService.Start()
 	end)
 	ColonyService.handle("BuyLand", function(colony, cx, cz)
 		local land = colony.data.land
+		local price = Grid.chunkPrice(land, colony:stat("land.price"))
 		if not Grid.canBuyChunk(land, cx, cz) then
 			return false, "Land must touch your mound"
-		elseif not colony:spend("sugar", Grid.chunkPrice(land, colony:stat("land.price"))) then
+		elseif not colony:spend("sugar", price) then
 			return false, "Not enough Sugar"
 		end
+		Bus.metric:Fire(colony, "spend", price)
 		BuildingService.openLand(colony, cx, cz)
 		return true
 	end)

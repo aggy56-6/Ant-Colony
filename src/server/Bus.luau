@@ -34,5 +34,9 @@ return {
 	-- Counters for quests, stats and analytics, players only: (colony, metric, amount, arg)
 	--   collect(material) build(kind) kill(unit) capture(territoryKind) hold(territoryKind, seconds) earn buy(id)
 	--   research(id) play(seconds) allied(seconds) bossDamage roll(queenId) craft(id) donate
+	--   spend (Sugar: shop, land, instincts) boss(unit, defeated) drop (amber drop picked up) hourly (quest claimed)
 	metric = Signal.new() :: Signal.Signal<Colony, string, number, string?>,
+	-- The same counters without what could be repeated for ever: a place counts once an hour, soldiers of other players
+	-- up to a limit, and "build" not at all. For hourly quests and challenges; HourlyService fires it.
+	feat = Signal.new() :: Signal.Signal<Colony, string, number, string?>,
 }

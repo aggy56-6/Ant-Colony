@@ -41,6 +41,10 @@ return {
 		UnlockCraftTier = { args = { T.int(2, 3) }, rate = 2 },
 		ClaimQuest = { args = { T.int(1, 12) }, rate = 5 },
 		ClaimQuestTier = { args = {}, rate = 3 },
+		ClaimHourly = { args = { T.int(1, 3) }, rate = 5 },
+		ClaimHourlyBonus = { args = {}, rate = 2 }, -- for all of this hour's quests
+		ClaimChallenges = { args = { T.optional(id) }, rate = 5 }, -- every step reached, of one challenge or of all
+		TakeDrop = { args = { T.str(16) }, rate = 5 }, -- derived.drop.id, standing near it
 		RedeemCode = { args = { T.str(24) }, rate = 1 },
 		ClaimDaily = { args = {}, rate = 1 },
 		ClaimWelcome = { args = {}, rate = 1 },
