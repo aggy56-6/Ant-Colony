@@ -1,5 +1,5 @@
 --!strict
--- Resource buildings. `rate` is units per 10 s with one worker. Prices live in Materials.luau.
+-- Resource buildings. `rate` is units per 10 s with every job filled; fewer workers make less, none make nothing. Prices live in Materials.luau.
 local Types = require(script.Parent.Parent.Types)
 
 -- id, name, rarity, cost, buildTime, rate, w, d, material, requires, desc
@@ -331,6 +331,18 @@ local rows: { { any } } = {
 	},
 }
 
+local JOBS: { [string]: number } = {
+	Common = 2,
+	Uncommon = 3,
+	Rare = 4,
+	Epic = 5,
+	Legendary = 6,
+	Mythic = 7,
+	Secret = 8,
+	Divine = 9,
+	Titan = 10,
+}
+
 local list: { Types.BuildingDef } = {}
 for i, r in rows do
 	list[i] = {
@@ -340,6 +352,7 @@ for i, r in rows do
 		cost = r[4],
 		buildTime = r[5],
 		rate = r[6],
+		jobs = JOBS[r[3]],
 		size = { r[7], r[8] },
 		material = r[9],
 		requires = r[10] or nil,

@@ -21,6 +21,7 @@ return {
 		SellBuilding = { args = { uid }, rate = 12 },
 		SellItem = { args = { id, T.int(1, 1000) }, rate = 12 }, -- buildings out of the Stash
 		PrioritizeDig = { args = { uid }, rate = 5 },
+		FocusDig = { args = { uid }, rate = 5 }, -- every digger on this one building; again to spread them out
 		BuyLand = { args = { T.int(0, 7), T.int(0, 7) }, rate = 5 },
 		-- economy
 		Collect = { args = { uid }, rate = 20 },

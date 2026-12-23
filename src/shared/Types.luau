@@ -33,7 +33,8 @@ export type BuildingDef = {
 	requires: string?, -- research id
 	-- kind-specific
 	material: string?, -- forager
-	rate: number?, -- forager: units per 10 s
+	rate: number?, -- forager: units per 10 s with every job filled
+	jobs: number?, -- forager: workers it needs for its full rate
 	workers: number?, -- chamber: workers housed
 	majors: number?, -- chamber: how many of those can be majors (super workers)
 	unit: string?, -- barracks
@@ -176,6 +177,7 @@ export type Building = {
 	lastTick: number, -- server time `stored` was last brought up to date
 	worker: boolean, -- staffed
 	mutation: string?,
+	goods: { [string]: number }?, -- granary: what haulers brought in, by material, until its owner collects it
 	work: number?, -- unfinished only: digger-seconds left at `lastTick`
 }
 
@@ -197,6 +199,7 @@ export type Profile = {
 	nextUid: number,
 	land: { [string]: boolean }, -- "cx,cz" chunk keys
 	digQueue: { string }, -- uids in priority order
+	digFocus: string?, -- the building every digger works on
 	research: { done: { [string]: boolean }, active: { [string]: number } }, -- active: id -> doneAt
 	queens: { owned: { [string]: number }, equipped: { string }, rolls: number, freeRollUsed: boolean },
 	crafting: { [string]: CraftSlot }, -- "1", "2"...
@@ -287,7 +290,8 @@ export type SupercolonySummary = {
 export type Derived = {
 	workers: number,
 	workerCap: number,
-	jobs: number, -- staffed foragers
+	jobs: number, -- workers wanted by all built foragers together
+	employed: number, -- workers at a forager right now
 	soldiers: number,
 	soldierCap: number,
 	diggers: number,
@@ -303,10 +307,11 @@ export type Derived = {
 	queenLuck: number,
 	landMult: number, -- for Grid.chunkPrice
 	supercolony: Supercolony?, -- latest copy of the shared document
-	output: { [string]: Output }, -- by building uid; staffed foragers only. Logic/Production.stored turns it into a live count
+	output: { [string]: Output }, -- by building uid; every built forager, also with nobody at work. Logic/Production.stored turns it into a live count
 }
 
-export type Output = { rate: number, cap: number } -- units per second, most it can hold
+-- Units per second, most it can hold, workers there now and workers wanted. rate = full rate * crew / jobs.
+export type Output = { rate: number, cap: number, crew: number, jobs: number }
 
 export type PlayerState = Profile & { derived: Derived }
 
@@ -319,6 +324,7 @@ export type PublicBuilding = {
 	rot: number,
 	built: boolean,
 	mutation: string?,
+	crew: number?, -- forager: workers there now, for the ants drawn at it
 }
 export type PublicPlot = {
 	owner: string?, -- user id, or "wild_n"
