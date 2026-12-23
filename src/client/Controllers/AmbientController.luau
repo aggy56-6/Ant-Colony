@@ -10,6 +10,7 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Boards = require(Client.World.Boards)
 local Butterflies = require(Client.World.Butterflies)
+local Keepers = require(Client.World.Keepers)
 local Walkers = require(Client.World.Walkers)
 local Weather = require(Client.World.Weather)
 
@@ -24,22 +25,7 @@ end
 local function openMarket(market: Instance)
 	Boards.prices(market:WaitForChild("PriceBoard") :: BasePart)
 	Boards.leaders(market:WaitForChild("LeaderBoard") :: BasePart)
-	local moth = market:WaitForChild("Moth")
-	local prompt = market:WaitForChild("Stall_nightMarket"):WaitForChild("ProximityPrompt") :: ProximityPrompt
-	local here = false
-	local function dress(part: Instance)
-		if part:IsA("BasePart") then
-			(part :: BasePart).LocalTransparencyModifier = if here then 0 else 1
-		end
-	end
-	State.observe("world.nightMarket.open", function(open: boolean?)
-		here = open == true
-		prompt.Enabled = here
-		for _, part in moth:GetDescendants() do
-			dress(part)
-		end
-	end)
-	moth.DescendantAdded:Connect(dress)
+	Keepers.open(market)
 end
 
 -- The yard streams in piece by piece.
