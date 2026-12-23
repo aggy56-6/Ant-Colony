@@ -27,6 +27,7 @@ local function update(colony: Colony)
 		sugar = math.floor(data.sugar),
 		kills = data.stats.kill or 0,
 		conquered = data.derived.conquered,
+		soldiers = data.derived.soldiers,
 	}
 	local old = World.root.leaders[colony.id]
 	if
@@ -35,6 +36,7 @@ local function update(colony: Colony)
 		or old.sugar ~= row.sugar
 		or old.kills ~= row.kills
 		or old.conquered ~= row.conquered
+		or old.soldiers ~= row.soldiers
 	then
 		World.set({ "leaders", colony.id }, row)
 	end

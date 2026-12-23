@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
 local Types = require(Shared.Types)
+local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
@@ -50,6 +51,15 @@ local function announce(colony: Colony, due: { string })
 	end
 end
 
+local function unqueue(colony: Colony, id: string)
+	local queue = colony.data.research.queue
+	local at = table.find(queue, id)
+	if at then
+		table.remove(queue, at)
+		colony:touch({ "research", "queue" })
+	end
+end
+
 local function start(colony: Colony, id: string): (boolean, any?)
 	local def = Research.byId[id]
 	local research = colony.data.research
@@ -72,8 +82,70 @@ local function start(colony: Colony, id: string): (boolean, any?)
 	elseif not colony:spend("sugar", def.cost) then
 		return false, "Not enough Sugar"
 	end
+	unqueue(colony, id)
 	colony:set({ "research", "active", id }, Clock.now() + def.time / colony:stat("research.speed"))
 	return true
+end
+
+-- Whether everything `id` needs is learned, being learned, or comes earlier in the queue.
+local function reachable(colony: Colony, id: string, before: { string }): (boolean, string?)
+	local research = colony.data.research
+	for _, needed in Research.byId[id].requires do
+		if not research.done[needed] and not research.active[needed] and not table.find(before, needed) then
+			return false, needed
+		end
+	end
+	return true
+end
+
+local function enqueue(colony: Colony, id: string, on: boolean): (boolean, any?)
+	local research = colony.data.research
+	local queue = research.queue
+	if not Research.byId[id] then
+		return false, "Unknown instinct"
+	elseif not on then
+		if not table.find(queue, id) then
+			return false, "Not in the queue"
+		end
+		unqueue(colony, id)
+		local kept: { string } = {}
+		for _, other in queue do -- whatever waited for it goes too
+			if reachable(colony, other, kept) then
+				table.insert(kept, other)
+			end
+		end
+		colony:set({ "research", "queue" }, kept)
+		return true
+	elseif research.done[id] or research.active[id] then
+		return false, "Already learned"
+	elseif table.find(queue, id) then
+		return false, "Already in the queue"
+	elseif #queue >= Game.RESEARCH_QUEUE then
+		return false, `Only {Game.RESEARCH_QUEUE} fit in the queue`
+	end
+	local ok, needed = reachable(colony, id, queue)
+	if not ok then
+		return false, `Learn {Research.byId[needed :: string].name} first`
+	end
+	table.insert(queue, id)
+	colony:touch({ "research", "queue" })
+	return true
+end
+
+-- Fills free slots from the front of the queue. One that still waits for another or for Sugar holds up the rest, so
+-- the order stays the player's.
+local function nextUp(colony: Colony)
+	local queue = colony.data.research.queue
+	while queue[1] do
+		local def = Research.byId[queue[1]]
+		if not def or colony.data.research.done[queue[1]] then
+			unqueue(colony, queue[1]) -- retired from the tree
+		elseif colony.data.sugar < def.cost or not start(colony, queue[1]) then
+			return
+		else
+			colony:toast("info", `Now learning {def.name}`)
+		end
+	end
 end
 
 -- Everything being learned is due now. False when there is nothing.
@@ -110,7 +182,9 @@ function ResearchService.Start()
 				colony:toast("good", if def then `Learned {def.name}: {def.desc}` else "Research finished")
 			end
 		end
+		nextUp(colony)
 	end)
 	ColonyService.handle("StartResearch", start)
+	ColonyService.handle("QueueResearch", enqueue)
 end
 return ResearchService

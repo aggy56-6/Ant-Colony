@@ -1,9 +1,11 @@
 #!/bin/bash
-# all.sh <samples> <scale> [shots...]   Export the sets and render them to .out/thumbs/
+# all.sh <samples> <scale> [shots...]   Export the sets and render them to .out/thumbs/. For the final pictures:
+#   all.sh 32 1 && node compose.mjs && python3 compress.py   -> docs/thumbnails/round-2/
+# The first round (docs/thumbnails/*.png) shows older models: round-1.sh rebuilds it.
 cd "$(dirname "$0")/../../.." || exit 1
 mkdir -p .out/thumbs
-n=$1 k=$2; shift 2
-for s in ${@:-start empire boss picnic cookie iconjoy iconrage}; do
+n=${1:-32} k=${2:-1}; shift 2
+for s in ${@:-start empire boss versus rarity iconjoy iconrage}; do
 	lune run tools/preview/export ".out/thumbs/$s.json" ../thumbnails/scene "$s" >/dev/null || exit 1
 	node tools/preview/thumbnails/render.mjs "$s" "$n" "$k" 2>&1 | tail -4
 done

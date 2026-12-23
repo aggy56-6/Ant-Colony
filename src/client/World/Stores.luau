@@ -1,11 +1,12 @@
 --!strict
--- Labels over the player's own buildings and the collecting of forager output, by hand: a tap on the
--- panel or the building, or the collect key next to it.
+-- Labels over the player's own buildings and the collecting of what foragers made and granaries
+-- gathered, by hand: a tap on the panel or the building, or the collect key next to it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
+local Facts = require(Client.UI.Facts)
 local Types = require(Shared.Types)
 local Materials = require(Shared.Config.Materials)
 local Digging = require(Shared.Logic.Digging)
@@ -28,11 +29,12 @@ local RETRY = 1.5
 
 local Stores = {}
 local labels: { [string]: Labels.Label } = {}
+local staffing: { [string]: string } = {} -- what each panel says about its workers
 local busyUntil: { [string]: number } = {}
 local near: View? = nil -- what the collect key would empty
 local keyed: string? = nil -- whose panel shows the key
 local mode: string? = nil
-type Shown = { view: View, distance: number, stored: number }
+type Shown = { view: View, distance: number, stored: number } -- stored = what a tap would bring
 local shown: { Shown } = {} -- reused between updates
 Bridge.mode:Connect(function(value: string?)
 	mode = value
@@ -41,10 +43,11 @@ end)
 local function drop(uid: string)
 	if labels[uid] then
 		labels[uid].destroy()
-		if keyed and labels[uid].kind == "forager" then
+		if keyed and labels[uid].kind ~= "dig" then
 			keyed = "" -- shown again on whichever panel is due
 		end
 		labels[uid] = nil
+		staffing[uid] = nil
 	end
 end
 
@@ -142,17 +145,34 @@ end
 
 local function panel(v: View, stored: number, output: Types.Output?)
 	local label = want(v.uid, v, "forager")
-	if not output and stored < 1 then
-		show(label, "Needs a worker", 0, false)
+	local crew, jobs = Facts.crew(State.me, v.uid)
+	local staff = `{crew}/{jobs}`
+	if staffing[v.uid] ~= staff then
+		staffing[v.uid] = staff;
+		(label :: Labels.Forager).crew(crew, jobs)
+	end
+	-- without anybody at work the old limit means nothing
+	local working = output ~= nil and output.rate > 0
+	if not working and stored < 1 then
+		show(label, "Not working", 0, false)
 		return
 	end
-	local cap = if output then output.cap else math.max(stored, 1)
-	local full = stored >= cap
-	local text = if not output
+	local cap = if output and working then output.cap else math.max(stored, 1)
+	local full = working and stored >= cap
+	local text = if not working
 		then `{Format.short(math.floor(stored))} left`
 		elseif full then `Full! {Format.short(math.floor(stored))}`
 		else `{Format.short(math.floor(stored))}/{Format.short(math.floor(cap))}`
 	show(label, text, stored / cap, full)
+end
+
+-- A granary with something in it. It is as full as the material it holds most of.
+local function granary(v: View, total: number)
+	local list = Facts.granary(State.me.buildings[v.uid])
+	local cap = Facts.granaryCap(State.me)
+	local full = list[1].amount >= cap
+	local text = Format.short(math.floor(total))
+	show(want(v.uid, v, "granary"), if full then `Full! {text}` else text, list[1].amount / cap, full)
 end
 
 local function hint(uid: string?)
@@ -164,7 +184,7 @@ local function hint(uid: string?)
 	end
 	keyed = want
 	for other, label in labels do
-		if label.kind == "forager" then
+		if label.kind ~= "dig" then
 			(label :: Labels.Forager).key(if other == uid then name else nil)
 		end
 	end
@@ -194,9 +214,15 @@ function Stores.update(views: { [string]: View })
 			else
 				drop(uid)
 			end
-		elseif v.def.material then
-			local stored = Production.stored(b, output[uid], now)
-			if distance < SHOW then
+		elseif v.def.material or v.def.tag == "storage" then
+			local stored = 0
+			if v.def.material then
+				stored = Production.stored(b, output[uid], now)
+			else
+				local _, total = Facts.granary(b)
+				stored = total
+			end
+			if distance < SHOW and (v.def.material or stored >= 1) then
 				count += 1
 				local s = shown[count]
 				if s then
@@ -226,8 +252,10 @@ function Stores.update(views: { [string]: View })
 	end
 	for i, s in shown do
 		local uid = s.view.uid
-		if i <= PANELS then
+		if i <= PANELS and s.view.def.material then
 			panel(s.view, s.stored, output[uid])
+		elseif i <= PANELS then
+			granary(s.view, s.stored)
 		else
 			drop(uid)
 		end

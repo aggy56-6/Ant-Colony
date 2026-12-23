@@ -21,7 +21,7 @@ local sites: { [string]: Site } = {
 }
 
 -- Raise it with every change to the yard: places keep a saved copy, and this tells them theirs is old.
-local VERSION = 1
+local VERSION = 2
 
 local World = { Layout = Layout, VERSION = VERSION }
 

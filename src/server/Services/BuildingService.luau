@@ -53,11 +53,10 @@ function BuildingService.addMaterial(colony: Colony, material: string, amount: n
 	colony:set({ "materials", material }, if left > 0 then left else nil)
 end
 
--- Moves a forager's whole units into the stores, at most `limit`. Returns how many.
-function BuildingService.harvest(colony: Colony, uid: string, limit: number?): number
+-- Takes a forager's whole units out of it, at most `limit`. Returns how many.
+function BuildingService.take(colony: Colony, uid: string, limit: number?): number
 	local b = colony.data.buildings[uid]
-	local material = Buildings.get(b.id).material
-	if not material or not b.built then
+	if not Buildings.get(b.id).material or not b.built then
 		return 0
 	end
 	local now = Clock.now()
@@ -68,19 +67,48 @@ function BuildingService.harvest(colony: Colony, uid: string, limit: number?): n
 	end
 	b.stored, b.lastTick = math.max(0, stored - amount), now
 	colony:touch({ "buildings", uid })
-	BuildingService.addMaterial(colony, material, amount)
-	Bus.metric:Fire(colony, "collect", amount, material)
 	return amount
+end
+
+-- Empties a forager or a granary into the stores. Returns what came out, by material.
+function BuildingService.harvest(colony: Colony, uid: string): { [string]: number }
+	local b = colony.data.buildings[uid]
+	local got: { [string]: number } = {}
+	local amount = BuildingService.take(colony, uid)
+	if amount > 0 then
+		got[Buildings.get(b.id).material :: string] = amount
+	end
+	if b.goods then
+		for material, n in b.goods do
+			got[material] = (got[material] or 0) + n
+		end
+		b.goods = nil
+		colony:touch({ "buildings", uid })
+	end
+	for material, n in got do
+		BuildingService.addMaterial(colony, material, n)
+		Bus.metric:Fire(colony, "collect", n, material)
+	end
+	return got
 end
 
 ---------------------------------------------------------------- mirrors and modifiers
 
 local function publish(colony: Colony, uid: string)
 	local b = colony.data.buildings[uid]
+	local output = colony.data.derived.output[uid]
 	World.set(
 		{ "plots", colony.slot, "buildings", uid },
 		if b
-			then { id = b.id, x = b.x, z = b.z, rot = b.rot, built = b.built, mutation = b.mutation }
+			then {
+				id = b.id,
+				x = b.x,
+				z = b.z,
+				rot = b.rot,
+				built = b.built,
+				mutation = b.mutation,
+				crew = if output then output.crew else nil,
+			}
 			else nil
 	)
 end
@@ -122,7 +150,11 @@ local function allocate(colony: Colony, site: Site)
 	local data = colony.data
 	site.diggers = math.max(1, math.floor(colony:stat("diggers")))
 	site.buildSpeed = colony:stat("build.speed")
-	local counts = Digging.allocate(#data.digQueue, site.diggers)
+	local focus = if data.digFocus then table.find(data.digQueue, data.digFocus) else nil
+	if data.digFocus and not focus then
+		colony:set({ "digFocus" }, nil) -- finished, sold or stashed
+	end
+	local counts = Digging.allocate(#data.digQueue, site.diggers, focus)
 	local busy = 0
 	site.speeds = {}
 	for i, uid in data.digQueue do
@@ -518,6 +550,17 @@ function BuildingService.Start()
 				table.remove(queue, i)
 				table.insert(queue, 1, uid)
 				colony:touch({ "digQueue" })
+			end
+		end)
+		return true
+	end)
+	handleOwn("FocusDig", function(colony, uid)
+		if not table.find(colony.data.digQueue, uid) then
+			return false, "Already finished"
+		end
+		withQueue(colony, function()
+			if table.find(colony.data.digQueue, uid) then
+				colony:set({ "digFocus" }, if colony.data.digFocus == uid then nil else uid)
 			end
 		end)
 		return true

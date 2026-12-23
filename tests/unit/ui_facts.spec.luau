@@ -81,7 +81,7 @@ return {
 		me.armies["1"] = { target = "twig_1" }
 		t.eq(step(), "march")
 		world.territories.twig_1.owner, me.stats.capture = "7", 1
-		learn("conquered", "+5 workers", "7")
+		learn("conquered", "+10 workers", "7")
 		learn("workers", "8", "chambers")
 		t.eq(step(), "chamber")
 		me.inventory.egg_chamber = 1
@@ -137,6 +137,69 @@ return {
 		t.eq(Facts.researchReady(me), 0, "slot taken")
 		me.research = { done = { [first.id] = true }, active = {} }
 		t.eq(Facts.researchState(me, first), "done")
+	end,
+
+	["the Workers counter says whether hands are missing, and what helps"] = function(t)
+		local Facts, me = setup()
+		me.derived.workers, me.derived.jobs, me.derived.employed = 8, 0, 0
+		local text, short = Facts.workforce(me)
+		t.eq(text, "Workers: 8")
+		t.eq(short, false)
+		me.derived.jobs, me.derived.employed = 6, 6
+		text, short = Facts.workforce(me)
+		t.eq(text, "Workers: 6/6")
+		t.eq(short, false)
+		me.derived.jobs, me.derived.employed = 12, 8
+		local words
+		text, short, words = Facts.workforce(me)
+		t.eq(text, "Workers: 8/12")
+		t.ok(short)
+		t.ok(words:find("chambers", 1, true), words)
+	end,
+
+	["crews, granary stock and what a chamber is good for"] = function(t)
+		local Facts, me, _, h = setup()
+		me.buildings["3"] = { id = "berry_patch", built = true }
+		local Buildings = h:shared("Config/Buildings")
+		local wanted = Buildings.get("berry_patch").jobs
+		local crew, jobs = Facts.crew(me, "3")
+		t.eq(crew, 0)
+		t.eq(jobs, wanted, "known before the server has said a word")
+		me.derived.output["3"] = { rate = 1, cap = 9, crew = 2, jobs = 5 }
+		crew, jobs = Facts.crew(me, "3")
+		t.eq(crew, 2)
+		t.eq(jobs, 5)
+		t.eq(Facts.fills(Buildings.get("crumb_pile").jobs * 2), ", fills 2 Crumb Piles")
+		t.eq(Facts.fills(0), "")
+		local list, total = Facts.granary({ goods = { crumbs = 5, berry = 40, honey = 0.4 } })
+		t.eq(#list, 2, "nothing to show for less than one")
+		t.eq(list[1].id, "berry", "the most first")
+		t.eq(total, 45)
+		t.eq(#Facts.granary({}), 0)
+		local cap = Facts.granaryCap(me)
+		me.research.done.granary_2 = true
+		t.ok(Facts.granaryCap(me) > cap, "research makes it bigger")
+	end,
+
+	["research can join the queue once everything before it is done, running or in line"] = function(t)
+		local Facts, me, _, h, env = setup()
+		local Research = h:shared("Config/Research", env)
+		local a, b, c = Research.byId.swarm_1, Research.byId.swarm_2, Research.byId.swarm_3
+		t.eq(#Facts.queue(me), 0, "a save without a queue is fine")
+		t.ok(Facts.canQueue(me, a))
+		t.eq(Facts.canQueue(me, b), false)
+		me.research.active[a.id] = 1
+		t.eq(Facts.canQueue(me, a), false, "already being learned")
+		t.ok(Facts.canQueue(me, b))
+		me.research.queue = { b.id }
+		t.eq(Facts.canQueue(me, b), false, "already in line")
+		t.ok(Facts.canQueue(me, c))
+		me.sugar = 0
+		t.eq(Facts.queueWaits(me), false, "the slot is taken")
+		me.research.active, me.research.done = {}, { [a.id] = true }
+		t.ok(Facts.queueWaits(me), "only Sugar is missing")
+		me.sugar = math.huge
+		t.eq(Facts.queueWaits(me), false)
 	end,
 
 	["every picture the interface asks for exists"] = function(t)

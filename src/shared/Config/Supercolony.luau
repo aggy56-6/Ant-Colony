@@ -49,7 +49,7 @@ local Supercolony = {
 Supercolony.perks = {
 	{ id = "stores", name = "Common Stores", desc = "+5% Sugar from every sale", icon = "sugar", stat = "income", op = "pct", step = 0.05,
 		costs = { 2.5e5, 1e7, 5e8, 5e10 } },
-	{ id = "nurseries", name = "Joint Nurseries", desc = "+5 worker cap", icon = "worker", stat = "workers.cap", op = "add", step = 5,
+	{ id = "nurseries", name = "Joint Nurseries", desc = "+15 worker cap", icon = "worker", stat = "workers.cap", op = "add", step = 15,
 		costs = { 5e5, 2e7, 1e9, 1e11 } },
 	{ id = "digging", name = "Dig Parties", desc = "Building goes 5% faster", icon = "shovel", stat = "build.speed", op = "pct", step = 0.05,
 		costs = { 1e5, 5e6, 2.5e8, 1e10 } },

@@ -8,7 +8,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 3. Press Play. Good: the loading screen fades into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound), it ends behind your avatar without a jump, and Output has no red lines. Press Play again and skip it halfway. To see it again after that, type `/fresh` in the chat and rejoin.
 
 **First five minutes**
-   After your first haul the goods bar appears over the hotbar: every item with its amount, and what it all sells for. The tutorial stops four times to explain a counter at the bottom right (Diggers, Soldiers, Conquered, Workers); each waits for "Got it!".
+   After your first haul a slim strip at the edge shows your goods and what they are worth. It sells nothing: the Sell button at the top takes you to the market, where the window opens on arrival. The tutorial stops four times to explain a counter at the bottom right (Diggers, Soldiers, Conquered, Workers); each waits for "Got it!".
    Your avatar's face, "YOUR BASE" and your name should stand over your base, seen from the gate and from the far side of the yard, and disappear once you walk into the middle of it. (In a local two-player test the made-up players have no picture, only their initial.)
 4. Do only what the arrow shows, with the sound off. Good: the tutorial takes about a minute and you never wonder "now what?". Report: every moment you did, and the words on the card at the time.
 5. Stand by a forager. Good: its panel shows its name and a bar filling from left to right; nothing is taken by walking past; E (or a tap) empties it and the goods fly to you.
@@ -25,6 +25,15 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 11. `/item war_table`, place it, and use Overhead in the War Room. Good: you can pan, zoom and click flags. Q brings you back.
 12. `/event mantis`. Good: the light changes, the boss appears, and everything goes back to normal after `/event stop`.
 13. `/bots 3`, then watch a neighbouring plot for two minutes. Good: a "Wild ... Colony" digs, hatches ants and takes the camp in front of it. `/bots raid` ends your protection, so one may come for your land after some minutes. `/bots 0` leaves bare soil and no stray ants or flags; `/bots auto` goes back to normal.
+
+**Workers, night and notices** (save the map again first, see `docs/STUDIO_SETUP.md`: the Picnic and the shopkeepers changed)
+- Build foragers until workers run out. Good: each shows as many ants as its card says, and one without workers stands still and makes nothing.
+- Point at a Granary, then at a Forage Marker. Good: a gold square, and gold frames round what it helps. Collect the Granary by hand.
+- Place something. Good: every building stands on a tile in its rarity colour. Report: if the outlines are too strong or too weak.
+- Tap a building being dug and press "All diggers here", then again. Good: all diggers go there, then spread out.
+- Queue three researches. Good: the next starts by itself and is paid only then; "Waiting for Sugar" shows when you can't afford it.
+- Wait for the Night Market. Good: it gets dark, the moth spirals down, the sign counts down from 20 minutes; when it ends the moth flies off and day returns. Report: if the night is too dark or too bright, with a screenshot of your mound.
+- Watch the notices. Good: small, see-through, and never wide or blocky for a moment.
 
 **Robux** (after filling in ids, see `docs/PRODUCTS.md`; Studio purchases are free tests)
 - Buy a boost, a Sugar pack and a sold-out building. Good: each arrives within a few seconds and the boost counts down at the bottom left.

@@ -15,6 +15,7 @@ local Grid = require(Shared.Logic.Grid)
 local State = require(Client.State)
 local Motion = require(Client.UI.Motion)
 local BuildingView = require(Client.World.BuildingView)
+local Crews = require(Client.World.Crews)
 local Land = require(Client.World.Land)
 local Sight = require(Client.World.Sight)
 local Stores = require(Client.World.Stores)
@@ -80,6 +81,7 @@ local function share(count: number)
 end
 
 local function removeView(plot: Plot, uid: string)
+	Crews.forget(plot.views[uid])
 	BuildingView.unload(plot.views[uid])
 	plot.views[uid] = nil
 	if plot.slot == mySlot then
@@ -134,6 +136,7 @@ local function syncPlot(slot: string, data: Types.PublicPlot)
 			end
 			continue
 		end
+		BuildingView.staff(v, if v.def.jobs then b.crew or 0 else 0)
 		local cframe = plot.frame * Grid.localCFrame(v.def, b.x, b.z, b.rot)
 		if cframe ~= v.cframe then
 			BuildingView.moveTo(v, cframe)
@@ -142,6 +145,7 @@ local function syncPlot(slot: string, data: Types.PublicPlot)
 			local finished = b.built and not v.built
 			local improved = b.mutation ~= v.mutation and b.mutation ~= nil
 			local tier = v.tier
+			Crews.forget(v)
 			BuildingView.unload(v)
 			v.built, v.mutation, v.color = b.built, b.mutation, color
 			if tier > 0 then
@@ -198,6 +202,7 @@ local function scan()
 	end
 	table.sort(wishes, nearer)
 	share(count)
+	Crews.update(wishes)
 	-- farthest first, because work is taken from the end; but anything that frees parts goes before what adds them
 	for i = count, 1, -1 do
 		local w = wishes[i]
@@ -246,6 +251,7 @@ local function animate(dt: number, glow: boolean)
 			v.seen = seen
 		end
 	end
+	Crews.step(now, parts, frames)
 	for i = #clods, 1, -1 do
 		local c = clods[i]
 		if now - c.at > CLOD_LIFE then
@@ -348,9 +354,11 @@ function BuildingRenderer.Start()
 	root = Instance.new("Folder")
 	root.Name = "Plots"
 	root.Parent = Workspace
+	Crews.Start(Workspace)
 	State.observe("world.plots", sync)
 	State.observe("me.settings.lowDetail", function(on: any)
 		lowDetail = on == true
+		Crews.setLowDetail(lowDetail)
 	end)
 	local sinceScan, frame, rested = SCAN, 0, 0
 	RunService.Heartbeat:Connect(function(dt)

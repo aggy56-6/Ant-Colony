@@ -232,7 +232,7 @@ return {
 		h:runScripts("server")
 		h:advance(2)
 		local c = h:serverModule("Services/ColonyService").get(p)
-		t.eq(c.data.derived.workers, 4, "production saw the join")
+		t.eq(c.data.derived.workers, 8, "production saw the join")
 		t.ok(#c.data.shop.items > 0, "the shop too")
 		t.ok(h:request(p, "Place", "crumb_pile", 28, 2, 0))
 		h:assertClean()

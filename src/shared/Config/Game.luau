@@ -33,7 +33,7 @@ local Game = {
 		["storage.cap"] = 5000,
 		["sell.price"] = 1,
 		["income"] = 1,
-		["workers.cap"] = 50,
+		["workers.cap"] = 150,
 		["workers.perChamber"] = 0,
 		["workers.mult"] = 1,
 		["workers.bonus"] = 0, -- workers that come from territories; they also raise the cap
@@ -51,7 +51,7 @@ local Game = {
 		["craft.slots"] = 1,
 		["craft.speed"] = 1,
 		["shop.luck"] = 1,
-		["shop.restock"] = 300, -- seconds
+		["shop.slots"] = 12, -- finds on the shelves, plus every Common item, which never leaves the rotation
 		["queen.luck"] = 1,
 		["queen.slots"] = 1,
 		["quest.slots"] = 5,
@@ -69,12 +69,13 @@ local Game = {
 	SELL_BACK = 0.1, -- share of cost returned when a building is sold
 	MAX_DIGGERS_PER_JOB = 3,
 	EXTRA_DIGGER_SPEED = 0.6, -- 2nd digger adds 60%, 3rd adds 36%
+	CROWD_DIGGER_SPEED = 0.36, -- what each one after that adds, when all are sent to one job
 
 	MARKET_INTERVAL = 180,
 	MARKET_MIN = 0.7,
 	MARKET_MAX = 1.5,
 	MARKET_STEP = 0.22, -- largest price change per interval
-	SHOP_SLOTS = 12, -- plus every Common item, which never sells out of the rotation
+	SHOP_RESTOCK = 300, -- seconds; the clock is the same for everyone everywhere
 
 	EVENT_GAP = 900, -- seconds between event rolls
 	EVENT_CHANCE = 0.6,
@@ -93,6 +94,7 @@ local Game = {
 
 	QUEEN_ROLL_COST = 125,
 	QUEST_TIER_SIZE = 3,
+	RESEARCH_QUEUE = 5, -- most researches waiting for a free slot
 
 	HAUL_SECONDS = 10, -- how often granaries, auto collect and auto sell run
 	MAJOR_BONUS = 0.5, -- extra output of a forager staffed by a major

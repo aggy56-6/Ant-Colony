@@ -148,20 +148,6 @@ local function stockOf(id: string): number?
 	return nil
 end
 
--- Seconds between deliveries, as far as the colony's own research decides it.
-local function restockTime(): number
-	local total: number = Game.BASE["shop.restock"]
-	for id in State.me.research.done do
-		local def = Research.byId[id]
-		if def then
-			for _, m in def.modifiers do
-				total += if m.stat == "shop.restock" and m.op == "add" then m.value else 0
-			end
-		end
-	end
-	return math.max(30, total)
-end
-
 local function buy(def: Types.BuildingDef, button: Ui.Button, bought: (number) -> ())
 	local count = 1
 	if bulk then
@@ -391,7 +377,7 @@ local function department(ctx: Window.Context)
 	local due = State.me.shop.restockAt
 	ctx.tick(function()
 		local left = State.me.shop.restockAt - Clock.now()
-		delivery.set(1 - left / restockTime(), `New stock in {Format.time(left)}`)
+		delivery.set(1 - left / Game.SHOP_RESTOCK, `New stock in {Format.time(left)}`)
 		if State.me.shop.restockAt ~= due then
 			due = State.me.shop.restockAt
 			Motion.burst(delivery.root, Theme.spark, 11)

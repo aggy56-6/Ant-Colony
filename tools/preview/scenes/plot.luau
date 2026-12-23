@@ -1,5 +1,5 @@
 -- A mid-game plot drawn by the real BuildingRenderer, with a 5-stud avatar for scale.
---   lune run tools/preview/export .out/plot.json plot [place|land|<camera height, to see distant detail>]
+--   lune run tools/preview/export .out/plot.json plot [place|granary|reach|land|<camera height, to see distant detail>]
 --   node tools/preview/render.mjs .out/plot.json .out/plot.png --single --view 90,95,-600 --look 0,0,-640 --fov 55
 local ROWS = {
 	-- ids left to right; rows run from the front of the plot backwards
@@ -42,7 +42,8 @@ return function(h, env, mode)
 			end
 			uid += 1
 			local built = id ~= "tinker_burrow" and id ~= "nursery"
-			buildings[tostring(uid)] = { id = id, x = x, z = z, rot = 0, built = built }
+			buildings[tostring(uid)] =
+				{ id = id, x = x, z = z, rot = 0, built = built, crew = if built then def.jobs else nil }
 			own[tostring(uid)] = {
 				id = id,
 				x = x,
@@ -78,7 +79,7 @@ return function(h, env, mode)
 		land = land,
 		research = { done = {} },
 		identity = { color = 1 },
-		settings = {},
+		settings = { tutorial = 100 },
 		derived = { output = {}, landMult = 1 },
 	}
 	State.ready = true
@@ -91,15 +92,29 @@ return function(h, env, mode)
 	local Placement = client("Controllers/PlacementController")
 	Placement.Init()
 	client("Controllers/BuildingRenderer").Start()
+	local ambient = g.Instance.new("Folder")
+	ambient.Name = "Ambient"
+	ambient.Parent = g.workspace
+	client("World/Walkers").Start(ambient)
 	Placement.Start()
 	g.task.wait(0.5)
 	if mode == "place" then
 		client("Bridge").place:Fire("honeypot_vault")
 		look(46, 24)
+	elseif mode == "granary" then
+		State.me.inventory.granary = 1
+		client("Bridge").place:Fire("granary")
+		look(38, 27)
+	elseif mode == "reach" then
+		for id, b in buildings do
+			if b.id == "granary" then
+				client("Bridge").selected:Fire(id)
+			end
+		end
 	elseif mode == "land" then
 		client("Bridge").buyLand:Fire()
 	end
-	g.task.wait(0.4)
+	g.task.wait(if mode == "place" or mode == "land" or mode == "granary" then 0.4 else 12)
 
 	local ground = Kit.model("Ground")
 	h:shared("Models/World/Ground", env).plot(ground, 1, g.Random.new(3))
@@ -125,7 +140,7 @@ return function(h, env, mode)
 	Kit.ball(avatar, at * g.CFrame.new(0, 4.6, 0), 1.3, skin)
 
 	local items = { { "ground", ground }, { "avatar", avatar } }
-	for _, name in { "Plots", "Ghost", "LandPlates" } do
+	for _, name in { "Plots", "Crews", "Ambient", "Reach", "RarityTiles", "Ghost", "LandPlates" } do
 		local folder = g.workspace:FindFirstChild(name)
 		if folder then
 			table.insert(items, { name, folder })

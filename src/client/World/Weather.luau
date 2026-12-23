@@ -11,6 +11,7 @@ local Sky = require(Shared.Models.World.Sky)
 local Kit = require(Shared.Models.Kit)
 
 local BLEND = 5 -- seconds
+local NIGHTFALL = 9 -- the same between day and night, slow enough to watch
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local V = Vector3.new
@@ -131,6 +132,20 @@ local styles: { [Sky.Particles]: { Style } } = {
 			fade = 0.1,
 		},
 	},
+	fireflies = {
+		{
+			texture = SPARKLE,
+			color = Kit.rgb(214, 255, 120),
+			size = 0.55,
+			rate = 9,
+			life = 8,
+			velocity = V(0.8, 0.5, 0.6),
+			spread = 80,
+			height = -3,
+			glow = 1,
+			fade = 0,
+		},
+	},
 	pollen = {
 		{
 			texture = SMOKE,
@@ -235,12 +250,31 @@ local function apply(sky: Sky.Sky, seconds: number)
 	end
 end
 
+-- At night the light is always the night's; an event only brings its rain, embers or lightning.
+local nights: { [Sky.Sky]: Sky.Sky } = { [Sky.sunny] = Sky.night }
+local function nightOf(sky: Sky.Sky): Sky.Sky
+	local known = nights[sky]
+	if known then
+		return known
+	end
+	local made = table.clone(Sky.night)
+	made.particles, made.lightning = sky.particles, sky.lightning
+	nights[sky] = made
+	return made
+end
+
 -- `key` is a Config/Events sky key, or nil for an ordinary day.
-function Weather.set(key: string?)
+local dark = false
+function Weather.set(key: string?, night: boolean?)
 	local sky = Sky[key or "sunny"] or Sky.sunny
+	if night then
+		sky = nightOf(sky)
+	end
 	if sky ~= current then
+		local turning = (night == true) ~= dark
+		dark = night == true
 		current = sky
-		apply(sky, BLEND)
+		apply(sky, if turning then NIGHTFALL else BLEND)
 		dress(sky.particles)
 	end
 end

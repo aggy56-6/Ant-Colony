@@ -213,6 +213,12 @@ local function run(t, minutes, seed)
 		StartResearch = function(i)
 			request(i, "StartResearch", pick(RESEARCH))
 		end,
+		QueueResearch = function(i)
+			request(i, "QueueResearch", pick(RESEARCH), chance(0.8))
+		end,
+		FocusDig = function(i, data)
+			request(i, "FocusDig", if #data.digQueue > 0 then pick(data.digQueue) else "1")
+		end,
 		RollQueen = function(i)
 			request(i, "RollQueen")
 			request(i, "RollQueen")
@@ -446,7 +452,18 @@ local function run(t, minutes, seed)
 			for uid in data.derived.output do
 				t.ok(data.buildings[uid] and data.buildings[uid].built, who .. " output from nowhere")
 			end
-			t.ok(data.derived.jobs <= data.derived.workers, who .. " works more ants than it has")
+			local crew = 0
+			for uid, o in data.derived.output do
+				crew += o.crew
+				t.ok(o.crew <= o.jobs, who .. " crowds a forager")
+				t.eq(mirror[uid].crew, o.crew, who .. " shows the wrong crew")
+			end
+			t.eq(crew, data.derived.employed)
+			t.ok(crew <= data.derived.workers, who .. " works more ants than it has")
+			t.ok(not data.digFocus or queued[data.digFocus], who .. " digs at a finished building")
+			for _, id in data.research.queue do
+				t.ok(not data.research.done[id] and not data.research.active[id], who .. " learns twice")
+			end
 		end
 		t.ok(wild <= math.max(0, SEATS - 1 - people), `{wild} wild colonies crowd {people} people`)
 		for slot, plot in World.root.plots do

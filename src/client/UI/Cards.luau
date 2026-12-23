@@ -138,6 +138,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		ZIndex = 4,
 	}, { Ui.corner(13) })
 
+	local overlay = Ui.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 4 })
 	local footer = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, if wide then textX else PAD, 1, -PAD),
@@ -148,7 +149,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 	if wide and facts[1].icon == "craft" and #facts > 1 then -- the description beside it already says so
 		table.remove(facts, 1)
 	end
-	local first, second = facts[1], if wide or width >= 260 then facts[2] else nil
+	local first, second = facts[1], if (wide or width >= 260) and not def.workers then facts[2] else nil
 	if not wide and def.kind == "special" and not def.material then -- what it does says more than any number
 		first, second = { icon = first.icon, text = def.desc }, nil
 	end
@@ -170,6 +171,25 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		})
 	end
 
+	if def.jobs then -- who has to work there is part of the price
+		Ui.frame({
+			Name = "Jobs",
+			Position = UDim2.fromOffset(PAD + 4, PAD + wellHeight - 31),
+			Size = UDim2.fromOffset(98, 27),
+			BackgroundColor3 = Theme.ink,
+			BackgroundTransparency = 0.25,
+			ZIndex = 4,
+			Parent = overlay,
+		}, {
+			Ui.round(),
+			Icons.at("worker", 27, { Position = UDim2.fromOffset(2, 0) }) :: any,
+			Ui.fit(`Needs {def.jobs}`, 18, {
+				Position = UDim2.fromOffset(30, 3),
+				Size = UDim2.new(1, -36, 1, -6),
+			}, 2),
+		})
+	end
+
 	local pattern = Ui.frame(
 		{ Name = "Print", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 0 },
 		{}
@@ -182,6 +202,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		Art.rim(18, 3, 0.4),
 		well,
 		dim,
+		overlay,
 		model,
 		Ui.pill(def.rarity, 16, Ui.shade(color, -0.45), { Position = UDim2.fromOffset(4, 4), ZIndex = 6 }) :: any,
 		badge,

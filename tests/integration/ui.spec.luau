@@ -385,7 +385,13 @@ return {
 		w.colony:set({ "materials", "crumbs" }, 100)
 		w.h:advance(0.3)
 		local sugar = w.State.me.sugar
-		w.press("Hud", "Sell")
+		w.press("Hud", "Auto Sell") -- a way into the window without going anywhere
+		w.open("sell", "sell")
+		w.press("Windows", "Sell")
+		t.eq(w.State.me.materials.crumbs, 100, "not from home")
+		w.press("Windows", "Go to the Market Log to sell")
+		t.eq(w.last("Teleport")[2], "market")
+		w.h:advance(0.5)
 		w.press("Windows", "Sell")
 		t.eq(w.last("Sell")[2], "crumbs")
 		t.eq(w.State.me.materials.crumbs or 0, 0)
@@ -442,13 +448,19 @@ return {
 	["offline earnings, a queen and an ally request pop up"] = function(t)
 		local w = boot()
 		local Net = w.h:shared("Net")
+		w.colony:set({ "materials", "crumbs" }, 40)
+		w.h:advance(0.3)
 		Net.fire(w.player, "Effect", "offline", { seconds = 5400, materials = { crumbs = 1200 }, amber = 2 })
 		w.h:advance(0.5)
 		t.ok(w.has("Overlay", "Welcome back!"), "offline popup")
 		t.ok(w.has("Overlay", "+1.2K"), "amount")
-		w.press("Overlay", "Sell it all!")
+		w.press("Overlay", "Go and sell!")
 		w.h:advance(0.5)
 		t.ok(not w.has("Overlay", "Welcome back!"), "closed")
+		t.eq(w.last("Teleport")[2], "market")
+		t.eq(w.State.me.materials.crumbs, 40, "nothing is sold from afar")
+		t.ok(w.panel(), "the merchant's window")
+		w.press("Windows", "Close")
 		Net.fire(w.player, "Effect", "queenRoll", { id = "clove", duplicate = false, amber = 0 })
 		w.h:advance(6)
 		t.ok(w.has("Overlay", "Clove"), "queen shown")
@@ -467,7 +479,7 @@ return {
 		t.ok(w.has("Windows", "Auto Sell"), "same tab")
 		w.h:assertClean()
 	end,
-	["goods in the stores show over the hotbar with what they sell for, until they are sold"] = function(t)
+	["goods in the stores show at the edge with their worth, and nothing there sells them"] = function(t)
 		local w = boot()
 		local function bar()
 			return w.gui.Hud.Root.Hud.Goods
@@ -484,9 +496,18 @@ return {
 		t.eq(bar().Visible, false, "out of the way while building")
 		w.Bridge.mode:Fire(nil)
 		w.h:advance(0.5)
-		w.h:fire(bar():FindFirstChild("Glint", true), "Activated")
+		local worth = w.client("UI/Facts").stockValue(w.State.me, w.State.world.market.prices)
+		local Format = w.h:shared("Util/Format", w.env)
+		t.eq(bar():FindFirstChild("Worth", true).Text, `Worth {Format.short(worth)}`)
+		table.clear(w.sent)
+		for _, d in bar():GetDescendants() do
+			t.ok(not d:IsA("TextButton"), "one thing to tap, and it only talks")
+		end
+		w.h:fire(bar(), "Activated")
 		w.h:advance(1)
-		t.ok(w.gui.Windows:FindFirstChild("Shade", true), "opens the Market Log")
+		t.eq(#w.sent, 0, "sells nothing, goes nowhere")
+		t.eq(w.panel(), nil)
+		t.ok(w.toasts[#w.toasts]:find("Market Log", 1, true), w.toasts[#w.toasts])
 		local before = w.colony.data.sugar
 		t.ok(w.h:request(w.player, "Sell"))
 		w.h:advance(1)
@@ -494,6 +515,212 @@ return {
 		t.eq(bar().Visible, false, "sold")
 		w.Bridge.open:Fire("inventory", "goods")
 		w.h:advance(1)
+		w.h:assertClean()
+	end,
+	["the leaderboard ranks people by Sugar, marks wild colonies and folds away"] = function(t)
+		for _, size in { PHONE, roblox.Vector2.new(1920, 1080) } do
+			local w = boot({ viewport = size })
+			local h = w.h
+			local phone = size == PHONE
+			local other = h:join("Rowan", 8)
+			h:advance(1)
+			w.Colonies.get(other):set({ "sugar" }, 5e6)
+			h:advance(3)
+			local board = w.gui.Hud.Root.Hud.Ranking
+			t.eq(board.Panel.Rows.Visible and board.Panel.Visible, not phone, "a phone starts with it closed")
+			if phone then
+				h:fire(board.RankingButton, "Activated")
+				h:advance(0.5)
+				t.ok(board.Panel.Visible and board.Panel.Rows.Visible)
+				t.eq(w.gui.Hud.Root.Hud.Right.Visible, false, "the counters make room")
+			end
+			local function text(row)
+				local out = ""
+				for _, d in board.Panel.Rows["Row" .. row]:GetDescendants() do
+					out ..= if d:IsA("TextLabel") then d.Text .. "|" else ""
+				end
+				return out
+			end
+			t.ok(text(1):find("Rowan", 1, true) and text(1):find("5M", 1, true), text(1))
+			t.ok(text(2):find("Maple", 1, true), text(2))
+			local wild = 0
+			for _, plot in w.State.world.plots do
+				wild += if plot.wild then 1 else 0
+			end
+			local marked = 0
+			for i = 3, 2 + wild do
+				marked += if text(i):find("Wild", 1, true) then 1 else 0
+			end
+			t.eq(marked, wild, "wild ones after the people")
+			w.colony:set({ "sugar" }, 9e6)
+			h:advance(1)
+			t.ok(text(1):find("Maple", 1, true), "takes the lead: " .. text(1))
+			h:fire(board:FindFirstChild("RankingButton", true), "Activated")
+			h:advance(0.5)
+			t.eq(board.Panel.Rows.Visible, false, "folded")
+			t.ok(w.gui.Hud.Root.Hud.Right.Visible)
+			h:assertClean()
+		end
+	end,
+
+	["the Swarm button and its key open the yard"] = function(t)
+		local w = boot()
+		local seen = {}
+		w.Bridge.open:Connect(function(name, tab)
+			table.insert(seen, `{name}/{tab}`)
+		end)
+		w.open("colony", "armies")
+		w.press("Hud", "Swarm")
+		w.h:input(roblox.Enum.KeyCode.Three, "Begin")
+		w.h:advance(0.3)
+		t.eq(seen, { "colony/armies", "colony/map", "colony/map" })
+		w.h:assertClean()
+	end,
+
+	["a forager's card explains its workers and leads to chambers"] = function(t)
+		local w = boot()
+		w.colony:set({ "buildings", "50" }, {
+			id = "berry_patch",
+			x = 28,
+			z = 4,
+			rot = 0,
+			built = true,
+			stored = 5,
+			lastTick = w.h.epoch + w.h.time,
+			worker = true,
+		})
+		w.h:advance(0.3)
+		-- the server's word on it, whatever this colony houses
+		local function staff(crew)
+			w.colony.data.derived.output["50"] = { rate = crew, cap = 600 * crew, crew = crew, jobs = 4 }
+			w.colony:touch({ "derived", "output", "50" })
+			w.h:advance(0.4)
+		end
+		w.Bridge.selected:Fire("50")
+		staff(0)
+		t.ok(w.has("Hud", "0/4 workers"))
+		t.ok(w.has("Hud", "Nobody works here"))
+		staff(2)
+		t.ok(w.has("Hud", "Making 50% speed"))
+		staff(4)
+		t.ok(not w.has("Hud", "Get Chambers"), "nothing to fix")
+		staff(1)
+		w.press("Hud", "Get Chambers")
+		t.ok(w.has("Windows", "Egg Chamber"), "the chambers tab")
+		w.h:assertClean()
+	end,
+
+	["all diggers on one building, by button and by key"] = function(t)
+		local w = boot()
+		w.colony:set({ "buildings", "50" }, {
+			id = "mantis_shrine",
+			x = 28,
+			z = 4,
+			rot = 0,
+			built = false,
+			queued = true,
+			stored = 0,
+			lastTick = w.h.epoch + w.h.time,
+			worker = false,
+			work = 9000,
+		})
+		w.h:advance(0.3)
+		w.Bridge.selected:Fire("50")
+		w.h:advance(0.3)
+		w.press("Hud", "All diggers here [T]")
+		t.eq(w.last("FocusDig")[2], "50")
+		w.colony:set({ "digFocus" }, "50")
+		w.h:advance(0.5)
+		t.ok(w.has("Hud", "Spread diggers out"))
+		t.ok(w.has("Hud", "Dig first"), "the other way is still there")
+		w.h:input(roblox.Enum.KeyCode.T, "Begin")
+		w.h:advance(0.3)
+		t.eq(w.last("FocusDig")[2], "50")
+		w.colony:set({ "digFocus" }, nil)
+		w.h:advance(0.5)
+		t.ok(w.has("Hud", "All diggers here"))
+		w.Bridge.selected:Fire(nil)
+		w.h:input(roblox.Enum.KeyCode.T, "Begin")
+		w.h:advance(0.3)
+		for _, r in w.sent do
+			t.ok(r[1] ~= "FocusDig", "no card, no request")
+		end
+		w.h:assertClean()
+	end,
+
+	["a granary lists what waits in it and is emptied by hand"] = function(t)
+		local w = boot()
+		w.colony:set({ "inventory", "granary" }, 1)
+		local ok, uid = w.h:request(w.player, "Place", "granary", 28, 4, 0)
+		t.ok(ok, uid)
+		local building = w.colony.data.buildings[uid]
+		building.work = 0 -- dug at once
+		w.h:serverModule("Bus").modifiers:Fire(w.colony)
+		w.h:advance(60, 1)
+		t.ok(building.built)
+		w.colony:set({ "buildings", uid, "goods" }, { crumbs = 1200, berry = 30 })
+		w.h:advance(0.5)
+		local at = w.client("Controllers/BuildingRenderer").view(uid).cframe.Position
+		w.h:service("Workspace").CurrentCamera.CFrame =
+			roblox.CFrame.lookAt(at + roblox.Vector3.new(0, 60, 0.01), at)
+		w.h:advance(0.5)
+		local panel = w.gui:FindFirstChild("GranaryPanel")
+		t.eq(t.ok(panel, "a panel over it"):FindFirstChild("Count", true).Text, "1.23K")
+		t.eq(panel:FindFirstChild("Crew", true).Visible, false, "nobody works there")
+		w.Bridge.selected:Fire(uid)
+		w.h:advance(0.3)
+		t.ok(w.has("Hud", "1.2K Crumbs") and w.has("Hud", "30 Berry"))
+		w.press("Hud", "Collect")
+		t.eq(w.last("Collect")[2], uid)
+		w.h:advance(2)
+		t.eq(building.goods, nil, "the server handed them over")
+		t.eq(w.colony.data.materials.crumbs, 1200)
+
+		w.colony:set({ "buildings", uid, "goods" }, { crumbs = 700 })
+		w.h:advance(1)
+		panel = t.ok(w.gui:FindFirstChild("GranaryPanel"), "back with new goods")
+		w.h:fire(panel:FindFirstChild("Collect", true), "Activated")
+		w.h:advance(1)
+		t.eq(w.colony.data.materials.crumbs, 1900, "a tap on the panel does the same")
+		w.colony:set({ "buildings", uid, "goods" }, {})
+		w.h:advance(1)
+		t.eq(w.gui:FindFirstChild("GranaryPanel"), nil, "nothing left to show")
+		t.ok(w.has("Hud", "Nothing gathered yet"))
+		w.h:assertClean()
+	end,
+
+	["research can be put in line and taken out again"] = function(t)
+		local w = boot()
+		local me = w.colony.data
+		local function set(active, queue, sugar)
+			me.research.active, me.research.queue = active, queue
+			w.colony:touch({ "research" })
+			w.colony:set({ "sugar" }, sugar)
+			w.h:advance(0.5)
+		end
+		local later = w.h.epoch + w.h.time + 9000
+		set({ swarm_1 = later }, {}, 1000)
+		w.open("research", "swarm_2")
+		local strip = w.panel():FindFirstChild("UpNext", true)
+		t.eq(strip.Visible, false, "nothing in line")
+		w.press("Windows", "Queue")
+		local sent = w.last("QueueResearch")
+		t.eq(sent[2], "swarm_2")
+		t.eq(sent[3], true)
+		set({ swarm_1 = later }, { "luck_1", "swarm_2" }, 1000)
+		t.ok(strip.Visible)
+		t.eq(
+			w.panel():FindFirstChild("swarm_2", true):FindFirstChild("Place", true).Visible,
+			true,
+			"its number"
+		)
+		w.press("Windows", "Remove from queue")
+		sent = w.last("QueueResearch")
+		t.eq(sent[2], "swarm_2")
+		t.eq(sent[3], false)
+		w.h:fire(strip:FindFirstChild("Next_luck_1", true), "Activated")
+		w.h:advance(0.5)
+		t.ok(w.has("Windows", "Remove from queue"), "a tap leads there, also to another branch")
 		w.h:assertClean()
 	end,
 }

@@ -18,6 +18,7 @@ local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
+local Market = require(UI.Market)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -339,10 +340,15 @@ local function build(ctx: Window.Context)
 		TextSize = 32,
 		Parent = bar,
 	}, function(button)
-		Actions.send(button, sold, "Sell")
+		if Market.here() then
+			Actions.send(button, sold, "Sell")
+		else
+			Market.sell(button)
+		end
 	end, Icons.at("sugar", 44))
 	Guide.mark("sellAll", sellAll.root)
 
+	local here = Market.here() -- away from the merchant there is only the way to them
 	type Row = { root: Frame, paint: () -> () }
 	local rows: { [string]: Row } = {}
 	local rowHeight = View.touch + 18
@@ -393,7 +399,7 @@ local function build(ctx: Window.Context)
 				worth,
 			}
 		)
-		Ui.button("Sell", "leaf", {
+		local one = Ui.button("Sell", "leaf", {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -10, 0.5, 0),
 			Size = UDim2.fromOffset(150, View.touch),
@@ -405,6 +411,7 @@ local function build(ctx: Window.Context)
 		return {
 			root = root,
 			paint = function()
+				one.setEnabled(here)
 				local mult = priceOf(def.id)
 				local have = State.me.materials[def.id] or 0
 				amount.Text = `{Format.short(have)} x {Format.short(def.price * mult)}`
@@ -436,13 +443,22 @@ local function build(ctx: Window.Context)
 		empty.Visible = not any
 		sellAll.setEnabled(any)
 		sellAll.setText(
-			if any
-				then `Sell All for {Format.short(Facts.stockValue(State.me, State.world.market.prices))}`
+			if any and not here
+				then "Go to the Market Log to sell"
+				elseif any then `Sell All for {Format.short(
+					Facts.stockValue(State.me, State.world.market.prices)
+				)}`
 				else "Sell All"
 		)
 	end
 	ctx.observe("me.materials", paint)
 	ctx.observe("world.market", paint)
+	ctx.tick(function()
+		if Market.here() ~= here then
+			here = not here
+			paint()
+		end
+	end)
 end
 
 return {

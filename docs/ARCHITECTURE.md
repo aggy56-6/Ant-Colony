@@ -57,7 +57,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 ## Interface
 
-`UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
+`UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. `UI/Ranking` is the leaderboard at the top right (people by Sugar from `World.leaders`, then wild colonies with their land only); it folds away while a window or a building card is open and starts closed on phones. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
 
 ## The first minutes
 A new colony goes from the loading screen into `World/Cutscene` (7 s, any button skips it, never for someone who has played or uses reduced motion) and from there into the tutorial. `Facts.tutorial` works out the current step from saved state alone, so it survives leaving halfway and can never be out of order. `Controllers/TutorialController` shows the way: an arrow on a button (`UI/Guide`; a button gets a name with `Guide.mark`), a beacon and a trail in the yard (`World/Beacon`), and the next building already in hand. `Hud` keeps everything hidden until its step (`from(part, instance)`), offers and the shop included. Steps with a `lesson` explain one counter (`count:...` marks) and wait for "Got it!", which moves the `tutorial` setting up by ten. After the tutorial `Config/Goals` always has one next thing to do, paid by `GoalService`.
@@ -66,11 +66,30 @@ The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL`, and the Sol
 
 ## Land, tiles and collecting
 
+The shop restocks every `Game.SHOP_RESTOCK` seconds of the wall clock, so at the same moment for everyone; `ShopService` tells the yard about that and about the Night Market.
+
 A tile is 2 studs and a plot 96 x 96 of them, sold in chunks of 12 x 12. Building models are drawn at 3 studs per tile and shrunk by `Models/Buildings`. Saves from before (version 1) are converted in `Data/Template`.
 
-Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Only the Auto Collect pass and Granaries do it for the player.
+Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`, up to `storage.cap` of each material); that is emptied by hand too. Only the Auto Collect pass fills the stores by itself. The reach of a building is a square (`Grid.distance`).
+
+The interface sells goods only at the Market Log (`UI/Market`): the Sell button travels there first, and the window opened anywhere else only shows the way. The strip of goods (`UI/Goods`) shows their worth and sells nothing, which leaves Auto Sell its purpose.
 
 Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash.
+
+## Workers
+
+Every forager has `jobs` (2 for a Common, 10 for a Titan) and makes `crew / jobs` of its full rate, so nothing without workers. `Production.outputs` fills the jobs that bring in most per worker first. `derived.output` has every built forager; the crew is mirrored in `World.plots[slot].buildings[uid].crew`, so everyone sees as many ants at work as there are. `FocusDig` sends all diggers to one site; `QueueResearch` lines up research that starts, and is paid, when a slot is free.
+
+## Ants in the base
+
+- The ants at a forager are its workers: `World/Crews` draws exactly `crew` of them (0 = the building stands still, smoke and lamps out). Where they stand and walk is read off the model by `World/WorkSpots`, once per building id, so a new forager needs nothing extra; `crews.spec` checks that all its jobs find room. Their place follows from the clock, so out of view they cost nothing.
+- `World/Walkers` are strollers, 4 to 14 by the size of the colony; they find their way over free tiles round the buildings.
+- Both borrow their models from `World/Workers`. Only the nearest dozen or so have moving legs.
+- `World/Reach` shows an aura's square and what is inside it; the rule is `Production.inReach`.
+
+## Night Market
+
+While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/World/Sky`); an event at night only adds its rain, embers or lightning. `World/Keepers` moves the four shopkeepers and flies the moth in and out. The yard's `Models/World/Market` gives them named, hinged pieces; an older saved yard still opens, but its keepers stand still.
 
 ## Sound
 

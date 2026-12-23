@@ -37,7 +37,7 @@ function Template.new(now: number): Types.Profile
 		nextUid = #Game.START_BUILDINGS + 1,
 		land = land,
 		digQueue = {},
-		research = { done = {}, active = {} },
+		research = { done = {}, active = {}, queue = {} },
 		queens = { owned = {}, equipped = {}, rolls = 0, freeRollUsed = false },
 		crafting = {},
 		quests = { day = 0, slots = {}, completed = 0, tierClaimed = 0 },

@@ -1,8 +1,13 @@
 --!strict
--- While building: a thin outline in its rarity's colour around each of the player's buildings nearest the ghost.
--- Roblox draws only so many highlights at once, so there are never more than MOST.
+-- While building, every one of the player's buildings shows its rarity: a glowing tile in the rarity's colour under it,
+-- with a pale rim that sets the dark and the grey ones off too, and on those nearest the ghost a bold outline and a tint.
+-- Roblox draws only so many highlights at once, so there are never more than MOST; the tiles cover the others.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Rarity = require(ReplicatedStorage.Shared.Config.Rarity)
+local Shared = ReplicatedStorage.Shared
+local Game = require(Shared.Config.Game)
+local Rarity = require(Shared.Config.Rarity)
+local Kit = require(Shared.Models.Kit)
+local Layers = require(Shared.Models.World.Layers)
 local BuildingView = require(script.Parent.BuildingView)
 
 export type RarityOutlines = {
@@ -11,20 +16,58 @@ export type RarityOutlines = {
 }
 
 local MOST = 28
-local FAINT = 0.35
+local TINT = 0.62 -- how clear the fill is
+local RIM = 0.4 -- studs of rim round the colour
+local THICK = 0.1
+
+type Tile = { rim: BasePart, face: BasePart, at: CFrame }
+
+-- Laid under a building; the whole footprint, so that a row of them reads like a chart.
+local function lay(parent: Instance, v: BuildingView.View): Tile
+	local color = Rarity.color[v.def.rarity]
+	local w, d = v.def.size[1] * Game.TILE - 0.1, v.def.size[2] * Game.TILE - 0.1
+	local look =
+		{ material = Enum.Material.Neon, shadow = false, color = Kit.shade(color, 0.7), name = "Rim" }
+	local rim = Kit.block(parent, v.cframe, Vector3.new(w, THICK, d), look)
+	-- plain plastic keeps the colour true; glowing it would wash out to white
+	look.color, look.name, look.material = color, v.def.rarity, Enum.Material.SmoothPlastic
+	local face = Kit.block(parent, v.cframe, Vector3.new(w - 2 * RIM, THICK, d - 2 * RIM), look)
+	return { rim = rim, face = face, at = CFrame.identity }
+end
 
 return function(parent: Instance): RarityOutlines
 	local folder = Instance.new("Folder")
 	folder.Name = "RarityOutlines"
 	folder.Parent = parent
 	local pool: { Highlight } = {}
+	local ground = Instance.new("Folder")
+	ground.Name = "RarityTiles"
+	ground.Parent = parent
+	local tiles: { [BuildingView.View]: Tile } = {}
 
 	return {
 		-- Call as the ghost moves and as models are rebuilt.
 		update = function(views, near)
 			local list: { { view: BuildingView.View, far: number } } = {}
+			for v, tile in tiles do
+				if views[v.uid] ~= v or v.hidden or not v.model then
+					tile.rim:Destroy()
+					tile.face:Destroy()
+					tiles[v] = nil
+				end
+			end
 			for _, v in views do
 				if v.model and not v.hidden then
+					local tile = tiles[v]
+					if not tile then
+						tile = lay(ground, v)
+						tiles[v] = tile
+					end
+					if tile.at ~= v.cframe then
+						tile.at = v.cframe
+						tile.rim.CFrame = v.cframe * CFrame.new(0, Layers.MARK - THICK / 2, 0)
+						tile.face.CFrame = v.cframe * CFrame.new(0, Layers.MARK + Layers.STEP - THICK / 2, 0)
+					end
 					table.insert(list, { view = v, far = (v.cframe.Position - near).Magnitude })
 				end
 			end
@@ -49,15 +92,16 @@ return function(parent: Instance): RarityOutlines
 				local h = table.remove(idle)
 				if not h then
 					local fresh = Instance.new("Highlight")
-					fresh.FillTransparency = 1
-					fresh.OutlineTransparency = FAINT
+					fresh.FillTransparency = TINT
+					fresh.OutlineTransparency = 0
 					fresh.DepthMode = Enum.HighlightDepthMode.Occluded
 					fresh.Parent = folder
 					table.insert(pool, fresh)
 					h = fresh
 				end
 				local used = h :: Highlight
-				used.OutlineColor = Rarity.color[v.def.rarity]
+				local color = Rarity.color[v.def.rarity]
+				used.OutlineColor, used.FillColor = color, color
 				used.Adornee = model
 				used.Enabled = true
 			end
@@ -68,6 +112,7 @@ return function(parent: Instance): RarityOutlines
 		end,
 		destroy = function()
 			folder:Destroy()
+			ground:Destroy()
 		end,
 	}
 end

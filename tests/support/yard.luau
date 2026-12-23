@@ -71,7 +71,14 @@ local function grow(h, player, slotColor)
 	colony:set({ "buildings" }, buildings)
 	local public = {}
 	for uid, b in buildings do
-		public[uid] = { id = b.id, x = b.x, z = b.z, rot = b.rot, built = true }
+		public[uid] = {
+			id = b.id,
+			x = b.x,
+			z = b.z,
+			rot = b.rot,
+			built = true,
+			crew = Buildings.get(b.id).jobs, -- everybody at work, the most there is to draw
+		}
 	end
 	World.set({ "plots", colony.slot, "buildings" }, public)
 	colony:set({ "sugar" }, 5e7)

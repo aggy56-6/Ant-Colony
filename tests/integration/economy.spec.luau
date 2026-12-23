@@ -115,7 +115,7 @@ return {
 		t.eq(c.data.derived.diggersBusy, 5)
 		h:advance(15)
 		t.eq(#c.data.digQueue, 0)
-		t.eq(c.data.derived.workers, 4 + 7 * 4)
+		t.eq(c.data.derived.workers, 2 * 4 + 7 * 9)
 		local world = h:serverModule("World").root.plots["1"].buildings
 		t.ok(world[uids[6]].built, "mirrored for everyone")
 		-- a lone job gets three diggers: 15 s of work at 1.96x
@@ -256,11 +256,104 @@ return {
 		t.near(c3.data.materials.crumbs, 0.6 * 7200, 5, "two hours, not a day")
 		-- a granary fills only to storage.cap
 		c3:set({ "passes" }, {})
-		c3:set({ "materials" }, { crumbs = 4900 })
-		build(h3, p3, c3, "granary", 32, 2)
+		c3:set({ "materials" }, { crumbs = 10 })
+		local granary = build(h3, p3, c3, "granary", 32, 2)
+		h3:advance(60, 5)
+		t.ok(c3.data.buildings[granary].goods.crumbs > 10, "brought to the granary")
+		t.eq(c3.data.materials.crumbs, 10, "not to the stores")
+		c3.data.buildings[granary].goods.crumbs = 4990
 		h3:advance(300, 5)
-		t.eq(c3.data.materials.crumbs, 5000)
+		t.eq(c3.data.buildings[granary].goods.crumbs, 5000)
+		local ok, goods = h3:request(p3, "Collect", granary)
+		t.ok(ok)
+		t.eq(goods.crumbs, 5000)
+		t.eq(c3.data.materials.crumbs, 5010, "by hand")
+		t.eq(h3:request(p3, "Collect", granary), false, "once")
+		h3:advance(60, 5)
+		local left = c3.data.buildings[granary].goods.crumbs
+		t.ok(left > 0)
+		t.ok(h3:request(p3, "PickUp", granary))
+		t.eq(c3.data.materials.crumbs, 5010 + left, "nothing is lost with the granary")
 		h3:assertClean()
+	end,
+	["a chamber makes foragers faster, and everybody can see who works"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		c.data.buildings["2"] = nil -- four workers
+		local uids = {}
+		for i = 1, 3 do
+			uids[i] = build(h, p, c, "crumb_pile", 24 + i * 4, 2)
+		end
+		local out, shown = c.data.derived.output, h:serverModule("World").root.plots["1"].buildings
+		t.eq({ out[uids[1]].crew, out[uids[2]].crew, out[uids[3]].crew }, { 2, 2, 0 })
+		t.eq(shown[uids[3]].crew, 0)
+		h:request(p, "Collect", uids[3])
+		h:advance(30)
+		t.eq(h:request(p, "Collect", uids[3]), false, "nobody there, nothing made")
+		build(h, p, c, "egg_chamber", 40, 4)
+		t.eq(out[uids[3]].crew, 2)
+		t.eq(shown[uids[3]].crew, 2)
+		t.near(out[uids[3]].rate, 0.6, 1e-9)
+		h:advance(10)
+		t.ok(h:request(p, "Collect", uids[3]))
+		h:assertClean()
+	end,
+	["all diggers can be sent to one building and spread out again"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		c:set({ "inventory", "clay_flats" }, 3)
+		local uids = {}
+		for i = 1, 3 do
+			local _, uid = h:request(p, "Place", "clay_flats", 16 + i * 9, 2, 0)
+			uids[i] = uid
+		end
+		local b = c.data.buildings
+		t.ok(h:request(p, "FocusDig", uids[3]))
+		t.eq(c.data.digFocus, uids[3])
+		t.ok(b[uids[1]].queued and b[uids[2]].queued, "the others wait")
+		t.near(b[uids[3]].doneAt - (h.epoch + h.time), 300 / (1.96 + 0.72), 3)
+		t.ok(h:request(p, "FocusDig", uids[3]), "again")
+		t.eq(c.data.digFocus, nil)
+		t.ok(b[uids[1]].doneAt and b[uids[2]].doneAt, "everyone back to work")
+		t.ok(h:request(p, "FocusDig", uids[2]))
+		h:advance(130)
+		t.ok(b[uids[2]].built)
+		t.eq(c.data.digFocus, nil, "over when it is dug")
+		t.ok(b[uids[1]].doneAt, "and the others go on")
+		t.eq(h:request(p, "FocusDig", uids[2]), false, "finished")
+		h:assertClean()
+	end,
+	["queued research starts by itself, in order, and pays when it starts"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		local r = c.data.research
+		c.data.sugar = 15000 + 30000
+		t.ok(h:request(p, "StartResearch", "crowd_1"))
+		t.eq(h:request(p, "QueueResearch", "crowd_1", true), false, "already under way")
+		t.eq(h:request(p, "QueueResearch", "crowd_3", true), false, "needs crowd_2 first")
+		t.ok(h:request(p, "QueueResearch", "dig_1", true))
+		t.ok(h:request(p, "QueueResearch", "crowd_2", true), "its need is being learned")
+		t.ok(h:request(p, "QueueResearch", "crowd_3", true), "its need is in the queue")
+		t.eq(h:request(p, "QueueResearch", "dig_1", true), false, "once")
+		t.eq(c.data.sugar, 30000, "waiting costs nothing")
+		h:advance(121)
+		t.ok(r.done.crowd_1 and r.active.dig_1)
+		t.eq(r.queue, { "crowd_2", "crowd_3" })
+		t.eq(c.data.sugar, 0)
+		h:advance(200)
+		t.ok(r.done.dig_1)
+		t.eq(next(r.active), nil, "no Sugar for the next one yet")
+		c.data.sugar = 1e6
+		h:advance(2)
+		t.ok(r.active.crowd_2)
+		t.ok(h:request(p, "QueueResearch", "dig_2", true))
+		t.ok(h:request(p, "QueueResearch", "dig_3", true))
+		t.ok(h:request(p, "QueueResearch", "dig_2", false))
+		t.eq(r.queue, { "crowd_3" }, "what needed it went too")
+		h:assertClean()
 	end,
 	["digs and research carry on across servers"] = function(t)
 		local h = boot()
@@ -282,11 +375,11 @@ return {
 		t.eq(c2.data.research.done.crowd_1, nil)
 		h2:advance(35, 1)
 		t.eq(c2.data.research.done.crowd_1, true)
-		t.eq(c2.data.derived.workerCap, 55)
+		t.eq(c2.data.derived.workerCap, 170)
 		local h3, _, c3 = rejoin(h2, p2, 3600)
 		t.ok(c3.data.buildings[uid].built)
 		t.eq(#c3.data.digQueue, 0)
-		t.eq(c3.data.derived.workers, 12)
+		t.eq(c3.data.derived.workers, 2 * 4 + 28)
 		h:assertClean()
 		h2:assertClean()
 		h3:assertClean()
@@ -294,19 +387,20 @@ return {
 	["a chamber dug offline does not backdate its workers"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		c.data.buildings["2"] = nil -- one chamber, two workers
+		c.data.buildings["2"] = nil -- one chamber, four workers: two foragers
 		c:set({ "inventory", "crumb_pile" }, 3)
 		for i = 1, 3 do
 			h:request(p, "Place", "crumb_pile", 24 + i * 4, 2, 0)
 		end
 		h:advance(20)
-		t.eq(c.data.derived.jobs, 2)
+		t.eq(c.data.derived.jobs, 6)
+		t.eq(c.data.derived.employed, 4)
 		c:set({ "inventory", "clay_flats" }, 1)
 		h:request(p, "Place", "clay_flats", 26, 14, 0)
 		local left = c.data.buildings["6"].doneAt - (h.epoch + h.time)
 		local h2, _, c2 = rejoin(h, p, left + 48)
 		local out = c2.data.derived.output["5"]
-		t.ok(out, "third forager is staffed now")
+		t.eq(out.crew, 2, "third forager is staffed now")
 		local stored = h2:shared("Logic/Production").stored(c2.data.buildings["5"], out, h2.epoch + h2.time)
 		t.near(stored, 0.6 * 50, 2, "only since the chamber was finished")
 	end,
@@ -371,8 +465,8 @@ return {
 		pass(Shop, "double_workers").id, pass(Shop, "double_sugar").id = 33, 77
 		h.passes["1:33"] = true
 		local p, c = join(h, "A", 1)
-		t.eq(c.data.derived.workerCap, 100)
-		t.eq(c.data.derived.workers, 8, "doubled chambers")
+		t.eq(c.data.derived.workerCap, 300)
+		t.eq(c.data.derived.workers, 16, "doubled chambers")
 		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 77, true)
 		h:advance(5)
 		t.eq(c.data.derived.incomeMult, 1, "a faked purchase signal gives nothing")
@@ -595,6 +689,43 @@ return {
 		h:request(a, "SetSetting", "autoSellAt", 0.5)
 		h:advance(11)
 		t.eq(ca.data.materials.crumbs, nil)
+		h:assertClean()
+	end,
+	["every shop restocks at the same moment, and everybody hears about it"] = function(t)
+		local h = boot()
+		local a, ca = join(h, "A", 1)
+		h:advance(47)
+		local b, cb = join(h, "B", 2)
+		local _, cc = join(h, "C", 3) -- still in the tutorial
+		local heard = {}
+		for _, p in { a, b, h:service("Players"):FindFirstChild("C") } do
+			heard[p.Name] = {}
+			h:settle(p)
+			h:find("ReplicatedStorage/Shared/Net", h:env("client", p)).on("Toast", function(_, text)
+				table.insert(heard[p.Name], text)
+			end)
+			h:request(p, "Ready")
+		end
+		for _, c in { ca, cb } do
+			c:set({ "settings", "tutorial" }, 100)
+		end
+		cc:set({ "settings", "tutorial" }, 0)
+		local at = ca.data.shop.restockAt
+		t.eq(at % 300, 0)
+		t.eq(cb.data.shop.restockAt, at)
+		h:advance(at - (h.epoch + h.time) - 0.5, 0.25)
+		t.eq(ca.data.shop.restockAt, at, "not early")
+		t.eq(#heard.A, 0)
+		h:advance(1, 0.25)
+		for _, c in { ca, cb, cc } do
+			t.eq(c.data.shop.restockAt, at + 300)
+		end
+		t.eq(heard.A, { "Shop has restocked!" })
+		t.eq(heard.B, { "Shop has restocked!" })
+		t.eq(heard.C, {})
+		h:advance(2400, 5)
+		t.ok(table.find(heard.A, "The night market is here!"))
+		t.ok(table.find(heard.B, "The night market is here!"))
 		h:assertClean()
 	end,
 	["night market opens on schedule and its stock is shared"] = function(t)

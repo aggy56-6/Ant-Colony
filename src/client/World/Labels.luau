@@ -1,5 +1,5 @@
 --!strict
--- Billboards over the player's own buildings: dig countdowns, and a panel per forager (tap to collect).
+-- Billboards over the player's own buildings: dig countdowns, and a panel per forager or granary (tap to collect).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -20,7 +20,10 @@ export type Label = {
 	set: (text: string, fraction: number, full: boolean) -> (),
 	destroy: () -> (),
 }
-export type Forager = Label & { key: (name: string?) -> () }
+export type Forager = Label & {
+	key: (name: string?) -> (),
+	crew: (here: number, wanted: number) -> (),
+}
 
 local Labels = {}
 
@@ -87,14 +90,31 @@ function Labels.dig(at: Vector3): Label
 	end)
 end
 
--- Name, what it makes, and a bar that fills from left to right. The whole panel is the button that empties it.
+-- Name, what it makes, a bar that fills from left to right, and for a forager who works there. The whole panel is the
+-- button that empties it.
 function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): Forager
-	local color = Materials.byId[def.material :: string].color
-	local gui, anchor = billboard(at, UDim2.fromScale(8, 2.9), 130)
-	gui.Name = "ForagerPanel"
+	local material = def.material
+	local color = if material then Materials.byId[material].color else Theme.tones.honey.face
+	local PANEL, TALL = 2.9, 4
+	local tall = if material then TALL else PANEL
+	local gui, anchor = billboard(at, UDim2.fromScale(8, tall), 130)
+	gui.Name = if material then "ForagerPanel" else "GranaryPanel"
 	gui.Active = true
-	local button, body =
+	local button, whole =
 		Ui.pressable({ Size = UDim2.fromScale(1, 1), Parent = gui, Selectable = false }, onTap, "")
+	local body = Ui.frame({ Name = "Upper", Size = UDim2.fromScale(1, PANEL / tall), Parent = whole })
+	-- words only: a 3D ant on every panel would cost as much as the panel itself
+	local staff = Ui.fit("", 60, {
+		Name = "Crew",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.99),
+		Size = UDim2.fromScale(0.8, 0.27),
+		BackgroundColor3 = Theme.soilDark,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Visible = material ~= nil,
+		Parent = whole,
+	}, 2.5)
+	Ui.round().Parent = staff
 	button.Name = "Collect"
 	Ui.fit(def.name, 60, {
 		Name = "Title",
@@ -135,7 +155,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		BackgroundColor3 = Theme.soilDark,
 		Parent = body,
 	}, { Ui.round(), rim, fill, text })
-	Icons.view("m:" .. def.material :: string, {
+	Icons.view(if material then "m:" .. material else "stash", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0, 0.66),
 		Size = UDim2.fromScale(0.22, 0.64),
@@ -159,23 +179,38 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		ZIndex = 7,
 		Parent = body,
 	}, { Ui.corner(8), Ui.stroke(2.5), letter })
-	local label = finish("forager", gui, anchor, function(value: string, fraction: number, full: boolean)
-		local before = fill.Size.X.Scale
-		local size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
-		if before - size.X.Scale > 0.05 then
-			Ui.tween(fill, 0.25, { Size = size }) -- emptied
-		else
-			fill.Size = size
+	local label = finish(
+		if material then "forager" else "granary",
+		gui,
+		anchor,
+		function(value: string, fraction: number, full: boolean)
+			local before = fill.Size.X.Scale
+			local size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
+			if before - size.X.Scale > 0.05 then
+				Ui.tween(fill, 0.25, { Size = size }) -- emptied
+			else
+				fill.Size = size
+			end
+			fill.Visible = fraction > 0.02
+			fill.BackgroundColor3 = if full then Theme.tones.berry.face else color
+			rim.Color = if full then Theme.tones.honey.light else Theme.ink
+			text.Text = value
 		end
-		fill.Visible = fraction > 0.02
-		fill.BackgroundColor3 = if full then Theme.tones.berry.face else color
-		rim.Color = if full then Theme.tones.honey.light else Theme.ink
-		text.Text = value
-	end) :: any
+	) :: any
 	-- The key that collects from here, or nil.
 	label.key = function(name: string?)
 		key.Visible = name ~= nil
 		letter.Text = name or ""
+	end
+	-- Who works here: calm when every job is filled, orange when some are free, red when nobody came.
+	label.crew = function(here: number, wanted: number)
+		staff.Text = if here == 0 then "Needs workers!" else `{here}/{wanted} workers`
+		staff.TextColor3 = if here >= wanted then Theme.white else Theme.tones.honey.light
+		staff.BackgroundColor3 = if here == 0
+			then Theme.tones.berry.face
+			elseif here < wanted then Theme.tones.honey.lip
+			else Theme.soilDark
+		staff.BackgroundTransparency = if here < wanted then 0 else 0.25
 	end
 	return label
 end

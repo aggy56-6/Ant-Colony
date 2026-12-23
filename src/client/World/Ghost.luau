@@ -11,8 +11,7 @@ local Templates = require(script.Parent.Templates)
 
 local TILE = Game.TILE
 local GOOD, BAD = Kit.rgb(70, 214, 48), Kit.rgb(236, 40, 34)
-local AURA = Kit.rgb(255, 206, 92)
-local PLATE_Y, AURA_Y = Layers.PLATE - 0.06, Layers.AURA - 0.05
+local PLATE_Y = Layers.PLATE - 0.06
 local FOLLOW = 22 -- higher = the model catches up with its tile faster
 
 export type Ghost = {
@@ -24,20 +23,6 @@ export type Ghost = {
 }
 
 local Ghost = {}
-
--- Flat disc over every tile an aura building reaches.
-function Ghost.aura(def: Types.BuildingDef, at: CFrame, parent: Instance): BasePart?
-	if not def.aura then
-		return nil
-	end
-	return Kit.cylinder(
-		parent,
-		at * CFrame.new(0, AURA_Y, 0),
-		0.1,
-		def.aura.radius * TILE * 2,
-		{ color = AURA, material = Enum.Material.Neon, transparency = 0.82, shadow = false, name = "Aura" }
-	)
-end
 
 function Ghost.new(def: Types.BuildingDef, colony: Color3, plot: CFrame, parent: Instance): Ghost
 	local folder = Instance.new("Folder")
@@ -77,7 +62,6 @@ function Ghost.new(def: Types.BuildingDef, colony: Color3, plot: CFrame, parent:
 		Vector3.new(2, 0.3, 1.6),
 		{ color = Kit.rgb(255, 255, 255), material = Enum.Material.Neon, transparency = 0.2, shadow = false }
 	)
-	local aura = Ghost.aura(def, plot, folder)
 	local target: CFrame? = nil
 	local current = plot
 
@@ -95,9 +79,6 @@ function Ghost.new(def: Types.BuildingDef, colony: Color3, plot: CFrame, parent:
 			local cf = plot * Grid.localCFrame(def, x, z, rot)
 			-- a flat arrowhead just outside the front edge shows which way it will face
 			arrow.CFrame = cf * CFrame.new(0, PLATE_Y, -def.size[2] * TILE / 2 - 1.2)
-			if aura then
-				aura.CFrame = cf * CFrame.new(0, AURA_Y, 0) * CFrame.Angles(0, 0, math.pi / 2)
-			end
 			if not target then
 				current = cf
 				model:PivotTo(cf)

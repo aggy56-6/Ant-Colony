@@ -29,6 +29,7 @@ local LandPlates = require(Client.World.LandPlates)
 local LandSign = require(Client.World.LandSign)
 local Pointer = require(Client.World.Pointer)
 local RarityOutlines = require(Client.World.RarityOutlines)
+local Reach = require(Client.World.Reach)
 local Stores = require(Client.World.Stores)
 local Facts = require(Client.UI.Facts)
 
@@ -38,6 +39,7 @@ local TAP_TIME, TAP_SLOP = 0.4, 14
 local PLACE_TIMEOUT = 3
 local OUTLINE_EVERY = 0.15 -- seconds between looks at which buildings are near the ghost
 local SIGN_EVERY = 0.25
+local REACH_EVERY = 0.1 -- seconds between looks at what the mouse is over
 local TILES = Game.PLOT_TILES
 
 type Spot = { id: string, x: number, z: number, rot: number }
@@ -178,6 +180,12 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 	s.trove:add(ghost.destroy)
 	local outlines = RarityOutlines(Workspace)
 	s.trove:add(outlines.destroy)
+	local reach: Reach.Reach? = nil
+	if def.aura then
+		local shown = Reach.new(Workspace, false)
+		s.trove:add(shown.destroy)
+		reach = shown
+	end
 	local outlinedAt = -math.huge
 	BuildingRenderer.showGrid(true)
 	s.trove:add(function()
@@ -222,6 +230,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			ghost.place(x, z, rot, function(tx, tz)
 				return not covered[tx * TILES + tz] and Grid.onLand(State.me.land, tx, tz, 1, 1)
 			end, problem() == nil)
+			outlinedAt = -math.huge
 		end
 	end
 	local function recheck()
@@ -374,7 +383,16 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		ghost.step(dt)
 		if os.clock() - outlinedAt >= OUTLINE_EVERY then
 			outlinedAt = os.clock()
-			outlines.update(BuildingRenderer.mine(), (plot * Grid.localCFrame(def, x, z, rot)).Position)
+			local at = plot * Grid.localCFrame(def, x, z, rot)
+			outlines.update(BuildingRenderer.mine(), at.Position)
+			if reach then
+				reach.show(
+					{ id = def.id, x = x, z = z, rot = rot },
+					at,
+					State.me.buildings,
+					BuildingRenderer.mine()
+				)
+			end
 		end
 	end
 	s.tap = function(ray)
@@ -529,9 +547,9 @@ end
 
 local outline: Highlight? = nil
 local outlined: string? = nil
-local aura: BasePart? = nil
+local reached: Reach.Reach? = nil
 
--- Rim light on the hovered or selected building, plus its aura reach when it is the selected one.
+-- Rim light on the hovered or selected building.
 local function mark(uid: string?)
 	local model = if uid then BuildingRenderer.modelOf(uid) else nil
 	if not uid or not model then
@@ -558,15 +576,30 @@ end
 
 local function onSelected(uid: string?)
 	selected = uid
-	if aura then
-		aura:Destroy()
-		aura = nil
+	mark(uid)
+end
+
+-- How far a building with an aura reaches, while the mouse is over it or it is selected.
+local function showReach()
+	local uid: string? = nil
+	if (not session or session.name == "hammer") and not Stores.covered() then
+		local function has(id: string?): boolean
+			local v = if id then BuildingRenderer.view(id) else nil
+			return v ~= nil and v.def.aura ~= nil
+		end
+		local over = if Pointer.kind() == "mouse" then BuildingRenderer.pick(Pointer.ray()) else nil
+		uid = if has(over) then over elseif has(selected) then selected else nil
 	end
 	local v = if uid then BuildingRenderer.view(uid) else nil
-	if v then
-		aura = Ghost.aura(v.def, v.cframe, Workspace)
+	local b = if uid then State.me.buildings[uid] else nil
+	if v and b then
+		local r = reached or Reach.new(Workspace, true)
+		reached = r
+		r.show(b, v.cframe, State.me.buildings, BuildingRenderer.mine())
+	elseif reached then
+		reached.destroy()
+		reached = nil
 	end
-	mark(uid)
 end
 
 local function pick(ray: Ray)
@@ -841,10 +874,15 @@ function PlacementController.Start()
 		Bridge.sound:Fire("click")
 		Bridge.landTapped:Fire(cx, cz, Grid.chunkPrice(State.me.land, State.me.derived.landMult))
 	end)
-	local signIn = 0
+	local signIn, reachIn = 0, 0
 	RunService.RenderStepped:Connect(function(dt)
 		local s = session
 		signIn -= dt
+		reachIn -= dt
+		if reachIn <= 0 and State.ready then
+			reachIn = REACH_EVERY
+			showReach()
+		end
 		if signIn <= 0 and State.ready then
 			signIn = SIGN_EVERY
 			local quiet = s ~= nil

@@ -16,8 +16,9 @@ local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
-local TOAST_SECONDS = 4
-local TOAST_MAX = 4
+local TOAST_SECONDS = 3.5
+local TOAST_MAX = 3
+local TOAST_TEXT = 20
 local Popups = {}
 
 local toneOf: { [string]: { tone: string, icon: string } } = {
@@ -27,16 +28,22 @@ local toneOf: { [string]: { tone: string, icon: string } } = {
 	reward = { tone = "honey", icon = "gift" },
 }
 
+-- Worked out beforehand: a frame that sizes itself to its text is drawn far too wide for its first frame. The text
+-- shrinks to fit, so a rough guess is enough.
+local function toastWidth(text: string): number
+	return math.clamp((utf8.len(text) or #text) * TOAST_TEXT * 0.48 + 58, 130, 540)
+end
+
 export type Toasts = { show: (string, string) -> () }
 function Popups.toasts(layer: Instance): Toasts
 	local holder = Ui.frame({
 		Name = "Toasts",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, if View.compact then 150 else 214),
+		Position = UDim2.new(0.5, 0, 0, if View.compact then 200 else 214),
 		Size = UDim2.fromOffset(620, 0),
 		ZIndex = 20,
 		Parent = layer,
-	}, { Ui.list("y", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+	}, { Ui.list("y", 5, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 	local live: { { text: string, frame: Frame, expires: number, label: TextLabel, count: number, pop: Motion.Spring } } =
 		{}
 	local order = 0
@@ -63,6 +70,7 @@ function Popups.toasts(layer: Instance): Toasts
 					entry.count += 1
 					entry.pop.kick(3)
 					entry.label.Text = `{text}  x{entry.count}`
+					entry.frame.Size = UDim2.fromOffset(toastWidth(entry.label.Text), 36)
 					entry.expires = os.clock() + TOAST_SECONDS
 					return
 				end
@@ -76,30 +84,29 @@ function Popups.toasts(layer: Instance): Toasts
 			local style = toneOf[kind] or toneOf.info
 			local tone = Theme.tones[style.tone]
 			order += 1
-			local label = Ui.label(text, 25, {
-				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.fromOffset(0, 30),
-				TextTruncate = Enum.TextTruncate.None,
-				LayoutOrder = 2,
-			}, 2.5)
+			local label = Ui.fit(text, TOAST_TEXT, {
+				Position = UDim2.fromOffset(38, 4),
+				Size = UDim2.new(1, -52, 1, -8),
+			}, 2)
 			local scale = Instance.new("UIScale")
 			local frame = Ui.frame({
+				Name = "Toast",
 				LayoutOrder = order,
-				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.fromOffset(0, 54),
-				BackgroundColor3 = Theme.white,
+				Size = UDim2.fromOffset(toastWidth(text), 36),
+				BackgroundColor3 = Theme.ink,
+				BackgroundTransparency = 0.45,
 				Parent = holder,
 			}, {
-				Ui.corner(18),
-				Ui.stroke(4),
-				Ui.gloss(tone.light, tone.face),
-				Ui.pad(0, 22, 0, 10),
-				Ui.list("x", 8),
-				Icons.view(style.icon, { LayoutOrder = 1, Size = UDim2.fromOffset(46, 46) }, 0.09),
+				Ui.round(),
+				Ui.stroke(2, tone.light, 0.25),
+				Icons.view(
+					style.icon,
+					{ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(28, 28) },
+					0.09
+				),
 				label,
 				scale,
 			})
-			Motion.sweep(frame, 18)
 			local pop = Motion.spring(frame, 0.4, 3, 0.45, function(value)
 				scale.Scale = math.max(0.02, value)
 			end)
