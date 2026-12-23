@@ -69,8 +69,8 @@ local Trial = {
 		dash = 7, -- ticks
 		dashSpeed = 72,
 		dashRest = 66, -- ticks from one dash to the next
-		mercy = 12, -- ticks nothing hurts after a hit
-		rest = 10, -- health back after each wave
+		mercy = 16, -- ticks nothing hurts after a hit
+		rest = 15, -- health back after each wave
 	},
 
 	foes = {
@@ -82,7 +82,7 @@ local Trial = {
 			cost = 1,
 			weight = 10,
 			hp = 18,
-			damage = 7,
+			damage = 6,
 			speed = 13,
 			size = 1.2,
 			points = 10,
@@ -95,7 +95,7 @@ local Trial = {
 			cost = 2.5,
 			weight = 3,
 			hp = 24,
-			damage = 11,
+			damage = 9,
 			speed = 9,
 			size = 1.5,
 			points = 25,
@@ -108,7 +108,7 @@ local Trial = {
 			cost = 5,
 			weight = 2.4,
 			hp = 95,
-			damage = 24,
+			damage = 20,
 			speed = 7,
 			size = 2.6,
 			points = 50,
@@ -121,7 +121,7 @@ local Trial = {
 			cost = 2.5,
 			weight = 2.6,
 			hp = 34,
-			damage = 28,
+			damage = 22,
 			speed = 11.5,
 			size = 1.7,
 			points = 25,
@@ -133,8 +133,8 @@ local Trial = {
 			from = 5, -- and every fifth wave after it
 			cost = 0,
 			weight = 0,
-			hp = 420,
-			damage = 24,
+			hp = 290,
+			damage = 16,
 			speed = 6.5,
 			size = 4.2,
 			points = 250,
@@ -142,7 +142,8 @@ local Trial = {
 	} :: { [string]: Foe },
 
 	spitter = {
-		near = 17, -- it backs off below this distance
+		near = 12, -- it backs off below this distance
+		retreat = 0.6, -- of its speed: it can be caught
 		far = 27, -- and spits from here
 		aim = 20, -- ticks of taking aim, the warning
 		rest = 75,
@@ -160,7 +161,7 @@ local Trial = {
 	burster = { near = 4.5, swell = 24, blast = 9.5, crowd = 2 }, -- `crowd`: what its blast does to its friends, times damage
 	matriarch = {
 		every = 5,
-		rest = 70,
+		rest = 80,
 		aim = 32,
 		ring = { speed = 27, width = 1.6, reach = 46 },
 		calls = 4, -- nippers, and one more each time she returns
@@ -169,8 +170,8 @@ local Trial = {
 	-- How waves grow. `w` below is the wave minus one.
 	wave = {
 		strength = { 7, 2.5, 0.16 }, -- 7 + 2.5 w + 0.16 w^2, in `cost`
-		hp = { 0.075, 0.011 }, -- times 1 + 0.075 w + 0.011 w^2
-		damage = { 0.04, 0.0035 },
+		hp = { 0.07, 0.014 }, -- times 1 + 0.07 w + 0.014 w^2
+		damage = { 0.035, 0.005 },
 		speed = { 0.012, 1.4 }, -- times 1 + 0.012 w, at most 1.4
 		crowd = 60, -- most enemies at once
 		group = 5, -- come up together
@@ -187,26 +188,32 @@ local Trial = {
 	crumb = { chance = 0.05, heal = 8, size = 2.5, life = 12 * TICKS }, -- dropped by the beaten; eaten by walking over it
 
 	upgrades = {
-		{ id = "jaws", name = "Sharp Jaws", desc = "Bites hurt 25% more", icon = "attack", most = 8 },
-		{ id = "haste", name = "Quick Jaws", desc = "Bite 15% faster", icon = "speed", most = 5 },
-		{ id = "reach", name = "Long Neck", desc = "Bite from further away", icon = "range", most = 4 },
+		{ id = "jaws", name = "Sharp Jaws", desc = "Bites hurt 25% more", icon = "mandibles", most = 8 },
+		{ id = "haste", name = "Quick Jaws", desc = "Bite 15% faster", icon = "clock", most = 5 },
+		{ id = "reach", name = "Long Neck", desc = "Bite from further away", icon = "worker", most = 4 },
 		{ id = "wide", name = "Wide Bite", desc = "Bite one more enemy", icon = "swarm", most = 5 },
-		{ id = "shell", name = "Thick Shell", desc = "+25 health, and heal 25", icon = "health", most = 6 },
+		{ id = "shell", name = "Thick Shell", desc = "+25 health, and heal 25", icon = "shield", most = 6 },
 		{ id = "feet", name = "Fleet Feet", desc = "Run 9% faster", icon = "speed", most = 4 },
-		{ id = "dash", name = "Fresh Legs", desc = "Dash again 20% sooner", icon = "speed", most = 4 },
+		{ id = "dash", name = "Fresh Legs", desc = "Dash again 20% sooner", icon = "event", most = 4 },
 		{
 			id = "strike",
 			name = "Dash Strike",
 			desc = "Dashing cuts through enemies",
-			icon = "attack",
+			icon = "soldier",
 			most = 5,
 		},
-		{ id = "meal", name = "Big Meal", desc = "Heal half your health", icon = "health", most = 99 },
-		{ id = "hunger", name = "Hungry Jaws", desc = "Kills heal you a bit", icon = "health", most = 4 },
-		{ id = "thorns", name = "Thorny Shell", desc = "Hurt whoever hits you", icon = "shield", most = 4 },
+		{ id = "meal", name = "Big Meal", desc = "Heal half your health", icon = "picnic", most = 99 },
+		{ id = "hunger", name = "Hungry Jaws", desc = "Kills heal you a bit", icon = "heart", most = 4 },
+		{ id = "thorns", name = "Thorny Shell", desc = "Hurt whoever hits you", icon = "twig", most = 4 },
 		{ id = "moon", name = "Amber Moon", desc = "Amber circles you and hits", icon = "amber", most = 5 },
-		{ id = "acid", name = "Acid Cloud", desc = "Burns everything close to you", icon = "fire", most = 5 },
-		{ id = "crumbs", name = "Lucky Crumbs", desc = "More healing crumbs drop", icon = "gift", most = 3 },
+		{ id = "acid", name = "Acid Cloud", desc = "Burns everything close to you", icon = "dew", most = 5 },
+		{
+			id = "crumbs",
+			name = "Lucky Crumbs",
+			desc = "More healing crumbs drop",
+			icon = "m:crumbs",
+			most = 3,
+		},
 	} :: { Upgrade },
 	-- What one of each does
 	effect = {
