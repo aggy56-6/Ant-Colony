@@ -43,7 +43,7 @@ export type Colony = {
 	has: (Colony, string) -> boolean, -- finished research id
 	pass: (Colony, string) -> boolean,
 	-- Messages; dropped until the client is ready
-	toast: (Colony, "info" | "good" | "bad" | "reward", string) -> (),
+	toast: (Colony, "info" | "quiet" | "good" | "bad" | "reward", string) -> (),
 	effect: (Colony, string, any?) -> (),
 }
 

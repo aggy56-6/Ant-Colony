@@ -62,7 +62,7 @@ function Popups.toasts(layer: Instance): Toasts
 	end
 	return {
 		show = function(kind: string, text: string)
-			if kind == "info" and State.get("me.settings.notifications") == false then
+			if (kind == "info" or kind == "quiet") and State.get("me.settings.notifications") == false then
 				return
 			end
 			for _, entry in live do
