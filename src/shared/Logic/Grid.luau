@@ -109,7 +109,7 @@ end
 function Grid.distance(defs: Defs, a: Placed, b: Placed): number
 	local aw, ad = Grid.footprint(defs[a.id], a.rot)
 	local bw, bd = Grid.footprint(defs[b.id], b.rot)
-	return math.sqrt((a.x + aw / 2 - b.x - bw / 2) ^ 2 + (a.z + ad / 2 - b.z - bd / 2) ^ 2)
+	return math.max(math.abs(a.x + aw / 2 - b.x - bw / 2), math.abs(a.z + ad / 2 - b.z - bd / 2))
 end
 
 -- A chunk can be bought when it exists, isn't owned, and touches owned land.
