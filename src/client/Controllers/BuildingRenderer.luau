@@ -301,7 +301,8 @@ function BuildingRenderer.pick(ray: Ray): string?
 			local d = v.cframe:VectorToObjectSpace(ray.Direction)
 			local size = v.def.size
 			local lo = Vector3.new(-size[1] * HALF_TILE, 0, -size[2] * HALF_TILE)
-			local hi = Vector3.new(size[1] * HALF_TILE, math.clamp(v.height * 0.9, 1.5, 30), size[2] * HALF_TILE)
+			local hi =
+				Vector3.new(size[1] * HALF_TILE, math.clamp(v.height * 0.9, 1.5, 30), size[2] * HALF_TILE)
 			local from, to = 0, 2000
 			for _, axis in { "X", "Y", "Z" } do
 				local p, s = (o :: any)[axis] :: number, (d :: any)[axis] :: number

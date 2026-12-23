@@ -1,10 +1,12 @@
 --!strict
--- Labels over the player's own buildings and the collecting of forager output: by tap, or by walking close.
+-- Labels over the player's own buildings and the collecting of forager output, by hand: a tap on the
+-- panel or the building, or the collect key next to it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
+local Types = require(Shared.Types)
 local Materials = require(Shared.Config.Materials)
 local Digging = require(Shared.Logic.Digging)
 local Production = require(Shared.Logic.Production)
@@ -14,29 +16,45 @@ local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local BuildingView = require(script.Parent.BuildingView)
+local Haul = require(script.Parent.Haul)
 local Labels = require(script.Parent.Labels)
+local Pointer = require(script.Parent.Pointer)
 type View = BuildingView.View
 
 local SHOW = 110 -- studs from the camera
-local REACH = 7 -- studs from a footprint to the avatar
-local SPACING = 0.09 -- seconds between walk-by requests; the server allows 20 a second
+local PANELS = 14 -- forager panels at once, the nearest ones
+local REACH = 12 -- studs from a footprint to the avatar for the collect key
 local RETRY = 1.5
-local WORTH = 0.04 -- share of storage worth picking up in passing
 
 local Stores = {}
 local labels: { [string]: Labels.Label } = {}
 local busyUntil: { [string]: number } = {}
-local nextWalk = 0
+local near: View? = nil -- what the collect key would empty
+local keyed: string? = nil -- whose panel shows the key
+local mode: string? = nil
+type Shown = { view: View, distance: number, stored: number }
+local shown: { Shown } = {} -- reused between updates
+Bridge.mode:Connect(function(value: string?)
+	mode = value
+end)
 
 local function drop(uid: string)
 	if labels[uid] then
 		labels[uid].destroy()
+		if keyed and labels[uid].kind == "forager" then
+			keyed = "" -- shown again on whichever panel is due
+		end
 		labels[uid] = nil
 	end
 end
 
 local function top(v: View): Vector3
-	return v.cframe.Position + Vector3.new(0, v.height + 2.5, 0)
+	return v.cframe.Position + Vector3.new(0, v.height + 2, 0)
+end
+
+local function feet(): Vector3?
+	local character = (Players.LocalPlayer :: Player).Character
+	return if character then character:GetPivot().Position else nil
 end
 
 function Stores.collect(v: View)
@@ -48,10 +66,18 @@ function Stores.collect(v: View)
 	task.spawn(function()
 		local ok, got = Net.request("Collect", v.uid)
 		if ok and type(got) == "table" then
-			Bridge.sound:Fire("collect")
 			BuildingView.spring(v, "collect", os.clock())
 			for id, amount in got :: { [string]: number } do
-				Labels.gain(top(v), amount, Materials.byId[id].color)
+				Haul.fly(id, amount, v.cframe.Position + Vector3.new(0, v.height * 0.7, 0), function()
+					Bridge.sound:Fire("collect")
+				end, function(flew)
+					local at = if flew then feet() else nil
+					Labels.gain(
+						if at then at + Vector3.new(0, 3, 0) else top(v),
+						amount,
+						Materials.byId[id].color
+					)
+				end)
 			end
 		end
 	end)
@@ -72,10 +98,8 @@ local function want(uid: string, v: View, kind: string): Labels.Label
 	if not label then
 		if kind == "dig" then
 			label = Labels.dig(top(v))
-		elseif kind == "idle" then
-			label = Labels.idle(top(v))
 		else
-			label = Labels.output(top(v), Materials.byId[v.def.material :: string].color, function()
+			label = Labels.forager(top(v), v.def, function()
 				Stores.collect(v)
 			end)
 		end
@@ -93,9 +117,52 @@ local function show(label: Labels.Label, text: string, fraction: number, full: b
 	end
 end
 
-local function feet(): Vector3?
-	local character = (Players.LocalPlayer :: Player).Character
-	return if character then character:GetPivot().Position else nil
+local function up(screen: string, name: string): boolean
+	local gui = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui"):FindFirstChild(screen)
+	return if gui then gui:FindFirstChild(name, true) :: any ~= nil else false
+end
+
+-- For the collect key. False when there is nothing in reach or something else has the floor.
+function Stores.collectNearest(): boolean
+	if not near or mode or up("Windows", "Shade") or up("Overlay", "Dialog") then
+		return false
+	end
+	Stores.collect(near)
+	return true
+end
+
+local function closer(a: Shown, b: Shown): boolean
+	return a.distance < b.distance
+end
+
+local function panel(v: View, stored: number, output: Types.Output?)
+	local label = want(v.uid, v, "forager")
+	if not output and stored < 1 then
+		show(label, "Needs a worker", 0, false)
+		return
+	end
+	local cap = if output then output.cap else math.max(stored, 1)
+	local full = stored >= cap
+	local text = if not output
+		then `{Format.short(math.floor(stored))} left`
+		elseif full then `Full! {Format.short(math.floor(stored))}`
+		else `{Format.short(math.floor(stored))}/{Format.short(math.floor(cap))}`
+	show(label, text, stored / cap, full)
+end
+
+local function hint(uid: string?)
+	local kind = Pointer.kind()
+	local name = if not uid or mode or kind == "touch" then nil elseif kind == "gamepad" then "X" else "E"
+	local want = if uid and name then uid .. name else nil
+	if want == keyed then
+		return
+	end
+	keyed = want
+	for other, label in labels do
+		if label.kind == "forager" then
+			(label :: Labels.Forager).key(if other == uid then name else nil)
+		end
+	end
 end
 
 -- Called a few times a second with the player's own buildings.
@@ -105,17 +172,18 @@ function Stores.update(views: { [string]: View })
 	local body = feet()
 	local nearest: View?, nearestGap = nil, REACH
 	local output = State.me.derived.output
+	local count = 0
 	for uid, v in views do
 		local b = State.me.buildings[uid]
 		if not b or v.hidden then
 			drop(uid)
 			continue
 		end
-		local visible = (v.cframe.Position - eye).Magnitude < SHOW
+		local distance = (v.cframe.Position - eye).Magnitude
 		if not v.built then
 			local progress = Digging.progress(b, v.def, now)
 			BuildingView.setProgress(v, progress)
-			if visible then
+			if distance < SHOW then
 				local text = if b.doneAt then Format.time(b.doneAt - now) else "In line"
 				show(want(uid, v, "dig"), text, progress, false)
 			else
@@ -123,15 +191,18 @@ function Stores.update(views: { [string]: View })
 			end
 		elseif v.def.material then
 			local stored = Production.stored(b, output[uid], now)
-			local cap = if output[uid] then output[uid].cap else math.max(stored, 1)
-			if visible and stored >= 1 then
-				show(want(uid, v, "output"), Format.short(math.floor(stored)), stored / cap, stored >= cap)
-			elseif visible and not output[uid] then
-				want(uid, v, "idle")
+			if distance < SHOW then
+				count += 1
+				local s = shown[count]
+				if s then
+					s.view, s.distance, s.stored = v, distance, stored
+				else
+					shown[count] = { view = v, distance = distance, stored = stored }
+				end
 			else
 				drop(uid)
 			end
-			if body and stored >= math.max(1, cap * WORTH) and (busyUntil[uid] or 0) <= now then
+			if body and stored >= 1 and (busyUntil[uid] or 0) <= now then
 				local p = v.cframe:PointToObjectSpace(body)
 				local gap = math.max(math.abs(p.X), math.abs(p.Z)) - v.half
 				if gap < nearestGap and math.abs(p.Y) < 40 then
@@ -142,9 +213,21 @@ function Stores.update(views: { [string]: View })
 			drop(uid)
 		end
 	end
-	if nearest and now >= nextWalk then
-		nextWalk = now + SPACING
-		Stores.collect(nearest)
+	for i = #shown, count + 1, -1 do
+		shown[i] = nil
 	end
+	if count > PANELS then
+		table.sort(shown, closer)
+	end
+	for i, s in shown do
+		local uid = s.view.uid
+		if i <= PANELS then
+			panel(s.view, s.stored, output[uid])
+		else
+			drop(uid)
+		end
+	end
+	near = nearest
+	hint(if nearest then nearest.uid else nil)
 end
 return Stores
