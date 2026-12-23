@@ -123,6 +123,12 @@ Every forager has `jobs` (2 for the first Commons, 15 and more from Epic on, 78 
 
 While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/World/Sky`); an event at night only adds its rain, embers or lightning. `World/Keepers` moves the four shopkeepers and flies the moth in and out. The yard's `Models/World/Market` gives them named, hinged pieces; an older saved yard still opens, but its keepers stand still.
 
+- **Stock.** `Shop.nightMarket.shelves`: each night draws a fixed number from every shelf (one great hunter, two hunters, one helper, mound upgrades, a curio), so there is something to want at every stage. The stock is the yard's, first come, first served. Prices: `lune run tools/amber`.
+- **Powers.** Its ants can each do one thing nobody else can. Numbers and the sentence on the card are in `Units.powers`; `Sim/Combat` acts on `kind`. Web and raising work little or not at all on bosses (`BOSS_TIER`).
+- A raised enemy really died, so kills, garrisons and barracks see nothing new. What gets up is a second unit with a `master`: it fills no barracks and no soldier cap, is never saved, and leaves when its time is up or its owner goes.
+- Supports have at least `SUPPORT_SHARE` of the health of their colony's toughest soldier and never make room for a fighter at the cap.
+- On screen: `World/Spells` (web, bubble, raised), `UnitRenderer` (hidden, grounded, the rig's `special` move), `EffectsController.power`. `night_fight` and `night_spells` are the preview scenes.
+
 ## Sound
 
 Avatars appear on an invisible pad at their gate (`CharacterService`); the engine places a new character only after `CharacterAdded`, so never move one in that event. The server owns the walking speed (`walk.speed`, sent as the `Walk` attribute); `SprintController` multiplies it by `Game.SPRINT` on the player's own device.
@@ -143,9 +149,9 @@ The server simulates at 10 Hz and sends:
 
 `World/Sides` marks whose soldiers are whose: a disc under each one (blue = the player's own, gold = allies, red = everyone else) and a gem over the player's own. Health bars use the same colours.
 
-- `Units` (reliable): spawn and death buffers. On `Bus.ready`, a new client gets every live unit as spawns.
+- `Units` (reliable): spawns, deaths, and marks: units whose status bits changed (`UnitCodec.STATUS`: pinned, hidden, shielded, raised). On `Bus.ready`, a new client gets every live unit as spawns.
 - `UnitMoves` (unreliable, 5 Hz): changed units plus a slow rotating refresh, at most `UnitCodec.MAX_MOVES` per packet.
-- `UnitShots` (unreliable): attacker and target ids, for effects only.
+- `UnitShots` (unreliable): attacker and target ids, for effects only. A unit that shoots itself uses its power.
 
 Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 
@@ -177,7 +183,7 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 
 ## Design decisions (owner's answers and defaults)
 
-- Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this.
+- Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this. Ten more hatch the Night Market's ants, for Amber only; they count for the Index like any building.
 - Robux can buy any shop building, sold out or not, as long as its research is done. Prices start in single digits; the full list is in `docs/PRODUCTS.md`.
 
 | Topic | Decision | Source |

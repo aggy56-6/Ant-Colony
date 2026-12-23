@@ -456,22 +456,41 @@ return {
 	boosts = boosts,
 	STARTER_PACK_WINDOW = 86400, -- seconds after first join
 	FALLBACK_AMBER = 3, -- per Robux, when what was paid for can no longer be given
-	-- Night Market: amber-only stock, drawn at each opening.
+	-- Night Market: amber-only stock, drawn at each opening. Every shelf shows `slots` of its rows, so each night has
+	-- something for a young colony, for a grown one and for the very biggest.
 	nightMarket = {
-		slots = 6,
-		pool = { -- { building id, weight, max stock }
-			{ "thinking_moss", 20, 2 },
-			{ "amber_seep", 14, 1 },
-			{ "swap_post", 12, 1 },
-			{ "tunnel_school", 8, 1 },
-			{ "drummer_hall", 14, 2 },
-			{ "medic_nook", 12, 1 },
-			{ "velvet_burrow", 5, 1 },
-			{ "banner_court", 3, 1 },
-			{ "snail_shell", 20, 3 },
-			{ "lost_marble", 14, 2 },
-			{ "queen_statue", 8, 1 },
-		} :: { { any } },
+		shelves = { -- rows: { building id, weight, max stock }
+			{
+				slots = 1, -- the great ones
+				rows = { { "jewel_spire", 5, 2 }, { "acid_crypt", 4, 2 }, { "eclipse_hall", 3, 2 } },
+			},
+			{
+				slots = 2, -- hunters
+				rows = {
+					{ "bolas_den", 14, 3 },
+					{ "ambush_log", 10, 2 },
+					{ "vampire_roost", 10, 2 },
+					{ "velvet_burrow", 8, 2 },
+				},
+			},
+			{
+				slots = 1, -- helpers
+				rows = { { "drummer_hall", 14, 2 }, { "medic_nook", 14, 2 }, { "banner_court", 8, 1 } },
+			},
+			{
+				slots = 2, -- for the mound
+				rows = {
+					{ "thinking_moss", 20, 2 },
+					{ "amber_seep", 14, 1 },
+					{ "swap_post", 12, 1 },
+					{ "tunnel_school", 8, 1 },
+				},
+			},
+			{
+				slots = 1, -- curios
+				rows = { { "snail_shell", 20, 3 }, { "lost_marble", 14, 2 }, { "queen_statue", 8, 1 } },
+			},
+		} :: { { slots: number, rows: { { any } } } },
 	},
 	codes = {
 		FIRSTDIG = { amber = 50 },

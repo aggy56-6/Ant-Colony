@@ -185,7 +185,7 @@ end
 function Attacks.tail(c: Frame, p: number, s: number, reach: number)
 	local w, h = wind(p), hit(p)
 	-- the first link throws, the outer ones straighten, so the sting lands ahead of the head
-	c.middle += -0.6 * w + 1.9 * h + 0.12 * ring(p, 2.5)
+	c.middle += -0.6 * w + 1.75 * h + 0.12 * ring(p, 2.5)
 	c.tip += 0.9 * w - 2.3 * h
 	c.armYaw += 0.4 * w - 0.12 * h
 	c.armRight += -2.2 * w + 0.4 * h
@@ -323,6 +323,142 @@ function Attacks.airMend(c: Frame, p: number, s: number)
 	c.headPitch += -0.3 * h
 	c.wing += 0.35 * w + 0.2 * h
 	c.beat -= 0.3 * h
+end
+
+---------------------------------------------------------------- the Night Market's hunters
+
+-- Bolas spider: whirls the drop round its head, throws from the shoulder and leans after it.
+function Attacks.cast(c: Frame, p: number, s: number)
+	local w, h = wind(p), hit(p)
+	c.whirl += 1.25 * w
+	c.armRight += -0.75 * w + 1.1 * h
+	c.armLeft += 0.4 * w - 0.5 * h
+	c.cast += 2.5 * h + 0.3 * ring(p, 2)
+	c.pitch += 0.24 * w - 0.12 * h
+	c.yaw += -0.2 * w + 0.16 * h
+	c.y += s * (0.2 * w - 0.12 * h)
+	c.z += s * (0.3 * w - 0.35 * h)
+	c.tail += 0.6 * w - 0.4 * h
+end
+-- The web holds: heaves back on the thread, twice, until whoever hangs on it is down.
+function Attacks.reel(c: Frame, p: number, s: number)
+	local w = wind(p)
+	local heave = bump(p, 0.22, 0.6) + 0.7 * bump(p, 0.56, 0.92)
+	c.cast += 1.2 * w + 0.9 * bump(p, 0.2, 0.95)
+	c.armRight += 0.8 * w - 1.1 * heave
+	c.armLeft += 0.5 * w - 0.9 * heave
+	c.pitch += -0.1 * w + 0.3 * heave
+	c.z += s * (-0.3 * w + 0.6 * heave)
+	c.y -= s * 0.3 * heave
+	c.tailYaw += 0.16 * ring(p, 2)
+end
+
+-- Assassin bug: grabs with both arms and unfolds the dagger into the hold.
+function Attacks.stab(c: Frame, p: number, s: number, reach: number)
+	local w, h = wind(p), hit(p)
+	charge(c, p, s, reach)
+	c.armRight += -0.9 * w + 0.7 * h
+	c.armLeft += -0.9 * w + 0.7 * h
+	c.middle += -0.2 * w + 1.05 * h + 0.12 * ring(p, 2.5)
+	c.headPitch += 0.2 * w - 0.12 * h
+	c.pitch += 0.08 * w - 0.06 * h
+end
+-- Out of nowhere: flat on the ground, then the whole creature is in the air with the dagger first.
+function Attacks.ambush(c: Frame, p: number, s: number, reach: number)
+	local w, h = wind(p), hit(p)
+	c.y -= s * 0.62 * w
+	c.z += s * 0.7 * w
+	c.splay += 0.7 * w
+	c.leap += reach * 2 * h
+	c.hop += s * (1.9 * bump(p, 0.28, 0.47) + 0.7 * bump(p, 0.52, 0.94))
+	c.air += bump(p, 0.28, 0.45) + bump(p, 0.54, 0.9)
+	c.pitch += 0.12 * w - 0.34 * h + 0.2 * bump(p, 0.27, 0.4)
+	c.armRight += -1.3 * w + 0.8 * h
+	c.armLeft += -1.3 * w + 0.8 * h
+	c.middle += -0.3 * w + 1.1 * h
+	c.feeler -= 0.5 * w
+	c.roll += 0.12 * ring(p, 2)
+end
+
+-- Vampire moth: folds its wings, drops on its prey and stays there for three long draughts.
+function Attacks.drink(c: Frame, p: number, s: number, _: number, far: number, below: number)
+	local w, h = wind(p), hit(p)
+	local stay = math.max(h, if p > Curves.STRIKE_AT then 1 - Curves.smooth((p - 0.72) / 0.28) else 0)
+	c.leap += far * stay - s * 0.9 * w
+	c.hop += s * 0.9 * w - below * stay
+	c.wing += 0.7 * w + 0.75 * stay
+	c.beat -= 0.4 * w + 0.6 * stay
+	c.pitch += 0.3 * w + 0.2 * stay
+	c.headPitch -= 0.2 * w + 0.3 * stay
+	c.middle += 1.05 * stay
+	c.tip += 1.05 * stay
+	local gulp = bump(p, 0.44, 0.56) + bump(p, 0.56, 0.68) + bump(p, 0.68, 0.8)
+	c.tailPitch += 0.32 * gulp
+	c.z += s * 0.14 * gulp
+end
+
+-- Jewel wasp: two exact stings, the first to the body and the second to the mind.
+function Attacks.needle(c: Frame, p: number, s: number, _: number, far: number, below: number)
+	local w, h = wind(p), hit(p)
+	dive(c, p, s, far, below)
+	local again = bump(p, 0.52, 0.72)
+	c.pitch += 0.3 * w + 0.7 * h + 0.2 * again
+	c.tail += -0.5 * w + 1.15 * h - 0.45 * bump(p, 0.46, 0.6) + 0.35 * again
+	c.headPitch += -0.2 * w - 0.45 * h
+	c.wing += 0.4 * h
+	c.yaw += 0.3 * bump(p, 0.5, 0.9)
+end
+-- Get up: rises, opens everything wide and draws the fallen up with it.
+function Attacks.beckon(c: Frame, p: number, s: number)
+	local w = wind(p)
+	local lift = bump(p, 0.2, 1)
+	c.hop += s * (-0.4 * w + 1.5 * lift)
+	c.pitch += -0.2 * w + 0.7 * lift
+	c.headPitch -= 0.55 * lift
+	c.tail += 1.3 * lift
+	c.tailYaw += 0.3 * math.sin(p * 20) * lift
+	c.feeler += 0.6 * lift
+	c.spread += 0.7 * lift
+	c.wing += 0.35 * lift
+end
+
+-- Whip scorpion: braces on its claws, the lash runs out from root to tip and cracks over its head.
+function Attacks.crack(c: Frame, p: number, s: number)
+	local w, h = wind(p), hit(p)
+	c.middle += -0.4 * w + 1.75 * h + 0.1 * ring(p, 2.5)
+	c.tip += -1.3 * w - 1.2 * h + 0.6 * ring(p, 2)
+	c.armYaw += 0.35 * w - 0.1 * h
+	c.armRight += -1.6 * w + 0.8 * h
+	c.armLeft += -1.6 * w + 0.8 * h
+	snap(c, p, 0.6)
+	c.pitch += 0.12 * w - 0.13 * h
+	c.y += s * (-0.12 * w + 0.12 * h - 0.12 * kick(p))
+	c.z += s * (0.3 * w - 0.25 * h + 0.3 * kick(p))
+	c.feeler += 0.4 * w
+end
+
+-- Moon roller: hauls the moon close and bowls it through whoever stands there; it always rolls back.
+function Attacks.bowl(c: Frame, p: number, s: number, reach: number)
+	local w, h = wind(p), hit(p)
+	charge(c, p, s, reach * 0.7)
+	c.orb += s * (-0.35 * w + 2.1 * h)
+	c.orbUp += s * 0.3 * bump(p, 0.3, 0.44)
+	c.armRight += -0.9 * w + 0.8 * h
+	c.armLeft += -0.9 * w + 0.8 * h
+	c.pitch += 0.12 * w - 0.14 * h
+	c.headPitch += 0.2 * w - 0.3 * h + 0.15 * ring(p, 2)
+end
+-- Rears up and holds the moon over its head.
+function Attacks.eclipse(c: Frame, p: number, s: number)
+	local up = Curves.smooth(p / 0.38) * (1 - Curves.smooth((p - 0.68) / 0.32))
+	c.orbUp += s * 3.1 * up
+	c.orb -= s * 1.7 * up
+	c.pitch += 0.3 * up
+	c.y += s * 0.3 * up
+	c.armRight -= 2.1 * up
+	c.armLeft -= 2.1 * up
+	c.headPitch += 0.25 * up
+	c.tailPitch -= 0.1 * up
 end
 
 ---------------------------------------------------------------- bosses

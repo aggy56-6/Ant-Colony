@@ -64,10 +64,23 @@ export type Unit = {
 	cellIndex: number,
 	buffs: { [string]: number }?, -- aura carrier def id -> tick it wears off
 	credit: { [string]: number }?, -- damage by owner; set it to start tracking. Such units don't heal
+	-- powers of the Night Market's ants, and what they do to others. Moments are in `time`, 0 = never
+	power: Types.Power?,
+	powerAt: number, -- when it may be used next
+	pinnedTill: number, -- glued to the ground
+	freeTill: number, -- can't be glued again before this
+	hidden: boolean, -- nobody can target it
+	shield: number, -- damage it soaks up
+	shieldTill: number,
+	burntAt: number, -- tick; clouds don't add up
+	master: Unit?, -- whose sting raised it. Such a unit belongs to no barracks and falls apart at `fadesAt`
+	fadesAt: number,
+	raised: number, -- how many of its own are up now, or about to get up
 	sentX: number, -- last values sent to clients, owned by UnitService
 	sentZ: number,
 	sentHp: number,
 	sentYaw: number,
+	sentStatus: number,
 }
 export type Spec = {
 	nid: number,
@@ -85,6 +98,8 @@ export type Spec = {
 	goal: Zone?,
 	home: Zone?,
 	guard: boolean?,
+	master: Unit?,
+	fadesAt: number?,
 }
 export type Turret = {
 	owner: string,
@@ -104,6 +119,7 @@ type Hit = {
 	hitsAir: boolean,
 	hitsGround: boolean,
 }
+type Cloud = { source: Unit, x: number, z: number, radius: number, damage: number, till: number }
 
 local C = Units.combat
 local AURAS, NO_AIR = Units.auras, Units.noAirTarget
@@ -111,6 +127,8 @@ local CELL = 14 -- a separation query touches at most 3x3 cells
 local ROW = 4096
 local THINK, SENSE = 4, 5 -- ticks between target choices and between zone scans
 local AURA_TICKS = SENSE * 3
+local CLOUD_TICKS = 5
+local POWERS, BOSS = Units.powers, Units.BOSS_TIER
 local GOLDEN = 2.399963
 local floor, sqrt, max, min, atan2, cos, sin =
 	math.floor, math.sqrt, math.max, math.min, math.atan2, math.cos, math.sin
@@ -133,7 +151,10 @@ export type Combat = typeof(setmetatable(
 		pending: { [number]: { Hit } },
 		widest: number,
 		dead: { Unit },
-		shots: { { from: number, to: number } },
+		clouds: { Cloud },
+		rising: { [number]: { { victim: Unit, by: Unit } } }, -- by tick
+		shots: { { from: number, to: number } }, -- a unit "shooting" itself uses its power
+		onRise: (Unit, Unit) -> boolean, -- (who fell, whose sting did it); true = it was spawned anew
 		onDeath: (Unit, string?) -> (), -- (unit, killer's owner id)
 		onTurretShot: (string, Unit) -> (),
 	},
@@ -158,7 +179,10 @@ function Combat.new(allies: { [string]: { [string]: boolean } }): Combat
 		pending = {},
 		widest = 4,
 		dead = {},
+		clouds = {},
+		rising = {},
 		shots = {},
+		onRise = nothing :: any,
 		onDeath = nothing :: any,
 		onTurretShot = nothing :: any,
 	}, Combat)
@@ -255,6 +279,10 @@ end
 -- Without an explicit home, a unit's home is where it appears (its post, for guards).
 function Combat.spawn(self: Combat, spec: Spec): Unit
 	local def, stats = spec.def, spec.stats
+	local power: Types.Power? = POWERS[def.id]
+	if power and power.kind == "raise" and spec.master then
+		power = nil -- or the fallen would never stop getting up
+	end
 	local u: Unit = {
 		nid = spec.nid,
 		owner = spec.owner,
@@ -294,6 +322,18 @@ function Combat.spawn(self: Combat, spec: Spec): Unit
 		sentZ = spec.z,
 		sentHp = 1,
 		sentYaw = spec.yaw or 0,
+		sentStatus = 0,
+		power = power,
+		powerAt = 0,
+		pinnedTill = 0,
+		freeTill = 0,
+		hidden = power ~= nil and power.kind == "ambush",
+		shield = 0,
+		shieldTill = 0,
+		burntAt = 0,
+		master = spec.master,
+		fadesAt = spec.fadesAt or 0,
+		raised = 0,
 	}
 	self.units[u.index] = u
 	enter(self.cells, u, cellOf(u.x, u.z))
@@ -316,6 +356,9 @@ local function kill(self: Combat, u: Unit, killer: string?)
 	u.hp = 0
 	u.target = nil
 	exit(self.cells, u)
+	if u.master then
+		u.master.raised -= 1
+	end
 	table.insert(self.dead, u)
 	self.onDeath(u, killer)
 end
@@ -324,6 +367,14 @@ function Combat.remove(self: Combat, u: Unit)
 	if u.alive then
 		kill(self, u, nil)
 	end
+end
+
+-- What clients should show on it: 1 = glued down, 2 = hidden, 4 = shielded, 8 = raised from the dead.
+function Combat.status(self: Combat, u: Unit): number
+	return (if u.pinnedTill > 0 then 1 else 0)
+		+ (if u.hidden then 2 else 0)
+		+ (if u.shield > 0 and u.shieldTill > self.time then 4 else 0)
+		+ (if u.master then 8 else 0)
 end
 
 ---------------------------------------------------------------- fighting
@@ -369,7 +420,9 @@ end
 Combat.hostile = hostile
 
 local function canHit(u: Unit, v: Unit): boolean
-	if v.air then
+	if v.hidden then
+		return false
+	elseif v.air then
 		return u.def.hitsAir
 	end
 	return u.def.hitsGround and not (u.air and NO_AIR[v.def.id])
@@ -382,9 +435,9 @@ local function buffed(u: Unit, stat: string, tick: number): number
 	end
 	local total = 1
 	for id, untilTick in buffs do
-		local aura = AURAS[id]
-		if untilTick >= tick and aura.stat == stat then
-			total += aura.pct
+		local pct = AURAS[id].stats[stat]
+		if pct and untilTick >= tick then
+			total += pct
 		end
 	end
 	return total
@@ -399,13 +452,38 @@ local function posted(u: Unit): Zone?
 	return if dx * dx + dz * dz <= zone.region * zone.region then zone else nil
 end
 
-local function hurt(self: Combat, v: Unit, amount: number, owner: string, source: Unit?)
-	if not v.alive then
+-- The sting of a jewel wasp: whoever dies of it gets up again a moment later, on the wasp's side. It really died, so
+-- kills, garrisons and barracks need no second rule; what rises is a new unit.
+local function raise(self: Combat, v: Unit, by: Unit, power: Types.Power)
+	if v.def.tier >= BOSS or v.master or not by.alive or by.raised >= power.most :: number then
 		return
 	end
+	by.raised += 1
+	table.insert(self.shots, { from = by.nid, to = by.nid })
+	local at = self.tick + floor(power.delay :: number * 10)
+	local list = self.rising[at]
+	if list then
+		table.insert(list, { victim = v, by = by })
+	else
+		self.rising[at] = { { victim = v, by = by } }
+	end
+end
+
+-- Returns how much health it really took.
+local function hurt(self: Combat, v: Unit, amount: number, owner: string, source: Unit?): number
+	if not v.alive then
+		return 0
+	end
+	if v.shield > 0 and v.shieldTill > self.time then
+		local held = min(v.shield, amount)
+		v.shield -= held
+		amount -= held
+	end
+	v.hidden = false -- a blow meant for somebody else gives it away too
+	local dealt = min(amount, v.hp)
 	local credit = v.credit
 	if credit then
-		credit[owner] = (credit[owner] or 0) + min(amount, v.hp)
+		credit[owner] = (credit[owner] or 0) + dealt
 	end
 	v.hp -= amount
 	v.foughtAt = self.time
@@ -414,77 +492,36 @@ local function hurt(self: Combat, v: Unit, amount: number, owner: string, source
 	end
 	if v.hp <= 0 then
 		kill(self, v, owner)
+		local power = source and source.power
+		if power and power.kind == "raise" then
+			raise(self, v, source :: Unit, power)
+		end
 	elseif source and source.alive and not v.target and canHit(v, source) and hostile(self, v, source) then
 		v.target = source
 		v.chaseX, v.chaseZ = v.x, v.z
 	end
+	return dealt
 end
 
-local function land(self: Combat, hit: Hit)
-	local target = hit.target
-	local x, z = target.x, target.z
-	hurt(self, target, hit.damage, hit.owner, hit.source)
-	local splash = hit.splash
-	if not splash then
-		return
-	end
+-- Everybody whose body reaches into a circle. A copy, because blows change the cells.
+local function around(self: Combat, x: number, z: number, radius: number): { Unit }
 	local cells = self.cells
-	local share = hit.damage * C.splashShare
-	local victims: { Unit } = {}
-	for cx = floor((x - splash) / CELL) + 2048, floor((x + splash) / CELL) + 2048 do
-		for cz = floor((z - splash) / CELL) + 2048, floor((z + splash) / CELL) + 2048 do
+	local found: { Unit } = {}
+	for cx = floor((x - radius) / CELL) + 2048, floor((x + radius) / CELL) + 2048 do
+		for cz = floor((z - radius) / CELL) + 2048, floor((z + radius) / CELL) + 2048 do
 			local cell = cells[cx * ROW + cz]
 			if cell then
 				for _, v in cell do
 					local dx, dz = v.x - x, v.z - z
-					local reach = splash + v.radius
-					if v ~= target and dx * dx + dz * dz <= reach * reach then
-						table.insert(victims, v)
+					local reach = radius + v.radius
+					if dx * dx + dz * dz <= reach * reach then
+						table.insert(found, v)
 					end
 				end
 			end
 		end
 	end
-	local source = hit.source
-	for _, v in victims do
-		if hostile(self, source, v) and (if v.air then hit.hitsAir else hit.hitsGround) then
-			hurt(self, v, share, hit.owner, source)
-		end
-	end
-end
-
-local function nearest(self: Combat, u: Unit, radius: number, zone: Zone?): Unit?
-	local x, z = u.x, u.z
-	local cells = self.cells
-	local best: Unit? = nil
-	local bestD = radius * radius
-	local goal = u.goal
-	local watchSq = if zone then zone.watch * zone.watch else 0
-	for cx = floor((x - radius) / CELL) + 2048, floor((x + radius) / CELL) + 2048 do
-		local base = cx * ROW
-		for cz = floor((z - radius) / CELL) + 2048, floor((z + radius) / CELL) + 2048 do
-			local cell = cells[base + cz]
-			if cell then
-				for _, v in cell do
-					local dx, dz = v.x - x, v.z - z
-					local d = dx * dx + dz * dz
-					if d < bestD and v.owner ~= u.owner and hostile(self, u, v) and canHit(u, v) then
-						local allowed = true
-						if zone then
-							local ex, ez = v.x - zone.x, v.z - zone.z
-							allowed = ex * ex + ez * ez <= watchSq
-						elseif v.guard then
-							allowed = v.goal == goal -- marchers walk past garrisons they weren't sent to
-						end
-						if allowed then
-							best, bestD = v, d
-						end
-					end
-				end
-			end
-		end
-	end
-	return best
+	return found
 end
 
 -- The most hurt friend in reach; nil when everyone is healthy.
@@ -513,6 +550,120 @@ local function patient(self: Combat, u: Unit, radius: number): Unit?
 	return best
 end
 
+-- Glued to the ground: it can bite what is in reach but not walk, and a flier is down where everybody can hit it.
+local function pin(self: Combat, v: Unit, by: Unit, power: Types.Power)
+	if not v.alive or self.time < v.freeTill then
+		return
+	end
+	local boss = v.def.tier >= BOSS
+	v.pinnedTill = self.time + (if boss then power.bossSeconds else power.seconds) :: number
+	v.freeTill = v.pinnedTill + (if boss then power.bossRest else power.rest) :: number
+	v.air = false
+	if by.alive then
+		table.insert(self.shots, { from = by.nid, to = by.nid })
+	end
+end
+
+local function land(self: Combat, hit: Hit)
+	local target, source = hit.target, hit.source
+	local x, z = target.x, target.z
+	local dealt = hurt(self, target, hit.damage, hit.owner, source)
+	local splash = hit.splash
+	if splash then
+		local share = hit.damage * C.splashShare
+		for _, v in around(self, x, z, splash) do
+			if
+				v ~= target
+				and hostile(self, source, v)
+				and (if v.air then hit.hitsAir else hit.hitsGround)
+			then
+				hurt(self, v, share, hit.owner, source)
+			end
+		end
+	end
+	local power = source.power
+	if not power then
+		return
+	elseif power.kind == "web" then
+		pin(self, target, source, power)
+	elseif power.kind == "cloud" then
+		table.insert(self.clouds, {
+			source = source,
+			x = x,
+			z = z,
+			radius = power.radius :: number,
+			damage = hit.damage * power.share :: number * CLOUD_TICKS / 10,
+			till = self.time + power.seconds :: number,
+		})
+	elseif power.kind == "drain" and source.alive then
+		local gain = dealt * power.share :: number
+		local need = source.maxHp - source.hp
+		source.hp += min(gain, need)
+		local friend = if gain > need then patient(self, source, C.aggro) else nil
+		if friend then
+			friend.hp = min(friend.maxHp, friend.hp + gain - need)
+		end
+	end
+end
+
+local function burn(self: Combat)
+	local clouds = self.clouds
+	for i = #clouds, 1, -1 do
+		local cloud = clouds[i]
+		if cloud.till <= self.time then
+			table.remove(clouds, i)
+			continue
+		end
+		for _, v in around(self, cloud.x, cloud.z, cloud.radius) do
+			if v.burntAt ~= self.tick and hostile(self, cloud.source, v) then
+				v.burntAt = self.tick
+				hurt(self, v, cloud.damage, cloud.source.owner, cloud.source)
+			end
+		end
+	end
+end
+
+-- `loose` = only those that no web holds yet.
+local function nearest(self: Combat, u: Unit, radius: number, zone: Zone?, loose: boolean?): Unit?
+	local x, z = u.x, u.z
+	local cells = self.cells
+	local best: Unit? = nil
+	local bestD = radius * radius
+	local goal = u.goal
+	local watchSq = if zone then zone.watch * zone.watch else 0
+	for cx = floor((x - radius) / CELL) + 2048, floor((x + radius) / CELL) + 2048 do
+		local base = cx * ROW
+		for cz = floor((z - radius) / CELL) + 2048, floor((z + radius) / CELL) + 2048 do
+			local cell = cells[base + cz]
+			if cell then
+				for _, v in cell do
+					local dx, dz = v.x - x, v.z - z
+					local d = dx * dx + dz * dz
+					if
+						d < bestD
+						and v.owner ~= u.owner
+						and hostile(self, u, v)
+						and canHit(u, v)
+						and not (loose and self.time < v.freeTill)
+					then
+						local allowed = true
+						if zone then
+							local ex, ez = v.x - zone.x, v.z - zone.z
+							allowed = ex * ex + ez * ez <= watchSq
+						elseif v.guard then
+							allowed = v.goal == goal -- marchers walk past garrisons they weren't sent to
+						end
+						if allowed then
+							best, bestD = v, d
+						end
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
 local function choose(self: Combat, u: Unit)
 	local reach = u.range + u.radius
 	if u.def.heal then
@@ -521,8 +672,10 @@ local function choose(self: Combat, u: Unit)
 	end
 	local zone = posted(u)
 	local current = u.target
+	local power = u.power
+	local webs = power ~= nil and power.kind == "web"
 	if current then
-		if current.alive and hostile(self, u, current) then
+		if current.alive and hostile(self, u, current) and canHit(u, current) then
 			local cx, cz = current.x, current.z
 			local ox, oz, limit
 			if zone then
@@ -533,7 +686,7 @@ local function choose(self: Combat, u: Unit)
 			if (cx - ox) ^ 2 + (cz - oz) ^ 2 <= limit * limit then
 				local dx, dz = cx - u.x, cz - u.z
 				local touch = reach + current.radius
-				if dx * dx + dz * dz <= touch * touch then
+				if dx * dx + dz * dz <= touch * touch and not (webs and self.time < current.freeTill) then
 					return -- already hitting it
 				end
 			else
@@ -552,7 +705,8 @@ local function choose(self: Combat, u: Unit)
 	end
 	-- Posted soldiers watch their whole territory; marchers only what is close.
 	local sight = if zone then max(reach, min(zone.region, 60)) else max(reach, C.aggro)
-	local found = nearest(self, u, sight, zone)
+	local found = if webs then nearest(self, u, sight, zone, true) else nil
+	found = found or nearest(self, u, sight, zone)
 	if found then
 		if not u.target then
 			u.chaseX, u.chaseZ = u.x, u.z
@@ -614,10 +768,28 @@ local function spreadAura(self: Combat, u: Unit, id: string, radius: number)
 	end
 end
 
+-- The moon goes dark: every friend around gets a shield that takes blows in place of its health.
+local function eclipse(self: Combat, u: Unit, power: Types.Power)
+	u.powerAt = self.time + power.every :: number
+	table.insert(self.shots, { from = u.nid, to = u.nid })
+	for _, v in around(self, u.x, u.z, power.radius :: number) do
+		if self:friendly(u.owner, v.owner) then
+			v.shield = power.share :: number * v.maxHp
+			v.shieldTill = self.time + power.seconds :: number
+		end
+	end
+end
+
 local function strike(self: Combat, u: Unit, target: Unit, distance: number, dt: number)
 	local def = u.def
-	u.readyAt = self.time + def.cooldown
+	u.readyAt = self.time + def.cooldown / buffed(u, "unit.haste", self.tick)
 	u.foughtAt = self.time
+	local times = 1
+	if u.hidden then
+		u.hidden = false
+		times = (u.power :: Types.Power).times :: number
+		table.insert(self.shots, { from = u.nid, to = u.nid })
+	end
 	table.insert(self.shots, { from = u.nid, to = target.nid })
 	local heal = def.heal
 	if heal then
@@ -628,7 +800,7 @@ local function strike(self: Combat, u: Unit, target: Unit, distance: number, dt:
 		source = u,
 		owner = u.owner,
 		target = target,
-		damage = u.damage * buffed(u, "unit.damage", self.tick),
+		damage = u.damage * times * buffed(u, "unit.damage", self.tick),
 		splash = def.splash,
 		hitsAir = def.hitsAir,
 		hitsGround = def.hitsGround,
@@ -742,7 +914,7 @@ local function act(self: Combat, u: Unit, dt: number)
 			if self.time >= u.readyAt then
 				strike(self, u, target, max(0, edge), dt)
 			end
-		else
+		elseif u.pinnedTill == 0 then
 			walk(self, u, target.x, target.z, min(u.speed * dt, edge - range * 0.9), false)
 		end
 		return
@@ -754,7 +926,7 @@ local function act(self: Combat, u: Unit, dt: number)
 	elseif d < 1 then
 		u.walking = false
 	end
-	if u.walking then
+	if u.walking and u.pinnedTill == 0 then
 		walk(self, u, u.postX, u.postZ, u.speed * dt, not u.guard)
 	end
 	if u.hp < u.maxHp and self.time - u.foughtAt >= C.restDelay then
@@ -786,6 +958,7 @@ local function fireTurret(self: Combat, key: string, turret: Turret)
 						d < bestD
 						and d <= reach * reach
 						and v.player
+						and not v.hidden
 						and not self:friendly(turret.owner, v.owner)
 					then
 						best, bestD = v, d
@@ -815,6 +988,18 @@ function Combat.step(self: Combat, dt: number)
 			land(self, hit)
 		end
 	end
+	if tick % CLOUD_TICKS == 0 then
+		burn(self)
+	end
+	local rising = self.rising[tick]
+	if rising then
+		self.rising[tick] = nil
+		for _, r in rising do
+			if not self.onRise(r.victim, r.by) then
+				r.by.raised -= 1
+			end
+		end
+	end
 	for key, turret in self.turrets do
 		if self.time >= turret.readyAt then
 			fireTurret(self, key, turret)
@@ -827,6 +1012,14 @@ function Combat.step(self: Combat, dt: number)
 			continue
 		end
 		local turn = tick + u.nid
+		if u.pinnedTill > 0 and self.time >= u.pinnedTill then
+			u.pinnedTill = 0
+			u.air = u.def.class == "flying"
+		end
+		if u.master and self.time >= u.fadesAt then
+			kill(self, u, nil)
+			continue
+		end
 		if u.guard then
 			local zone = u.goal :: Zone
 			if zone.awakeUntil < tick and not u.walking and not u.target and u.hp >= u.maxHp then
@@ -841,9 +1034,23 @@ function Combat.step(self: Combat, dt: number)
 		end
 		if turn % THINK == 0 then
 			choose(self, u)
+			local power = u.power
+			if not power then
+				-- nothing special about it
+			elseif power.kind == "eclipse" then
+				if u.target and self.time >= u.powerAt then
+					eclipse(self, u, power)
+				end
+			elseif
+				power.kind == "ambush"
+				and not u.target
+				and self.time - u.foughtAt >= power.rest :: number
+			then
+				u.hidden = true
+			end
 		end
 		act(self, u, dt)
-		if turn % 2 == 0 and u.alive then
+		if turn % 2 == 0 and u.alive and u.pinnedTill == 0 then
 			separate(self, u)
 		end
 	end

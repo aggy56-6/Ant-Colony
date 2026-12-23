@@ -341,7 +341,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			for _, fact in Facts.building(def) do
 				line(fact.icon, fact.text)
 			end
-			if def.kind == "special" then
+			local power = Facts.power(def)
+			if power then
+				line("night", power, Theme.tones.honey.light)
+			elseif def.kind == "special" then
 				line("flag", def.desc)
 			end
 		end

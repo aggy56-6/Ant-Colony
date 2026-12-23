@@ -163,9 +163,21 @@ return {
 		for _, tier in Quests.tiers do
 			t.ok(tier.amber or Buildings.byId[tier.building])
 		end
-		for _, row in Shop.nightMarket.pool do
-			t.ok(Buildings.byId[row[1]], row[1])
-			t.ok(Buildings.byId[row[1]].amber, row[1] .. " has no amber price")
+		local sold = {}
+		for _, shelf in Shop.nightMarket.shelves do
+			t.ok(#shelf.rows >= shelf.slots)
+			for _, row in shelf.rows do
+				t.ok(not sold[row[1]], row[1] .. " is on two shelves")
+				sold[row[1]] = true
+				t.ok(Buildings.byId[row[1]], row[1])
+				t.ok(Buildings.byId[row[1]].amber, row[1] .. " has no amber price")
+			end
+		end
+		for _, b in Buildings.list do
+			t.ok(not b.amber or b.shop or sold[b.id], b.id .. " costs Amber but nobody sells it")
+			if b.kind == "barracks" and not b.shop then
+				t.ok(Units.powers[b.unit], b.unit .. " can do nothing special")
+			end
 		end
 		for _, p in Shop.passes do
 			checkMods(p.key, p.modifiers)

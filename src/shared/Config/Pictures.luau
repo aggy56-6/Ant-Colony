@@ -13,7 +13,8 @@ local Pictures = {
 		95880353539279,
 		85335851758294,
 		113477837649360,
-		0, -- the queens, waiting to be uploaded
+		0, -- the queens and the Night Market barracks, waiting to be uploaded
+		0,
 	} :: { number },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows

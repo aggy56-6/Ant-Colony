@@ -196,4 +196,10 @@ return {
 	"queen:tempest",
 	"queen:solstice",
 	"queen:primordia",
+	"building:bolas_den",
+	"building:ambush_log",
+	"building:vampire_roost",
+	"building:jewel_spire",
+	"building:acid_crypt",
+	"building:eclipse_hall",
 } :: { string }

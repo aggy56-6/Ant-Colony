@@ -146,15 +146,24 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		ZIndex = 4,
 	}, { Ui.list("x", 6) })
 	local facts = Facts.building(def)
+	local power = if wide then Facts.power(def) else nil
+	local roomy = power ~= nil and View.compact -- on a phone its sentence takes the place of one chip, or it would be tiny
+	if roomy then
+		table.remove(facts, 1)
+	end
 	if wide and facts[1].icon == "craft" and #facts > 1 then -- the description beside it already says so
 		table.remove(facts, 1)
 	end
-	local first, second = facts[1], if (wide or width >= 260) and not def.workers then facts[2] else nil
+	local first, second =
+		facts[1], if (wide or width >= 260) and not def.workers and not roomy then facts[2] else nil
 	if not wide and def.kind == "special" and not def.material then -- what it does says more than any number
 		first, second = { icon = first.icon, text = def.desc }, nil
 	end
 	local chips = Ui.frame({
-		Position = UDim2.fromOffset(textX, if wide then textY + 90 else textY + 32),
+		Position = UDim2.fromOffset(
+			textX,
+			if roomy then textY + 122 elseif wide then textY + 90 else textY + 32
+		),
 		Size = UDim2.fromOffset(textWidth, if wide then 64 else 29),
 		ZIndex = 2,
 	}, { Ui.list(if wide then "y" else "x", 6) })
@@ -216,15 +225,20 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		stamp,
 	})
 	if wide then
-		Ui.fit(def.desc, 20, {
-			FontFace = Theme.body,
-			TextColor3 = Theme.white,
-			TextWrapped = true,
-			Position = UDim2.fromOffset(textX, textY + 40),
-			Size = UDim2.fromOffset(textWidth, 46),
-			ZIndex = 3,
-			Parent = root,
-		}, 1.8)
+		Ui.fit(
+			power or def.desc,
+			if roomy then 23 else 20,
+			{ -- what nobody else can do sells better than a joke
+				FontFace = Theme.body,
+				TextColor3 = Theme.white,
+				TextWrapped = true,
+				Position = UDim2.fromOffset(textX, textY + 40),
+				Size = UDim2.fromOffset(textWidth, if roomy then 80 else 46),
+				ZIndex = 3,
+				Parent = root,
+			},
+			1.8
+		)
 	end
 	if not Motion.plain then
 		Motion.pattern(pattern, "•", 24, 0.88, width - 20, height - 24)

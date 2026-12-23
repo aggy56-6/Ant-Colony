@@ -572,6 +572,13 @@ return {
 	["every icon, building and queen has its place on a picture sheet"] = function(t)
 		local w = boot()
 		local Pictures = w.h:shared("Config/Pictures", w.env)
+		-- what is on a sheet that waits to be uploaded is drawn live, and every picture has a sheet
+		local names = w.h:shared("Config/PictureNames", w.env)
+		local each = Pictures.PER_ROW * Pictures.PER_ROW
+		t.eq(#Pictures.sheets, math.ceil(#names / each), "sheets")
+		for i, name in names do
+			t.eq(Pictures.find(name) ~= nil, Pictures.sheets[(i - 1) // each + 1] > 0, name)
+		end
 		for i in Pictures.sheets do
 			Pictures.sheets[i] = i
 		end

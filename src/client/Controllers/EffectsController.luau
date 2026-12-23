@@ -11,6 +11,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
 local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
+local Units = require(Shared.Config.Units)
 local Grid = require(Shared.Logic.Grid)
 local Net = require(Shared.Net)
 local UnitCodec = require(Shared.Net.UnitCodec)
@@ -40,7 +41,14 @@ local SPIT_BY_UNIT: { [string]: Color3 } = {
 	bombardier = Color3.fromRGB(255, 150, 50),
 	firefly = Color3.fromRGB(222, 255, 90),
 	termite_gunner = Color3.fromRGB(236, 210, 130),
+	bolas_spider = Color3.fromRGB(255, 176, 214),
+	whip_scorpion = Color3.fromRGB(176, 255, 64),
 }
+local SILK = Color3.fromRGB(250, 246, 236)
+local BLOOD = Color3.fromRGB(230, 34, 62)
+local VENOM = Color3.fromRGB(204, 96, 255)
+local MOON = Color3.fromRGB(150, 190, 255)
+local NIGHT = Color3.fromRGB(26, 24, 52)
 local SHOTS_PER_PACKET = 28
 
 local lowDetail = false
@@ -152,6 +160,16 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 				soundAt("splat", ground)
 				Movers.ring(ground, def.splash or 6, color, 0.45, 0, 0.35)
 				Particles.burst("splash", ground, color, if lowDetail then 6 else 14, big * 1.5)
+				local power = Units.powers[def.id]
+				if power and power.kind == "cloud" then -- stays as long as it burns
+					Movers.cloud(
+						ground,
+						power.radius :: number,
+						color,
+						power.seconds :: number,
+						if lowDetail then 2 else 5
+					)
+				end
 			end
 		)
 	elseif def.projectile == "beam" then
@@ -167,6 +185,17 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 		if def.splash and not lowDetail then
 			slam(to.position, def.splash, STING, delay, def.tier >= 12)
 		end
+		local power = Units.powers[def.id]
+		if power and power.kind == "drain" then -- the drink flows home
+			for i = 0, if lowDetail then 0 else 2 do
+				Movers.throw({
+					shape = "ball",
+					size = Vector3.one * (0.75 - 0.12 * i) * big * 0.7,
+					color = BLOOD,
+					neon = true,
+				}, b, chest(from), 2 + i, 26, delay + 0.12 * i)
+			end
+		end
 	elseif def.splash then
 		soundAt("bite", b, delay)
 		slam(to.position, def.splash, SOIL, delay, def.tier >= 12)
@@ -179,11 +208,50 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 	end
 end
 
+-- A night hunter uses what no other ant has. `on` is whoever it fought last.
+local function power(u: UnitRenderer.Unit, on: UnitRenderer.Unit?, delay: number)
+	local kind = (Units.powers[u.def.id] :: Types.Power).kind
+	if not inView(u.position, if kind == "eclipse" then 420 else 190) then
+		return
+	end
+	if kind == "eclipse" then
+		local radius = (Units.powers[u.def.id] :: Types.Power).radius :: number
+		local ground = Vector3.new(u.position.X, 0.4, u.position.Z)
+		local at = delay + 0.6 -- the moon is up
+		soundAt("queen", ground, at)
+		Movers.ring(ground, radius, NIGHT, 1.1, at, 0.35)
+		Movers.ring(ground + Vector3.new(0, 0.2, 0), radius, MOON, 0.8, at + 0.15, 0.5)
+		Movers.flash(u.position + Vector3.new(0, 9 * u.def.scale, 0), 9 * u.def.scale, MOON, 0.45, at)
+	elseif kind == "ambush" then
+		local hit = UnitRenderer.strikeDelay(u.def)
+		Particles.burst("dust", u.position + Vector3.yAxis, NIGHT, if lowDetail then 4 else 10, 2)
+		if on then
+			local at = chest(on)
+			soundAt("slam", at, hit)
+			Movers.flash(at, 4 * u.def.scale, ALARM, 0.25, hit)
+			Movers.ring(Vector3.new(at.X, 0.4, at.Z), 5 * u.def.scale, ALARM, 0.35, hit, 0.4)
+		end
+	elseif on and kind == "web" then
+		local at = Vector3.new(on.position.X, 0.7, on.position.Z)
+		soundAt("splat", at)
+		Movers.beam(chest(u), chest(on), 0.18, SILK, 0.6, 0)
+		Movers.ring(at, on.def.radius * 2.2, SILK, 0.35, 0, 0.3)
+	elseif on and kind == "raise" then
+		local at = Vector3.new(on.position.X, 0.6, on.position.Z)
+		soundAt("mutate", at, delay)
+		Movers.beam(chest(u), at, 0.3 * u.def.scale, VENOM, 0.6, delay + 0.25)
+		Movers.ring(at, on.def.radius * 2.6, VENOM, 0.9, delay + 0.25, 0.3)
+		task.delay(delay + 0.4, function()
+			Particles.burst("spark", at, VENOM, if lowDetail then 5 else 14, 1.4)
+		end)
+	end
+end
+
 local function onShots(packet: buffer)
 	local shown = 0
 	for _, s in UnitCodec.decodeShots(packet) do
 		local from, to = UnitRenderer.get(s.from), UnitRenderer.get(s.to)
-		if from and to and inView(to.position, if from.def.tier >= 12 then 500 else 190) then
+		if from and to and from ~= to and inView(to.position, if from.def.tier >= 12 then 500 else 190) then
 			shot(from, to)
 			shown += 1
 			if shown >= SHOTS_PER_PACKET then
@@ -396,6 +464,7 @@ function EffectsController.Init()
 	Particles.Init(folder)
 	Net.on("Effect", onEffect)
 	Net.on("UnitShots", onShots)
+	UnitRenderer.power:Connect(power)
 	UnitRenderer.hatched:Connect(function(u: UnitRenderer.Unit)
 		if inView(u.position, 150) then
 			soundAt("hatch", u.position)
