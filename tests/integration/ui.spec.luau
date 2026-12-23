@@ -450,7 +450,7 @@ return {
 		local Net = w.h:shared("Net")
 		w.colony:set({ "materials", "crumbs" }, 40)
 		w.h:advance(0.3)
-		Net.fire(w.player, "Effect", "offline", { seconds = 5400, materials = { crumbs = 1200 }, amber = 2 })
+		Net.fire(w.player, "Effect", "offline", { seconds = 5400, goods = { crumbs = 1200 }, amber = 2 })
 		w.h:advance(0.5)
 		t.ok(w.has("Overlay", "Welcome back!"), "offline popup")
 		t.ok(w.has("Overlay", "+1.2K"), "amount")
@@ -468,6 +468,68 @@ return {
 		w.h:assertClean()
 	end,
 
+	["the welcome window: every kind of news, on a turned phone, with a controller"] = function(t)
+		local w = boot()
+		local Net = w.h:shared("Net")
+		local Gui = w.h:service("GuiService")
+		local function welcome(summary)
+			Net.fire(w.player, "Effect", "offline", summary)
+			w.h:advance(0.4)
+		end
+		w.colony:set({ "materials" }, {})
+		w.colony:set({ "daily" }, { day = 1e9, claimed = 1 })
+		w.h:advance(0.3)
+		welcome({
+			seconds = 5,
+			goods = {},
+			built = {},
+			research = {},
+			sugar = 0,
+			starting = 0,
+			amber = 0,
+			quests = 0,
+		})
+		t.ok(w.has("Overlay", "Good to see you again, Maple"), "even after a moment")
+		t.ok(w.has("Overlay", "Foragers keep working while you are away"), "how to earn more")
+		w.press("Overlay", "Great!")
+		welcome({
+			seconds = 40000,
+			sugar = 5000,
+			built = { mud_kiln = 1, nursery = 2 },
+			starting = 3,
+			research = { "crowd_1" },
+			quests = 6,
+		})
+		for _, text in { "+5K", "Mud Kiln", "2x Nursery", "Cosier Chambers", "+6 Amber", "3 more buildings" } do
+			t.ok(w.has("Overlay", text), text)
+		end
+		w.h.viewport = PHONE
+		w.h:fire(w.gui.Hud, "#AbsoluteSize")
+		w.h:advance(0.5)
+		t.ok(w.has("Overlay", "Mud Kiln"), "still there after turning the phone")
+		Gui.SelectedObject = nil
+		w.h.lastInputType = roblox.Enum.UserInputType.Gamepad1
+		w.h:fire(w.h:service("UserInputService"), "LastInputTypeChanged", w.h.lastInputType)
+		t.ok(
+			Gui.SelectedObject and Gui.SelectedObject:IsDescendantOf(w.gui.Overlay),
+			"a controller can press it"
+		)
+		w.h:input(roblox.Enum.KeyCode.ButtonB, "Begin")
+		w.h:advance(0.3)
+		t.ok(not w.has("Overlay", "Welcome back!"), "B closes it")
+		w.h.viewport = roblox.Vector2.new(1920, 1080)
+		w.h:fire(w.gui.Hud, "#AbsoluteSize")
+		w.h:advance(0.5)
+		t.ok(not w.has("Overlay", "Welcome back!"), "and it stays closed")
+		-- the daily reward is a press away
+		w.colony:set({ "daily" }, { day = 0, claimed = 1 })
+		w.h:advance(0.3)
+		welcome({ seconds = 90 })
+		w.press("Overlay", "Daily reward")
+		w.h:advance(0.3)
+		t.ok(w.has("Windows", "Daily Rewards"))
+		w.h:assertClean()
+	end,
 	["turning the device rebuilds the interface and keeps the screen open"] = function(t)
 		local w = boot()
 		w.open("sell", "auto")

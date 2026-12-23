@@ -57,17 +57,20 @@ local function placed(id, x, z, crew, rot)
 end
 
 return {
-	["every forager shows exactly the ants employed there, inside its own footprint"] = function(t)
+	["every forager shows its share of the ants employed there, inside its own footprint"] = function(t)
 		local w = boot()
+		local WorkSpots = w.client("World/WorkSpots")
 		local seen = 0
 		for i, def in w.Defs.list do
 			if def.jobs then
+				local most = WorkSpots.places(def.jobs)
+				t.ok(most <= 10 and most >= math.min(def.jobs, 3), def.id)
 				seen += 1
 				local rot = i % 4
 				w.look(w.at(1, 40, 40), 50)
 				w.stand(1, { ["900"] = placed(def.id, 34, 34, def.jobs, rot) })
 				local ants = w.crew()
-				t.eq(#ants, def.jobs, def.id)
+				t.eq(#ants, most, def.id)
 				w.h:advance(6, 1 / 10)
 				local ground = w.plotCFrame(1) * w.Grid.localCFrame(def, 34, 34, rot)
 				for _, ant in ants do
@@ -88,20 +91,23 @@ return {
 				end
 				w.World.set({ "plots", "1", "buildings", "900", "crew" }, def.jobs - 1)
 				w.h:advance(0.5)
-				t.eq(#w.crew(), def.jobs - 1, `{def.id}, one gone`)
+				t.eq(#w.crew(), most - 1, `{def.id}, one gone`)
+				w.World.set({ "plots", "1", "buildings", "900", "crew" }, 1)
+				w.h:advance(0.5)
+				t.eq(#w.crew(), 1, `{def.id}, one there`)
 				w.World.set({ "plots", "1", "buildings", "900", "crew" }, 0)
 				w.h:advance(0.5)
 				t.eq(#w.crew(), 0, `{def.id}, nobody there`)
 			end
 		end
-		t.eq(seen, 25)
+		t.eq(seen, 28)
 		w.h:assertClean()
 	end,
 	["crews work, in every colony, and everything about an empty forager stands still"] = function(t)
 		local w = boot({ bots = false, motion = true })
 		w.look(w.at(2, 40, 40))
 		w.stand(2, {
-			["1"] = placed("mud_kiln", 34, 34, 4),
+			["1"] = placed("mud_kiln", 34, 34, 8),
 			["2"] = placed("crumb_pile", 44, 34, 2),
 		})
 		w.World.set({ "plots", "2", "owner" }, "wild_1")
@@ -142,7 +148,7 @@ return {
 		t.eq(puff.Transparency, 1, "no smoke")
 		t.eq(light.Enabled, false)
 		t.eq(#w.crew(), 2)
-		w.World.set({ "plots", "2", "buildings", "1", "crew" }, 3)
+		w.World.set({ "plots", "2", "buildings", "1", "crew" }, 6)
 		w.h:advance(0.5, 1 / 30)
 		t.ok(puff.Transparency < 1 and light.Enabled, "and back to work")
 		t.eq(#w.crew(), 5)

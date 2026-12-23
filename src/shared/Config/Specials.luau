@@ -74,13 +74,13 @@ special({ id = "resin_dome", name = "Resin Dome", rarity = "Mythic", cost = 0, b
 	desc = "Everything hatched under it is 25% tougher.", aura = { radius = 20, stat = "unit.hp", pct = 0.25 } })
 special({ id = "council_hill", name = "Council Hill", rarity = "Epic", cost = 250000, buildTime = 900, size = { 9, 9 }, limit = 1, tag = "supercolony",
 	requires = "council", desc = "Where colonies meet. Found your own supercolony here." })
--- upgraded foragers, made in the Tinker Burrow
+-- upgraded foragers, made in the Tinker Burrow. They keep the crew of what they are made of
 special({ id = "golden_vault", name = "Golden Honeypot Vault", rarity = "Legendary", cost = 0, buildTime = 3600, size = { 8, 8 }, shop = false,
-	desc = "Triple the honey.", material = "honey", rate = 18 })
+	desc = "Triple the honey.", material = "honey", rate = 18, jobs = 15 })
 special({ id = "royal_vat", name = "Imperial Jelly Vat", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 8 }, shop = false,
-	desc = "Twice the jelly.", material = "jelly", rate = 24 })
+	desc = "Twice the jelly.", material = "jelly", rate = 24, jobs = 22 })
 special({ id = "grand_archive", name = "Grand Spore Archive", rarity = "Mythic", cost = 0, buildTime = 9000, size = { 9, 9 }, shop = false,
-	desc = "Twice the spores.", material = "spores", rate = 32 })
+	desc = "Twice the spores.", material = "spores", rate = 32, jobs = 24 })
 
 decor("clover", "Clover Patch", 200, 2, 2, "Might have four leaves.")
 decor("dirt_path", "Dirt Path", 200, 2, 2, "Pressed flat by many small feet.")

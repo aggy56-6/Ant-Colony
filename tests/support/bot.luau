@@ -16,11 +16,11 @@ local WAR = {
 -- Minutes into a visit, sale bonus, workers: camps and garrisons first, a Dew Well and a Stump Fort later.
 local CONQUESTS = {
 	{ 5, 0.05, 10 },
-	{ 10, 0.15, 25 },
+	{ 10, 0.15, 30 },
 	{ 18, 0.05, 10 },
-	{ 22, 0.15, 25 },
-	{ 32, 0.15, 50 },
-	{ 45, 0.2, 40 },
+	{ 22, 0.15, 30 },
+	{ 32, 0.15, 80 },
+	{ 45, 0.2, 80 },
 }
 local ESSENTIALS = { digger_den = true, granary = true }
 local SKIP_RESEARCH = { Swarm = true } -- bought on the side by a real player, for small change

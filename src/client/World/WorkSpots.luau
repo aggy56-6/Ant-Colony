@@ -21,6 +21,7 @@ local ROOM = 0.8 -- studs from an ant's middle to anything beside it
 local APART = 1.9 -- and to the next ant's way
 local BRUSH = 0.6 -- share of that room which will do on the way
 local LEAST, MOST = 1.8, 6.5 -- studs a load is carried
+local MOST_DRAWN = 10
 local TRIES = { 1, 0.85, 0.7, 0.5, 0.3 } -- how strictly room is kept when a crowded building leaves little
 local cache: { [string]: { Way } } = {}
 local WorkSpots = {}
@@ -280,12 +281,23 @@ function WorkSpots.find(model: Model, w: number, d: number, count: number): { Wa
 	return ways
 end
 
--- One way for each of a forager's jobs.
+-- How many of its workers are ever drawn at a building: everyone at the smallest, and a few more for every rarity
+-- after that. The rest are inside; the yard could not show them all.
+function WorkSpots.places(jobs: number): number
+	return math.min(jobs, 3 + (jobs - 1) // 7, MOST_DRAWN)
+end
+
+-- One way for each ant that is drawn there.
 function WorkSpots.of(id: string, model: Model): { Way }
 	local ways = cache[id]
 	if not ways then
 		local def = Buildings.get(id)
-		ways = WorkSpots.find(model, def.size[1] * Game.TILE, def.size[2] * Game.TILE, def.jobs or 0)
+		ways = WorkSpots.find(
+			model,
+			def.size[1] * Game.TILE,
+			def.size[2] * Game.TILE,
+			WorkSpots.places(def.jobs or 0)
+		)
 		cache[id] = ways
 	end
 	return ways

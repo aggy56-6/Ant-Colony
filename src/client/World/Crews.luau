@@ -1,6 +1,7 @@
 --!strict
--- The ants at work at every forager in view, exactly as many as the server says are employed there. Where an ant is
--- follows from the clock alone, so whoever is out of view costs nothing and is in the right place when seen again.
+-- The ants at work at every forager in view: all of a small crew, a fair share of a large one (`WorkSpots.places`), and
+-- none where nobody is employed, so a busier place always looks it. Where an ant is follows from the clock alone, so whoever
+-- is out of view costs nothing and is in the right place when seen again.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
@@ -80,6 +81,12 @@ local function disband(view: View)
 	end
 end
 
+-- Ants to draw for the workers a building has.
+local function shown(v: View): number
+	local jobs = v.def.jobs or 1
+	return if v.crew == 0 then 0 else math.max(1, math.floor(v.crew / jobs * WorkSpots.places(jobs) + 1e-6))
+end
+
 -- Brings one crew to its number and detail. `late`: somebody was hired while the building stood there.
 local function muster(crew: Crew, want: number, late: boolean)
 	local v, now = crew.view, os.clock()
@@ -148,18 +155,19 @@ function Crews.update(list: { any })
 			crews[v] = crew
 		end
 		crew.distance = item.distance
+		local want = shown(v)
 		local lod = 2
-		if item.distance < CLOSE * (if crew.lod ~= 2 then STICK else 1) and v.crew <= jointed then
-			jointed -= v.crew
+		if item.distance < CLOSE * (if crew.lod ~= 2 then STICK else 1) and want <= jointed then
+			jointed -= want
 			lod = if item.distance < FULL * (if crew.lod == 1 then STICK else 1)
-					and v.crew <= FEW
+					and want <= FEW
 					and not lowDetail
 				then 1
 				else 3
 		end
-		if #crew.ants ~= v.crew or crew.lod ~= lod or (crew.ants[1] and crew.ants[1].lod ~= lod) then
+		if #crew.ants ~= want or crew.lod ~= lod or (crew.ants[1] and crew.ants[1].lod ~= lod) then
 			crew.lod = lod
-			muster(crew, v.crew, not fresh or os.clock() - v.staffedAt < 0.5)
+			muster(crew, want, not fresh or os.clock() - v.staffedAt < 0.5)
 		end
 	end
 	for v in crews do

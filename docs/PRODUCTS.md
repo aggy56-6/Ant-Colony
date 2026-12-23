@@ -17,7 +17,7 @@ You can change a price on the website at any time: the game shows whatever Roblo
 | Auto Sell | 35 | Sells for you above a price you choose, so you never run out of room. | `auto_sell` |
 | Custom Colony | 39 | Name your colony and pick any colour and emblem. | `custom_colony` |
 | Night Shift | 39 | Your colony keeps earning for 12 hours while you are away, not 2. | `night_shift` |
-| Bigger Clutches | 49 | +150 worker cap and double workers per chamber. | `double_workers` |
+| Bigger Clutches | 49 | +300 worker cap and double workers per chamber. | `double_workers` |
 | Fast Diggers | 59 | Build twice as fast, forever. | `fast_dig` |
 | Quick Minds | 69 | Research twice as fast, forever. | `fast_mind` |
 | Busy Foragers | 129 | Every forager works twice as fast, forever. | `double_speed` |

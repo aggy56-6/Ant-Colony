@@ -95,6 +95,7 @@ local places: { [string]: Place } = {
 	crowd_1 = at(-250, -50, -0.14),
 	crowd_2 = at(-450, 20, 0.14),
 	crowd_3 = at(-640, -60, -0.14),
+	crowd_4 = at(-830, -200, 0.14),
 	bunk_1 = at(-830, 10, 0.14),
 	majors_1 = at(-440, 210, 0.14),
 	majors_2 = at(-630, 180, -0.14),

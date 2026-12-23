@@ -1,138 +1,347 @@
 --!strict
--- Greets a returning player with what the colony earned while they were away, and offers the way to the market.
+-- Greets every returning player: what the colony earned, dug and learned while they were away, what goes on from here,
+-- and a way to have more next time.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
-local Economy = require(Shared.Logic.Economy)
+local Buildings = require(Shared.Config.Buildings)
+local Daily = require(Shared.Config.Daily)
 local Materials = require(Shared.Config.Materials)
+local Research = require(Shared.Config.Research)
+local Economy = require(Shared.Logic.Economy)
+local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
+local Trove = require(Shared.Util.Trove)
+local Art = require(script.Parent.Art)
+local Cards = require(script.Parent.Cards)
+local Chamber = require(script.Parent.Tree.Chamber)
 local Icons = require(script.Parent.Icons)
 local Market = require(script.Parent.Market)
+local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
+local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
+-- ProductionService.Away, as it arrives. Empty lists may be missing.
 export type Summary = {
 	seconds: number,
-	materials: { [string]: number }, -- already in the stores
-	waiting: { [string]: number }?, -- still in the foragers
+	goods: { [string]: number }?,
+	sugar: number?,
 	built: { [string]: number }?,
+	starting: number?,
 	research: { string }?,
 	amber: number?,
+	quests: number?,
+	limit: number?,
+	full: boolean?,
 }
+export type Note = { icon: string, text: string }
+
+local TILE, TALL = 124, 98
+local GAP = 10
+local NOTE = 31 -- height of one line of news
 local Welcome = {}
 
-function Welcome.open(layer: Instance, summary: Summary)
-	local items: { Popups.Reward } = {}
-	local gathered: { [string]: number } = {}
-	for _, source in { summary.materials, summary.waiting or {} } :: { { [string]: number } } do
-		for id, amount in source do
-			gathered[id] = (gathered[id] or 0) + amount
+---------------------------------------------------------------- what to say
+
+-- What is being dug or learned right now, whatever is ready first.
+local function busy(): Note?
+	local me, now = State.me, Clock.now()
+	local first, note = math.huge, nil :: Note?
+	for _, uid in me.digQueue do
+		local b = me.buildings[uid]
+		if b and b.doneAt and b.doneAt < first then
+			first = b.doneAt
+			note = {
+				icon = "shovel",
+				text = `Your diggers are busy with the {Buildings.get(b.id).name}: {Format.time(first - now)} to go`,
+			}
 		end
 	end
-	local worth = 0
-	local prices = State.world.market.prices
-	for id, amount in gathered do
-		if amount >= 1 and Materials.byId[id] then
-			worth += Economy.saleValue(id, amount, prices[id] or 1, State.me.derived.incomeMult)
-			table.insert(items, { icon = "m:" .. id, text = "+" .. Format.short(amount) })
+	for id, doneAt in me.research.active do
+		if doneAt < first and Research.byId[id] then
+			first = doneAt
+			note = {
+				icon = "research",
+				text = `Your ants are learning {Research.byId[id].name}: {Format.time(first - now)} to go`,
+			}
 		end
 	end
-	table.sort(items, function(a, b)
-		return a.icon < b.icon
-	end)
-	if (summary.amber or 0) > 0 then
-		table.insert(items, { icon = "amber", text = `+{summary.amber}` })
+	return note
+end
+
+-- Why there wasn't more, and what helps; information, so it names what is free first.
+local function advice(summary: Summary): Note?
+	local me = State.me
+	local foragers, granary = false, false
+	for _, b in me.buildings do
+		local def = Buildings.byId[b.id]
+		foragers = foragers or (def ~= nil and b.built and Buildings.isForager(def))
+		granary = granary or (def ~= nil and b.built and def.tag == "storage")
 	end
-	local built = 0
-	for _, n in summary.built or {} :: { [string]: number } do
-		built += n
+	if not foragers then
+		return { icon = "gift", text = "Foragers keep working while you are away. Build one!" }
+	elseif summary.limit then
+		local ways: { string } = {}
+		for _, id in { "offline_1", "offline_2" } do
+			if #ways == 0 and not me.research.done[id] then
+				table.insert(ways, `the {Research.byId[id].name} instinct`)
+			end
+		end
+		if not me.passes.night_shift then
+			table.insert(ways, "the Night Shift pass")
+		end
+		local longer = if #ways > 0 then ` Longer with {table.concat(ways, " or ")}.` else ""
+		return {
+			icon = "night",
+			text = `Foragers work up to {summary.limit // 360 / 10} hours without you.{longer}`,
+		}
+	elseif summary.full and not granary then
+		return { icon = "stash", text = "Baskets filled up. A Granary next to them holds far more!" }
+	elseif summary.full then
+		return { icon = "stash", text = "Everything filled up. Sell your goods before you leave!" }
+	elseif me.derived.employed < me.derived.jobs then
+		return { icon = "worker", text = "Some jobs are empty. More chambers, more goods while you are away!" }
 	end
-	if built > 0 then
-		table.insert(items, { icon = "shovel", text = `{built} built` })
+	return nil
+end
+
+-- The lines under the prizes, most important first.
+function Welcome.notes(summary: Summary, nothing: boolean): { Note }
+	local notes: { Note } = {}
+	local starting = summary.starting or 0
+	if starting > 0 then
+		table.insert(notes, {
+			icon = "shovel",
+			text = if starting == 1
+				then "1 more building was waiting and starts digging now"
+				else `{starting} more buildings were waiting and start digging now`,
+		})
 	end
-	local learned = if summary.research then #summary.research else 0
-	if learned > 0 then
-		table.insert(items, { icon = "research", text = `{learned} learned` })
+	local tip = advice(summary)
+	if tip then
+		table.insert(notes, tip)
 	end
-	if #items == 0 then
-		return
+	local work = busy()
+	if work and (nothing or #notes == 0) then
+		table.insert(notes, if nothing then 1 else #notes + 1, work)
+	end
+	while #notes > 2 do
+		table.remove(notes)
+	end
+	return notes
+end
+
+local function count(n: number, one: string, many: string): string
+	return if n == 1 then one else `{n} {many}`
+end
+
+---------------------------------------------------------------- the window
+
+function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?): () -> ()
+	local me = State.me
+	local tiles: { Frame } = {}
+	local function tile(picture: GuiObject, text: string, color: Color3)
+		table.insert(tiles, Art.tile(picture, text, color, TILE, TALL, { LayoutOrder = #tiles + 1 }))
+	end
+	local function icon(name: string, text: string, tone: string)
+		tile(Icons.view(name, nil, 0.08), text, Theme.tones[tone].face)
 	end
 
-	local rows = math.clamp(math.ceil(#items / 5), 1, if View.compact then 1 else 2)
-	local name = (Players.LocalPlayer :: Player).DisplayName
+	local sold = summary.sugar or 0
+	if sold > 0 then
+		icon("sugar", "+" .. Format.short(sold), "dew")
+	end
+	local built = 0
+	for _, def in Buildings.list do
+		local n = if summary.built then summary.built[def.id] or 0 else 0
+		if n > 0 then
+			built += n
+			tile(
+				Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.15 }),
+				if n > 1 then `{n}x {def.name}` else def.name,
+				Cards.tint(def.rarity)
+			)
+		end
+	end
+	local learned: { string } = {}
+	for _, id in summary.research or {} :: { string } do
+		local def = Research.byId[id]
+		if def then
+			table.insert(learned, def.name)
+			tile(Chamber.picture(def, TALL, {}), def.name, Theme.tones.plum.face)
+		end
+	end
+	if (summary.amber or 0) > 0 then
+		icon("amber", `+{summary.amber}`, "honey")
+	end
+	if (summary.quests or 0) > 0 then
+		icon("quests", `+{summary.quests} Amber`, "honey")
+	end
+	local worth = 0
+	local goods = summary.goods or {} :: { [string]: number }
+	for _, id in Economy.dearest(goods) do
+		if goods[id] >= 1 and Materials.byId[id] then
+			worth += Economy.saleValue(
+				id,
+				goods[id],
+				State.world.market.prices[id] or 1,
+				me.derived.incomeMult
+			)
+			tile(Icons.view("m:" .. id, nil, 0.08), "+" .. Format.short(goods[id]), Materials.byId[id].color)
+		end
+	end
+
+	-- One big line says the best of it, the rest is in the tiles.
+	local amber = (summary.amber or 0) + (summary.quests or 0)
+	local big, small = "All is well!", "Nothing new, but your ants are happy to see you"
+	local sugar = sold + worth
+	if sugar > 0 then
+		big = "+" .. Format.short(sugar)
+		small = if worth == 0
+			then "Sugar, sold for you"
+			elseif sold == 0 then "Sugar worth of goods"
+			else "Sugar, with the goods still to sell"
+	elseif built > 0 then
+		big = count(built, "New building!", "new buildings!")
+		small = if built == 1 then "Dug while you were away" else "All dug while you were away"
+	elseif #learned > 0 then
+		big = count(#learned, "New instinct!", "new instincts!")
+		small = "Learned while you were away"
+	elseif amber > 0 then
+		big, small = `+{amber} Amber`, "Found while you were away"
+	end
+	local nothing = #tiles == 0
+	local notes = Welcome.notes(summary, nothing)
+
+	local width = 740
+	local perRow = (width - 48 + GAP) // (TILE + GAP)
+	local rows = if nothing
+		then 0
+		else math.clamp(math.ceil(#tiles / perRow), 1, if View.compact then 1 else 2)
+	local prizeAt = 34
+	local gridAt = prizeAt + 106
+	local gridTall = if rows == 0 then 0 else rows * (TALL + GAP) + 6
+	local notesAt = gridAt + gridTall + (if rows > 0 then 6 else 0)
+	local tall = notesAt + #notes * (NOTE + 6)
+
+	local trove = Trove.new()
 	local body, footer, close =
-		Popups.dialog(layer, "Welcome back!", "gift", 158 + rows * 102, nil, { width = 700 })
-	Ui.fit(`{name}, your colony worked for {Format.time(summary.seconds)} without you`, 23, {
-		Size = UDim2.new(1, 0, 0, 28),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = body,
-	})
+		Popups.dialog(layer, "Welcome back!", "gift", tall, onClosed, { width = width })
+	local name = (Players.LocalPlayer :: Player).DisplayName
+	Ui.fit(
+		if summary.seconds < 60
+			then `Good to see you again, {name}`
+			else `{name}, your colony worked for {Format.time(summary.seconds)} without you`,
+		23,
+		{
+			Size = UDim2.new(1, 0, 0, 28),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = body,
+		}
+	)
 	local prize = Ui.frame({
-		Position = UDim2.fromOffset(0, 36),
-		Size = UDim2.new(1, 0, 0, 106),
+		Position = UDim2.fromOffset(0, prizeAt),
+		Size = UDim2.new(1, 0, 0, 104),
 		Parent = body,
 	})
 	Motion.halo(prize, 230, Color3.fromRGB(150, 255, 110), { ZIndex = 0 })
-	if worth > 0 then
-		local total = Ui.title("", 74, "leaf", {
-			Position = UDim2.fromOffset(20, 0),
-			Size = UDim2.new(1, -40, 0, 78),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 2,
-			Parent = prize,
-		}, 5)
-		Motion.roll(total, 0, worth, 1.6, function(n)
+	local total = Ui.title(big, if sugar > 0 then 74 else 58, "leaf", {
+		Position = UDim2.fromOffset(20, 0),
+		Size = UDim2.new(1, -40, 0, 76),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 2,
+		Parent = prize,
+	}, 5)
+	if sugar > 0 then
+		Motion.roll(total, 0, sugar, 1.6, function(n)
 			total.Text = "+" .. Format.short(math.floor(n))
 		end)
-		Ui.fit("Sugar worth of goods", 23, {
-			Position = UDim2.fromOffset(0, 78),
-			Size = UDim2.new(1, 0, 0, 26),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 2,
-			Parent = prize,
-		}, 2.5)
-	else
-		Icons.at("yes", 96, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			ZIndex = 2,
-			Parent = prize,
+	end
+	Ui.fit(small, 23, {
+		Position = UDim2.fromOffset(0, 76),
+		Size = UDim2.new(1, 0, 0, 26),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 2,
+		Parent = prize,
+	}, 2.5)
+
+	if rows > 0 then
+		local grid = Ui.scroll({
+			Position = UDim2.fromOffset(0, gridAt),
+			Size = UDim2.new(1, 0, 0, gridTall),
+			Parent = body,
+		})
+		Ui.apply(Ui.grid(UDim2.fromOffset(TILE, TALL), GAP) :: any, {
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Parent = grid,
+		})
+		Ui.pad(4).Parent = grid
+		for _, item in tiles do
+			item.Parent = grid
+		end
+		Motion.cascade(grid)
+	end
+	for i, note in notes do
+		Art.chip(note.icon, note.text, {
+			Name = "Note",
+			Position = UDim2.fromOffset(0, notesAt + (i - 1) * (NOTE + 6)),
+			Size = UDim2.new(1, 0, 0, NOTE),
+			Parent = body,
 		})
 	end
-	local grid =
-		Ui.scroll({ Position = UDim2.fromOffset(0, 152), Size = UDim2.new(1, 0, 1, -152), Parent = body })
-	Ui.apply(Ui.grid(UDim2.fromOffset(118, 92), 10) :: any, {
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Parent = grid,
-	})
-	Ui.pad(4).Parent = grid
-	Popups.prizes(items, grid, 118)
-	Motion.cascade(grid)
 
-	local size = UDim2.fromOffset(250, View.touch)
-	if next(State.me.materials) then -- what is still in the foragers has to be collected first
-		Ui.button("Later", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, close)
-		Popups.selectOnGamepad(
-			Ui.button(
-				"Go and sell!",
-				"leaf",
-				{ Name = "Glint", LayoutOrder = 2, Size = size, Parent = footer },
-				function()
-					close()
-					Market.sell()
-				end
-			)
-		)
-	else
-		Popups.selectOnGamepad(
-			Ui.button("Great!", "leaf", { Name = "Glint", Size = size, Parent = footer }, close)
-		)
+	local buttons: { Ui.Button } = {}
+	local function button(text: string, tone: string, long: number, run: (() -> ())?)
+		local made = Ui.button(text, tone, {
+			Name = if tone == "leaf" then "Glint" else "Button",
+			LayoutOrder = #buttons + 1,
+			Size = UDim2.fromOffset(long, View.touch),
+			Parent = footer,
+		}, function()
+			close()
+			if run then
+				run()
+			end
+		end)
+		table.insert(buttons, made)
 	end
+	local carries = next(me.materials) ~= nil -- what is still in the foragers has to be collected first
+	local present = Daily.ready(me, Clock.now())
+	if carries or present then
+		button("Later", "bark", 160)
+	end
+	if present then
+		button("Daily reward", "honey", 220, function()
+			Bridge.open:Fire("daily")
+		end)
+	end
+	if carries then
+		button("Go and sell!", "leaf", 230, Market.sell)
+	elseif not present then
+		button("Great!", "leaf", 250)
+	end
+	-- Someone with a controller may not have touched it yet, so also select when they first do.
+	local main = buttons[#buttons]
+	Popups.selectOnGamepad(main)
+	trove:add(UserInputService.LastInputTypeChanged:Connect(function()
+		Popups.selectOnGamepad(main)
+	end))
+	trove:add(UserInputService.InputBegan:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.ButtonB then
+			close()
+		end
+	end))
+	trove:add(body.Destroying:Connect(function() -- closed, or its whole layer went: a turned phone
+		trove:clean()
+	end))
 	Bridge.sound:Fire("reward")
+	return close
 end
 return Welcome

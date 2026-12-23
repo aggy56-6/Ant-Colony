@@ -387,14 +387,106 @@ return {
 		t.eq(c2.data.research.done.crowd_1, nil)
 		h2:advance(35, 1)
 		t.eq(c2.data.research.done.crowd_1, true)
-		t.eq(c2.data.derived.workerCap, 170)
+		t.eq(c2.data.derived.workerCap, 200)
 		local h3, _, c3 = rejoin(h2, p2, 3600)
 		t.ok(c3.data.buildings[uid].built)
 		t.eq(#c3.data.digQueue, 0)
-		t.eq(c3.data.derived.workers, 2 * 4 + 28)
+		t.eq(c3.data.derived.workers, 2 * 4 + 45)
 		h:assertClean()
 		h2:assertClean()
 		h3:assertClean()
+	end,
+	["away, only what had diggers is finished; the rest of the queue starts at the return"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		c:set({ "inventory" }, { nursery = 6, crumb_pile = 2 })
+		local uids = {}
+		for i = 0, 5 do -- 15 s each, five diggers
+			local _, uid = h:request(p, "Place", "nursery", 24 + i * 6, 0, 0)
+			table.insert(uids, uid)
+		end
+		for i = 0, 1 do
+			local _, uid = h:request(p, "Place", "crumb_pile", 24 + i * 4, 8, 0)
+			table.insert(uids, uid)
+		end
+		local due = c.data.buildings[uids[1]].doneAt
+		local h2, p2, c2 = rejoin(h, p, 7200)
+		local b, now = c2.data.buildings, h2.epoch + h2.time
+		for i = 1, 5 do
+			t.ok(b[uids[i]].built, "had a digger")
+		end
+		t.near(b[uids[1]].lastTick, due, 0.1, "done when its countdown said")
+		t.ok(not b[uids[6]].built, "waited")
+		-- three sites for five diggers, so the first gets two
+		t.near(b[uids[6]].doneAt, now - 1 + 15 / 1.6, 0.2, "and starts now, from the beginning")
+		t.ok(not b[uids[7]].built and not b[uids[8]].built)
+		local built, starting = h2:serverModule("Services/BuildingService").dugAway(c2)
+		t.eq({ built, starting }, { { nursery = 5 }, 3 })
+		h2:advance(20)
+		t.eq(#c2.data.digQueue, 0)
+		-- a hop to another yard costs nobody anything
+		c2:set({ "inventory" }, { clay_flats = 1 })
+		local _, flats = h2:request(p2, "Place", "clay_flats", 26, 14, 0)
+		h2:advance(100)
+		local left = c2.data.buildings[flats].doneAt - (h2.epoch + h2.time)
+		local h3, _, c3 = rejoin(h2, p2, 5)
+		t.near(c3.data.buildings[flats].doneAt - (h3.epoch + h3.time), left - 7, 1.5)
+		h:assertClean()
+		h2:assertClean()
+		h3:assertClean()
+	end,
+	["away: one site with every digger, a Digger Den, and a crash"] = function(t)
+		local h, Colonies = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		h:shared("Config/Buildings").get("digger_den").buildTime = 60
+		c:set({ "inventory" }, { nursery = 6, digger_den = 1, crumb_pile = 1 })
+		local _, den = h:request(p, "Place", "digger_den", 24, 14, 0)
+		local others = {}
+		for i = 0, 5 do
+			local _, uid = h:request(p, "Place", "nursery", 24 + i * 6, 0, 0)
+			table.insert(others, uid)
+		end
+		t.ok(h:request(p, "FocusDig", den))
+		h:env("server").spawn(function()
+			Colonies.save(c)
+		end)
+		h:advance(2)
+		-- the server dies here: what it did after that save is gone, and so is the lock it held
+		t.ok(h:request(p, "FocusDig", den), "after the save: everyone spreads out")
+		h:advance(5)
+		local h2 = boot({ stores = h.stores, epoch = h.epoch + h.time + 3600, jobId = "job-2" })
+		local _, c2 = join(h2, "A", 1)
+		h2:advance(30)
+		if not c2 then
+			c2 = h2:serverModule("Services/ColonyService").get(h2:service("Players"):GetPlayers()[1])
+		end
+		local b = c2.data.buildings
+		t.ok(b[den].built, "the one with all the diggers")
+		t.eq(c2.data.digFocus, nil)
+		t.eq(c2.data.derived.diggers, 6, "the den's digger")
+		local built, starting = h2:serverModule("Services/BuildingService").dugAway(c2)
+		t.eq({ built, starting }, { { digger_den = 1 }, 6 }, "and all six get someone at once")
+		for _, uid in others do
+			t.ok(b[uid].built, "dug after the return")
+		end
+		h2:assertClean()
+	end,
+	["a forager dug away earns from the moment it was finished"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		c:set({ "inventory" }, { clay_pit = 1 })
+		local _, uid = h:request(p, "Place", "clay_pit", 26, 0, 0)
+		local left = c.data.buildings[uid].doneAt - (h.epoch + h.time)
+		local h2, _, c2 = rejoin(h, p, left + 98)
+		local b = c2.data.buildings[uid]
+		t.ok(b.built)
+		local stored = h2:shared("Logic/Production")
+			.stored(b, c2.data.derived.output[uid], h2.epoch + h2.time)
+		t.near(stored, 0.6 * 100, 2)
+		h2:assertClean()
 	end,
 	["a chamber dug offline does not backdate its workers"] = function(t)
 		local h = boot()
@@ -415,6 +507,79 @@ return {
 		t.eq(out.crew, 2, "third forager is staffed now")
 		local stored = h2:shared("Logic/Production").stored(c2.data.buildings["5"], out, h2.epoch + h2.time)
 		t.near(stored, 0.6 * 50, 2, "only since the chamber was finished")
+	end,
+	["everyone who comes back is welcomed, with everything the time away brought"] = function(t)
+		local heard
+		local function listen(h, p)
+			heard = nil
+			h:runScripts("client", p)
+			h:find("ReplicatedStorage/Shared/Net", h:env("client", p)).on("Effect", function(name, data)
+				if name == "offline" then
+					heard = data
+				end
+			end)
+			h:advance(2)
+			return heard
+		end
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		t.eq(listen(h, p), nil, "not on the first visit")
+		-- in the middle of the tutorial there are other things to say
+		local h2, p2, c2 = rejoin(h, p, 600)
+		t.eq(listen(h2, p2), nil)
+		h2:settle(p2)
+		-- a moment away, nothing earned
+		local h3, p3, c3 = rejoin(h2, p2, 2)
+		t.ok(listen(h3, p3), "always")
+		t.eq({ next(heard.goods), next(heard.built), heard.sugar, heard.full }, { nil, nil, 0, false })
+		-- a night with both passes: sold for the player, up to the limit
+		c3:set({ "passes" }, { auto_collect = true, auto_sell = true })
+		c3:set({ "settings", "autoSellAt" }, 0.1)
+		local uid = build(h3, p3, c3, "crumb_pile", 28, 2)
+		h3:request(p3, "Collect", uid)
+		h3:request(p3, "Sell")
+		c3.data.sugar = 1e6
+		t.ok(h3:request(p3, "StartResearch", "crowd_1"))
+		local h4, p4, c4 = rejoin(h3, p3, 9 * 3600)
+		local earned = c4.data.sugar - (1e6 - 15000)
+		t.ok(listen(h4, p4))
+		t.near(heard.sugar, earned, 30)
+		t.ok(earned > 0.6 * 7200 * 3 * 0.6, "two hours of crumbs")
+		t.eq(next(heard.goods), nil, "nothing left to sell")
+		t.eq(heard.research, { "crowd_1" })
+		t.eq(heard.limit, 7200, "the rest of the night did not count")
+		for _, one in { h, h2, h3, h4 } do
+			one:assertClean()
+		end
+		t.ok(c and c2)
+	end,
+	["a save from before foragers wanted so many workers goes on with what it has"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		local b = c.data.buildings
+		local function put(id, x, z)
+			local uid = tostring(c.data.nextUid)
+			c:set({ "nextUid" }, c.data.nextUid + 1)
+			c:set(
+				{ "buildings", uid },
+				{ id = id, x = x, z = z, rot = 0, built = true, stored = 50, lastTick = 0, worker = true }
+			)
+			return uid
+		end
+		local vat, vault = put("jelly_vat", 24, 0), put("golden_vault", 34, 0)
+		b[vat].lastTick, b[vault].lastTick = h.epoch + h.time, h.epoch + h.time
+		c:set({ "materials" }, { honey = 5 })
+		local h2, p2, c2 = rejoin(h, p, 60)
+		local out = c2.data.derived.output
+		t.eq({ out[vat].crew, out[vat].jobs }, { 8, 22 }, "the best one gets everybody there is")
+		t.ok(out[vat].rate > 0)
+		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 15 })
+		t.ok(c2.data.buildings[vault].stored >= 50, "what was made is still there")
+		t.eq(c2.data.materials.honey, 5)
+		t.ok(h2:request(p2, "Collect", vault))
+		h:assertClean()
+		h2:assertClean()
 	end,
 	["receipts: replayed, failed saves, unknown products"] = function(t)
 		local h = boot()
@@ -477,7 +642,7 @@ return {
 		pass(Shop, "double_workers").id, pass(Shop, "double_sugar").id = 33, 77
 		h.passes["1:33"] = true
 		local p, c = join(h, "A", 1)
-		t.eq(c.data.derived.workerCap, 300)
+		t.eq(c.data.derived.workerCap, 450)
 		t.eq(c.data.derived.workers, 16, "doubled chambers")
 		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 77, true)
 		h:advance(5)
@@ -779,6 +944,7 @@ return {
 		t.eq(h:request(p, "PickUp", uid), false, "a mutation can't be lost by accident")
 		h:request(p, "Collect", uid)
 		c.data.hourly.slots = {} -- a finished one would pay as well
+		h:settle(p)
 
 		local h2, p2, c2 = rejoin(h, p, 3600)
 		t.eq(c2.data.amber, 8)
@@ -792,7 +958,10 @@ return {
 		h2:advance(2)
 		t.ok(summary, "offline summary sent")
 		t.eq(summary.amber, 8)
-		t.near(summary.waiting.crumbs, 360 * mult, 3)
+		t.near(summary.goods.crumbs, 360 * mult, 3)
+		t.ok(summary.full, "its basket filled up")
+		t.eq(summary.limit, nil, "nothing was cut off")
+		t.eq({ next(summary.built), #summary.research, summary.sugar, summary.quests }, { nil, 0, 0, 0 })
 		h2:assertClean()
 	end,
 	["very fast digging with a long queue finishes instead of looping for ever"] = function(t)

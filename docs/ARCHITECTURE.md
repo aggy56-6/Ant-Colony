@@ -98,11 +98,18 @@ Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab 
 
 ## Workers
 
-Every forager has `jobs` (2 for a Common, 10 for a Titan) and makes `crew / jobs` of its full rate, so nothing without workers. `Production.outputs` fills the jobs that bring in most per worker first. `derived.output` has every built forager; the crew is mirrored in `World.plots[slot].buildings[uid].crew`, so everyone sees as many ants at work as there are. `FocusDig` sends all diggers to one site; `QueueResearch` lines up research that starts, and is paid, when a slot is free.
+Every forager has `jobs` (2 for the first Commons, 15 and more from Epic on, 78 for the Titan) and makes `crew / jobs` of its full rate, so nothing without workers. `Production.outputs` fills the jobs that bring in most per worker first. `derived.output` has every built forager; the crew is mirrored in `World.plots[slot].buildings[uid].crew`, so everyone sees how busy a place is. The curve is steep so that housing and its cap (chambers, the Crowd research, land, queens) stay worth buying, but every forager brings in more per worker than the one before it (`tests/unit/economy.spec`), so an upgrade never hurts. After changing `jobs` or what chambers house, run `tools/pacing`: "staffed" should be close to "workers". `FocusDig` sends all diggers to one site; `QueueResearch` lines up research that starts, and is paid, when a slot is free.
+
+## Away and back
+
+- **Digging.** Only buildings that had diggers when the player left are finished, at the time their countdown said; those diggers then rest. What waited in the queue starts at the return (`BuildingService.digAway`). It reads the saved `doneAt` alone, so after a crash it continues from the last autosave. Wild colonies never leave.
+- **Research** works alike: what was being learned finishes, the queue goes on (and is paid) at the return.
+- **Foragers** earn for `offline.minutes`, one dug meanwhile from the moment it was finished (`ProductionService.onOpen`).
+- **The welcome window** (`UI/Welcome`) greets everyone at every return, also when nothing was earned; not on the first visit and not during the tutorial. Services add to `ProductionService.away(colony)` before the client is ready; whatever is in there is shown. It is the only window that opens by itself at joining: the daily reward is a button in it.
 
 ## Ants in the base
 
-- The ants at a forager are its workers: `World/Crews` draws exactly `crew` of them (0 = the building stands still, smoke and lamps out). Where they stand and walk is read off the model by `World/WorkSpots`, once per building id, so a new forager needs nothing extra; `crews.spec` checks that all its jobs find room. Their place follows from the clock, so out of view they cost nothing.
+- The ants at a forager are its workers: `World/Crews` draws all of a small crew and a share of a large one, ten at most (`WorkSpots.places`; 0 = the building stands still, smoke and lamps out). Where they stand and walk is read off the model by `World/WorkSpots`, once per building id, so a new forager needs nothing extra; `crews.spec` checks that everyone drawn finds room. Their place follows from the clock, so out of view they cost nothing.
 - `World/Walkers` are strollers, 4 to 14 by the size of the colony; they find their way over free tiles round the buildings.
 - Both borrow their models from `World/Workers`. Only the nearest dozen or so have moving legs.
 - `World/Reach` shows an aura's square and what is inside it; the rule is `Production.inReach`.
