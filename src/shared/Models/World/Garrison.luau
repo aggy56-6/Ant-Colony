@@ -161,6 +161,7 @@ return function(m: Model, index: number, rng: Random)
 			{
 				color = if i == 0 then v.accent else Kit.shade(v.stone, 0.24),
 				material = M.Slate,
+				collide = true,
 				shadow = false,
 			}
 		)

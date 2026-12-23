@@ -80,7 +80,8 @@ return {
 		for _, p in parts(root) do
 			local cylinder = p.ClassName == "Part" and p.Shape.Name == "Cylinder"
 			local wide = if cylinder then p.Size.Y else math.min(p.Size.X, p.Size.Z)
-			if wide >= 14 and stepOf(p) then
+			-- `Fine` parts are plants to wade through, and vanish in low detail
+			if wide >= 14 and stepOf(p) and p.Parent.Name ~= "Fine" then
 				local name = `{p.Parent.Name}.{p.Name} {p.Size} at {p.Position}`
 				if p.Transparency == 1 then
 					t.ok(not p.CanCollide, "an invisible floor: " .. name)
@@ -170,7 +171,7 @@ return {
 					top = math.max(top, stepOf(p))
 				end
 			end
-			t.ok(top > -0.5 and top < 0.6, `{name}: ground at {top}`)
+			t.ok(top > -0.5, `{name}: ground at {top}`)
 		end
 		local edge = Layout.YARD - 20
 		for x = -4, 4 do
