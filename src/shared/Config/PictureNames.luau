@@ -252,4 +252,5 @@ return {
 	"retired:56",
 	"retired:57",
 	"icon:trial",
+	"icon:trophy",
 } :: { string }

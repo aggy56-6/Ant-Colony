@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Bridge = require(script.Parent.Parent.Bridge)
 local Motion = require(script.Parent.Motion)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local View = require(script.Parent.View)
 local Kit = require(ReplicatedStorage.Shared.Models.Kit)
@@ -148,21 +149,25 @@ end
 -- Text that shrinks to fit its box, for labels whose length varies a lot.
 function Ui.fit(text: string, max: number, props: Props?, outline: number?): TextLabel
 	local l = Ui.label(text, max, nil, outline)
-	l.TextScaled = true
+	l.TextScaled = true -- also wraps; never switch TextWrapped off, Roblox would end the scaling with it
 	l.TextTruncate = Enum.TextTruncate.None
-	local c = Instance.new("UITextSizeConstraint")
-	c.MaxTextSize = max
-	c.MinTextSize = 8
-	c.Parent = l
-	return apply(l, props)
+	apply(l, props)
+	TextFit.watch(l, max)
+	return l
 end
--- Wrapped body copy.
+-- Body copy on as many lines as its box holds; like `fit` it shrinks rather than losing a line.
 function Ui.body(text: string, size: number, props: Props?): TextLabel
 	local l = Ui.label(text, size, nil)
 	l.FontFace = Theme.body
 	l.TextWrapped = true
+	l.TextTruncate = Enum.TextTruncate.None
 	l.TextYAlignment = Enum.TextYAlignment.Top
-	return apply(l, props)
+	apply(l, props)
+	if l.AutomaticSize == Enum.AutomaticSize.None then
+		l.TextScaled = true
+		TextFit.watch(l, size)
+	end
+	return l
 end
 
 -- Outlined text filled with a moving gradient, for titles and prizes. `flow` names one of Motion's colour loops.
