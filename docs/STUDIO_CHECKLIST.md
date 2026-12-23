@@ -32,6 +32,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Place something. Good: every building stands on a tile in its rarity colour. Report: if the outlines are too strong or too weak.
 - Tap a building being dug and press "All diggers here", then again. Good: all diggers go there, then spread out.
 - Queue three researches. Good: the next starts by itself and is paid only then; "Waiting for Sugar" shows when you can't afford it.
+- Drag, flick and zoom the Instinct Tree with the mouse, on a phone (one finger, two fingers) and with a controller (right stick, triggers). Good: it glides like a map, never opens a chamber by accident, a tap always does, and the yard behind it stays still. Report: anything sticking out over the window's edge, gaps in the pointed chambers, or a hitch while dragging.
 - Wait for the Night Market. Good: it gets dark, the moth spirals down, the sign counts down from 20 minutes; when it ends the moth flies off and day returns. Report: if the night is too dark or too bright, with a screenshot of your mound.
 - Watch the notices. Good: small, see-through, and never wide or blocky for a moment.
 
