@@ -23,6 +23,7 @@ export type Options = {
 	eye: CFrame?, -- fixed camera, for backdrops; nothing is measured
 	spin: number?, -- turns a per second around the line of sight
 	corner: number?, -- round the picture itself
+	figure: boolean?, -- somebody standing: framed by the outline, feet at the bottom
 }
 
 local FOV = 26
@@ -47,12 +48,41 @@ local slots: { Slot } = {} -- waiting to be filled, or in a list and so to be wa
 local pump: RBXScriptConnection? = nil
 local sinceLook = 0
 
+-- Frames a figure by its real outline instead of its box, which wings and staffs blow up: feet on the lower edge, and
+-- pieces that hover around it ("Bob") are free to leave the picture.
+local function aimFigure(model: Model, dir: Vector3, options: Options): CFrame
+	local view = CFrame.lookAt(dir, Vector3.zero)
+	local right, up = view.RightVector, view.UpVector
+	local low, high, near = Vector2.one * math.huge, Vector2.one * -math.huge, -math.huge
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "Bob" then
+			local cf, s = (d :: BasePart).CFrame, (d :: BasePart).Size / 2
+			local x, y, z = cf.RightVector * s.X, cf.UpVector * s.Y, cf.LookVector * s.Z
+			local at = Vector2.new(cf.Position:Dot(right), cf.Position:Dot(up))
+			local reach = Vector2.new(
+				math.abs(x:Dot(right)) + math.abs(y:Dot(right)) + math.abs(z:Dot(right)),
+				math.abs(x:Dot(up)) + math.abs(y:Dot(up)) + math.abs(z:Dot(up))
+			)
+			low, high = low:Min(at - reach), high:Max(at + reach)
+			near = math.max(near, cf.Position:Dot(dir))
+		end
+	end
+	local size = high - low
+	local half = math.max(size.X / (options.aspect or 1), size.Y) / 2 / (options.zoom or 1)
+	local middle = right * ((low.X + high.X) / 2) + up * (low.Y + half * 0.96)
+	local eye = middle + dir * (half / math.tan(math.rad(FOV / 2)) + near)
+	return CFrame.lookAt(eye, eye - dir)
+end
+
 -- Camera that frames the model's bounding box tightly from the given angle.
 local function aim(model: Model, options: Options): CFrame
 	local box, size = model:GetBoundingBox()
 	local yaw, pitch = math.rad(options.yaw or 32), math.rad(options.pitch or 24)
 	local dir =
 		Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
+	if options.figure then
+		return aimFigure(model, dir, options)
+	end
 	local view = CFrame.lookAt(box.Position + dir, box.Position)
 	local aspect = options.aspect or 1
 	local half, depth = 0, 0

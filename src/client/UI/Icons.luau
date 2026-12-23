@@ -5,7 +5,9 @@ local Shared = ReplicatedStorage.Shared
 local Emblems = require(Shared.Models.Emblems)
 local Kit = require(Shared.Models.Kit)
 local Materials = require(Shared.Config.Materials)
+local Queens = require(Shared.Models.Queens)
 local Model3D = require(script.Parent.Model3D)
+local QueenView = require(script.Parent.QueenView)
 local Ui = require(script.Parent.Ui)
 
 type Builder = (Model, Color3) -> ()
@@ -644,44 +646,6 @@ for _, def in Materials.list do
 	}
 end
 
--- Bust of a visiting queen: face, lashes, petal collar and crown. `unknown` flattens her to a silhouette.
-local function queenBust(color: Color3, unknown: boolean): Model
-	local m = Kit.model("queen")
-	egg(m, CF(0, -2.1, 0.35), V(2.2, 1.8, 1.7), shade(color, -0.2))
-	for i = 0, 8 do
-		local a = math.rad(-120 + i * 30)
-		local at = V(math.sin(a) * 1.15, -1.35, -math.cos(a) * 1.0 + 0.2)
-		egg(
-			m,
-			CF(at) * angles(0, -a, 0) * angles(-0.5, 0, 0),
-			V(0.8, 1.05, 0.3),
-			if i % 2 == 0 then rgb(255, 246, 226) else rgb(250, 170, 190)
-		)
-	end
-	egg(m, CF(0, -1.45, -0.95), V(0.5, 0.5, 0.4), GOLD)
-	face(m, color, false)
-	for _, s in { -1, 1 } do
-		for i = 0, 2 do
-			rod(
-				m,
-				V(s * (0.6 + i * 0.13), 0.55 - i * 0.12, -0.92),
-				V(s * (0.78 + i * 0.2), 0.82 - i * 0.16, -1.05),
-				0.09,
-				BLACK
-			)
-		end
-	end
-	crown(m, CF(0, 1.12, 0.05), 0.72)
-	if unknown then
-		for _, part in m:GetDescendants() :: { any } do
-			if part:IsA("BasePart") then
-				part.Color = rgb(74, 52, 44)
-			end
-		end
-	end
-	return m
-end
-
 local Icons = {}
 function Icons.emblem(id: string, color: Color3, props: Ui.Props): Frame
 	return Model3D.lazy(`emblem:{id}:{color:ToHex()}`, function()
@@ -690,11 +654,18 @@ function Icons.emblem(id: string, color: Color3, props: Ui.Props): Frame
 		return m
 	end, { yaw = 0, pitch = 0 }, props)
 end
-function Icons.queen(color: Color3, props: Ui.Props, unknown: boolean?): Frame
-	local hidden = unknown == true
-	return Model3D.lazy(`queen:{if hidden then "?" else color:ToHex()}`, function()
-		return queenBust(color, hidden)
-	end, { yaw = 18, pitch = 6, zoom = 1.05 }, props)
+-- `unknown`: only her outline, for queens the player has yet to meet. `aspect`: width / height of where she stands.
+function Icons.queen(id: string, props: Ui.Props, unknown: boolean?, aspect: number?): Frame
+	return Model3D.lazy(`queen:{id}`, function()
+		return Queens.still(id)
+	end, {
+		yaw = QueenView.options.yaw,
+		pitch = QueenView.options.pitch,
+		zoom = QueenView.options.zoom,
+		figure = true,
+		aspect = aspect,
+		silhouette = unknown,
+	}, props)
 end
 -- For tools/pictures.
 function Icons.names(): { string }

@@ -2,7 +2,7 @@
 
 Icons in the interface are small 3D models built in code. On phones Roblox draws such models in few pixels, so phones and tablets show images of the same models instead. Computers keep the models, which turn towards the pointer.
 
-The images are `assets/pictures/sheet_1.png` to `sheet_8.png`, 25 pictures each. Until their ids are filled in, or if a sheet doesn't load, the models are drawn live as before.
+The images are `assets/pictures/sheet_1.png` to `sheet_8.png`, up to 25 pictures each. Until their ids are filled in, or if a sheet doesn't load, the models are drawn live as before.
 
 ## Uploading them
 
@@ -14,7 +14,7 @@ If the game belongs to a group, upload them for the group.
 
 ## Making them again
 
-After changing or adding an icon, a building or a queen's colour:
+After changing or adding an icon, a building or a queen:
 
 ```bash
 lune run tools/pictures/export .out/pictures.json
@@ -22,4 +22,6 @@ node tools/preview/ui/render.mjs .out/pictures.json .out/fine --clear
 python3 tools/pictures/shrink.py .out/fine assets/pictures
 ```
 
-Everything keeps its place and new things go to the end, so only the sheets that changed need uploading again. `Config/PictureNames`, written by the first command, says what is where. A new thing that is not on a sheet yet is drawn live.
+Everything keeps its place and new things go to the end, so only the sheets that changed need uploading again. `Config/PictureNames`, written by the first command, says what is where. A new thing that is not on a sheet yet is drawn live. Until a changed sheet is uploaded, set its id in `Config/Pictures` to 0, or its old pictures show. `retired:` places held pictures nothing uses any more; they stay, so the rest of their sheet stays right.
+
+Sheet 8 holds the twenty queens. Its id is 0 until the new sheet is uploaded, so phones draw the queens live.

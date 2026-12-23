@@ -380,9 +380,30 @@ function Scenes.new()
 			Icons.emblem(emblem, COLONY, {})
 		end)
 	end
-	picture("icon/queen", function()
-		Icons.queen(COLONY, {})
-	end)
+	local Queens = shared("Models/Queens")
+	for _, def in shared("Config/Queens").list do
+		for _, plain in { false, true } do
+			for _, act in { "rest", "own", "crowned", "enter" } do
+				scene(`queen/{def.id}/{if plain then "plain" else "full"}/{act}`, {
+					build = function()
+						local rig, frames = Queens.build(def.id, 1, plain), {}
+						if act ~= "rest" then
+							Queens.pose(rig, g.CFrame.identity, 1.3, frames, rig[act], 0.5)
+						end
+						for i, part in rig.parts do
+							part.CFrame = frames[i] or rig.rest[i]
+						end
+						return { rig.model }
+					end,
+					limit = function()
+						return 60
+					end,
+					loose = act == "rest",
+					buried = act == "rest" and not plain,
+				})
+			end
+		end
+	end
 	for kind in fs.readFile("src/client/UI/Scenery.luau"):gmatch("\n\t([%w_]+) = function%(m, c, reach") do
 		picture("scenery/" .. kind, function()
 			Scenery.view(kind, "honey", 2, 8)

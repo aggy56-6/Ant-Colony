@@ -39,18 +39,10 @@ for _, def in shared("Buildings").list do
 		return Model3D.building(def.id, blue, props, { outline = OUTLINE })
 	end)
 end
-add("queen:?", function(props)
-	return Icons.queen(blue, props, true)
-end)
-local seen = {}
 for _, queen in shared("Queens").list do
-	local key = "queen:" .. queen.color:ToHex()
-	if not seen[key] then
-		seen[key] = true
-		add(key, function(props)
-			return Icons.queen(queen.color, props)
-		end)
-	end
+	add("queen:" .. queen.id, function(props)
+		return Icons.queen(queen.id, props)
+	end)
 end
 
 -- What already has a place keeps it, so uploaded sheets stay right; new things go to the end.
@@ -60,6 +52,9 @@ for i, name in order do
 end
 local sorted = {}
 for _, name in known do
+	if name:find("^retired:") then -- its picture is no longer used, but the sheet it is on is already uploaded
+		make[name] = function() end
+	end
 	assert(make[name], `{name} is gone. Remove it from PictureNames and upload every sheet again`)
 	table.insert(sorted, name)
 end

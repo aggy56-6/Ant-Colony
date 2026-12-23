@@ -15,6 +15,7 @@ local Grid = require(Shared.Logic.Grid)
 local State = require(Client.State)
 local Motion = require(Client.UI.Motion)
 local BuildingView = require(Client.World.BuildingView)
+local Court = require(Client.World.Court)
 local Crews = require(Client.World.Crews)
 local Land = require(Client.World.Land)
 local Sight = require(Client.World.Sight)
@@ -82,6 +83,7 @@ end
 
 local function removeView(plot: Plot, uid: string)
 	Crews.forget(plot.views[uid])
+	Court.forget(plot.views[uid])
 	BuildingView.unload(plot.views[uid])
 	plot.views[uid] = nil
 	if plot.slot == mySlot then
@@ -146,6 +148,7 @@ local function syncPlot(slot: string, data: Types.PublicPlot)
 			local improved = b.mutation ~= v.mutation and b.mutation ~= nil
 			local tier = v.tier
 			Crews.forget(v)
+			Court.forget(v)
 			BuildingView.unload(v)
 			v.built, v.mutation, v.color = b.built, b.mutation, color
 			if tier > 0 then
@@ -203,6 +206,7 @@ local function scan()
 	table.sort(wishes, nearer)
 	share(count)
 	Crews.update(wishes)
+	Court.update(wishes)
 	-- farthest first, because work is taken from the end; but anything that frees parts goes before what adds them
 	for i = count, 1, -1 do
 		local w = wishes[i]
@@ -252,6 +256,7 @@ local function animate(dt: number, glow: boolean)
 		end
 	end
 	Crews.step(now, parts, frames)
+	Court.step(now, parts, frames)
 	for i = #clods, 1, -1 do
 		local c = clods[i]
 		if now - c.at > CLOD_LIFE then
@@ -355,10 +360,12 @@ function BuildingRenderer.Start()
 	root.Name = "Plots"
 	root.Parent = Workspace
 	Crews.Start(Workspace)
+	Court.Start(Workspace)
 	State.observe("world.plots", sync)
 	State.observe("me.settings.lowDetail", function(on: any)
 		lowDetail = on == true
 		Crews.setLowDetail(lowDetail)
+		Court.setLowDetail(lowDetail)
 	end)
 	local sinceScan, frame, rested = SCAN, 0, 0
 	RunService.Heartbeat:Connect(function(dt)
