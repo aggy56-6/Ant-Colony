@@ -260,6 +260,40 @@ function Art.stand(color: Color3, props: Ui.Props?): Frame
 	)
 end
 
+export type Dress = {
+	corner: number?,
+	light: Vector2?, -- beams from here
+	sign: string?, -- printed over it like wallpaper
+	rim: number?, -- how see-through the inner edge is
+}
+-- Turns a plain card of a known size into a coloured one with some depth. Safe on cards without a layout.
+function Art.dress(card: GuiObject, color: Color3, width: number, height: number, how: Dress?)
+	local d: Dress = how or {}
+	local corner = d.corner or 16
+	Art.rim(corner, 3, d.rim or 0.55, Ui.shade(color, 0.5)).Parent = card
+	if Motion.plain then
+		return
+	end
+	if d.light then
+		Scenery.rays(color, width / height, corner - 1, d.light, nil, {
+			ZIndex = 0,
+			Position = UDim2.fromOffset(1, 1),
+			Size = UDim2.new(1, -2, 1, -2),
+			Parent = card,
+		})
+	end
+	if d.sign then
+		local print = Ui.frame({
+			Name = "Print",
+			Size = UDim2.fromScale(1, 1),
+			ClipsDescendants = true,
+			ZIndex = 0,
+			Parent = card,
+		})
+		Motion.pattern(print, d.sign, 26, 0.93, width - 24, height - 20)
+	end
+end
+
 export type Banner = {
 	width: number,
 	height: number,

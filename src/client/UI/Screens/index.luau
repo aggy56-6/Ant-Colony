@@ -6,8 +6,8 @@ local UI = script.Parent.Parent
 local Client = UI.Parent
 local State = require(Client.State)
 local Index = require(Shared.Config.Index)
-local Rarity = require(Shared.Config.Rarity)
 local Types = require(Shared.Types)
+local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
@@ -50,7 +50,7 @@ local function build(ctx: Window.Context)
 		shown:clean()
 		Ui.clear(side)
 		local known = State.me.index[def.id] == true
-		local color = Rarity.color[def.rarity]
+		local color = Cards.tint(def.rarity)
 		local pageSize = 190
 		local card = Ui.frame({
 			Size = UDim2.new(1, -4, 1, -pageSize - GAP),
@@ -58,15 +58,33 @@ local function build(ctx: Window.Context)
 			Parent = side,
 		}, { Ui.corner(20), Ui.stroke(4), Ui.gradient(Ui.shade(color, 0.35), Ui.shade(color, -0.45)) })
 		Motion.drift(card, 20, 6)
-		Motion.halo(card, sideWidth * 0.8, Theme.white, { Position = UDim2.fromScale(0.5, 0.4), ZIndex = 2 })
+		Art.dress(card, Ui.shade(color, 0.12), sideWidth, ctx.height - pageSize - GAP, {
+			corner = 20,
+			light = Vector2.new(0.5, 0.42),
+			rim = 0.3,
+		})
+		Art.stand(color, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, if View.compact then 0.58 else 0.67),
+			Size = UDim2.new(0.62, 0, 0, if View.compact then 24 else 38),
+			ZIndex = 2,
+			Parent = card,
+		})
+		if known then
+			Motion.twinkle(card, 3)
+		end
 		local art = Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.4),
-			Size = UDim2.new(1, -24, 0.68, 0),
+			Position = UDim2.fromScale(0.5, if View.compact then 0.33 else 0.4),
+			Size = UDim2.new(1, -24, if View.compact then 0.62 else 0.68, 0),
 			ZIndex = 3,
 			Parent = card,
 		}, {
-			Model3D.building(def.id, Cards.colonyColor(), nil, { aspect = 1.2, silhouette = not known }) :: any,
+			Model3D.building(def.id, Cards.colonyColor(), nil, {
+				zoom = 1.12,
+				silhouette = not known,
+				outline = if known then 0.045 else nil,
+			}) :: any,
 			Instance.new("UIAspectRatioConstraint") :: any,
 		})
 		Motion.bob(art, 5)
@@ -92,9 +110,16 @@ local function build(ctx: Window.Context)
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0, 1),
 			Size = UDim2.new(1, -4, 0, pageSize),
-			BackgroundColor3 = Theme.paper,
+			BackgroundColor3 = Theme.white,
 			Parent = side,
-		}, { Ui.corner(20), Ui.stroke(4) })
+		}, { Ui.corner(20), Ui.stroke(4), Ui.gradient(Ui.shade(color, -0.55), Ui.shade(color, -0.8)) })
+		Art.dress(
+			reward,
+			Ui.shade(color, -0.42),
+			sideWidth,
+			pageSize,
+			{ corner = 20, light = Vector2.new(0.17, 0.42) }
+		)
 		Ui.fit(`{page.id} page`, 26, {
 			Position = UDim2.fromOffset(10, 10),
 			Size = UDim2.new(1, -20, 0, 30),
@@ -125,7 +150,7 @@ local function build(ctx: Window.Context)
 	local allFound = 0
 	local first: Types.BuildingDef? = nil
 	for order, page in Index.pages do
-		local color = Rarity.color[page.id]
+		local color = Cards.tint(page.id)
 		local found = Index.found(page, seen)
 		allFound += found
 		local cell = math.floor((listWidth - 52 - GAP * (PER_ROW - 1)) / PER_ROW)
@@ -133,9 +158,14 @@ local function build(ctx: Window.Context)
 		local section = Ui.frame({
 			LayoutOrder = order,
 			Size = UDim2.new(1, -4, 0, 58 + rows * (cell + GAP)),
-			BackgroundColor3 = Theme.paperDim,
+			BackgroundColor3 = Theme.white,
 			Parent = list,
-		}, { Ui.corner(20), Ui.stroke(3, Ui.shade(color, -0.35)) })
+		}, {
+			Ui.corner(20),
+			Ui.stroke(3.5, Theme.ink),
+			Ui.gradient(Ui.shade(color, -0.5), Ui.shade(color, -0.82)),
+		})
+		Art.dress(section, color, listWidth, 58 + rows * (cell + GAP), { corner = 20, sign = "•" })
 		Ui.title(page.id, 32, if found == #page.items then "gold" else "silver", {
 			Position = UDim2.fromOffset(16, 8),
 			Size = UDim2.new(0.5, 0, 0, 36),
@@ -169,10 +199,10 @@ local function build(ctx: Window.Context)
 			}, {
 				Ui.corner(16),
 				Ui.stroke(3.5),
-				Ui.gradient(
-					Ui.shade(color, if known then 0.35 else 0.05),
-					Ui.shade(color, if known then -0.3 else -0.55)
-				),
+				if known
+					then Ui.gloss(Ui.shade(color, 0.42), color, Ui.shade(color, -0.35))
+					else Ui.gradient(Ui.shade(color, -0.2), Ui.shade(color, -0.62)),
+				Art.rim(16, 3, if known then 0.25 else 0.7) :: any,
 				Model3D.building(def.id, Cards.colonyColor(), {
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale(0.5, 0.46),

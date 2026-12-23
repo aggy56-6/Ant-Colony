@@ -11,8 +11,10 @@ local Quests = require(Shared.Config.Quests)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -21,8 +23,8 @@ local Window = require(UI.Window)
 local TONE = { Easy = "leaf", Medium = "dew", Hard = "berry", Insane = "plum" } :: { [string]: string }
 
 local function build(ctx: Window.Context)
-	local trackHeight = View.touch + 32
-	local track = Ui.card({ Size = UDim2.new(1, 0, 0, trackHeight), Parent = ctx.body })
+	local trackHeight = View.touch + 52
+	local track = Ui.frame({ Size = UDim2.new(1, 0, 0, trackHeight), Parent = ctx.body })
 	local reset = Ui.label("", 21, {
 		Position = UDim2.fromOffset(4, trackHeight + 10),
 		Size = UDim2.new(1, -8, 0, 24),
@@ -45,29 +47,69 @@ local function build(ctx: Window.Context)
 		local tier = Quests.tiers[quests.tierClaimed % #Quests.tiers + 1]
 		local progress = quests.completed - quests.tierClaimed * size
 		local building = if tier.building then Buildings.get(tier.building) else nil
-		Icons.at(if building then "gift" else "amber", 66, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 12, 0.5, 0),
-			Parent = track,
+		local ready = progress >= size
+		local card = Art.banner({
+			width = ctx.width - 4,
+			height = trackHeight,
+			tone = if building then "plum" else "honey",
+			place = if building then "court" else "hoard",
+			lightAt = Vector2.new(0.07, 0.5),
+			flow = if ready then "rainbow" else "gold",
 		})
-		Ui.fit(if building then `Reward track: {building.name}` else `Reward track: {tier.amber} Amber`, 25, {
-			Position = UDim2.fromOffset(90, 14),
-			Size = UDim2.new(1, -270, 0, 28),
-			Parent = track,
-		})
-		local bar = Ui.bar(Theme.tones.honey.face, {
+		card.Position = UDim2.fromOffset(2, 2)
+		card.Parent = track
+		Motion.rattle(
+			Icons.view(if building then "gift" else "amber", {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 8, 0.5, 0),
+				Size = UDim2.fromOffset(104, 104),
+				ZIndex = 4,
+				Parent = card,
+			}, 0.08),
+			if ready then 1.6 else 5
+		)
+		Ui.title(if building then building.name else `+{tier.amber} Amber`, 38, "gold", {
+			Position = UDim2.fromOffset(126, 10),
+			Size = UDim2.new(1, -310, 0, 42),
+			ZIndex = 4,
+			Parent = card,
+		}, 4)
+		local bar = Ui.bar(Theme.tones.leaf.face, {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 90, 1, -13),
-			Size = UDim2.new(1, -270, 0, 26),
-			Parent = track,
-		}, 19)
+			Position = UDim2.new(0, 126, 1, -14),
+			Size = UDim2.new(1, -312, 0, 32),
+			ZIndex = 4,
+			Parent = card,
+		}, 21)
 		bar.set(progress / size, `{math.min(progress, size)} / {size} quests`)
-		Ui.button("Claim", "honey", {
+		for step = 1, size do -- a bead for every quest on the way
+			Ui.frame({
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(step / size, 0.5),
+				Size = UDim2.fromOffset(38, 38),
+				BackgroundColor3 = Theme.white,
+				ZIndex = 5,
+				Parent = bar.root,
+			}, {
+				Ui.round(),
+				Ui.stroke(3.5),
+				Ui.gloss(
+					Theme.tones[if step <= progress then "leaf" else "stone"].light,
+					Theme.tones[if step <= progress then "leaf" else "stone"].face
+				),
+				Ui.fit(tostring(step), 22, {
+					Size = UDim2.fromScale(1, 1),
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}, 2.5),
+			})
+		end
+		Ui.button("Claim", "leaf", {
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(150, View.touch + 4),
+			Position = UDim2.new(1, -16, 0.5, 0),
+			Size = UDim2.fromOffset(140, View.touch + 4),
 			TextSize = 27,
-			Parent = track,
+			ZIndex = 5,
+			Parent = card,
 		}, function(button)
 			Actions.send(button, function()
 				Bridge.sound:Fire("reward")
@@ -76,7 +118,7 @@ local function build(ctx: Window.Context)
 					if building then `{building.name} is in your Stash` else `+{tier.amber} Amber`
 				)
 			end, "ClaimQuestTier")
-		end).setEnabled(progress >= size)
+		end).setEnabled(ready)
 	end
 
 	local rowHeight = View.touch + 28
@@ -107,6 +149,10 @@ local function build(ctx: Window.Context)
 			local row = Ui.card({
 				LayoutOrder = group + i,
 				Size = UDim2.new(1, -6, 0, rowHeight),
+				BackgroundColor3 = Theme.paper:Lerp(
+					tone.lip,
+					if done and not slot.claimed then 0.85 else 0.45
+				),
 				Parent = listing,
 			}, {
 				Ui.frame({
@@ -114,7 +160,9 @@ local function build(ctx: Window.Context)
 					BackgroundColor3 = Theme.white,
 				}, {
 					Ui.corner(16),
-					Ui.gradient(tone.light, tone.face),
+					Ui.stroke(3),
+					Ui.gloss(tone.light, tone.face),
+					Art.rim(16, 3, 0.35) :: any,
 					Ui.fit(def.difficulty, 23, {
 						Position = UDim2.fromOffset(6, 0),
 						Size = UDim2.new(1, -12, 1, 0),
@@ -137,6 +185,14 @@ local function build(ctx: Window.Context)
 					Size = UDim2.fromOffset(50, 30),
 				}),
 			})
+			Art.dress(row, tone.face, ctx.width - 14, rowHeight, {
+				light = if done and not slot.claimed then Vector2.new(0.76, 0.5) else nil,
+				sign = "•",
+				rim = if done then 0.35 else 0.75,
+			})
+			if done and not slot.claimed then
+				Motion.drift(row, 16, 4, 0.22)
+			end
 			local claim = Ui.button(
 				if slot.claimed then "Claimed" elseif done then "Claim" else "Not yet",
 				"leaf",
