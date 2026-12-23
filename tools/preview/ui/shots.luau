@@ -295,6 +295,15 @@ local SHOTS = {
 		end,
 	},
 	{
+		"notices", -- short, long and stacked ones over the full interface
+		function(w)
+			w.Bridge.toast:Fire("info", "Shop has restocked!")
+			w.Bridge.toast:Fire("bad", "That's outside your land. Press G to buy more!")
+			w.Bridge.toast:Fire("reward", "Sold for 1.2M Sugar")
+			w.Bridge.toast:Fire("reward", "Sold for 1.2M Sugar")
+		end,
+	},
+	{
 		"hud_start",
 		function(w)
 			w.Bridge.toast:Fire("good", "Crumb Pile is in your Stash")

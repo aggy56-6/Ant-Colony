@@ -63,11 +63,14 @@ function AmbientController.Start()
 		Weather.setLowDetail(lowDetail)
 		butterflies()
 	end)
-	State.observe("world.event.id", function(id: string?)
+	local function sky()
+		local id = State.world.event.id
 		local event = if id then Events.byId[id] else nil
-		Weather.set(if event then event.sky else nil)
+		Weather.set(if event then event.sky else nil, State.world.nightMarket.open)
 		butterflies()
-	end)
+	end
+	State.observe("world.event.id", sky)
+	State.observe("world.nightMarket.open", sky)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		local screen = prompt:GetAttribute("Screen")
 		if type(screen) == "string" then

@@ -2,7 +2,7 @@
 -- Light and air for each `sky` key in Config/Events, plus the everyday sunny look. AmbientController blends between them.
 local rgb = Color3.fromRGB
 
-export type Particles = "seeds" | "rain" | "petals" | "dust" | "embers" | "storm" | "pollen"
+export type Particles = "seeds" | "rain" | "petals" | "dust" | "embers" | "storm" | "pollen" | "fireflies"
 export type Sky = {
 	clock: number, -- ClockTime
 	brightness: number,
@@ -117,6 +117,23 @@ return {
 		cloud = rgb(104, 114, 138),
 		particles = "storm",
 		lightning = true,
+	}),
+	-- While the Night Market is open. Dark and blue, but soldiers and buildings still stand out from the grass.
+	night = sky({
+		clock = 22.4,
+		brightness = 1.7,
+		ambient = rgb(84, 92, 138),
+		outdoor = rgb(94, 108, 166),
+		density = 0.28,
+		haze = 1.2,
+		glare = 0,
+		air = rgb(62, 78, 132),
+		decay = rgb(28, 34, 78),
+		tint = rgb(214, 224, 255),
+		saturation = 0.04,
+		contrast = 0.1,
+		cloud = rgb(74, 86, 134),
+		particles = "fireflies",
 	}),
 	haze = sky({
 		clock = 15.6,
