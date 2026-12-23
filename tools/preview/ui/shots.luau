@@ -708,7 +708,7 @@ local SHOTS = {
 		end,
 		function(me, world, h)
 			boosted(me, world, h)
-			world.trial = { open = true, changesAt = h.epoch + h.time + 455 }
+			world.trial = { opening = 1, open = true, changesAt = h.epoch + h.time + 455 }
 		end,
 	},
 	{ "live_research", live("research") },

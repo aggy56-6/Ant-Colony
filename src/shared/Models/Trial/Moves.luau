@@ -20,7 +20,7 @@ local function overshoot(p: number, turns: number): number
 	return sin(p * 2 * pi * turns) * exp(-4 * p) * (1 - p)
 end
 
----------------------------------------------------------------- champion
+---------------------------------------------------------------- small ones
 
 -- Two quick bites from the shoulders. The legs go on running under it.
 local function bite(c: Frame, p: number, s: number)
@@ -33,32 +33,6 @@ local function bite(c: Frame, p: number, s: number)
 	c.tailPitch += 0.12 * lunge
 	c.feeler += 0.5 * lunge
 end
-local champion: Set = {
-	attack = bite,
-	windup = function(c, p, s)
-		local k = smooth(p * 1.4)
-		c.y -= 0.42 * s * k
-		c.z += 0.5 * s * k
-		c.pitch += 0.1 * k
-		c.tailPitch += 0.08 * k
-		c.jaw += 0.3 * k
-	end,
-	-- the dash: off like a bolt, stretched flat with the legs trailing, then on its heels
-	special = function(c, p, s)
-		local fly = 1 - smooth((p - 0.55) / 0.25)
-		local brake = bump(p, 0.6, 1)
-		c.air += 0.85 * fly
-		c.y += s * (-0.35 * fly - 0.2 * brake)
-		c.z -= 0.35 * s * fly
-		c.pitch += -0.16 * fly + 0.26 * brake
-		c.headPitch += 0.1 * fly - 0.2 * brake
-		c.feeler += 1.1 * fly - 0.4 * brake
-		c.tailPitch += 0.12 * fly -- out of the cape's way
-		c.tailYaw += 0.4 * overshoot(max(0, p - 0.55) / 0.45, 1)
-		c.jaw += 0.5 * fly
-	end,
-}
-
 ---------------------------------------------------------------- queens
 
 -- Upright, with two hands: the arms do what the jaws and paws do for others. All of it is played big, because she is
@@ -469,7 +443,6 @@ local host: Set = {
 }
 
 local Moves: { [string]: Set } = {
-	champion = champion,
 	queen = queen,
 	nipper = nipper,
 	spitter = spitter,

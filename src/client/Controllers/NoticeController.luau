@@ -72,11 +72,12 @@ end
 
 local function think()
 	local trial = State.world.trial
+	local open = trial.open and State.me.trial.opening ~= trial.opening -- one run each time
 	local closes = trial.changesAt
 	local now = Clock.now()
 	local s = showing
 	if s then
-		if not trial.open or film or run or near() or now - s.since > SHOW then
+		if not open or film or run or near() or now - s.since > SHOW then
 			put()
 		elseif View.scale ~= s.scale then -- the phone was turned: the same card, drawn anew
 			s.gui:Destroy()
@@ -86,7 +87,7 @@ local function think()
 		end
 		return
 	end
-	if not trial.open or told == closes then
+	if not open or told == closes then
 		return
 	end
 	if closes - now < LATE then

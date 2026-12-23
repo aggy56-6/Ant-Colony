@@ -1,7 +1,7 @@
 --!strict
 -- The colosseum under the mound: a round floor of raked sand, a clay rim with six gates, stands dug in steps out of the
 -- soil and full of ants, roots and glow-worms above. The floor stays plain, so that whatever moves on it stands out.
--- It is a bowl: nothing rises steeper than a camera looks down from behind the champion, wherever the champion stands.
+-- It is a bowl: nothing rises steeper than a camera looks down from behind the queen, wherever she stands.
 local Workspace = game:GetService("Workspace")
 local Kit = require(script.Parent.Parent.Kit)
 local Props = require(script.Parent.Parent.World.Props)

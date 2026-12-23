@@ -1,7 +1,7 @@
 --!strict
 -- The fighters of "Last Ant Standing" and the retired champion who lets people in. Built with the same Rigger as every
 -- other ant, but with fewer parts and bolder shapes: they are seen small, from above, dozens at a time. Each kind has its
--- own colour and outline, and only the champion is blue.
+-- own colour and outline.
 local Kit = require(script.Parent.Parent.Kit)
 local Pose = require(script.Parent.Parent.Ants.Pose)
 local Rigger = require(script.Parent.Parent.Ants.Rigger)
@@ -16,7 +16,6 @@ local NEON: Kit.Look = { material = Enum.Material.Neon }
 export type Extra = {
 	sticks: { Stick }?, -- one-piece legs
 	swell: { number }?, -- parts that grow and glow before it bursts
-	halo: { number }?, -- parts that stay on the ground
 	crown: { number }?, -- parts that are lost on dying
 }
 -- A leg of one piece, for creatures that come in crowds. `hip` and `foot` in studs, seen from the body and the ground.
@@ -99,52 +98,6 @@ end
 local Rigs = {}
 local builders: { [string]: Builder } = {}
 Rigs.builders = builders
-
--- Blue shell, golden crest and shoulders, a cape in the player's colour, and a ring of light on the ground, so the eye
--- finds it again after every scuffle.
-function builders.champion(r, _, colour)
-	local blue = rgb(34, 128, 255)
-	r.disc(ROOT, CFrame.new(0, 0.1, 0.1), 0.08, 5.4, rgb(70, 214, 255), nil, {
-		material = Enum.Material.Neon,
-		transparency = 0.35,
-	})
-	r.disc(ROOT, CFrame.new(0, 0.16, 0.1), 0.08, 4.5, rgb(20, 66, 120), nil, { transparency = 0.5 })
-	local a = ant(r, {
-		color = blue,
-		rump = rgb(70, 160, 255),
-		chest = V(1.1, 0.96, 1.05),
-		head = V(1.8, 1.4, 1.45),
-		tail = V(1.6, 1.4, 1.7),
-		jaw = 0.8,
-		jawThick = 0.36,
-		eye = 0.46,
-		leg = 0.27,
-		knee = 1.22,
-		antennae = 0.18,
-	})
-	-- crest: three plumes, highest in front
-	for i, size in { V(0.44, 1, 0.55), V(0.4, 0.8, 0.55), V(0.36, 0.55, 0.5) } do
-		r.block(
-			a.head,
-			a.headAt + V(0, 0.66 + size.Y / 2, -0.62 + i * 0.44),
-			size,
-			Kit.shade(GOLD, (2 - i) * 0.14),
-			nil,
-			{ shadow = false },
-			turn(0.22, 0, 0)
-		)
-	end
-	r.block(a.head, a.headAt + V(0, 0.72, 0.1), V(1.3, 0.16, 1.3), GOLD, nil, { reflectance = 0.08 })
-	r.block(BODY, V(0, 1.86, -0.24), V(1.4, 0.2, 0.86), GOLD, nil, { reflectance = 0.08 })
-	-- cape: two lengths, the second swinging after the first
-	local cloth: Kit.Look = { material = Enum.Material.Fabric, shadow = true }
-	local cape = r.joint(K.Sway, V(0, 1.96, 0.1), BODY, { amp = 0.05 })
-	r.block(cape, V(0, 2.32, 0.86), V(1.5, 0.12, 1.7), colour, nil, cloth, turn(-0.4, 0, 0))
-	local tip = r.joint(K.Sway, V(0, 2.62, 1.62), cape, { amp = 0.11, phase = -1 })
-	r.block(tip, V(0, 2.62, 2.36), V(1.8, 0.12, 1.56), Kit.shade(colour, 0.12), nil, cloth, turn(0.04, 0, 0))
-	r.block(tip, V(0, 2.6, 3.08), V(1.84, 0.16, 0.2), GOLD, nil, nil, turn(0.04, 0, 0))
-	return r.finish(3.7, 0.9, 0.05, { bob = 0.14, lean = 0.05 }), { halo = { 1, 2 } }
-end
 
 -- Small, red, all head: thirteen parts, because they come in crowds.
 function builders.nipper(r, scale)

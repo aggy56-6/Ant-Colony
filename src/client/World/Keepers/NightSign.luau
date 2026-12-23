@@ -124,7 +124,7 @@ function NightSign.new(at: Vector3, which: string?): NightSign
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
-	local write = NightSign.draw(gui, which)
+	local write: ((open: boolean, seconds: number) -> ())? = nil -- painted when somebody first comes near
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui") -- not in a folder, which a respawn would empty
 	return {
 		update = function(distance, open, seconds)
@@ -133,7 +133,8 @@ function NightSign.new(at: Vector3, which: string?): NightSign
 				gui.Enabled = near
 			end
 			if near then
-				write(open, seconds)
+				write = write or NightSign.draw(gui, which);
+				(write :: any)(open, seconds)
 			end
 		end,
 	}
