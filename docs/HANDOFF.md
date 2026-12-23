@@ -27,8 +27,10 @@ Waiting for the owner:
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 
 Not finished:
-- Text: on the smallest phones (667x375) long names in the leaderboard, Index and tiles and the rarity ribbons are under 8 pixels, and toasts stay on one line. The newest screens (minigame, trophies, packs) were not checked for cut text. `tools/preview/ui/render.mjs --check` finds it; no test does yet.
+- Text: on the smallest phones (667x375) long names in the leaderboard, Index and tiles and the rarity ribbons are under 8 pixels, and toasts stay on one line. The newest screens (minigame, trophies, packs) were not checked for cut text. Long shop descriptions are tiny there too. At 1920x1080 only the tutorial card was checked. `tools/preview/ui/render.mjs --check` finds it; no test does yet. Planned: a spec that every tutorial, tip, quest and name text fits its box.
 - The minigame was only measured with scripted players. It raises an active player's free Amber from about 293 to 441 a day; `PER_DAY` and `pay` lower it.
+- Trophies: two friends who are neither allies nor in one supercolony can still swap land for trophies, up to the 40 a day. How fast groups reach 1,000 was only estimated by hand.
+- Never tried with a real controller: the challenge notice, the quest bar's buttons, the Trophies tab.
 - Three Peacock Stages let a Night Market army take the Picnic in just under 5 minutes.
 
 ## How the owner likes to work
