@@ -421,6 +421,21 @@ local function run(t, minutes, seed)
 
 	local Economy = h:shared("Logic/Economy")
 	local stocked: { [string]: number } = {} -- goods each player had at the last check
+	-- The limit is checked at the moment goods come in: a forager stashed right after that lowers it, and what is
+	-- carried by then stays. `roomy` keeps the highest limit goods came in under since the last check.
+	local roomy = {}
+	local addMaterial = BuildingService.addMaterial
+	BuildingService.addMaterial = function(colony, material, amount, unlimited)
+		local moved = addMaterial(colony, material, amount, unlimited)
+		if moved > 0 and not unlimited then
+			local most, now =
+				Economy.limit(colony.data.derived.carry, material), colony.data.materials[material]
+			t.ok(now <= most, `colony {colony.id} took {moved} {material} and has {now} with room for {most}`)
+			roomy[colony.id] = roomy[colony.id] or {}
+			roomy[colony.id][material] = math.max(roomy[colony.id][material] or 0, most)
+		end
+		return moved
+	end
 	local function check()
 		h:assertClean() -- first: an error halfway through a request explains whatever else is wrong
 		local held, present, slots = {}, {}, {}
@@ -466,12 +481,15 @@ local function run(t, minutes, seed)
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 				if not c.wild then
 					-- what a save or a sold forager left above the limit may stay, but nothing comes on top of it
-					local most = math.max(Economy.limit(data.derived.carry, id), before[id] or math.huge)
+					local came = roomy[c.id] and roomy[c.id][id] or 0
+					local most =
+						math.max(Economy.limit(data.derived.carry, id), before[id] or math.huge, came)
 					t.ok(n <= most, `{who} carries {n} {id} with room for {most}`)
 				end
 			end
 			if not c.wild then
 				stocked[c.id] = table.clone(data.materials)
+				roomy[c.id] = nil
 				for uid, b in data.buildings do
 					local kept = 0
 					for id, n in b.goods or {} do
