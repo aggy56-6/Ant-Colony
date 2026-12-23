@@ -15,6 +15,7 @@ local State = require(Client.State)
 local CameraController = require(script.Parent.CameraController)
 local TerritoryLabel = require(Client.World.TerritoryLabel)
 local TerritoryView = require(Client.World.TerritoryView)
+local HomeSigns = require(Client.World.HomeSigns)
 local Sight = require(Client.World.Sight)
 local PlacementController = require(script.Parent.PlacementController)
 
@@ -184,6 +185,7 @@ function TerritoryRenderer.Start()
 		lowDetail = on == true
 	end)
 	State.observe("world.event.outposts", syncCamps)
+	HomeSigns.Start()
 	RunService.PreRender:Connect(step)
 	task.spawn(function()
 		local elapsed = 0

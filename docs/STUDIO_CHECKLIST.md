@@ -8,6 +8,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 3. Press Play. Good: the loading screen fades into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound), it ends behind your avatar without a jump, and Output has no red lines. Press Play again and skip it halfway. To see it again after that, type `/fresh` in the chat and rejoin.
 
 **First five minutes**
+   Your avatar's face, "YOUR BASE" and your name should stand over your base, seen from the gate and from the far side of the yard, and disappear once you walk into the middle of it. (In a local two-player test the made-up players have no picture, only their initial.)
 4. Do only what the arrow shows, with the sound off. Good: the tutorial takes about a minute and you never wonder "now what?". Report: every moment you did, and the words on the card at the time.
 5. Place, turn and move a building. Good: the ghost follows the mouse, green where it fits and red where it doesn't.
 6. Hold Shift while walking. Good: you speed up at once and the view widens a little. On a phone: the Run button sits left of the jump button and does not touch it. Then reset the avatar (Esc > Reset). Good: you come back at your own gate, and the labels over buildings and flags are still there afterwards. Report: any that vanish.

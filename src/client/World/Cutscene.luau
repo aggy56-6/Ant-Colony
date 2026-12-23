@@ -185,10 +185,10 @@ local function curtain(trove: Trove.Trove, skip: () -> ()): Curtain
 		Parent = title,
 	}, 4)
 	local kind = Pointer.kind()
-	local button = Ui.button(if kind == "gamepad" then "Skip (B)" else "Skip", "bark", {
+	local button = Ui.button(if kind == "gamepad" then "Skip Intro (B)" else "Skip Intro", "bark", {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -30, 1, -(tall - View.touch) / 2),
-		Size = UDim2.fromOffset(170, View.touch),
+		Size = UDim2.fromOffset(if kind == "gamepad" then 250 else 200, View.touch),
 		TextSize = 30,
 		ZIndex = 5,
 		Selectable = false,

@@ -91,4 +91,63 @@ return {
 		near(90, "the limit")
 		h:assertClean()
 	end,
+	["a sign over every player's base, and your own says so"] = function(t)
+		local h = boot()
+		h:shared("Config/Bots").MAX = 0
+		local maple, birch = h:join("Maple", 7), nil
+		h:advance(0.5)
+		h:settle(maple)
+		h:runScripts("client", maple)
+		h:advance(3)
+		local function signs()
+			local list = {}
+			for _, gui in maple.PlayerGui:GetChildren() do
+				if gui.Name == "HomeSign" then
+					local texts = {}
+					for _, d in gui:GetDescendants() do
+						if d:IsA("TextLabel") then
+							texts[d.Text] = true
+						end
+					end
+					table.insert(
+						list,
+						{ gui = gui, texts = texts, image = gui:FindFirstChild("Avatar", true).Image }
+					)
+				end
+			end
+			return list
+		end
+		local mine = signs()
+		t.eq(#mine, 1, "nobody else is here")
+		t.ok(mine[1].texts.Maple and mine[1].texts["YOUR BASE"])
+		t.ok(mine[1].image:find("id=7&", 1, true), mine[1].image)
+
+		birch = h:join("Birch", 12)
+		birch._props.DisplayName = "Birchy"
+		h:advance(3)
+		local both = signs()
+		t.eq(#both, 2)
+		local other = if both[1].texts["YOUR BASE"] then both[2] else both[1]
+		t.ok(not other.texts["YOUR BASE"] and other.image:find("id=12&", 1, true))
+
+		-- seen across the yard, out of the way inside the base
+		local Signs =
+			h:find("StarterPlayer/StarterPlayerScripts/Client/World/HomeSigns", h:env("client", maple))
+		local camera = h:service("Workspace").CurrentCamera
+		local V = h:env("client", maple).genv
+		local at = mine[1].gui.Adornee.Position
+		camera.CFrame = V.CFrame.new(at + V.Vector3.new(0, 20, 0))
+		h:advance(0.2)
+		t.eq(mine[1].gui.Enabled, false, "hidden inside")
+		camera.CFrame = V.CFrame.new(-at + V.Vector3.new(0, 20, 0))
+		h:advance(0.2)
+		t.eq(mine[1].gui.Enabled, true, "shown from the far side")
+		local near, far = Signs.pose(133), Signs.pose(1200)
+		t.ok(near < 10 and far > 50)
+
+		h:leave(birch)
+		h:advance(3)
+		t.eq(#signs(), 1, "gone with its player")
+		h:assertClean()
+	end,
 }

@@ -1000,11 +1000,11 @@ function Hud.mount(layer: Instance): Hud
 	end)
 
 	---------------------------------------------------------------- the tutorial card
-	local cardWidth = if compact then 640 else 700
+	local cardWidth = if compact then 700 else 760
 	local hintIcon = Ui.frame({ Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(66, 66) })
 	local hintText = Ui.fit("", 34, {
 		Position = UDim2.fromOffset(90, 10),
-		Size = UDim2.new(1, -190, 1, -20),
+		Size = UDim2.new(1, -242, 1, -20),
 	}, 3)
 	local hint, hintBody = Ui.pressable({
 		Name = "Hint",
@@ -1052,10 +1052,10 @@ function Hud.mount(layer: Instance): Hud
 			Parent = dotRow,
 		}, { Ui.round(), Ui.stroke(3) })
 	end
-	Ui.button("Skip", "bark", {
+	Ui.button("Skip Tutorial", "bark", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(84, if compact then View.touch - 8 else 46),
+		Size = UDim2.fromOffset(136, if compact then View.touch - 8 else 46),
 		TextSize = 21,
 		ZIndex = 5,
 		Parent = hintBody,
@@ -1064,7 +1064,7 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	local action = Ui.button("", "leaf", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -104, 0.5, 0),
+		Position = UDim2.new(1, -156, 0.5, 0),
 		Size = UDim2.fromOffset(176, if compact then View.touch - 4 else 62),
 		TextSize = 34,
 		ZIndex = 5,
@@ -1125,7 +1125,7 @@ function Hud.mount(layer: Instance): Hud
 			return
 		end
 		hintText.Text = current.text
-		hintText.Size = UDim2.new(1, if current.action then -380 else -190, 1, -20)
+		hintText.Size = UDim2.new(1, if current.action then -432 else -242, 1, -20)
 		action.root.Visible = current.action ~= nil
 		action.setText(current.action or "")
 		Ui.clear(hintIcon)

@@ -162,6 +162,42 @@ local SHOTS = {
 	},
 	{ "hud", function() end },
 	{
+		"home_sign", -- where it stands on the screen right after arriving; give render.mjs the plot as --backdrop
+		function(w)
+			local Signs = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/HomeSigns", w.env)
+			local new = w.env.genv.Instance.new
+			local size = w.h:service("Workspace").CurrentCamera.ViewportSize
+			local gui = new("ScreenGui")
+			gui.DisplayOrder = 0
+			local small = size.X < 1100
+			local function sign(x, y, pixels, who)
+				local box = new("Frame")
+				box.BackgroundTransparency = 1
+				box.AnchorPoint = roblox.Vector2.new(0.5, 1)
+				box.Position = roblox.UDim2.fromScale(x, y)
+				local side = pixels * math.clamp(size.Y / 900, 0.6, 1.5)
+				box.Size = roblox.UDim2.fromOffset(side, side)
+				box.Parent = gui
+				Signs.draw(box, who)
+			end
+			local rgb = roblox.Color3.fromRGB
+			sign(if small then 0.253 else 0.5, if small then 0.49 else 0.435, 210, {
+				id = 1,
+				name = "Maple",
+				username = "maple_the_ant",
+				color = rgb(226, 72, 60),
+				mine = true,
+			})
+			sign(
+				0.86,
+				0.42,
+				110,
+				{ id = 2, name = "Birch", username = "birch99", color = rgb(70, 140, 235), mine = false }
+			)
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
 		"hud_start",
 		function(w)
 			w.Bridge.toast:Fire("good", "Crumb Pile is in your Stash")
