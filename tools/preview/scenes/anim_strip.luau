@@ -1,7 +1,7 @@
--- Film strips of any move, one row per creature (keys separated by commas). lune run tools/preview/export .out/x.json anim_strip <key> [frames] [move] [from] [to] [lod]
+-- Film strips of any move, one row per creature (keys separated by commas). lune run tools/preview/export .out/x.json anim_strip <key> [frames] [move] [from] [to] [lod] [plain]
 -- Moves: strike, idle<n> (n-th habit of the species), wary, flinch, cheer, dig, carry, start, stop, turn, hatch,
--- flip, crumple, topple, drop, tower. The frame of contact stands on red. Render with --cols <frames> --view -1,0.35,-0.3.
-return function(h, env, key, frames, move, from, to, lod)
+-- flip, crumple, topple, drop, tower. The frame of contact stands on red unless plain. Render with --cols <frames> --view -1,0.35,-0.3.
+return function(h, env, key, frames, move, from, to, lod, plain)
 	local g = env.genv
 	local V, CF = g.Vector3.new, g.CFrame.new
 	local Ants = h:find("ReplicatedStorage/Shared/Models/Ants", env)
@@ -74,7 +74,8 @@ return function(h, env, key, frames, move, from, to, lod)
 			for p, part in rig.parts do
 				part.CFrame = cf[p]
 			end
-			local hit = move == "strike"
+			local hit = not plain
+				and move == "strike"
 				and math.abs(k - Ants.STRIKE_AT) < 0.5 * math.abs(last - first) / math.max(1, n - 1)
 			for slab = -6, 5 do
 				Kit.block(rig.model, CF(0, -0.1, slab), V(6, 0.2, 1), {
