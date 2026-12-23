@@ -406,6 +406,7 @@ local function run(t, minutes, seed)
 		end
 	end
 
+	local Economy = h:shared("Logic/Economy")
 	local stocked: { [string]: number } = {} -- goods each player had at the last check
 	local function check()
 		h:assertClean() -- first: an error halfway through a request explains whatever else is wrong

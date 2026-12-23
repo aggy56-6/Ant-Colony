@@ -276,6 +276,8 @@ return {
 		t.eq(c3.data.buildings[granary].goods.crumbs, 7650, "the rest stays")
 		c3:set({ "materials" }, {})
 		c3.data.buildings[granary].goods.crumbs = 200
+		-- an empty pile, so that little more comes
+		c3.data.buildings[uid].stored, c3.data.buildings[uid].lastTick = 0, h3.epoch + h3.time
 		t.ok(h3:request(p3, "Collect", granary))
 		t.eq(c3.data.materials.crumbs, 200)
 		t.eq(h3:request(p3, "Collect", granary), false, "once")
