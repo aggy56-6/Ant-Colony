@@ -52,9 +52,10 @@ return function(h, shared)
 				20,
 				{ built = false, doneAt = now + 225, lastTick = now - 200, work = 425 }
 			),
+			["12"] = building("granary", 8, 26, { goods = { berry = 3100, crumbs = 840, honeydew = 96 } }),
 			["11"] = building("soldier_den", 40, 20, { built = false, queued = true, work = 15 }),
 		},
-		nextUid = 12,
+		nextUid = 13,
 		land = {},
 		digQueue = { "10", "11" },
 		research = {
@@ -75,6 +76,7 @@ return function(h, shared)
 				mind_1 = true,
 			},
 			active = { swarm_1 = now + 143 },
+			queue = {},
 		},
 		queens = {
 			owned = { clove = 2, breeze = 1, marigold = 1, umbra = 1 },
@@ -160,7 +162,8 @@ return function(h, shared)
 		derived = {
 			workers = 38,
 			workerCap = 65,
-			jobs = 6,
+			jobs = 45,
+			employed = 38,
 			soldiers = 11,
 			soldierCap = 22,
 			diggers = 6,
@@ -175,7 +178,10 @@ return function(h, shared)
 			craftSlots = 1,
 			queenLuck = 1,
 			landMult = 1,
-			output = { ["3"] = { rate = 1.2, cap = 720 }, ["4"] = { rate = 2.4, cap = 1440 } },
+			output = {
+				["3"] = { rate = 1.2, cap = 720, crew = 3, jobs = 3 },
+				["4"] = { rate = 2.4, cap = 1440, crew = 2, jobs = 3 },
+			},
 		},
 	}
 	local owners = {
@@ -196,8 +202,13 @@ return function(h, shared)
 	for _, o in owners do
 		local plot = world.plots[o[1]]
 		plot.owner, plot.ownerName, plot.name, plot.color, plot.emblem = o[1], o[2], o[3], o[4], o[5]
-		world.leaders[o[1]] =
-			{ name = o[2], sugar = 10 ^ (tonumber(o[1]) + 3) * 1.7, kills = 12, conquered = tonumber(o[1]) }
+		world.leaders[o[1]] = {
+			name = o[2],
+			sugar = 10 ^ (tonumber(o[1]) + 3) * 1.7,
+			kills = 12,
+			conquered = tonumber(o[1]),
+			soldiers = 7 * tonumber(o[1]),
+		}
 	end
 	world.plots["6"] = {
 		land = {},

@@ -2,7 +2,7 @@
 local Harness = require("../harness")
 
 local VERSION = 2
-local FINGERPRINT = "9685:359568059"
+local FINGERPRINT = "9721:627141426"
 
 local function setup()
 	local h = Harness.new({ world = true })

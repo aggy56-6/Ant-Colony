@@ -115,7 +115,7 @@ local function guide(slot: string)
 		if not old then
 			return
 		end
-		if old.open then
+		if old.open or old.key == "sell" then
 			Bridge.open:Fire(nil) -- done in that window
 		end
 		local word = CHEERS[old.key]
@@ -141,8 +141,8 @@ local function guide(slot: string)
 			end
 			return "home", nil
 		elseif s.key == "sell" then
-			return if Guide.find("sellAll") then "sellAll" elseif Guide.find("goods") then "goods" else "sell",
-				nil
+			-- to the market first, and there the merchant's own button
+			return if Guide.find("sellAll") then "sellAll" else "sell", nil
 		elseif s.action then
 			return "action", nil
 		elseif s.buy then
@@ -187,7 +187,7 @@ local function guide(slot: string)
 				Bridge.place:Fire(now.place)
 			end
 			local button, place = targets(now)
-			if blocked and button and not (now.open and Guide.find(button)) then
+			if blocked and button and not ((now.open or button == "sellAll") and Guide.find(button)) then
 				button = nil -- something else has the floor
 			end
 			arrow.aim(button)

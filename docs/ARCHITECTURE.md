@@ -57,7 +57,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 ## Interface
 
-`UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
+`UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. `UI/Ranking` is the leaderboard at the top right (people by Sugar from `World.leaders`, then wild colonies with their land only); it folds away while a window or a building card is open and starts closed on phones. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
 
 ## The first minutes
 A new colony goes from the loading screen into `World/Cutscene` (7 s, any button skips it, never for someone who has played or uses reduced motion) and from there into the tutorial. `Facts.tutorial` works out the current step from saved state alone, so it survives leaving halfway and can never be out of order. `Controllers/TutorialController` shows the way: an arrow on a button (`UI/Guide`; a button gets a name with `Guide.mark`), a beacon and a trail in the yard (`World/Beacon`), and the next building already in hand. `Hud` keeps everything hidden until its step (`from(part, instance)`), offers and the shop included. Steps with a `lesson` explain one counter (`count:...` marks) and wait for "Got it!", which moves the `tutorial` setting up by ten. After the tutorial `Config/Goals` always has one next thing to do, paid by `GoalService`.
@@ -71,6 +71,8 @@ The shop restocks every `Game.SHOP_RESTOCK` seconds of the wall clock, so at the
 A tile is 2 studs and a plot 96 x 96 of them, sold in chunks of 12 x 12. Building models are drawn at 3 studs per tile and shrunk by `Models/Buildings`. Saves from before (version 1) are converted in `Data/Template`.
 
 Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`, up to `storage.cap` of each material); that is emptied by hand too. Only the Auto Collect pass fills the stores by itself. The reach of a building is a square (`Grid.distance`).
+
+The interface sells goods only at the Market Log (`UI/Market`): the Sell button travels there first, and the window opened anywhere else only shows the way. The strip of goods (`UI/Goods`) shows their worth and sells nothing, which leaves Auto Sell its purpose.
 
 ## Workers
 

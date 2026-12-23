@@ -7,6 +7,7 @@ local Client = UI.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
+local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
@@ -28,6 +29,7 @@ local NODE_W, NODE_H = 214, 88
 local GAP_X, GAP_Y = 26, 38
 local STEP_X, STEP_Y = NODE_W + GAP_X, NODE_H + GAP_Y
 local MARGIN = 20
+local NEXT = 12 -- space between the tree and the "Up next" strip
 local BRANCH_TONE = { Foraging = "leaf", Swarm = "berry", Colony = "honey" } :: { [string]: string }
 
 type Look = { light: Color3, face: Color3, line: Color3 }
@@ -140,6 +142,35 @@ local function build(ctx: Window.Context)
 		return MARGIN + (def.col - 1) * STEP_X, MARGIN + (def.row - 1) * STEP_Y
 	end
 
+	---------------------------------------------------------------- what is in line, under the tree
+	local strip = Ui.frame({
+		Name = "UpNext",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, -sideWidth - 14, 0, View.touch + 8),
+		BackgroundColor3 = Theme.soilDark,
+		Visible = false,
+		Parent = ctx.body,
+	}, { Ui.corner(16), Ui.stroke(3, Theme.tones.dew.lip) })
+	local inLine = Ui.frame({
+		Position = UDim2.fromOffset(140, 4),
+		Size = UDim2.new(1, -146, 1, -8),
+		Parent = strip,
+	}, { Ui.list("x", 6) })
+	Ui.fit("Up next", 23, {
+		Name = "Heading",
+		Position = UDim2.fromOffset(12, 5),
+		Size = UDim2.new(0, 122, 0.5, -5),
+		Parent = strip,
+	}, 2.5)
+	local reason = Ui.fit("", 17, {
+		Name = "Reason",
+		Position = UDim2.fromScale(0, 0.5) + UDim2.fromOffset(12, 1),
+		Size = UDim2.new(0, 122, 0.5, -6),
+		FontFace = Theme.body,
+		Parent = strip,
+	}, 2)
+
 	---------------------------------------------------------------- connectors
 	local lines: { [string]: { Frame } } = {}
 	local function segment(child: string, x1: number, y1: number, x2: number, y2: number)
@@ -236,6 +267,49 @@ local function build(ctx: Window.Context)
 		paintBars()
 	end
 
+	local pickNode: (string) -> ()
+	local lineKey = ""
+	local function paintLine()
+		local line = Facts.queue(State.me)
+		local waits = Facts.queueWaits(State.me)
+		local key = `{waits}{table.concat(line, " ")}`
+		if key == lineKey then
+			return
+		end
+		lineKey = key
+		strip.Visible = #line > 0
+		tree.Size = UDim2.new(1, -sideWidth - 14, 1, if #line > 0 then -strip.Size.Y.Offset - NEXT else 0)
+		reason.Text = if waits then "Waiting for Sugar" else `{#line} of {Game.RESEARCH_QUEUE}`
+		reason.TextColor3 = if waits then Theme.tones.honey.light else Theme.textDim
+		Ui.clear(inLine)
+		for i, id in line do
+			local def = Research.byId[id]
+			local _, body = Ui.pressable({
+				Name = "Next_" .. id,
+				LayoutOrder = i,
+				Size = UDim2.new(1 / Game.RESEARCH_QUEUE, -6, 1, 0),
+				Parent = inLine,
+			}, function()
+				if def.branch == branch then
+					pickNode(id)
+				else
+					Bridge.open:Fire("research", id)
+				end
+			end)
+			local look = Theme.tones[BRANCH_TONE[def.branch]]
+			Ui.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = look.lip, Parent = body }, {
+				Ui.corner(12),
+				Ui.stroke(2.5),
+				Ui.fit(`{i}. {def.name}`, 19, {
+					Position = UDim2.fromOffset(7, 3),
+					Size = UDim2.new(1, -14, 1, -6),
+					TextWrapped = true,
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}, 2),
+			})
+		end
+	end
+
 	local function paintDetail()
 		Ui.clear(detail)
 		local def = Research.byId[selected]
@@ -305,7 +379,40 @@ local function build(ctx: Window.Context)
 			fact(facts + 44, "clock", Format.time(def.time))
 		end
 		local action = UDim2.new(0, 14, 0, below + 4)
-		if state == "locked" then
+		local wide = UDim2.new(1, -28, 0, View.touch + 4)
+		local full = Facts.count(State.me.research.active) >= State.me.derived.researchSlots
+		local line = Facts.queue(State.me)
+		if table.find(line, def.id) then
+			Ui.button("Remove from queue", "bark", {
+				Position = action,
+				Size = wide,
+				TextSize = 26,
+				Parent = detail,
+			}, function(self)
+				Actions.send(self, nil, "QueueResearch", def.id, false)
+			end)
+		elseif Facts.canQueue(State.me, def) and (full or state == "locked") then
+			local room = #line < Game.RESEARCH_QUEUE
+			local skip = full and Store.live("finish_research") ~= nil
+			Ui.button(if room then "Queue" else "Queue is full", "dew", {
+				Position = action,
+				Size = if skip then UDim2.new(0.5, -18, 0, View.touch + 4) else wide,
+				TextSize = 28,
+				Parent = detail,
+			}, function(self)
+				Actions.send(self, function()
+					Bridge.sound:Fire("click")
+				end, "QueueResearch", def.id, true)
+			end).setEnabled(room)
+			if skip then
+				Store.button(Store.product("finish_research"), {
+					Position = UDim2.new(0.5, 4, 0, below + 4),
+					Size = UDim2.new(0.5, -18, 0, View.touch + 4),
+					TextSize = 22,
+					Parent = detail,
+				}, "Finish", "honey")
+			end
+		elseif state == "locked" then
 			local missing: { string } = {}
 			for _, id in def.requires do
 				if not State.me.research.done[id] then
@@ -324,20 +431,10 @@ local function build(ctx: Window.Context)
 					Parent = detail,
 				}, "Finish now", "honey")
 			end
-		elseif
-			Store.live("finish_research")
-			and Facts.count(State.me.research.active) >= State.me.derived.researchSlots
-		then
-			Store.button(Store.product("finish_research"), {
-				Position = action,
-				Size = UDim2.new(1, -28, 0, View.touch + 4),
-				TextSize = 26,
-				Parent = detail,
-			}, "Finish current", "honey")
 		else
 			local button = Ui.button("Learn", "leaf", {
 				Position = action,
-				Size = UDim2.new(1, -28, 0, View.touch + 4),
+				Size = wide,
 				TextSize = 30,
 				Parent = detail,
 			}, function(self)
@@ -345,18 +442,22 @@ local function build(ctx: Window.Context)
 					Bridge.sound:Fire("reward")
 				end, "StartResearch", def.id)
 			end)
-			local full = Facts.count(State.me.research.active) >= State.me.derived.researchSlots
-			button.setEnabled(state == "ready" and not full)
+			button.setEnabled(state == "ready")
 			if state == "poor" then
 				button.setText("Not enough Sugar")
-			elseif full then
-				button.setText("Busy learning")
 			end
 		end
 	end
 
 	---------------------------------------------------------------- nodes
-	type Node = { face: Frame, gradient: UIGradient, stroke: UIStroke, sub: TextLabel }
+	type Node = {
+		face: Frame,
+		gradient: UIGradient,
+		stroke: UIStroke,
+		sub: TextLabel,
+		badge: Frame,
+		number: TextLabel,
+	}
 	local nodes: { [string]: Node } = {}
 	local states: { [string]: string } = {}
 	local function paintNodes()
@@ -368,6 +469,9 @@ local function build(ctx: Window.Context)
 			node.gradient.Color = Ui.glossy(look.light, look.face)
 			node.stroke.Color = if id == selected then Theme.white else Theme.ink
 			node.stroke.Thickness = if id == selected then 6 else 3
+			local place = table.find(Facts.queue(State.me), id)
+			node.badge.Visible = place ~= nil
+			node.number.Text = if place then tostring(place) else ""
 			node.sub.Text = if state == "done"
 				then "Learned"
 				elseif state == "active" then Format.time(State.me.research.active[id] - Clock.now())
@@ -379,6 +483,11 @@ local function build(ctx: Window.Context)
 			end
 		end
 	end
+	pickNode = function(id)
+		selected = id
+		paintNodes()
+		paintDetail()
+	end
 	for _, def in defs do
 		local x, y = corner(def)
 		local button, body = Ui.pressable({
@@ -388,9 +497,7 @@ local function build(ctx: Window.Context)
 			ZIndex = 5,
 			Parent = tree,
 		}, function()
-			selected = def.id
-			paintNodes()
-			paintDetail()
+			pickNode(def.id)
 		end)
 		local gradient = Ui.gradient(Theme.white, Theme.white)
 		local stroke = Ui.stroke(3) :: UIStroke
@@ -419,7 +526,22 @@ local function build(ctx: Window.Context)
 			}, 2.5),
 			sub,
 		})
-		nodes[def.id] = { face = face, gradient = gradient, stroke = stroke, sub = sub }
+		local number = Ui.fit("", 24, {
+			Size = UDim2.fromScale(1, 1),
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}, 2.5)
+		local badge = Ui.frame({ -- its place in line
+			Name = "Place",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 9, 0, -9),
+			Size = UDim2.fromOffset(34, 34),
+			BackgroundColor3 = Theme.tones.dew.face,
+			Visible = false,
+			ZIndex = 6,
+			Parent = body,
+		}, { Ui.round(), Ui.stroke(3), number })
+		nodes[def.id] =
+			{ face = face, gradient = gradient, stroke = stroke, sub = sub, badge = badge, number = number }
 		button.LayoutOrder = def.row
 	end
 
@@ -427,9 +549,11 @@ local function build(ctx: Window.Context)
 		paintNodes()
 		paintDetail()
 		paintQueue()
+		paintLine()
 	end)
 	ctx.observe("me.derived.researchSlots", paintQueue)
 	ctx.observe("me.sugar", function()
+		paintLine()
 		-- Only when a node changes state: sugar ticks constantly and the details hold a button.
 		for _, def in defs do
 			if states[def.id] ~= Facts.researchState(State.me, def) then

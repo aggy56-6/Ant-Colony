@@ -108,7 +108,8 @@ local function fresh(part)
 		me.sugar, me.amber, me.settings, me.claims = 500, 0, {}, {}
 		me.buildings = { ["1"] = me.buildings["1"], ["2"] = me.buildings["2"] }
 		me.inventory = { crumb_pile = 2, sentry_mound = 1 }
-		me.research, me.materials, me.armies = { done = {}, active = {} }, {}, { ["1"] = { name = "Army 1" } }
+		me.research, me.materials, me.armies =
+			{ done = {}, active = {}, queue = {} }, {}, { ["1"] = { name = "Army 1" } }
 		me.stats = { play = 60 }
 		me.boosts, me.derived.output = {}, {}
 		world.nightMarket.open, world.event.id = false, nil
@@ -119,7 +120,8 @@ local function fresh(part)
 			me.inventory.crumb_pile = 1
 			me.buildings["3"] =
 				{ id = "crumb_pile", x = 28, z = 4, rot = 0, built = true, stored = 0, lastTick = 0 }
-			me.derived.output["3"] = { rate = 0.6, cap = 120 }
+			me.derived.output["3"] = { rate = 0.6, cap = 120, crew = 2, jobs = 2 }
+			me.derived.jobs, me.derived.employed, me.derived.workers = 2, 2, 4
 			me.materials = { crumbs = 40 }
 		end
 		if part >= 4 then
@@ -233,21 +235,26 @@ local SHOTS = {
 			gui.DisplayOrder = 50
 			for i, s in
 				{
-					{ "crumb_pile", "36/360", 0.1, false, "E" },
-					{ "leaf_station", "212/360", 0.59, false },
-					{ "honey_pot", "Full! 4.2K", 1, true },
-					{ "elder_root", "Needs a worker", 0, false },
+					{ "crumb_pile", "36/360", 0.1, false, "E", { 2, 2 } },
+					{ "leaf_station", "212/360", 0.59, false, nil, { 1, 3 } },
+					{ "honey_pot", "Full! 4.2K", 1, true, nil, { 4, 4 } },
+					{ "elder_root", "Not working", 0, false, nil, { 0, 7 } },
+					{ "granary", "3.2K", 0.6, false, "E" },
 				}
 			do
 				local def = byId[s[1]] or byId.seed_mill
 				local label = Labels.forager(roblox.Vector3.zero, def, function() end)
 				label.set(s[2], s[3], s[4])
 				label.key(s[5])
-				for j, scale in { 1, 0.36 } do
+				if s[6] then
+					label.crew(s[6][1], s[6][2])
+				end
+				local tall = label.gui.Size.Y.Scale / 8
+				for j, scale in { 1, 0.42 } do
 					local box = new("Frame")
 					box.BackgroundTransparency = 1
-					box.Size = roblox.UDim2.fromOffset(300 * scale, 109 * scale)
-					box.Position = roblox.UDim2.fromOffset(60 + (i - 1) * 340, if j == 1 then 420 else 560)
+					box.Size = roblox.UDim2.fromOffset(300 * scale, 300 * tall * scale)
+					box.Position = roblox.UDim2.fromOffset(60 + (i - 1) * 330, if j == 1 then 420 else 590)
 					box.Parent = gui
 					for _, child in label.gui:GetChildren() do
 						local copy = if j == 1 then child else child:Clone()
@@ -313,7 +320,7 @@ local SHOTS = {
 			me.sugar, me.amber, me.settings = 500, 0, {}
 			me.buildings = { ["1"] = me.buildings["1"], ["2"] = me.buildings["2"] }
 			me.inventory = { crumb_pile = 2, sentry_mound = 1 }
-			me.research = { done = {}, active = {} }
+			me.research = { done = {}, active = {}, queue = {} }
 			world.nightMarket.open = false
 		end,
 	},
@@ -376,6 +383,24 @@ local SHOTS = {
 	{ "colony_armies", screen("colony", "armies") },
 	{ "colony_digs", screen("colony", "digs") },
 	{ "research", screen("research") },
+	{
+		"research_queue",
+		screen("research", "swarm_2"),
+		function(me)
+			me.research.queue = { "swarm_2", "luck_2", "crowd_2" }
+			me.sugar = 900
+			me.derived.researchSlots = 2
+		end,
+	},
+	{ "research_busy", screen("research", "luck_2") },
+	{
+		"hud_ranking", -- the leaderboard unfolded, also on a phone
+		function(w)
+			if w.h:service("Workspace").CurrentCamera.ViewportSize.X < 1100 then
+				w.h:fire(find(w.player, "Hud", "RankingButton"), "Activated")
+			end
+		end,
+	},
 	{ "research_swarm", screen("research", "Swarm") },
 	{ "queens", screen("queens") },
 	{ "queens_mine", screen("queens", "queens") },
@@ -440,6 +465,30 @@ local SHOTS = {
 		"building_forager",
 		function(w)
 			w.Bridge.selected:Fire("4")
+		end,
+	},
+	{
+		"building_dig",
+		function(w)
+			w.Bridge.selected:Fire("10")
+		end,
+		function(me)
+			me.digFocus = "10"
+		end,
+	},
+	{
+		"building_granary",
+		function(w)
+			w.Bridge.selected:Fire("12")
+		end,
+	},
+	{
+		"building_idle",
+		function(w)
+			w.Bridge.selected:Fire("3")
+		end,
+		function(me)
+			me.derived.output["3"] = { rate = 0, cap = 0, crew = 0, jobs = 3 }
 		end,
 	},
 	{

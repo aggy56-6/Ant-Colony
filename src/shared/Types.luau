@@ -347,7 +347,7 @@ export type PublicTerritory = {
 }
 -- Enemy camps during an event; their ids are valid SendArmy targets while they stand
 export type EventOutpost = { name: string, x: number, z: number, radius: number, defenders: number }
-export type LeaderRow = { name: string, sugar: number, kills: number, conquered: number }
+export type LeaderRow = { name: string, sugar: number, kills: number, conquered: number, soldiers: number }
 export type WorldState = {
 	plots: { [string]: PublicPlot },
 	territories: { [string]: PublicTerritory },
