@@ -10,6 +10,7 @@ local Palette = require(Shared.Config.Palette)
 local Flag = require(Shared.Models.Flag)
 local Kit = require(Shared.Models.Kit)
 local Layout = require(Shared.Models.World.Layout)
+local State = require(Client.State)
 local TerritoryLabel = require(Client.World.TerritoryLabel)
 
 export type Goal = {
@@ -258,7 +259,11 @@ function TerritoryView.new(def: Types.TerritoryDef, parent: Instance, onTap: (fr
 			end
 			if #rest > 0 and not GuiService.ReducedMotionEnabled then
 				local camera = Workspace.CurrentCamera
-				if camera and (camera.CFrame.Position - foot.Position).Magnitude < WAVES then
+				if
+					camera
+					and (camera.CFrame.Position - foot.Position).Magnitude < WAVES
+					and not State.get("me.settings.lowDetail")
+				then
 					wave(t)
 				end
 			end

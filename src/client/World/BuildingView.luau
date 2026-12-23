@@ -326,6 +326,7 @@ function View.animate(v: View, now: number, glow: boolean, parts: { BasePart }, 
 		return
 	end
 	local first = #frames + 1
+	local calm = GuiService.ReducedMotionEnabled
 	for _, m in v.moving do
 		local kind, phase, base = m.kind, m.phase, m.base
 		if kind == "Glow" then
@@ -339,7 +340,9 @@ function View.animate(v: View, now: number, glow: boolean, parts: { BasePart }, 
 			continue
 		end
 		table.insert(parts, m.part)
-		if kind == "Spin" then
+		if calm then
+			table.insert(frames, base)
+		elseif kind == "Spin" then
 			table.insert(
 				frames,
 				CFrame.new(base.Position) * CFrame.Angles(0, now * 1.4 % TAU, 0) * base.Rotation
