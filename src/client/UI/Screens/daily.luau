@@ -22,6 +22,7 @@ local View = require(UI.View)
 local Window = require(UI.Window)
 
 local GAP = 14
+local SET, DONE = Color3.fromRGB(52, 40, 92), Color3.fromRGB(40, 132, 52) -- behind how much of a set one has
 local STAR = 1.75 -- how much wider the two special days are than an ordinary one
 -- Row and place of the first six days: the special ones stand on opposite sides, the seventh fills the right edge.
 local ROWS = { { 1, 2, 3 }, { 4, 5, 6 } }
@@ -62,17 +63,23 @@ local function build(ctx: Window.Context)
 							sugar = got.sugar,
 							amber = got.amber,
 							buildings = if got.building then { [got.building] = 1 } else nil,
-						})
+						}, got.have)
 					end, "ClaimDaily")
 				end
 			)
 			button.setEnabled(now)
 			return button
 		end
-		local function mark(card: Frame, taken: boolean, low: boolean?)
+		local function mark(card: Frame, taken: boolean, wide: boolean?)
+			local left = wide and taken -- on the picture, clear of the words
 			Icons.at(if taken then "yes" else "lock", if taken then 58 else 42, {
-				AnchorPoint = Vector2.new(1, if low then 1 else 0),
-				Position = if low then UDim2.new(1, -6, 1, -6) else UDim2.new(1, -8, 0, 8),
+				AnchorPoint = Vector2.new(if left then 0 else 1, if wide then 1 else 0),
+				Position = UDim2.new(
+					if left then 0 else 1,
+					if left then 6 else -7,
+					if wide then 1 else 0,
+					if wide then -6 else 8
+				),
 				ZIndex = 7,
 				Parent = card,
 			})
@@ -80,7 +87,10 @@ local function build(ctx: Window.Context)
 
 		-- Large picture, what it is, how rare it is and why one wants it.
 		local function star(card: Frame, i: number, width: number, taken: boolean, now: boolean)
-			local def = Buildings.get(Daily.days[i].building :: string)
+			local info = Daily.days[i]
+			local def = Buildings.get(info.building :: string)
+			local have, most = Daily.set(info, me)
+			local instead = if taken then nil else Daily.instead(info, me)
 			local tint = Cards.tint(def.rarity)
 			local wellWidth = math.floor(width * (if View.compact then 0.42 else 0.5))
 			local picture = Loot.portrait(
@@ -88,7 +98,8 @@ local function build(ctx: Window.Context)
 				card,
 				UDim2.fromOffset(wellWidth / 2 + 4, height / 2 + 6),
 				math.min(wellWidth + 22, height - 6),
-				4
+				4,
+				instead ~= nil
 			)
 			if not taken then
 				Motion.bob(picture, 5)
@@ -104,23 +115,36 @@ local function build(ctx: Window.Context)
 			local pressable = now or not View.compact
 			local room = height - 12 - (if pressable then View.touch + 14 else 8)
 			local y = if now or i == tomorrow then 26 else 12
-			Ui.title(def.name, 33, if taken then "silver" else "rainbow", {
-				Position = UDim2.fromOffset(x, y),
-				Size = UDim2.new(1, -x - (if taken and pressable then 62 else 12), 0, 36),
-				ZIndex = 5,
-				Parent = card,
-			}, 4)
-			local pill = room - y > 62
-			if pill then
-				Ui.pill(def.rarity, 16, Ui.shade(tint, -0.35), {
-					Position = UDim2.fromOffset(x, y + 40),
+			Ui.title(
+				if instead then `+{instead} Amber` else def.name,
+				33,
+				if taken then "silver" else "rainbow",
+				{
+					Position = UDim2.fromOffset(x, y),
+					Size = UDim2.new(1, -x - 12, 0, 36),
 					ZIndex = 5,
 					Parent = card,
+				},
+				4
+			)
+			local pill = room - y > 62
+			if pill then
+				local pills = Ui.frame({
+					Position = UDim2.fromOffset(x, y + 40),
+					Size = UDim2.new(1, -x, 0, 26),
+					ZIndex = 5,
+					Parent = card,
+				}, { Ui.list("x", 6) })
+				Ui.pill(def.rarity, 16, Ui.shade(tint, -0.35), { Parent = pills })
+				Ui.pill(`{have} of {most}`, 16, if have >= most then DONE else SET, {
+					Name = "Set",
+					LayoutOrder = 2,
+					Parent = pills,
 				})
 			end
 			local wordsAt = y + (if pill then 74 else 38)
 			if room - wordsAt >= 24 then
-				Ui.fit(Daily.days[i].star :: string, 21, {
+				Ui.fit(if instead then `You have all {most}! Enjoy the Amber.` else info.star :: string, 21, {
 					TextWrapped = true,
 					TextYAlignment = Enum.TextYAlignment.Top,
 					Position = UDim2.fromOffset(x, wordsAt),
@@ -138,7 +162,7 @@ local function build(ctx: Window.Context)
 				}, taken, now)
 			end
 			if taken or not pressable then
-				mark(card, taken, not pressable)
+				mark(card, taken, true)
 			end
 		end
 
@@ -229,11 +253,7 @@ local function build(ctx: Window.Context)
 			local info = Daily.days[i]
 			local big = i == last
 			local taken, now = i < round, i == round and ready
-			local color = if big or info.star
-				then "plum"
-				elseif info.building then "berry"
-				elseif info.amber then "honey"
-				else "dew"
+			local color = if big or info.star then "plum" elseif info.amber then "honey" else "dew"
 			local card = Art.banner({
 				width = width,
 				height = h,
@@ -274,6 +294,7 @@ local function build(ctx: Window.Context)
 		day(last, ctx.width - 12 - lastWidth, 0, lastWidth, height * 2 + GAP)
 	end
 	ctx.observe("me.daily", paint)
+	ctx.observe("me.inventory", paint) -- how much of a set one has
 	local wasReady = Daily.ready(State.me, Clock.now())
 	ctx.tick(function()
 		local now = Clock.now()

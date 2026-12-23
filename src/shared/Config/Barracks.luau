@@ -546,6 +546,7 @@ table.insert(
 		squad = 1,
 		spawnInterval = 20,
 		size = { 11, 10 },
+		limit = 3,
 		desc = "One spider, seven colours. The show never closes.",
 		kind = "barracks",
 		shop = false,

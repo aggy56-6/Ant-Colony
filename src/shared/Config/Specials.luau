@@ -75,7 +75,7 @@ special({ id = "resin_dome", name = "Resin Dome", rarity = "Mythic", cost = 0, b
 special({ id = "council_hill", name = "Council Hill", rarity = "Epic", cost = 250000, buildTime = 900, size = { 9, 9 }, limit = 1, tag = "supercolony",
 	requires = "council", desc = "Where colonies meet. Found your own supercolony here." })
 -- only the reward calendar gives this one away, a new one each week, and they add up
-special({ id = "rainbow_falls", name = "Rainbow Falls", rarity = "Mythic", cost = 0, buildTime = 600, size = { 9, 9 }, shop = false,
+special({ id = "rainbow_falls", name = "Rainbow Falls", rarity = "Mythic", cost = 0, buildTime = 600, size = { 9, 9 }, limit = 3, shop = false,
 	desc = "All your foragers, everywhere, work 20% faster.", modifiers = { { stat = "forage.rate", op = "pct", value = 0.2 } } })
 -- upgraded foragers, made in the Tinker Burrow. They keep the crew of what they are made of
 special({ id = "golden_vault", name = "Golden Honeypot Vault", rarity = "Legendary", cost = 0, buildTime = 3600, size = { 8, 8 }, shop = false,

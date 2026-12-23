@@ -525,7 +525,7 @@ return {
 		w.colony:set({ "daily" }, { day = 0, claimed = 1 })
 		w.h:advance(0.3)
 		welcome({ seconds = 90 })
-		t.ok(w.has("Overlay", "Today's daily reward: Peacock Stage!"), "worth opening")
+		t.ok(w.has("Overlay", "Today's daily reward: Peacock Stage, number 1 of 3!"), "worth opening")
 		w.press("Overlay", "Get Peacock Stage!")
 		w.h:advance(0.3)
 		t.ok(w.has("Windows", "Daily Rewards"))
@@ -533,9 +533,50 @@ return {
 		w.colony:set({ "daily" }, { day = 0, claimed = 2 })
 		w.h:advance(0.3)
 		welcome({ seconds = 90 })
-		t.ok(w.has("Overlay", "The Rainbow Falls comes tomorrow!"), "and what is next")
+		t.ok(w.has("Overlay", "Tomorrow: Rainbow Falls, number 1 of 3!"), "and what is next")
 		w.press("Overlay", "Daily reward")
+		w.open(nil)
+		-- with the set complete it is Amber
+		w.colony:set({ "inventory", "rainbow_falls" }, 3)
+		w.h:advance(0.3)
+		welcome({ seconds = 90 })
+		t.ok(w.has("Overlay", "Tomorrow: +80 Amber! You have all 3 of the Rainbow Falls"))
+		w.press("Overlay", "Later")
+		w.colony:set({ "daily" }, { day = 0, claimed = 3 })
+		w.h:advance(0.3)
+		welcome({ seconds = 90 })
+		w.press("Overlay", "Get 80 Amber!")
 		w.h:assertClean()
+	end,
+	["a star day says how much of the set one has, and shows the Amber once it is complete"] = function(t)
+		for _, size in { roblox.Vector2.new(1920, 1080), PHONE } do
+			local w = boot({ viewport = size })
+			w.colony:set({ "inventory", "peacock_stage" }, 3)
+			w.colony:set({ "inventory", "rainbow_falls" }, 2)
+			w.open("daily")
+			w.h:advance(0.3)
+			for _, text in { "+60 Amber", "3 of 3", "You have all 3!", "Rainbow Falls", "2 of 3" } do
+				t.ok(w.has("Windows", text), text)
+			end
+			w.press("Windows", "CLAIM") -- day 1
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "+60 Amber") and w.has("Overlay", "Peacock Stage: you have all 3!"))
+			w.press("Overlay", "Great!")
+			w.colony:set({ "daily", "day" }, 0)
+			w.h:advance(1.2)
+			w.press("Windows", "CLAIM") -- day 2: Amber
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "You have all 3 of the Peacock Stage, so here is Amber!"))
+			t.ok(w.has("Overlay", "+60 Amber"))
+			w.press("Overlay", "Great!")
+			w.colony:set({ "daily" }, { day = 0, claimed = 3 })
+			w.h:advance(1.2)
+			w.press("Windows", "CLAIM") -- day 4: the last of the set
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "That makes all 3!"))
+			t.ok(w.has("Overlay", "+20K Sugar"), "day 5 tomorrow")
+			w.h:assertClean()
+		end
 	end,
 	["daily rewards show the stars from the first day, and a claim shows what tomorrow brings"] = function(t)
 		for _, size in { roblox.Vector2.new(1920, 1080), PHONE } do
