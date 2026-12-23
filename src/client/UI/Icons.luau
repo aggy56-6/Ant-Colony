@@ -247,6 +247,24 @@ icon("research", { yaw = 18, pitch = 12 }, function(m) -- a flask with a sprout 
 	egg(m, CF(0.35, -0.75, -0.92), V(0.3, 0.3, 0.2), rgb(200, 240, 255))
 	egg(m, CF(0.1, -0.3, -1.0), V(0.2, 0.2, 0.14), rgb(200, 240, 255))
 end)
+icon("trial", { yaw = 14, pitch = 8 }, function(m) -- a champion's head: crest, scowl and open jaws
+	box(m, CF(0, 0, 0), V(2.3, 1.9, 1.7), rgb(206, 104, 52))
+	for i, tall in { 1.2, 0.95, 0.65 } do
+		box(
+			m,
+			CF(0, 0.9 + tall / 2, -0.95 + i * 0.52) * angles(0.2, 0, 0),
+			V(0.56, tall, 0.5),
+			shade(GOLD, (2 - i) * 0.12)
+		)
+	end
+	for _, s in { -1, 1 } do
+		box(m, CF(s * 0.72, 0.1, -0.86), V(0.62, 0.66, 0.2), BLACK)
+		box(m, CF(s * 0.6, 0.26, -0.98), V(0.22, 0.22, 0.1), WHITE)
+		box(m, CF(s * 0.72, 0.56, -0.92) * angles(0, 0, s * 0.3), V(0.86, 0.24, 0.24), rgb(140, 62, 34))
+		box(m, CF(s * 0.62, -0.72, -1.2) * angles(0, s * 0.3, 0), V(0.42, 0.42, 1.1), WHITE)
+		box(m, CF(s * 0.44, -0.72, -1.76) * angles(0, s * -0.5, 0), V(0.66, 0.38, 0.38), WHITE)
+	end
+end)
 icon("settings", { yaw = 16, pitch = 10 }, function(m)
 	gear(m, STEEL)
 end)

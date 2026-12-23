@@ -12,6 +12,7 @@ local AmberDrop = require(Client.World.AmberDrop)
 local Boards = require(Client.World.Boards)
 local Butterflies = require(Client.World.Butterflies)
 local Keepers = require(Client.World.Keepers)
+local TrialHost = require(Client.World.TrialHost)
 local Walkers = require(Client.World.Walkers)
 local Weather = require(Client.World.Weather)
 
@@ -35,6 +36,8 @@ local function arrived(piece: Instance)
 		Weather.addClouds(piece)
 	elseif piece.Name == "Market" then
 		openMarket(piece)
+	elseif piece.Name == "Mound" then
+		TrialHost.open(piece :: Model)
 	end
 end
 

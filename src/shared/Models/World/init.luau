@@ -9,6 +9,7 @@ local Backdrop = require(script.Backdrop)
 local Clutter = require(script.Clutter)
 local Scatter = require(script.Scatter)
 local Market = require(script.Market)
+local Mound = require(script.Mound)
 
 type Site = (Model, number, Random) -> () -- built around the origin, -Z pointing away from the Picnic
 local sites: { [string]: Site } = {
@@ -21,7 +22,7 @@ local sites: { [string]: Site } = {
 }
 
 -- Raise it with every change to the yard: places keep a saved copy, and this tells them theirs is old.
-local VERSION = 2
+local VERSION = 3
 
 local World = { Layout = Layout, VERSION = VERSION }
 
@@ -40,6 +41,14 @@ function World.market(): Model
 	local model = Kit.model("Market")
 	Market(model, Kit.random("market"))
 	return model
+end
+
+-- The way down to the challenge. Yards saved before there was one get it at boot, so nothing in it may need the rest.
+function World.mound(parent: Instance)
+	local mound = Mound.build()
+	mound.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	mound:PivotTo(Territories.MOUND)
+	mound.Parent = parent
 end
 
 function World.build(parent: Instance)
@@ -73,6 +82,7 @@ function World.build(parent: Instance)
 	market.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	market:PivotTo(Territories.MARKET)
 	market.Parent = parent
+	World.mound(parent)
 	layer("Scatter", false, Scatter)
 end
 

@@ -12,6 +12,7 @@ local Territories = {
 	PLOT_DISTANCE = 620, -- plot centre to world centre
 	WORLD_RADIUS = 900,
 	MARKET = CFrame.new(), -- set below; faces the centre
+	MOUND = CFrame.new(), -- the way down to the challenge, beside the Night Market; faces who comes from the stalls
 }
 
 -- Species by their part in a line-up, weakest first. A garrison or wave that has to be stronger than it is written down
@@ -169,6 +170,7 @@ end
 do
 	local p = dir(6.5) * 640
 	Territories.MARKET = CFrame.lookAt(p, Vector3.zero)
+	Territories.MOUND = Territories.MARKET * CFrame.new(128, 0, -54) * CFrame.Angles(0, math.rad(48), 0)
 end
 
 return Territories

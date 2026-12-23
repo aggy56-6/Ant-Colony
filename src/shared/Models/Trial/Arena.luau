@@ -13,15 +13,15 @@ local M = Enum.Material
 local R: number = Trial.RADIUS
 local SIDES = 24
 local GATES = 6
-local SAND, CLAY = rgb(214, 184, 138), rgb(158, 104, 72)
+local SAND, CLAY = rgb(198, 160, 112), rgb(158, 104, 72)
 local SOIL, DEEP, ROOT = rgb(104, 72, 54), rgb(58, 42, 40), rgb(140, 102, 74)
 local GLOW, WARM = rgb(122, 240, 214), rgb(255, 196, 110)
 local BANNERS = { rgb(214, 62, 66), rgb(52, 120, 220), rgb(240, 178, 58) }
 -- foot, depth and height of each row of seats
 local ROWS = {
-	{ from = R + 4, deep = 9, top = 6.5, fans = 18 },
-	{ from = R + 13, deep = 9, top = 11, fans = 20 },
-	{ from = R + 22, deep = 10, top = 16, fans = 22 },
+	{ from = R + 4, deep = 9, top = 6.5, sides = 24, fans = 28 },
+	{ from = R + 13, deep = 9, top = 11, sides = 16, fans = 28 },
+	{ from = R + 22, deep = 10, top = 16, sides = 16, fans = 24 },
 }
 local WALL = R + 34
 
@@ -62,15 +62,6 @@ local function floor(m: Model, fine: Instance, rng: Random)
 		7,
 		{ color = Kit.shade(SAND, 0.12), material = M.Sand, shadow = false }
 	)
-	for i = 1, 16 do -- rake marks and grains
-		local a, r = i * 2.4, R * (0.4 + 0.5 * (i * 0.618 % 1))
-		local spot = Angles(0, a, 0) * C(0, 0, -r)
-		Kit.block(fine, spot * C(0, -0.36, 0), V(rng:NextNumber(5, 10), 1, 0.5), {
-			color = Kit.shade(SAND, if i % 2 == 0 then -0.09 else 0.1),
-			material = M.Sand,
-			shadow = false,
-		})
-	end
 	for i = 1, 18 do
 		local a = i / 18 * 2 * math.pi + 0.09
 		Props.pebble(
@@ -128,7 +119,7 @@ local function rim(m: Model, fine: Instance)
 			})
 		end
 	end)
-	-- cloth with a pair of crossed jaws on the wall between the gates
+	-- cloth with the arena's diamond on the wall between the gates
 	for i = 1, GATES do
 		for side = -1, 1, 2 do
 			local spot = Angles(0, (i - 1) / GATES * 2 * math.pi + side * math.pi / SIDES * 1.0, 0)
@@ -138,14 +129,12 @@ local function rim(m: Model, fine: Instance)
 				material = M.Fabric,
 				shadow = false,
 			})
-			for turned = -1, 1, 2 do
-				Kit.block(
-					fine,
-					spot * C(0, 3.2, 0.1 + turned * 0.03) * Angles(0, 0, turned * 0.7),
-					V(0.5, 2.6, 0.3),
-					{ color = rgb(255, 246, 222), shadow = false }
-				)
-			end
+			Kit.block(
+				fine,
+				spot * C(0, 3.2, 0.1) * Angles(0, 0, math.pi / 4),
+				V(1.7, 1.7, 0.26),
+				{ color = rgb(255, 246, 222), shadow = false }
+			)
 		end
 	end
 end
@@ -158,31 +147,27 @@ local FANS = {
 	rgb(196, 132, 96),
 	rgb(122, 142, 82),
 }
--- A spectator is three blocks, and some hold up a leaf.
+-- A spectator is four blocks: a big round-eyed head over the seat's edge and a tail up behind it.
 local function fan(parent: Instance, spot: CFrame, i: number)
 	local color = FANS[i % #FANS + 1]
-	local size = 1 + 0.16 * (i % 3)
+	local size = 1.05 + 0.16 * (i % 3)
 	local model = Kit.model("Fan")
 	model.WorldPivot = spot
-	Kit.block(model, spot * C(0, 1.3 * size, 0.8), V(1.7, 2.6, 2) * size, { color = color, shadow = false })
-	Kit.block(
-		model,
-		spot * C(0, 3.3 * size, 0) * Angles(-0.25, 0, 0),
-		V(2.1, 1.7, 1.7) * size,
-		{ color = Kit.shade(color, 0.12), shadow = false }
-	)
-	Kit.block(
-		model,
-		spot * C(0, 3.45 * size, -0.78 * size) * Angles(-0.25, 0, 0),
-		V(1.76, 0.56, 0.3) * size,
-		{ color = rgb(24, 20, 26), shadow = false }
-	)
-	if i % 4 == 0 then
-		Kit.block(model, spot * C(1.8, 4.7, 0) * Angles(0, 0, -0.3), V(2, 2.6, 0.2), {
-			color = BANNERS[i // 4 % 3 + 1],
-			material = M.Fabric,
-			shadow = false,
-		})
+	Kit.block(model, spot * C(0, 1.9 * size, 2.1 * size) * Angles(0.5, 0, 0), V(2.1, 2.1, 2.6) * size, {
+		color = Kit.shade(color, -0.12),
+		shadow = false,
+	})
+	Kit.block(model, spot * C(0, 1.7 * size, -0.4 * size), V(2.7, 2.2, 2.3) * size, {
+		color = Kit.shade(color, 0.1),
+		shadow = false,
+	})
+	for side = -1, 1, 2 do
+		Kit.block(
+			model,
+			spot * C(side * 0.95 * size, 2.1 * size, -1.3 * size),
+			V(0.86, 1, 0.8) * size,
+			{ color = rgb(24, 20, 26), shadow = false }
+		)
 	end
 	model.Parent = parent
 end
@@ -192,25 +177,19 @@ local function stands(m: Model)
 	crowd.Name = "Crowd"
 	local count = 0
 	for n, row in ROWS do
-		Kit.ring(C(), SIDES, row.from + row.deep / 2, function(i, spot)
+		Kit.ring(C(), row.sides, row.from + row.deep / 2, function(i, spot)
+			-- neighbours overlap at the corners, so no two are level
+			local low, top = 1.2 + i % 2 * 0.3 + n * 0.1, row.top - i % 2 * 0.25
 			Kit.block(
 				m,
-				spot * C(0, row.top / 2 - 0.6, 0),
-				V(arc(row.from + row.deep, SIDES), row.top + 1.2, row.deep),
+				spot * C(0, (top - low) / 2, 0),
+				V(arc(row.from + row.deep, row.sides), top + low, row.deep),
 				{
 					color = Kit.shade(SOIL, (i + n) % 2 * 0.07 + n * 0.02),
 					material = M.Ground,
 					shadow = false,
 				}
 			)
-			if i % 2 == 1 then -- the worn edge people sit on
-				Kit.block(
-					m,
-					spot * C(0, row.top + 0.1, row.deep / 2 - 0.5),
-					V(arc(row.from, SIDES) * 1.7, 0.5, 1.3),
-					{ color = Kit.shade(ROOT, 0.1), material = M.Wood, shadow = false }
-				)
-			end
 		end)
 		for i = 1, row.fans do
 			local a = (i + n * 0.37 + 0.2 * math.sin(i * 7)) / row.fans * 2 * math.pi
@@ -266,9 +245,10 @@ end
 
 local function cavern(m: Model, fine: Instance, rng: Random)
 	Kit.ring(C(), 20, WALL + 5, function(i, spot)
+		local low = 4 + i % 2 * 0.4
 		local behind = spot.Position.Z > 20 -- the camera hangs over this side
-		local tall = if behind then 20 else rng:NextNumber(34, 46)
-		Kit.block(m, spot * C(0, tall / 2 - 2, 0), V(arc(WALL + 10, 20), tall + 4, 10), {
+		local tall = if behind then 20 + i % 2 * 0.5 else rng:NextNumber(48, 60)
+		Kit.block(m, spot * C(0, (tall - low) / 2, 0), V(arc(WALL + 10, 20), tall + low, 10), {
 			color = Kit.shade(DEEP, i % 3 * 0.05),
 			material = M.Ground,
 			shadow = false,
@@ -291,9 +271,9 @@ local function cavern(m: Model, fine: Instance, rng: Random)
 				shadow = false,
 			})
 			-- glow-worms on their threads
-			for n = 1, 3 do
-				local x = (n - 2) * 5.5 + rng:NextNumber(-1.5, 1.5)
-				local y = tall * rng:NextNumber(0.55, 0.85)
+			for n = 1, 2 do
+				local x = (n - 1.5) * 9 + rng:NextNumber(-1.5, 1.5)
+				local y = tall * rng:NextNumber(0.5, 0.75)
 				local hang = rng:NextNumber(5, 10)
 				Kit.block(fine, spot * C(x, y - hang / 2, 8.2), V(0.16, hang, 0.16), {
 					color = rgb(190, 250, 236),
