@@ -5,6 +5,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
 local Trove = require(game:GetService("ReplicatedStorage").Shared.Util.Trove)
+local Bridge = require(script.Parent.Parent.Parent.Bridge)
 local Motion = require(script.Parent.Parent.Motion)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -205,6 +206,7 @@ function Canvas.new(o: Options): Canvas
 		return (at - view.AbsolutePosition - view.AbsoluteSize / 2) / unit, unit
 	end
 	function canvas.zoom(factor, around)
+		Bridge.did:Fire("tree")
 		local from = if around then toView(around) else Vector2.new(-cover / 2, 0)
 		local old = pin
 		local want = math.clamp((if old then old.zoom else zoom) * factor, o.least, o.most)
@@ -312,6 +314,7 @@ function Canvas.new(o: Options): Canvas
 				return
 			end
 			dragging = true
+			Bridge.did:Fire("tree")
 			before = first :: Vector2 -- so the ground catches up with the hand
 		end
 		local after, now = middle()

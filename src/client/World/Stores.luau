@@ -106,6 +106,7 @@ local function want(uid: string, v: View, kind: string): Labels.Label
 			label = Labels.dig(top(v))
 		else
 			label = Labels.forager(top(v), v.def, function()
+				Bridge.did:Fire("label")
 				Stores.collect(v)
 			end)
 		end
@@ -138,6 +139,7 @@ function Stores.collectNearest(): boolean
 	if not near or mode or Stores.covered() then
 		return false
 	end
+	Bridge.did:Fire("collectKey")
 	Stores.collect(near)
 	return true
 end

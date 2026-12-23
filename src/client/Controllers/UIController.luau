@@ -351,6 +351,7 @@ function UIController.Start()
 				GuiService.SelectedObject = nil :: any
 			else
 				GuiService:Select(layers.Hud)
+				Bridge.did:Fire("pad")
 			end
 		end
 	end)

@@ -76,6 +76,7 @@ local nextVoice = 1
 local last: { [string]: number } = {}
 local rng = Random.new()
 local heat = 0
+local battleUntil = 0
 
 ---------------------------------------------------------------- effects
 
@@ -217,17 +218,22 @@ function SoundController.weather(world: any): string
 	return "ambience_meadow"
 end
 
+-- Soldiers are fighting where the player can see it, or did until a moment ago.
+function SoundController.fighting(): boolean
+	return os.clock() < battleUntil
+end
+
 local function conduct(music: SoundGroup, ambience: SoundGroup)
 	local tune = deck({ "music_day1", "music_day2", "music_battle", "music_night" }, music, MUSIC_VOLUME)
 	local air = deck({ "ambience_meadow", "ambience_rain", "ambience_night" }, ambience, AMBIENCE_VOLUME)
-	local day, dayEnds, battleUntil = "music_day1", 0, 0
+	local day, dayEnds = "music_day1", 0
 	while true do
 		local now = os.clock()
 		if heat >= HEAT_BATTLE then
 			battleUntil = now + BATTLE_LEAST
 		end
 		heat = math.max(0, heat - HEAT_FADE)
-		local mood = SoundController.mood(State.world, now < battleUntil)
+		local mood = SoundController.mood(State.world, SoundController.fighting())
 		if mood == "day" then
 			-- two tunes take turns, each played twice
 			if now > dayEnds then

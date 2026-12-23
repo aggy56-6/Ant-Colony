@@ -75,19 +75,21 @@ end
 
 export type Pointer = { aim: (string?) -> boolean, step: (number) -> () }
 -- One arrow for the whole tutorial. `aim` returns whether there was something to point at.
-function Guide.pointer(layer: Frame): Pointer
+-- `small`: a hint nobody has to follow, so it takes less room and leaves a gamepad's selection alone.
+function Guide.pointer(layer: Frame, small: boolean?): Pointer
+	local scale = if small then 0.55 else 1
 	local ring = Ui.frame({ Name = "Ring", Visible = false, Parent = layer }, { Ui.corner(24) })
-	local rim = Ui.stroke(7, GOLD) :: UIStroke
+	local rim = Ui.stroke(if small then 5 else 7, GOLD) :: UIStroke
 	rim.Parent = ring
-	local arrow = Ui.label("▼", 120, {
+	local arrow = Ui.label("▼", 120 * scale, {
 		Name = "Arrow",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(150, 140),
+		Size = UDim2.fromOffset(150 * scale, 140 * scale),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.None,
 		Visible = false,
 		Parent = layer,
-	}, 6)
+	}, 6 * scale)
 	Motion.flow(arrow, "gold", 1.4, 90)
 	arrow.TextColor3 = Theme.white
 	local target: GuiObject? = nil
@@ -99,11 +101,17 @@ function Guide.pointer(layer: Frame): Pointer
 			local found = if name then Guide.find(name) else nil
 			if found ~= target then
 				target = found
-				if found and UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+				if
+					found
+					and not small
+					and UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1
+				then
 					GuiService.SelectedObject = if (found :: any).Selectable then found else nil :: any
 				end
 			end
-			Guide.aimed = if found then name else nil
+			if not small then
+				Guide.aimed = if found then name else nil
+			end
 			if not found then
 				hide()
 			end
@@ -124,7 +132,7 @@ function Guide.pointer(layer: Frame): Pointer
 			rim.Transparency = 0.15 + 0.15 * beat
 			local up = at.Y + size.Y / 2 < View.height * 0.42 -- near the top there is only room underneath
 			arrow.Text = if up then "▲" else "▼"
-			local gap = 72 + 12 * math.abs(beat)
+			local gap = (72 + 12 * math.abs(beat)) * scale
 			arrow.Position =
 				UDim2.fromOffset(at.X + size.X / 2, if up then at.Y + size.Y + gap else at.Y - gap)
 			ring.Visible, arrow.Visible = true, true

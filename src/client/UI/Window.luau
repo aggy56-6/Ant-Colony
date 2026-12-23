@@ -540,6 +540,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			end
 			local step = if input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1
 			Bridge.sound:Fire("click")
+			Bridge.did:Fire("tabs")
 			self.select(tabs[(at - 1 + step) % #tabs + 1].id)
 		end
 		return Enum.ContextActionResult.Sink

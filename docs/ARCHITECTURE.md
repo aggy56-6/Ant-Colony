@@ -74,6 +74,10 @@ A new colony goes from the loading screen into `World/Cutscene` (7 s, any button
 
 The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL`, and the Soldier Den in `Shop.welcomeGift`, without which the first battle is lost. `tests/integration/tutorial.spec.luau` plays it with a player who only presses what the arrow is on. `FunnelService` reports each step to Roblox's onboarding funnel; never renumber its steps.
 
+## Tips
+
+Conveniences are taught after the tutorial, each once, when they help. `Config/Tips` has the words for each device, the trigger (`ready`) and what counts as having learned it (`learn`, `done`); `Controllers/TipsController` waits for a quiet moment (no window, card, mode, film or fight) and shows one `UI/TipCard`, at least `Tips.GAP` apart. `Bridge.did` tells it what the player did by themselves: every request sent through `Actions.send`, and small things such as `"label"` or `"key:home"`. A new shortcut fires it too. The save holds two settings, `tipsDone` and `tipsShown`, one letter per tip, so a letter is never reused. Settings > Tips lists all of them.
+
 ## Land, tiles and collecting
 
 The shop restocks every `Game.SHOP_RESTOCK` seconds of the wall clock, so at the same moment for everyone; `ShopService` tells the yard about that and about the Night Market.

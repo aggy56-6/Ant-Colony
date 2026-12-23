@@ -45,6 +45,10 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Look at the leaderboard and hover over the worth card. Good: medals, avatars, and the number stays in place.
 - Open Quests. Good: three hourly quests with a countdown, and challenges to claim. Amber pieces appear on your land now and then; walk over one.
 
+**Tips**
+- On a phone, tap the label over a forager, also one some way off. Good: it empties at once, no card opens, and the label is easy to hit. Report: labels that cover each other.
+- After the tutorial, open a forager's card three times and close it. Good: a small tip comes up after a few seconds with an arrow over a forager; it goes away with a tap, by itself, or with a cheer once you do it. Settings > Tips lists all of them for your device.
+
 **Robux** (after filling in ids, see `docs/PRODUCTS.md`; Studio purchases are free tests)
 - Buy a boost, a Sugar pack and a sold-out building. Good: each arrives within a few seconds and the boost counts down at the bottom left.
 - Prices should show the Robux sign, not an empty box.

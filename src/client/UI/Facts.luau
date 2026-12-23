@@ -478,6 +478,7 @@ export type Step = {
 	key: string,
 	part: number, -- 1..TUTORIAL_PARTS, for the dots on the card and for what the HUD shows so far
 	text: string, -- a few words; the arrow does the explaining
+	on: { [string]: string }?, -- other words for a device, by Pointer.kind()
 	icon: string,
 	open: string?, -- screen the card opens, and its tab
 	tab: string?,
@@ -552,7 +553,17 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	elseif waiting == 0 and not earned then
 		return { key = "dig", part = 1, icon = "shovel", text = "Dig, dig, dig!" }
 	elseif not earned and next(me.materials) == nil then
-		return { key = "collect", part = 2, icon = "m:crumbs", text = "Tap your Crumb Pile to collect!" }
+		-- the label harvests without opening anything: worth knowing from the first haul on
+		return {
+			key = "collect",
+			part = 2,
+			icon = "m:crumbs",
+			text = "Click your Crumb Pile's label!",
+			on = {
+				touch = "Tap your Crumb Pile's label!",
+				gamepad = "By your Crumb Pile, press X!",
+			},
+		}
 	elseif not earned then
 		return { key = "sell", part = 3, icon = "sugar", text = "Sell your crumbs at the market!" }
 	elseif not me.claims.welcome then

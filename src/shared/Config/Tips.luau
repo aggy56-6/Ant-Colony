@@ -1,0 +1,500 @@
+--!strict
+-- Conveniences a player could miss: what each tip says on each device, when it is worth showing, and how the game knows
+-- that the player has found out already. Only the client reads this; what was learned is saved in two short settings.
+local Types = require(script.Parent.Parent.Types)
+local Buildings = require(script.Parent.Buildings)
+local Research = require(script.Parent.Research)
+
+export type Kind = "mouse" | "touch" | "gamepad"
+-- Text for each device, at most a dozen words; a device without one never gets the tip. `keys` = the key cap to draw.
+export type Words = { mouse: string?, touch: string?, gamepad: string? }
+-- How often the player did what since they joined, by the names Bridge.did sends, and a few things that are measured:
+-- "card" foragers opened, "open" windows, "open:shop" and so on, and the seconds "played", "walked" and "slow".
+export type Seen = { [string]: number }
+export type Tip = {
+	id: string,
+	code: string, -- one letter in the save: never reuse or change one
+	icon: string,
+	text: Words,
+	keys: Words?,
+	learn: { string }, -- any of these from Bridge.did, and the player knows it
+	done: ((me: Types.PlayerState) -> boolean)?, -- the same, read off the save
+	ready: ((me: Types.PlayerState, seen: Seen) -> boolean)?, -- worth showing now; without it the tip only stands on the list
+	mark: string?, -- button it points at, see UI/Guide
+	at: string?, -- building it points at: "forager" | "dig" | "aura" | "barracks"
+}
+
+local Tips = {
+	FIRST = 40, -- seconds of play before the first one
+	GAP = 180, -- between two
+	CALM = 3, -- nothing else may have been going on for so long
+	SHOW = 14, -- on the screen
+	READ = 4, -- on the screen that count as read
+	SAVE = 3, -- between two saves
+	NEAR = 70, -- studs from which a tip points at a building
+	DONE = "tipsDone", -- the settings, each a row of codes
+	SHOWN = "tipsShown",
+}
+
+local function has(seen: Seen, name: string, times: number): boolean
+	return (seen[name] or 0) >= times
+end
+local function built(test: (Types.BuildingDef) -> boolean): (Types.PlayerState) -> number
+	return function(me)
+		local n = 0
+		for _, b in me.buildings do
+			local def = Buildings.byId[b.id]
+			if def and b.built and test(def) then
+				n += 1
+			end
+		end
+		return n
+	end
+end
+local function size(map: { [any]: any }): number
+	local n = 0
+	for _ in map do
+		n += 1
+	end
+	return n
+end
+
+local barracks = built(function(def)
+	return def.unit ~= nil
+end)
+local auras = built(function(def)
+	return def.aura ~= nil
+end)
+local tables = built(function(def)
+	return def.tag == "command"
+end)
+local runners = built(function(def)
+	return def.tag == "autobuy"
+end)
+local routes = "" -- the research that lets an army follow a route
+for _, def in Research.list do
+	if table.find(def.unlocks, "feature:auto_conquer") then
+		routes = def.id
+	end
+end
+
+-- The first one that is ready is shown, so what helps most stands first.
+Tips.list = {
+	{
+		id = "pad",
+		code = "a",
+		icon = "home",
+		text = { gamepad = "Press View to walk through the buttons, B to leave" },
+		keys = { gamepad = "View" },
+		learn = { "pad" },
+		ready = function()
+			return true
+		end,
+	},
+	{
+		id = "harvest",
+		code = "b",
+		icon = "m:crumbs",
+		text = {
+			mouse = "Click the label over a forager to harvest it at once",
+			touch = "Tap the label over a forager to harvest it at once",
+			gamepad = "Stand by a forager and press X to harvest it",
+		},
+		keys = { gamepad = "X" },
+		learn = { "label", "collectKey" },
+		ready = function(_, seen)
+			return has(seen, "card", 3)
+		end,
+		at = "forager",
+	},
+	{
+		id = "run",
+		code = "c",
+		icon = "speed",
+		text = {
+			mouse = "Hold Shift to run",
+			touch = "Tap Run to cross the yard faster",
+			gamepad = "Click the left stick to run",
+		},
+		keys = { mouse = "Shift", gamepad = "L3" },
+		learn = { "run" },
+		ready = function(_, seen)
+			return has(seen, "walked", 25)
+		end,
+		mark = "run",
+	},
+	{
+		id = "smooth",
+		code = "d",
+		icon = "settings",
+		text = {
+			mouse = "Game feels slow? Turn on Low detail in Settings",
+			touch = "Game feels slow? Turn on Low detail in Settings",
+			gamepad = "Game feels slow? Turn on Low detail in Settings",
+		},
+		learn = {},
+		done = function(me)
+			return me.settings.lowDetail == true
+		end,
+		ready = function(_, seen)
+			return has(seen, "slow", 20)
+		end,
+		mark = "menu:settings",
+	},
+	{
+		id = "collectKey",
+		code = "e",
+		icon = "m:berry",
+		text = { mouse = "Next to a forager? Press E to harvest it" },
+		keys = { mouse = "E" },
+		learn = { "collectKey" },
+		ready = function(_, seen)
+			return has(seen, "label", 4)
+		end,
+		at = "forager",
+	},
+	{
+		id = "workers",
+		code = "f",
+		icon = "worker",
+		text = {
+			mouse = "Click Workers to hear if your foragers need more hands",
+			touch = "Tap Workers to hear if your foragers need more hands",
+			gamepad = "Choose Workers to hear if your foragers need more hands",
+		},
+		learn = { "workers" },
+		ready = function(me)
+			return me.derived.jobs > me.derived.employed
+		end,
+		mark = "count:workers",
+	},
+	{
+		id = "focus",
+		code = "g",
+		icon = "shovel",
+		text = {
+			mouse = "Click a dig, then All diggers here, to finish it sooner",
+			touch = "Tap a dig, then All diggers here, to finish it sooner",
+			gamepad = "Mandibles on a dig: All diggers here finishes it sooner",
+		},
+		learn = { "FocusDig" },
+		done = function(me)
+			return me.digFocus ~= nil
+		end,
+		ready = function(me)
+			return #me.digQueue >= 2
+		end,
+		at = "dig",
+	},
+	{
+		id = "home",
+		code = "h",
+		icon = "home",
+		text = { mouse = "Press H to go straight home", gamepad = "Press LB to go straight home" },
+		keys = { mouse = "H", gamepad = "LB" },
+		learn = { "key:home" },
+		ready = function(_, seen)
+			return has(seen, "Teleport:home", 2)
+		end,
+	},
+	{
+		id = "quick",
+		code = "i",
+		icon = "mandibles",
+		text = { mouse = "Point at a building: F moves, C stashes, X sells" },
+		keys = { mouse = "F" },
+		learn = { "quick" },
+		ready = function(_, seen)
+			return has(seen, "move", 2)
+		end,
+	},
+	{
+		id = "reach",
+		code = "j",
+		icon = "stash",
+		text = {
+			mouse = "Point at a Granary or Marker to see its reach",
+			touch = "Tap a Granary or Marker to see its reach",
+			gamepad = "Mandibles on a Granary or Marker show its reach",
+		},
+		learn = { "reach" },
+		ready = function(me)
+			return auras(me) > 0
+		end,
+		at = "aura",
+	},
+	{
+		id = "digOrder",
+		code = "k",
+		icon = "shovel",
+		text = {
+			mouse = "Choose what is dug first: Swarm, then Digs",
+			touch = "Choose what is dug first: Swarm, then Digs",
+			gamepad = "Choose what is dug first: Swarm, then Digs",
+		},
+		learn = { "PrioritizeDig" },
+		ready = function(me)
+			return #me.digQueue > me.derived.diggers
+		end,
+		mark = "menu:swarm",
+	},
+	{
+		id = "hourly",
+		code = "l",
+		icon = "quests",
+		text = {
+			mouse = "New quests every hour: Quests, then Hourly",
+			touch = "New quests every hour: Quests, then Hourly",
+			gamepad = "New quests every hour: Quests, then Hourly",
+		},
+		learn = { "ClaimHourly" },
+		done = function(me)
+			return (me.stats.hourly or 0) > 0
+		end,
+		ready = function(me, seen)
+			return #me.hourly.slots > 0 and has(seen, "played", 420)
+		end,
+		mark = "menu:quests",
+	},
+	{
+		id = "line",
+		code = "m",
+		icon = "research",
+		text = {
+			mouse = "Line up more research. The next one starts by itself",
+			touch = "Line up more research. The next one starts by itself",
+			gamepad = "Line up more research. The next one starts by itself",
+		},
+		learn = { "QueueResearch" },
+		ready = function(me)
+			return next(me.research.active) ~= nil and size(me.research.done) >= 2
+		end,
+		mark = "menu:research",
+	},
+	{
+		id = "tree",
+		code = "n",
+		icon = "research",
+		text = {
+			mouse = "Drag the Instinct Tree to look around, roll the wheel to zoom",
+			touch = "Drag the Instinct Tree to look around, pinch to zoom",
+			gamepad = "Right stick moves the Instinct Tree, triggers zoom",
+		},
+		learn = { "tree" },
+		ready = function(_, seen)
+			return has(seen, "open:research", 2)
+		end,
+		mark = "menu:research",
+	},
+	{
+		id = "armies",
+		code = "o",
+		icon = "soldier",
+		text = {
+			mouse = "Two armies? Click a barracks and pick Army 2",
+			touch = "Two armies? Tap a barracks and pick Army 2",
+			gamepad = "Two armies? Mandibles on a barracks, then Army 2",
+		},
+		learn = { "AssignBarracks" },
+		done = function(me)
+			return next(me.assign) ~= nil
+		end,
+		ready = function(me)
+			return me.derived.armySlots >= 2 and barracks(me) >= 3
+		end,
+		at = "barracks",
+	},
+	{
+		id = "flags",
+		code = "p",
+		icon = "flag",
+		text = {
+			mouse = "Click a flag in the yard to send an army there",
+			touch = "Tap a flag in the yard to send an army there",
+		},
+		learn = { "flag" },
+		ready = function(_, seen)
+			return has(seen, "SendArmy", 2)
+		end,
+	},
+	{
+		id = "pins",
+		code = "q",
+		icon = "stash",
+		text = {
+			mouse = "Pin a building in your Stash to keep it on the hotbar",
+			touch = "Pin a building in your Stash to keep it on the hotbar",
+			gamepad = "Pin a building in your Stash to keep it on the hotbar",
+		},
+		learn = {},
+		done = function(me)
+			for i = 4, 8 do
+				if (me.settings["pin" .. i] or "") ~= "" then
+					return true
+				end
+			end
+			return false
+		end,
+		ready = function(me)
+			return size(me.inventory) > 3
+		end,
+		mark = "menu:stash",
+	},
+	{
+		id = "menuKeys",
+		code = "r",
+		icon = "shop",
+		text = {
+			mouse = "B opens the Shop, M the Swarm, N Research",
+			gamepad = "D-pad up opens the Shop, down the Swarm",
+		},
+		keys = { mouse = "B", gamepad = "D-pad" },
+		learn = { "key:shop", "key:map", "key:research" },
+		ready = function(_, seen)
+			return has(seen, "open", 8)
+		end,
+	},
+	{
+		id = "tabs",
+		code = "s",
+		icon = "book",
+		text = { gamepad = "LB and RB switch between the tabs of a window" },
+		keys = { gamepad = "RB" },
+		learn = { "tabs" },
+		ready = function(_, seen)
+			return has(seen, "open", 3)
+		end,
+	},
+	{
+		id = "ranking",
+		code = "t",
+		icon = "queens",
+		text = {
+			mouse = "Click the top of the leaderboard to fold it away",
+			touch = "Tap the crown to see the richest colonies",
+			gamepad = "Choose the top of the leaderboard to fold it away",
+		},
+		learn = { "ranking" },
+		ready = function(_, seen)
+			return has(seen, "played", 600)
+		end,
+		mark = "ranking",
+	},
+	{
+		id = "route",
+		code = "u",
+		icon = "swarm",
+		text = {
+			mouse = "Armies follow a route now: Swarm, then Add to route",
+			touch = "Armies follow a route now: Swarm, then Add to route",
+			gamepad = "Armies follow a route now: Swarm, then Add to route",
+		},
+		learn = { "QueueConquest" },
+		ready = function(me)
+			return me.research.done[routes] == true
+		end,
+		mark = "menu:swarm",
+	},
+	{
+		id = "overhead",
+		code = "v",
+		icon = "picnic",
+		text = {
+			mouse = "War Table: press Overhead in Swarm to see the whole yard",
+			touch = "War Table: tap Overhead in Swarm to see the whole yard",
+			gamepad = "War Table: choose Overhead in Swarm to see the whole yard",
+		},
+		learn = { "overhead" },
+		ready = function(me)
+			return tables(me) > 0
+		end,
+		mark = "menu:swarm",
+	},
+	{
+		id = "runners",
+		code = "w",
+		icon = "worker",
+		text = {
+			mouse = "Press Auto in the Shop and your runners buy it",
+			touch = "Tap Auto in the Shop and your runners buy it",
+			gamepad = "Choose Auto in the Shop and your runners buy it",
+		},
+		learn = { "SetAutoBuy" },
+		ready = function(me)
+			return runners(me) > 0
+		end,
+		mark = "menu:shop",
+	},
+	{
+		id = "codes",
+		code = "x",
+		icon = "gift",
+		text = {
+			mouse = "Codes give free Sugar and Amber: Shop, then Codes",
+			touch = "Codes give free Sugar and Amber: Shop, then Codes",
+			gamepad = "Codes give free Sugar and Amber: Shop, then Codes",
+		},
+		learn = { "RedeemCode" },
+		done = function(me)
+			return next(me.codes) ~= nil
+		end,
+		ready = function(_, seen)
+			return has(seen, "played", 900)
+		end,
+		mark = "menu:shop",
+	},
+	-- The game shows or says these at the right moment itself, so they only stand on the list.
+	{
+		id = "rotate",
+		code = "y",
+		icon = "mandibles",
+		text = {
+			mouse = "Placing something? R turns it",
+			touch = "Placing something? Drag it into place, tap Rotate to turn it",
+			gamepad = "Placing something? X turns it",
+		},
+		keys = { mouse = "R", gamepad = "X" },
+		learn = { "rotate" },
+	},
+	{
+		id = "drops",
+		code = "z",
+		icon = "amber",
+		text = {
+			mouse = "Amber falls on your land now and then. Run over it",
+			touch = "Amber falls on your land now and then. Run over it",
+			gamepad = "Amber falls on your land now and then. Run over it",
+		},
+		learn = {},
+		done = function(me)
+			return (me.stats.drop or 0) > 0
+		end,
+	},
+} :: { Tip }
+
+local function noted(me: Types.PlayerState, setting: string, tip: Tip): boolean
+	local codes = me.settings[setting]
+	return type(codes) == "string" and codes:find(tip.code, 1, true) ~= nil
+end
+
+-- Whether the player has used this themselves.
+function Tips.known(me: Types.PlayerState, tip: Tip): boolean
+	return noted(me, Tips.DONE, tip) or (tip.done ~= nil and tip.done(me))
+end
+
+-- What to show next on this device, if anything.
+function Tips.pick(kind: Kind, me: Types.PlayerState, seen: Seen): Tip?
+	for _, tip in Tips.list do
+		if
+			(tip.text :: any)[kind]
+			and tip.ready
+			and not Tips.known(me, tip)
+			and not noted(me, Tips.SHOWN, tip)
+			and tip.ready(me, seen)
+		then
+			return tip
+		end
+	end
+	return nil
+end
+return Tips
