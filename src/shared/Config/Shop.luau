@@ -127,6 +127,8 @@ local passes: { Pass } = {
 		modifiers = { { stat = "queen.slots", op = "add", value = 1 } },
 	},
 }
+-- Every bundle holds buildings that are useful on the first day, nothing by chance. One that can be bought again never
+-- holds more of them than its price buys one by one, or nobody would pay for a "building_<rarity>".
 local products: { Product } = {
 	{
 		key = "starter_pack",
@@ -134,12 +136,12 @@ local products: { Product } = {
 		robux = 9,
 		name = "Starter Pack",
 		group = "bundle",
-		desc = "Everything a new colony wants.",
+		desc = "Two Bullet Ants, more soldiers and new homes: a flying start.",
 		once = true,
 		grant = {
 			sugar = 25000,
 			amber = 50,
-			buildings = { nursery = 2, soldier_den = 2, scent_marker_work = 1 },
+			buildings = { bullet_den = 1, scent_marker_work = 1, nursery = 2, soldier_den = 2 },
 		},
 	},
 	{
@@ -148,8 +150,8 @@ local products: { Product } = {
 		robux = 19,
 		name = "Forager Pack",
 		group = "bundle",
-		desc = "An hour of double everything, and Amber to spend.",
-		grant = { amber = 40, boosts = { sugar = 3600, speed = 3600 } },
+		desc = "A Pollen Works, and an hour of double everything to fill it.",
+		grant = { amber = 40, buildings = { pollen_hive = 1 }, boosts = { sugar = 3600, speed = 3600 } },
 	},
 	{
 		key = "digger_pack",
@@ -157,8 +159,14 @@ local products: { Product } = {
 		robux = 19,
 		name = "Digger Pack",
 		group = "bundle",
-		desc = "Sugar for new buildings and an hour of double digging.",
-		grant = { sugar = 15000, hours = 1.5, amber = 20, boosts = { dig = 3600 } },
+		desc = "Room for 45 more workers, dug at double speed for an hour.",
+		grant = {
+			sugar = 15000,
+			hours = 1.5,
+			amber = 20,
+			buildings = { clay_flats = 1 },
+			boosts = { dig = 3600 },
+		},
 	},
 	{
 		key = "mega_pack",
@@ -166,11 +174,12 @@ local products: { Product } = {
 		robux = 79,
 		name = "Mega Pack",
 		group = "bundle",
-		desc = "Three hours of every boost, a heap of Sugar and Amber.",
+		desc = "Four fuzzy Bumblebees, and three hours of every boost.",
 		grant = {
 			sugar = 100000,
 			hours = 6,
 			amber = 200,
+			buildings = { bumble_burrow = 1 },
 			boosts = { sugar = 10800, speed = 10800, dig = 10800 },
 		},
 	},

@@ -20,6 +20,7 @@ local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Chamber = require(script.Parent.Tree.Chamber)
 local Icons = require(script.Parent.Icons)
+local Loot = require(script.Parent.Loot)
 local Market = require(script.Parent.Market)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
@@ -112,6 +113,22 @@ local function advice(summary: Summary): Note?
 	return nil
 end
 
+-- What the calendar holds today or, once that is claimed, tomorrow; and the next special day when it is another one.
+local function calendar(): Note
+	local me, now = State.me, Clock.now()
+	local ready, star, days = Daily.ready(me, now), Daily.nextStar(me, now)
+	local name = Loot.dayName(star)
+	return {
+		icon = "calendar",
+		text = if days == 0
+			then `Today's daily reward: {name}!`
+			elseif
+				days == 1
+			then `{if ready then "A daily reward is waiting. " else ""}The {name} comes tomorrow!`
+			else `{if ready then "A daily reward is waiting. " else ""}The {name} comes in {days} days!`,
+	}
+end
+
 -- The lines under the prizes, most important first.
 function Welcome.notes(summary: Summary, nothing: boolean): { Note }
 	local notes: { Note } = {}
@@ -135,6 +152,7 @@ function Welcome.notes(summary: Summary, nothing: boolean): { Note }
 	while #notes > 2 do
 		table.remove(notes)
 	end
+	table.insert(notes, calendar())
 	return notes
 end
 
@@ -318,7 +336,8 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		button("Later", "bark", 160)
 	end
 	if present then
-		button("Daily reward", "honey", 220, function()
+		local star, days = Daily.nextStar(me, Clock.now())
+		button(if days == 0 then `Get {Loot.dayName(star)}!` else "Daily reward", "honey", 250, function()
 			Bridge.open:Fire("daily")
 		end)
 	end

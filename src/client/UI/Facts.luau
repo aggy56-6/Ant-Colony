@@ -63,7 +63,10 @@ local function might(def: Types.BuildingDef): number
 	return (def.squad or 1) * math.sqrt(unit.hp * unit.damage / unit.cooldown)
 end
 function Facts.compare(def: Types.BuildingDef): Fact?
-	if not def.unit or not def.amber then
+	local power = Units.powers[def.unit or ""]
+	if power and power.kind == "champion" then
+		return { icon = "mandibles", text = "Always beats your best soldier" }
+	elseif not def.unit or not def.amber then
 		return nil
 	elseif Units.byId[def.unit].class == "support" then
 		return { icon = "heart", text = "Toughens up with your best soldier" }

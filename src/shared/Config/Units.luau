@@ -48,6 +48,8 @@ local rows: { { any } } = {
 	{ "jewel_wasp", "Jewel Wasp", "flying", 8, 6000, 720, 0.9, 14, 32, 2.8, 0, true, true, "sting", 0, "jewel", 1.7 },
 	{ "whip_scorpion", "Whip Scorpion", "artillery", 9, 14000, 2200, 2.6, 50, 13, 4.8, 8, true, true, "glob", 0, "whip", 1.9 },
 	{ "moon_roller", "Moon Roller", "titan", 11, 70000, 3600, 1.3, 12, 12, 7, 12, true, true, "melee", 0, "roller", 2.2 },
+	-- the reward calendar's own; its power below makes it grow with the colony
+	{ "peacock_spider", "Peacock Spider", "heavy", 8, 4800, 560, 1.1, 7, 21, 2.8, 5, true, true, "melee", 0, "peacock", 1.7 },
 }
 -- stylua: ignore end
 
@@ -61,7 +63,7 @@ local Units = {
 		drummer = { radius = 25, stats = { ["unit.range"] = 0.15, ["unit.haste"] = 0.15 } },
 		banner_major = { radius = 25, stats = { ["unit.damage"] = 0.2 } },
 	} :: { [string]: { radius: number, stats: { [string]: number } } },
-	-- What the ants of the Night Market can do and nobody else. Times in seconds, distances in studs. `worth`: a power
+	-- What the ants of the Night Market and the reward calendar can do and nobody else. Times in seconds, distances in studs. `worth`: a power
 	-- makes its owner count for this many times its plain damage and health when armies are weighed (tools/war).
 	powers = {
 		drummer = {
@@ -133,6 +135,12 @@ local Units = {
 			seconds = 6,
 			radius = 34,
 			share = 0.25,
+		},
+		peacock_spider = {
+			kind = "champion",
+			name = "Star of the show",
+			text = "Grows with your colony: always at least half again as strong as your best soldier.",
+			share = 1.5, -- of the health and the damage of the colony's best other fighter
 		},
 	} :: { [string]: Types.Power },
 	SUPPORT_SHARE = 0.4, -- supports have at least this much of the health of the colony's toughest soldier

@@ -57,8 +57,13 @@ end
 
 -- Title of a part of a list: a glossy pill with beads running out to both sides, and a note at the right.
 -- Returns the whole, the note and the title.
-function Art.section(text: string, color: Color3, props: Ui.Props?): (Frame, TextLabel, TextLabel)
-	local HEIGHT, PILL = 36, 250
+function Art.section(
+	text: string,
+	color: Color3,
+	props: Ui.Props?,
+	pillWidth: number?
+): (Frame, TextLabel, TextLabel)
+	local HEIGHT, PILL = 36, pillWidth or 250
 	local root = Ui.frame({ Size = UDim2.new(1, 0, 0, HEIGHT) })
 	local dark = Ui.shade(color, -0.45)
 	for side = -1, 1, 2 do

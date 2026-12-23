@@ -325,6 +325,14 @@ function Attacks.airMend(c: Frame, p: number, s: number)
 	c.beat -= 0.3 * h
 end
 
+-- Peacock spider: tips its fan at the target, springs, and the feathers stream behind until it lands.
+function Attacks.dazzle(c: Frame, p: number, s: number, reach: number)
+	local w, h = wind(p), hit(p)
+	Attacks.pounce(c, p, s, reach)
+	c.middle += 0.3 * w - 0.32 * h + 0.14 * ring(p, 2)
+	c.tailYaw += 0.12 * ring(p, 2)
+end
+
 ---------------------------------------------------------------- the Night Market's hunters
 
 -- Bolas spider: whirls the drop round its head, throws from the shoulder and leans after it.

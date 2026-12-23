@@ -30,10 +30,10 @@ You can change a price on the website at any time: the game shows whatever Roblo
 
 | Name | Now | Advice | What it does | Why | Key |
 | --- | --- | --- | --- | --- | --- |
-| Starter Pack | 9 | 9 | Everything a new colony wants. | The offer that turns a visitor into a buyer; leave it cheap | `starter_pack` |
-| Forager Pack | 19 | 19 | An hour of double everything, and Amber to spend. | Fine | `forager_pack` |
-| Digger Pack | 19 | 19 | Sugar for new buildings and an hour of double digging. | Fine | `digger_pack` |
-| Mega Pack | 79 | 79 | Three hours of every boost, a heap of Sugar and Amber. | Fine | `mega_pack` |
+| Starter Pack | 9 | 9 | Two Bullet Ants, more soldiers and new homes: 1 Bullet Ant Den (Rare), 1 Forage Marker (Rare), 2 Nurseries, 2 Soldier Dens, Sugar and Amber. Once per player. | The offer that turns a visitor into a buyer; leave it cheap | `starter_pack` |
+| Forager Pack | 19 | 19 | 1 Pollen Works (Rare), an hour of double everything, and Amber. | Fine | `forager_pack` |
+| Digger Pack | 19 | 19 | 1 Clay Flats (Rare, room for 45 workers), Sugar and an hour of double digging. | Fine | `digger_pack` |
+| Mega Pack | 79 | 79 | 1 Bumble Burrow (Legendary, four Bumblebees), three hours of every boost, a heap of Sugar and Amber. | Fine | `mega_pack` |
 | Double Sugar 15 min | 5 | 5 | Every sale pays double for a while. | Cheap way in | `boost_sugar_15` |
 | Double Sugar 1 hour | 15 | **9** | Every sale pays double for a while. | One hour of double sales is worth an hour of earnings; Sugar Pouch gives 1.25 hours for 9 | `boost_sugar_60` |
 | Double Speed 15 min | 5 | 5 | Foragers work twice as fast for a while. | Cheap way in | `boost_speed_15` |
@@ -65,6 +65,7 @@ You can change a price on the website at any time: the game shows whatever Roblo
 
 ## How purchases behave
 
+- Every pack holds buildings. Its card shows them with picture, name, rarity and number, and a window shows them again after buying. A pack that can be bought again never holds more in buildings than its price buys one by one, so single buildings keep their worth.
 - One product covers a whole rarity: Roblox only tells us "Rare Building" was paid for, so the game saves the player's pick first.
 - Bought boosts only run while the player is in the game, and buying the same one again adds time.
 - A receipt is confirmed only after the purchase is saved, so nothing is lost or given twice.

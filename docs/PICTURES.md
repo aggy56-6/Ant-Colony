@@ -2,7 +2,7 @@
 
 Icons in the interface are small 3D models built in code. On phones Roblox draws such models in few pixels, so phones and tablets show images of the same models instead. Computers keep the models, which turn towards the pointer.
 
-The images are `assets/pictures/sheet_1.png` to `sheet_9.png`, up to 25 pictures each. Until their ids are filled in, or if a sheet doesn't load, the models are drawn live as before.
+The images are `assets/pictures/sheet_1.png` to `sheet_10.png`, up to 25 pictures each. Until their ids are filled in, or if a sheet doesn't load, the models are drawn live as before.
 
 ## Uploading them
 
@@ -22,6 +22,6 @@ node tools/preview/ui/render.mjs .out/pictures.json .out/fine --clear
 python3 tools/pictures/shrink.py .out/fine assets/pictures
 ```
 
-Everything keeps its place and new things go to the end, so only the sheets that changed need uploading again. `Config/PictureNames`, written by the first command, says what is where. A new thing that is not on a sheet yet is drawn live. Until a changed sheet is uploaded, set its id in `Config/Pictures` to 0, or its old pictures show; if it only got new pictures, naming those in `waiting` is enough (now: `icon:trial` on sheet 9). `retired:` places held pictures nothing uses any more; they stay, so the rest of their sheet stays right.
+Everything keeps its place and new things go to the end, so only the sheets that changed need uploading again. If the last sheet is already uploaded, new things start on a new one (add its 0 to `sheets`) and the rest of the old sheet stays empty. `Config/PictureNames`, written by the first command, says what is where. A new thing that is not on a sheet yet is drawn live. Until a changed sheet is uploaded, set its id in `Config/Pictures` to 0, or its old pictures show. `retired:` places are empty or held pictures nothing uses any more; they stay, so the rest of their sheet stays right.
 
-Sheet 8 holds the queens and five Night Market barracks. Its id is 0 until it is uploaded, so phones draw those live. Sheet 9 holds the sixth barracks (Moon Roller) and is uploaded.
+Sheet 8 holds the queens and five Night Market barracks. Its id is 0 until it is uploaded, so phones draw those live. Sheet 9 holds the sixth barracks (Moon Roller) and is uploaded; nothing more goes on it. Sheet 10 holds the Peacock Stage and the Rainbow Falls of the daily rewards and the icon of Last Ant Standing; its id is 0 too, so phones draw them live.

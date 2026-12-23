@@ -15,9 +15,8 @@ local Pictures = {
 		113477837649360,
 		0, -- the queens and five Night Market barracks, waiting to be uploaded
 		72155066742106,
+		0, -- the two star buildings of the daily rewards, the icon of Last Ant Standing
 	} :: { number },
-	-- on a sheet that was uploaded before they were added: drawn live until the new one is up
-	waiting = { ["icon:trial"] = true } :: { [string]: boolean },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows
 	MARGIN = 0.93, -- the part of a cell the model fills; the rest is for its outline
@@ -30,9 +29,8 @@ end
 export type Cell = { sheet: number, x: number, y: number }
 -- "icon:shop:ff0000" and "building:granary:00ff00" are kept in one colour.
 function Pictures.find(key: string): Cell?
-	local plain = key:gsub(":%x%x%x%x%x%x$", "")
-	local place = places[key] or places[plain]
-	if not place or Pictures.waiting[plain] then
+	local place = places[key] or places[(key:gsub(":%x%x%x%x%x%x$", ""))]
+	if not place then
 		return nil
 	end
 	local each = Pictures.PER_ROW * Pictures.PER_ROW
