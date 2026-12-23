@@ -62,6 +62,7 @@ local PARK = CFrame.new(ORIGIN + Vector3.new(0, 2000, 0))
 local TICKS = Config.TICKS
 local READY = { nipper = 12, spitter = 3, brute = 2, burster = 3, matriarch = 1 } :: { [string]: number }
 local NEW_A_FRAME = 2
+local FLASH_REST = 0.3 -- a whole swarm at it must not keep somebody white
 local CORPSES = 16
 local NUMBERS = 10
 local NUMBER_LIFE = 0.75
@@ -402,7 +403,7 @@ function View.new(colour: Color3, entry: Logic.Entry): View
 			biteX, biteZ, biteAt = x, z, now
 			Bridge.soundAt:Fire("bite", world(x, 1, z))
 		elseif what == "hit" then
-			if actor then
+			if actor and now > actor.lit + FLASH_REST then
 				actor.lit = now + 0.08
 			end
 			if

@@ -1,12 +1,14 @@
--- lune run tools/amber [days] [seed]   What free Amber a casual (1 h a day) and an active player (4 h a day) earn.
+-- lune run tools/amber [days] [seed] [army]   What free Amber a casual (1 h a day) and an active player (4 h a day) earn.
 -- The colony is played by tests/support/bot, everything that can be claimed is claimed, and the war is a modest script:
--- a handful of places each visit, one boss an hour. Read it after changing any Amber reward.
+-- a handful of places each visit, one boss an hour. `army` is the one taken into Last Ant Standing, a number in
+-- tests/support/contender (4 = mid game, 5 = late; 0 = none). Read it after changing any Amber reward.
 local process = require("@lune/process")
 local Bot = require("../tests/support/bot")
 local Contender = require("../tests/support/contender")
 
 local DAYS = tonumber(process.args[1]) or 7
 local SEED = tonumber(process.args[2]) or 1
+local ARMY = tonumber(process.args[3]) or 4
 -- Minutes into a visit, place, kind, soldiers beaten there. After these, one more place every half hour.
 local WAR = {
 	{ 6, "twig_1", "TwigCamp", 4 },
@@ -19,8 +21,8 @@ local WAR = {
 local LATER = { "FlowerLab", "DewWell", "PebbleGarrison", "StumpFort" }
 local FIRST_HOUR_OF_LAND = 0.4 -- the share of the script a colony manages on its first day
 local BOSS_AMBER = 22 -- 15 to 60 for each boss; one shows up in about three hours of four
--- Last Ant Standing: how often somebody who is there when the mound opens goes in, with what skill and how many times
-local TRIAL = { share = 0.75, skill = "average", runs = 2 }
+-- Last Ant Standing: how often somebody who is there while the mound is open goes in, and with what skill
+local TRIAL = { share = 0.75, skill = "average" }
 local PLAYERS = {
 	{ name = "casual, 1 h a day", visits = { { 18.2, 19.2 } } },
 	{ name = "active, 4 h a day", visits = { { 9.1, 10.6 }, { 17.2, 19.7 } } },
@@ -61,7 +63,7 @@ for _, who in PLAYERS do
 	end
 	local start, seen, stage, bosses, lastVisit = nil, nil, 0, 0, -1
 	local soldiers = 0
-	local trialDice, trialOpening, trialRuns = dice(SEED), 0, 0
+	local trialDice, trialOpening, trialDay, trialToday = dice(SEED), 0, 0, 0
 	Bot.play({
 		seed = SEED,
 		hours = DAYS * 24,
@@ -143,24 +145,22 @@ for _, who in PLAYERS do
 				end
 				claim("hourly bonus", "ClaimHourlyBonus")
 				claim("challenges", "ClaimChallenges")
-				local trial = h:serverModule("World").root.trial
-				if trial.open and trial.changesAt ~= trialOpening and played > 120 then
-					trialOpening = trial.changesAt
-					trialRuns = if trialDice() < TRIAL.share then TRIAL.runs else 0
-				end
-				if trialRuns > 0 and p.Character then
-					trialRuns -= 1
-					local T, Logic = h:shared("Config/Trial"), h:shared("Logic/Trial")
-					local back = p.Character:GetPivot()
-					p.Character:PivotTo(h:shared("Config/Territories").MOUND)
-					local ok, run = h:request(p, "TrialStart")
-					if ok then
-						local seed = math.floor(trialDice() * 1e6)
-						local s = Contender.play(Logic, T, Contender.skill(TRIAL.skill), seed)
-						h:serverModule("Services/TrialService").peek(colony).score = s.score
-						claim("last ant", "TrialStop", run.id)
+				local T = h:shared("Config/Trial")
+				local opening, open = T.opening(now)
+				if ARMY > 0 and open and opening ~= trialOpening then
+					trialOpening = opening
+					if trialDice() < TRIAL.share then
+						local entry = Contender.entry(h, Contender.ARMIES[ARMY])
+						local skill, seed = Contender.skill(TRIAL.skill), math.floor(trialDice() * 1e6)
+						local wave = Contender.play(h:shared("Logic/Trial"), T, skill, seed, entry).wave
+						if now // 86400 ~= trialDay then
+							trialDay, trialToday = now // 86400, 0
+						end
+						local amber = math.min(T.amber(wave), T.PER_DAY - trialToday)
+						trialToday += amber
+						colony:give("amber", amber)
+						note("last ant", day, amber)
 					end
-					p.Character:PivotTo(back)
 				end
 				local drop = data.derived.drop
 				if drop and p.Character and now % 7 < 5 then -- now and then nobody looks
