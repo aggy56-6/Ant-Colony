@@ -9,6 +9,7 @@ local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
 local ContextBar = require(Client.World.ContextBar)
 local Pointer = require(Client.World.Pointer)
+local Fight = require(script.Parent.Fight)
 
 export type Act = {
 	layers: { [string]: number }, -- interface layers left on, and how much larger than life
@@ -136,6 +137,34 @@ local acts: { [string]: Act } = {
 			{ at = 1, run = open("research", "Colony") },
 		},
 	},
-	queen = { layers = { Overlay = 1.35 }, cues = {} },
+	queen = {
+		layers = { Overlay = 1.35 },
+		start = function(trove, _, screen)
+			-- only the reveal: the welcome window or a tip may be open below it
+			local layer = (screen.Parent :: Instance):FindFirstChild("Overlay")
+			local root = layer and layer:FindFirstChild("Root")
+			for _, child in if root then root:GetChildren() else {} do
+				if child:IsA("GuiObject") and child.ZIndex ~= 40 and child.Visible then
+					child.Visible = false
+					trove:add(function()
+						child.Visible = true
+					end)
+				end
+			end
+			return function() end
+		end,
+		cues = {},
+	},
+	trial = {
+		layers = { Trial = 0.95 },
+		start = function(trove)
+			return Fight.start(
+				trove,
+				"tempest",
+				{ bolas_spider = 3, moon_roller = 2, stag_beetle = 3, hornet = 4, soldier = 2 }
+			)
+		end,
+		cues = {},
+	},
 }
 return acts

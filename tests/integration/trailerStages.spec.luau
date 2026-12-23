@@ -91,6 +91,10 @@ return {
 		film("market", function()
 			return World.root.nightMarket.open
 		end)
+		film("trial", function()
+			local arena = yard:FindFirstChild("Trial")
+			return arena and #arena:GetDescendants() > 200 and p.PlayerGui.Trial.Enabled
+		end)
 		film("boss", function()
 			return World.root.boss ~= nil
 		end)

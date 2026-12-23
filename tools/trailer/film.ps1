@@ -4,7 +4,7 @@
 # Needs Studio open on the copy (Workspace attribute Trailer = true) with Rojo connected, and ffmpeg.
 param(
 	[string]$Out,
-	[string[]]$Scenes = @('crumb', 'build', 'grow', 'research', 'queen', 'march', 'clash', 'flag', 'market', 'boss', 'empire'),
+	[string[]]$Scenes = @('crumb', 'build', 'grow', 'research', 'queen', 'march', 'clash', 'flag', 'market', 'trial', 'boss', 'empire'),
 	[double]$Rate = 0.25,
 	[string]$Quality = 'Level21',
 	[long]$Place = 105332462357544

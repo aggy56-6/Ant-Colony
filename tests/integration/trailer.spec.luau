@@ -46,7 +46,7 @@ return {
 		local from = camera.CFrame.Position
 		h:advance(8, 1 / 30)
 		t.ok((camera.CFrame.Position - from).Magnitude > 50, "the camera travels")
-		h:advance(24, 1 / 30)
+		h:advance(29, 1 / 30)
 		t.eq(p.PlayerGui:FindFirstChild("Trailer"), nil, "over")
 		t.eq(yard:FindFirstChild("Trailer"), nil, "its ants are gone")
 		t.eq(yard:GetAttribute("TrailerScene"), nil)
@@ -54,16 +54,17 @@ return {
 		h:assertClean()
 	end,
 
-	["the takes follow each other without gaps and fill thirty seconds"] = function(t)
+	["the takes follow each other without gaps and have an order"] = function(t)
 		local h, p = boot(true, true)
 		local Shots = shots(h, p)
 		local at = 0
 		for _, take in Shots.takes do
-			t.eq(take.keys[1].t, at, take.scene .. " starts where the last one ended")
+			t.eq(take.keys[1].t, 0, take.scene)
+			t.eq(take.start, at, take.scene .. " starts where the last one ended")
 			for i = 2, #take.keys do
 				t.ok(take.keys[i].t > take.keys[i - 1].t, take.scene .. " keys are in order")
 			end
-			at = take.keys[#take.keys].t
+			at += take.keys[#take.keys].t
 		end
 		t.eq(at, Shots.LENGTH)
 	end,
@@ -74,7 +75,7 @@ return {
 		local all = table.clone(Shots.takes)
 		table.move(Shots.openings, 1, #Shots.openings, #all + 1, all)
 		for _, take in all do
-			local first, last = take.keys[1].t, take.keys[#take.keys].t
+			local first, last = 0, take.keys[#take.keys].t
 			local before, speed = nil, nil
 			for i = 0, math.floor((last - first) * 60) do
 				local view, fov = Shots.view(take, 1, first + i / 60)
@@ -91,6 +92,6 @@ return {
 			end
 		end
 		local take = Shots.takes[#Shots.takes]
-		t.eq((Shots.view(take, 1, 29.6).Position - Shots.view(take, 1, 30).Position).Magnitude, 0)
+		t.eq((Shots.view(take, 1, 2.6).Position - Shots.view(take, 1, 3).Position).Magnitude, 0)
 	end,
 }

@@ -23,6 +23,7 @@ local BuildingService = require(Services.BuildingService)
 local ColonyService = require(Services.ColonyService)
 local EventService = require(Services.EventService)
 local TerritoryService = require(Services.TerritoryService)
+local TrialService = require(Services.TrialService)
 local UnitService = require(Services.UnitService)
 type Colony = ColonyService.Colony
 type Unit = Combat.Unit
@@ -155,9 +156,11 @@ end
 local function night(open: boolean)
 	local items = {}
 	if open then
-		for i = 1, Shop.nightMarket.slots do
-			local def = Buildings.get(Shop.nightMarket.pool[i][1])
-			items[i] = { id = def.id, amber = def.amber :: number, stock = 1 }
+		for _, shelf in Shop.nightMarket.shelves do
+			for i = 1, shelf.slots do
+				local def = Buildings.get(shelf.rows[i][1])
+				table.insert(items, { id = def.id, amber = def.amber :: number, stock = 1 })
+			end
 		end
 	end
 	World.set({ "nightMarket" }, { open = open, changesAt = Clock.now() + 900, items = items })
@@ -235,10 +238,10 @@ local scenes: { [string]: Scene } = {
 	},
 	research = { length = 1.5 },
 	queen = {
-		length = 1.5,
+		length = 2.1,
 		lead = 3.6, -- the reveal spins for 3.4 seconds and stops for half a second
 		before = function(colony)
-			colony:effect("queenRoll", { id = "aurora", duplicate = false, amber = 0 })
+			colony:effect("queenRoll", { id = "tempest", duplicate = false, amber = 0 })
 		end,
 	},
 	march = { length = 1.3 },
@@ -287,10 +290,16 @@ local scenes: { [string]: Scene } = {
 		},
 	},
 	market = {
-		length = 3.5,
+		length = 3,
 		lead = 2.4, -- the moth lands 4.6 seconds after the market opens
 		before = function()
 			night(true)
+		end,
+	},
+	trial = {
+		length = 3.4, -- the take, and a moment to build the arena; the fight itself is on the client
+		setup = function()
+			night(false)
 		end,
 	},
 	boss = {
@@ -351,6 +360,7 @@ local function prepare(colony: Colony)
 	end
 	ready[colony] = true
 	BotService.set(0) -- wild colonies think for themselves; the rivals here only do as they are told
+	TrialService.set(false) -- no notice about the minigame over the picture
 	colony.displayName = "Sunny Mound" -- nobody's name is in the film
 	colony:set({ "identity", "name" }, "Sunny Mound")
 	ColonyService.publishIdentity(colony)

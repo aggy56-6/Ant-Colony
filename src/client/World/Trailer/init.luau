@@ -137,7 +137,6 @@ function Trailer.play(scene: string)
 		return
 	end
 	filming = true
-	local from = if only then only.keys[1].t else 0
 	local to = if only then only.keys[#only.keys].t else Shots.LENGTH
 	-- with tools/trailer's FilmClock the whole game is slowed already, this included
 	local rate = if Workspace:GetAttribute("FilmClock")
@@ -191,7 +190,7 @@ function Trailer.play(scene: string)
 		end
 	end
 
-	local t, waited, after = from, 0, 0
+	local t, waited, after = 0, 0, 0
 	local shown: Shots.Take? = nil
 	local plot = Territories.plotCFrame(slot)
 	local act: Acts.Act? = nil
@@ -202,7 +201,7 @@ function Trailer.play(scene: string)
 	end)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Last.Value, function(dt: number)
 		if waited < SLATE then
-			waited += dt
+			waited += math.min(dt, SLOWEST) -- a scene may take a moment to build
 		elseif t < to then
 			t = math.min(to, t + math.min(dt, SLOWEST) * rate)
 		else
@@ -210,6 +209,7 @@ function Trailer.play(scene: string)
 		end
 		slate.Visible = waited < SLATE or t >= to
 		local take = if only then only else Shots.at(t)
+		local since = if only then t else t - take.start :: number
 		if take ~= shown then
 			shown = take
 			for owner, crowd in crowds do
@@ -221,17 +221,20 @@ function Trailer.play(scene: string)
 				moveOn = act.start(props, plot, screen)
 			end
 		end
-		clear(if act and not tall and t - take.keys[1].t < (act.hide or math.huge) then act.layers else nil)
-		camera.CameraType = Enum.CameraType.Scriptable -- a spawning avatar takes it back
-		local view, fov = Shots.view(take, slot, t)
-		camera.CFrame = if tall then view * CFrame.Angles(0, 0, math.pi / 2) else view
-		camera.FieldOfView = if tall then fov * (take.tall or TALL) else fov
-		if walks[take] then
-			walks[take](t - take.keys[1].t)
+		clear(if act and not tall and since < (act.hide or math.huge) then act.layers else nil)
+		local view, fov = Shots.view(take, slot, since)
+		local function aim()
+			camera.CameraType = Enum.CameraType.Scriptable -- a spawning avatar takes it back
+			camera.CFrame = if tall then view * CFrame.Angles(0, 0, math.pi / 2) else view
+			camera.FieldOfView = if tall then fov * (take.tall or TALL) else fov
 		end
-		local since = t - take.keys[1].t
+		aim()
+		if walks[take] then
+			walks[take](since)
+		end
 		if moveOn then
 			moveOn(since)
+			aim() -- the fight brings a camera of its own
 		end
 		while act and waited >= SLATE and act.cues[played + 1] and since >= act.cues[played + 1].at do
 			played += 1

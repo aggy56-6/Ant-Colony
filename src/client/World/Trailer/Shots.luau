@@ -1,7 +1,7 @@
 --!strict
--- The trailer's camera, as data: thirty seconds in takes with a cut between them. Times are seconds into the film.
+-- The trailer's camera, as data: takes with a cut between them. Times are seconds into the take.
 -- Frames: "plot" is the player's plot (the Picnic at z = -620, Stump Fort -465, gate -96, home mound at the middle),
--- "yard" has the Picnic at its middle and "market" the Market Log, whose stalls look along -Z.
+-- "yard" has the Picnic at its middle, "market" the Market Log, whose stalls look along -Z, "arena" the minigame's floor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Territories = require(ReplicatedStorage.Shared.Config.Territories)
 
@@ -9,7 +9,8 @@ export type Key = { t: number, at: Vector3, look: Vector3, fov: number, roll: nu
 export type Walk = { looks: { string }, count: number, speed: number, from: CFrame } -- a column walking along -Z
 export type Take = {
 	scene: string,
-	frame: "plot" | "yard" | "market",
+	frame: "plot" | "yard" | "market" | "arena",
+	start: number?, -- seconds into the film, set below
 	keys: { Key },
 	settle: boolean?, -- comes to rest on its last key
 	walk: Walk?,
@@ -18,7 +19,7 @@ export type Take = {
 
 local V, Angles = Vector3.new, CFrame.Angles
 local Shots = {}
-Shots.LENGTH = 30
+Shots.ARENA = CFrame.new(6000, 0, 6000) -- as in Trial/View
 
 -- An outward line across the grass between two Stump Forts, with the tallest food of the Picnic behind it.
 local TRAIL = Angles(0, math.rad(-30), 0)
@@ -48,30 +49,30 @@ local takes: { Take } = {
 		frame = "plot",
 		settle = true,
 		keys = {
-			{ t = 2.5, at = V(0, 5.5, -76), look = V(-10, 1, -52), fov = 72 },
-			{ t = 3.4, at = V(0, 5.5, -73), look = V(-9, 1, -48), fov = 72 },
-			{ t = 4.3, at = V(1, 5.5, -70), look = V(10, 1, -46), fov = 72 },
-			{ t = 4.9, at = V(2, 9, -72), look = V(6, 1, -36), fov = 70 },
-			{ t = 6, at = V(58, 62, -92), look = V(0, 0, 4), fov = 66 },
+			{ t = 0, at = V(0, 5.5, -76), look = V(-10, 1, -52), fov = 72 },
+			{ t = 0.9, at = V(0, 5.5, -73), look = V(-9, 1, -48), fov = 72 },
+			{ t = 1.8, at = V(1, 5.5, -70), look = V(10, 1, -46), fov = 72 },
+			{ t = 2.4, at = V(2, 9, -72), look = V(6, 1, -36), fov = 70 },
+			{ t = 3.5, at = V(58, 62, -92), look = V(0, 0, 4), fov = 66 },
 		},
 	},
 	{
 		scene = "grow",
 		frame = "plot",
 		keys = {
-			{ t = 6, at = V(-26, 4, -84), look = V(-36, 6, -50), fov = 62, roll = 0 },
-			{ t = 7, at = V(-38, 3.6, -48), look = V(-36, 6, -14), fov = 66, roll = 8 },
-			{ t = 8, at = V(-38, 4, -8), look = V(-16, 7, 26), fov = 68, roll = -12 },
-			{ t = 9, at = V(-12, 5, 34), look = V(24, 7, 40), fov = 66, roll = -10 },
-			{ t = 10, at = V(28, 7, 38), look = V(50, 7, 14), fov = 62, roll = 6 },
+			{ t = 0, at = V(-26, 4, -84), look = V(-36, 6, -50), fov = 62, roll = 0 },
+			{ t = 1, at = V(-38, 3.6, -48), look = V(-36, 6, -14), fov = 66, roll = 8 },
+			{ t = 2, at = V(-38, 4, -8), look = V(-16, 7, 26), fov = 68, roll = -12 },
+			{ t = 3, at = V(-12, 5, 34), look = V(24, 7, 40), fov = 66, roll = -10 },
+			{ t = 4, at = V(28, 7, 38), look = V(50, 7, 14), fov = 62, roll = 6 },
 		},
 	},
 	{ -- the Instinct Tree fills the screen here once the menus are staged
 		scene = "research",
 		frame = "plot",
 		keys = {
-			{ t = 10, at = V(-6, 88, -10), look = V(-6, 0, -4), fov = 60 },
-			{ t = 11.5, at = V(10, 66, 2), look = V(10, 0, 8), fov = 56 },
+			{ t = 0, at = V(-6, 88, -10), look = V(-6, 0, -4), fov = 60 },
+			{ t = 1.5, at = V(10, 66, 2), look = V(10, 0, 8), fov = 56 },
 		},
 	},
 	{ -- stands in for the Queen's Court
@@ -79,8 +80,8 @@ local takes: { Take } = {
 		frame = "plot",
 		settle = true,
 		keys = {
-			{ t = 11.5, at = V(18, 11, 44), look = V(0, 15, 120), fov = 54 },
-			{ t = 13, at = V(7, 9, 66), look = V(0, 14, 120), fov = 48 },
+			{ t = 0, at = V(18, 11, 44), look = V(0, 15, 120), fov = 54 },
+			{ t = 2.1, at = V(7, 9, 66), look = V(0, 14, 120), fov = 48 },
 		},
 	},
 	{
@@ -93,18 +94,18 @@ local takes: { Take } = {
 			from = CFrame.new(0, 0, -84),
 		},
 		keys = {
-			{ t = 13, at = V(1, 11, -44), look = V(0, 4, -96), fov = 66 },
-			{ t = 14.3, at = V(0, 8, -64), look = V(0, 6, -130), fov = 74 },
+			{ t = 0, at = V(1, 11, -44), look = V(0, 4, -96), fov = 66 },
+			{ t = 1.3, at = V(0, 8, -64), look = V(0, 6, -130), fov = 74 },
 		},
 	},
 	{
 		scene = "clash",
 		frame = "plot",
 		keys = {
-			{ t = 14.3, at = V(-26, 5, -452), look = V(-14, 5, -470), fov = 76, roll = 5 },
-			{ t = 14.7, at = V(-23, 5, -447), look = V(0, 5, -467), fov = 72, roll = 0 },
-			{ t = 15.6, at = V(-11, 4.6, -443), look = V(1, 5, -467), fov = 66 },
-			{ t = 17, at = V(13, 5, -443), look = V(-1, 6, -467), fov = 62 },
+			{ t = 0, at = V(-26, 5, -452), look = V(-14, 5, -470), fov = 76, roll = 5 },
+			{ t = 0.4, at = V(-23, 5, -447), look = V(0, 5, -467), fov = 72, roll = 0 },
+			{ t = 1.3, at = V(-11, 4.6, -443), look = V(1, 5, -467), fov = 66 },
+			{ t = 2.7, at = V(13, 5, -443), look = V(-1, 6, -467), fov = 62 },
 		},
 	},
 	{
@@ -112,8 +113,8 @@ local takes: { Take } = {
 		frame = "plot",
 		settle = true,
 		keys = {
-			{ t = 17, at = V(24, 5, -448), look = V(0, 20, -465), fov = 70 },
-			{ t = 18.5, at = V(20, 9, -442), look = V(0, 34, -465), fov = 64 },
+			{ t = 0, at = V(24, 5, -448), look = V(0, 20, -465), fov = 70 },
+			{ t = 1.5, at = V(20, 9, -442), look = V(0, 34, -465), fov = 64 },
 		},
 	},
 	{
@@ -121,21 +122,31 @@ local takes: { Take } = {
 		frame = "market",
 		settle = true,
 		keys = {
-			{ t = 18.5, at = V(20, 88, -140), look = V(56, 16, 0), fov = 66 },
-			{ t = 19.6, at = V(44, 40, -104), look = V(82, 14, -8), fov = 66 },
-			{ t = 20.8, at = V(82, 13, -72), look = V(101, 12, -12), fov = 62 },
-			{ t = 22, at = V(122, 9, -60), look = V(101, 12, -12), fov = 58 },
+			{ t = 0, at = V(20, 88, -140), look = V(56, 16, 0), fov = 66 },
+			{ t = 0.9, at = V(36, 44, -112), look = V(82, 14, -8), fov = 66 },
+			{ t = 1.9, at = V(66, 15, -78), look = V(99, 12, -12), fov = 62 },
+			{ t = 3, at = V(84, 9, -58), look = V(101, 12, -12), fov = 58 }, -- the mound of the minigame is on the left
+		},
+	},
+	{ -- "Last Ant Standing": the new queen and her swarm
+		scene = "trial",
+		frame = "arena",
+		tall = 1,
+		keys = {
+			{ t = 0, at = V(-20, 9, 27), look = V(0, 4, 0), fov = 60 },
+			{ t = 1.2, at = V(-4, 15, 33), look = V(0, 3, -3), fov = 62 },
+			{ t = 3, at = V(20, 27, 33), look = V(0, 1, -4), fov = 62 },
 		},
 	},
 	{
 		scene = "boss",
 		frame = "yard",
 		keys = {
-			{ t = 22, at = V(9, 1.7, 36), look = V(0, 13, 0), fov = 70 },
-			{ t = 23.6, at = V(7, 1.9, 27), look = V(0, 19, 0), fov = 78 },
-			{ t = 24.4, at = V(16, 3, 29), look = V(0, 15, 0), fov = 76 },
-			{ t = 25.8, at = V(35, 9, 19), look = V(0, 12, 0), fov = 68 },
-			{ t = 27, at = V(39, 15, -3), look = V(0, 10, 0), fov = 60 },
+			{ t = 0, at = V(9, 1.7, 36), look = V(0, 13, 0), fov = 70 },
+			{ t = 1.6, at = V(7, 1.9, 27), look = V(0, 19, 0), fov = 78 },
+			{ t = 2.4, at = V(16, 3, 29), look = V(0, 15, 0), fov = 76 },
+			{ t = 3.8, at = V(35, 9, 19), look = V(0, 12, 0), fov = 68 },
+			{ t = 5, at = V(39, 15, -3), look = V(0, 10, 0), fov = 60 },
 		},
 	},
 	{
@@ -144,15 +155,21 @@ local takes: { Take } = {
 		frame = "yard",
 		settle = true,
 		keys = {
-			{ t = 27, at = V(0, 26, 70), look = V(0, 8, 0), fov = 60 },
-			{ t = 28, at = V(0, 280, 330), look = V(0, 0, 40), fov = 66 },
-			{ t = 29.5, at = V(0, 700, 890), look = V(0, 0, 190), fov = 62 },
-			{ t = 30, at = V(0, 700, 890), look = V(0, 0, 190), fov = 62 }, -- half a second still, for the loop
+			{ t = 0, at = V(0, 26, 70), look = V(0, 8, 0), fov = 60 },
+			{ t = 1, at = V(0, 280, 330), look = V(0, 0, 40), fov = 66 },
+			{ t = 2.5, at = V(0, 700, 890), look = V(0, 0, 190), fov = 62 },
+			{ t = 3, at = V(0, 700, 890), look = V(0, 0, 190), fov = 62 }, -- half a second still, for the loop
 		},
 	},
 }
 Shots.takes = takes
--- Other openings, to choose from.
+local length = 0
+for _, take in takes do
+	take.start = length
+	length += take.keys[#take.keys].t
+end
+Shots.LENGTH = length
+-- Other openings to choose from, and takes for thumbnails.
 local openings: { Take } = {
 	{ -- its face fills the picture, then the camera races back and the Picnic rises behind it
 		scene = "crumb_reveal",
@@ -196,7 +213,7 @@ end
 
 function Shots.at(t: number): Take
 	for _, take in takes do
-		if t < take.keys[#take.keys].t then
+		if t < take.start :: number + take.keys[#take.keys].t then
 			return take
 		end
 	end
@@ -218,10 +235,11 @@ function Shots.frame(take: Take, slot: number): CFrame
 	return if take.frame == "plot"
 		then Territories.plotCFrame(slot)
 		elseif take.frame == "market" then Territories.MARKET
+		elseif take.frame == "arena" then Shots.ARENA
 		else CFrame.new()
 end
 
--- Where the camera is `t` seconds into the film, in world space, and its field of view.
+-- Where the camera is `t` seconds into the take, in world space, and its field of view.
 function Shots.view(take: Take, slot: number, t: number): (CFrame, number)
 	local keys = take.keys
 	local last = #keys
