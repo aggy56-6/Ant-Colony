@@ -24,7 +24,10 @@ function Actions.send(button: Ui.Button?, onDone: ((any) -> ())?, name: string, 
 		if not ok then
 			Bridge.sound:Fire("error")
 			Bridge.toast:Fire("bad", if type(result) == "string" then result else "That didn't work")
-		elseif onDone then
+			return
+		end
+		Bridge.did:Fire(name, args[1])
+		if onDone then
 			onDone(result)
 		end
 	end)

@@ -370,6 +370,17 @@ function Logic.deliver(
 	return fresh
 end
 
+-- How many trophies a member can still take from one rival today.
+function Logic.trophiesLeft(mine: Types.SupercolonyMembership, rival: string, now: number): number
+	local taken = if mine.day == now // 86400 then mine.victims[rival] or 0 else 0
+	return math.max(0, Config.VICTIM_CAP - taken)
+end
+
+-- And with land and bosses together.
+function Logic.extraLeft(mine: Types.SupercolonyMembership, now: number): number
+	return math.max(0, Config.EXTRA_CAP - (if mine.day == now // 86400 then mine.extra else 0))
+end
+
 function Logic.summary(doc: Doc): Types.SupercolonySummary
 	return {
 		id = doc.id,

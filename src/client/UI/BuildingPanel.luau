@@ -141,17 +141,18 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	local base = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 	base:Destroy() -- the ink stroke replaces the card's paper edge
 
-	local function line(icon: string, text: string, tint: Color3?): TextLabel
+	local function line(icon: string, text: string, tint: Color3?, height: number?): TextLabel
+		local tall = height or 34
 		local label = Ui.fit(text, 22, {
 			FontFace = Theme.body,
 			TextColor3 = tint or Theme.text,
 			Position = UDim2.fromOffset(42, 4),
-			Size = UDim2.new(1, -50, 0, 26),
+			Size = UDim2.new(1, -50, 0, tall - 8),
 		})
 		Ui.frame(
 			{
 				LayoutOrder = #info:GetChildren(),
-				Size = UDim2.new(1, 0, 0, 34),
+				Size = UDim2.new(1, 0, 0, tall),
 				BackgroundColor3 = Theme.ink,
 				BackgroundTransparency = 0.5,
 				Parent = info,
@@ -159,7 +160,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			{
 				Ui.corner(11),
 				Ui.stroke(1.5, Ui.shade(color, 0.3), 0.7),
-				Icons.at(icon, 32, { Position = UDim2.fromOffset(4, 1) }),
+				Icons.at(icon, 32, { Position = UDim2.fromOffset(4, tall / 2 - 16) }),
 				label,
 			} :: { any }
 		)
@@ -338,10 +339,15 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			)
 			collect(row(1), 1).setEnabled(total >= 1)
 		else
+			local power = Facts.power(def)
 			for _, fact in Facts.building(def) do
-				line(fact.icon, fact.text)
+				if not power or fact.icon ~= "shovel" then -- it is dug already, and the power needs the room
+					line(fact.icon, fact.text)
+				end
 			end
-			if def.kind == "special" then
+			if power then
+				line("night", power, Theme.tones.honey.light, 62)
+			elseif def.kind == "special" then
 				line("flag", def.desc)
 			end
 		end

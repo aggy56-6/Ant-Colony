@@ -109,6 +109,7 @@ function Yard.new(options)
 	math.randomseed(11)
 	h:runScripts("server")
 	h:advance(0.1)
+	h:serverModule("Services/TrialService").set(false) -- it goes by the clock on the wall
 	local players = {}
 	for i = 1, o.players or 6 do
 		players[i] = h:join("P" .. i, 100 + i)

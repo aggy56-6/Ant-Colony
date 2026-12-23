@@ -121,7 +121,7 @@ return {
 		local s = text("flower_1", { progress = 1, owner = "42", contested = false, defenders = 0 })
 		t.eq(s.title, "Poppy Lab")
 		t.eq(s.holder, "Yours")
-		t.eq(s.gives, "+40 workers  +20% sales  +5% research")
+		t.eq(s.gives, "+80 workers  +20% sales  +5% research")
 		s = text("twig_3", { progress = 0, contested = false, defenders = 2 })
 		t.eq(s.holder, "Very easy, 2 guarding")
 		s = text("twig_1", { progress = 0, contested = false, defenders = 0, protectedUntil = 165 })
@@ -306,7 +306,9 @@ return {
 	end,
 	["a yard saved into the place is kept"] = function(t)
 		local w = boot()
-		t.eq(#w.workspace.World:GetChildren(), 0)
+		local added = w.workspace.World:GetChildren()
+		t.eq(#added, 1, "only the mound of the challenge, which older yards lack")
+		t.eq(added[1].Name, "Mound")
 	end,
 	["six grown colonies stay inside the part budget, nearest in full detail"] = function(t)
 		local w = boot({ bots = false }) -- wild ones would dig on in the same plots

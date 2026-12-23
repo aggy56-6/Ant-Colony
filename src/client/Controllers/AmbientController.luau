@@ -1,5 +1,6 @@
 --!strict
--- Life around the game: weather per event, butterflies, strolling workers, falling amber, the Market Log's boards, moth and stalls.
+-- Life around the game: weather per event, butterflies, strolling workers, falling amber, the Market Log's boards, moth
+-- and stalls, the mound of the challenge.
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -12,8 +13,10 @@ local AmberDrop = require(Client.World.AmberDrop)
 local Boards = require(Client.World.Boards)
 local Butterflies = require(Client.World.Butterflies)
 local Keepers = require(Client.World.Keepers)
+local TrialHost = require(Client.World.TrialHost)
 local Walkers = require(Client.World.Walkers)
 local Weather = require(Client.World.Weather)
+local TrialController = require(script.Parent.TrialController)
 
 local FLYING_WEATHER = { seeds = true, petals = true, pollen = true }
 local AmbientController = {}
@@ -35,6 +38,8 @@ local function arrived(piece: Instance)
 		Weather.addClouds(piece)
 	elseif piece.Name == "Market" then
 		openMarket(piece)
+	elseif piece.Name == "Mound" then
+		TrialHost.open(piece :: Model)
 	end
 end
 
@@ -61,9 +66,14 @@ function AmbientController.Start()
 	State.observe("world.nightMarket.open", sky)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		local screen = prompt:GetAttribute("Screen")
-		if type(screen) == "string" then
+		if screen == "trial" then
+			TrialController.enter()
+		elseif type(screen) == "string" then
 			Bridge.open:Fire(screen)
 		end
+	end)
+	Bridge.play:Connect(function(on)
+		ProximityPromptService.Enabled = not on -- the avatar waits right beside the mound's
 	end)
 	local yard = Workspace:WaitForChild("World")
 	yard.ChildAdded:Connect(arrived)

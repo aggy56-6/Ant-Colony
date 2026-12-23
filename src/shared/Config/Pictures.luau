@@ -13,7 +13,10 @@ local Pictures = {
 		95880353539279,
 		85335851758294,
 		113477837649360,
-		110171397411796,
+		0, -- the queens and five Night Market barracks, waiting to be uploaded
+		72155066742106,
+		87337526615618,
+		0, -- newer icons, waiting to be uploaded
 	} :: { number },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows
@@ -25,11 +28,9 @@ for i, name in order do
 end
 
 export type Cell = { sheet: number, x: number, y: number }
--- "icon:shop:ff0000" and "building:granary:00ff00" are kept in one colour, queens in each of theirs.
+-- "icon:shop:ff0000" and "building:granary:00ff00" are kept in one colour.
 function Pictures.find(key: string): Cell?
-	local kind, id = key:match("^(%a+):([^:]+:?[^:]*)")
-	local place = places[key]
-		or if kind ~= "queen" and id then places[key:gsub(":%x%x%x%x%x%x$", "")] else nil
+	local place = places[key] or places[(key:gsub(":%x%x%x%x%x%x$", ""))]
 	if not place then
 		return nil
 	end

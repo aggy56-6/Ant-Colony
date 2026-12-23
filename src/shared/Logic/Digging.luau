@@ -37,16 +37,21 @@ function Digging.speed(count: number, buildSpeed: number): number
 	return total * buildSpeed
 end
 
+-- Work left at `now` on a building that was given diggers at `lastTick`; one that waits for them keeps what it had.
+function Digging.left(b: Types.Building, now: number): number
+	local work = b.work or 0
+	if b.doneAt and b.doneAt > b.lastTick then
+		work *= math.clamp((b.doneAt - now) / (b.doneAt - b.lastTick), 0, 1)
+	end
+	return work
+end
+
 -- 0..1 progress of an unfinished building, for bars on the client.
 function Digging.progress(b: Types.Building, def: Types.BuildingDef, now: number): number
 	if b.built or def.buildTime <= 0 then
 		return 1
 	end
-	local work = b.work or def.buildTime
-	if b.doneAt and b.doneAt > b.lastTick then
-		work *= math.clamp((b.doneAt - now) / (b.doneAt - b.lastTick), 0, 1)
-	end
-	return math.clamp(1 - work / def.buildTime, 0, 1)
+	return math.clamp(1 - (if b.work then Digging.left(b, now) else def.buildTime) / def.buildTime, 0, 1)
 end
 
 -- True when stashing this unfinished building throws away enough digging to ask first.

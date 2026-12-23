@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Bridge = require(script.Parent.Parent.Bridge)
 local Motion = require(script.Parent.Motion)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local View = require(script.Parent.View)
 local Kit = require(ReplicatedStorage.Shared.Models.Kit)
@@ -148,21 +149,25 @@ end
 -- Text that shrinks to fit its box, for labels whose length varies a lot.
 function Ui.fit(text: string, max: number, props: Props?, outline: number?): TextLabel
 	local l = Ui.label(text, max, nil, outline)
-	l.TextScaled = true
+	l.TextScaled = true -- also wraps; never switch TextWrapped off, Roblox would end the scaling with it
 	l.TextTruncate = Enum.TextTruncate.None
-	local c = Instance.new("UITextSizeConstraint")
-	c.MaxTextSize = max
-	c.MinTextSize = 8
-	c.Parent = l
-	return apply(l, props)
+	apply(l, props)
+	TextFit.watch(l, max)
+	return l
 end
--- Wrapped body copy.
+-- Body copy on as many lines as its box holds; like `fit` it shrinks rather than losing a line.
 function Ui.body(text: string, size: number, props: Props?): TextLabel
 	local l = Ui.label(text, size, nil)
 	l.FontFace = Theme.body
 	l.TextWrapped = true
+	l.TextTruncate = Enum.TextTruncate.None
 	l.TextYAlignment = Enum.TextYAlignment.Top
-	return apply(l, props)
+	apply(l, props)
+	if l.AutomaticSize == Enum.AutomaticSize.None then
+		l.TextScaled = true
+		TextFit.watch(l, size)
+	end
+	return l
 end
 
 -- Outlined text filled with a moving gradient, for titles and prizes. `flow` names one of Motion's colour loops.
@@ -575,6 +580,48 @@ function Ui.toggle(initial: boolean, props: Props?, onChange: (boolean) -> ()): 
 			end
 		end,
 	}
+end
+
+-- A box to tick with its words beside it; pressing either changes it.
+function Ui.checkbox(text: string, initial: boolean, props: Props?, onChange: (boolean) -> ()): TextButton
+	local on = initial
+	local side = if View.compact then 42 else 34
+	local function stroke(x: number, y: number, length: number, turn: number): Frame
+		return Ui.frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(x, y),
+			Size = UDim2.fromScale(length, 0.17),
+			Rotation = turn,
+			BackgroundColor3 = Theme.white,
+		}, { Ui.round() })
+	end
+	local tick = Ui.frame({ Name = "Tick", Size = UDim2.fromScale(1, 1) }, {
+		stroke(0.32, 0.58, 0.38, 45),
+		stroke(0.59, 0.48, 0.64, -50),
+	})
+	local box = Ui.frame({
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 4, 0.5, 0),
+		Size = UDim2.fromOffset(side, side),
+		BackgroundColor3 = Theme.white,
+	}, { Ui.corner(9), Ui.stroke(3), tick })
+	local function paint()
+		tick.Visible = on
+		box.BackgroundColor3 = if on then Theme.tones.leaf.face else Theme.soilDark
+	end
+	local root, body = Ui.pressable(props, function()
+		on = not on
+		paint()
+		onChange(on)
+	end)
+	box.Parent = body
+	Ui.fit(text, 24, {
+		Position = UDim2.new(0, side + 14, 0.5, -15),
+		Size = UDim2.new(1, -side - 16, 0, 30),
+		Parent = body,
+	}, 2.5)
+	paint()
+	return root
 end
 
 function Ui.input(placeholder: string, props: Props?, onSubmit: ((string) -> ())?): TextBox

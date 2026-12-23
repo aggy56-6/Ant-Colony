@@ -13,6 +13,7 @@ local Research = require(Shared.Config.Research)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Economy = require(Shared.Logic.Economy)
+local Lineup = require(Shared.Logic.Lineup)
 local Format = require(Shared.Util.Format)
 
 export type Fact = { icon: string, text: string }
@@ -55,6 +56,39 @@ function Facts.headline(def: Types.BuildingDef): Fact
 	return { icon = "craft", text = "Utility" }
 end
 
+-- What a barracks from the Night Market is worth without its power: beside the squad sold for Sugar at the same rarity that
+-- comes closest. Nil for every other building.
+local function might(def: Types.BuildingDef): number
+	local unit = Units.byId[def.unit or ""]
+	return (def.squad or 1) * math.sqrt(unit.hp * unit.damage / unit.cooldown)
+end
+function Facts.compare(def: Types.BuildingDef): Fact?
+	local power = Units.powers[def.unit or ""]
+	if power and power.kind == "champion" then
+		return { icon = "mandibles", text = "Always beats your best soldier" }
+	elseif not def.unit or not def.amber then
+		return nil
+	elseif Units.byId[def.unit].class == "support" then
+		return { icon = "heart", text = "Toughens up with your best soldier" }
+	end
+	local name, gap, share = nil :: string?, math.huge, 1
+	for _, other in Buildings.list do
+		if other.unit and other.shop and other.rarity == def.rarity then
+			local ratio = might(def) / might(other)
+			if math.abs(math.log(ratio)) < gap then
+				name, gap, share = Units.byId[other.unit].name, math.abs(math.log(ratio)), ratio
+			end
+		end
+	end
+	return if name then { icon = "mandibles", text = `{pct(share)} of {name} strength` } else nil
+end
+
+-- The power of the ant that hatches here, in one sentence.
+function Facts.power(def: Types.BuildingDef): string?
+	local power = Units.powers[def.unit or ""]
+	return if power then `{power.name}: {power.text}` else nil
+end
+
 -- Everything worth knowing about a building, for its details panel.
 function Facts.building(def: Types.BuildingDef): { Fact }
 	local out: { Fact } = { Facts.headline(def) }
@@ -75,6 +109,10 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 	end
 	if def.tag == "storage" and def.aura then
 		table.insert(out, { icon = "speed", text = `Reaches {def.aura.radius} tiles` })
+	end
+	local compared = Facts.compare(def)
+	if compared then
+		table.insert(out, compared)
 	end
 	if def.unit then
 		local unit = Units.byId[def.unit]
@@ -108,6 +146,40 @@ function Facts.bonuses(kind: Types.TerritoryKindDef): { Fact }
 	if kind.kind == "Home" then
 		table.insert(out, { icon = "sugar", text = `Skims {pct(Game.HOME_TRIBUTE)} of its sales` })
 	end
+	return out
+end
+
+-- How the player's soldiers compare with what holds a wild place, waves included.
+export type Odds = { need: number, text: string, level: "good" | "even" | "bad" }
+function Facts.odds(me: Types.PlayerState, kind: Types.TerritoryKindDef, guards: { Types.Posting }?): Odds
+	local need = Lineup.worth(kind, guards or kind.defenders, me.derived.power)
+	local ratio = me.derived.power / need
+	for _, row in Territories.war.odds do
+		if ratio >= row.from then
+			return { need = need, text = row.text, level = row.level :: any }
+		end
+	end
+	error("the last row fits everyone")
+end
+
+-- "2x Centipede, elite", one line per species, the strongest first.
+export type Guard = { unit: Types.UnitDef, count: number, elite: boolean }
+function Facts.guards(list: { Types.Posting }): { Guard }
+	local out: { Guard }, seen = {}, {} :: { [string]: Guard }
+	for _, p in list do
+		local guard = seen[p.unit] :: Guard
+		if not seen[p.unit] then
+			guard = { unit = Units.byId[p.unit], count = 0, elite = false }
+			seen[p.unit] = guard
+			table.insert(out, guard)
+		end
+		guard.count += p.count
+		guard.elite = guard.elite or (p.boost or 1) >= Territories.war.ELITE
+	end
+	table.sort(out, function(a, b)
+		local pa, pb = Lineup.power(a.unit), Lineup.power(b.unit)
+		return if pa == pb then a.unit.id < b.unit.id else pa > pb
+	end)
 	return out
 end
 
@@ -478,6 +550,7 @@ export type Step = {
 	key: string,
 	part: number, -- 1..TUTORIAL_PARTS, for the dots on the card and for what the HUD shows so far
 	text: string, -- a few words; the arrow does the explaining
+	on: { [string]: string }?, -- other words for a device, by Pointer.kind()
 	icon: string,
 	open: string?, -- screen the card opens, and its tab
 	tab: string?,
@@ -552,7 +625,17 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	elseif waiting == 0 and not earned then
 		return { key = "dig", part = 1, icon = "shovel", text = "Dig, dig, dig!" }
 	elseif not earned and next(me.materials) == nil then
-		return { key = "collect", part = 2, icon = "m:crumbs", text = "Tap your Crumb Pile to collect!" }
+		-- the label harvests without opening anything: worth knowing from the first haul on
+		return {
+			key = "collect",
+			part = 2,
+			icon = "m:crumbs",
+			text = "Click your Crumb Pile's label!",
+			on = {
+				touch = "Tap your Crumb Pile's label!",
+				gamepad = "By your Crumb Pile, press X!",
+			},
+		}
 	elseif not earned then
 		return { key = "sell", part = 3, icon = "sugar", text = "Sell your crumbs at the market!" }
 	elseif not me.claims.welcome then

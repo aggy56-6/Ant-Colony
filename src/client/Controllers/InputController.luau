@@ -116,6 +116,7 @@ function InputController.Init()
 				return if took then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
 			end
 			if state == Enum.UserInputState.Begin then
+				Bridge.did:Fire("key:" .. b.action)
 				InputController.run(b.action)
 			end
 			return Enum.ContextActionResult.Sink

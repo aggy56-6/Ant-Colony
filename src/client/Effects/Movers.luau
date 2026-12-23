@@ -154,6 +154,48 @@ function Movers.ring(
 	)
 end
 
+-- Something that lies on the ground for `life` seconds: a flat pool and a few puffs that wander over it.
+function Movers.cloud(at: Vector3, radius: number, color: Color3, life: number, puffs: number)
+	local function swell(
+		k: number
+	): number -- there at once, gone at once, so it never looks longer or shorter than it is
+		return math.min(1, k * 12, (1 - k) * 8)
+	end
+	local lying = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
+	start(
+		{ shape = "cylinder", size = Vector3.new(0.2, 1, 1), color = color, neon = true, transparency = 0.55 },
+		0,
+		life,
+		function(): CFrame
+			return lying
+		end,
+		function(k: number): Vector3
+			local d = 2 * radius * swell(k) + 0.1
+			return Vector3.new(0.2, d, d)
+		end
+	)
+	for i = 1, if #active < LIMIT * 0.6 then puffs else 0 do
+		local turn, out, size = i * 2.4, radius * (0.35 + 0.4 * (i % 2)), radius * (0.32 + 0.07 * (i % 3))
+		start(
+			{ shape = "ball", size = Vector3.one, color = color, transparency = 0.5 },
+			0,
+			life,
+			function(k: number): CFrame
+				local a = turn + k * life * 0.5
+				return CFrame.new(at)
+					* CFrame.new(
+						math.cos(a) * out,
+						size * 0.4 + math.sin(k * life * 2 + i) * 0.5,
+						math.sin(a) * out
+					)
+			end,
+			function(k: number): Vector3
+				return Vector3.one * math.max(0.1, size * swell(k))
+			end
+		)
+	end
+end
+
 function Movers.flash(at: Vector3, size: number, color: Color3, life: number, delay: number)
 	local still = CFrame.new(at)
 	start(

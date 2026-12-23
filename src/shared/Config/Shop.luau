@@ -64,7 +64,7 @@ local passes: { Pass } = {
 		id = Ids.passes.custom_colony,
 		robux = 39,
 		name = "Custom Colony",
-		desc = "Name your colony and pick any colour and emblem.",
+		desc = "Give your colony a name of your own, on its flag for everyone to see.",
 		modifiers = {},
 	},
 	{
@@ -72,7 +72,7 @@ local passes: { Pass } = {
 		id = Ids.passes.night_shift,
 		robux = 39,
 		name = "Night Shift",
-		desc = "Your colony keeps earning for 12 hours while you are away, not 2.",
+		desc = "Your colony works for 12 hours while you are away, not 2. Best with Granaries.",
 		modifiers = { { stat = "offline.minutes", op = "add", value = 600 } },
 	},
 	{
@@ -80,9 +80,9 @@ local passes: { Pass } = {
 		id = Ids.passes.double_workers,
 		robux = 49,
 		name = "Bigger Clutches",
-		desc = "+150 worker cap and double workers per chamber.",
+		desc = "+300 worker cap and double workers per chamber.",
 		modifiers = {
-			{ stat = "workers.cap", op = "add", value = 150 },
+			{ stat = "workers.cap", op = "add", value = 300 },
 			{ stat = "workers.mult", op = "mult", value = 2 },
 		},
 	},
@@ -127,6 +127,8 @@ local passes: { Pass } = {
 		modifiers = { { stat = "queen.slots", op = "add", value = 1 } },
 	},
 }
+-- Every bundle holds buildings that are useful on the first day, nothing by chance. One that can be bought again never
+-- holds more of them than its price buys one by one, or nobody would pay for a "building_<rarity>".
 local products: { Product } = {
 	{
 		key = "starter_pack",
@@ -134,12 +136,12 @@ local products: { Product } = {
 		robux = 9,
 		name = "Starter Pack",
 		group = "bundle",
-		desc = "Everything a new colony wants.",
+		desc = "Two Bullet Ants, more soldiers and new homes: a flying start.",
 		once = true,
 		grant = {
 			sugar = 25000,
 			amber = 50,
-			buildings = { nursery = 2, soldier_den = 2, scent_marker_work = 1 },
+			buildings = { bullet_den = 1, scent_marker_work = 1, nursery = 2, soldier_den = 2 },
 		},
 	},
 	{
@@ -148,8 +150,8 @@ local products: { Product } = {
 		robux = 19,
 		name = "Forager Pack",
 		group = "bundle",
-		desc = "An hour of double everything, and Amber to spend.",
-		grant = { amber = 40, boosts = { sugar = 3600, speed = 3600 } },
+		desc = "A Pollen Works, and an hour of double everything to fill it.",
+		grant = { amber = 40, buildings = { pollen_hive = 1 }, boosts = { sugar = 3600, speed = 3600 } },
 	},
 	{
 		key = "digger_pack",
@@ -157,8 +159,14 @@ local products: { Product } = {
 		robux = 19,
 		name = "Digger Pack",
 		group = "bundle",
-		desc = "Sugar for new buildings and an hour of double digging.",
-		grant = { sugar = 15000, hours = 1.5, amber = 20, boosts = { dig = 3600 } },
+		desc = "Room for 45 more workers, dug at double speed for an hour.",
+		grant = {
+			sugar = 15000,
+			hours = 1.5,
+			amber = 20,
+			buildings = { clay_flats = 1 },
+			boosts = { dig = 3600 },
+		},
 	},
 	{
 		key = "mega_pack",
@@ -166,11 +174,12 @@ local products: { Product } = {
 		robux = 79,
 		name = "Mega Pack",
 		group = "bundle",
-		desc = "Three hours of every boost, a heap of Sugar and Amber.",
+		desc = "Four fuzzy Bumblebees, and three hours of every boost.",
 		grant = {
 			sugar = 100000,
 			hours = 6,
 			amber = 200,
+			buildings = { bumble_burrow = 1 },
 			boosts = { sugar = 10800, speed = 10800, dig = 10800 },
 		},
 	},
@@ -252,7 +261,7 @@ local products: { Product } = {
 		robux = 15,
 		name = "Full Shelves",
 		group = "skip",
-		desc = "Every building you have unlocked is in stock until the next restock.",
+		desc = "Everything you have unlocked is in stock for five minutes or more.",
 		grant = { stock = true },
 	},
 	{
@@ -456,22 +465,41 @@ return {
 	boosts = boosts,
 	STARTER_PACK_WINDOW = 86400, -- seconds after first join
 	FALLBACK_AMBER = 3, -- per Robux, when what was paid for can no longer be given
-	-- Night Market: amber-only stock, drawn at each opening.
+	-- Night Market: amber-only stock, drawn at each opening. Every shelf shows `slots` of its rows, so each night has
+	-- something for a young colony, for a grown one and for the very biggest.
 	nightMarket = {
-		slots = 6,
-		pool = { -- { building id, weight, max stock }
-			{ "thinking_moss", 20, 2 },
-			{ "amber_seep", 14, 1 },
-			{ "swap_post", 12, 1 },
-			{ "tunnel_school", 8, 1 },
-			{ "drummer_hall", 14, 2 },
-			{ "medic_nook", 12, 1 },
-			{ "velvet_burrow", 5, 1 },
-			{ "banner_court", 3, 1 },
-			{ "snail_shell", 20, 3 },
-			{ "lost_marble", 14, 2 },
-			{ "queen_statue", 8, 1 },
-		} :: { { any } },
+		shelves = { -- rows: { building id, weight, max stock }
+			{
+				slots = 1, -- the great ones
+				rows = { { "jewel_spire", 5, 2 }, { "acid_crypt", 4, 2 }, { "eclipse_hall", 3, 2 } },
+			},
+			{
+				slots = 2, -- hunters
+				rows = {
+					{ "bolas_den", 14, 3 },
+					{ "ambush_log", 10, 2 },
+					{ "vampire_roost", 10, 2 },
+					{ "velvet_burrow", 8, 2 },
+				},
+			},
+			{
+				slots = 1, -- helpers
+				rows = { { "drummer_hall", 14, 2 }, { "medic_nook", 14, 2 }, { "banner_court", 8, 1 } },
+			},
+			{
+				slots = 2, -- for the mound
+				rows = {
+					{ "thinking_moss", 20, 2 },
+					{ "amber_seep", 14, 1 },
+					{ "swap_post", 12, 1 },
+					{ "tunnel_school", 8, 1 },
+				},
+			},
+			{
+				slots = 1, -- curios
+				rows = { { "snail_shell", 20, 3 }, { "lost_marble", 14, 2 }, { "queen_statue", 8, 1 } },
+			},
+		} :: { { slots: number, rows: { { any } } } },
 	},
 	codes = {
 		FIRSTDIG = { amber = 50 },

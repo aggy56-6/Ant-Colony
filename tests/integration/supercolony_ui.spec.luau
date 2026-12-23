@@ -107,4 +107,86 @@ return {
 		t.ok(ada.shows("Found your own"))
 		h:assertClean()
 	end,
+	["the Trophies tab says how, what is left today and where, and what was won is told in one line"] = function(
+		t
+	)
+		local h, seat = boot()
+		local ada, bo = seat("Ada", 101), seat("Bo", 102)
+		local function found(w, tag, emblem)
+			w.colony:give("amber", 600)
+			w.colony:set({ "buildings", "900" }, {
+				id = "council_hill",
+				x = 30,
+				z = 0,
+				rot = 0,
+				built = true,
+				stored = 0,
+				lastTick = 0,
+				worker = false,
+			})
+			t.ok(h:request(w.player, "FoundSupercolony", "Order of " .. tag, tag, 2, emblem))
+		end
+		local World, Bus = h:serverModule("World"), h:serverModule("Bus")
+		local function toasts()
+			local out = {}
+			for _, d in ada.player.PlayerGui.Overlay:GetDescendants() do
+				if d:IsA("TextLabel") and d:FindFirstAncestor("Toasts") then
+					table.insert(out, d.Text)
+				end
+			end
+			return table.concat(out, "|")
+		end
+		ada.open("trophies")
+		t.ok(ada.shows("Find a supercolony"))
+		found(ada, "OAK", "acorn")
+		h:advance(1)
+		ada.open("home")
+		ada.press("0 trophies  >")
+		t.ok(ada.shows("Beat rival soldiers"), "the counter leads there")
+		t.ok(ada.shows("No rivals in this yard right now"))
+		t.ok(ada.shows("40 left today"), "and land still pays")
+		t.ok(ada.shows("No boss right now"))
+
+		found(bo, "BEE", "crown")
+		h:advance(1)
+		t.eq(World.root.plots[bo.colony.slot].crest, { name = "Order of BEE", color = 2, emblem = "crown" })
+		t.ok(ada.shows("[BEE] Bo"), "the open list follows")
+		t.eq(ada.player.PlayerGui.Windows:FindFirstChild("Quiet", true).Visible, false)
+		t.ok(ada.shows("No soldiers right now"))
+		bo.colony:derive("soldiers", 3)
+		h:advance(4)
+		for _ = 1, 7 do
+			Bus.unitKilled:Fire(ada.colony, "102")
+		end
+		h:advance(0.5)
+		t.ok(ada.shows("43 left today"))
+		t.ok(ada.shows("+7 of yours on the way"))
+		t.ok(not toasts():find("troph"), "waits for more")
+		h:advance(2)
+		t.ok(toasts():find("+7 trophies for [OAK]!", 1, true), toasts())
+		for _ = 1, 60 do
+			Bus.unitKilled:Fire(ada.colony, "102")
+		end
+		h:advance(6)
+		t.ok(not toasts():find("troph"), "not again so soon")
+		t.ok(ada.shows("All 50 won today"))
+		h:advance(15)
+		t.ok(toasts():find("+43 trophies for [OAK]!", 1, true), toasts())
+		t.ok(toasts():find("That's all from Bo today", 1, true))
+
+		-- a new day, and the button opens their mound on the war map
+		h:advance(86400, 60)
+		ada.open("members")
+		ada.open("trophies")
+		t.ok(ada.shows("50 left today"))
+		ada.press("Attack")
+		h:advance(0.5)
+		t.ok(ada.shows("1 trophy per soldier, 50 left today"))
+		local node = ada.player.PlayerGui.Windows:FindFirstChild("home_" .. bo.colony.slot, true)
+		t.eq(node:FindFirstChild("Prize", true).Visible, true)
+		World.set({ "allies" }, { ["101"] = { ["102"] = true }, ["102"] = { ["101"] = true } })
+		h:advance(0.6)
+		t.eq(node:FindFirstChild("Prize", true).Visible, false, "allies don't fight")
+		h:assertClean()
+	end,
 }

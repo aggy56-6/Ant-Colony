@@ -26,6 +26,7 @@ local toneOf: { [string]: { tone: string, icon: string } } = {
 	good = { tone = "leaf", icon = "yes" },
 	bad = { tone = "berry", icon = "no" },
 	reward = { tone = "honey", icon = "gift" },
+	trophy = { tone = "honey", icon = "trophy" },
 }
 
 -- Worked out beforehand: a frame that sizes itself to its text is drawn far too wide for its first frame. The text
@@ -62,7 +63,7 @@ function Popups.toasts(layer: Instance): Toasts
 	end
 	return {
 		show = function(kind: string, text: string)
-			if kind == "info" and State.get("me.settings.notifications") == false then
+			if (kind == "info" or kind == "quiet") and State.get("me.settings.notifications") == false then
 				return
 			end
 			for _, entry in live do

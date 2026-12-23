@@ -272,12 +272,12 @@ return {
 		w.h.robux[part.id] = nil -- Roblox does not know this one
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(not w.has("Windows", "SAVE 51%"), "one price is missing")
+		t.ok(not w.has("Windows", "SAVE 67%"), "one price is missing")
 		w.open(nil)
 		w.h.robux[part.id] = part.robux
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(w.has("Windows", "SAVE 51%"), "19 instead of 9 + 15 + 15")
+		t.ok(w.has("Windows", "SAVE 67%"), "19 instead of 19 + 9 + 15 + 15")
 		w.h:assertClean()
 	end,
 	["every screen works at phone size on a developed colony"] = function(t)
@@ -450,7 +450,7 @@ return {
 		local Net = w.h:shared("Net")
 		w.colony:set({ "materials", "crumbs" }, 40)
 		w.h:advance(0.3)
-		Net.fire(w.player, "Effect", "offline", { seconds = 5400, materials = { crumbs = 1200 }, amber = 2 })
+		Net.fire(w.player, "Effect", "offline", { seconds = 5400, goods = { crumbs = 1200 }, amber = 2 })
 		w.h:advance(0.5)
 		t.ok(w.has("Overlay", "Welcome back!"), "offline popup")
 		t.ok(w.has("Overlay", "+1.2K"), "amount")
@@ -468,6 +468,182 @@ return {
 		w.h:assertClean()
 	end,
 
+	["the welcome window: every kind of news, on a turned phone, with a controller"] = function(t)
+		local w = boot()
+		local Net = w.h:shared("Net")
+		local Gui = w.h:service("GuiService")
+		local function welcome(summary)
+			Net.fire(w.player, "Effect", "offline", summary)
+			w.h:advance(0.4)
+		end
+		w.colony:set({ "materials" }, {})
+		w.colony:set({ "daily" }, { day = 1e9, claimed = 1 })
+		w.h:advance(0.3)
+		welcome({
+			seconds = 5,
+			goods = {},
+			built = {},
+			research = {},
+			sugar = 0,
+			starting = 0,
+			amber = 0,
+			quests = 0,
+		})
+		t.ok(w.has("Overlay", "Good to see you again, Maple"), "even after a moment")
+		t.ok(w.has("Overlay", "Foragers keep working while you are away"), "how to earn more")
+		w.press("Overlay", "Great!")
+		welcome({
+			seconds = 40000,
+			sugar = 5000,
+			built = { mud_kiln = 1, nursery = 2 },
+			starting = 3,
+			research = { "crowd_1" },
+			quests = 6,
+		})
+		for _, text in { "+5K", "Mud Kiln", "2x Nursery", "Cosier Chambers", "+6 Amber", "3 more buildings" } do
+			t.ok(w.has("Overlay", text), text)
+		end
+		w.h.viewport = PHONE
+		w.h:fire(w.gui.Hud, "#AbsoluteSize")
+		w.h:advance(0.5)
+		t.ok(w.has("Overlay", "Mud Kiln"), "still there after turning the phone")
+		Gui.SelectedObject = nil
+		w.h.lastInputType = roblox.Enum.UserInputType.Gamepad1
+		w.h:fire(w.h:service("UserInputService"), "LastInputTypeChanged", w.h.lastInputType)
+		t.ok(
+			Gui.SelectedObject and Gui.SelectedObject:IsDescendantOf(w.gui.Overlay),
+			"a controller can press it"
+		)
+		w.h:input(roblox.Enum.KeyCode.ButtonB, "Begin")
+		w.h:advance(0.3)
+		t.ok(not w.has("Overlay", "Welcome back!"), "B closes it")
+		w.h.viewport = roblox.Vector2.new(1920, 1080)
+		w.h:fire(w.gui.Hud, "#AbsoluteSize")
+		w.h:advance(0.5)
+		t.ok(not w.has("Overlay", "Welcome back!"), "and it stays closed")
+		-- the daily reward is a press away
+		w.colony:set({ "daily" }, { day = 0, claimed = 1 })
+		w.h:advance(0.3)
+		welcome({ seconds = 90 })
+		t.ok(w.has("Overlay", "Today's daily reward: Peacock Stage, number 1 of 3!"), "worth opening")
+		w.press("Overlay", "Get Peacock Stage!")
+		w.h:advance(0.3)
+		t.ok(w.has("Windows", "Daily Rewards"))
+		-- an ordinary day names the next star
+		w.colony:set({ "daily" }, { day = 0, claimed = 2 })
+		w.h:advance(0.3)
+		welcome({ seconds = 90 })
+		t.ok(w.has("Overlay", "Tomorrow: Rainbow Falls, number 1 of 3!"), "and what is next")
+		w.press("Overlay", "Daily reward")
+		w.open(nil)
+		-- with the set complete it is Amber
+		w.colony:set({ "inventory", "rainbow_falls" }, 3)
+		w.h:advance(0.3)
+		welcome({ seconds = 90 })
+		t.ok(w.has("Overlay", "Tomorrow: +80 Amber! You have all 3 of the Rainbow Falls"))
+		w.press("Overlay", "Later")
+		w.colony:set({ "daily" }, { day = 0, claimed = 3 })
+		w.h:advance(0.3)
+		welcome({ seconds = 90 })
+		w.press("Overlay", "Get 80 Amber!")
+		w.h:assertClean()
+	end,
+	["a star day says how much of the set one has, and shows the Amber once it is complete"] = function(t)
+		for _, size in { roblox.Vector2.new(1920, 1080), PHONE } do
+			local w = boot({ viewport = size })
+			w.colony:set({ "inventory", "peacock_stage" }, 3)
+			w.colony:set({ "inventory", "rainbow_falls" }, 2)
+			w.open("daily")
+			w.h:advance(0.3)
+			for _, text in { "+60 Amber", "3 of 3", "You have all 3!", "Rainbow Falls", "2 of 3" } do
+				t.ok(w.has("Windows", text), text)
+			end
+			w.press("Windows", "CLAIM") -- day 1
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "+60 Amber") and w.has("Overlay", "Peacock Stage: you have all 3!"))
+			w.press("Overlay", "Great!")
+			w.colony:set({ "daily", "day" }, 0)
+			w.h:advance(1.2)
+			w.press("Windows", "CLAIM") -- day 2: Amber
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "You have all 3 of the Peacock Stage, so here is Amber!"))
+			t.ok(w.has("Overlay", "+60 Amber"))
+			w.press("Overlay", "Great!")
+			w.colony:set({ "daily" }, { day = 0, claimed = 3 })
+			w.h:advance(1.2)
+			w.press("Windows", "CLAIM") -- day 4: the last of the set
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "That makes all 3!"))
+			t.ok(w.has("Overlay", "+20K Sugar"), "day 5 tomorrow")
+			w.h:assertClean()
+		end
+	end,
+	["daily rewards show the stars from the first day, and a claim shows what tomorrow brings"] = function(t)
+		for _, size in { roblox.Vector2.new(1920, 1080), PHONE } do
+			local w = boot({ viewport = size })
+			w.open("daily")
+			w.h:advance(0.3)
+			for _, text in { "Peacock Stage", "Rainbow Falls", "Legendary", "Mythic", "TODAY", "TOMORROW" } do
+				t.ok(w.has("Windows", text), text)
+			end
+			w.press("Windows", "CLAIM")
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "Come back tomorrow for THIS"), "the star of day 2")
+			t.ok(w.has("Overlay", "Peacock Stage"))
+			w.press("Overlay", "Great!")
+			t.ok(w.has("Windows", "Peacock Stage in"), "counting down")
+			w.colony:set({ "daily", "day" }, 0) -- a night has passed
+			w.h:advance(1.2)
+			w.press("Windows", "CLAIM")
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "And the day after: the Rainbow Falls!"))
+			local placing
+			w.Bridge.place:Connect(function(id)
+				placing = id
+			end)
+			w.press("Overlay", "Place it!")
+			t.eq(placing, "peacock_stage", "straight into the ground")
+			t.ok(not w.has("Overlay", "Day 2!"), "closed")
+			w.h:assertClean()
+		end
+	end,
+	["every pack shows its buildings before and after it is bought"] = function(t)
+		local w = boot()
+		local Shop, Buildings = w.h:shared("Config/Shop", w.env), w.h:shared("Config/Buildings", w.env)
+		local Net = w.h:shared("Net")
+		w.open("premium", "deals")
+		w.h:advance(1)
+		local card = {}
+		for _, d in w.gui.Windows:GetDescendants() do
+			card[d.Name] = d
+		end
+		for _, product in Shop.products do
+			if product.group ~= "bundle" then
+				continue
+			end
+			local texts = {}
+			for _, d in card[product.key]:GetDescendants() do
+				if d:IsA("TextLabel") then
+					texts[d.Text] = true
+				end
+			end
+			Net.fire(w.player, "Effect", "purchase", product.key)
+			w.h:advance(0.5)
+			t.ok(w.has("Overlay", "All yours!"), product.key)
+			for id, count in product.grant.buildings do
+				local def = Buildings.get(id)
+				t.ok(texts[def.name] and texts[def.rarity], `{def.name} on the card of {product.key}`)
+				t.ok(count == 1 or texts["x" .. count], `how many {def.name}`)
+				t.ok(
+					w.has("Overlay", def.name) and w.has("Overlay", def.rarity),
+					def.name .. " in the window"
+				)
+			end
+			w.press("Overlay", "Later")
+			t.ok(not w.has("Overlay", "All yours!"), "closed")
+		end
+		w.h:assertClean()
+	end,
 	["turning the device rebuilds the interface and keeps the screen open"] = function(t)
 		local w = boot()
 		w.open("sell", "auto")
@@ -478,6 +654,141 @@ return {
 		t.ok(w.panel(), "still open")
 		t.ok(w.has("Windows", "Auto Sell"), "same tab")
 		w.h:assertClean()
+	end,
+	["the goal folds into a pill that keeps count, unfolds to be claimed, and stays as it was left"] = function(
+		t
+	)
+		for _, size in { PHONE, roblox.Vector2.new(1920, 1080) } do
+			local w = boot({ viewport = size })
+			local h, View = w.h, w.client("UI/View")
+			local goal = w.gui.Hud.Root.Hud.Goal
+			local first = h:shared("Config/Goals").list[1]
+			local function pile(i)
+				w.colony:set({ "buildings", "g" .. i }, {
+					id = "crumb_pile",
+					x = 16 + i * 5,
+					z = 16,
+					rot = 0,
+					built = true,
+					stored = 0,
+					lastTick = 0,
+					worker = false,
+				})
+				h:advance(0.5)
+			end
+			local wide = goal.Size.X.Offset
+			t.ok(w.has("Hud", first.text) and w.has("Hud", "0/4"))
+			w.press("Hud", "GoalSize")
+			h:advance(1)
+			t.ok(goal.Visible and goal.Size.X.Offset < wide / 2, "a slim pill")
+			t.ok(goal.Size.Y.Offset * View.scale >= 43.5, "still easy to tap")
+			t.ok(goal:FindFirstChild("GoalSize", true).Size.X.Offset * View.scale >= 43.5)
+			t.ok(w.has("Hud", "0/4") and not w.has("Hud", first.text), "count without words")
+			t.eq(w.colony.data.settings.goalSmall, true, "saved")
+			pile(1)
+			t.ok(w.has("Hud", "1/4"), "keeps counting")
+			-- a phone that is turned builds everything anew
+			h.viewport = roblox.Vector2.new(size.X + 100, size.Y)
+			h:fire(w.gui.Hud, "#AbsoluteSize")
+			h:advance(1)
+			goal = w.gui.Hud.Root.Hud.Goal
+			t.ok(goal.Size.X.Offset < wide / 2, "remembered")
+
+			w.press("Hud", "Goal")
+			t.eq(w.panel(), nil, "a tap on the pill only opens it again")
+			t.ok(w.has("Hud", first.text))
+			t.eq(w.colony.data.settings.goalSmall, false)
+			w.press("Hud", "GoalSize")
+
+			for i = 2, 4 do
+				pile(i)
+			end
+			t.ok(w.has("Hud", `Claim {first.amber} Amber!`), "says so without being opened")
+			local before = w.colony.data.amber
+			w.press("Hud", "Goal")
+			t.eq(w.colony.data.amber, before + first.amber, "one tap claims")
+			h:advance(0.5)
+			t.ok(w.has("Hud", h:shared("Config/Goals").list[2].text), "a look at the next one")
+			h:advance(5)
+			t.ok(not w.has("Hud", h:shared("Config/Goals").list[2].text), "then small again")
+			t.ok(goal.Visible and w.colony.data.settings.goalSmall)
+			h:assertClean()
+		end
+	end,
+	["a folded goal makes room for the tutorial like an open one"] = function(t)
+		local w = boot()
+		w.colony:set({ "settings", "goalSmall" }, true)
+		w.colony:set({ "settings", "tutorial" }, 0)
+		w.h:advance(0.5)
+		local hud = w.gui.Hud.Root.Hud
+		t.eq(hud.Goal.Visible, false)
+		t.ok(hud.Hint.Visible)
+		w.colony:set({ "settings", "tutorial" }, 100)
+		w.h:advance(0.5)
+		t.ok(hud.Goal.Visible)
+	end,
+	["the Buy button rings once for a delivery, and only when that is news"] = function(t)
+		local w = boot({ motion = true })
+		local h = w.h
+		local rung = {}
+		w.Bridge.sound:Connect(function(name)
+			if name == "restock" or name == "notify" then
+				table.insert(rung, name)
+			end
+		end)
+		local body = w.button("Hud", "Buy"):FindFirstChild("Body")
+		local shop = w.button("Hud", "Shop")
+		local function deliver()
+			table.clear(rung)
+			w.colony:set({ "shop", "restockAt" }, w.colony.data.shop.restockAt + 300)
+			local most = 0
+			for _ = 1, 20 do
+				h:advance(1 / 30, 1 / 60)
+				most = math.max(most, math.abs(body.Rotation))
+			end
+			return most
+		end
+		local function badge()
+			for _, d in shop:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text == "!" then
+					return d.Parent.Visible
+				end
+			end
+			return false
+		end
+		t.ok(deliver() < 0.1, "not while joining")
+		t.eq(#rung, 0)
+		h:advance(12)
+		local swing = deliver()
+		t.ok(swing > 2 and swing < 8, `swings {swing} degrees`)
+		t.eq(rung, { "restock" })
+		t.ok(badge())
+		h:advance(3)
+		t.ok(math.abs(body.Rotation) < 0.1, "at rest again")
+		t.ok(badge(), "until the shop is opened")
+		w.open("shop")
+		t.ok(not badge())
+		t.ok(deliver() < 0.1, "nothing while they look at the shelves")
+		t.eq(#rung, 0)
+		t.ok(not badge())
+		w.press("Windows", "Close")
+		h:service("GuiService")._props.ReducedMotionEnabled = true
+		t.ok(deliver() < 0.1, "no wiggle with reduced motion")
+		t.eq(rung, { "restock" }, "but it still sounds")
+		h:service("GuiService")._props.ReducedMotionEnabled = false
+		w.colony:set({ "settings", "tutorial" }, 0)
+		h:advance(0.5)
+		t.ok(deliver() < 0.1, "never in the tutorial")
+		t.eq(#rung, 0)
+		w.colony:set({ "settings", "tutorial" }, 100)
+		h:advance(0.5)
+		-- the message about it leaves the sound to the button
+		table.clear(rung)
+		w.client("Bridge").toast:Fire("quiet", "Shop has restocked!")
+		h:advance(0.2)
+		t.ok(w.has("Overlay", "Shop has restocked!"))
+		t.eq(#rung, 0)
+		h:assertClean()
 	end,
 	["phones show images instead of live models once they are uploaded, computers never do"] = function(t)
 		local Desktop = roblox.Vector2.new(1920, 1080)
@@ -510,6 +821,13 @@ return {
 	["every icon, building and queen has its place on a picture sheet"] = function(t)
 		local w = boot()
 		local Pictures = w.h:shared("Config/Pictures", w.env)
+		-- what is on a sheet that waits to be uploaded is drawn live, and every picture has a sheet
+		local names = w.h:shared("Config/PictureNames", w.env)
+		local each = Pictures.PER_ROW * Pictures.PER_ROW
+		t.eq(#Pictures.sheets, math.ceil(#names / each), "sheets")
+		for i, name in names do
+			t.eq(Pictures.find(name) ~= nil, Pictures.sheets[(i - 1) // each + 1] > 0, name)
+		end
 		for i in Pictures.sheets do
 			Pictures.sheets[i] = i
 		end
@@ -517,7 +835,7 @@ return {
 		local function check(key)
 			local cell = t.ok(Pictures.find(key), `{key}: run tools/pictures, see docs/PICTURES.md`)
 			local place = `{cell.sheet} {cell.x} {cell.y}`
-			t.ok(not taken[place] or key:find("^queen"), key)
+			t.ok(not taken[place], key)
 			t.ok(cell.x + Pictures.CELL <= 1024 and cell.y + Pictures.CELL <= 1024, key)
 			taken[place] = true
 		end
@@ -528,9 +846,8 @@ return {
 			check(`building:{def.id}:0011ff`)
 		end
 		for _, queen in w.h:shared("Config/Queens").list do
-			check(`queen:{queen.color:ToHex()}`)
+			check(`queen:{queen.id}`)
 		end
-		check("queen:?")
 		t.eq(Pictures.find("nest:Swarm:1:2"), nil)
 	end,
 	["goods in the stores show at the edge with their worth, and nothing there sells them"] = function(t)

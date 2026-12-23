@@ -13,6 +13,12 @@ return {
 	["every creature fits together, at each distance, standing, walking, striking and flying"] = function(t)
 		t.ok(guard({ "creature" }) > 500)
 	end,
+	["every queen fits together, near and far, in every gesture"] = function(t)
+		t.eq(guard({ "queen" }), 160)
+	end,
+	["the arena of the challenge and its fighters fit together"] = function(t)
+		t.eq(guard({ "trial" }), 28)
+	end,
 	["flags, icons and scenery fit together"] = function(t)
 		t.ok(guard({ "flag", "icon", "scenery" }) > 60)
 	end,

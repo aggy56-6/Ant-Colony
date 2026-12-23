@@ -23,6 +23,7 @@ local function setup()
 			output = {},
 			soldiers = 0,
 			soldierCap = 20,
+			power = 632,
 			diggers = 5,
 			conquerCap = 7,
 			workers = 8,
@@ -35,6 +36,37 @@ local function setup()
 end
 
 return {
+	["the odds shown for wild land match what a siege needs, and the guards are listed once each"] = function(
+		t
+	)
+		local h = Harness.new()
+		local env = h:env("client", h:join("Maple", 7))
+		local Facts = h:find("StarterPlayer/StarterPlayerScripts/Client/UI/Facts", env)
+		local function shared(path)
+			return h:shared(path, env)
+		end
+		local kinds = shared("Config/Territories").kinds
+		local function odds(power, kind, guards)
+			return Facts.odds({ derived = { power = power } }, kinds[kind], guards).level
+		end
+		t.eq(
+			{ odds(152, "TwigCamp"), odds(152, "PebbleGarrison") },
+			{ "good", "bad" },
+			"right after the tutorial"
+		)
+		t.eq({ odds(632, "PebbleGarrison"), odds(632, "StumpFort") }, { "even", "bad" }, "in the first hour")
+		t.eq(odds(35000, "StumpFort"), "good")
+		local mine = shared("Logic/Lineup").garrison(kinds.Picnic, 35000, 0.5)
+		t.eq(odds(35000, "Picnic", mine), "even", "never easy, not even for the strongest")
+		t.eq(odds(10000, "Picnic", mine), "bad")
+		local total, seen = 0, {}
+		for _, guard in Facts.guards(mine) do
+			t.ok(not seen[guard.unit.id])
+			seen[guard.unit.id] = true
+			total += guard.count
+		end
+		t.eq(total, 16)
+	end,
 	["the first-minutes hints follow what the player has done"] = function(t)
 		local Facts, me, world, h = setup()
 		local function step()

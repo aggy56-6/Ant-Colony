@@ -45,6 +45,7 @@ function Template.new(now: number): Types.Profile
 		hourly = { hour = 0, slots = {}, bonus = false, captured = {}, duels = 0 },
 		challenges = { claimed = {}, best = {}, day = 0 },
 		bonus = { day = 0, drops = 0, land = false },
+		trial = { score = 0, wave = 0, opening = 0, lastWave = 0, lastAmber = 0, day = 0, today = 0 },
 		shop = { restockAt = 0, items = {} },
 		armies = { ["1"] = { name = "Army 1" } },
 		assign = {},
@@ -59,7 +60,9 @@ function Template.new(now: number): Types.Profile
 		claims = {},
 		daily = { day = 0, claimed = 0 },
 		index = {},
-		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {} },
+		track = {},
+		badges = {},
+		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {}, extra = 0 },
 		protectedUntil = now + Game.NEW_PLAYER_PROTECTION,
 	}
 end
@@ -83,6 +86,7 @@ local RECORDS = {
 	"hourly",
 	"challenges",
 	"bonus",
+	"trial",
 	"shop",
 	"identity",
 	"supercolony",

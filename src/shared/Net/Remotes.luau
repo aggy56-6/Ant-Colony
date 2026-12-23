@@ -2,6 +2,7 @@
 -- The full network surface. Client -> server entries list a validator per argument and a rate limit;
 -- nothing reaches a service unless every argument passes. Add here first, then implement.
 local Game = require(script.Parent.Parent.Config.Game)
+local Trial = require(script.Parent.Parent.Config.Trial)
 local T = require(script.Parent.Guard)
 
 export type Request = { args: { T.Check }, rate: number } -- calls per second (burst = 2x)
@@ -55,9 +56,14 @@ return {
 		RenameArmy = { args = { T.str(1), T.str(20) }, rate = 1 },
 		QueueConquest = { args = { T.str(1), T.array(id, 10) }, rate = 2 }, -- needs feature:auto_conquer
 		GiveUpTerritory = { args = { id }, rate = 2 }, -- territory id; only land the player holds
+		-- Last Ant Standing, see TrialService
+		TrialStart = { args = { id }, rate = 1 }, -- queen id; result { id, seed, entry } for Logic/Trial
+		-- run id, number of the first input, the inputs, Logic/Trial.mark after them; result { played, state?, outcome? }
+		TrialMoves = { args = { T.str(16), T.int(0, 1e6), T.bytes(Trial.BATCH), T.int(0, 2 ^ 31) }, rate = 5 },
+		TrialStop = { args = { T.str(16) }, rate = 2 }, -- result TrialService.Outcome
 		-- social
 		RequestAlly = { args = { T.str(20) }, rate = 2 }, -- user id; accepting = requesting back
-		BreakAlly = { args = { T.str(20) }, rate = 2 },
+		BreakAlly = { args = { T.str(20), T.optional(T.bool) }, rate = 2 }, -- false = without telling them; also declines a request
 		SendMaterials = { args = { T.str(20), id, T.int(1, 1000000) }, rate = 2 },
 		-- supercolonies; group ids are opaque strings, players are user ids
 		FoundSupercolony = { args = { T.str(80), T.str(4), T.int(1, 10), T.str(16) }, rate = 1 }, -- name, tag, colour, emblem
@@ -77,21 +83,22 @@ return {
 		-- misc
 		SetSetting = { args = { T.str(24), T.setting }, rate = 10 },
 		SetIdentity = { args = { T.str(60), T.int(1, 10), T.str(16) }, rate = 1 },
-		Teleport = { args = { T.oneOf({ "home", "market", "picnic" }) }, rate = 1 },
+		Track = { args = { T.oneOf({ "device", "doing", "offer" }), T.str(40) }, rate = 4 }, -- for analytics; see Config/Tracking
+		Teleport = { args = { T.oneOf({ "home", "market", "picnic", "trial" }) }, rate = 1 },
 	} :: { [string]: Request },
 
 	-- Server -> client. `unreliable` ones may drop or reorder and must stay under ~900 bytes.
 	events = {
 		State = {}, -- batched patches, see Net/Patch
-		Toast = {}, -- (kind: "info"|"good"|"bad"|"reward", text: string)
+		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"reward", text: string); quiet = info that has its own sound elsewhere
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
 		-- "offline" ProductionService.Away, "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
 		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
-		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come }, "bossDefeated" { unit, share, amber },
+		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
-		Units = {}, -- (spawns: buffer?, deaths: buffer?) see Net/UnitCodec
+		Units = {}, -- (spawns: buffer?, deaths: buffer?, marks: buffer?) see Net/UnitCodec
 		UnitMoves = { unreliable = true }, -- buffer
 		UnitShots = { unreliable = true }, -- buffer
 	} :: { [string]: { unreliable: boolean? } },

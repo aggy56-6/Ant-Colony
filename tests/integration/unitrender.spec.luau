@@ -181,9 +181,82 @@ return {
 		end
 		t.ok(busy > 10, "projectiles in flight")
 		c.shoot(1, 999) -- target already gone
-		c.h:advance(4)
+		c.h:advance(6) -- acid clouds lie there for four seconds
 		t.eq(c.Movers.count(), 0)
 		c.h:assertClean()
+	end,
+	["powers show: webs ground fliers, hidden enemies are a shimmer, shields and the raised wear theirs"] = function(
+		t
+	)
+		local c = boot()
+		local h = c.h
+		local Codec = h:shared("Net/UnitCodec")
+		local units = h:service("ReplicatedStorage").Remotes.Units
+		local STATUS = Codec.STATUS
+		local function mark(nid, status)
+			units:FireClient(c.p, nil, nil, Codec.encodeMarks({ { nid = nid, status = status } }))
+			h:advance(0.6)
+		end
+		-- parts of one name in sight, and how clear the rigs are
+		local function worn(name)
+			local n = 0
+			for _, part in c.folder():GetChildren() do
+				n += if part.Name == name and part:IsA("BasePart") and part.Position.Y < 2000 then 1 else 0
+			end
+			return n
+		end
+		local function clear()
+			local most, least = 0, 1
+			for _, m in c.folder():GetChildren() do
+				if m:IsA("Model") and m:GetChildren()[1].Position.Y < 2000 then
+					for _, part in m:GetChildren() do
+						most = math.max(most, part.LocalTransparencyModifier or 0)
+						least = math.min(least, part.LocalTransparencyModifier or 0)
+					end
+				end
+			end
+			return most, least
+		end
+		c.spawn(1, "wasp", 0, 0, 2)
+		h:advance(2)
+		t.ok(c.R.position(1).Y > 5)
+		mark(1, STATUS.pinned)
+		t.ok(c.R.position(1).Y < 0.5, "down")
+		t.ok(worn("Spell") > 0, "a web")
+		mark(1, 0)
+		t.ok(c.R.position(1).Y > 5, "up again")
+		t.eq(worn("Spell"), 0)
+		mark(1, STATUS.shield)
+		t.eq(worn("Spell"), 1, "one bubble")
+		mark(1, STATUS.raised + STATUS.shield)
+		t.ok(worn("Spell") > 1, "both at once")
+		c.kill(1)
+		h:advance(3)
+		t.eq(worn("Spell"), 0, "handed back")
+
+		c.spawn(2, "assassin_bug", 0, 0, 2)
+		h:advance(2)
+		t.eq(clear(), 0)
+		t.eq(worn("Side"), 1)
+		mark(2, STATUS.hidden)
+		local most, least = clear()
+		t.ok(most == least and most > 0.8, "hardly there")
+		t.eq(worn("Side"), 0, "and nothing points at it")
+		c.spawn(3, "stag_beetle", 5, 0, 1)
+		h:advance(0.5)
+		units:FireClient(c.p, nil, nil, Codec.encodeMarks({ { nid = 2, status = 0 } }))
+		h:service("ReplicatedStorage").Remotes.UnitShots
+			:FireClient(c.p, Codec.encodeShots({ { from = 2, to = 2 }, { from = 2, to = 3 } }))
+		h:advance(0.2)
+		t.eq(clear(), 0, "out it comes")
+		-- one that dies hidden leaves a rig anybody may wear
+		mark(2, STATUS.hidden)
+		c.kill(2)
+		h:advance(3)
+		c.spawn(4, "assassin_bug", 0, 0, 2)
+		h:advance(0.5)
+		t.eq(clear(), 0)
+		h:assertClean()
 	end,
 	["captures, sales and unknown effects are safe"] = function(t)
 		local c = boot()

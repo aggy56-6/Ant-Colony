@@ -17,29 +17,40 @@ function em(fam) { // Roblox TextSize is the line height, CSS font-size is the e
 }
 // U+E002 is the Robux sign in Roblox fonts; no other font has it.
 const stripped = p => (p.RichText ? p.Text.replace(/<[^>]*>/g, "") : p.Text).replaceAll("\ue002", "R$");
-function measure(p, size, width) {
-  const fam = family(p.FontFace); ctx.font = `${size * em(fam)}px ${fam}`;
+const widths = new Map();
+function wide(text, size, fam) { // letters grow in step with the size, so each text is measured once
+  const key = fam + text; let w = widths.get(key);
+  if (w === undefined) { ctx.font = `${1000 * em(fam)}px ${fam}`; w = ctx.measureText(text).width / 1000; widths.set(key, w); }
+  return w * size;
+}
+function measure(p, size, width) { // width of the longest line, height, number of lines
+  const fam = family(p.FontFace);
   let w = 0, lines = 0;
   for (const para of stripped(p).split("\n")) {
     lines++;
-    if (!p.TextWrapped || width === undefined) { w = Math.max(w, ctx.measureText(para).width); continue; }
+    if (!p.TextWrapped || width === undefined) { w = Math.max(w, wide(para, size, fam)); continue; }
     let line = "";
     for (const word of para.split(" ")) {
       const next = line ? line + " " + word : word;
-      if (line && ctx.measureText(next).width > width + .5) { w = Math.max(w, ctx.measureText(line).width); lines++; line = word; } else line = next;
+      if (line && wide(next, size, fam) > width + .5) { w = Math.max(w, wide(line, size, fam)); lines++; line = word; } else line = next;
     }
-    w = Math.max(w, ctx.measureText(line).width);
+    w = Math.max(w, wide(line, size, fam));
   }
-  return [w, lines * size * (p.LineHeight ?? 1)];
+  return [w, lines * size * (p.LineHeight ?? 1), lines];
 }
+const longestWord = (p, size) => Math.max(...stripped(p).split(/\s/).map(x => wide(x, size, family(p.FontFace))));
 function textSize(n, w, h, s) {
   const p = n.p;
   if (!p.TextScaled) return p.TextSize * s;
-  const limit = find(n, "UITextSizeConstraint")?.p, max = Math.min(100, limit?.MaxTextSize ?? 100) * s, min = (limit?.MinTextSize ?? 1) * s;
+  const own = find(n, "UITextSizeConstraint"), limit = own?.p, fits = (size, w, h) => { const [tw, th] = measure({ ...p, TextWrapped: true }, size, w); return tw <= w && th <= h && longestWord(p, size) <= w; };
+  if (own?.name === "Fit") { // the game works these out itself, see UI/TextFit
+    for (let size = Math.floor(limit.MaxTextSize); size > 1; size--) if (fits(size * s, w * .96, h * .94)) return size * s;
+    return s;
+  }
+  const max = Math.min(100, limit?.MaxTextSize ?? 100) * s, min = (limit?.MinTextSize ?? 1) * s;
+  if (fits(max, w, h)) return max;
   let lo = min, hi = max;
-  for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2, [tw, th] = measure({ ...p, TextWrapped: true }, mid, w);
-    const longest = Math.max(...stripped(p).split(/\s/).map(x => measure({ ...p, Text: x, RichText: false }, mid)[0]));
-    if (tw <= w && th <= h && longest <= w) lo = mid; else hi = mid; }
+  for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (fits(mid, w, h)) lo = mid; else hi = mid; }
   return lo;
 }
 
@@ -162,11 +173,66 @@ function viewport(n, w, h) {
   const url = out.toDataURL(); shotCache.set(key, url); return url;
 }
 
+// ---------------------------------------------------------------- what a player could not read
+// Roblox rounds letters to whole pixels under a UIScale, so text that only just fits here may lose a word there.
+const LEGIBLE = [9.5, 9]; // real pixels, on a computer and on a phone, whose screen is finer
+const cut = ([ax, ay, aw, ah], [bx, by, bw, bh]) => { const x = Math.max(ax, bx), y = Math.max(ay, by); return [x, y, Math.max(0, Math.min(ax + aw, bx + bw) - x), Math.max(0, Math.min(ay + ah, by + bh) - y)]; };
+const area = r => r[2] * r[3];
+function audit(gui, shot, say) {
+  const things = [], screen = [0, 0, shot.width, shot.height];
+  const walk = (n, x, y, s, clip, reach, path, seen, scrolled) => {
+    const p = n.p, q = ownScale(n, s), box = [x + n.box[0], y + n.box[1], n.box[2], n.box[3]]; path += "/" + n.name;
+    if (/^(Pattern|Bricks|Leaving|Burst)$/.test(n.name)) return;
+    if (p.GroupTransparency) seen *= 1 - p.GroupTransparency;
+    if (/Button$/.test(n.class) && p.Selectable !== false && shot.touch && !scrolled && Math.min(box[2], box[3]) < (path.startsWith("/Windows") ? 31.5 : 41.5)) say("small button", `${Math.round(box[2])}x${Math.round(box[3])}`, "", path);
+    const thing = { n, path, clip: cut(box, clip), solid: seen * (1 - p.BackgroundTransparency) > .6, kin: [] };
+    let shown = p.Text ? stripped(p) : ""; if (n.class === "TextBox" && !shown) shown = p.PlaceholderText;
+    if (/[\p{L}\d]/u.test(shown) && seen * (1 - p.TextTransparency) > .1) {
+      const t = { ...p, Text: shown, RichText: false }, [l, top, r, b] = n.pad, w = box[2] - l - r, h = box[3] - top - b, size = textSize(n, w, h, q), quote = JSON.stringify(shown);
+      const [tw, th, lines] = measure(t, size, w), auto = p.AutomaticSize ?? "None", fit = find(n, "UITextSizeConstraint")?.name === "Fit";
+      const word = longestWord(t, size);
+      if (size < LEGIBLE[shot.touch ? 1 : 0]) say("tiny", `${size.toFixed(1)}px of ${(((find(n, "UITextSizeConstraint")?.p.MaxTextSize) ?? p.TextSize) * q).toFixed(0)}`, quote, path);
+      if (!auto.includes("X") && !fit) {
+        const [safeW, safeH] = measure(t, size, w * .96);
+        if (p.TextWrapped) { if (word > w * .96) say("broken", `${word.toFixed(0)} of ${w.toFixed(0)}px`, quote, path); else if (!auto.includes("Y") && safeH > h * .94 + (lines === 1 && !p.TextScaled ? size * .1 : 0)) say("tall", `${safeH.toFixed(0)} of ${h.toFixed(0)}px`, quote, path); }
+        else if (tw > w * .96) say(tw > w ? "cut" : "tight", `${tw.toFixed(0)} of ${w.toFixed(0)}px`, quote, path);
+      }
+      const at = [box[0] + l + (w - tw) * alignF[p.TextXAlignment], box[1] + top + (h - th) * alignF[p.TextYAlignment], tw, th];
+      // the letters themselves are lower than their line
+      at[1] += size * .16; at[3] -= size * .3; at[0] += 1; at[2] -= 2;
+      const inside = cut(at, reach); // `reach` leaves out what can be scrolled into sight
+      if (area(inside) < area(at) * .97) say(area(inside) === 0 ? "hidden" : "clipped", `${Math.round(100 - area(inside) / area(at) * 100)}%`, quote, path);
+      thing.text = quote; thing.at = cut(at, clip); thing.whole = area(at); thing.turned = p.Rotation;
+    }
+    things.push(thing);
+    const kids = n.kids.filter(k => isGui(k) && k.p.Visible && k.box).sort((a, b) => a.p.ZIndex - b.p.ZIndex), first = things.length;
+    let [ox, oy] = [box[0], box[1]], within = clip, far = reach;
+    if (n.class === "ScrollingFrame") {
+      const [cw, ch] = n.canvas, sx = cw > box[2] + 1, sy = ch > box[3] + 1; within = cut(box, clip);
+      far = [sx ? -1e6 : Math.max(far[0], box[0]), sy ? -1e6 : Math.max(far[1], box[1]), 0, 0]; far[2] = (sx ? 1e6 : Math.min(reach[0] + reach[2], box[0] + box[2])) - far[0]; far[3] = (sy ? 1e6 : Math.min(reach[1] + reach[3], box[1] + box[3])) - far[1];
+      ox -= Math.max(0, Math.min(p.CanvasPosition[0], cw - box[2])); oy -= Math.max(0, Math.min(p.CanvasPosition[1], ch - box[3]));
+      if (sx || sy) scrolled = true;
+    } else if (p.ClipsDescendants) { within = cut(box, clip); far = cut(box, reach); }
+    for (const k of kids) walk(k, ox, oy, q, within, far, path, seen, scrolled);
+    for (let i = first; i < things.length; i++) things[i].kin.push(thing);
+  };
+  for (const k of gui.kids.filter(k => isGui(k) && k.p.Visible)) walk(k, 0, 0, ownScale(gui, 1), screen, screen, "/" + gui.name, 1, false);
+  // things are in the order in which they are painted
+  things.forEach((a, i) => {
+    if (!a.text || area(a.at) < 1 || a.turned) return;
+    let bare = 1; const over = [];
+    for (let j = i + 1; j < things.length; j++) {
+      const b = things[j]; if (b.kin.includes(a)) continue;
+      if (b.solid) { const part = area(cut(a.at, b.clip)) / area(a.at); if (part > .02) { bare = Math.min(bare, 1 - part); if (part > .9) { bare = 0; break; } over.push(["under", part, b.path]); } }
+      if (b.text && !b.turned) { const both = area(cut(a.at, b.at)); if (both > .04 * Math.min(area(a.at), area(b.at))) over.push(["over text", both / Math.min(area(a.at), area(b.at)), b.text]); }
+    }
+    if (bare > 0) for (const [what, part, by] of over.slice(0, 2)) say(what, `${Math.round(part * 100)}% ${by}`, a.text, a.path);
+  });
+}
+
 // ---------------------------------------------------------------- drawing
-function overflow(n, path, tw, w) { if (n.name !== "Pattern" && tw > w + 1) console.log(`cut: "${stripped(n.p)}" needs ${tw.toFixed(0)} of ${w.toFixed(0)}px at ${path}`); }
-function draw(n, parent, s, path) {
-  const [x, y, w, h] = n.box, p = n.p, q = ownScale(n, s), el = document.createElement("div"); path += "/" + n.name;
-  if (/Button$/.test(n.class) && n.p.Selectable !== false && innerWidth < 1100 && Math.min(w, h) < (path.startsWith("/Windows") ? 31.5 : 43.5)) console.log(`small button ${Math.round(w)}x${Math.round(h)}: ${path}`);
+function draw(n, parent, s) {
+  const [x, y, w, h] = n.box, p = n.p, q = ownScale(n, s), el = document.createElement("div");
   el.className = "n"; el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${p.ZIndex};isolation:isolate;`;
   if (p.Rotation) el.style.transform = `rotate(${p.Rotation}deg)`;
   if (p.GroupTransparency) el.style.opacity = 1 - p.GroupTransparency;
@@ -185,14 +251,13 @@ function draw(n, parent, s, path) {
   else if (border) el.style.boxShadow = `0 0 0 ${border.p.Thickness * q}px ${css(border.p.Color, 1 - border.p.Transparency)}`;
   parent.append(el);
   if (n.class === "ViewportFrame" && n.camera && w > 1) { const img = new Image(); img.src = viewport(n, w, h); img.style.cssText = `width:100%;height:100%;border-radius:${radius}px;opacity:${1 - p.ImageTransparency}`; if (grad && grad.Enabled) img.style.webkitMaskImage = paint(grad, [1, 1, 1], 1); el.append(img); }
-  const sheet = n.class === "ImageLabel" && /^rbxassetid:\/\/(\d)$/.exec(p.Image)?.[1]; // the sheets of tools/pictures
+  const sheet = n.class === "ImageLabel" && /^rbxassetid:\/\/(\d{1,2})$/.exec(p.Image)?.[1]; // the sheets of tools/pictures
   if (sheet) { const [cw, ch] = p.ImageRectSize, k = Math.min(w / cw, h / ch), d = document.createElement("div");
     d.style.cssText = `position:absolute;left:${(w - cw * k) / 2}px;top:${(h - ch * k) / 2}px;width:${cw * k}px;height:${ch * k}px;background:url(/sheet_${sheet}.png) ${-p.ImageRectOffset[0] * k}px ${-p.ImageRectOffset[1] * k}px/${1024 * k}px;${Math.max(...p.ImageColor3) < .1 ? "filter:brightness(0)" : ""}`; el.append(d); }
   let shown = (p.Text ?? "").replaceAll("\ue002", "R$"), color = p.TextColor3;
   if (n.class === "TextBox" && !shown) { shown = p.PlaceholderText; color = p.PlaceholderColor3; }
   if (isText && shown) {
     const [l, t, r, b] = n.pad, size = textSize(n, w - l - r, h - t - b, q), fam = family(p.FontFace), d = document.createElement("div"); d.className = "t";
-    const fit = measure({ ...p, Text: shown }, size, w - l - r); if (!p.TextScaled) { overflow(n, path, fit[0], w - l - r); if (p.TextWrapped && fit[1] > h - t - b + 2) console.log(`tall: "${stripped(p)}" needs ${fit[1].toFixed(0)} of ${(h - t - b).toFixed(0)}px at ${path}`); }
     d.style.cssText = `padding:${t}px ${r}px ${b}px ${l}px;font:${size * em(fam)}px/${size * (p.LineHeight ?? 1)}px ${fam};color:${css(color, 1 - p.TextTransparency)};justify-content:${{ Left: "flex-start", Center: "center", Right: "flex-end" }[p.TextXAlignment]};align-items:${{ Top: "flex-start", Center: "center", Bottom: "flex-end" }[p.TextYAlignment]};text-align:${p.TextXAlignment.toLowerCase()}`;
     const span = document.createElement("span"); span.style.cssText = `max-width:100%;${p.TextWrapped || p.TextScaled ? "white-space:pre-wrap;" : p.TextTruncate === "AtEnd" ? "overflow:hidden;text-overflow:ellipsis;margin:-8px;padding:8px;max-width:calc(100% + 16px);" : ""}`;
     if (p.RichText) span.innerHTML = shown.replace(/<font color="([^"]+)">/g, '<span style="color:$1">').replace(/<\/font>/g, "</span>"); else span.textContent = shown;
@@ -207,16 +272,18 @@ function draw(n, parent, s, path) {
   if (n.class === "ScrollingFrame") { el.style.overflow = "hidden"; const [cw, ch, bar] = n.canvas, ox = Math.max(0, Math.min(p.CanvasPosition[0], cw - w)), oy = Math.max(0, Math.min(p.CanvasPosition[1], ch - h)); into = document.createElement("div"); into.style.cssText = `position:absolute;left:${-ox}px;top:${-oy}px;width:${cw}px;height:${ch}px`; el.append(into);
     if (ch > h + 1 && bar) { const b = document.createElement("div"); b.style.cssText = `position:absolute;right:0;width:${bar}px;border-radius:${bar}px;top:${oy / ch * h}px;height:${h * h / ch}px;background:${css(p.ScrollBarImageColor3)}`; el.append(b); } }
   else if (p.ClipsDescendants) el.style.overflow = "hidden";
-  for (const k of n.kids) if (isGui(k) && k.p.Visible) draw(k, into, q, path);
+  for (const k of n.kids) if (isGui(k) && k.p.Visible) draw(k, into, q);
 }
 function fix(n) { n.kids = arr(n.kids); n.kids.forEach(fix); }
-window.draw = async shot => {
+window.draw = async (shot, check) => {
   stage.innerHTML = ""; stage.style.width = shot.width + "px"; stage.style.height = shot.height + "px";
-  console.log(`-- ${shot.name}`);
+  // the Instinct Tree is dragged and zoomed by the player
+  const found = [], say = (kind, much, text, path) => { if (!path.includes("/Ground/") || kind === "cut") found.push({ kind, much, text, path }); };
   for (const gui of arr(shot.guis).sort((a, b) => a.p.DisplayOrder - b.p.DisplayOrder)) {
     if (gui.p.Enabled === false) continue;
     fix(gui); gui.p.Position = [0,0,0,0]; gui.p.Size = [1,0,1,0]; gui.p.AutomaticSize = "None"; gui.p.BackgroundTransparency = 1; gui.p.ZIndex = gui.p.DisplayOrder; gui.p.Visible = true;
-    layout(gui, shot.width, shot.height, 1); gui.box = [0, 0, shot.width, shot.height]; draw(gui, stage, 1, "");
+    layout(gui, shot.width, shot.height, 1); gui.box = [0, 0, shot.width, shot.height]; audit(gui, shot, say); if (!check) draw(gui, stage, 1);
   }
   await Promise.all([...stage.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+  return found;
 };

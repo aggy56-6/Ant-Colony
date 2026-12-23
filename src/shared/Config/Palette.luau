@@ -14,5 +14,7 @@ return {
 		Color3.fromRGB(150, 98, 60),
 	},
 	neutral = Color3.fromRGB(150, 140, 125),
+	elite = Color3.fromRGB(92, 26, 34), -- wild soldiers far stronger than their species; drawn bigger as well
+	ELITE_SCALE = 1.22,
 	emblems = { "mandible", "leaf", "drop", "crown", "sun", "moon", "star", "acorn", "eye", "mushroom" },
 }

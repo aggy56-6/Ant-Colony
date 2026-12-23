@@ -50,6 +50,24 @@ export type Aura = { radius: number, stat: string, pct: number } -- radius in ti
 export type MaterialDef = { id: string, name: string, price: number, color: Color3, order: number }
 
 export type UnitClass = "infantry" | "heavy" | "flying" | "artillery" | "support" | "titan"
+-- What a unit nobody can buy with Sugar does beyond fighting; see Config/Units.
+export type Power = {
+	kind: "aura" | "mend" | "web" | "ambush" | "drain" | "raise" | "cloud" | "eclipse" | "champion",
+	name: string,
+	text: string, -- one sentence for its card
+	worth: number?, -- see Units.worth
+	seconds: number?,
+	rest: number?,
+	bossSeconds: number?,
+	bossRest: number?,
+	times: number?,
+	share: number?,
+	health: number?,
+	delay: number?,
+	most: number?,
+	radius: number?,
+	every: number?,
+}
 export type UnitDef = {
 	id: string,
 	name: string,
@@ -87,6 +105,12 @@ export type TerritoryDef = {
 	facing: number, -- radians about Y
 	homeSlot: number?, -- TwigCamp/Home: the plot it belongs to
 }
+-- Soldiers of one species in a wild garrison or a wave of reinforcements. `boost` multiplies what they are worth.
+export type Posting = { unit: string, count: number, boost: number? }
+export type Wave = {
+	share: number, -- its strength next to the army it is sent against; never less than `units` as they stand
+	units: { Posting }, -- how many come, and the least they are; see Logic/Lineup
+}
 export type TerritoryKindDef = {
 	kind: TerritoryKind,
 	name: string,
@@ -94,8 +118,10 @@ export type TerritoryKindDef = {
 	income: number, -- 0.05 = +5% sale income
 	research: number, -- +research speed
 	captureTime: number, -- seconds of uncontested occupation
-	defenders: { { unit: string, count: number } },
-	reinforcements: { { { unit: string, count: number } } }, -- waves, evenly spread over the rise of a flag
+	defenders: { Posting }, -- the least that stands there
+	matches: number?, -- its garrison has this share of the strength of the strongest colony here
+	relief: number?, -- seconds until one fallen guard is replaced while the fight for the place goes on
+	reinforcements: { Wave }, -- evenly spread over the rise of a flag
 	respawn: number, -- seconds before neutral defenders return when nobody holds it
 	difficulty: string,
 }
@@ -218,6 +244,7 @@ export type Profile = {
 		duels: number,
 	},
 	challenges: { claimed: { [string]: number }, best: { [string]: number }, day: number }, -- steps paid; see Config/Challenges; last UTC day counted
+	trial: Trial,
 	bonus: { day: number, drops: number, land: boolean }, -- of UTC `day`: amber drops picked up, first capture paid
 	shop: { restockAt: number, items: { ShopItem } },
 	armies: { [string]: ArmySlot }, -- "1".."4"
@@ -233,8 +260,22 @@ export type Profile = {
 	claims: { [string]: boolean }, -- one-time rewards
 	daily: { day: number, claimed: number }, -- UTC day of the last calendar claim, claims ever made
 	index: { [string]: boolean }, -- building ids ever owned
+	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
+	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
 	protectedUntil: number, -- front outpost protection for new colonies
+}
+
+-- Last Ant Standing: the best run ever, the last opening of the mound with a run in it and what came of that run, and
+-- the Amber of UTC `day`
+export type Trial = {
+	score: number,
+	wave: number,
+	opening: number,
+	lastWave: number,
+	lastAmber: number,
+	day: number,
+	today: number,
 }
 
 -- A player's side of a supercolony. The shared document decides who is a member; this only remembers where to look.
@@ -247,6 +288,7 @@ export type SupercolonyMembership = {
 	chestWeek: number, -- last weekly chest opened
 	day: number, -- `victims` counts this day's trophies by rival user id
 	victims: { [string]: number },
+	extra: number, -- and this day's trophies from land and bosses
 }
 -- Once sealed a batch never changes, and its number makes sure the shared document counts it once.
 export type SupercolonyBatch = {
@@ -309,6 +351,7 @@ export type Derived = {
 	employed: number, -- workers at a forager right now
 	soldiers: number,
 	soldierCap: number,
+	power: number, -- UnitService.strength: what all barracks together can field
 	diggers: number,
 	diggersBusy: number,
 	conquered: number,
@@ -355,6 +398,8 @@ export type PublicPlot = {
 	color: number?,
 	emblem: string?,
 	tag: string?, -- supercolony; unique, so equal tags are mates
+	crest: { name: string, color: number, emblem: string }?, -- and what that supercolony looks like
+	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },
 }
@@ -365,6 +410,7 @@ export type PublicTerritory = {
 	contested: boolean,
 	protectedUntil: number?,
 	defenders: number, -- hostile units left inside
+	guards: { Posting }?, -- a garrison that follows the strongest colony (`matches`): what it is made of now
 }
 -- Enemy camps during an event; their ids are valid SendArmy targets while they stand
 export type EventOutpost = { name: string, x: number, z: number, radius: number, defenders: number }
@@ -376,6 +422,12 @@ export type WorldState = {
 	event: { id: string?, endsAt: number, nextAt: number, outposts: { [string]: EventOutpost }? },
 	boss: { unit: string, name: string, hp: number, maxHp: number }?,
 	nightMarket: { open: boolean, changesAt: number, items: { { id: string, amber: number, stock: number } } },
+	trial: {
+		opening: number,
+		open: boolean,
+		changesAt: number,
+		best: { name: string, score: number, wave: number }?,
+	}, -- best run of this opening
 	allies: { [string]: { [string]: boolean } }, -- symmetric
 	leaders: { [string]: LeaderRow },
 }

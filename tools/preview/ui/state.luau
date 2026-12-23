@@ -175,7 +175,7 @@ return function(h, shared)
 			toadstool = true,
 		},
 		protectedUntil = now + 300,
-		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {} },
+		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {}, extra = 0 },
 		derived = {
 			workers = 38,
 			workerCap = 65,
@@ -183,6 +183,7 @@ return function(h, shared)
 			employed = 38,
 			soldiers = 11,
 			soldierCap = 22,
+			power = 9565,
 			diggers = 6,
 			diggersBusy = 2,
 			conquered = 3,
@@ -282,13 +283,21 @@ return function(h, shared)
 		open = true,
 		changesAt = now + 734,
 		items = {
+			{ id = "jewel_spire", amber = 1500, stock = 2 },
+			{ id = "bolas_den", amber = 400, stock = 2 },
+			{ id = "vampire_roost", amber = 900, stock = 0 },
+			{ id = "drummer_hall", amber = 50, stock = 2 },
 			{ id = "thinking_moss", amber = 125, stock = 2 },
 			{ id = "amber_seep", amber = 220, stock = 1 },
-			{ id = "drummer_hall", amber = 50, stock = 0 },
-			{ id = "banner_court", amber = 1000, stock = 1 },
 			{ id = "snail_shell", amber = 25, stock = 3 },
-			{ id = "lost_marble", amber = 60, stock = 1 },
 		},
 	}
+	world.trial = {
+		opening = 1,
+		open = true,
+		changesAt = now + 312,
+		best = { name = "KoalaKing", score = 7420, wave = 13 },
+	}
+	me.trial = { score = 3120, wave = 8, opening = 0, lastWave = 8, lastAmber = 24, day = 0, today = 24 }
 	return me, world
 end

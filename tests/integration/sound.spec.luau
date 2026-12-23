@@ -73,7 +73,8 @@ return {
 			return -- effects.ogg has not been built yet
 		end
 		for name in known do
-			local slice = Map.effects[name]
+			local borrowed = clips:match("\n\t" .. name .. ' = {[^\n]-slice = "(%w+)"')
+			local slice = Map.effects[borrowed or name]
 			t.ok(slice, name .. " is not in effects.ogg")
 			t.ok(slice[2] > slice[1] and slice[2] - slice[1] < 4, name)
 		end
@@ -113,6 +114,21 @@ return {
 		Bridge.sound:Fire("coin", 1.4)
 		Bridge.sound:Fire("no such sound")
 		h2:advance(1.5)
+		-- the restock tune: the coin three times, each note higher, and quieter than any button
+		local bell, coin = after.Effects:FindFirstChild("restock"), after.Effects:FindFirstChild("coin")
+		t.eq(bell.PlaybackRegion.Min, coin.PlaybackRegion.Min)
+		t.ok(bell.Volume < after.Effects:FindFirstChild("click").Volume / 2)
+		local notes = {}
+		bell:GetPropertyChangedSignal("PlaybackSpeed"):Connect(function()
+			table.insert(notes, bell.PlaybackSpeed)
+		end)
+		Bridge.sound:Fire("restock")
+		h2:advance(1)
+		t.eq(#notes, 3)
+		t.ok(notes[1] < notes[2] and notes[2] < notes[3])
+		Bridge.sound:Fire("restock")
+		h2:advance(1)
+		t.eq(#notes, 3, "never twice in a row")
 		h2:assertClean()
 	end,
 }

@@ -67,20 +67,23 @@ special({ id = "amber_seep", name = "Amber Seep", rarity = "Legendary", cost = 0
 special({ id = "swap_post", name = "Swap Post", rarity = "Rare", cost = 0, amber = 180, buildTime = 600, size = { 6, 6 }, limit = 1, tag = "trade",
 	desc = "Send materials to an ally by moth courier." })
 special({ id = "mutation_pool", name = "Mutation Pool", rarity = "Mythic", cost = 25000000, buildTime = 21600, size = { 8, 8 }, limit = 2, tag = "mutate",
-	desc = "Every minute, a small chance to mutate a forager or barracks in range.", aura = { radius = 12, stat = "mutate", pct = 0.02 } })
+	desc = "2% a minute to mutate a building nearby: 70% Dewkissed, 25% Gilded, 5% Luminous.", aura = { radius = 12, stat = "mutate", pct = 0.02 } })
 special({ id = "thorn_wall", name = "Thorn Tower", rarity = "Rare", cost = 60000, buildTime = 300, size = { 4, 4 }, limit = 8, tag = "turret",
 	desc = "Lashes out at raiders near your mound." })
 special({ id = "resin_dome", name = "Resin Dome", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 9 }, limit = 1, shop = false,
 	desc = "Everything hatched under it is 25% tougher.", aura = { radius = 20, stat = "unit.hp", pct = 0.25 } })
 special({ id = "council_hill", name = "Council Hill", rarity = "Epic", cost = 250000, buildTime = 900, size = { 9, 9 }, limit = 1, tag = "supercolony",
 	requires = "council", desc = "Where colonies meet. Found your own supercolony here." })
--- upgraded foragers, made in the Tinker Burrow
+-- only the reward calendar gives this one away, a new one each week, and they add up
+special({ id = "rainbow_falls", name = "Rainbow Falls", rarity = "Mythic", cost = 0, buildTime = 600, size = { 9, 9 }, limit = 3, shop = false,
+	desc = "All your foragers, everywhere, work 20% faster.", modifiers = { { stat = "forage.rate", op = "pct", value = 0.2 } } })
+-- upgraded foragers, made in the Tinker Burrow. They keep the crew of what they are made of
 special({ id = "golden_vault", name = "Golden Honeypot Vault", rarity = "Legendary", cost = 0, buildTime = 3600, size = { 8, 8 }, shop = false,
-	desc = "Triple the honey.", material = "honey", rate = 18 })
+	desc = "Triple the honey.", material = "honey", rate = 18, jobs = 15 })
 special({ id = "royal_vat", name = "Imperial Jelly Vat", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 8 }, shop = false,
-	desc = "Twice the jelly.", material = "jelly", rate = 24 })
+	desc = "Twice the jelly.", material = "jelly", rate = 24, jobs = 22 })
 special({ id = "grand_archive", name = "Grand Spore Archive", rarity = "Mythic", cost = 0, buildTime = 9000, size = { 9, 9 }, shop = false,
-	desc = "Twice the spores.", material = "spores", rate = 32 })
+	desc = "Twice the spores.", material = "spores", rate = 32, jobs = 24 })
 
 decor("clover", "Clover Patch", 200, 2, 2, "Might have four leaves.")
 decor("dirt_path", "Dirt Path", 200, 2, 2, "Pressed flat by many small feet.")

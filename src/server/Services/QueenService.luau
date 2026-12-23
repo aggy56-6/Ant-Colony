@@ -10,6 +10,7 @@ local Queens = require(Shared.Config.Queens)
 local Economy = require(Shared.Logic.Economy)
 local Pick = require(Shared.Logic.Pick)
 local Bus = require(Server.Bus)
+local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
 type Colony = ColonyService.Colony
@@ -31,15 +32,21 @@ local function apply(colony: Colony)
 	local slots = math.floor(colony:stat("queen.slots"))
 	applied[colony] = slots
 	local list: { Types.Modifier } = {}
+	local reigning: { string } = {}
 	for i, id in colony.data.queens.equipped do
 		local def = Queens.byId[id]
 		if def and i <= slots then
+			table.insert(reigning, id)
 			for _, m in def.modifiers do
 				table.insert(list, m)
 			end
 		end
 	end
 	colony:setSource("queens", list)
+	local shown = World.root.plots[colony.slot].queens
+	if table.concat(shown or {}, " ") ~= table.concat(reigning, " ") then
+		World.set({ "plots", colony.slot, "queens" }, if #reigning > 0 then reigning else nil)
+	end
 end
 
 local function rollQueen(colony: Colony): (boolean, any?)

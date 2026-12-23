@@ -21,6 +21,7 @@ local ORDER = {
 	"HourlyService",
 	"BonusService",
 	"ChallengeService",
+	"TrialService",
 	-- war
 	"UnitService",
 	"TerritoryService",
@@ -32,6 +33,8 @@ local ORDER = {
 	"WorldService",
 	"LeaderboardService",
 	"FunnelService",
+	"TrackService",
+	"BadgeService",
 	"DevService", -- does nothing outside Studio
 }
 
