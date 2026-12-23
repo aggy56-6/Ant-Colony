@@ -80,7 +80,7 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 	end
 	local bar: string? = nil
 	if pub.contested then
-		bar = "Contested!"
+		bar = if pub.defenders > 0 and not goal.base then "Drive them out!" else "Contested!"
 	elseif goal.by then
 		bar = if goal.by == mine then "Your flag is going up" else `{nameOf(goal.by)} is taking it`
 	end

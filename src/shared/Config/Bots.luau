@@ -28,12 +28,12 @@ local Bots = {
 	TUTORIAL_MAX_PLAY = 3600, -- a tutorial nobody finishes stops protecting after this much play
 	PEACE_AFTER_JOINING = 180,
 	RAID_GAP = 360, -- per player, whichever colony comes; never two at once
-	RAID_TIME = 170, -- marching included, then they go home
+	RAID_TIME = 210, -- marching included, then they go home
 	RETREAT = 0.35, -- share of the army left when an attack is called off
 	RAID_UPWARD = 0.85, -- only players at least this strong next to the raider are worth its trouble
 
 	EXPAND_ODDS = 1.3, -- how much stronger than a wild garrison it must be to try
-	EXPAND_TIME = 200,
+	EXPAND_TIME = 280,
 	REACT = { 1.5, 5 }, -- before it answers an attack
 	REST = { 18, 45 }, -- between plans
 	PATROL = { 50, 110 }, -- standing guard at one place while there is nothing to win

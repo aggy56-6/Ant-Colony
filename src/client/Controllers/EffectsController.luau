@@ -30,6 +30,7 @@ local GOLD = Color3.fromRGB(255, 208, 92)
 local THORN = Color3.fromRGB(122, 84, 52)
 local STING = Color3.fromRGB(255, 236, 150)
 local HEAL = Color3.fromRGB(128, 240, 190)
+local ALARM = Color3.fromRGB(235, 70, 55)
 local SPIT = Color3.fromRGB(190, 232, 70)
 local SPIT_BY_UNIT: { [string]: Color3 } = {
 	venom_adept = Color3.fromRGB(200, 96, 240),
@@ -258,6 +259,12 @@ local function onEffect(name: string, payload: any)
 		if at then
 			Movers.ring(at + Vector3.new(0, 0.3, 0), 12, GOLD, 0.8, 0, 0.4)
 			Particles.burst("spark", at + Vector3.new(0, 5, 0), GOLD, 26, 2)
+		end
+	elseif name == "reinforcements" then
+		local at = Vector3.new(payload.x, 0.5, payload.z)
+		if inView(at, 420) then
+			slam(at, 14, ALARM, 0, false)
+			crumbs(at, 14, SOIL, 1, 14)
 		end
 	elseif name == "bossDefeated" then
 		local at = Territories.byId.picnic.position + Vector3.new(0, 4, 0)

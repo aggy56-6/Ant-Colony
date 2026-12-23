@@ -114,6 +114,8 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 
 | Topic | Decision | Source |
 | --- | --- | --- |
+| Capturing wild land | Clear the garrison, then hold the circle: 20 s (camp) to 150 s (Picnic), up to 1.5x faster with more soldiers. Waves of reinforcements arrive at even steps of the flag and stop it while they stand in the circle (`Config/Territories`) | Owner |
+| Area damage | Spitters splash a little, bombardiers a lot; both guard outposts so that swarms of cheap soldiers melt | Owner |
 | Capturing a held territory | The old flag is lowered and the new owner's flag raised | Owner |
 | New-player protection | Only the front outpost (Twig Camp) of that plot, for a set time | Owner |
 | Territories after leaving | Released | Owner |

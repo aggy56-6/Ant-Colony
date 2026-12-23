@@ -43,6 +43,8 @@ export type Npc = {
 	unit: string,
 	zone: Zone,
 	seat: number,
+	x: number?, -- where it appears; at its post if left out
+	z: number?,
 	hpScale: number?,
 	damageScale: number?,
 }
@@ -376,8 +378,8 @@ function UnitService.spawnNpc(npc: Npc): Unit
 			range = def.range,
 			speed = def.speed,
 		},
-		x = npc.zone.x + math.cos(a) * r,
-		z = npc.zone.z + math.sin(a) * r,
+		x = npc.x or npc.zone.x + math.cos(a) * r,
+		z = npc.z or npc.zone.z + math.sin(a) * r,
 		yaw = a,
 		seat = npc.seat,
 		goal = npc.zone,

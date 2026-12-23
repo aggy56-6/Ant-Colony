@@ -359,7 +359,14 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	if camp and camp.owner == nil and (me.stats.capture or 0) == 0 then
 		for _, army in me.armies do
 			if army.target == target then
-				return { key = "march", part = 7, icon = "flag", text = "Run with your army!" }
+				return {
+					key = "march",
+					part = 7,
+					icon = "flag",
+					text = if camp.progress > 0
+						then "Hold the camp while your flag goes up!"
+						else "Run with your army!",
+				}
 			end
 		end
 		if me.derived.soldiers < 2 then

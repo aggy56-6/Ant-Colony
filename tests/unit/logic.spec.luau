@@ -154,6 +154,11 @@ return {
 			for _, d in k.defenders do
 				t.ok(Units.byId[d.unit])
 			end
+			for _, wave in k.reinforcements do
+				for _, d in wave do
+					t.ok(Units.byId[d.unit])
+				end
+			end
 		end
 		for _, tier in Quests.tiers do
 			t.ok(tier.amber or Buildings.byId[tier.building])

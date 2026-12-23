@@ -179,6 +179,16 @@ local handlers: { [string]: (any) -> () } = {
 			toast("reward", `You captured {def.name}!`)
 		end
 	end,
+	reinforcements = function(data)
+		local def = Territories.byId[data.territory]
+		if def then
+			Bridge.sound:Fire("alarm")
+			toast(
+				"bad",
+				if data.left == 0 then `Last wave! Hold {def.name}!` else `Reinforcements! Hold {def.name}!`
+			)
+		end
+	end,
 	tribute = function(data)
 		toast("reward", `Tribute from {data.from}: {Format.short(data.amount)} Sugar`)
 	end,

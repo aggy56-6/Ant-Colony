@@ -94,6 +94,7 @@ export type TerritoryKindDef = {
 	research: number, -- +research speed
 	captureTime: number, -- seconds of uncontested occupation
 	defenders: { { unit: string, count: number } },
+	reinforcements: { { { unit: string, count: number } } }, -- waves, evenly spread over the rise of a flag
 	respawn: number, -- seconds before neutral defenders return when nobody holds it
 	difficulty: string,
 }
