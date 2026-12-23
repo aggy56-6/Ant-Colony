@@ -78,7 +78,7 @@ return {
 		SetSetting = { args = { T.str(24), T.setting }, rate = 10 },
 		SetIdentity = { args = { T.str(60), T.int(1, 10), T.str(16) }, rate = 1 },
 		Track = { args = { T.oneOf({ "device", "doing", "offer" }), T.str(40) }, rate = 4 }, -- for analytics; see Config/Tracking
-		Teleport = { args = { T.oneOf({ "home", "market", "picnic" }) }, rate = 1 },
+		Teleport = { args = { T.oneOf({ "home", "market", "picnic", "trial" }) }, rate = 1 },
 	} :: { [string]: Request },
 
 	-- Server -> client. `unreliable` ones may drop or reorder and must stay under ~900 bytes.

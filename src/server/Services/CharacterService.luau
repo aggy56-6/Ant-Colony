@@ -1,5 +1,5 @@
 --!strict
--- Avatar spawning, walk speed and the Home / Market / Picnic teleports.
+-- Avatar spawning, walk speed and the Home / Market / Picnic / challenge teleports.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
@@ -98,6 +98,8 @@ function CharacterService.Start()
 			target = homeCFrame(colony.slot)
 		elseif where == "market" then
 			target = Territories.MARKET * CFrame.new(0, 4, -34) * CFrame.Angles(0, math.pi, 0)
+		elseif where == "trial" then
+			target = Territories.MOUND * CFrame.new(0, 4, -28) * CFrame.Angles(0, math.pi, 0)
 		else
 			target = CFrame.new(0, 4, 70)
 		end
