@@ -167,7 +167,7 @@ local function menuButton(
 		ZIndex = 4,
 		Parent = body,
 	}, 3)
-	local mark = Ui.fit("", size * 0.24, {
+	local mark = Ui.label("", size * 0.24, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	}, 2)

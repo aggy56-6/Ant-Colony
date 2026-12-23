@@ -12,6 +12,7 @@ local Trove = require(Shared.Util.Trove)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
+local Motion = require(script.Parent.Motion)
 local View = require(script.Parent.View)
 
 export type Row = {
@@ -76,8 +77,11 @@ function Ranking.rows(me: Types.PlayerState, world: Types.WorldState, localId: s
 	return out
 end
 
-local WIDTH = 344
-local HEAD = 44
+local WIDTH = 372
+local HEAD = 50
+local FACE = 28 -- the round portrait
+local NAME = 38 + FACE -- where names begin
+local MEDALS = { Color3.fromRGB(255, 214, 74), Color3.fromRGB(214, 226, 240), Color3.fromRGB(236, 154, 92) }
 -- right edge and width of the numbers in a row
 local COLUMNS = {
 	{ title = "Sugar", right = 104, width = 82 },
@@ -87,7 +91,8 @@ local COLUMNS = {
 
 function Ranking.mount(trove: Trove.Trove): Ranking
 	local compact = View.compact
-	local rowHeight = if compact then 40 else 34
+	local rowHeight = if compact then 40 else 37
+	local gold = Theme.tones.honey
 	local localId = tostring((Players.LocalPlayer :: Player).UserId)
 	local root = Ui.frame({
 		Name = "Ranking",
@@ -102,9 +107,16 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		Position = UDim2.fromOffset(0, if compact then View.touch + 10 else 0),
 		Size = UDim2.new(1, 0, 0, HEAD),
 		BackgroundColor3 = Theme.soilDark,
-		BackgroundTransparency = if compact then 0.1 else 0.3,
+		BackgroundTransparency = if compact then 0.1 else 0.25,
 		Parent = root,
-	}, { Ui.corner(16), Ui.stroke(3) })
+	}, { Ui.corner(18), Ui.stroke(3.5) })
+	Ui.frame({
+		Name = "Head",
+		Position = UDim2.fromOffset(5, 5),
+		Size = UDim2.new(1, -10, 0, HEAD - 10),
+		BackgroundColor3 = Theme.white,
+		Parent = panel,
+	}, { Ui.corner(14), Ui.stroke(2.5), Ui.gloss(gold.light, gold.face, gold.lip) })
 	local list = Ui.frame({
 		Name = "Rows",
 		Position = UDim2.fromOffset(6, HEAD),
@@ -112,21 +124,19 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		Parent = panel,
 	})
 	for _, c in COLUMNS do
-		Ui.fit(c.title, 18, {
+		Ui.label(c.title, 18, {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -c.right - 6, 0, 11),
+			Position = UDim2.new(1, -c.right - 6, 0, 14),
 			Size = UDim2.fromOffset(c.width, 24),
-			FontFace = Theme.body,
-			TextColor3 = Theme.textDim,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
 			Parent = panel,
-		})
+		}, 2)
 	end
-	local title = Ui.fit("", 24, {
+	local title = Ui.label("", 24, {
 		Name = "Title",
-		Position = UDim2.fromOffset(14, 6),
-		Size = UDim2.new(1, -200, 0, HEAD - 12),
+		Position = UDim2.fromOffset(16, 9),
+		Size = UDim2.new(1, -212, 0, HEAD - 18),
 		ZIndex = 3,
 		Parent = panel,
 	}, 3)
@@ -193,42 +203,68 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		title.Text = if compact then "Colonies" elseif open then "▼ Colonies" else "► Colonies"
 	end
 
-	type Line = { root: Frame, name: TextLabel, badge: Frame, look: string, numbers: { TextLabel } }
+	type Line = {
+		root: Frame,
+		plate: UIGradient,
+		place: TextLabel,
+		face: ImageLabel,
+		name: TextLabel,
+		numbers: { TextLabel },
+		look: string,
+	}
 	local lines: { Line } = {} -- one per place, reused: the order changes all the time
-	-- a disc in the colony's colour: a 3D emblem in every row costs more than the rest of the board
 	local function lineAt(i: number): Line
-		local badge = Ui.frame({
-			Position = UDim2.new(0, 8, 0.5, -9),
-			Size = UDim2.fromOffset(18, 18),
-			BackgroundColor3 = Theme.white,
+		local medal = MEDALS[i]
+		local number = Ui.label(tostring(i), if medal then 25 else 20, {
+			Name = "Place",
+			Size = UDim2.new(0, 32, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextColor3 = medal or Theme.textDim,
+			ZIndex = 2,
+		}, 2.5)
+		-- a flat portrait on the colony's colour: a 3D emblem in every row costs more than the rest of the board
+		local face = Instance.new("ImageLabel")
+		Ui.apply(face, {
+			Name = "Face",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 32, 0.5, 0),
+			Size = UDim2.fromOffset(FACE, FACE),
+			BorderSizePixel = 0,
 			ZIndex = 2,
 		}, { Ui.round(), Ui.stroke(2.5) })
 		local name = Ui.fit("", 21, {
-			Position = UDim2.fromOffset(34, 3),
-			Size = UDim2.new(1, -34 - 190, 1, -6),
+			Position = UDim2.fromOffset(NAME, 3),
+			Size = UDim2.new(1, -NAME - 190, 1, -6),
 			ZIndex = 2,
 		}, 2.5)
+		local plate = Ui.gradient(Theme.white, Theme.white)
 		local row = Ui.frame({
 			Name = "Row" .. i,
 			Position = UDim2.fromOffset(0, (i - 1) * rowHeight),
-			Size = UDim2.new(1, 0, 0, rowHeight - 3),
-			BackgroundColor3 = Theme.tones.honey.face,
-			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, rowHeight - 4),
+			BackgroundColor3 = Theme.white,
 			Parent = list,
-		}, { Ui.corner(10), badge, name })
+		}, { Ui.corner(11), plate, number, face, name } :: { any })
 		local numbers: { TextLabel } = {}
 		for j, c in COLUMNS do
-			numbers[j] = Ui.fit("", 21, {
+			numbers[j] = Ui.label("", 21, {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -c.right, 0, 3),
-				Size = UDim2.new(0, c.width, 1, -6),
+				Position = UDim2.new(1, -c.right, 0, 0),
+				Size = UDim2.new(0, c.width, 1, 0),
 				TextXAlignment = Enum.TextXAlignment.Right,
-				TextColor3 = if j == 1 then Theme.sugar else Theme.white,
 				ZIndex = 2,
 				Parent = row,
 			}, 2.5)
 		end
-		return { root = row, name = name, badge = badge, look = "", numbers = numbers }
+		return {
+			root = row,
+			plate = plate,
+			place = number,
+			face = face,
+			name = name,
+			numbers = numbers,
+			look = "",
+		}
 	end
 	local function write(label: TextLabel, text: string)
 		if label.Text ~= text then
@@ -236,6 +272,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		end
 	end
 
+	local mine: number? = nil -- the place the player had last time
 	local dirty = true
 	for _, path in { "me.sugar", "world.leaders", "world.plots", "world.territories" } do
 		trove:add(State.observe(path, function()
@@ -259,16 +296,35 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			for j, value in values do
 				write(line.numbers[j], value)
 			end
-			local look = `{row.color}{row.wild}{row.mine}`
+			local look = `{row.id} {row.color} {row.mine}`
 			if look ~= line.look then
 				line.look = look
-				line.root.BackgroundTransparency = if row.mine then 0.45 else 1
+				local color = Palette.colony[row.color] or Palette.neutral
+				-- the player's own row is gold; the others fade from their colour into the board
+				line.root.BackgroundTransparency = if row.mine then 0 else 0.62
+				line.plate.Color = if row.mine
+					then Ui.glossy(gold.light, gold.face, gold.lip)
+					else ColorSequence.new(color, Theme.soilDark)
+				line.plate.Rotation = if row.mine then 90 else 0
 				line.name.TextColor3 = if row.wild then Theme.textDim else Theme.white
-				line.numbers[1].TextColor3 = if row.wild then Theme.textDim else Theme.sugar
-				line.badge.BackgroundColor3 = Palette.colony[row.color] or Palette.neutral
+				line.numbers[1].TextColor3 = if row.wild
+					then Theme.textDim
+					elseif row.mine then Theme.white
+					else Theme.sugar
+				line.face.BackgroundColor3 = color
+				line.face.Image = if row.wild
+					then ""
+					else `rbxthumb://type=AvatarHeadShot&id={row.id}&w=48&h=48`
 			end
 			if place and row.mine then
 				write(place, `#{i}`)
+			end
+			if row.mine then
+				if mine and i < mine then -- overtook somebody
+					Motion.sweep(line.root, 11)
+					Motion.burst(line.root, Theme.spark, 11)
+				end
+				mine = i
 			end
 		end
 		for i = #rows + 1, #lines do
