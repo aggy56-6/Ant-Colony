@@ -8,6 +8,7 @@ local WAR = {
 	"TerritoryService",
 	"ArmyService",
 	"EventService",
+	"BotService",
 	"WorldService",
 	"LeaderboardService",
 	"DevService",

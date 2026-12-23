@@ -1,5 +1,5 @@
 -- Six players on one server doing thousands of random things, sensible and not, while DataStores hiccup and people come
--- and go. After every batch the rules that must never break are checked.
+-- and go, sometimes so many of them that wild colonies move in and have to leave again. After every batch the rules that must never break are checked.
 --   CHAOS_MINUTES=60 CHAOS_SEED=7 lune run tests/run review_chaos    for a longer or different run
 local process = require("@lune/process")
 local serde = require("@lune/serde")
@@ -56,6 +56,9 @@ local function run(t, minutes, seed)
 	local owned = {} -- [user id][building id] = copies this colony should have, placed or not
 	local left = {} -- [user id] = data as it was when they left, until the save has been compared with it
 	local calls, accepted, visits, compared = 0, 0, 0, 0
+	local crowd = SEATS -- how many people want to be here at the moment
+	local clashes = {} -- wild id -> batches in a player's colour
+	local settlers, crowdEndsAt = {}, 0
 
 	-- Placing and picking up only move an item between the bag and the plot, so the total must stay. Any other change
 	-- to the bag, and every sold building, changes the total.
@@ -277,6 +280,9 @@ local function run(t, minutes, seed)
 		Teleport = function(i)
 			request(i, "Teleport", pick({ "home", "market", "picnic" }))
 		end,
+		Ready = function(i)
+			request(i, "Ready")
+		end,
 		Junk = function(i)
 			local names = {}
 			for _, r in remotes:GetChildren() do
@@ -350,10 +356,36 @@ local function run(t, minutes, seed)
 	local function check()
 		h:assertClean() -- first: an error halfway through a request explains whatever else is wrong
 		local held, present, slots = {}, {}, {}
-		for player, c in Colonies.all() do
+		local wild, people = 0, #h:service("Players"):GetPlayers()
+		for id, c in Colonies.everyone() do
 			local data, who = c.data, "colony " .. c.id
+			t.eq(id, c.id)
 			present[c.id] = true
-			t.ok(player.Parent, who .. " belongs to someone who left")
+			if c.wild then
+				wild += 1
+				settlers[c.id] = true
+				t.ok(
+					not Colonies.byId(id) and not World.root.leaders[id] and not World.root.allies[id],
+					who .. " passes for a player"
+				)
+				t.ok(not store["p_" .. id], who .. " was saved")
+				t.ok(
+					next(data.stats) == nil and next(data.claims) == nil and #data.quests.slots == 0,
+					who .. " was counted"
+				)
+				t.eq(World.root.plots[c.slot].wild, true)
+				for _, other in Colonies.all() do
+					-- people pick colours at any time; wild colonies change theirs a moment later
+					if other.data.identity.color == data.identity.color then
+						clashes[id] = (clashes[id] or 0) + 1
+						t.ok(clashes[id] < 3, who .. " keeps wearing a player's colour")
+					end
+				end
+			else
+				t.ok(c.player.Parent, who .. " belongs to someone who left")
+				t.ok(Colonies.byId(id) == c, who .. " can be found")
+			end
+			t.eq(World.root.plots[c.slot].owner, id, "owner of plot " .. c.slot)
 			t.ok(not slots[c.slot], "two colonies on slot " .. c.slot)
 			slots[c.slot] = true
 			finite(data, who)
@@ -365,10 +397,13 @@ local function run(t, minutes, seed)
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end
 			local have, off = census(data), {}
-			for id in table.clone(have) do
-				owned[c.id][id] = owned[c.id][id] or 0
+			local should = owned[c.id] or {}
+			if not c.wild then
+				for item in table.clone(have) do
+					should[item] = should[item] or 0
+				end
 			end
-			for id, n in owned[c.id] do
+			for id, n in should do
 				if (have[id] or 0) ~= n then
 					table.insert(off, `{id}: has {have[id] or 0}, should have {n}`)
 				end
@@ -408,6 +443,13 @@ local function run(t, minutes, seed)
 			end
 			t.ok(data.derived.jobs <= data.derived.workers, who .. " works more ants than it has")
 		end
+		t.ok(wild <= math.max(0, SEATS - 1 - people), `{wild} wild colonies crowd {people} people`)
+		for slot, plot in World.root.plots do
+			t.ok(
+				slots[slot] or (not plot.owner and next(plot.buildings) == nil),
+				"somebody's things are left on " .. slot
+			)
+		end
 		local soldiers = {}
 		for _, u in Units.sim.units do
 			if u.alive and u.player then
@@ -415,7 +457,7 @@ local function run(t, minutes, seed)
 			end
 		end
 		for id, n in soldiers do
-			local c = Colonies.byId(id)
+			local c = Colonies.resident(id)
 			t.ok(c, "soldiers of someone who left")
 			t.ok(n <= c.data.derived.soldierCap, `colony {id} has {n} soldiers`)
 		end
@@ -427,7 +469,7 @@ local function run(t, minutes, seed)
 			end
 		end
 		for id, n in held do
-			local c = Colonies.byId(id)
+			local c = Colonies.resident(id)
 			t.ok(n <= c.data.derived.conquerCap, `colony {id} holds {n}`)
 			t.eq(c.data.derived.conquered, n, "conquered count")
 		end
@@ -449,6 +491,9 @@ local function run(t, minutes, seed)
 		local c = Colonies.get(seats[i].player)
 		owned[seats[i].id] = census(c.data)
 		endow(c)
+		if i % 2 == 1 then -- fair game for wild colonies
+			c.data.settings.tutorial, c.data.protectedUntil = 100, 0
+		end
 		h:request(seats[i].player, "Ready")
 	end
 
@@ -490,9 +535,17 @@ local function run(t, minutes, seed)
 		if chance(0.05) then
 			h.dataStoreFails = rng:NextInteger(1, 3)
 		end
+		if h.time >= crowdEndsAt then
+			crowd = if chance(0.35) then SEATS else rng:NextInteger(1, 4)
+			crowdEndsAt = h.time + rng:NextInteger(120, 420)
+		end
 		local i = rng:NextInteger(1, SEATS)
 		local seat = seats[i]
-		if seat.away then
+		if i > crowd then
+			if not seat.away and Colonies.get(seat.player) then
+				leave(i)
+			end
+		elseif seat.away then
 			join(i)
 			if chance(0.3) then
 				leave(i) -- gone again before the save has loaded
@@ -515,15 +568,23 @@ local function run(t, minutes, seed)
 			s.away = s.away or h.kicked[s.player] ~= nil
 		end
 	end
-	return calls, accepted, visits, compared
+	local arrived = 0
+	for _ in settlers do
+		arrived += 1
+	end
+	return calls, accepted, visits, compared, arrived
 end
 
 return {
 	["six players do anything at all and nothing breaks"] = function(t)
 		local minutes = tonumber(process.env.CHAOS_MINUTES) or 20
-		local calls, accepted, visits, compared = run(t, minutes, tonumber(process.env.CHAOS_SEED) or 1)
-		print(`  chaos: {calls} requests, {accepted} accepted, {visits} visits, {compared} saves compared`)
+		local calls, accepted, visits, compared, arrived =
+			run(t, minutes, tonumber(process.env.CHAOS_SEED) or 1)
+		print(
+			`  chaos: {calls} requests, {accepted} accepted, {visits} visits, {compared} saves compared, {arrived} wild colonies`
+		)
 		t.ok(accepted > calls / 20, "the requests are not all nonsense")
 		t.ok(compared > 3, "saves were compared")
+		t.ok(arrived > 2, "wild colonies came and went")
 	end,
 }

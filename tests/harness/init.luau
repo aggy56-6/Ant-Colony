@@ -4,6 +4,7 @@
 --
 --   local h = Harness.new({ project = true })       -- maps src/ into the tree
 --   local server = h:env("server"); h:runScripts("server")
+--   Harness.new({ bots = false }) keeps wild colonies away, for tests that count on an empty yard
 --   Harness.new({ world = true }) also builds the scenery, which is skipped by default because it is slow
 --   local player = h:join("Alice", 1001)            -- fires PlayerAdded
 --   local client = h:env("client", player); h:runScripts("client", player)
@@ -2018,6 +2019,10 @@ function Harness.new(options)
 		mount(h, "src/server", h.services.ServerScriptService, "Server")
 		mount(h, "src/client", starter, "Client")
 		mount(h, "src/first", h:service("ReplicatedFirst"), "First")
+	end
+	if options.bots == false then
+		-- for tests of an empty yard; the plots stay free
+		h:shared("Config/Bots").MAX = 0
 	end
 	-- Idle animation is thousands of property writes a second; only previews and the motion test ask for it.
 	h:service("GuiService")._props.ReducedMotionEnabled = not options.motion
