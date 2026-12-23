@@ -124,7 +124,13 @@ local function list(page: Frame, doc: Types.Supercolony)
 	end
 	for slot, plot in State.world.plots do
 		local owner = plot.owner
-		if owner and not plot.tag and not doc.members[owner] and not doc.requests[owner] then
+		if
+			owner
+			and not plot.wild
+			and not plot.tag
+			and not doc.members[owner]
+			and not doc.requests[owner]
+		then
 			local order = 100 + (tonumber(slot) :: number)
 			local card = row(order, "home", plot.name or "Colony", `{plot.ownerName or ""}, in this yard`, 1)
 			Ui.button("Invite", "honey", place(card, 1), function(button)

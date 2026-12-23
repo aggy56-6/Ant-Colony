@@ -36,6 +36,7 @@ local function yard(ctx: Window.Context)
 		local isAlly, asked = allied(id), AllyRequests.pending(id)
 		local detail = if id == me
 			then "This is you"
+			elseif plot.wild then "No player runs it. Its land is yours to take"
 			elseif isAlly then "Allied with you"
 			elseif asked then "Wants an alliance!"
 			elseif leader then `{Format.short(leader.sugar)} Sugar, holds {leader.conquered}`
@@ -61,7 +62,7 @@ local function yard(ctx: Window.Context)
 					Position = UDim2.new(0, 118, 0.5, -30),
 					Size = UDim2.new(1, -470, 0, 30),
 				}),
-				Ui.fit(`{plot.ownerName or ""}  -  {detail}`, 22, {
+				Ui.fit(if plot.wild then detail else `{plot.ownerName or ""}  -  {detail}`, 22, {
 					FontFace = Theme.body,
 					TextColor3 = if isAlly
 						then Theme.good
@@ -72,7 +73,7 @@ local function yard(ctx: Window.Context)
 				}),
 			}
 		)
-		if id == me then
+		if id == me or plot.wild then
 			return
 		end
 		local function action(slot: number, text: string, tone: string, name: string, done: string?)
@@ -115,7 +116,7 @@ local function yard(ctx: Window.Context)
 		for slot, plot in State.world.plots do
 			if plot.owner then
 				addRow(if plot.owner == me then 0 else tonumber(slot) :: number, plot)
-				others += if plot.owner == me then 0 else 1
+				others += if plot.owner == me or plot.wild then 0 else 1
 			end
 		end
 		if others == 0 then
