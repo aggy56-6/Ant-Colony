@@ -1172,6 +1172,23 @@ local function choosePrey(s: State, foe: Foe): number
 	return best
 end
 
+-- A big one never stands on the queen, where nobody could see her: both give way until they only touch. She may dash
+-- through it, and it may run her over.
+local function part(foe: Foe, hero: Hero, room: number)
+	local dx, dz = hero.x - foe.x, hero.z - foe.z
+	local far = sqrt(dx * dx + dz * dz)
+	if far >= room or hero.dash > 0 then
+		return
+	elseif far < 0.01 then
+		dx, dz, far = foe.fx, foe.fz, 1
+	end
+	local step = (room - far) * 0.35 / far
+	local x, z = inside(hero.x + dx * step, hero.z + dz * step, HERO.size)
+	hero.x, hero.z = q(x), q(z)
+	x, z = inside(foe.x - dx * step, foe.z - dz * step, FOES[foe.kind].size)
+	foe.x, foe.z = q(x), q(z)
+end
+
 local solid: { number } = {} -- how wide each one is just now, so that pushing costs little
 local function enemies(s: State, tell: Tell)
 	local hero, foes, tick = s.hero, s.foes, s.tick
@@ -1389,6 +1406,9 @@ local function enemies(s: State, tell: Tell)
 		if go ~= 0 or px ~= 0 or pz ~= 0 then
 			local x, z = inside(foe.x + dx * go + px, foe.z + dz * go + pz, def.size)
 			foe.x, foe.z = q(x), q(z)
+		end
+		if (kind == "matriarch" or kind == "brute") and mood ~= "rise" and mood ~= "act" then
+			part(foe, hero, def.size + HERO.size)
 		end
 		foe.fx, foe.fz = q(foe.fx), q(foe.fz)
 	end

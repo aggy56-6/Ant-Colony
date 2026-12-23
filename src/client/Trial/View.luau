@@ -256,6 +256,13 @@ function View.new(colour: Color3, entry: Logic.Entry): View
 
 	-- the queen and what she carries
 	local champion = build("queen")
+	-- her outline shows through whoever stands over her
+	local outline = Instance.new("Highlight")
+	outline.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	outline.FillTransparency = 1
+	outline.OutlineColor = colour
+	outline.Adornee = champion.model
+	outline.Parent = champion.model
 	local followers: { [number]: Follower } = {}
 	local castAt, rushing, ghostly = -9, 0.3, false
 	local current: Logic.State? = nil

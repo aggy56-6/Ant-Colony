@@ -54,6 +54,29 @@ return {
 		end
 	end,
 
+	["No matriarch or brute stands on the queen"] = function(t)
+		local s = Trial.new(5, Contender.entry(h, Contender.ARMIES[5], "ember"))
+		local think = Contender.new(Trial, Config, Contender.skill("average"), 8)
+		local hero, covered, seen = s.hero, 0, 0
+		while s.phase ~= "over" and s.tick < 9000 do
+			Trial.step(s, think(s))
+			hero = s.hero
+			for _, foe in s.foes do
+				if
+					(foe.kind == "matriarch" or foe.kind == "brute")
+					and foe.mood ~= "rise"
+					and foe.mood ~= "act"
+				then
+					seen += 1
+					local far = math.sqrt((foe.x - hero.x) ^ 2 + (foe.z - hero.z) ^ 2)
+					covered += if far < Config.foes[foe.kind].size * 0.8 then 1 else 0
+				end
+			end
+		end
+		t.ok(seen > 500)
+		t.ok(covered / seen < 0.01, `{covered} of {seen}`) -- the moments after a dash or a charge
+	end,
+
 	["Every queen has an ability of her own, and everything has its picture"] = function(t)
 		local Icons = Harness.new({})
 		local p = Icons:join("P", 1)
