@@ -137,15 +137,15 @@ local function run(t, minutes, seed)
 					i,
 					"Place",
 					id,
-					rng:NextInteger(14, 48),
-					rng:NextInteger(0, 26),
+					rng:NextInteger(20, 74),
+					rng:NextInteger(0, 40),
 					rng:NextInteger(0, 3)
 				)
 				return
 			end
 			local def = Buildings.get(id)
 			for _ = 1, 30 do -- mostly look for a spot that works
-				local x, z, rot = rng:NextInteger(16, 46), rng:NextInteger(0, 24), rng:NextInteger(0, 3)
+				local x, z, rot = rng:NextInteger(24, 70), rng:NextInteger(0, 36), rng:NextInteger(0, 3)
 				if not Grid.blocked(Buildings.byId, data.land, data.buildings, def, x, z, rot) then
 					request(i, "Place", id, x, z, rot)
 					request(i, "Place", id, x, z, rot) -- double click
@@ -158,8 +158,8 @@ local function run(t, minutes, seed)
 				i,
 				"Move",
 				anyKey(data.buildings) or "9",
-				rng:NextInteger(16, 46),
-				rng:NextInteger(0, 24),
+				rng:NextInteger(24, 70),
+				rng:NextInteger(0, 36),
 				rng:NextInteger(0, 3)
 			)
 		end,
