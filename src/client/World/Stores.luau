@@ -82,6 +82,9 @@ function Stores.collect(v: View)
 					)
 				end)
 			end
+		elseif not ok and got ~= "Nothing to collect yet" and Facts.stores(State.me).level == "full" then
+			Bridge.sound:Fire("error")
+			Bridge.toast:Fire("bad", tostring(got))
 		end
 	end)
 end
@@ -166,13 +169,10 @@ local function panel(v: View, stored: number, output: Types.Output?)
 	show(label, text, stored / cap, full)
 end
 
--- A granary with something in it. It is as full as the material it holds most of.
+-- A granary with something in it.
 local function granary(v: View, total: number)
-	local list = Facts.granary(State.me.buildings[v.uid])
-	local cap = Facts.granaryCap(State.me)
-	local full = list[1].amount >= cap
-	local text = Format.short(math.floor(total))
-	show(want(v.uid, v, "granary"), if full then `Full! {text}` else text, list[1].amount / cap, full)
+	local fill = Facts.fill(total, State.me.derived.storageCap)
+	show(want(v.uid, v, "granary"), fill.text, fill.share, fill.level == "full")
 end
 
 local function hint(uid: string?)

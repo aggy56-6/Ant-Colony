@@ -19,6 +19,7 @@ type Colony = ColonyService.Colony
 
 local TICK = 0.2
 local EPSILON = 1e-4
+local NO_ROOM = "Your stores have no room for its goods. Sell some first!"
 
 local BuildingService = {}
 
@@ -47,11 +48,40 @@ function BuildingService.hasBuilt(colony: Colony, id: string): boolean
 	return false
 end
 
-function BuildingService.addMaterial(colony: Colony, material: string, amount: number)
-	local left = (colony.data.materials[material] or 0) + amount
+---------------------------------------------------------------- the stores
+
+local toldFull: { [Colony]: boolean } = {} -- said once, and again only after some goods were sold
+
+-- How many more goods the stores take. A save from before the limit may hold more than fits; it keeps them.
+function BuildingService.room(colony: Colony): number
+	return math.max(0, math.floor(colony:stat("goods.cap")) - Economy.held(colony.data.materials))
+end
+
+-- Adds what fits, or takes away (a negative amount). Returns how much it was, so the caller keeps the rest.
+-- `unlimited` is for goods that are sold before anybody sees them.
+function BuildingService.addMaterial(
+	colony: Colony,
+	material: string,
+	amount: number,
+	unlimited: boolean?
+): number
+	local room = if amount > 0 and not unlimited then BuildingService.room(colony) else math.huge
+	local moved = math.min(amount, room)
+	local left = (colony.data.materials[material] or 0) + moved
 	assert(left >= 0, "materials would go negative")
 	colony:set({ "materials", material }, if left > 0 then left else nil)
+	if room < math.huge then
+		if room > colony:stat("goods.cap") * 0.1 then
+			toldFull[colony] = nil
+		end
+		if room <= amount and not toldFull[colony] then
+			toldFull[colony] = true
+			colony:toast("bad", BuildingService.FULL)
+		end
+	end
+	return moved
 end
+BuildingService.FULL = "Your stores are full. Sell your goods at the market!"
 
 -- Takes a forager's whole units out of it, at most `limit`. Returns how many.
 function BuildingService.take(colony: Colony, uid: string, limit: number?): number
@@ -70,24 +100,54 @@ function BuildingService.take(colony: Colony, uid: string, limit: number?): numb
 	return amount
 end
 
--- Empties a forager or a granary into the stores. Returns what came out, by material.
-function BuildingService.harvest(colony: Colony, uid: string): { [string]: number }
+-- Whole units waiting in a forager or a granary.
+function BuildingService.waiting(colony: Colony, uid: string): number
+	local b = colony.data.buildings[uid]
+	local n = Economy.held(b.goods or {})
+	if b.built and Buildings.get(b.id).material then
+		n += math.floor(Production.stored(b, colony.data.derived.output[uid], Clock.now()) + 1e-6)
+	end
+	return n
+end
+
+-- Empties a forager or a granary into the stores, the most precious goods first. What doesn't fit stays where it is.
+-- `allowed` says how much of one material may come instead of what there is room for; math.huge ignores the limit.
+-- Returns what came out, by material.
+function BuildingService.harvest(
+	colony: Colony,
+	uid: string,
+	allowed: ((string) -> number)?
+): { [string]: number }
 	local b = colony.data.buildings[uid]
 	local got: { [string]: number } = {}
-	local amount = BuildingService.take(colony, uid)
-	if amount > 0 then
-		got[Buildings.get(b.id).material :: string] = amount
-	end
-	if b.goods then
-		for material, n in b.goods do
+	local function bring(material: string, most: number, take: (number) -> number)
+		local limit = if allowed then allowed(material) else BuildingService.room(colony)
+		local n = take(math.min(most, limit))
+		if n > 0 then
 			got[material] = (got[material] or 0) + n
+			BuildingService.addMaterial(colony, material, n, limit == math.huge)
+			Bus.metric:Fire(colony, "collect", n, material)
 		end
-		b.goods = nil
-		colony:touch({ "buildings", uid })
 	end
-	for material, n in got do
-		BuildingService.addMaterial(colony, material, n)
-		Bus.metric:Fire(colony, "collect", n, material)
+	local own = Buildings.get(b.id).material
+	if own then
+		bring(own, math.huge, function(most)
+			return BuildingService.take(colony, uid, most)
+		end)
+	end
+	local goods = b.goods
+	if goods then
+		for _, material in Economy.dearest(goods) do
+			local have: number = goods[material]
+			bring(material, have, function(most)
+				goods[material] = (if most < have then have - most else nil) :: any
+				return most
+			end)
+		end
+		if next(goods) == nil then
+			b.goods = nil
+		end
+		colony:touch({ "buildings", uid })
 	end
 	return got
 end
@@ -476,8 +536,13 @@ function BuildingService.Start()
 		end
 		sites[colony] = nil
 		finishedAway[colony] = nil
+		toldFull[colony] = nil
 	end)
 	Bus.modifiers:Connect(function(colony: Colony)
+		if not colony.wild then
+			colony:derive("goodsCap", math.floor(colony:stat("goods.cap")))
+			colony:derive("storageCap", math.floor(colony:stat("storage.cap")))
+		end
 		local site = sites[colony]
 		if
 			site
@@ -515,12 +580,17 @@ function BuildingService.Start()
 		withQueue(colony, function() end) -- one that is due this very moment still counts as dug
 		if b.mutation then
 			return false, "Mutated buildings can only be moved"
+		elseif BuildingService.waiting(colony, uid) > BuildingService.room(colony) then
+			return false, NO_ROOM
 		end
 		remove(colony, uid)
 		BuildingService.addItem(colony, b.id, 1)
 		return true
 	end)
 	handleOwn("SellBuilding", function(colony, uid)
+		if BuildingService.waiting(colony, uid) > BuildingService.room(colony) then
+			return false, NO_ROOM
+		end
 		local sugar, amber = Economy.sellBack(Buildings.get(colony.data.buildings[uid].id))
 		remove(colony, uid)
 		colony:give("sugar", sugar)

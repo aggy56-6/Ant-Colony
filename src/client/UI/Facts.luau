@@ -42,6 +42,11 @@ function Facts.headline(def: Types.BuildingDef): Fact
 		return { icon = "soldier", text = `{def.squad or 1}x {Units.byId[def.unit].name}` }
 	elseif def.kind == "decor" then
 		return { icon = "heart", text = "Decoration" }
+	elseif def.tag == "storage" then
+		return {
+			icon = "stash",
+			text = `Holds {Format.short(Game.BASE["storage.cap"])} goods, more with research`,
+		}
 	elseif def.aura then
 		return { icon = "speed", text = `Reaches {def.aura.radius} tiles` }
 	end
@@ -61,6 +66,9 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 	end
 	if def.majors and def.majors > 0 then
 		table.insert(out, { icon = "worker", text = `Room for {def.majors} majors` })
+	end
+	if def.tag == "storage" and def.aura then
+		table.insert(out, { icon = "speed", text = `Reaches {def.aura.radius} tiles` })
 	end
 	if def.unit then
 		local unit = Units.byId[def.unit]
@@ -209,18 +217,34 @@ function Facts.granary(b: Types.Building?): ({ Pile }, number)
 	end)
 	return list, total
 end
--- How much of one material a granary holds. Only research raises it.
-function Facts.granaryCap(me: Types.PlayerState): number
-	local cap: number = Game.BASE["storage.cap"]
-	for id in me.research.done do
-		local def = Research.byId[id]
-		if def then
-			for _, m in def.modifiers do
-				cap += if m.stat == "storage.cap" and m.op == "add" then m.value else 0
+-- The next research that raises a stat, for hints like "Learn Wide Granaries". Nil once all of it is learned.
+function Facts.raises(me: Types.PlayerState, stat: string): Types.ResearchDef?
+	local found: Types.ResearchDef? = nil
+	for _, def in Research.list do
+		for _, m in def.modifiers do
+			if m.stat == stat and not me.research.done[def.id] and (not found or def.cost < found.cost) then
+				found = def
 			end
 		end
 	end
-	return cap
+	return found
+end
+
+-- How full something with a limit is: its text, the share for a bar, and whether it is worth a warning.
+export type Fill = { text: string, share: number, level: "ok" | "near" | "full" }
+function Facts.fill(held: number, cap: number): Fill
+	local share = if cap > 0 then held / cap else 1
+	local full = held >= cap
+	return {
+		text = if full
+			then `Full! {Format.short(math.floor(held))}`
+			else `{Format.short(math.floor(held))}/{Format.short(cap)}`,
+		share = math.min(1, share),
+		level = if full then "full" elseif share >= 0.8 then "near" else "ok",
+	}
+end
+function Facts.stores(me: Types.PlayerState): Fill
+	return Facts.fill(Economy.held(me.materials), me.derived.goodsCap)
 end
 
 ---------------------------------------------------------------- research queue

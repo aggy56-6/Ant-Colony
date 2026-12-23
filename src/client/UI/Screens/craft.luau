@@ -10,6 +10,7 @@ local Materials = require(Shared.Config.Materials)
 local Recipes = require(Shared.Config.Recipes)
 local Research = require(Shared.Config.Research)
 local Types = require(Shared.Types)
+local Economy = require(Shared.Logic.Economy)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
@@ -271,7 +272,10 @@ local function build(ctx: Window.Context)
 				make.setEnabled(State.me.sugar >= cost and tierOpen(recipe.tier - 1))
 			else
 				make.setTone("leaf")
-				make.setText("Make it")
+				-- goods for it could never be in the stores together
+				local small = Economy.held(recipe.materials) > State.me.derived.goodsCap
+					and not affordable(recipe)
+				make.setText(if small then "Learn a bigger pantry" else "Make it")
 				make.setEnabled(affordable(recipe))
 			end
 		end)

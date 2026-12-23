@@ -164,6 +164,23 @@ local SHOTS = {
 	},
 	{ "hud", function() end },
 	{
+		"hud_stores_near",
+		function() end,
+		function(me)
+			me.materials.crumbs = 6900
+		end,
+	},
+	{
+		"hud_stores_full",
+		function(w)
+			w.Bridge.toast:Fire("bad", "Your stores are full. Sell your goods at the market!")
+		end,
+		function(me)
+			me.materials.crumbs, me.derived.goodsCap = 68904, 75000
+			me.buildings["12"].goods.crumbs = 4804
+		end,
+	},
+	{
 		"land_tags", -- the sign and the price tags, laid out flat
 		function(w)
 			local client = "StarterPlayer/StarterPlayerScripts/Client/World/"
@@ -239,7 +256,7 @@ local SHOTS = {
 					{ "leaf_station", "212/360", 0.59, false, nil, { 1, 3 } },
 					{ "honey_pot", "Full! 4.2K", 1, true, nil, { 4, 4 } },
 					{ "elder_root", "Not working", 0, false, nil, { 0, 7 } },
-					{ "granary", "3.2K", 0.6, false, "E" },
+					{ "granary", "3.2K/8K", 0.4, false, "E" },
 				}
 			do
 				local def = byId[s[1]] or byId.seed_mill
@@ -524,6 +541,15 @@ local SHOTS = {
 		"building_granary",
 		function(w)
 			w.Bridge.selected:Fire("12")
+		end,
+	},
+	{
+		"building_granary_full",
+		function(w)
+			w.Bridge.selected:Fire("12")
+		end,
+		function(me)
+			me.buildings["12"].goods.crumbs = 4804
 		end,
 	},
 	{

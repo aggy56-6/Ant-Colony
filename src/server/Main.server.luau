@@ -7,8 +7,8 @@ local ORDER = {
 	-- economy
 	"BuildingService",
 	"IndexService",
-	"ProductionService",
 	"MarketService",
+	"ProductionService",
 	"ShopService",
 	"ResearchService",
 	"QueenService",

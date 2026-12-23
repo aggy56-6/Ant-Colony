@@ -208,16 +208,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local cap = if output and output.cap > 0 then output.cap else math.max(1, stored)
 			bar.set(stored / cap, `{Format.short(math.floor(stored))} / {Format.short(cap)}`)
 		elseif def.tag == "storage" then
-			local list, total = Facts.granary(b)
-			local cap = Facts.granaryCap(State.me)
-			local most = if list[1] then list[1].amount else 0
-			bar.set(
-				most / cap,
-				if total < 1
-					then "Nothing gathered yet"
-					elseif most >= cap then `Full! {Format.short(math.floor(total))} goods`
-					else `{Format.short(math.floor(total))} goods waiting`
-			)
+			local _, total = Facts.granary(b)
+			local fill = Facts.fill(total, State.me.derived.storageCap)
+			bar.setColor(Theme.level[fill.level])
+			bar.set(fill.share, if total < 1 then "Nothing gathered yet" else `{fill.text} goods`)
 		end
 	end
 
@@ -312,7 +306,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		elseif def.tag == "storage" then
 			local list, total = Facts.granary(b)
 			if #list == 0 then
-				line("speed", Facts.headline(def).text)
+				line("speed", `Reaches {if def.aura then def.aura.radius else 0} tiles`)
 				line("stash", "Gathers goods from foragers in reach")
 			end
 			for i, pile in list do
@@ -324,6 +318,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					"m:" .. pile.id,
 					`{Format.short(math.floor(pile.amount))} {Materials.byId[pile.id].name}`
 				)
+			end
+			local more = Facts.raises(State.me, "storage.cap")
+			if more then
+				line("research", `Learn {more.name}: {more.desc}`, Theme.tones.honey.light)
 			end
 			bar = Ui.bar(
 				Theme.tones.honey.face,

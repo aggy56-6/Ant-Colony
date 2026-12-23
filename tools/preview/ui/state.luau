@@ -179,6 +179,8 @@ return function(h, shared)
 			craftSlots = 1,
 			queenLuck = 1,
 			landMult = 1,
+			goodsCap = 15000,
+			storageCap = 8000,
 			output = {
 				["3"] = { rate = 1.2, cap = 720, crew = 3, jobs = 3 },
 				["4"] = { rate = 2.4, cap = 1440, crew = 2, jobs = 3 },

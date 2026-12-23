@@ -253,7 +253,9 @@ return {
 		c2:set({ "passes", "auto_collect" }, true)
 		c2:set({ "materials" }, {})
 		local h3, p3, c3 = rejoin(h2, p2, 86400)
-		t.near(c3.data.materials.crumbs, 0.6 * 7200, 5, "two hours, not a day")
+		-- two hours, not a day: the stores fill up and the rest waits in the forager
+		t.eq(c3.data.materials.crumbs, 4000)
+		t.near(c3.data.buildings[uid].stored, 0.6 * 7200 - 4000, 5)
 		-- a granary fills only to storage.cap
 		c3:set({ "passes" }, {})
 		c3:set({ "materials" }, { crumbs = 10 })
@@ -261,19 +263,24 @@ return {
 		h3:advance(60, 5)
 		t.ok(c3.data.buildings[granary].goods.crumbs > 10, "brought to the granary")
 		t.eq(c3.data.materials.crumbs, 10, "not to the stores")
-		c3.data.buildings[granary].goods.crumbs = 4990
+		c3.data.buildings[granary].goods.crumbs = 7990
 		h3:advance(300, 5)
-		t.eq(c3.data.buildings[granary].goods.crumbs, 5000)
+		t.eq(c3.data.buildings[granary].goods.crumbs, 8000)
 		local ok, goods = h3:request(p3, "Collect", granary)
 		t.ok(ok)
-		t.eq(goods.crumbs, 5000)
-		t.eq(c3.data.materials.crumbs, 5010, "by hand")
+		t.eq(goods.crumbs, 3990, "as much as the stores take")
+		t.eq(c3.data.materials.crumbs, 4000, "by hand")
+		t.eq(c3.data.buildings[granary].goods.crumbs, 4010, "the rest stays")
+		c3:set({ "materials" }, {})
+		c3.data.buildings[granary].goods.crumbs = 2000
+		t.ok(h3:request(p3, "Collect", granary))
+		t.eq(c3.data.materials.crumbs, 2000)
 		t.eq(h3:request(p3, "Collect", granary), false, "once")
 		h3:advance(60, 5)
 		local left = c3.data.buildings[granary].goods.crumbs
 		t.ok(left > 0)
 		t.ok(h3:request(p3, "PickUp", granary))
-		t.eq(c3.data.materials.crumbs, 5010 + left, "nothing is lost with the granary")
+		t.eq(c3.data.materials.crumbs, 2000 + left, "nothing is lost with the granary")
 		h3:assertClean()
 	end,
 	["a chamber makes foragers faster, and everybody can see who works"] = function(t)
