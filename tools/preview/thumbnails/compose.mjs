@@ -1,9 +1,9 @@
-// node compose.mjs [name...]   Text, rays, arrows and glow over the renders in .out/thumbs -> docs/thumbnails/*.png, plus contact.png.
-import { readFileSync, existsSync, writeFileSync } from "node:fs";
+// node compose.mjs [name...]   Text, rays, arrows and glow over the renders in .out/thumbs -> docs/thumbnails/round-2/*.png, plus contact.png.
+import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../../.."), require = createRequire(import.meta.url), out = join(root, "docs/thumbnails");
+const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../../.."), require = createRequire(import.meta.url), out = join(root, "docs/thumbnails/round-2");
 let chromium;
 for (const p of ["playwright", "/opt/node22/lib/node_modules/playwright"]) try { ({ chromium } = require(p)); break; } catch {}
 const uri = f => `data:image/png;base64,${readFileSync(f).toString("base64")}`, img = n => uri(join(root, `.out/thumbs/${n}.png`));
@@ -22,23 +22,26 @@ const vig = `<div style="background:radial-gradient(ellipse at 50% 48%, transpar
 const WHITE = ["#ffffff", "#e8f4ff"], GOLD = ["#fff27a", "#ffae00"], GREEN = ["#c8ff6a", "#35d421"], RED = ["#ff7a4a", "#f0101c"];
 const halo = (c, r) => `filter:drop-shadow(0 0 ${r}px ${c}) drop-shadow(0 0 ${r / 2}px ${c})`;
 
+// The rays go over the sky only: the render is laid on top again from the horizon down.
+const sky = (n, x, y, color, count, op, from, to) => pic(n) + `<div>${svg(rays(x, y, color, count, op))}</div><div style="-webkit-mask-image:linear-gradient(transparent ${from}%,#000 ${to}%)">${pic(n)}</div>`;
 const pages = {
-  "thumb-1-tiny-to-golden": [1920, 1080, () => {
-    const cutL = "clip-path:polygon(0 0,760px 0,600px 1080px,0 1080px)";
-    return pic("empire") + `<div>${svg(rays(1290, 480, "#fff6b0", 20, .4))}</div><div style="-webkit-mask-image:linear-gradient(transparent 32%,#000 50%)">${pic("empire")}</div>` + glow(1290, 520, 480, "#fff2a0bb") + pic("empire.royal", halo("#ffe45c", 26)) + pic("empire.army") + pic("empire.hero", halo("#ffffff", 10))
-      + `<div style="${cutL}"><div style="transform:translateX(-525px) scale(1.12);transform-origin:865px 700px">${pic("start")}${pic("start.hero", halo("#ffffff", 7))}</div><div style="background:linear-gradient(#27456088,#27456022 60%)"></div></div>`
+  "r2-1-tiny-to-golden": [1920, 1080, () => {
+    const left = "clip-path:polygon(0 0,760px 0,600px 1080px,0 1080px)";
+    return sky("empire", 1370, 480, "#fff6b0", 20, .4, 46, 62) + glow(1370, 560, 460, "#fff2a0bb") + pic("empire.back") + pic("empire.royal", halo("#ffe45c", 24)) + pic("empire.army") + pic("empire.hero", halo("#ffffff", 10))
+      + `<div style="${left}">${pic("start")}<div style="background:linear-gradient(#27456099,#27456033 60%)"></div>${pic("start.hero", halo("#ffffff", 7))}</div>`
       + svg(`<path d="M762,-20 L602,1100" stroke="#140a10" stroke-width="42"/><path d="M762,-20 L602,1100" stroke="#fff" stroke-width="24"/>`
-        + text(345, 215, 215, "+2/s", WHITE) + text(1330, 218, 218, "+4.16B/s", GREEN) + arrow("M520,470 Q660,330 800,430", "800,430", 40)) + vig; }],
-  "thumb-2-tiny-vs-boss": [1920, 1080, () => pic("boss") + `<div>${svg(rays(1200, 260, "#ffb04a", 18, .2))}</div>` + glow(1200, 330, 620, "#ff6a2acc") + `<div style="-webkit-mask-image:linear-gradient(transparent 60%,#000 72%)">${pic("boss")}</div>` + pic("boss.boss", halo("#ff8a2a", 16)) + pic("boss.army") + pic("boss.hero", halo("#ffffff", 12))
-      + svg(text(395, 265, 262, "BOSS", RED, { rot: -4, edge: "#ffd23a", stroke: .25, plug: [[321, 185, 34]] }) + arrow("M750,235 Q800,195 850,212", "850,212", 22, "#ffd23a") + text(560, 560, 170, "YOU", WHITE, { rot: 4 }) + arrow("M610,610 Q650,660 655,720", "655,720", 88, "#ffffff", 28)) + vig],
-  "thumb-3-raid-the-picnic": [1920, 1080, () => pic("picnic") + `<div style="clip-path:inset(0 0 58% 0)">${svg(rays(1330, 330, "#ffffff", 20, .28))}</div>` + `<div style="-webkit-mask-image:linear-gradient(transparent 30%,#000 44%)">${pic("picnic")}</div>` + pic("picnic.back") + pic("picnic.army") + pic("picnic.flag", halo("#ffffff", 9)) + pic("picnic.hero", halo("#ffffff", 7))
-      + svg(text(500, 200, 160, "RAID THE", WHITE, { rot: -3 }) + text(500, 400, 218, "PICNIC!", GOLD, { rot: -3, edge: "#e0202a", plug: [[398, 333, 36], [758, 314, 36]] })) + vig],
-  "thumb-4-one-crumb": [1920, 1080, () => pic("cookie") + `<div style="-webkit-mask-image:linear-gradient(#000 70%,transparent 82%)">${svg(rays(740, 420, "#ffffff", 22, .3))}</div>` + glow(740, 420, 640, "#fff6c0ee") + `<div style="-webkit-mask-image:linear-gradient(transparent 72%,#000 82%)">${pic("cookie")}</div>` + pic("cookie.cookie", halo("#ffe66a", 30)) + pic("cookie.fans") + pic("cookie.hero", halo("#ffffff", 10))
-      + svg(text(1500, 330, 330, "+1", GREEN, { rot: 5 }) + text(1500, 530, 190, "CRUMB", WHITE, { rot: 5 })) + vig],
-  "icon-1-happy-worker": [512, 512, () => `<div style="background:radial-gradient(circle at 50% 55%,#bff2ff,#27a4ff 48%,#0a5fe8)"></div>` + svg(rays(256, 280, "#ffffff", 16, .28, 600)) + `<div style="transform:scale(1.3) translate(0,-8px)">${pic("iconjoy.hero", halo("#ffffff", 5))}</div>`],
-  "icon-2-angry-soldier": [512, 512, () => `<div style="background:radial-gradient(circle at 50% 55%,#fff27a,#ffb400 45%,#ef4a00)"></div>` + svg(rays(256, 270, "#fff6b0", 16, .45, 600)) + `<div style="transform:scale(1.1) translate(0,4px)">${pic("iconrage.hero", halo("#fffbe0", 5))}</div>`],
+        + text(345, 225, 225, "+2/s", WHITE) + text(1330, 225, 225, "+4.16B/s", GREEN) + arrow("M440,440 Q570,310 720,370", "720,370", 32, "#ff2f2f", 38)) + vig; }],
+  "r2-2-tiny-vs-boss": [1920, 1080, () => sky("boss", 1300, 300, "#ffb04a", 18, .24, 58, 72) + glow(1300, 330, 640, "#ff6a2acc") + pic("boss.boss", halo("#ffa03a", 18)) + pic("boss.army") + pic("boss.hero", halo("#ffffff", 12))
+      + svg(text(395, 265, 262, "BOSS", RED, { rot: -4, edge: "#ffd23a", stroke: .25, plug: [[321, 185, 34]] }) + arrow("M760,205 Q850,120 1010,140", "1010,140", 12, "#ffd23a") + text(560, 500, 170, "YOU", WHITE, { rot: 4 }) + arrow("M660,530 Q725,545 748,585", "748,585", 76, "#ffffff", 28)) + vig],
+  "r2-3-one-vs-hundred": [1920, 1080, () => sky("versus", 760, 640, "#ffffff", 22, .3, 58, 70) + glow(620, 640, 560, "#fff2a0cc") + pic("versus.army") + pic("versus.hero", halo("#ffe45c", 18)) + pic("versus.flung", halo("#ffffff", 7))
+      + svg(text(330, 330, 330, "1", GOLD, { edge: "#e0202a" }) + text(720, 290, 180, "VS", WHITE, { rot: -5 }) + text(1290, 300, 300, "100", ["#8fe0ff", "#1f7dff"])) + vig],
+  "r2-4-common-to-titan": [1920, 1080, () => sky("rarity", 1500, 330, "#ffffff", 20, .3, 52, 66) + glow(1500, 340, 560, "#c8fff0dd") + pic("rarity.titan", halo("#eafff8", 16)) + pic("rarity.steps") + pic("rarity.cast", halo("#ffffff", 5))
+      + svg(text(425, 625, 156, "COMMON", ["#ffffff", "#b8c6d0"], { rot: -4 }) + arrow("M800,560 Q960,540 1080,440", "1080,440", -38, "#ffd23a", 32) + text(740, 310, 280, "TITAN", ["#b8fff0", "#10c8a8"], { rot: -4, edge: "#ffffff", stroke: .24 })) + vig],
+  "r2-icon-1-happy-worker": [512, 512, () => `<div style="background:radial-gradient(circle at 50% 55%,#bff2ff,#27a4ff 48%,#0a5fe8)"></div>` + svg(rays(256, 280, "#ffffff", 16, .28, 600)) + pic("iconjoy.hero", halo("#ffffff", 5))],
+  "r2-icon-2-angry-boss": [512, 512, () => `<div style="background:radial-gradient(circle at 50% 50%,#fff0a8,#ff4f9a 48%,#5a0a9a)"></div>` + svg(rays(256, 230, "#ffe08a", 16, .4, 600)) + pic("iconrage.hero", halo("#fff0b0", 5))],
 };
 const css = `@font-face{font-family:F;src:url(data:font/woff2;base64,${font})}*{margin:0;box-sizing:border-box}body{background:#121215;font-family:F;overflow:hidden}#p{position:relative;overflow:hidden}#p>*,#p div,#p img,#p svg{position:absolute;inset:0;width:100%;height:100%}`;
+mkdirSync(out, { recursive: true });
 const only = process.argv.slice(2), browser = await chromium.launch();
 const snap = async (w, h, body, file) => { const page = await browser.newPage({ viewport: { width: w, height: h } }); await page.setContent(`<style>${css}</style>${body}`); await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: file }); await page.close(); };
 for (const [n, [w, h, f]] of Object.entries(pages)) if (!only.length || only.some(o => n.includes(o))) await snap(w, h, `<div id="p" style="width:${w}px;height:${h}px">${f()}</div>`, join(out, n + ".png"));

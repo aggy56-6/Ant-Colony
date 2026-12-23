@@ -30,7 +30,7 @@ async function main() {
   const envScene = new T.Scene(); envScene.add(sky.clone());
   const box = new T.Mesh(new T.SphereGeometry(500, 16, 16), new T.MeshBasicMaterial({ color: new T.Color(14, 13, 11) })); box.position.set(-1200, 2600, -1500); envScene.add(box);
   const env = new T.PMREMGenerator(r).fromScene(envScene, 0.01).texture;
-  scene.environment = env; scene.environmentIntensity = shot.env ?? .45; scene.add(sky);
+  scene.environment = env; scene.environmentIntensity = shot.env ?? .2; scene.add(sky);
   if (shot.fog) scene.fog = new T.Fog(col(shot.fog[0]), shot.fog[1], shot.fog[2]);
 
   const wedge = (() => { const g = new T.BufferGeometry(), A=[-.5,-.5,-.5],B=[.5,-.5,-.5],C=[-.5,-.5,.5],D=[.5,-.5,.5],E=[-.5,.5,.5],F=[.5,.5,.5];
@@ -56,17 +56,21 @@ async function main() {
     const neon = p.mat === "Neon", glass = p.mat === "Glass" || p.mat === "ForceField", rim = (shot.rim ?? {})[item] ?? (item === "ground" || p.mat === "Fabric" ? null : (shot.rim ?? {})["*"]);
     const m = neon ? new T.MeshBasicMaterial({ color: item === "sky" ? new T.Color(...(shot.cloud ?? [1.02,1.02,1.04])) : new T.Color(1.25,1.25,1.25), fog: false })
       : new T.MeshPhysicalMaterial({ roughness: rough[p.mat] ?? .8, metalness: p.mat === "Metal" || p.mat === "Foil" ? .35 : 0, transparent: p.t > 0 || glass, opacity: 1 - (glass ? Math.max(p.t, .25) : p.t),
-        clearcoat: p.mat === "SmoothPlastic" ? .5 : 0, clearcoatRoughness: .25, side: s.includes("wedge") ? T.DoubleSide : T.FrontSide });
+        clearcoat: p.mat === "SmoothPlastic" ? .15 : 0, clearcoatRoughness: .25, side: s.includes("wedge") ? T.DoubleSide : T.FrontSide });
     if (!neon && item === "sky") m.fog = false;
-    if (rim && !neon) m.onBeforeCompile = sh => { sh.uniforms.rimC = { value: col(rim[0]).multiplyScalar(rim[1]) };
+    if (!neon) m.onBeforeCompile = sh => { if (rim) { sh.uniforms.rimC = { value: col(rim[0]).multiplyScalar(rim[1]) };
       sh.fragmentShader = "uniform vec3 rimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>",
-        "float rf=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.6); vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=rimC*rf*smoothstep(-.35,.6,dot(normal,upv));\n#include <opaque_fragment>"); };
+        "float rf=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.6); vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=rimC*rf*smoothstep(-.35,.6,dot(normal,upv));\n#include <opaque_fragment>"); }
+      if (s === "block") { // light rolls over the edges of a block as if they were rounded
+        sh.vertexShader = "varying vec3 bP,bS,bN; varying mat3 bM;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nmat3 iq=mat3(instanceMatrix); bS=vec3(length(iq[0]),length(iq[1]),length(iq[2])); bP=position*bS; bN=normal; bM=normalMatrix*mat3(iq[0]/bS.x,iq[1]/bS.y,iq[2]/bS.z);");
+        sh.fragmentShader = "varying vec3 bP,bS,bN; varying mat3 bM;\n" + sh.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{ vec3 fn=step(.5,abs(bN)); float w=min(.45,.16*min(bS.x,min(bS.y,bS.z))); vec3 q=clamp(1.-(bS*.5-abs(bP))/w,0.,1.); q=q*q*sign(bP)*(1.-fn)*.85; normal=normalize(bM*(bN+q)); }"); } };
+    m.customProgramCacheKey = () => (rim ? "r" : "") + (s === "block" ? "b" : "");
     const mesh = new T.InstancedMesh(flat ? small : geo[s], m, list.length);
     list.forEach((q, i) => { mesh.setMatrixAt(i, mat4(q, 0)); mesh.setColorAt(i, new T.Color().setRGB(...q.c, T.SRGBColorSpace)); });
     mesh.castShadow = !neon && item !== "ground" && item !== "sky" && !(p.ns && list.length > 400); mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
     mesh.userData = { item }; (byGroup[item] ??= []).push(mesh);
     const o = (shot.outline ?? {})[item];
-    if (o && p.t < .3) { const om = new T.InstancedMesh(geo[s], new T.MeshBasicMaterial({ color: col(o[1] ?? "#1a1014"), side: T.BackSide }), list.length);
+    if (o && p.t < .3 && !neon) { const om = new T.InstancedMesh(geo[s], new T.MeshBasicMaterial({ color: col(o[1] ?? "#1a1014"), side: T.BackSide }), list.length);
       list.forEach((q, i) => om.setMatrixAt(i, mat4(q, o[0] * 2))); om.frustumCulled = false; om.userData = { item, outline: true }; scene.add(om); (byGroup[item] ??= []).push(om); }
   }
   const S = shot.span ?? 60, aim = V(shot.focus ?? shot.look);
@@ -85,7 +89,7 @@ async function main() {
     if (shot.aperture) { const a = h(n, 2) * 6.283, q = Math.sqrt(h(n, 3)) * shot.aperture, X = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), Y = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
       const fd = shot.focus ? aim.clone().sub(eye).dot(cam.getWorldDirection(new T.Vector3())) : eye.distanceTo(look), c = eye.clone().add(cam.getWorldDirection(new T.Vector3()).multiplyScalar(fd));
       cam.position.addScaledVector(X, Math.cos(a) * q).addScaledVector(Y, Math.sin(a) * q); cam.lookAt(c); }
-    cam.setViewOffset(W, H, h(n, 5) - .5, h(n, 7) - .5, W, H);
+    cam.setViewOffset(W, H, h(n, 5) - .5 + (shot.shift?.[0] ?? 0) * W, h(n, 7) - .5 + (shot.shift?.[1] ?? 0) * H, W, H);
     sun.position.copy(aim).addScaledVector(sunDir.clone().add(new T.Vector3(h(n,2)-.5, h(n,3)-.5, h(n,5)-.5).multiplyScalar(.13)).normalize(), S * 4);
     const a = h(n, 3) * 6.283, u = Math.sqrt(h(n, 2)) * .97; dome.position.copy(aim).add(new T.Vector3(Math.cos(a) * u, Math.sqrt(1 - u * u) + .08, Math.sin(a) * u).multiplyScalar(S * 4));
     r.setRenderTarget(rt); r.setClearColor(0, 1); r.clear(); r.render(scene, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, buf);
