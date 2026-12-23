@@ -64,7 +64,7 @@ local passes: { Pass } = {
 		id = Ids.passes.custom_colony,
 		robux = 39,
 		name = "Custom Colony",
-		desc = "Name your colony and pick any colour and emblem.",
+		desc = "Give your colony a name of your own, on its flag for everyone to see.",
 		modifiers = {},
 	},
 	{
@@ -72,7 +72,7 @@ local passes: { Pass } = {
 		id = Ids.passes.night_shift,
 		robux = 39,
 		name = "Night Shift",
-		desc = "Your colony keeps earning for 12 hours while you are away, not 2.",
+		desc = "Your colony works for 12 hours while you are away, not 2. Best with Granaries.",
 		modifiers = { { stat = "offline.minutes", op = "add", value = 600 } },
 	},
 	{
@@ -252,7 +252,7 @@ local products: { Product } = {
 		robux = 15,
 		name = "Full Shelves",
 		group = "skip",
-		desc = "Every building you have unlocked is in stock until the next restock.",
+		desc = "Everything you have unlocked is in stock for five minutes or more.",
 		grant = { stock = true },
 	},
 	{
