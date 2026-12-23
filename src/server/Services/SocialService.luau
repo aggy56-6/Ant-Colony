@@ -123,7 +123,7 @@ local function requestAlly(colony: Colony, targetId: string): (boolean, any?)
 	return true, "asked"
 end
 
-local function breakAlly(colony: Colony, targetId: string): (boolean, any?)
+local function breakAlly(colony: Colony, targetId: string, notify: boolean?): (boolean, any?)
 	if requests[colony.id] and requests[colony.id][targetId] then
 		requests[colony.id][targetId] = nil -- declining a request
 		return true
@@ -132,7 +132,7 @@ local function breakAlly(colony: Colony, targetId: string): (boolean, any?)
 	end
 	link(colony.id, targetId, false)
 	local target = ColonyService.byId(targetId)
-	if target then
+	if target and notify ~= false then
 		target:toast("bad", `{colony.data.identity.name} ended the alliance`)
 	end
 	return true

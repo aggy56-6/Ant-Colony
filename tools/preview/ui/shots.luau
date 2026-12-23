@@ -714,6 +714,14 @@ local SHOTS = {
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "allies", screen("allies") },
+	{
+		"allies_break",
+		function(w)
+			w.Bridge.open:Fire("allies")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Break"), "Activated")
+		end,
+	},
 	{ "supercolony", screen("supercolony"), belong },
 	{ "supercolony_none", screen("supercolony") },
 	{ "supercolony_members", screen("supercolony", "members"), belong },

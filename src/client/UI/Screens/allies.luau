@@ -27,6 +27,9 @@ local function allied(id: string): boolean
 end
 
 local function yard(ctx: Window.Context)
+	local ending: string? = nil -- the ally whose row asks whether to end it
+	local tell = true -- and whether they get to know
+	local paint: () -> ()
 	local me = tostring((Players.LocalPlayer :: Player).UserId)
 	local listing = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
 	local rowHeight = View.touch + 34
@@ -43,6 +46,8 @@ local function yard(ctx: Window.Context)
 			elseif leader then `{Format.short(leader.sugar)} Sugar, holds {leader.conquered}`
 			else "Neighbour"
 		local left = rowHeight + 14
+		local sure = isAlly and ending == id
+		local taken = if sure then 528 else 350 -- by the buttons
 		local row = Art.row(
 			color,
 			ctx.width - 16,
@@ -54,30 +59,41 @@ local function yard(ctx: Window.Context)
 			{
 				Ui.fit(plot.name or "Colony", 28, {
 					Position = UDim2.new(0, left, 0.5, -33),
-					Size = UDim2.new(1, -left - 350, 0, 32),
+					Size = UDim2.new(1, -left - taken, 0, 32),
 				}, 3) :: GuiObject,
-				Ui.fit(if plot.wild then detail else `{plot.ownerName or ""}  -  {detail}`, 22, {
-					FontFace = Theme.body,
-					TextColor3 = if isAlly
-						then Theme.good
-						elseif asked then Theme.tones.honey.light
-						else Theme.textDim,
-					Position = UDim2.new(0, left, 0.5, 3),
-					Size = UDim2.new(1, -left - 350, 0, 26),
-				}),
+				Ui.fit(
+					if sure
+						then "End this alliance?"
+						elseif plot.wild then detail
+						else `{plot.ownerName or ""}  -  {detail}`,
+					22,
+					{
+						FontFace = Theme.body,
+						TextColor3 = if sure
+							then Theme.tones.honey.light
+							elseif isAlly then Theme.good
+							elseif asked then Theme.tones.honey.light
+							else Theme.textDim,
+						Position = UDim2.new(0, left, 0.5, 3),
+						Size = UDim2.new(1, -left - taken, 0, 26),
+					}
+				),
 			}
 		)
 		if id == me or plot.wild then
 			return
 		end
-		local function action(slot: number, text: string, tone: string, name: string, done: string?)
-			Ui.button(text, tone, {
+		local function at(slot: number): Ui.Props
+			return {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -10 - (slot - 1) * 168, 0.5, 0),
 				Size = UDim2.fromOffset(160, View.touch),
 				TextSize = 24,
 				Parent = row,
-			}, function(button)
+			}
+		end
+		local function action(slot: number, text: string, tone: string, name: string, done: string?)
+			Ui.button(text, tone, at(slot), function(button)
 				Actions.send(button, function(result: any)
 					AllyRequests.clear(id)
 					if done and result == "asked" then
@@ -86,15 +102,28 @@ local function yard(ctx: Window.Context)
 				end, name, id)
 			end)
 		end
-		if isAlly then
-			action(1, "Break", "berry", "BreakAlly")
-			Ui.button("Send", "leaf", {
+		if sure then
+			Ui.checkbox("Tell them", tell, {
 				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -178, 0.5, 0),
-				Size = UDim2.fromOffset(160, View.touch),
-				TextSize = 24,
+				Position = UDim2.new(1, -346, 0.5, 0),
+				Size = UDim2.fromOffset(176, View.touch),
 				Parent = row,
-			}, function()
+			}, function(on)
+				tell = on
+			end)
+			Ui.button("Keep", "bark", at(2), function()
+				ending = nil
+				paint()
+			end)
+			Ui.button("End it", "berry", at(1), function(button)
+				Actions.send(button, nil, "BreakAlly", id, tell)
+			end)
+		elseif isAlly then
+			Ui.button("Break", "berry", at(1), function()
+				ending, tell = id, true
+				paint()
+			end)
+			Ui.button("Send", "leaf", at(2), function()
 				ctx.select("send")
 			end)
 		elseif asked then
@@ -104,8 +133,11 @@ local function yard(ctx: Window.Context)
 			action(1, "Ask to ally", "dew", "RequestAlly", `Asked {plot.name}. They have a minute to accept`)
 		end
 	end
-	local function paint()
+	function paint()
 		Ui.clear(listing)
+		if ending and not allied(ending) then
+			ending = nil
+		end
 		local others = 0
 		for slot, plot in State.world.plots do
 			if plot.owner then

@@ -57,7 +57,7 @@ return {
 		GiveUpTerritory = { args = { id }, rate = 2 }, -- territory id; only land the player holds
 		-- social
 		RequestAlly = { args = { T.str(20) }, rate = 2 }, -- user id; accepting = requesting back
-		BreakAlly = { args = { T.str(20) }, rate = 2 },
+		BreakAlly = { args = { T.str(20), T.optional(T.bool) }, rate = 2 }, -- false = without telling them; also declines a request
 		SendMaterials = { args = { T.str(20), id, T.int(1, 1000000) }, rate = 2 },
 		-- supercolonies; group ids are opaque strings, players are user ids
 		FoundSupercolony = { args = { T.str(80), T.str(4), T.int(1, 10), T.str(16) }, rate = 1 }, -- name, tag, colour, emblem

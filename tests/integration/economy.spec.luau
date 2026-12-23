@@ -793,6 +793,28 @@ return {
 		t.eq(World.areAllies("1", "3"), false, "the declined request is gone")
 		h:assertClean()
 	end,
+	["an alliance ends with a word to the ally, or without one"] = function(t)
+		local h = boot()
+		local World = h:serverModule("World")
+		local a = join(h, "A", 1)
+		local b, cb = join(h, "B", 2)
+		local told = 0
+		local toast = cb.toast
+		cb.toast = function(self, kind, text)
+			told += if text:find("ended the alliance") then 1 else 0
+			return toast(self, kind, text)
+		end
+		for i, notify in { true, false } do
+			t.ok(h:request(a, "RequestAlly", "2"))
+			t.ok(h:request(b, "RequestAlly", "1"))
+			t.ok(h:request(a, "BreakAlly", "2", notify))
+			t.eq(World.areAllies("1", "2"), false)
+			t.eq(told, 1, if i == 1 then "told" else "not told")
+			h:advance(2)
+		end
+		t.eq(h:request(a, "BreakAlly", "2", "no"), false, "only yes or no")
+		h:assertClean()
+	end,
 	["friend boost follows friends in and out"] = function(t)
 		local h = boot()
 		h.friends["1:2"] = true
