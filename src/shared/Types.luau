@@ -45,7 +45,7 @@ export type BuildingDef = {
 	tag: string?, -- special behaviour key, e.g. "storage", "craft", "queens"
 }
 
-export type Aura = { radius: number, stat: string, pct: number } -- radius in tiles; same-id auras don't stack
+export type Aura = { radius: number, stat: string, pct: number } -- radius in tiles, half the side of a square; same-id auras don't stack
 
 export type MaterialDef = { id: string, name: string, price: number, color: Color3, order: number }
 
@@ -175,7 +175,7 @@ export type Building = {
 	built: boolean,
 	stored: number, -- forager output waiting
 	lastTick: number, -- server time `stored` was last brought up to date
-	worker: boolean, -- staffed
+	worker: boolean, -- somebody works here
 	mutation: string?,
 	goods: { [string]: number }?, -- granary: what haulers brought in, by material, until its owner collects it
 	work: number?, -- unfinished only: digger-seconds left at `lastTick`
@@ -200,7 +200,7 @@ export type Profile = {
 	land: { [string]: boolean }, -- "cx,cz" chunk keys
 	digQueue: { string }, -- uids in priority order
 	digFocus: string?, -- the building every digger works on
-	research: { done: { [string]: boolean }, active: { [string]: number } }, -- active: id -> doneAt
+	research: { done: { [string]: boolean }, active: { [string]: number }, queue: { string } }, -- active: id -> doneAt
 	queens: { owned: { [string]: number }, equipped: { string }, rolls: number, freeRollUsed: boolean },
 	crafting: { [string]: CraftSlot }, -- "1", "2"...
 	quests: { day: number, slots: { QuestSlot }, completed: number, tierClaimed: number },

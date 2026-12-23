@@ -24,16 +24,28 @@ return {
 		t.eq(Digging.allocate(1, 9), { Game.MAX_DIGGERS_PER_JOB })
 		t.eq(Digging.speed(3, 1), 1.96)
 		t.eq(Digging.speed(2, 2), 3.2)
+		t.eq(Digging.allocate(3, 7, 2), { 0, 7, 0 }, "focus")
+		t.near(Digging.speed(7, 1), 1.96 + 4 * 0.36, 1e-9, "a crowd still helps")
 	end,
 	["output is capped, but a shrinking cap destroys nothing"] = function(t)
 		local out = Production.output(Buildings.get("crumb_pile"), RATES, 0, nil, false)
-		t.eq(out, { rate = 0.6, cap = 360 })
+		t.eq(out, { rate = 0.6, cap = 360, crew = 2, jobs = 2 })
 		local b = building("crumb_pile", 0, 0)
 		t.eq(Production.stored(b, out, 100), 60)
 		t.eq(Production.stored(b, out, 1e6), 360)
 		b.stored = 500
 		t.eq(Production.stored(b, out, 1e6), 500)
 		t.eq(Production.stored(b, nil, 1e6), 500, "unstaffed foragers stand still")
+	end,
+	["the reach of a building is a square"] = function(t)
+		local granary = building("granary", 40, 40)
+		local r = Buildings.get("granary").aura.radius -- from the middle of its 8 x 8 tiles
+		local function reaches(dx, dz)
+			return Production.inReach(granary, building("crumb_pile", 42 + dx, 42 + dz))
+		end
+		t.ok(reaches(r, 0) and reaches(0, -r))
+		t.ok(reaches(r, r) and reaches(-r, r), "corners too")
+		t.ok(not reaches(r + 1, 0) and not reaches(0, r + 1))
 	end,
 	["same markers don't stack, different ones do"] = function(t)
 		local set = {
@@ -48,16 +60,27 @@ return {
 		set["4"].built = false
 		t.eq(Production.auraPct(set, set["1"], "forage.rate"), 0.1)
 	end,
-	["workers fill foragers in placement order and majors take the best"] = function(t)
+	["workers fill the best jobs first, a short crew makes less and nobody makes nothing"] = function(t)
 		local set = {
 			["2"] = building("clay_pit", 0, 0),
 			["10"] = building("leaf_station", 8, 0),
 			["9"] = building("crumb_pile", 16, 0, { mutation = "gilded" }),
 		}
-		local out = Production.outputs(set, 2, 1, RATES)
-		t.eq(out["10"], nil, "newest goes without")
-		t.eq(out["2"].rate, 0.9, "major on the most valuable")
-		t.eq(out["9"].rate, 1.2, "gilded doubles")
+		local out = Production.outputs(set, 3, 1, RATES)
+		local crews, best = { out["2"].crew, out["10"].crew, out["9"].crew }, nil
+		table.sort(crews)
+		t.eq(crews, { 0, 1, 2 }, "one full, one half, one empty")
+		for uid, o in out do
+			t.eq(o.jobs, 2)
+			best = if o.crew == 2 then uid else best
+		end
+		t.eq(best, "10", "the most valuable is full")
+		t.near(out["10"].rate, 0.6 * 1.5, 1e-9, "and has the major")
+		t.near(out["2"].rate, 0.3, 1e-9, "half a crew, half the goods")
+		t.eq(out["2"].cap, 360, "in a basket of the usual size")
+		t.eq(out["9"].rate, 0)
+		out = Production.outputs(set, 99, 0, RATES)
+		t.near(out["9"].rate, 1.2, 1e-9, "gilded doubles")
 	end,
 	["shop: Commons always, no locked or maxed items, luck helps"] = function(t)
 		local data = Template.new(0)

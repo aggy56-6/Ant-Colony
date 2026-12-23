@@ -15,12 +15,12 @@ local WAR = {
 }
 -- Minutes into a visit, sale bonus, workers: camps and garrisons first, a Dew Well and a Stump Fort later.
 local CONQUESTS = {
-	{ 5, 0.05, 5 },
-	{ 10, 0.15, 10 },
-	{ 18, 0.05, 5 },
-	{ 22, 0.15, 10 },
-	{ 32, 0.15, 20 },
-	{ 45, 0.2, 15 },
+	{ 5, 0.05, 10 },
+	{ 10, 0.15, 25 },
+	{ 18, 0.05, 10 },
+	{ 22, 0.15, 25 },
+	{ 32, 0.15, 50 },
+	{ 45, 0.2, 40 },
 }
 local ESSENTIALS = { digger_den = true, granary = true }
 local SKIP_RESEARCH = { Swarm = true } -- bought on the side by a real player, for small change
@@ -292,18 +292,19 @@ function Bot.play(options)
 		if #data.digQueue >= data.derived.diggers + 6 then
 			return false
 		end
-		local jobs, homes, housed = {}, {}, 0
+		local jobs, homes, housed, wanted = {}, {}, 0, 0
 		for uid, b in data.buildings do
 			local def = Buildings.get(b.id)
 			if def.material then
-				table.insert(jobs, { uid = uid, income = income(def), built = b.built })
+				wanted += def.jobs
+				table.insert(jobs, { uid = uid, each = income(def) / def.jobs, built = b.built })
 			elseif def.workers then
 				housed += def.workers
 				table.insert(homes, { uid = uid, workers = def.workers, built = b.built })
 			end
 		end
 		table.sort(jobs, function(a, b)
-			return a.income < b.income
+			return a.each < b.each
 		end)
 		table.sort(homes, function(a, b)
 			return a.workers < b.workers
@@ -313,7 +314,8 @@ function Bot.play(options)
 		local cap = data.derived.workerCap - landWorkers
 		local workers = math.min(housed, cap) + landWorkers
 		local cx, cz, landPrice = landOption()
-		local average = math.max(1.8, rate / data.derived.incomeMult / math.max(1, #jobs))
+		-- what one more worker, or one job of a better kind, brings in
+		local average = math.max(0.9, rate / data.derived.incomeMult / math.max(1, data.derived.employed))
 		local best = { score = math.huge }
 		local function consider(score, cost, run)
 			if score < best.score and cost <= data.sugar + patience then
@@ -340,7 +342,7 @@ function Bot.play(options)
 				if def.cost < data.sugar * 0.7 then
 					consider(1, price, add)
 				end
-			elseif def.workers and #jobs >= workers then
+			elseif def.workers and wanted >= workers then
 				if housed < cap then
 					consider((def.cost + land) / (math.min(def.workers, cap - housed) * average), price, add)
 				end
@@ -355,8 +357,9 @@ function Bot.play(options)
 					end
 				end
 			elseif def.material then
-				if #jobs < workers then
-					consider((def.cost + land) / income(def), price, add)
+				if wanted < workers then
+					local crew = math.min(1, (workers - wanted) / def.jobs)
+					consider((def.cost + land) / (income(def) * crew), price, add)
 				end
 				local site = reachable and clearing(def)
 				if site and income(def) > site.lost then
@@ -365,13 +368,13 @@ function Bot.play(options)
 					end)
 				end
 				if
-					#jobs >= workers
+					wanted >= workers
 					and #jobs > 0
-					and income(def) > jobs[1].income
+					and income(def) / def.jobs > jobs[1].each
 					and jobs[1].built
 					and (fits or cx)
 				then
-					consider((def.cost + land) / (income(def) - jobs[1].income), price, function()
+					consider((def.cost + land) / (income(def) - jobs[1].each * def.jobs), price, function()
 						return (not fits or h:request(p, "SellBuilding", jobs[1].uid)) and add()
 					end)
 				end
@@ -424,9 +427,9 @@ function Bot.play(options)
 	end
 	local function mark(minute)
 		local top, best, foragers, count, chunks = -1, "", 0, 0, 0
-		for uid in data.derived.output do
+		for uid, o in data.derived.output do
 			local def = Buildings.get(data.buildings[uid].id)
-			foragers += 1
+			foragers += o.crew
 			if def.order > top and def.kind == "forager" then
 				top, best = def.order, def.id
 			end

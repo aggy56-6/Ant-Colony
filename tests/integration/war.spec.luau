@@ -139,7 +139,7 @@ return {
 		local colony = g.colonies[1]
 		t.eq(colony.data.derived.conquered, 1)
 		t.ok(colony:stat("income") > 1.049)
-		t.eq(colony:stat("workers.bonus"), 5)
+		t.eq(colony:stat("workers.bonus"), 10)
 		t.eq(g.metrics["1:capture:TwigCamp"], 1)
 		t.eq(g.metrics["1:kill:worker_guard"], 3, "two on guard, one that came to help")
 		g.h:advance(12)

@@ -163,6 +163,7 @@ end
 local function noDerived(): Types.Derived
 	return {
 		workers = 0,
+		employed = 0,
 		workerCap = 0,
 		jobs = 0,
 		soldiers = 0,

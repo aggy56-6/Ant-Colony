@@ -81,7 +81,7 @@ return {
 		me.armies["1"] = { target = "twig_1" }
 		t.eq(step(), "march")
 		world.territories.twig_1.owner, me.stats.capture = "7", 1
-		learn("conquered", "+5 workers", "7")
+		learn("conquered", "+10 workers", "7")
 		learn("workers", "8", "chambers")
 		t.eq(step(), "chamber")
 		me.inventory.egg_chamber = 1

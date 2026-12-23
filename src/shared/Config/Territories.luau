@@ -16,7 +16,7 @@ local Territories = {
 
 -- stylua: ignore start
 local kinds: { Types.TerritoryKindDef } = {
-	{ kind = "Picnic", name = "The Picnic", workers = 30, income = 0.25, research = 0, captureTime = 150, respawn = 120, difficulty = "Deadly",
+	{ kind = "Picnic", name = "The Picnic", workers = 80, income = 0.25, research = 0, captureTime = 150, respawn = 120, difficulty = "Deadly",
 		defenders = { { unit = "stag_beetle", count = 2 }, { unit = "bullet_ant", count = 4 }, { unit = "venom_adept", count = 4 }, { unit = "bombardier", count = 4 }, { unit = "wasp", count = 2 } },
 		reinforcements = {
 			{ { unit = "bullet_ant", count = 4 } },
@@ -24,34 +24,34 @@ local kinds: { Types.TerritoryKindDef } = {
 			{ { unit = "bullet_ant", count = 3 }, { unit = "venom_adept", count = 3 } },
 			{ { unit = "stag_beetle", count = 1 }, { unit = "bombardier", count = 3 } },
 		} },
-	{ kind = "StumpFort", name = "Stump Fort", workers = 15, income = 0.2, research = 0, captureTime = 90, respawn = 90, difficulty = "Hard",
+	{ kind = "StumpFort", name = "Stump Fort", workers = 40, income = 0.2, research = 0, captureTime = 90, respawn = 90, difficulty = "Hard",
 		defenders = { { unit = "bullet_ant", count = 3 }, { unit = "bombardier", count = 2 }, { unit = "spitter", count = 4 }, { unit = "soldier", count = 4 } },
 		reinforcements = {
 			{ { unit = "soldier", count = 6 }, { unit = "spitter", count = 2 } },
 			{ { unit = "bullet_ant", count = 2 }, { unit = "spitter", count = 2 } },
 			{ { unit = "bullet_ant", count = 2 }, { unit = "bombardier", count = 2 } },
 		} },
-	{ kind = "FlowerLab", name = "Flower Lab", workers = 15, income = 0.2, research = 0.05, captureTime = 90, respawn = 90, difficulty = "Hard",
+	{ kind = "FlowerLab", name = "Flower Lab", workers = 40, income = 0.2, research = 0.05, captureTime = 90, respawn = 90, difficulty = "Hard",
 		defenders = { { unit = "ground_beetle", count = 3 }, { unit = "bombardier", count = 2 }, { unit = "spitter", count = 4 }, { unit = "flying_ant", count = 2 } },
 		reinforcements = {
 			{ { unit = "ground_beetle", count = 3 } },
 			{ { unit = "flying_ant", count = 2 }, { unit = "spitter", count = 3 } },
 			{ { unit = "ground_beetle", count = 3 }, { unit = "bombardier", count = 2 } },
 		} },
-	{ kind = "DewWell", name = "Dew Well", workers = 20, income = 0.15, research = 0, captureTime = 70, respawn = 75, difficulty = "Medium",
+	{ kind = "DewWell", name = "Dew Well", workers = 50, income = 0.15, research = 0, captureTime = 70, respawn = 75, difficulty = "Medium",
 		defenders = { { unit = "ground_beetle", count = 2 }, { unit = "bombardier", count = 2 }, { unit = "soldier", count = 4 }, { unit = "spitter", count = 3 } },
 		reinforcements = {
 			{ { unit = "soldier", count = 4 }, { unit = "spitter", count = 2 } },
 			{ { unit = "ground_beetle", count = 2 }, { unit = "spitter", count = 2 } },
 			{ { unit = "ground_beetle", count = 2 }, { unit = "bombardier", count = 1 } },
 		} },
-	{ kind = "PebbleGarrison", name = "Pebble Garrison", workers = 10, income = 0.15, research = 0, captureTime = 45, respawn = 60, difficulty = "Easy",
+	{ kind = "PebbleGarrison", name = "Pebble Garrison", workers = 25, income = 0.15, research = 0, captureTime = 45, respawn = 60, difficulty = "Easy",
 		defenders = { { unit = "soldier", count = 5 }, { unit = "spitter", count = 3 } },
 		reinforcements = {
 			{ { unit = "soldier", count = 3 } },
 			{ { unit = "soldier", count = 3 }, { unit = "spitter", count = 2 } },
 		} },
-	{ kind = "TwigCamp", name = "Twig Camp", workers = 5, income = 0.05, research = 0, captureTime = 20, respawn = 45, difficulty = "Very easy",
+	{ kind = "TwigCamp", name = "Twig Camp", workers = 10, income = 0.05, research = 0, captureTime = 20, respawn = 45, difficulty = "Very easy",
 		defenders = { { unit = "worker_guard", count = 2 } },
 		reinforcements = { { { unit = "worker_guard", count = 1 } } } },
 	{ kind = "Home", name = "Home Mound", workers = 0, income = 0, research = 0, captureTime = 45, respawn = 0, difficulty = "Player",

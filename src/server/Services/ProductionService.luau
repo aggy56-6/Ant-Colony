@@ -13,6 +13,7 @@ local Pick = require(Shared.Logic.Pick)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local Every = require(Server.Every)
+local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
 type Colony = ColonyService.Colony
@@ -21,8 +22,8 @@ local AWAY_NOTICE = 60 -- shorter absences get no summary
 
 export type Away = {
 	seconds: number,
-	materials: { [string]: number }, -- hauled into the stores
-	waiting: { [string]: number }, -- sitting in the foragers
+	materials: { [string]: number }, -- collected into the stores by the Auto Collect pass
+	waiting: { [string]: number }, -- sitting in the foragers and granaries
 	built: { [string]: number },
 	research: { string },
 	amber: number,
@@ -31,7 +32,8 @@ export type Away = {
 local ProductionService = {}
 local random = Random.new()
 -- Present once the offline catch-up has run; until then outputs must not be touched.
-local open: { [Colony]: { granaries: number, hauled: { [string]: boolean } } } = {}
+-- `haulers`: the granaries that reach each forager, in the order they were placed.
+local open: { [Colony]: { haulers: { [string]: { string } } } } = {}
 local away: { [Colony]: Away } = {}
 
 -- Services that finish things while the player is away add to this before the client is ready.
@@ -68,44 +70,66 @@ local function computeOutputs(colony: Colony): { [string]: Types.Output }
 			cap = colony:stat("forage.cap"),
 		}
 	)
-	local jobs = 0
-	for _ in outputs do
-		jobs += 1
+	local jobs, employed = 0, 0
+	for _, o in outputs do
+		jobs += o.jobs
+		employed += o.crew
 	end
-	colony:derive("workers", workers)
-	colony:derive("workerCap", cap)
-	colony:derive("jobs", jobs)
+	if not colony.wild then -- nobody looks at a wild colony's counters
+		colony:derive("workers", workers)
+		colony:derive("workerCap", cap)
+		colony:derive("jobs", jobs)
+		colony:derive("employed", employed)
+	end
 	return outputs
+end
+
+-- Everyone in the yard sees who is at work.
+local function showCrew(colony: Colony, uid: string, crew: number?)
+	local plot = World.root.plots[colony.slot]
+	local shown = plot and plot.buildings[uid]
+	if shown and shown.crew ~= crew then
+		World.set({ "plots", colony.slot, "buildings", uid, "crew" }, crew)
+	end
 end
 
 local function setOutput(colony: Colony, uid: string, output: Types.Output?)
 	colony.data.derived.output[uid] = output :: any
 	colony:touch({ "derived", "output", uid })
+	showCrew(colony, uid, if output then output.crew else nil)
 end
 
 local function updateReach(colony: Colony)
-	local state = open[colony]
-	local granaries: { Types.Building } = {}
-	for _, b in colony.data.buildings do
+	local buildings = colony.data.buildings
+	local granaries: { string } = {}
+	for uid, b in buildings do
 		if b.built and Buildings.get(b.id).tag == "storage" then
-			table.insert(granaries, b)
+			table.insert(granaries, uid)
 		end
 	end
-	state.granaries = #granaries
-	state.hauled = {}
+	table.sort(granaries, function(a, b)
+		return (tonumber(a) :: number) < (tonumber(b) :: number)
+	end)
+	local haulers: { [string]: { string } } = {}
 	for uid in colony.data.derived.output do
 		for _, g in granaries do
-			if Production.inReach(g, colony.data.buildings[uid]) then
-				state.hauled[uid] = true
-				break
+			if Production.inReach(buildings[g], buildings[uid]) then
+				haulers[uid] = haulers[uid] or {}
+				table.insert(haulers[uid], g)
 			end
 		end
 	end
+	open[colony].haulers = haulers
 end
 
 -- Recomputes staffing and rates. Foragers whose rate changes are settled at the old rate first.
 local function refresh(colony: Colony)
-	if not open[colony] then
+	if colony.wild then -- earns nothing, but its ants are at work like anyone's
+		for uid, output in computeOutputs(colony) do
+			showCrew(colony, uid, output.crew)
+		end
+		return
+	elseif not open[colony] then
 		return
 	end
 	local now = Clock.now()
@@ -117,10 +141,10 @@ local function refresh(colony: Colony)
 		if not old and not new then
 			continue
 		end
-		if not old or not new or old.rate ~= new.rate or old.cap ~= new.cap then
+		if not old or not new or old.rate ~= new.rate or old.cap ~= new.cap or old.crew ~= new.crew then
 			b.stored = Production.stored(b, old, now)
 			b.lastTick = now
-			b.worker = new ~= nil
+			b.worker = new ~= nil and new.crew > 0
 			colony:touch({ "buildings", uid })
 			setOutput(colony, uid, new)
 		end
@@ -133,21 +157,30 @@ local function refresh(colony: Colony)
 	updateReach(colony)
 end
 
--- Empties every forager the haulers can reach. Granaries stop at storage.cap each, per material.
+-- Haulers carry what is in reach to their granary, which holds storage.cap of each material until its owner collects it.
+-- The Auto Collect pass brings everything straight to the stores; what it brought is returned.
 local function haul(colony: Colony): { [string]: number }
-	local state = open[colony]
-	local everywhere = colony:pass("auto_collect")
-	local limit = colony:stat("storage.cap") * state.granaries
+	local buildings = colony.data.buildings
 	local moved: { [string]: number } = {}
-	for uid in colony.data.derived.output do
-		if everywhere or state.hauled[uid] then
-			local material = Buildings.get(colony.data.buildings[uid].id).material :: string
-			local room = if everywhere
-				then math.huge
-				else math.max(0, limit - (colony.data.materials[material] or 0))
-			local amount = BuildingService.harvest(colony, uid, room)
-			if amount > 0 then
+	if colony:pass("auto_collect") then
+		for uid in buildings do
+			for material, amount in BuildingService.harvest(colony, uid) do
 				moved[material] = (moved[material] or 0) + amount
+			end
+		end
+		return moved
+	end
+	local limit = colony:stat("storage.cap")
+	for uid, granaries in open[colony].haulers do
+		local material = Buildings.get(buildings[uid].id).material :: string
+		for _, g in granaries do
+			local granary = buildings[g]
+			local goods = granary.goods or {}
+			local amount = BuildingService.take(colony, uid, math.max(0, limit - (goods[material] or 0)))
+			if amount > 0 then
+				goods[material] = (goods[material] or 0) + amount
+				granary.goods = goods
+				colony:touch({ "buildings", g })
 			end
 		end
 	end
@@ -232,24 +265,25 @@ local function onOpen(colony: Colony)
 	local outputs = computeOutputs(colony)
 	for _, uid in Production.foragers(data.buildings) do
 		local b = data.buildings[uid]
-		if outputs[uid] and not wasStaffed[uid] then
+		local staffed = outputs[uid].crew > 0
+		if staffed and not wasStaffed[uid] then
 			b.lastTick = math.max(b.lastTick, lastFinish) -- its worker may only have hatched then
-		elseif not outputs[uid] then
+		elseif not staffed then
 			b.lastTick = now
 		end
-		b.worker = outputs[uid] ~= nil
+		b.worker = staffed
 		colony:touch({ "buildings", uid })
 	end
 	for uid, output in outputs do
 		setOutput(colony, uid, output)
 	end
-	open[colony] = { granaries = 0, hauled = {} }
+	open[colony] = { haulers = {} }
 	updateReach(colony)
 
 	-- Haulers kept emptying their foragers, so those are not held back by the forager's own cap.
 	local everywhere = colony:pass("auto_collect")
 	for uid, output in outputs do
-		if everywhere or open[colony].hauled[uid] then
+		if everywhere or open[colony].haulers[uid] then
 			local b = data.buildings[uid]
 			b.stored += output.rate * (now - b.lastTick)
 			b.lastTick = now
@@ -259,13 +293,18 @@ local function onOpen(colony: Colony)
 	summary.amber = drip(colony)
 	for uid, output in outputs do
 		local b = data.buildings[uid]
-		if everywhere or open[colony].hauled[uid] then
+		if everywhere or open[colony].haulers[uid] then
 			b.stored = math.min(b.stored, output.cap)
 		end
 		local material = Buildings.get(b.id).material :: string
 		local waiting = math.floor(Production.stored(b, output, now))
 		if waiting > 0 then
 			summary.waiting[material] = (summary.waiting[material] or 0) + waiting
+		end
+	end
+	for _, b in data.buildings do
+		for material, amount in b.goods or {} :: { [string]: number } do
+			summary.waiting[material] = (summary.waiting[material] or 0) + amount
 		end
 	end
 end
@@ -325,18 +364,16 @@ function ProductionService.Start()
 		if not b then
 			return false, "That building is gone"
 		end
-		local amount = BuildingService.harvest(colony, uid)
-		if amount == 0 then
+		local got = BuildingService.harvest(colony, uid)
+		if next(got) == nil then
 			return false, "Nothing to collect yet"
 		end
-		return true, { [Buildings.get(b.id).material :: string] = amount }
+		return true, got
 	end)
 	ColonyService.handle("CollectAll", function(colony)
 		local got: { [string]: number } = {}
-		for _, uid in Production.foragers(colony.data.buildings) do
-			local amount = BuildingService.harvest(colony, uid)
-			if amount > 0 then
-				local material = Buildings.get(colony.data.buildings[uid].id).material :: string
+		for uid in colony.data.buildings do
+			for material, amount in BuildingService.harvest(colony, uid) do
 				got[material] = (got[material] or 0) + amount
 			end
 		end

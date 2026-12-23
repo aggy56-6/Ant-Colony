@@ -5,10 +5,15 @@ local Game = require(script.Parent.Parent.Config.Game)
 local Digging = {}
 
 -- Diggers on each of `jobs` queue positions.
-function Digging.allocate(jobs: number, diggers: number): { number }
+-- With `focus` everybody is on that one job and the others wait.
+function Digging.allocate(jobs: number, diggers: number, focus: number?): { number }
 	local out: { number } = {}
 	for i = 1, jobs do
 		out[i] = 0
+	end
+	if focus then
+		out[focus] = diggers
+		return out
 	end
 	local left = diggers
 	for _ = 1, Game.MAX_DIGGERS_PER_JOB do
@@ -27,7 +32,7 @@ end
 function Digging.speed(count: number, buildSpeed: number): number
 	local total = 0
 	for i = 1, count do
-		total += Game.EXTRA_DIGGER_SPEED ^ (i - 1)
+		total += math.max(Game.EXTRA_DIGGER_SPEED ^ (i - 1), Game.CROWD_DIGGER_SPEED)
 	end
 	return total * buildSpeed
 end

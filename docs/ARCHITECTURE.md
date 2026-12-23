@@ -68,7 +68,11 @@ The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL`, and the Sol
 
 A tile is 2 studs and a plot 96 x 96 of them, sold in chunks of 12 x 12. Building models are drawn at 3 studs per tile and shrunk by `Models/Buildings`. Saves from before (version 1) are converted in `Data/Template`.
 
-Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Only the Auto Collect pass and Granaries do it for the player.
+Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`, up to `storage.cap` of each material); that is emptied by hand too. Only the Auto Collect pass fills the stores by itself. The reach of a building is a square (`Grid.distance`).
+
+## Workers
+
+Every forager has `jobs` (2 for a Common, 10 for a Titan) and makes `crew / jobs` of its full rate, so nothing without workers. `Production.outputs` fills the jobs that bring in most per worker first. `derived.output` has every built forager; the crew is mirrored in `World.plots[slot].buildings[uid].crew`, so everyone sees as many ants at work as there are. `FocusDig` sends all diggers to one site; `QueueResearch` lines up research that starts, and is paid, when a slot is free.
 
 Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash.
 

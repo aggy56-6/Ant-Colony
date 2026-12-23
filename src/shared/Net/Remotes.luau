@@ -33,6 +33,7 @@ return {
 		SetAutoBuy = { args = { id, T.bool }, rate = 5 },
 		-- progression
 		StartResearch = { args = { id }, rate = 5 },
+		QueueResearch = { args = { id, T.bool }, rate = 5 }, -- true adds it to the end of the queue, false takes it out
 		RollQueen = { args = {}, rate = 2 },
 		EquipQueen = { args = { id, T.bool }, rate = 5 },
 		Craft = { args = { id }, rate = 3 },

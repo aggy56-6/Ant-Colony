@@ -26,7 +26,7 @@ function Production.housed(buildings: Placed, perChamber: number, mult: number):
 	return math.floor(workers), majors
 end
 
--- Built foragers in placement order; the first `workers` of them are staffed.
+-- Built foragers in placement order.
 function Production.foragers(buildings: Placed): { string }
 	local uids: { string } = {}
 	for uid, b in buildings do
@@ -72,41 +72,52 @@ function Production.output(
 	rates: Rates,
 	auraPct: number,
 	mutation: string?,
-	major: boolean
+	major: boolean,
+	crew: number?
 ): Types.Output
 	local mutated = if mutation and Mutations.byId[mutation] then Mutations.byId[mutation].mult else 1
 	local per10 = (def.rate or 0) * rates.rate * (1 + auraPct) * mutated + rates.flat
 	if major then
 		per10 *= 1 + Game.MAJOR_BONUS
 	end
-	local rate = math.max(0, per10 / 10)
-	return { rate = rate, cap = rate * Game.FORAGER_CAP_SECONDS * rates.cap }
+	local full = math.max(0, per10 / 10)
+	local jobs = def.jobs or 1
+	local there = crew or jobs
+	-- The basket is as big as at full strength, so a small crew takes longer to fill it.
+	return {
+		rate = full * there / jobs,
+		cap = full * Game.FORAGER_CAP_SECONDS * rates.cap,
+		crew = there,
+		jobs = jobs,
+	}
 end
 
--- Output of every staffed forager. Majors go to the most valuable ones.
+-- Output of every forager. Workers fill the most valuable jobs first, one building after the other; majors go to the
+-- best foragers that have anyone at work.
 function Production.outputs(
 	buildings: Placed,
 	workers: number,
 	majors: number,
 	rates: Rates
 ): { [string]: Types.Output }
-	local staffed = Production.foragers(buildings)
-	for i = #staffed, workers + 1, -1 do
-		staffed[i] = nil
-	end
-	local function value(uid: string): number
+	local order = Production.foragers(buildings)
+	local function value(uid: string): number -- per worker
 		local def = Buildings.get(buildings[uid].id)
-		return (def.rate or 0) * Materials.byId[def.material :: string].price
+		return (def.rate or 0) * Materials.byId[def.material :: string].price / (def.jobs or 1)
 	end
-	table.sort(staffed, function(a, b)
+	table.sort(order, function(a, b)
 		local va, vb = value(a), value(b)
 		return if va == vb then (tonumber(a) :: number) < (tonumber(b) :: number) else va > vb
 	end)
 	local out: { [string]: Types.Output } = {}
-	for i, uid in staffed do
+	local left = workers
+	for i, uid in order do
 		local b = buildings[uid]
+		local def = Buildings.get(b.id)
+		local crew = math.clamp(left, 0, def.jobs or 1)
+		left -= crew
 		local aura = Production.auraPct(buildings, b, "forage.rate")
-		out[uid] = Production.output(Buildings.get(b.id), rates, aura, b.mutation, i <= majors)
+		out[uid] = Production.output(def, rates, aura, b.mutation, i <= majors and crew > 0, crew)
 	end
 	return out
 end
