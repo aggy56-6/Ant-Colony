@@ -92,7 +92,9 @@ end
 
 -- Where he is, what he does and for how long, or nil while he is below.
 local function hostAt(phase: Phase, t: number, yaw: number, greeting: number?): (CFrame?, Trial.State, number)
-	if phase == "opening" then
+	if phase == "shut" then
+		return nil, "idle", 0
+	elseif phase == "opening" then
 		if t < BURST + 0.12 then
 			return nil, "idle", 0
 		elseif t < LANDED then

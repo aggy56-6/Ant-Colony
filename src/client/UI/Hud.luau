@@ -513,9 +513,7 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	eventLabel = eventText
 	local nightChip, nightLabel = chip(2, "night", open("nightMarket"))
-	local trialChip, trialLabel = chip(3, "trial", function()
-		TrialNotice.travel()
-	end)
+	local trialChip: { button: TextButton, label: TextLabel }? = nil -- only there while the challenge is open
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
 	for i, boost in Shop.boosts do
 		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
@@ -537,8 +535,19 @@ function Hud.mount(layer: Instance): Hud
 		nightChip.Visible = night.open
 		nightLabel.Text = Format.time(night.changesAt - Clock.now())
 		local trial = State.world.trial
-		trialChip.Visible = trial.open
-		trialLabel.Text = Format.time(trial.changesAt - Clock.now())
+		if trial.open and not trialChip then
+			local button, label = chip(3, "trial", function()
+				TrialNotice.travel()
+			end)
+			button.Name = "Trial"
+			trialChip = { button = button, label = label }
+		elseif trialChip and not trial.open then
+			trialChip.button:Destroy()
+			trialChip = nil
+		end
+		if trialChip then
+			trialChip.label.Text = Format.time(trial.changesAt - Clock.now())
+		end
 		-- a phone has room for four: fair weather can wait
 		eventChip.Visible = not compact or not trial.open or event.id ~= nil
 	end)

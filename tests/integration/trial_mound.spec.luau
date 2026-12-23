@@ -51,7 +51,6 @@ local function boot(options)
 				return model
 			end
 		end
-		error("no host")
 	end
 	-- How high the middle of him is over the ground of the mound
 	function w.height()
@@ -76,6 +75,7 @@ return {
 	["the host pops out when it opens, waits on his stage and goes back to bed"] = function(t)
 		local w = boot()
 		t.eq(w.prompt.Enabled, false)
+		t.eq(w.host(), nil, "asleep")
 		t.eq(w.sign(), "Zzz... zzz...")
 		t.ok(select(2, w.sign()):find("^Wakes in "))
 		local Mound = w.h:shared("Models/World/Mound")
@@ -93,7 +93,7 @@ return {
 		w.set(false)
 		t.eq(w.prompt.Enabled, false, "closed at once")
 		w.h:advance(5, 1 / 30)
-		t.ok(w.height() < 0, "below again")
+		t.eq(w.host(), nil, "below again")
 		t.ok((w.mound.Plug:GetChildren()[1].Position - shut).Magnitude < 1, "and the plug is in")
 		w.h:assertClean()
 	end,
@@ -217,24 +217,19 @@ return {
 	["the countdown beside the Night Market's shows while it is open and brings you there"] = function(t)
 		local w = boot()
 		local function chip()
-			for _, d in w.player.PlayerGui.Hud:GetDescendants() do
-				if d:IsA("TextButton") and d.LayoutOrder == 3 and d.Size.X.Offset == 128 then
-					return d
-				end
-			end
-			error("no chip")
+			return w.player.PlayerGui.Hud:FindFirstChild("Trial", true)
 		end
-		t.eq(chip().Visible, false)
+		t.eq(chip(), nil)
 		w.set(true)
 		w.h:advance(0.5)
-		t.eq(chip().Visible, true)
+		t.ok(chip())
 		t.ok(chip():FindFirstChildWhichIsA("TextLabel", true).Text:find("^[78]:"))
 		w.h:fire(chip(), "Activated")
 		w.h:advance(1)
 		t.ok(w.away() < 40)
 		w.set(false)
 		w.h:advance(0.5)
-		t.eq(chip().Visible, false)
+		t.eq(chip(), nil)
 		w.h:assertClean()
 	end,
 }
