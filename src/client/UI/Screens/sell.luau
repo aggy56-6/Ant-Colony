@@ -302,8 +302,16 @@ local function build(ctx: Window.Context)
 		Parent = ctx.body,
 	}, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
 	local _, _, timer = Art.section("", Theme.tones.berry.face, { Parent = ctx.body })
+	local held = Ui.fit("", 22, {
+		Size = UDim2.new(0.5, -150, 0, 36),
+		Position = UDim2.fromOffset(6, 0),
+		Parent = ctx.body,
+	}, 2.5)
 	ctx.tick(function()
 		timer.Text = `Prices move in {Format.time(State.world.market.nextAt - Clock.now())}`
+		local stores = Facts.stores(State.me)
+		held.Text = `Stores: {stores.text}`
+		held.TextColor3 = if stores.level == "ok" then Theme.textDim else Theme.level[stores.level]
 	end)
 	local empty = Art.empty(
 		"honey",

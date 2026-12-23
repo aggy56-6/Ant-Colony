@@ -122,6 +122,90 @@ function Production.outputs(
 	return out
 end
 
+-- Shares the room in granaries out between the foragers they reach. `offers` is what each forager has to give, `haulers`
+-- the granaries that reach it, `room` what each of those still takes. A forager spreads its goods over its granaries,
+-- and a granary short of room takes the same share of what everybody offers, so no order of building starves anyone.
+-- Whole units only. Returns forager -> granary -> units.
+function Production.share(
+	offers: { [string]: number },
+	haulers: { [string]: { string } },
+	room: { [string]: number }
+): { [string]: { [string]: number } }
+	local out: { [string]: { [string]: number } } = {}
+	local left, free = table.clone(offers), table.clone(room)
+	local uids: { string } = {}
+	for uid in offers do
+		if haulers[uid] then
+			out[uid] = {}
+			table.insert(uids, uid)
+		end
+	end
+	table.sort(uids, function(a, b)
+		return (tonumber(a) :: number) < (tonumber(b) :: number)
+	end)
+	local function give(uid: string, g: string, n: number)
+		out[uid][g] = (out[uid][g] or 0) + n
+		left[uid] -= n
+		free[g] -= n
+	end
+	for _ = 1, 24 do -- each round at least halves what can still move
+		local asks: { { uid: string, g: string, n: number } } = {}
+		local asked: { [string]: number } = {}
+		for _, uid in uids do
+			local doors = 0
+			for _, g in haulers[uid] do
+				doors += if free[g] >= 1 then 1 else 0
+			end
+			for _, g in haulers[uid] do
+				if free[g] >= 1 and left[uid] >= 1 then
+					local n = left[uid] / doors
+					table.insert(asks, { uid = uid, g = g, n = n })
+					asked[g] = (asked[g] or 0) + n
+				end
+			end
+		end
+		local share: { [string]: number } = {}
+		for g, n in asked do
+			share[g] = math.min(1, free[g] / n)
+		end
+		local moved = false
+		for _, ask in asks do
+			local n = math.floor(ask.n * share[ask.g] + 1e-6)
+			if n >= 1 then
+				give(ask.uid, ask.g, n)
+				moved = true
+			end
+		end
+		if not moved then
+			break
+		end
+	end
+	for _, uid in uids do -- the odd units rounding left over
+		for _, g in haulers[uid] do
+			local n = math.min(math.floor(left[uid]), free[g])
+			if n >= 1 then
+				give(uid, g, n)
+			end
+		end
+	end
+	-- Whoever still has goods gets the places of others that can go to a granary with room instead.
+	for _, uid in uids do
+		for _, g in haulers[uid] do
+			for _, other in uids do
+				for _, elsewhere in haulers[other] do
+					local n = math.min(math.floor(left[uid]), out[other][g] or 0, free[elsewhere])
+					if n >= 1 and other ~= uid and elsewhere ~= g then
+						give(other, g, -n)
+						give(other, elsewhere, n)
+						give(uid, g, n)
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
 -- Units waiting in a forager right now. A cap that shrinks never destroys what is already there.
 function Production.stored(b: Types.Building, output: Types.Output?, now: number): number
 	if not output then

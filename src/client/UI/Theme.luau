@@ -38,6 +38,13 @@ return {
 		stone = tone(rgb(172, 164, 172), rgb(112, 104, 114), rgb(64, 58, 68)), -- unavailable
 	} :: { [string]: Tone },
 
+	-- Bars of things with a limit, see Facts.fill
+	level = {
+		ok = rgb(66, 206, 48),
+		near = rgb(255, 158, 24),
+		full = rgb(240, 42, 74),
+	} :: { [string]: Color3 },
+
 	-- Header colour of each window, by its icon. Anything else gets honey.
 	headers = {
 		shop = "honey",

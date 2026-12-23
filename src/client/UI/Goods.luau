@@ -1,5 +1,6 @@
 --!strict
--- A slim strip with what is in the stores and what it is worth. It only shows: selling happens at the Market Log.
+-- A slim strip with what is in the stores, how full they are and what it is worth. It only shows: selling happens at
+-- the Market Log.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
@@ -29,7 +30,13 @@ function Goods.mount(trove: Trove.Trove): Goods
 		Size = UDim2.fromOffset(300, math.max(TILE + 10, if View.compact then View.touch else 0)),
 		Visible = false,
 	}, function()
-		Bridge.toast:Fire("info", "Sell your goods at the Market Log. Tap Sell at the top to go there!")
+		local more = Facts.raises(State.me, "goods.cap")
+		Bridge.toast:Fire(
+			"info",
+			if Facts.stores(State.me).level ~= "ok" and more
+				then `Tap Sell at the top to go to the market. Learn {more.name} to store more!`
+				else "Sell your goods at the Market Log. Tap Sell at the top to go there!"
+		)
 	end)
 	local shelf = Ui.frame({
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -39,24 +46,35 @@ function Goods.mount(trove: Trove.Trove): Goods
 		BackgroundTransparency = 0.4,
 		Parent = body,
 	}, { Ui.corner(18), Ui.stroke(2.5, Theme.white, 0.65), Ui.pad(5, PAD), Ui.list("x", GAP) })
-	local more = Ui.fit("", 21, {
-		LayoutOrder = 99,
-		Size = UDim2.fromOffset(MORE, TILE),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Visible = false,
-		Parent = shelf,
-	}, 2.5)
-	local worth = Ui.fit("", 24, {
+	local more: TextLabel? = nil -- "+3" kinds that found no place, once there are any
+	local worth = Ui.label("", 21, {
 		Name = "Worth",
-		Position = UDim2.fromOffset(38, 0),
-		Size = UDim2.new(1, -40, 1, 0),
+		Position = UDim2.fromOffset(28, 24),
+		Size = UDim2.new(1, -30, 0, 24),
 		TextColor3 = Theme.sugar,
-	}, 3)
+	}, 2.5)
+	local fill = Ui.frame(
+		{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.level.ok },
+		{ Ui.corner(8) }
+	)
+	local held = Ui.label("", 19, {
+		Name = "Held",
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+	}, 2.5)
 	Ui.frame({
 		LayoutOrder = 100,
 		Size = UDim2.fromOffset(WORTH, TILE),
 		Parent = shelf,
-	}, { Icons.at("sugar", 36, { Position = UDim2.fromOffset(0, 4) }) :: GuiObject, worth })
+	}, {
+		Ui.frame(
+			{ Name = "Stores", Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Theme.soilDark },
+			{ Ui.corner(8), fill, held }
+		) :: GuiObject,
+		Icons.at("sugar", 24, { Position = UDim2.fromOffset(0, 23) }) :: GuiObject,
+		worth,
+	})
 
 	local slots: { [string]: Slot } = {}
 	local function newSlot(def: Types.MaterialDef): Slot
@@ -123,9 +141,23 @@ function Goods.mount(trove: Trove.Trove): Goods
 			end
 		end
 		local extra = #list - most
-		more.Visible = extra > 0
-		more.Text = `+{extra}`
+		if extra > 0 and not more then
+			more = Ui.label("", 21, {
+				LayoutOrder = 99,
+				Size = UDim2.fromOffset(MORE, TILE),
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Parent = shelf,
+			}, 2.5)
+		end
+		if more then
+			more.Visible = extra > 0
+			more.Text = `+{extra}`
+		end
 		worth.Text = `Worth {Format.short(Facts.stockValue(State.me, State.world.market.prices))}`
+		local stores = Facts.stores(State.me)
+		held.Text = if stores.level == "full" then stores.text else `{stores.text} goods`
+		fill.Size = UDim2.fromScale(stores.share, 1)
+		fill.BackgroundColor3 = Theme.level[stores.level]
 		root.Size = UDim2.fromOffset(
 			math.min(#list, most) * (TILE + GAP) + (if extra > 0 then MORE + GAP else 0) + WORTH + PAD * 2,
 			root.Size.Y.Offset

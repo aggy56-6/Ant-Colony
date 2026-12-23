@@ -15,6 +15,31 @@ local Economy = {}
 function Economy.saleValue(material: string, amount: number, marketMult: number, income: number): number
 	return math.floor(Materials.byId[material].price * amount * marketMult * income + 1e-6)
 end
+
+-- Goods in a store or a granary, all materials together.
+function Economy.held(goods: { [string]: number }): number
+	local total = 0
+	for _, amount in goods do
+		total += amount
+	end
+	return total
+end
+
+-- Its materials, the most precious first.
+function Economy.dearest(goods: { [string]: number }): { string }
+	local ids: { string } = {}
+	for id in goods do
+		table.insert(ids, id)
+	end
+	local function price(id: string): number
+		return if Materials.byId[id] then Materials.byId[id].price else 0
+	end
+	table.sort(ids, function(a, b)
+		return if price(a) == price(b) then a < b else price(a) > price(b)
+	end)
+	return ids
+end
+
 -- Sugar an hour from everything the staffed foragers bring in, at the given prices.
 function Economy.hourly(data: Types.PlayerState, prices: { [string]: number }): number
 	local total = 0

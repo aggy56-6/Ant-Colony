@@ -56,7 +56,7 @@ local passes: { Pass } = {
 		id = Ids.passes.auto_sell,
 		robux = 35,
 		name = "Auto Sell",
-		desc = "Sell automatically above a price you choose.",
+		desc = "Sells for you above a price you choose, so your stores never fill up.",
 		modifiers = {},
 	},
 	{

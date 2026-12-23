@@ -70,7 +70,16 @@ The shop restocks every `Game.SHOP_RESTOCK` seconds of the wall clock, so at the
 
 A tile is 2 studs and a plot 96 x 96 of them, sold in chunks of 12 x 12. Building models are drawn at 3 studs per tile and shrunk by `Models/Buildings`. Saves from before (version 1) are converted in `Data/Template`.
 
-Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`, up to `storage.cap` of each material); that is emptied by hand too. Only the Auto Collect pass fills the stores by itself. The reach of a building is a square (`Grid.distance`).
+Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`); that is emptied by hand too. Only the Auto Collect pass fills the stores by itself. The reach of a building is a square (`Grid.distance`).
+
+Everything that holds goods has a limit, counted over all materials together, and nothing is ever lost at one:
+
+- **A forager** holds `FORAGER_CAP_SECONDS` of its own output (`forage.cap`), then stops.
+- **A granary** holds `storage.cap`. `Production.share` splits the room between the foragers it reaches in proportion to what they have; when it is full they fill their own baskets. More granaries share the load.
+- **The stores** (`data.materials`) hold `goods.cap`. `BuildingService.addMaterial` is the only way in and returns how much fitted; the caller keeps the rest where it was. Collecting takes the most precious goods first, an ally gets what fits, and a building with more goods in it than fit can't be stashed or sold. A save from before the limit keeps what it has.
+- In each haul (`ProductionService`, also for the time away) Auto Collect fills the stores, then the granaries take the overflow. Goods that Auto Sell is about to sell need no room and are sold in the same moment.
+
+`derived.goodsCap` and `derived.storageCap` tell the client; `Facts.fill` turns them into the text, the bar and the colour used everywhere. After a change to caps, rates or offline time run `lune run tools/pacing`: its goods/s column says how long a cap lasts.
 
 The interface sells goods only at the Market Log (`UI/Market`): the Sell button travels there first, and the window opened anywhere else only shows the way. The strip of goods (`UI/Goods`) shows their worth and sells nothing, which leaves Auto Sell its purpose.
 

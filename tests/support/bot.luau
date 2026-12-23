@@ -427,7 +427,9 @@ function Bot.play(options)
 	end
 	local function mark(minute)
 		local top, best, foragers, count, chunks = -1, "", 0, 0, 0
+		local units = 0
 		for uid, o in data.derived.output do
+			units += o.rate
 			local def = Buildings.get(data.buildings[uid].id)
 			foragers += o.crew
 			if def.order > top and def.kind == "forager" then
@@ -450,6 +452,7 @@ function Bot.play(options)
 			workerCap = data.derived.workerCap,
 			staffed = foragers,
 			best = best,
+			units = units,
 			land = chunks,
 			digging = #data.digQueue,
 		}
@@ -471,8 +474,13 @@ function Bot.play(options)
 				nextMark += 1
 			end
 			holdLand()
-			h:request(p, "CollectAll")
-			h:request(p, "Sell")
+			-- full stores take a few rounds, like after a night away
+			for _ = 1, 40 do
+				h:request(p, "CollectAll")
+				if not h:request(p, "Sell") then
+					break
+				end
+			end
 			measure()
 			for _ = 1, 6 do
 				if not decide() then

@@ -6,6 +6,7 @@ local Server = script.Parent.Parent
 local Recipes = require(Shared.Config.Recipes)
 local Materials = require(Shared.Config.Materials)
 local Buildings = require(Shared.Config.Buildings)
+local Economy = require(Shared.Logic.Economy)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local ColonyService = require(script.Parent.ColonyService)
@@ -41,7 +42,10 @@ local function craft(colony: Colony, id: string): (boolean, any?)
 	end
 	for material, amount in recipe.materials do
 		if (data.materials[material] or 0) < amount then
-			return false, `Not enough {Materials.byId[material].name}`
+			return false,
+				if Economy.held(recipe.materials) > colony:stat("goods.cap")
+					then "Your stores are too small for this. Learn a bigger pantry!"
+					else `Not enough {Materials.byId[material].name}`
 		end
 	end
 	for building, amount in recipe.buildings do

@@ -364,6 +364,7 @@ local function run(t, minutes, seed)
 		end
 	end
 
+	local stocked: { [string]: number } = {} -- goods each player had at the last check
 	local function check()
 		h:assertClean() -- first: an error halfway through a request explains whatever else is wrong
 		local held, present, slots = {}, {}, {}
@@ -404,8 +405,24 @@ local function run(t, minutes, seed)
 			for id, n in data.inventory do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end
+			local stock = 0
 			for id, n in data.materials do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
+				stock += n
+			end
+			if not c.wild then
+				-- what a save held above the limit may stay, but nothing comes on top of it
+				local most = math.max(data.derived.goodsCap, stocked[c.id] or math.huge)
+				t.ok(stock <= most, `{who} holds {stock} goods with room for {most}`)
+				stocked[c.id] = stock
+				for uid, b in data.buildings do
+					local kept = 0
+					for id, n in b.goods or {} do
+						t.ok(n > 0 and n % 1 == 0, `{who}: granary {uid} has {n} {id}`)
+						kept += n
+					end
+					t.ok(kept <= data.derived.storageCap, `{who}: granary {uid} holds {kept}`)
+				end
 			end
 			local have, off = census(data), {}
 			local should = owned[c.id] or {}
