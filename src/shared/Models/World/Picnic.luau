@@ -16,7 +16,12 @@ local function blanket(m: Model)
 	local size, stripes = 184, 5
 	local cell = size / (stripes * 2 + 1)
 	local function flat(x: number, z: number, w: number, d: number, y: number, color: Color3)
-		Kit.block(m, C(x, y - 0.5, z), V(w, 1, d), { color = color, material = M.Fabric, shadow = false })
+		Kit.block(
+			m,
+			C(x, y - 0.5, z),
+			V(w, 1, d),
+			{ color = color, material = M.Fabric, collide = true, shadow = false }
+		)
 	end
 	flat(0, 0, size, size, Layers.floor(1), CREAM)
 	for _, side in { -1, 1 } do -- hem
@@ -224,8 +229,20 @@ local function cup(m: Model, cf: CFrame)
 	local mouth = (lie * C(0, 26, 0)).Position
 	local spill = C(mouth.X, 0, mouth.Z)
 	local juice = rgb(255, 160, 58)
-	Kit.cylinder(m, spill * C(0, 0.1, 0), 0.8, 21, { color = juice, reflectance = 0.12, shadow = false })
-	Kit.cylinder(m, spill * C(7, 0.08, -7), 0.8, 13, { color = juice, reflectance = 0.12, shadow = false })
+	Kit.cylinder(
+		m,
+		spill * C(0, 0.1, 0),
+		0.8,
+		21,
+		{ color = juice, reflectance = 0.12, collide = true, shadow = false }
+	)
+	Kit.cylinder(
+		m,
+		spill * C(7, 0.08, -7),
+		0.8,
+		13,
+		{ color = juice, reflectance = 0.12, collide = true, shadow = false }
+	)
 end
 
 local function melon(m: Model, cf: CFrame)

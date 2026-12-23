@@ -146,7 +146,7 @@ local variants: { Variant } = {
 return function(m: Model, index: number, rng: Random)
 	local v = variants[index]
 	-- the courtyard: darker growth rings inlaid in one pale disc
-	local grain = { color = Kit.shade(v.wood, -0.14), material = M.Wood, shadow = false }
+	local grain = { color = Kit.shade(v.wood, -0.14), material = M.Wood, collide = true, shadow = false }
 	Props.disc(m, C(), floor(1), 82, v.wood, M.Wood)
 	for i = 0, 1 do
 		Props.hoop(m, C(), floor(2), 34.3 - i * 13.4, 6.7, 14 - i * 4, grain)

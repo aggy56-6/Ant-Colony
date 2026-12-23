@@ -37,7 +37,7 @@ Working title: **Ant Colony**. A persistent six-player yard: dig a mound, forage
 
 ## World frame
 
-Everything stands on y = 0. Sector 1 points to -Z; plots sit 620 studs out facing the centre, 64x64 tiles of 3 studs. `Territories.plotCFrame(slot) * Grid.localCFrame(def, x, z, rot)` is a building's ground CFrame. Models face -Z with their pivot at the ground centre.
+Everything stands on y = 0; the flat ground around that height collides, so avatars stand on what they see. Sector 1 points to -Z; plots sit 620 studs out facing the centre, 64x64 tiles of 3 studs. `Territories.plotCFrame(slot) * Grid.localCFrame(def, x, z, rot)` is a building's ground CFrame. Models face -Z with their pivot at the ground centre.
 
 The yard may hold 10,000 parts (a test counts them). Parts that only decorate go in a model's `Fine` folder (`Props.fine`), which `DetailController` hides in low-detail mode.
 

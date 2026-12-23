@@ -231,6 +231,7 @@ local function beachBall(m: Model, cf: CFrame)
 		Kit.block(m, towel * C(i * 14, 0, 0), V(14, 1, 100), {
 			color = if i % 2 == 0 then rgb(255, 132, 120) else rgb(255, 244, 226),
 			material = M.Fabric,
+			collide = true,
 			shadow = false,
 		})
 	end

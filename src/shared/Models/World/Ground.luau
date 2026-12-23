@@ -1,7 +1,6 @@
 --!strict
--- Lawn, soil paths and the six plot beds. One invisible slab at y = 0 is the floor to walk on; the grass is
--- drawn a little lower so paths and beds can sit well above it. (The grass collides too: the default camera passes
--- through invisible parts.) Heights of everything flat are in Layers.
+-- Lawn, soil paths and the six plot beds. Everything flat collides, so feet stand on what is seen; the steps between
+-- layers are too low to notice. Heights are in Layers. (No invisible floor: the default camera passes through those.)
 local Territories = require(script.Parent.Parent.Parent.Config.Territories)
 local Game = require(script.Parent.Parent.Parent.Config.Game)
 local Kit = require(script.Parent.Parent.Kit)
@@ -24,12 +23,6 @@ function Ground.lawn(model: Model, rng: Random)
 	local size = 2048
 	Kit.block(
 		model,
-		C(0, -8, 0),
-		V(size, 16, size),
-		{ transparency = 1, collide = true, shadow = false, name = "Floor" }
-	)
-	Kit.block(
-		model,
 		C(0, Layers.UNDERLAY - 8, 0),
 		V(size, 16, size),
 		{ color = LAWN, material = M.Grass, collide = true, shadow = false }
@@ -49,12 +42,12 @@ function Ground.lawn(model: Model, rng: Random)
 	-- mown strips, side by side
 	local width = Layout.YARD * 2 / 13
 	for i = 1, 13 do
-		Kit.block(
-			model,
-			C(-Layout.YARD + (i - 0.5) * width, Layers.LAWN - 0.5, 0),
-			V(width, 1, size),
-			{ color = if i % 2 == 1 then STRIPE else LAWN, material = M.Grass, shadow = false }
-		)
+		Kit.block(model, C(-Layout.YARD + (i - 0.5) * width, Layers.LAWN - 0.5, 0), V(width, 1, size), {
+			color = if i % 2 == 1 then STRIPE else LAWN,
+			material = M.Grass,
+			collide = true,
+			shadow = false,
+		})
 	end
 	-- darker and lighter turf in stepped, square-cornered patches; no two overlap
 	local taken: { { at: Vector3, reach: number } } = {}
@@ -75,7 +68,7 @@ function Ground.lawn(model: Model, rng: Random)
 			end
 		end
 		table.insert(taken, { at = at, reach = size })
-		local look = { color = Props.pick(rng, PATCHES), material = M.Grass, shadow = false }
+		local look = { color = Props.pick(rng, PATCHES), material = M.Grass, collide = true, shadow = false }
 		local spot = C(at) * C(0, Layers.TURF - 0.5, 0)
 		Kit.block(model, spot, V(size, 1, size * 0.62), look)
 		Kit.block(model, spot * C(size * 0.08, 0, size * 0.04), V(size * 0.56, 1, size), look)
@@ -116,7 +109,7 @@ function Ground.lanes(model: Model, rng: Random)
 				model,
 				frame * C(0, y - 0.5, 0),
 				V(width, 1, length - short),
-				{ color = color, material = M.Ground, shadow = false }
+				{ color = color, material = M.Ground, collide = true, shadow = false }
 			)
 		end
 		strip(lane.width + 3, Layers.VERGE, VERGE, 0)
@@ -133,7 +126,7 @@ function Ground.lanes(model: Model, rng: Random)
 				model,
 				spot * C(0, Layers.PATH - 0.5, 0) * CFrame.Angles(0, turn, 0),
 				V(lane.width * rng:NextNumber(0.9, 1.06), 1, rng:NextNumber(9, 19)),
-				{ color = PATH, material = M.Ground, shadow = false }
+				{ color = PATH, material = M.Ground, collide = true, shadow = false }
 			)
 			if lane.width > 12 and i % 2 == 1 then
 				local rim = frame * C(-side * (lane.width / 2 + rng:NextNumber(1.5, 3)), 0, along)
@@ -249,13 +242,13 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 		model,
 		plot * C(0, Layers.RIM - 0.5, 0),
 		V(half * 2 + RIM * 2, 1, half * 2 + RIM * 2),
-		{ color = rgb(120, 86, 58), material = M.Ground, shadow = false }
+		{ color = rgb(120, 86, 58), material = M.Ground, collide = true, shadow = false }
 	)
 	Kit.block(
 		model,
 		plot * C(0, Layers.BED - 0.5, 0),
 		V(half * 2, 1, half * 2),
-		{ color = rgb(140, 102, 70), material = M.Ground, shadow = false, name = "Bed" }
+		{ color = rgb(140, 102, 70), material = M.Ground, collide = true, shadow = false, name = "Bed" }
 	)
 	-- unowned soil is broken into turned squares; all of it lies flat, under the owned land and the placing grid
 	local cells = 4
@@ -273,6 +266,7 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 				local look = {
 					color = if rng:NextNumber() < 0.4 then rgb(156, 116, 80) else rgb(128, 92, 63),
 					material = M.Ground,
+					collide = true,
 					shadow = false,
 				}
 				Kit.block(model, clod, V(size, 1, size * 0.6), look)

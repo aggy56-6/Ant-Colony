@@ -54,10 +54,21 @@ local function crosses(p, a, b, half)
 	return false
 end
 
+-- Low, flat ground is there to be stood on: how high its top is, or nil for anything else.
+local function stepOf(p)
+	local cylinder = p.ClassName == "Part" and p.Shape.Name == "Cylinder"
+	local up, tall = p.CFrame.UpVector, p.Size.Y
+	if cylinder then
+		up, tall = p.CFrame.RightVector, p.Size.X
+	end
+	local top = p.Position.Y + tall / 2
+	return if math.abs(up.Y) > 0.99 and math.abs(top) < 0.7 then top else nil
+end
+
 local function colliders()
 	local list = {}
 	for _, p in parts(root) do
-		if p.CanCollide and p.Parent.Name ~= "Lawn" and p.Name ~= "Wall" then
+		if p.CanCollide and p.Name ~= "Wall" and not stepOf(p) then
 			table.insert(list, p)
 		end
 	end
@@ -65,6 +76,20 @@ local function colliders()
 end
 
 return {
+	["feet stand on the ground that is seen"] = function(t)
+		for _, p in parts(root) do
+			local cylinder = p.ClassName == "Part" and p.Shape.Name == "Cylinder"
+			local wide = if cylinder then p.Size.Y else math.min(p.Size.X, p.Size.Z)
+			if wide >= 14 and stepOf(p) then
+				local name = `{p.Parent.Name}.{p.Name} {p.Size} at {p.Position}`
+				if p.Transparency == 1 then
+					t.ok(not p.CanCollide, "an invisible floor: " .. name)
+				elseif p.Transparency == 0 and p.Position.Magnitude < 1500 then
+					t.ok(p.CanCollide, "nothing to stand on: " .. name)
+				end
+			end
+		end
+	end,
 	["part budgets hold"] = function(t)
 		local total = #parts(root)
 		t.ok(total <= 10000, "yard has " .. total .. " parts")
@@ -132,11 +157,31 @@ return {
 		end
 	end,
 	["there is ground under every place units and players go"] = function(t)
-		local floor = root.Lawn.Floor
-		t.near(floor.Position.Y + floor.Size.Y / 2, 0, 1e-6, "floor height")
-		t.ok(floor.CanCollide and floor.Size.X / 2 > Layout.YARD)
+		local ground = {}
+		for _, p in parts(root) do
+			if p.CanCollide and stepOf(p) then
+				table.insert(ground, p)
+			end
+		end
+		local function stand(at, name)
+			local top = -math.huge
+			for _, p in ground do
+				if gap(p, V.new(at.X, p.Position.Y, at.Z)) == 0 then
+					top = math.max(top, stepOf(p))
+				end
+			end
+			t.ok(top > -0.5 and top < 0.6, `{name}: ground at {top}`)
+		end
+		local edge = Layout.YARD - 20
+		for x = -4, 4 do
+			for z = -4, 4 do
+				stand(V.new(x * edge / 4, 0, z * edge / 4), `{x},{z}`)
+			end
+		end
+		stand(Territories.MARKET.Position, "market")
 		for _, def in Territories.list do
 			t.ok(math.max(math.abs(def.position.X), math.abs(def.position.Z)) < Layout.YARD - 60, def.id)
+			stand(def.position, def.id)
 		end
 	end,
 	["market has its stalls, boards and moth"] = function(t)

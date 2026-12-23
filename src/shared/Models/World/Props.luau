@@ -59,7 +59,7 @@ function Props.tier(parent: Instance, cf: CFrame, height: number, width: number,
 	Kit.block(parent, at, V(width * 0.7, height - 0.06, width), look)
 end
 
--- Flat ground marking whose top sits at height y. Never casts a shadow, never collides.
+-- Flat ground marking whose top sits at height y. Casts no shadow, and feet stand on it.
 function Props.disc(
 	parent: Instance,
 	cf: CFrame,
@@ -71,6 +71,7 @@ function Props.disc(
 	return Kit.cylinder(parent, cf * C(0, y - 0.5, 0), 1, diameter, {
 		color = color,
 		material = material or M.Ground,
+		collide = true,
 		shadow = false,
 	})
 end
