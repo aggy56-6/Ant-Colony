@@ -24,7 +24,7 @@ So tomorrow is a release to 16+. Start ID and 2-Step today, and spend the first 
 | 8 | **Must** | Content questionnaire, answers below. | A rating appears |
 | 9 | **Must** | Name, description, icon and thumbnails, below. | |
 | 10 | **Must** | Sounds and pictures: open the *published* game on your phone. If sounds or icons are missing, open each file on the website > Permissions > add the game. | All there in the app |
-| 10b | *Can wait* | Upload `assets/pictures/sheet_8.png` and put its id in `Config/Pictures` (`docs/PICTURES.md`). Until then phones draw the queens and the Night Market barracks live, a little less sharp. | They look crisp on a phone |
+| 10b | *Can wait* | Upload `assets/pictures/sheet_8.png` and `sheet_11.png` and put their ids in `Config/Pictures` (`docs/PICTURES.md`). Until then phones draw the queens and the Night Market barracks live, a little less sharp. | They look crisp on a phone |
 | 11 | *Can wait* | Passes and products, `docs/PRODUCTS.md`. Best on day one: Starter Pack, Auto Collect, Double Sugar, Auto Sell, two Amber and two Sugar packs, the boosts. | Prices show in the game |
 | 12 | *Can wait* | Badges, `docs/BADGES.md`. Five a day are free, so start today. | |
 | 13 | **Must** | Launch check, in the command bar with the place open: `require(game.ServerScriptService.Server.LaunchCheck).run()` | No line starts with FIX |
