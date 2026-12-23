@@ -217,6 +217,24 @@ local function only(id)
 	end
 end
 
+-- The goal under the top buttons: which one, folded or not, and how far along `n` 0..1 the player is
+local function goal(id, small, n)
+	return function(me, _, _, shared)
+		me.settings.goalSmall = small
+		local Goals = shared("Config/Goals")
+		for _, def in Goals.list do
+			if def.id == id then
+				local have = math.floor(def.need * n)
+				def.have = function()
+					return have
+				end
+				break
+			end
+			me.claims[Goals.claimKey(def.id)] = true
+		end
+	end
+end
+
 -- name, action, state tweak, film: { frames, what happens at each frame }
 local SHOTS = {
 	{
@@ -427,6 +445,13 @@ local SHOTS = {
 	},
 	{ "tutorial_gift", guided(nil, { 429, 260, 107, 41 }), fresh(4) },
 	{ "tutorial_camp", guided(nil, { 429, 260, 107, 41 }), fresh(7) },
+	{ "goal_open", function() end, goal("soldiers_5", false, 0.6) },
+	{ "goal_long", function() end, goal("legendary", false, 0) },
+	{ "goal_small", function() end, goal("soldiers_5", true, 0.6) },
+	{ "goal_small_most", function() end, goal("mythic", true, 0) },
+	{ "goal_ready", function() end, goal("mythic", false, 1) },
+	{ "goal_small_ready", function() end, goal("mythic", true, 1) },
+	{ "goal_small_shop", screen("shop"), goal("soldiers_5", true, 0.6) },
 	{
 		"hud_boss",
 		function() end,

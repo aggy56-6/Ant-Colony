@@ -1,5 +1,6 @@
 --!strict
 -- Everything always on screen: travel buttons, menu column, wallet, counters, hotbar, boss bar and hints.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
@@ -56,6 +57,11 @@ local function runTip(): string
 		else "Hold Shift to run!"
 end
 local MARGIN = 14
+local PEEK = 4 -- seconds a folded goal stays open to show what comes next
+local SETTLED = 10 -- seconds after joining in which a late delivery is no news
+
+local joined = os.clock()
+local seenRestock: number? = nil -- outlives the HUD, which is built anew whenever a phone is turned
 
 export type Hud = { destroy: () -> (), allyAsked: () -> (), collect: () -> () }
 
@@ -235,7 +241,7 @@ function Hud.mount(layer: Instance): Hud
 		extra: number,
 		place: string,
 		screen: string?
-	)
+	): Ui.Button
 		local own = Ui.button(text, tone, {
 			LayoutOrder = order,
 			Size = UDim2.fromOffset(wide + extra, tall + (if extra > 0 then 6 else 0)),
@@ -256,8 +262,9 @@ function Hud.mount(layer: Instance): Hud
 		end)
 		Art.bricks(own.face, tall / 5, wide + extra - 4, tall + (if extra > 0 then 6 else 0) - 12, 0.7)
 		Guide.mark(screen and (if screen == "shop" then "buy" else screen) or place, own.root)
+		return own
 	end
-	travelButton(1, "Buy", "dew", 0, "market", "shop")
+	local buy = travelButton(1, "Buy", "dew", 0, "market", "shop")
 	travelButton(2, "My Mound", "leaf", 30, "home")
 	travelButton(3, "Sell", "berry", 0, "market", "sell")
 
@@ -406,11 +413,27 @@ function Hud.mount(layer: Instance): Hud
 	local queenBadge, craftBadge, allyBadge = badges.queens, badges.craft, badges.allies
 	allyBadge(nil)
 
-	local seenRestock = me().shop.restockAt
+	-- A delivery: the badge stays until the shop is opened, and the Buy button rings once like a little bell.
+	local buyBody = buy.face.Parent :: Frame
+	local ring = Motion.spring(buy.root, 0, 4, 0.12, function(value)
+		buyBody.Rotation = value
+	end)
+	local opened: string? = nil
+	local delivery = me().shop.restockAt
+	seenRestock = seenRestock or delivery
 	observe("me.shop", function(shop: any)
-		shopBadge(if shop.restockAt ~= seenRestock then "!" else nil)
+		local fresh = shop.restockAt > delivery
+		delivery = shop.restockAt
+		if opened == "shop" and Motion.menu then
+			seenRestock = delivery -- they are looking at it
+		elseif fresh and not lesson and os.clock() - joined > SETTLED then
+			ring.kick(140)
+			Bridge.sound:Fire("restock")
+		end
+		shopBadge(if delivery ~= seenRestock then "!" else nil)
 	end)
 	trove:add(Bridge.open:Connect(function(name: string?)
+		opened = name
 		if name == "shop" then
 			seenRestock = me().shop.restockAt
 			shopBadge(nil)
@@ -805,16 +828,19 @@ function Hud.mount(layer: Instance): Hud
 		dailyBadge("!")
 	end)
 	local starterLive = Store.live("starter_pack") ~= nil
-	local boosts = menuButton(
-		"speed",
-		"Boosts!",
-		giftSize,
-		nil,
-		{ LayoutOrder = 0, Visible = Store.live("boost_sugar_15") ~= nil, Parent = gifts },
-		open("premium", "boosts")
-	)
-	boosts.Name = "Boosts"
-	local boostsLive = boosts.Visible
+	local boosts: TextButton? = nil
+	if Store.live("boost_sugar_15") then -- not even built while there is nothing to sell
+		local button = menuButton(
+			"speed",
+			"Boosts!",
+			giftSize,
+			nil,
+			{ LayoutOrder = 0, Parent = gifts },
+			open("premium", "boosts")
+		)
+		button.Name = "Boosts"
+		boosts = button
+	end
 	local starter = menuButton(
 		"starter",
 		"",
@@ -845,7 +871,9 @@ function Hud.mount(layer: Instance): Hud
 	tick(function()
 		local left_ = me().createdAt + Shop.STARTER_PACK_WINDOW - Clock.now()
 		local crowded = compact and boss.Visible -- the boss bar needs the room
-		boosts.Visible = boostsLive and not crowded
+		if boosts then
+			boosts.Visible = not crowded
+		end
 		starter.Visible = not crowded and left_ > 0 and not me().claims.starter_pack and starterLive
 		starterTime.Text = Format.time(left_)
 	end)
@@ -1004,23 +1032,42 @@ function Hud.mount(layer: Instance): Hud
 	goods.root.Parent = root
 
 	---------------------------------------------------------------- the next goal
-	local goalWidth = if compact then 400 else 440
-	local goalText = Ui.fit("", 25, {
-		Position = UDim2.fromOffset(62, 4),
-		Size = UDim2.new(1, -150, 1, -8),
-		ZIndex = 3,
-	}, 3)
-	local goalCount = Ui.fit("", 24, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 4),
-		Size = UDim2.new(0, 70, 1, -8),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		ZIndex = 3,
-	}, 3)
+	-- The round button on its edge folds it into a pill with the picture, the count and the reward. It never goes away:
+	-- the pill stirs when there is progress, and unfolds by itself once there is something to claim.
+	local WIDE, CLAIM, PILL = if compact then 376 else 400, 250, 184
+	local TALL, PILL_TALL = if compact then 50 else 46, 38
+	local small = me().settings.goalSmall == true
+	local peekUntil = 0
+	local reached = false
+	local form = ""
+	local goalText = Ui.fit("", 25, { ZIndex = 3 }, 3)
+	local goalCount = Ui.fit("", 24, { ZIndex = 3 }, 3)
 	local goalIcon = Ui.frame({
-		Position = UDim2.fromOffset(8, if compact then 8 else 3),
-		Size = UDim2.fromOffset(48, 48),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 6, 0.5, 0),
+		Size = UDim2.fromOffset(42, 42),
 		ZIndex = 3,
+	})
+	local goalAmber =
+		Ui.label("", 24, { Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -28, 1, 0) }, 3)
+	local goalPrize = Ui.frame({
+		Name = "Prize",
+		Position = UDim2.fromOffset(98, 0),
+		Size = UDim2.new(1, -98, 1, 0),
+		ZIndex = 3,
+	}, {
+		Ui.frame({ -- drawn flat: the real picture is made of sixty objects
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0, 14, 0.5, 0),
+			Size = UDim2.fromOffset(17, 17),
+			Rotation = 45,
+			BackgroundColor3 = Theme.white,
+		}, {
+			Ui.corner(4),
+			Ui.stroke(3),
+			Ui.gloss(Theme.tones.honey.light, Theme.amber, Theme.tones.honey.lip),
+		}) :: GuiObject,
+		goalAmber,
 	})
 	local goalFill = Ui.frame({
 		Size = UDim2.fromScale(0, 1),
@@ -1028,12 +1075,20 @@ function Hud.mount(layer: Instance): Hud
 		ZIndex = 2,
 	}, { Ui.corner(18), Ui.gloss(Theme.tones.leaf.light, Theme.tones.leaf.face, Theme.tones.leaf.lip) })
 	Motion.stripes(goalFill, 18)
-	local reached = false
+	local shape: () -> ()
+	local function fold(on: boolean)
+		peekUntil = 0
+		if on ~= small then
+			small = on
+			Actions.setting("goalSmall", on)
+		end
+		shape()
+	end
+	-- The area to tap is as tall as any button, the panel itself is not.
 	local goalButton, goalBody = Ui.pressable({
 		Name = "Goal",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, below + 34),
-		Size = UDim2.fromOffset(goalWidth, if compact then 64 else 54),
+		Position = UDim2.new(0.5, 0, 0, below + 34 - (View.touch - TALL) / 2),
 		Visible = false,
 		Parent = root,
 	}, function()
@@ -1042,18 +1097,23 @@ function Hud.mount(layer: Instance): Hud
 			return
 		elseif reached then
 			Actions.send(nil, function(reward: any)
+				peekUntil = os.clock() + PEEK
 				Bridge.sound:Fire("reward")
 				Bridge.toast:Fire("reward", `Goal reached! +{reward.amber} Amber`)
 			end, "ClaimGoal", goal.id)
+		elseif form == "pill" then
+			fold(false)
 		elseif goal.open == "land" then
 			Bridge.buyLand:Fire()
 		else
 			Bridge.open:Fire(goal.open, goal.tab)
 		end
 	end)
+	local goalScale = Instance.new("UIScale")
 	local goalPlate = Ui.frame(
 		{
-			Size = UDim2.fromScale(1, 1),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
 			BackgroundColor3 = Theme.soilDark,
 			BackgroundTransparency = 0.15,
 			Parent = goalBody,
@@ -1061,16 +1121,97 @@ function Hud.mount(layer: Instance): Hud
 		{
 			Ui.corner(18),
 			Ui.stroke(4),
+			goalScale,
 			goalFill,
 			goalIcon,
 			goalText,
 			goalCount,
+			goalPrize,
 		} :: { any }
 	)
 	local goalRim = Art.rim(18, 3, 0.45, Theme.tones.honey.light)
 	goalRim.ZIndex = 3
 	goalRim.Parent = goalPlate
-	local goalId = ""
+	local goalShine: Frame? = nil -- only there while something waits to be claimed
+	local function shine(on: boolean)
+		if goalShine and not on then
+			goalShine:Destroy()
+			goalShine = nil
+		elseif on and not goalShine then
+			local around = Ui.frame({ -- the dark outline stays in sight
+				Position = UDim2.fromOffset(-4, -4),
+				Size = UDim2.new(1, 8, 1, 8),
+			}, { Ui.corner(22), Ui.glow(4, "gold") })
+			local new = Ui.frame({
+				Name = "Shine",
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 4,
+				Parent = goalPlate,
+			}, { around })
+			Motion.glint(new, 18, 2.4)
+			goalShine = new
+		end
+	end
+	local foldMark = Ui.label("", 30, {
+		Size = UDim2.fromScale(1, 0.92),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, 2.5)
+	local foldButton, foldBody = Ui.pressable({
+		Name = "GoalSize",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(1, 0.5),
+		Size = UDim2.fromOffset(View.touch, View.touch),
+		ZIndex = 5,
+		Parent = goalBody,
+	}, function()
+		fold(form == "open")
+	end)
+	Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(32, 32),
+		BackgroundColor3 = Theme.tones.dew.face,
+		Parent = foldBody,
+	}, { Ui.round(), Ui.stroke(3), foldMark })
+	local goalPop = Motion.spring(goalPlate, 1, 2.6, 0.3, function(value)
+		goalScale.Scale = math.max(0.6, value)
+	end)
+	local goalSize = Motion.spring(goalButton, WIDE, 3, 0.7, function(width)
+		goalButton.Size = UDim2.fromOffset(width, View.touch)
+		local tall_ = PILL_TALL + (TALL - PILL_TALL) * math.clamp((width - PILL) / (WIDE - PILL), 0, 1)
+		goalPlate.Size = UDim2.new(1, 0, 0, tall_)
+	end)
+	function shape()
+		local now = if not small or os.clock() < peekUntil then "open" elseif reached then "claim" else "pill"
+		goalText.Size = UDim2.new(1, if reached then -66 else -132, 1, -8)
+		goalText.TextXAlignment = if reached then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		goalText.Visible = reached or now == "open"
+		goalCount.Visible = not reached
+		goalPrize.Visible = now == "pill"
+		shine(reached)
+		if reached and GuiService.SelectedObject == (foldButton :: GuiObject) then
+			GuiService.SelectedObject = goalButton
+		end
+		foldButton.Visible = not reached
+		if now == form then
+			return
+		end
+		local width = if now == "open" then WIDE elseif now == "claim" then CLAIM else PILL
+		if form == "" then
+			goalSize.set(width)
+		else
+			goalSize.to(width)
+		end
+		form = now
+		foldMark.Text = if now == "pill" then "+" else "-"
+		goalCount.Position = if now == "pill" then UDim2.fromOffset(50, 4) else UDim2.new(1, -78, 0, 4)
+		goalCount.Size = UDim2.new(0, if now == "pill" then 44 else 56, 1, -8)
+		goalCount.TextXAlignment = if now == "pill"
+			then Enum.TextXAlignment.Center
+			else Enum.TextXAlignment.Right
+	end
+	goalText.Position = UDim2.fromOffset(52, 4)
+	local goalId, most = "", 0
 	tick(function()
 		local goal = if lesson then nil else Goals.current(me())
 		goalButton.Visible = goal ~= nil and not boss.Visible
@@ -1080,20 +1221,28 @@ function Hud.mount(layer: Instance): Hud
 		local have = math.clamp(goal.have(me()), 0, goal.need)
 		if goal.id ~= goalId then
 			goalId = goal.id
+			most = have
 			reached = false
+			goalAmber.Text = tostring(goal.amber)
 			Ui.clear(goalIcon)
-			Icons.view(goal.icon, { Parent = goalIcon }, 0.1, colonyColor())
+			Icons.view(goal.icon, { Parent = goalIcon }, nil, colonyColor())
 		end
 		local done = have >= goal.need
 		if done and not reached then
 			Motion.burst(goalPlate, Theme.spark, 18)
 			Bridge.sound:Fire("notify")
 		end
+		if have > most then -- only a new best stirs it, not every soldier lost and raised again
+			most = have
+			goalPop.kick(2)
+			Motion.sweep(goalPlate, 18)
+		end
 		reached = done
 		goalText.Text = if done then `Claim {goal.amber} Amber!` else goal.text
-		goalCount.Text = if done then "" else `{Format.short(have)}/{goal.need}`
+		goalCount.Text = `{Format.short(have)}/{goal.need}`
 		goalFill.Size = UDim2.fromScale(have / goal.need, 1)
 		goalFill.Visible = have > 0
+		shape()
 	end)
 
 	---------------------------------------------------------------- the tutorial card

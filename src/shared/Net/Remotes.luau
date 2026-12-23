@@ -90,7 +90,7 @@ return {
 	-- Server -> client. `unreliable` ones may drop or reorder and must stay under ~900 bytes.
 	events = {
 		State = {}, -- batched patches, see Net/Patch
-		Toast = {}, -- (kind: "info"|"good"|"bad"|"reward", text: string)
+		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"reward", text: string); quiet = info that has its own sound elsewhere
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
 		-- "offline" ProductionService.Away, "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
 		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key,
