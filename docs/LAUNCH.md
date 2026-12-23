@@ -89,5 +89,5 @@ Avoid "Ants", "Ant Simulator", "Ant Tycoon", "Ant World" and "Ants Empire": take
 5. "Your colony is still being saved by another yard" for more than a few minutes means that a server crashed; it clears itself within ten minutes.
 6. **Something is badly wrong**: Places > start place > Version history, restore the last good version, then restart servers.
 7. After a day: SessionEnd by "doing" for visits under five minutes. After two: the first retention number. Change one thing at a time.
-8. If Roblox sends a "right to erasure" request: Data Stores Manager > store `AntColony_v1`, delete the key `p_` followed by the number in the message, and answer it.
+8. If Roblox sends a "right to erasure" request: Data Stores Manager > store `AntColony_v1`, delete the key `p_` followed by the number in the message, and answer it. If that player was in a supercolony, their name is also in store `AntColonyGroups_v1`; ask us to take it out.
 9. Before advertising: only once day 1 retention is over about 12% and nobody reports lost saves. Ads before that pay for people who leave.
