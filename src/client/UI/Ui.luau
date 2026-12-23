@@ -258,9 +258,11 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 		end
 		local face = plate()
 		if face then
-			Motion.sweep(face, radiusOf(face))
+			-- A layout would line the light up with the contents and push them aside, so it goes over the face instead.
+			local under = if face:FindFirstChildWhichIsA("UILayout") then body else face
+			Motion.sweep(under, radiusOf(face))
 			if not lightsOut then
-				light, lightsOut = Motion.spotlight(face, radiusOf(face))
+				light, lightsOut = Motion.spotlight(under, radiusOf(face))
 			end
 		end
 		if not picture then

@@ -648,6 +648,28 @@ return {
 		w.h:assertClean()
 	end,
 
+	["the light under the pointer never pushes a button's contents aside"] = function(t)
+		local w = boot({ motion = true })
+		w.colony:set({ "materials" }, { crumbs = 900, berry = 40 })
+		w.h:advance(1)
+		local hovered, lit, goods = 0, 0, false
+		for _, d in w.gui:GetDescendants() do
+			if d:IsA("TextButton") then
+				w.h:fire(d, "MouseEnter")
+				hovered += 1
+				goods = goods or d.Name == "Goods"
+			end
+		end
+		for _, d in w.gui:GetDescendants() do
+			if d.Name == "Sheen" or d.Name == "Spotlight" then
+				lit += 1
+				for _, sibling in d.Parent:GetChildren() do
+					t.ok(not sibling:IsA("UIListLayout") and not sibling:IsA("UIGridLayout"), d:GetFullName())
+				end
+			end
+		end
+		t.ok(goods and hovered > 15 and lit > 15, `{hovered} hovered, {lit} lit`)
+	end,
 	["a granary lists what waits in it and is emptied by hand"] = function(t)
 		local w = boot()
 		w.colony:set({ "inventory", "granary" }, 1)
