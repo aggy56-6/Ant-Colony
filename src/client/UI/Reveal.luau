@@ -1,0 +1,181 @@
+--!strict
+-- The queen roll: a spinning strip of candidates that slows onto the queen the server picked.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Client = script.Parent.Parent
+local Bridge = require(Client.Bridge)
+local Queens = require(Shared.Config.Queens)
+local Rarity = require(Shared.Config.Rarity)
+local Trove = require(Shared.Util.Trove)
+local Art = require(script.Parent.Art)
+local Cards = require(script.Parent.Cards)
+local Icons = require(script.Parent.Icons)
+local Motion = require(script.Parent.Motion)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local View = require(script.Parent.View)
+
+local Reveal = {}
+
+local CELL = 190
+local STRIP = 26 -- cells rolled past
+local LAND = 23 -- the cell that wins
+local SECONDS = 3.4
+
+export type Roll = { id: string, duplicate: boolean, amber: number }
+-- Plays over everything and returns a function that ends it at once.
+function Reveal.play(layer: Instance, roll: Roll): () -> ()
+	local trove = Trove.new()
+	local queen = Queens.byId[roll.id]
+	local color = Cards.tint(queen.rarity)
+	local rng = Random.new()
+
+	local shade = trove:add(Instance.new("TextButton"))
+	shade.Text = ""
+	shade.AutoButtonColor = false
+	shade.Modal = true
+	shade.BackgroundColor3 = Color3.fromRGB(30, 14, 44)
+	shade.BackgroundTransparency = 0.2
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.ZIndex = 40
+	shade.Parent = layer
+
+	local width = math.min(View.width - 60, CELL * 6)
+	local strip = Ui.frame({ Size = UDim2.fromOffset(CELL * STRIP, CELL + 40) })
+	local window = Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(width, CELL + 40),
+		BackgroundColor3 = Theme.soilDark,
+		ClipsDescendants = true,
+		Parent = shade,
+	}, { Ui.corner(20), Ui.stroke(5, Theme.tones.honey.face), strip })
+	local pointer = Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(8, CELL + 76),
+		BackgroundColor3 = Theme.tones.honey.light,
+		ZIndex = 3,
+		Parent = shade,
+	}, { Ui.round(), Ui.stroke(3) })
+	for i = 1, STRIP do
+		local shown = if i == LAND then queen else Queens.list[rng:NextInteger(1, #Queens.list)]
+		local tint = Cards.tint(shown.rarity)
+		Ui.frame({
+			Position = UDim2.fromOffset((i - 1) * CELL + 8, 12),
+			Size = UDim2.fromOffset(CELL - 16, CELL + 16),
+			BackgroundColor3 = Theme.white,
+			Parent = strip,
+		}, {
+			Ui.corner(16),
+			Ui.stroke(3.5),
+			Ui.gradient(Ui.shade(tint, 0.35), Ui.shade(tint, -0.35)),
+			Art.rim(16, 3, 0.35) :: any,
+			Icons.queen(shown.color, {
+				Position = UDim2.fromScale(0.06, 0.06),
+				Size = UDim2.fromScale(0.88, 0.7),
+			}),
+			Ui.fit(shown.name, 24, {
+				Position = UDim2.new(0, 8, 1, -36),
+				Size = UDim2.new(1, -16, 0, 28),
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 3,
+			}, 3),
+		})
+	end
+
+	local closed = false
+	local function close()
+		if not closed then
+			closed = true
+			trove:clean()
+		end
+	end
+	local function result()
+		window:Destroy()
+		pointer:Destroy()
+		Bridge.sound:Fire("queen")
+		local pop = Instance.new("UIScale")
+		local grand = (table.find(Rarity.order, queen.rarity) or 1) >= 4
+		Motion.halo(shade, if grand then 1250 else 950, Ui.shade(color, 0.35))
+		local card = Ui.frame({
+			Name = "Result",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(470, 500),
+			BackgroundColor3 = Theme.white,
+			Parent = shade,
+		}, {
+			Ui.corner(28),
+			(if grand then Ui.glow(7) else Ui.stroke(5)) :: any,
+			Ui.gradient(Ui.shade(color, 0.4), Ui.shade(color, -0.2)),
+			pop,
+			Ui.frame({
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 58),
+				Size = UDim2.fromOffset(250, 250),
+				BackgroundColor3 = Theme.white,
+				BackgroundTransparency = 0.72,
+			}, { Ui.round() }),
+			Icons.queen(queen.color, {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 52),
+				Size = UDim2.fromOffset(330, 262),
+				ZIndex = 2,
+			}),
+			Ui.fit(`{queen.name}, {queen.title}`, 34, {
+				Position = UDim2.fromOffset(20, 316),
+				Size = UDim2.new(1, -40, 0, 38),
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}, 3.5),
+			Ui.fit(if roll.duplicate then `Already yours: +{roll.amber} Amber` else queen.desc, 24, {
+				Position = UDim2.fromOffset(20, 358),
+				Size = UDim2.new(1, -40, 0, 30),
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}, 3),
+		})
+		Ui.title(string.upper(queen.rarity), 42, if grand then "rainbow" else "silver", {
+			Position = UDim2.fromOffset(20, 10),
+			Size = UDim2.new(1, -40, 0, 46),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = card,
+		}, 4.5)
+		Art.dress(card, color, 470, 500, { corner = 28, light = Vector2.new(0.5, 0.36), rim = 0.3 })
+		Motion.drift(card, 28, 5, 0.25)
+		Ui.button("Lovely!", "leaf", {
+			Name = "Glint",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -18),
+			Size = UDim2.fromOffset(260, View.touch),
+			TextSize = 29,
+			Parent = card,
+		}, close)
+		pop.Scale = 0.5
+		Ui.tween(pop, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
+	local stop = -(LAND - 0.5) * CELL + width / 2 + rng:NextNumber(-0.3, 0.3) * CELL
+	strip.Position = UDim2.fromOffset(width / 2, 0)
+	local spin = Ui.tween(strip, SECONDS, { Position = UDim2.fromOffset(stop, 0) }, Enum.EasingStyle.Quint)
+	local done = false
+	local function finish()
+		if not done and not closed then
+			done = true
+			result()
+		end
+	end
+	if spin then
+		-- A click for every queen that passes the pointer
+		local passed = 0
+		strip:GetPropertyChangedSignal("Position"):Connect(function()
+			local cell = math.floor((width / 2 - strip.Position.X.Offset) / CELL)
+			if cell ~= passed then
+				passed = cell
+				Bridge.sound:Fire("tick")
+			end
+		end)
+	end
+	trove:add(task.delay(if spin then SECONDS + 0.5 else 0, finish))
+	shade.Activated:Connect(finish) -- tap to skip
+	return close
+end
+return Reveal

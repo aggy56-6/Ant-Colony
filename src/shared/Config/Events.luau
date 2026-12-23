@@ -1,0 +1,96 @@
+--!strict
+local Types = require(script.Parent.Parent.Types)
+local Events = { list = {} :: { Types.EventDef }, byId = {} :: { [string]: Types.EventDef } }
+
+local defs: { Types.EventDef } = {
+	{
+		id = "rain",
+		name = "Summer Rain",
+		desc = "Forage +30%, unit damage +20%",
+		chance = 34,
+		duration = 600,
+		modifiers = {
+			{ stat = "forage.rate", op = "pct", value = 0.3 },
+			{ stat = "unit.damage", op = "pct", value = 0.2 },
+		},
+		marketShift = 0,
+		sky = "rain",
+	},
+	{
+		id = "bloom",
+		name = "Great Bloom",
+		desc = "Forage +50%",
+		chance = 14,
+		duration = 480,
+		modifiers = { { stat = "forage.rate", op = "pct", value = 0.5 } },
+		marketShift = 0,
+		sky = "bloom",
+	},
+	{
+		id = "drought",
+		name = "Dry Spell",
+		desc = "Forage -40%, but everything sells for 30% more",
+		chance = 14,
+		duration = 480,
+		modifiers = { { stat = "forage.rate", op = "pct", value = -0.4 } },
+		marketShift = 0.3,
+		sky = "drought",
+	},
+	{
+		id = "termites",
+		name = "Termite Invasion",
+		desc = "Break their outposts, then bring down the Termite King",
+		chance = 14,
+		duration = 900,
+		modifiers = {},
+		marketShift = 0.1,
+		boss = "boss_termite_king",
+		outposts = 3,
+		sky = "dusk",
+	},
+	{
+		id = "mantis",
+		name = "The Old Mantis",
+		desc = "It has come for the Picnic. Every colony is needed.",
+		chance = 14,
+		duration = 900,
+		modifiers = {},
+		marketShift = 0,
+		boss = "boss_mantis",
+		sky = "storm",
+	},
+	{
+		id = "wasps",
+		name = "Wasp Season",
+		desc = "The Matriarch claims the Picnic",
+		chance = 10,
+		duration = 900,
+		modifiers = { { stat = "unit.speed:flying", op = "pct", value = 0.2 } },
+		marketShift = 0,
+		boss = "boss_wasp_queen",
+		sky = "haze",
+	},
+}
+for _, def in defs do
+	table.insert(Events.list, def)
+	Events.byId[def.id] = def
+end
+-- Boss rewards by share of damage dealt; everyone above the first threshold gets that row.
+Events.bossRewards = {
+	{ share = 0.02, amber = 15 },
+	{ share = 0.15, amber = 30 },
+	{ share = 0.35, amber = 60 },
+}
+Events.outpostAmber = 10
+-- Termite outposts sit between the axes, clear of every territory. angle is in sectors past an axis.
+Events.outpost = {
+	name = "Termite Outpost",
+	radius = 26,
+	angle = 0.25,
+	distance = 345,
+	defenders = { { unit = "termite", count = 4 }, { unit = "termite_gunner", count = 2 } },
+}
+-- Bosses are sized to the yard: `seconds` of every soldier's combined damage as health, and a blow worth `hit` of the
+-- average soldier's health. minScale keeps an unarmed yard's boss at a share of its Config/Units stats.
+Events.boss = { seconds = 60, hit = 0.25, minScale = 0.02 }
+return Events

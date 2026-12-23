@@ -1,0 +1,317 @@
+--!strict
+-- Things that float above every screen: toasts, yes/no questions and reward pop-ups.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
+local Shared = ReplicatedStorage.Shared
+local Client = script.Parent.Parent
+local Bridge = require(Client.Bridge)
+local State = require(Client.State)
+local Materials = require(Shared.Config.Materials)
+local Trove = require(ReplicatedStorage.Shared.Util.Trove)
+local Art = require(script.Parent.Art)
+local Icons = require(script.Parent.Icons)
+local Motion = require(script.Parent.Motion)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local View = require(script.Parent.View)
+
+local TOAST_SECONDS = 4
+local TOAST_MAX = 4
+local Popups = {}
+
+local toneOf: { [string]: { tone: string, icon: string } } = {
+	info = { tone = "dew", icon = "flag" },
+	good = { tone = "leaf", icon = "yes" },
+	bad = { tone = "berry", icon = "no" },
+	reward = { tone = "honey", icon = "gift" },
+}
+
+export type Toasts = { show: (string, string) -> () }
+function Popups.toasts(layer: Instance): Toasts
+	local holder = Ui.frame({
+		Name = "Toasts",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, if View.compact then 150 else 214),
+		Size = UDim2.fromOffset(620, 0),
+		ZIndex = 20,
+		Parent = layer,
+	}, { Ui.list("y", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+	local live: { { text: string, frame: Frame, expires: number, label: TextLabel, count: number, pop: Motion.Spring } } =
+		{}
+	local order = 0
+	local function drop(index: number)
+		local entry = table.remove(live, index)
+		if entry then
+			if Motion.still() then
+				entry.frame:Destroy()
+			else
+				entry.pop.to(0)
+				task.delay(0.16, function()
+					entry.frame:Destroy()
+				end)
+			end
+		end
+	end
+	return {
+		show = function(kind: string, text: string)
+			if kind == "info" and State.get("me.settings.notifications") == false then
+				return
+			end
+			for _, entry in live do
+				if entry.text == text then -- repeats stack instead of flooding the screen
+					entry.count += 1
+					entry.pop.kick(3)
+					entry.label.Text = `{text}  x{entry.count}`
+					entry.expires = os.clock() + TOAST_SECONDS
+					return
+				end
+			end
+			if #live >= TOAST_MAX then
+				drop(1)
+			end
+			if kind == "info" then
+				Bridge.sound:Fire("notify")
+			end
+			local style = toneOf[kind] or toneOf.info
+			local tone = Theme.tones[style.tone]
+			order += 1
+			local label = Ui.label(text, 25, {
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromOffset(0, 30),
+				TextTruncate = Enum.TextTruncate.None,
+				LayoutOrder = 2,
+			}, 2.5)
+			local scale = Instance.new("UIScale")
+			local frame = Ui.frame({
+				LayoutOrder = order,
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromOffset(0, 54),
+				BackgroundColor3 = Theme.white,
+				Parent = holder,
+			}, {
+				Ui.corner(18),
+				Ui.stroke(4),
+				Ui.gloss(tone.light, tone.face),
+				Ui.pad(0, 22, 0, 10),
+				Ui.list("x", 8),
+				Icons.view(style.icon, { LayoutOrder = 1, Size = UDim2.fromOffset(46, 46) }, 0.09),
+				label,
+				scale,
+			})
+			Motion.sweep(frame, 18)
+			local pop = Motion.spring(frame, 0.4, 3, 0.45, function(value)
+				scale.Scale = math.max(0.02, value)
+			end)
+			pop.set(0.4)
+			pop.to(1)
+			local entry = {
+				pop = pop,
+				text = text,
+				frame = frame,
+				label = label,
+				count = 1,
+				expires = os.clock() + TOAST_SECONDS,
+			}
+			table.insert(live, entry)
+			task.spawn(function()
+				repeat
+					task.wait(0.2)
+				until os.clock() >= entry.expires or not frame.Parent
+				local index = table.find(live, entry)
+				if index then
+					drop(index)
+				end
+			end)
+		end,
+	}
+end
+
+-- A small framed dialog over everything. Returns its body, a footer for buttons, and a close function.
+function Popups.dialog(
+	layer: Instance,
+	title: string,
+	icon: string,
+	height: number,
+	onClosed: (() -> ())?,
+	options: { width: number }?
+): (Frame, Frame, () -> ())
+	local trove = Trove.new()
+	local shade = trove:add(Instance.new("TextButton"))
+	shade.Text = ""
+	shade.AutoButtonColor = false
+	shade.Selectable = false
+	shade.Modal = true
+	shade.BackgroundColor3 = Color3.fromRGB(24, 14, 8)
+	shade.BackgroundTransparency = 0.4
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.ZIndex = 30
+	shade.Parent = layer
+
+	local body = Ui.frame({
+		Position = UDim2.fromOffset(24, 62),
+		Size = UDim2.new(1, -48, 1, -62 - View.touch - 34),
+	})
+	local footer = Ui.frame({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 24, 1, -18),
+		Size = UDim2.new(1, -48, 0, View.touch),
+	}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+	local pop = Instance.new("UIScale")
+	local tone = Theme.tones[Theme.headers[icon] or "honey"]
+	local width, tall = if options then options.width else 560, height + 62 + View.touch + 34
+	local head = Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.fromOffset(420, 64),
+		BackgroundColor3 = Theme.white,
+		ZIndex = 2,
+	}, {
+		Ui.corner(20),
+		Ui.stroke(4.5),
+		Ui.gloss(tone.light, tone.face),
+		Art.rim(20, 4, 0.35) :: any,
+		Icons.view(icon, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, -34, 0.5, -5),
+			Size = UDim2.fromOffset(98, 98),
+			ZIndex = 3,
+		}, 0.08),
+		Ui.title(title, 36, "silver", {
+			Position = UDim2.fromOffset(66, 8),
+			Size = UDim2.new(1, -82, 1, -16),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 3,
+		}, 3.5),
+	})
+	Motion.drift(head, 20, 6, 0.25)
+	local dialog = Ui.frame({
+		Name = "Dialog",
+		Active = true,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(width, tall),
+		BackgroundColor3 = Theme.white,
+		Parent = shade,
+	}, {
+		Ui.corner(24),
+		Ui.stroke(5.5),
+		Ui.gradient(Theme.cream:Lerp(tone.lip, 0.75), Theme.cream),
+		pop,
+		head,
+		body,
+		footer,
+	})
+	Art.dress(dialog, tone.face, width, tall, { corner = 24, sign = "•", rim = 0.45 })
+	Art.studs(dialog, tone.face, 17, 1)
+	Motion.arrive(dialog, Vector2.new(0, -70))
+	local open = Motion.spring(dialog, 0.7, 2.8, 0.45, function(value)
+		pop.Scale = value
+	end)
+	open.set(0.7)
+	open.to(1)
+	local closed = false
+	local function close()
+		if not closed then
+			closed = true
+			trove:clean()
+			if onClosed then
+				onClosed()
+			end
+		end
+	end
+	return body, footer, close
+end
+
+function Popups.selectOnGamepad(button: Ui.Button)
+	if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+		GuiService.SelectedObject = button.root
+	end
+end
+
+export type Question = {
+	title: string,
+	text: string,
+	icon: string,
+	yes: string,
+	tone: string?,
+	onYes: () -> (),
+}
+function Popups.confirm(layer: Instance, q: Question): () -> ()
+	local body, footer, close = Popups.dialog(layer, q.title, q.icon, 110)
+	Ui.body(q.text, 25, {
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		Parent = body,
+	})
+	local size = UDim2.fromOffset(220, View.touch)
+	Ui.button("Cancel", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, close)
+	Popups.selectOnGamepad(
+		Ui.button(q.yes, q.tone or "leaf", { LayoutOrder = 2, Size = size, Parent = footer }, function()
+			close()
+			q.onYes()
+		end)
+	)
+	return close
+end
+
+export type Reward = { icon: string, text: string }
+-- One lit tile for each thing the player got, into a grid with cells of `width` by 92.
+function Popups.prizes(items: { Reward }, grid: Instance, width: number)
+	for i, item in items do
+		local material = if item.icon:sub(1, 2) == "m:" then Materials.byId[item.icon:sub(3)] else nil
+		local color = if material
+			then material.color
+			else Theme.tones[if item.icon == "amber"
+				then "honey"
+				elseif item.icon == "sugar" then "dew"
+				else "plum"].face
+		Art.tile(
+			Icons.view(item.icon, nil, 0.08),
+			item.text,
+			color,
+			width,
+			92,
+			{ LayoutOrder = i, Parent = grid }
+		)
+	end
+end
+
+-- A list of things the player got, with one button.
+function Popups.rewards(
+	layer: Instance,
+	title: string,
+	icon: string,
+	intro: string,
+	items: { Reward }
+): () -> ()
+	local perRow = 4
+	local rows = math.clamp(math.ceil(#items / perRow), 1, 2)
+	local body, footer, close = Popups.dialog(layer, title, icon, 44 + rows * 100)
+	Ui.body(intro, 24, {
+		Size = UDim2.new(1, 0, 0, 32),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = body,
+	})
+	local grid =
+		Ui.scroll({ Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -40), Parent = body })
+	Ui.apply(Ui.grid(UDim2.fromOffset(116, 92), 10) :: any, {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Parent = grid,
+	})
+	Ui.pad(3).Parent = grid
+	Popups.prizes(items, grid, 116)
+	Motion.cascade(grid)
+	Popups.selectOnGamepad(
+		Ui.button(
+			"Great!",
+			"leaf",
+			{ Name = "Glint", Size = UDim2.fromOffset(240, View.touch), Parent = footer },
+			close
+		)
+	)
+	Bridge.sound:Fire("reward")
+	return close
+end
+return Popups

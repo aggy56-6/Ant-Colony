@@ -1,0 +1,525 @@
+--!strict
+-- Inventory, placement, land and the dig queue. Other services add and remove buildings only through here.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Server = script.Parent.Parent
+local Types = require(Shared.Types)
+local Buildings = require(Shared.Config.Buildings)
+local Game = require(Shared.Config.Game)
+local Grid = require(Shared.Logic.Grid)
+local Digging = require(Shared.Logic.Digging)
+local Economy = require(Shared.Logic.Economy)
+local Production = require(Shared.Logic.Production)
+local Clock = require(Shared.Util.Clock)
+local Bus = require(Server.Bus)
+local World = require(Server.World)
+local Every = require(Server.Every)
+local ColonyService = require(script.Parent.ColonyService)
+type Colony = ColonyService.Colony
+
+local TICK = 0.2
+local EPSILON = 1e-4
+
+local BuildingService = {}
+
+-- `at` is the time every queued job's `work` was measured; `speeds` is what each job gets until the next change.
+type Site = { at: number, speeds: { [string]: number }, diggers: number, buildSpeed: number, busy: boolean }
+local sites: { [Colony]: Site } = {}
+
+---------------------------------------------------------------- inventory and lookups
+
+function BuildingService.addItem(colony: Colony, id: string, count: number)
+	Buildings.get(id)
+	local left = (colony.data.inventory[id] or 0) + count
+	assert(left >= 0, "inventory would go negative")
+	colony:set({ "inventory", id }, if left > 0 then left else nil)
+	if count > 0 then
+		Bus.itemGained:Fire(colony, id)
+	end
+end
+
+function BuildingService.hasBuilt(colony: Colony, id: string): boolean
+	for _, b in colony.data.buildings do
+		if b.id == id and b.built then
+			return true
+		end
+	end
+	return false
+end
+
+function BuildingService.addMaterial(colony: Colony, material: string, amount: number)
+	local left = (colony.data.materials[material] or 0) + amount
+	assert(left >= 0, "materials would go negative")
+	colony:set({ "materials", material }, if left > 0 then left else nil)
+end
+
+-- Moves a forager's whole units into the stores, at most `limit`. Returns how many.
+function BuildingService.harvest(colony: Colony, uid: string, limit: number?): number
+	local b = colony.data.buildings[uid]
+	local material = Buildings.get(b.id).material
+	if not material or not b.built then
+		return 0
+	end
+	local now = Clock.now()
+	local stored = Production.stored(b, colony.data.derived.output[uid], now)
+	local amount = math.floor(math.min(stored, limit or math.huge) + 1e-6)
+	if amount <= 0 then
+		return 0
+	end
+	b.stored, b.lastTick = math.max(0, stored - amount), now
+	colony:touch({ "buildings", uid })
+	BuildingService.addMaterial(colony, material, amount)
+	Bus.metric:Fire(colony, "collect", amount, material)
+	return amount
+end
+
+---------------------------------------------------------------- mirrors and modifiers
+
+local function publish(colony: Colony, uid: string)
+	local b = colony.data.buildings[uid]
+	World.set(
+		{ "plots", colony.slot, "buildings", uid },
+		if b
+			then { id = b.id, x = b.x, z = b.z, rot = b.rot, built = b.built, mutation = b.mutation }
+			else nil
+	)
+end
+
+function BuildingService.setMutation(colony: Colony, uid: string, mutation: string)
+	colony:set({ "buildings", uid, "mutation" }, mutation)
+	publish(colony, uid)
+	Bus.buildingsChanged:Fire(colony)
+end
+
+local function applyModifiers(colony: Colony)
+	local list: { Types.Modifier } = {}
+	for _, b in colony.data.buildings do
+		local def = Buildings.byId[b.id]
+		if b.built and def and def.modifiers then
+			for _, m in def.modifiers do
+				table.insert(list, m)
+			end
+		end
+	end
+	colony:setSource("buildings", list)
+end
+
+---------------------------------------------------------------- digging
+
+-- Brings every job's `work` up to `now` at the speeds it had.
+local function progress(colony: Colony, site: Site, now: number)
+	for uid, speed in site.speeds do
+		local b = colony.data.buildings[uid]
+		if b and not b.built then
+			b.work = math.max(0, (b.work or 0) - speed * (now - site.at))
+		end
+	end
+	site.at = now
+end
+
+-- Shares the diggers out again and rewrites the countdowns that changed. Call after progress().
+local function allocate(colony: Colony, site: Site)
+	local data = colony.data
+	site.diggers = math.max(1, math.floor(colony:stat("diggers")))
+	site.buildSpeed = colony:stat("build.speed")
+	local counts = Digging.allocate(#data.digQueue, site.diggers)
+	local busy = 0
+	site.speeds = {}
+	for i, uid in data.digQueue do
+		local b = data.buildings[uid]
+		busy += counts[i]
+		local wasQueued, wasDoneAt = b.queued, b.doneAt
+		b.lastTick = site.at
+		if counts[i] > 0 then
+			site.speeds[uid] = Digging.speed(counts[i], site.buildSpeed)
+			b.queued = nil
+			b.doneAt = site.at + (b.work or 0) / site.speeds[uid]
+		else
+			b.queued = true
+			b.doneAt = nil
+		end
+		-- Most jobs go on as before, and a long queue is too much to resend on every change.
+		if b.queued ~= wasQueued or math.abs((b.doneAt or 0) - (wasDoneAt or 0)) > 0.01 then
+			colony:touch({ "buildings", uid })
+		end
+	end
+	colony:derive("diggers", site.diggers)
+	colony:derive("diggersBusy", busy)
+end
+
+-- Nothing gathered yet, and no other forager to gather it.
+local function firstForager(colony: Colony, uid: string): boolean
+	local data = colony.data
+	if not Buildings.isForager(Buildings.get(data.buildings[uid].id)) or (data.stats.collect or 0) > 0 then
+		return false
+	end
+	for other, b in data.buildings do
+		if other ~= uid and b.built and Buildings.isForager(Buildings.get(b.id)) then
+			return false
+		end
+	end
+	return true
+end
+
+local function finish(colony: Colony, uid: string, at: number)
+	local b = colony.data.buildings[uid]
+	b.built, b.work, b.doneAt, b.queued = true, nil, nil, nil
+	b.stored, b.lastTick = if firstForager(colony, uid) then Game.FIRST_HAUL else 0, at
+	local i = table.find(colony.data.digQueue, uid)
+	if i then
+		table.remove(colony.data.digQueue, i)
+		colony:touch({ "digQueue" })
+	end
+	colony:touch({ "buildings", uid })
+	publish(colony, uid)
+	if Buildings.get(b.id).modifiers then
+		applyModifiers(colony)
+	end
+end
+
+local function announce(colony: Colony, finished: { string })
+	for _, uid in finished do
+		local b = colony.data.buildings[uid]
+		if b then
+			local def = Buildings.get(b.id)
+			if not colony.wild then
+				Bus.metric:Fire(colony, "build", 1, if Buildings.isForager(def) then "forager" else def.kind)
+			end
+			Bus.buildingFinished:Fire(colony, uid)
+		end
+	end
+	if #finished > 0 then
+		Bus.buildingsChanged:Fire(colony)
+	end
+end
+
+-- Completes everything due by `now`, in order, so a finished Digger Den speeds up the jobs after it even offline.
+local function advance(colony: Colony, site: Site, now: number): { string }
+	local finished: { string } = {}
+	site.busy = true
+	while true do
+		local nextAt = math.huge
+		for uid, speed in site.speeds do
+			nextAt = math.min(nextAt, site.at + (colony.data.buildings[uid].work or 0) / speed)
+		end
+		if nextAt > now + EPSILON then
+			break
+		end
+		progress(colony, site, math.max(site.at, nextAt))
+		for _, uid in table.clone(colony.data.digQueue) do
+			local speed = site.speeds[uid]
+			-- Compared in seconds: at high speed the clock is too coarse to bring `work` itself down to nothing.
+			if speed and (colony.data.buildings[uid].work or 0) / speed <= EPSILON then
+				finish(colony, uid, site.at)
+				table.insert(finished, uid)
+			end
+		end
+		allocate(colony, site)
+	end
+	site.busy = false
+	return finished
+end
+
+-- Runs `change` with the dig queue settled, then shares the diggers out again.
+local function withQueue(colony: Colony, change: () -> ())
+	local site = sites[colony]
+	local now = Clock.now()
+	local finished = advance(colony, site, now)
+	progress(colony, site, math.max(site.at, now))
+	change()
+	allocate(colony, site)
+	announce(colony, finished)
+end
+
+-- Ends every job under way or waiting. False when there is none.
+function BuildingService.finishDigging(colony: Colony): boolean
+	local site = sites[colony]
+	if not site or #colony.data.digQueue == 0 then
+		return false
+	end
+	withQueue(colony, function()
+		for _, uid in colony.data.digQueue do
+			colony.data.buildings[uid].work = 0
+		end
+	end)
+	announce(colony, advance(colony, site, Clock.now()))
+	return true
+end
+
+---------------------------------------------------------------- lifecycle
+
+-- Names of what was dug while the player was away, for the welcome-back summary.
+local finishedAway: { [Colony]: { [string]: number } } = {}
+function BuildingService.finishedAway(colony: Colony): { [string]: number }
+	return finishedAway[colony] or {}
+end
+
+local function onSettled(colony: Colony)
+	local data = colony.data
+	for uid, b in data.buildings do
+		if not Buildings.byId[b.id] then
+			data.buildings[uid] = nil -- retired from the catalogue
+		end
+	end
+	local queue = {}
+	for _, uid in data.digQueue do
+		if data.buildings[uid] and not data.buildings[uid].built and not table.find(queue, uid) then
+			table.insert(queue, uid)
+		end
+	end
+	for uid, b in data.buildings do
+		if not b.built and not table.find(queue, uid) then
+			table.insert(queue, uid)
+		end
+	end
+	data.digQueue = queue
+	for uid in data.buildings do
+		publish(colony, uid)
+	end
+	applyModifiers(colony)
+
+	-- Offline digging needs every modifier source in place first.
+	task.defer(function()
+		if ColonyService.resident(colony.id) ~= colony then
+			return
+		end
+		local now = Clock.now()
+		local started = now
+		for _, uid in queue do
+			started = math.min(started, data.buildings[uid].lastTick)
+		end
+		local site: Site = { at = started, speeds = {}, diggers = 0, buildSpeed = 1, busy = false }
+		sites[colony] = site
+		allocate(colony, site)
+		local finished = advance(colony, site, now)
+		local away: { [string]: number } = {}
+		for _, uid in finished do
+			local id = data.buildings[uid].id
+			away[id] = (away[id] or 0) + 1
+		end
+		finishedAway[colony] = away
+		announce(colony, finished)
+	end)
+end
+
+---------------------------------------------------------------- requests
+
+local function validSpot(
+	colony: Colony,
+	def: Types.BuildingDef,
+	x: number,
+	z: number,
+	rot: number,
+	uid: string?
+)
+	return Grid.blocked(Buildings.byId, colony.data.land, colony.data.buildings, def, x, z, rot, uid)
+end
+
+-- Opens the site and returns its uid. Without any work to do it is finished at once.
+local function dig(
+	colony: Colony,
+	def: Types.BuildingDef,
+	x: number,
+	z: number,
+	rot: number,
+	work: number
+): string
+	local data = colony.data
+	local uid = tostring(data.nextUid)
+	colony:set({ "nextUid" }, data.nextUid + 1)
+	local instant = work <= 0
+	withQueue(colony, function()
+		data.buildings[uid] = {
+			id = def.id,
+			x = x,
+			z = z,
+			rot = rot,
+			built = false,
+			stored = 0,
+			lastTick = Clock.now(),
+			worker = false,
+			work = work,
+		}
+		if not instant then
+			table.insert(data.digQueue, uid)
+			colony:touch({ "digQueue" })
+			publish(colony, uid)
+		end
+	end)
+	if instant then
+		finish(colony, uid, Clock.now())
+		announce(colony, { uid })
+	else
+		Bus.buildingsChanged:Fire(colony)
+	end
+	return uid
+end
+
+local function place(colony: Colony, id: string, x: number, z: number, rot: number): (boolean, any?)
+	local data = colony.data
+	local def = Buildings.byId[id]
+	if not def or (data.inventory[id] or 0) < 1 then
+		return false, "You don't have one of those"
+	elseif not sites[colony] then
+		return false, "Still loading"
+	elseif not Economy.unlocked(data, def) then
+		return false, "Needs more research first"
+	elseif def.limit and Economy.placed(data, id) >= def.limit then
+		return false, `Only {def.limit} allowed`
+	end
+	local problem = validSpot(colony, def, x, z, rot)
+	if problem then
+		return false, problem
+	end
+	BuildingService.addItem(colony, id, -1)
+	local quick = (data.stats.build or 0) + #data.digQueue < Game.QUICK_DIGS
+	local work = if quick then math.min(def.buildTime, Game.QUICK_DIG_TIME) else def.buildTime
+	return true, dig(colony, def, x, z, rot, work)
+end
+
+-- A wild colony's buildings cost nothing, but they stand on the same grid and are dug by the same diggers. Returns the
+-- new uid, or nil when it doesn't fit there. `work` is in digger-seconds.
+function BuildingService.digWild(
+	colony: Colony,
+	id: string,
+	x: number,
+	z: number,
+	rot: number,
+	work: number
+): string?
+	local def = Buildings.get(id)
+	if not sites[colony] or validSpot(colony, def, x, z, rot) then
+		return nil
+	end
+	return dig(colony, def, x, z, rot, if def.buildTime > 0 then work else 0)
+end
+
+local function remove(colony: Colony, uid: string)
+	BuildingService.harvest(colony, uid)
+	local b = colony.data.buildings[uid]
+	withQueue(colony, function()
+		local i = table.find(colony.data.digQueue, uid)
+		if i then
+			table.remove(colony.data.digQueue, i)
+			colony:touch({ "digQueue" })
+		end
+		colony:set({ "buildings", uid }, nil)
+	end)
+	publish(colony, uid)
+	if b.built and Buildings.get(b.id).modifiers then
+		applyModifiers(colony)
+	end
+	Bus.buildingRemoved:Fire(colony, uid)
+	Bus.buildingsChanged:Fire(colony)
+end
+
+BuildingService.remove = remove
+
+function BuildingService.openLand(colony: Colony, cx: number, cz: number)
+	local key = `{cx},{cz}`
+	colony:set({ "land", key }, true)
+	World.set({ "plots", colony.slot, "land", key }, true)
+end
+
+local function handleOwn(name: string, handler: (Colony, string, ...any) -> (boolean, any?))
+	ColonyService.handle(name, function(colony, uid, ...)
+		if not sites[colony] then
+			return false, "Still loading"
+		elseif not colony.data.buildings[uid] then
+			return false, "That building is gone"
+		end
+		return handler(colony, uid, ...)
+	end)
+end
+
+function BuildingService.Start()
+	Bus.settled:Connect(onSettled)
+	Bus.vacating:Connect(function(colony: Colony)
+		local site = sites[colony]
+		if site then
+			local now = Clock.now()
+			advance(colony, site, now)
+			progress(colony, site, math.max(site.at, now))
+			allocate(colony, site)
+		end
+		sites[colony] = nil
+		finishedAway[colony] = nil
+	end)
+	Bus.modifiers:Connect(function(colony: Colony)
+		local site = sites[colony]
+		if
+			site
+			and not site.busy
+			and (
+				site.diggers ~= math.max(1, math.floor(colony:stat("diggers")))
+				or site.buildSpeed ~= colony:stat("build.speed")
+			)
+		then
+			withQueue(colony, function() end)
+		end
+	end)
+	Every(TICK, function(colony)
+		local site = sites[colony]
+		if site then
+			announce(colony, advance(colony, site, Clock.now()))
+		end
+	end, true)
+
+	ColonyService.handle("Place", place)
+	handleOwn("Move", function(colony, uid, x, z, rot)
+		local b = colony.data.buildings[uid]
+		local problem = validSpot(colony, Buildings.get(b.id), x, z, rot, uid)
+		if problem then
+			return false, problem
+		end
+		b.x, b.z, b.rot = x, z, rot
+		colony:touch({ "buildings", uid })
+		publish(colony, uid)
+		Bus.buildingsChanged:Fire(colony)
+		return true
+	end)
+	handleOwn("PickUp", function(colony, uid)
+		local b = colony.data.buildings[uid]
+		if not b.built then
+			return false, "Still being dug"
+		elseif b.mutation then
+			return false, "Mutated buildings can only be moved"
+		end
+		remove(colony, uid)
+		BuildingService.addItem(colony, b.id, 1)
+		return true
+	end)
+	handleOwn("SellBuilding", function(colony, uid)
+		local sugar, amber = Economy.sellBack(Buildings.get(colony.data.buildings[uid].id))
+		remove(colony, uid)
+		colony:give("sugar", sugar)
+		colony:give("amber", amber)
+		return true, { sugar = sugar, amber = amber }
+	end)
+	handleOwn("PrioritizeDig", function(colony, uid)
+		local queue = colony.data.digQueue
+		if not table.find(queue, uid) then
+			return false, "Already finished"
+		end
+		withQueue(colony, function()
+			local i = table.find(queue, uid)
+			if i then
+				table.remove(queue, i)
+				table.insert(queue, 1, uid)
+				colony:touch({ "digQueue" })
+			end
+		end)
+		return true
+	end)
+	ColonyService.handle("BuyLand", function(colony, cx, cz)
+		local land = colony.data.land
+		if not Grid.canBuyChunk(land, cx, cz) then
+			return false, "Land must touch your mound"
+		elseif not colony:spend("sugar", Grid.chunkPrice(land, colony:stat("land.price"))) then
+			return false, "Not enough Sugar"
+		end
+		BuildingService.openLand(colony, cx, cz)
+		return true
+	end)
+end
+return BuildingService

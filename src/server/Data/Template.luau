@@ -1,0 +1,97 @@
+--!strict
+-- Default profile and version migrations. Never change what an old key means: add a migration instead.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Types = require(Shared.Types)
+local Game = require(Shared.Config.Game)
+
+local Template = {}
+
+function Template.new(now: number): Types.Profile
+	local land = {}
+	for _, key in Game.START_CHUNKS do
+		land[key] = true
+	end
+	local buildings: { [string]: Types.Building } = {}
+	for i, b in Game.START_BUILDINGS do
+		buildings[tostring(i)] = {
+			id = b.id,
+			x = b.x,
+			z = b.z,
+			rot = b.rot,
+			built = true,
+			stored = 0,
+			lastTick = now,
+			worker = false,
+		}
+	end
+	return {
+		version = Game.DATA_VERSION,
+		sugar = Game.START_SUGAR,
+		amber = Game.START_AMBER,
+		createdAt = now,
+		lastSeen = now,
+		materials = {},
+		inventory = table.clone(Game.START_INVENTORY :: any),
+		buildings = buildings,
+		nextUid = #Game.START_BUILDINGS + 1,
+		land = land,
+		digQueue = {},
+		research = { done = {}, active = {} },
+		queens = { owned = {}, equipped = {}, rolls = 0, freeRollUsed = false },
+		crafting = {},
+		quests = { day = 0, slots = {}, completed = 0, tierClaimed = 0 },
+		shop = { restockAt = 0, items = {} },
+		armies = { ["1"] = { name = "Army 1" } },
+		assign = {},
+		stats = {},
+		settings = {},
+		identity = { name = "", color = 0, emblem = "" },
+		passes = {},
+		boosts = {},
+		wishes = {},
+		receipts = {},
+		codes = {},
+		claims = {},
+		daily = { day = 0, claimed = 0 },
+		index = {},
+		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {} },
+		protectedUntil = now + Game.NEW_PLAYER_PROTECTION,
+	}
+end
+
+-- migrations[n] upgrades a version n profile to n + 1
+local migrations: { [number]: (any) -> () } = {}
+
+-- Keys that hold a fixed set of fields. The others are open-ended maps and lists, where a missing entry means "none".
+local RECORDS = { "research", "queens", "quests", "shop", "identity", "supercolony", "daily" }
+
+-- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it
+-- back from here would damage it.
+function Template.upgrade(saved: any, now: number): Types.Profile
+	local fresh = Template.new(now)
+	if type(saved) ~= "table" then
+		return fresh
+	end
+	assert((saved.version or 1) <= Game.DATA_VERSION, "saved by a newer version of the game")
+	while (saved.version or 1) < Game.DATA_VERSION do
+		local v = saved.version or 1
+		local step = migrations[v] or error(`no migration from save version {v}`)
+		step(saved)
+		saved.version = v + 1
+	end
+	for key, value in fresh :: any do
+		if saved[key] == nil then
+			saved[key] = value
+		end
+	end
+	for _, key in RECORDS do
+		for field, value in (fresh :: any)[key] do
+			if saved[key][field] == nil then
+				saved[key][field] = value
+			end
+		end
+	end
+	return saved
+end
+return Template

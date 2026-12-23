@@ -1,0 +1,280 @@
+--!strict
+-- Yard-wide events: weather that changes everyone's stats, bosses at the Picnic, and termite outposts.
+-- The market reads the running event from World itself.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Server = script.Parent.Parent
+
+local Types = require(Shared.Types)
+local Events = require(Shared.Config.Events)
+local Game = require(Shared.Config.Game)
+local Units = require(Shared.Config.Units)
+local Pick = require(Shared.Logic.Pick)
+local Clock = require(Shared.Util.Clock)
+local Bus = require(Server.Bus)
+local World = require(Server.World)
+local Combat = require(Server.Sim.Combat)
+local ArmyService = require(script.Parent.ArmyService)
+local ColonyService = require(script.Parent.ColonyService)
+local TerritoryService = require(script.Parent.TerritoryService)
+local UnitService = require(script.Parent.UnitService)
+type Colony = ColonyService.Colony
+type Unit = Combat.Unit
+type Outpost = { zone: Combat.Zone, units: { Unit }, credit: { [string]: number } }
+
+local POLL = 0.5
+local ARENA = "picnic"
+
+local EventService = {}
+local rng = Random.new()
+local sim = UnitService.sim
+local boss: Unit? = nil
+local bossPaid: { [string]: number } = {} -- damage already reported to the quest metric
+local outposts: { [string]: Outpost } = {}
+
+local function each(fn: (Colony) -> ())
+	for _, colony in ColonyService.everyone() do
+		fn(colony)
+	end
+end
+
+---------------------------------------------------------------- boss
+
+local function summon(unitId: string)
+	local def = Units.byId[unitId]
+	local size = Events.boss
+	local dps, health = UnitService.yardStrength()
+	TerritoryService.suspend(ARENA, true)
+	local u = UnitService.spawnNpc({
+		owner = "event",
+		unit = unitId,
+		zone = sim.zones[ARENA],
+		seat = 0,
+		hpScale = math.max(size.minScale, dps * size.seconds / def.hp),
+		damageScale = math.max(size.minScale, health * size.hit / def.damage),
+	})
+	u.credit = {}
+	boss = u
+	bossPaid = {}
+	local hp = math.ceil(u.hp)
+	World.set({ "boss" }, { unit = unitId, name = def.name, hp = hp, maxHp = hp })
+	each(function(colony)
+		colony:toast("info", `{def.name} has taken the Picnic! Send your armies.`)
+	end)
+end
+
+local function reportBossDamage(u: Unit)
+	for id, total in u.credit :: { [string]: number } do
+		local fresh = math.floor(total - (bossPaid[id] or 0))
+		local colony = ColonyService.byId(id)
+		if colony and fresh > 0 then
+			bossPaid[id] = (bossPaid[id] or 0) + fresh
+			Bus.metric:Fire(colony, "bossDamage", fresh, u.def.id)
+		end
+	end
+end
+
+local function rewardBoss(u: Unit)
+	for id, total in u.credit :: { [string]: number } do
+		local colony = ColonyService.byId(id)
+		local share = total / u.maxHp
+		local amber = 0
+		for _, row in Events.bossRewards do
+			if share >= row.share then
+				amber = row.amber
+			end
+		end
+		if colony and amber > 0 then
+			colony:give("amber", amber)
+			colony:toast(
+				"reward",
+				`{u.def.name} has fallen! You dealt {math.floor(share * 100 + 0.5)}%: +{amber} Amber`
+			)
+			colony:effect("bossDefeated", { unit = u.def.id, share = share, amber = amber })
+		end
+	end
+end
+
+local function clearBoss()
+	local u = boss
+	boss = nil
+	if u then
+		sim:remove(u)
+		World.set({ "boss" }, nil)
+		TerritoryService.suspend(ARENA, false)
+	end
+end
+
+---------------------------------------------------------------- outposts
+
+local function placeOutposts(count: number)
+	local spec = Events.outpost
+	local public: { [string]: Types.EventOutpost } = {}
+	local sector = rng:NextInteger(1, Game.MAX_PLAYERS)
+	for i = 1, count do
+		local id = "outpost_" .. i
+		local a = math.rad((sector + spec.angle - 1) * 360 / Game.MAX_PLAYERS)
+		sector += Game.MAX_PLAYERS // count
+		local x, z = math.sin(a) * spec.distance, -math.cos(a) * spec.distance
+		local outpost: Outpost = { zone = sim:addZone(id, x, z, spec.radius), units = {}, credit = {} }
+		local seat = 0
+		for _, row in spec.defenders do
+			for _ = 1, row.count do
+				seat += 1
+				local u = UnitService.spawnNpc({
+					owner = "event",
+					unit = row.unit,
+					zone = outpost.zone,
+					seat = seat,
+				})
+				u.credit = outpost.credit
+				table.insert(outpost.units, u)
+			end
+		end
+		outposts[id] = outpost
+		public[id] = { name = spec.name, x = x, z = z, radius = spec.radius, defenders = seat }
+	end
+	World.set({ "event", "outposts" }, public)
+end
+
+local function removeOutpost(id: string)
+	local outpost = outposts[id]
+	outposts[id] = nil
+	for _, u in outpost.units do
+		sim:remove(u)
+	end
+	sim:removeZone(outpost.zone)
+	World.set({ "event", "outposts", id }, nil)
+	ArmyService.dropInvalid()
+end
+
+local function pollOutposts(bossId: string?)
+	if not next(outposts) then
+		return
+	end
+	for id, outpost in table.clone(outposts) do
+		local left = 0
+		for _, u in outpost.units do
+			if u.alive then
+				left += 1
+			end
+		end
+		local public = (World.root.event.outposts :: any)[id]
+		if public.defenders ~= left then
+			World.set({ "event", "outposts", id, "defenders" }, left)
+		end
+		if left == 0 then
+			for owner in outpost.credit do
+				local colony = ColonyService.byId(owner)
+				if colony then
+					colony:give("amber", Events.outpostAmber)
+					colony:toast("reward", `Termite outpost destroyed: +{Events.outpostAmber} Amber`)
+				end
+			end
+			removeOutpost(id)
+		end
+	end
+	if bossId and not next(outposts) then
+		summon(bossId)
+	end
+end
+
+---------------------------------------------------------------- schedule
+
+-- Starts an event now. Nothing happens if one is already running.
+function EventService.begin(id: string)
+	if World.root.event.id then
+		return
+	end
+	local def = Events.byId[id]
+	local now = Clock.now()
+	World.set(
+		{ "event" },
+		{ id = id, endsAt = now + def.duration, nextAt = now + def.duration + Game.EVENT_GAP }
+	)
+	each(function(colony)
+		colony:setSource("event", def.modifiers)
+		colony:toast("info", `{def.name}: {def.desc}`)
+	end)
+	if def.outposts then
+		placeOutposts(def.outposts)
+	elseif def.boss then
+		summon(def.boss)
+	end
+	Bus.eventStarted:Fire(id)
+end
+
+function EventService.finish()
+	local id = World.root.event.id
+	if not id then
+		return
+	end
+	World.set({ "event" }, { endsAt = 0, nextAt = Clock.now() + Game.EVENT_GAP })
+	clearBoss()
+	for outpostId in table.clone(outposts) do
+		removeOutpost(outpostId)
+	end
+	each(function(colony)
+		colony:setSource("event", {})
+	end)
+	Bus.eventEnded:Fire(id)
+end
+
+local function poll()
+	local event = World.root.event
+	local now = Clock.now()
+	if event.id then
+		local def = Events.byId[event.id]
+		local u = boss
+		if u then
+			reportBossDamage(u)
+			if u.alive then
+				local hp = math.ceil(u.hp)
+				if (World.root.boss :: any).hp ~= hp then
+					World.set({ "boss", "hp" }, hp)
+				end
+			else
+				rewardBoss(u)
+				EventService.finish()
+				return
+			end
+		else
+			pollOutposts(def.boss)
+		end
+		if now >= event.endsAt then
+			if u then
+				each(function(colony)
+					colony:toast("info", `{u.def.name} grew bored and left.`)
+				end)
+			end
+			EventService.finish()
+		end
+	elseif now >= event.nextAt then
+		if rng:NextNumber() < Game.EVENT_CHANCE then
+			local def = Pick.weighted(Events.list, function(e)
+				return e.chance
+			end, rng:NextNumber())
+			EventService.begin((def :: Types.EventDef).id)
+		else
+			World.set({ "event", "nextAt" }, now + Game.EVENT_GAP)
+		end
+	end
+end
+
+function EventService.Init()
+	World.set({ "event", "nextAt" }, Clock.now() + Game.EVENT_GAP)
+	Bus.settled:Connect(function(colony: Colony)
+		local id = World.root.event.id
+		if id then
+			colony:setSource("event", Events.byId[id].modifiers)
+		end
+	end)
+end
+
+function EventService.Start()
+	while true do
+		task.wait(POLL)
+		task.spawn(poll) -- one failure must not end events for the rest of the server's life
+	end
+end
+return EventService

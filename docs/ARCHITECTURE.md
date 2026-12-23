@@ -1,0 +1,129 @@
+# Architecture
+
+Working title: **Ant Colony**. A persistent six-player yard: dig a mound, forage, sell at the Market Log, hatch soldiers, and hold territories around the Picnic. Mechanics follow Mini War (see `docs/research/`); names, art, map, UI and code are original.
+
+## Rules of the codebase
+
+- `--!strict` everywhere. Data is in `src/shared/Config`; code never hard-codes a balance number.
+- **The server decides, the client draws.** Clients send intents (`Net/Remotes.luau`); the server validates ownership, price, state and rate. Collecting and selling work from anywhere on purpose.
+- **No Instances for simulation.** Units, buildings and workers are plain data on the server. Clients build the visuals from `src/shared/Models`.
+- **One modifier stack.** Research, queens, territories, passes and events only change stats through `colony:setSource(key, modifiers)` and are read through `colony:stat(name, tag)`.
+- **Time is timestamps.** Production, digs, research and crafting are computed from `Clock.now()`, so offline progress is the same code path.
+- Saved and replicated maps use **string keys** (`"1"`, user ids as strings) and arrays are dense. Mixed or sparse tables break Roblox remotes.
+- Services talk down by `require` and up or sideways through `Bus`. The order is in `Main.server.luau`.
+- Comments explain why, not what. No dead code, no placeholder functions.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/shared/Types.luau` | Every shared type: config rows, saved profile, replicated world state |
+| `src/shared/Config/` | Catalogue and balance. `Game.luau` holds constants and modifier bases |
+| `src/shared/Logic/` | Pure functions used by both sides (`Modifiers`, `Grid`, `Pick`) |
+| `src/shared/Net/` | `Remotes` (the full network surface), `Guard` validators, `Patch` replication, `UnitCodec` packets |
+| `src/shared/Models/` | 3D built in code from `Kit` primitives |
+| `src/server/Data/` | `ProfileStore` (session-locked saves), `Template` (defaults, migrations) |
+| `src/server/Services/` | One module per system, `Init()` then `Start()` |
+| `src/server/Sim/` | Pure combat simulation, no Roblox services |
+| `src/server/World.luau`, `Bus.luau` | Public state; server events |
+| `src/client/State.luau` | Read-only mirror with `observe("me.sugar", fn)` |
+| `src/client/Controllers/`, `UI/` | Input, rendering, screens |
+| `tests/` | `lune run tests/run [filter]`; `harness/` is a headless Roblox on virtual time |
+| `tools/` | `setup.sh`, `check.sh`, type checker, fit scanner, 3D and UI previews |
+
+## State flow
+
+`ColonyService` loads a profile, assigns a plot slot and exposes a `Colony`. Writes go through `colony:set({"sugar"}, n)` or mutate-then-`touch`. Every 0.1 s, changes are batched into patches: private state to its owner, `World` state to everyone. On `Ready` the client gets a full snapshot first. `derived` (caps, counts) is sent but never saved.
+
+## World frame
+
+Everything stands on y = 0; the flat ground around that height collides, so avatars stand on what they see. Sector 1 points to -Z; plots sit 620 studs out facing the centre, 64x64 tiles of 3 studs. `Territories.plotCFrame(slot) * Grid.localCFrame(def, x, z, rot)` is a building's ground CFrame. Models face -Z with their pivot at the ground centre.
+
+The yard is built by code, but a place can keep a saved copy in Workspace > World (`Map.save()`, see `docs/STUDIO_SETUP.md`), which then wins. After any change to the yard raise `VERSION` in `Models/World/init.luau`; `map.spec` fails until you do, and Studio warns owners of an old copy.
+
+Classic studs: `studs = "top" | "all" | "inlet"` in a Kit `Look` on parts, `Art.bricks` on interface surfaces. Use them on built or toy-like things seen from near; keep creatures, plants, wood grain, cloth and most of the lawn smooth.
+
+The yard may hold 10,000 parts (a test counts them). Parts that only decorate go in a model's `Fine` folder (`Props.fine`), which `DetailController` hides in low-detail mode.
+
+## Fitting pieces together
+Two surfaces that face the same way flicker when they are too close: the further away, the bigger the gap they need (about 0.13 studs from the War Table's furthest zoom, 0.03 from its usual height).
+- Everything flat on the ground takes its height from `Models/World/Layers`; a new carpet or floor gets a name there. Pieces on one layer lie side by side, never across each other.
+- Soil under a building is `Soil.pad`; what stands on it starts above `Soil.PAD`. Props reach `Props.ROOT` below their origin, because the grass is drawn a little under y = 0.
+- `lune run tools/fit [filter]` builds the yard, packed plots, every building, creature, flag and icon, and lists flicker, floating pieces and pieces over the edge of their tiles, with the line that made each. `--all` adds overlaps of one look and hidden parts. The `fit_*` specs keep all of it clean; an exception there needs a reason.
+
+## Daily rewards and the Index
+
+`Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.
+
+## Interface
+
+`UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
+
+## The first minutes
+A new colony goes from the loading screen into `World/Cutscene` (7 s, any button skips it, never for someone who has played or uses reduced motion) and from there into the tutorial. `Facts.tutorial` works out the current step from saved state alone, so it survives leaving halfway and can never be out of order. `Controllers/TutorialController` shows the way: an arrow on a button (`UI/Guide`; a button gets a name with `Guide.mark`), a beacon and a trail in the yard (`World/Beacon`), and the next building already in hand. `Hud` keeps everything hidden until its step (`from(part, instance)`), offers and the shop included. After the tutorial `Config/Goals` always has one next thing to do, paid by `GoalService`.
+
+The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL`, and the Soldier Den in `Shop.welcomeGift`, without which the first battle is lost. `tests/integration/tutorial.spec.luau` plays it with a player who only presses what the arrow is on. `FunnelService` reports each step to Roblox's onboarding funnel; never renumber its steps.
+
+## Sound
+
+`SoundController` is the only code that plays anything. The interface asks with `Bridge.sound:Fire(name, pitch?)` and the world with `Bridge.soundAt:Fire(name, position)`; its `CLIPS` table holds every name with its volume and how often it may repeat. Fighting near the camera builds up "heat", which starts the battle music. Effects are slices of one uploaded file (`Config/SoundMap`, written by `tools/audio/build.py`); ids live in `Config/SoundIds`, and while one is 0 its sound falls back to a built-in clip or stays silent. Uploading and licence: `docs/AUDIO.md`.
+
+## Supercolonies
+
+Cross-server groups. One shared document per group (`Data/GroupStore`) decides everything; `Logic/Supercolony` holds every change to it as a pure function run inside `UpdateAsync`. Profiles only remember where to look.
+
+- Donations, trophies and quest progress wait in numbered batches in the member's profile. A batch is sealed, saved, then added to the document, which remembers the last number seen. So a crash, a retry or a second server can't lose or double one.
+- Founding and joining save their intent (`op`) first; the next visit settles a crash half way.
+- Servers hear about changes through MessagingService, or at the latest from a poll every 60 s.
+
+## Units
+
+The server simulates at 10 Hz and sends:
+
+- `Units` (reliable): spawn and death buffers. On `Bus.ready`, a new client gets every live unit as spawns.
+- `UnitMoves` (unreliable, 5 Hz): changed units plus a slow rotating refresh, at most `UnitCodec.MAX_MOVES` per packet.
+- `UnitShots` (unreliable): attacker and target ids, for effects only.
+
+Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
+
+## Bot colonies
+
+"Wild" colonies fill free plots while a yard is quiet: three for one or two players, then one fewer per player, always leaving a plot empty. Numbers: `Config/Bots`.
+
+- **A wild colony is a `Colony` without a player**, not a lighter object. It is in the same maps, so building, digging, hatching, fighting and capturing have no second code path. `ColonyService.addWild` makes it, with `wild = true`, an id like `wild_3`, no session, no client and nothing recorded.
+- **Two registries.** `ColonyService.get`, `all` and `byId` return people only, and stay what economy, social, saving and ranking code uses. `everyone`, `resident(id)` and `bySlot` return whoever lives here, for the yard itself (units, land, armies, digs, events). Likewise `Bus.settled` / `vacating` fire for everyone, `Bus.joined` / `ready` / `leaving` / `left` / `metric` for people. In a new service, use the people's half unless it is about what stands in the yard.
+- `BotService` decides how many there are, whom they leave alone and what beating them pays; `Bots/Builder` what they dig; `Bots/Warlord` where their one army goes (rest, expand, defend, raid). Buildings cost them nothing: they come on a schedule, and `Builder` tunes the soldiers to a share of the players' `UnitService.strength`.
+- **Peace.** `sim.calm` holds players under protection or in the tutorial. Wild soldiers neither target their land nor fight their soldiers, except on wild land those soldiers were sent to. Raids: one at a time per player, with a pause, never on much weaker players, never a home mound (`CAPTURE_HOMES`).
+- **People come first.** `PlayerAdded` makes room before the save has loaded, and `ColonyService` evicts one itself should every plot be taken.
+- On clients the plot has `wild = true` and an owner id that is not a number.
+
+## Performance
+
+- **What nobody sees does not move.** `World/Sight` answers "is this ball in view?"; soldiers, walkers, animated buildings and flags ask it before they are posed. A walker out of view is parked far away, because it walks on and its old picture must not stay behind. Things that move ask with room for their shadow. In the interface `Motion.add` effects rest while they are hidden, switched off or scrolled away: any write makes Roblox draw that whole ScreenGui again.
+- **Windows open in pieces.** A screen builds what fits its height at once and hands the rest to `ctx.later`, a few jobs a frame. 3D pictures in lists exist only near the visible part (`Model3D`).
+- **Slow devices** get help from `client/Pace`: after six seconds under 27 frames a second, distant creatures and interface decoration update less often and fewer soldiers are jointed. Three levels, one step at a time, back up after a while, and ever more patiently if that was too early. Nothing disappears, and phones capped at 30 are left alone. "Low detail" is the player's own switch: it also hides the yard's "Fine" parts and turns shadows off.
+- **Observe narrowly.** `world.plots` changes with every building anybody places; compare what you need before redrawing.
+- `lune run tools/perf` prints what a frame, a window, the server and half an hour cost; `tests/integration/perf.spec.luau` holds the budgets. Both count, so they cannot see drawing time: that needs Studio's MicroProfiler (`docs/STUDIO_CHECKLIST.md`, Speed).
+
+## Design decisions (owner's answers and defaults)
+
+- Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this.
+- Robux can buy any shop building, sold out or not, as long as its research is done. Prices start in single digits; the full list is in `docs/PRODUCTS.md`.
+
+| Topic | Decision | Source |
+| --- | --- | --- |
+| Capturing a held territory | The old flag is lowered and the new owner's flag raised | Owner |
+| New-player protection | Only the front outpost (Twig Camp) of that plot, for a set time | Owner |
+| Territories after leaving | Released | Owner |
+| Army control | Pick a territory, "Send Army 1". Barracks are assigned to armies | Owner |
+| Unit stats | Damage, speed and range rise along the progression curve | Owner |
+| HUD, starting values | $500, 5 builders, 20 soldiers, 50 workers, 7 territories, hotbar, side buttons | Owner's screenshot |
+| Home mound captured | Occupier's flag flies and skims 15% of sale income until retaken; nothing is destroyed | Default |
+| Shop stock | Per player, so rare stock can't be sniped | Default |
+| Market prices | Per server, shared by everyone | Default |
+| Swarm visuals | One model per unit; no humanoids | Default |
+| Late game | Giant insects, no machines | Default |
+
+## Verified how
+
+Type-checked against the Roblox API, unit- and integration-tested headlessly, models rendered with three.js. **Not yet run in Roblox Studio**: physics, real rendering, input feel, performance and DataStores need a Studio pass.

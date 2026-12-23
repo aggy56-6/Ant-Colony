@@ -1,0 +1,355 @@
+--!strict
+-- Every type that crosses a module boundary. State tables here are replicated as-is, so:
+--   * maps are keyed by STRING (user ids and plot slots included); arrays are dense
+--   * no Instances, functions or metatables
+
+export type Rarity =
+	"Common"
+	| "Uncommon"
+	| "Rare"
+	| "Epic"
+	| "Legendary"
+	| "Mythic"
+	| "Secret"
+	| "Divine"
+	| "Titan"
+
+export type BuildingKind = "forager" | "chamber" | "barracks" | "special" | "decor"
+
+export type BuildingDef = {
+	id: string,
+	name: string,
+	desc: string,
+	kind: BuildingKind,
+	rarity: Rarity,
+	order: number, -- sort key inside its kind
+	cost: number, -- sugar; 0 when not sold for sugar
+	amber: number?, -- amber price (Night Market or amber-priced specials)
+	robux: number?, -- suggested Robux price; needs a product id in Config/Passes to be sold
+	shop: boolean, -- can appear in the rotating shop
+	buildTime: number, -- seconds of work for one digger
+	size: { number }, -- { width, depth } in tiles at rotation 0
+	limit: number?, -- max owned per colony
+	requires: string?, -- research id
+	-- kind-specific
+	material: string?, -- forager
+	rate: number?, -- forager: units per 10 s
+	workers: number?, -- chamber: workers housed
+	majors: number?, -- chamber: how many of those can be majors (super workers)
+	unit: string?, -- barracks
+	squad: number?, -- barracks: units kept alive by this building
+	spawnInterval: number?, -- barracks: seconds per unit
+	aura: Aura?, -- special: buff to buildings/units around it
+	modifiers: { Modifier }?, -- special: colony-wide while built
+	tag: string?, -- special behaviour key, e.g. "storage", "craft", "queens"
+}
+
+export type Aura = { radius: number, stat: string, pct: number } -- radius in tiles; same-id auras don't stack
+
+export type MaterialDef = { id: string, name: string, price: number, color: Color3, order: number }
+
+export type UnitClass = "infantry" | "heavy" | "flying" | "artillery" | "support" | "titan"
+export type UnitDef = {
+	id: string,
+	name: string,
+	class: UnitClass,
+	tier: number,
+	hp: number,
+	damage: number, -- per hit
+	cooldown: number, -- seconds between hits
+	range: number, -- studs, edge to edge
+	speed: number, -- studs/s
+	radius: number, -- collision radius in studs
+	splash: number?, -- blast radius in studs
+	hitsAir: boolean,
+	hitsGround: boolean,
+	projectile: "melee" | "spit" | "glob" | "sting" | "beam",
+	heal: number?, -- support: hp restored per action to allies
+	model: string, -- key into Models/Ants
+	scale: number,
+}
+
+export type TerritoryKind =
+	"Picnic"
+	| "StumpFort"
+	| "FlowerLab"
+	| "DewWell"
+	| "PebbleGarrison"
+	| "TwigCamp"
+	| "Home"
+export type TerritoryDef = {
+	id: string,
+	kind: TerritoryKind,
+	name: string,
+	position: Vector3,
+	radius: number, -- capture radius
+	facing: number, -- radians about Y
+	homeSlot: number?, -- TwigCamp/Home: the plot it belongs to
+}
+export type TerritoryKindDef = {
+	kind: TerritoryKind,
+	name: string,
+	workers: number,
+	income: number, -- 0.05 = +5% sale income
+	research: number, -- +research speed
+	captureTime: number, -- seconds of uncontested occupation
+	defenders: { { unit: string, count: number } },
+	respawn: number, -- seconds before neutral defenders return when nobody holds it
+	difficulty: string,
+}
+
+-- op "add" is summed onto the base, "pct" percentages are summed then multiplied, "mult" multiplies.
+export type Modifier = { stat: string, op: "add" | "pct" | "mult", value: number }
+
+export type ResearchBranch = "Swarm" | "Foraging" | "Colony"
+export type ResearchDef = {
+	id: string,
+	name: string,
+	desc: string,
+	branch: ResearchBranch,
+	cost: number,
+	time: number,
+	requires: { string },
+	modifiers: { Modifier },
+	unlocks: { string }, -- feature or building ids
+	col: number, -- tree layout, integers
+	row: number,
+}
+
+export type QueenDef = {
+	id: string,
+	name: string,
+	title: string,
+	rarity: Rarity,
+	weight: number, -- drop weight, percent
+	desc: string,
+	modifiers: { Modifier },
+	color: Color3,
+}
+
+export type RecipeDef = {
+	id: string,
+	name: string,
+	tier: number,
+	time: number,
+	materials: { [string]: number },
+	buildings: { [string]: number },
+	sugar: number,
+	gives: string, -- building id
+}
+
+export type QuestDef = {
+	id: string,
+	text: string, -- "%s" is replaced by the target
+	difficulty: "Easy" | "Medium" | "Hard" | "Insane",
+	metric: string, -- a Bus metric name, see docs/ARCHITECTURE.md
+	filter: string?, -- optional metric argument
+	target: number,
+	amber: number,
+}
+
+export type EventDef = {
+	id: string,
+	name: string,
+	desc: string,
+	chance: number, -- weight at each roll
+	duration: number,
+	modifiers: { Modifier }, -- applied to every colony while active
+	marketShift: number, -- added to every price, 0.25 = +25%
+	boss: string?, -- unit id of the boss placed at the Picnic
+	outposts: number?, -- event outposts held by enemies
+	sky: string, -- key into Models/World/Sky
+}
+
+---------------------------------------------------------------- saved + replicated player state
+
+export type Building = {
+	id: string,
+	x: number, -- tile of the footprint's min corner
+	z: number,
+	rot: number, -- 0..3 quarter turns
+	doneAt: number?, -- server time it finishes; nil while queued or when finished
+	queued: boolean?, -- true until a digger picks it up
+	built: boolean,
+	stored: number, -- forager output waiting
+	lastTick: number, -- server time `stored` was last brought up to date
+	worker: boolean, -- staffed
+	mutation: string?,
+	work: number?, -- unfinished only: digger-seconds left at `lastTick`
+}
+
+export type QuestSlot = { id: string, progress: number, claimed: boolean }
+-- target = territory or event outpost id, nil = home; queue = targets still to come (Instinctive Conquest)
+export type ArmySlot = { name: string, target: string?, queue: { string }? }
+export type CraftSlot = { recipe: string, doneAt: number }
+export type ShopItem = { id: string, stock: number }
+
+export type Profile = {
+	version: number,
+	sugar: number,
+	amber: number,
+	createdAt: number,
+	lastSeen: number,
+	materials: { [string]: number },
+	inventory: { [string]: number },
+	buildings: { [string]: Building },
+	nextUid: number,
+	land: { [string]: boolean }, -- "cx,cz" chunk keys
+	digQueue: { string }, -- uids in priority order
+	research: { done: { [string]: boolean }, active: { [string]: number } }, -- active: id -> doneAt
+	queens: { owned: { [string]: number }, equipped: { string }, rolls: number, freeRollUsed: boolean },
+	crafting: { [string]: CraftSlot }, -- "1", "2"...
+	quests: { day: number, slots: { QuestSlot }, completed: number, tierClaimed: number },
+	shop: { restockAt: number, items: { ShopItem } },
+	armies: { [string]: ArmySlot }, -- "1".."4"
+	assign: { [string]: string }, -- barracks uid -> army key
+	stats: { [string]: number }, -- lifetime counters
+	settings: { [string]: boolean | number | string },
+	identity: { name: string, color: number, emblem: string }, -- color = palette index
+	passes: { [string]: boolean }, -- owned gamepasses (cached)
+	boosts: { [string]: number }, -- bought boosts: key -> when it ends; moved on by the time spent away
+	wishes: { [string]: string }, -- rarity -> building id picked before paying for it
+	receipts: { string }, -- recent purchase ids, newest last
+	codes: { [string]: boolean },
+	claims: { [string]: boolean }, -- one-time rewards
+	daily: { day: number, claimed: number }, -- UTC day of the last calendar claim, claims ever made
+	index: { [string]: boolean }, -- building ids ever owned
+	supercolony: SupercolonyMembership,
+	protectedUntil: number, -- front outpost protection for new colonies
+}
+
+-- A player's side of a supercolony. The shared document decides who is a member; this only remembers where to look.
+export type SupercolonyMembership = {
+	id: string?,
+	request: string?, -- asked to join, not answered yet
+	op: { kind: "found" | "join", id: string, at: number, tag: string?, amber: number? }?, -- under way; settled on the next visit
+	seq: number, -- last batch number handed out
+	outbox: { SupercolonyBatch }, -- not confirmed in the shared document yet
+	chestWeek: number, -- last weekly chest opened
+	day: number, -- `victims` counts this day's trophies by rival user id
+	victims: { [string]: number },
+}
+-- Once sealed a batch never changes, and its number makes sure the shared document counts it once.
+export type SupercolonyBatch = {
+	seq: number,
+	sealed: boolean,
+	sugar: number,
+	trophies: number,
+	week: number,
+	quests: { [string]: number },
+}
+export type SupercolonyRole = "matriarch" | "council" | "member"
+export type SupercolonyMember = {
+	name: string,
+	role: SupercolonyRole,
+	joinedAt: number,
+	strength: number,
+	trophies: number,
+	donated: number,
+	seq: number, -- last batch received
+	helped: number, -- last week they added to a quest
+}
+-- The document all servers share, see server/Data/GroupStore
+export type Supercolony = {
+	id: string,
+	rev: number, -- goes up with every write
+	tag: string,
+	name: string,
+	color: number, -- palette index
+	emblem: string,
+	open: boolean, -- anyone strong enough may join; otherwise they ask
+	minStrength: number,
+	createdAt: number,
+	disbanded: boolean?,
+	funds: number,
+	trophies: number,
+	members: { [string]: SupercolonyMember },
+	requests: { [string]: { name: string, strength: number, seq: number, at: number } },
+	left: { [string]: { seq: number, at: number, banned: number? } }, -- former members; empty on clients
+	research: { [string]: number }, -- perk id -> level
+	week: { id: number, progress: { [string]: number } },
+}
+export type SupercolonySummary = {
+	id: string,
+	tag: string,
+	name: string,
+	color: number,
+	emblem: string,
+	open: boolean,
+	minStrength: number,
+	trophies: number,
+	members: number,
+	size: number,
+}
+
+-- Computed on the server from the modifier stack; never saved.
+export type Derived = {
+	workers: number,
+	workerCap: number,
+	jobs: number, -- staffed foragers
+	soldiers: number,
+	soldierCap: number,
+	diggers: number,
+	diggersBusy: number,
+	conquered: number,
+	conquerCap: number,
+	armySlots: number,
+	incomeMult: number, -- everything a sale is multiplied by besides the market price
+	friendBoost: number,
+	researchSlots: number,
+	queenSlots: number,
+	craftSlots: number,
+	queenLuck: number,
+	landMult: number, -- for Grid.chunkPrice
+	supercolony: Supercolony?, -- latest copy of the shared document
+	output: { [string]: Output }, -- by building uid; staffed foragers only. Logic/Production.stored turns it into a live count
+}
+
+export type Output = { rate: number, cap: number } -- units per second, most it can hold
+
+export type PlayerState = Profile & { derived: Derived }
+
+---------------------------------------------------------------- world state replicated to everyone
+
+export type PublicBuilding = {
+	id: string,
+	x: number,
+	z: number,
+	rot: number,
+	built: boolean,
+	mutation: string?,
+}
+export type PublicPlot = {
+	owner: string?, -- user id, or "wild_n"
+	ownerName: string?,
+	wild: boolean?, -- a colony run by the server, not a player
+	name: string?,
+	color: number?,
+	emblem: string?,
+	tag: string?, -- supercolony; unique, so equal tags are mates
+	land: { [string]: boolean },
+	buildings: { [string]: PublicBuilding },
+}
+export type PublicTerritory = {
+	owner: string?, -- PublicPlot.owner; nil = neutral
+	capturer: string?, -- owner id currently filling the bar
+	progress: number, -- 0..1
+	contested: boolean,
+	protectedUntil: number?,
+	defenders: number, -- hostile units left inside
+}
+-- Enemy camps during an event; their ids are valid SendArmy targets while they stand
+export type EventOutpost = { name: string, x: number, z: number, radius: number, defenders: number }
+export type LeaderRow = { name: string, sugar: number, kills: number, conquered: number }
+export type WorldState = {
+	plots: { [string]: PublicPlot },
+	territories: { [string]: PublicTerritory },
+	market: { prices: { [string]: number }, nextAt: number }, -- multiplier, 1 = normal
+	event: { id: string?, endsAt: number, nextAt: number, outposts: { [string]: EventOutpost }? },
+	boss: { unit: string, name: string, hp: number, maxHp: number }?,
+	nightMarket: { open: boolean, changesAt: number, items: { { id: string, amber: number, stock: number } } },
+	allies: { [string]: { [string]: boolean } }, -- symmetric
+	leaders: { [string]: LeaderRow },
+}
+
+return nil

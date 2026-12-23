@@ -2,6 +2,19 @@
 
 Ranked by how much the answer could change the architecture. "How to answer" assumes someone can play Mini War for a few minutes or watch a continuous video. Design suggestions are at the end, labelled.
 
+## Answers from the project owner (Dec 22, 2026)
+
+The owner has played Mini War and supplied these answers and a fresh-account screenshot. They override anything below that conflicts.
+
+| Gap | Answer |
+| --- | --- |
+| 1. A base you hold is captured | Your flag is lowered and replaced by the capturer's. New players are protected only at the single outpost in front of their home turf, for a set time. |
+| 2. Territories after leaving | They do not stay yours. |
+| 3, 4. Commanding units | Every unit type has its own DPS, speed and range, mostly rising with progression. You go to a territory and press "Send army 1 here"; everyone assigned to army 1 goes. Units can be split between armies or all put in one. |
+| 10. Fresh account | $500 cash, 0 gems, 2 houses (4 civilians), inventory of 2 Wheat Farms and 1 Border Tower. |
+| Counters at start | Conquered 0/7, Builders 0/5, Military 0/20, Civilians 4/50. So the default territory cap is 7 and there are 5 starting builders. |
+| HUD | Top: Buy, Country, Sell. Left: Shop, Research, Settings, event timer, gems, cash, Friend Boost. Right: player money list, Starter Pack timer, Like Reward, Auto Sell, Auto Collect, counters. Bottom hotbar: 1 Items, 2 Hammer, 3 Army, then pinned items. A boss health bar sits under the top buttons. |
+
 ## What the video pass added and what it didn't
 
 The Codex agent sampled one 2:03 edited video ([V1-0002]) and listed 13 more by metadata without watching them. It confirmed: 6 players per server, a third-person walking avatar, a bright stylized world, an in-world market board with changing values, and a shop with categories, rarity, limited stock, a restock countdown and a separate premium option. It verified no numbers beyond the 6-player cap, no combat, no capture, no timings. Its unwatched video list (in its report, Section 1) is the best place to start closing the gaps below.
@@ -156,3 +169,12 @@ Mirroring Mini War's mechanics, loop and system structure is fine; those are gen
 [V1-0100]: https://www.youtube.com/watch?v=i6fqLBI-cu8&t=60s "50k Points, uploaded Dec 10 2026, 01:00 (Codex)"
 [V1-0129]: https://www.youtube.com/watch?v=i6fqLBI-cu8&t=89s "50k Points, uploaded Dec 10 2026, 01:29 (Codex)"
 [DOC]: https://claude.ai/artifact/UpGDyhbonUdQLm6tjAoRBG "Claude research doc, Dec 22 2026 (written-source research)"
+
+## Settled by the owner's phone screenshots (Dec 22, 2026)
+
+- Shop restock takes 5 minutes: the header read "4min 59s" as "Shop has been restocked!" appeared.
+- Military tab by rarity (owner's count): 2 Common, 2 Uncommon, 3 or 4 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret.
+- Sold-out items stay in the list, dimmed, and can still be bought with Robux. Items behind research show "Research Needed!".
+- Shop shows stock per item (both Commons had 3 left) and a paid Restock button.
+- Buildings without a civilian show a large "No Civilians!" sign; working ones show "Producing..." with a bar and "+4".
+- Phone layout: three large menu icons on the left, calendar, settings and badges as round buttons at the top right.

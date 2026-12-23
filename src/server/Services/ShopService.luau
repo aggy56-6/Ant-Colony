@@ -1,0 +1,217 @@
+--!strict
+-- Each colony's rotating shop, Shop Runners, the Night Market, codes and the welcome gift.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Server = script.Parent.Parent
+local Types = require(Shared.Types)
+local Game = require(Shared.Config.Game)
+local Shop = require(Shared.Config.Shop)
+local Buildings = require(Shared.Config.Buildings)
+local Economy = require(Shared.Logic.Economy)
+local Pick = require(Shared.Logic.Pick)
+local Clock = require(Shared.Util.Clock)
+local Bus = require(Server.Bus)
+local World = require(Server.World)
+local Every = require(Server.Every)
+local ColonyService = require(script.Parent.ColonyService)
+local BuildingService = require(script.Parent.BuildingService)
+type Colony = ColonyService.Colony
+
+local MIN_RESTOCK = 60
+local AUTO_BUY = "autobuy:"
+
+local ShopService = {}
+local random = Random.new()
+
+local function roll(): number
+	return random:NextNumber()
+end
+
+local function buy(colony: Colony, item: Types.ShopItem, count: number): (boolean, string?)
+	local def = Buildings.get(item.id)
+	if item.stock < count then
+		return false, if item.stock == 0 then "Sold out until the next restock" else `Only {item.stock} left`
+	elseif not Economy.unlocked(colony.data, def) then
+		return false, "Needs more research first"
+	elseif Economy.room(colony.data, def) < count then
+		return false, `Only {def.limit} allowed`
+	elseif not colony:spend("sugar", def.cost * count) then
+		return false, "Not enough Sugar"
+	end
+	item.stock -= count
+	colony:touch({ "shop", "items" })
+	BuildingService.addItem(colony, item.id, count)
+	Bus.metric:Fire(colony, "buy", count, item.id)
+	return true
+end
+
+-- Runners buy flagged items, priciest first, as many as the colony can afford.
+local function autoBuy(colony: Colony)
+	if not BuildingService.hasBuilt(colony, "market_runner") then
+		return
+	end
+	local wanted: { Types.ShopItem } = {}
+	for _, item in colony.data.shop.items do
+		if item.stock > 0 and colony.data.settings[AUTO_BUY .. item.id] == true then
+			table.insert(wanted, item)
+		end
+	end
+	table.sort(wanted, function(a, b)
+		return Buildings.get(a.id).cost > Buildings.get(b.id).cost
+	end)
+	local bought: { [string]: number } = {}
+	for _, item in wanted do
+		local def = Buildings.get(item.id)
+		local count =
+			math.min(item.stock, Economy.room(colony.data, def), math.floor(colony.data.sugar / def.cost))
+		if count > 0 and buy(colony, item, count) then
+			bought[item.id] = count
+		end
+	end
+	if next(bought) then
+		colony:effect("autoBuy", bought)
+	end
+end
+
+local function restock(colony: Colony)
+	colony:set({ "shop" }, {
+		restockAt = Clock.now() + math.max(MIN_RESTOCK, colony:stat("shop.restock")),
+		items = Economy.rollShop(colony.data, colony:stat("shop.luck"), roll),
+	})
+	autoBuy(colony)
+end
+
+local function findItem(colony: Colony, id: string): Types.ShopItem?
+	for _, item in colony.data.shop.items do
+		if item.id == id then
+			return item
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------- night market
+
+local function setNightMarket(isOpen: boolean)
+	local items: { { id: string, amber: number, stock: number } } = {}
+	if isOpen then
+		local pool = table.clone(Shop.nightMarket.pool)
+		for _ = 1, math.min(Shop.nightMarket.slots, #pool) do
+			local row = Pick.weighted(pool, function(r)
+				return r[2]
+			end, roll()) :: { any }
+			table.remove(pool, table.find(pool, row) :: number)
+			local def = Buildings.get(row[1])
+			table.insert(items, {
+				id = def.id,
+				amber = def.amber :: number,
+				stock = random:NextInteger(1, row[3]),
+			})
+		end
+	end
+	World.set({ "nightMarket" }, {
+		open = isOpen,
+		changesAt = Clock.now() + (if isOpen then Game.NIGHT_MARKET_OPEN else Game.NIGHT_MARKET_CLOSED),
+		items = items,
+	})
+end
+
+local function buyNightItem(colony: Colony, id: string): (boolean, any?)
+	local market = World.root.nightMarket
+	if not market.open then
+		return false, "The Night Market is closed"
+	end
+	for i, item in market.items do
+		if item.id == id then
+			local def = Buildings.get(id)
+			if item.stock < 1 then
+				return false, "Sold out"
+			elseif Economy.room(colony.data, def) < 1 then
+				return false, `Only {def.limit} allowed`
+			elseif not colony:spend("amber", item.amber) then
+				return false, "Not enough Amber"
+			end
+			World.set({ "nightMarket", "items", i, "stock" }, item.stock - 1)
+			BuildingService.addItem(colony, id, 1)
+			Bus.metric:Fire(colony, "buy", 1, id)
+			return true
+		end
+	end
+	return false, "Not on sale tonight"
+end
+
+----------------------------------------------------------------
+
+local function grant(colony: Colony, reward: { amber: number?, sugar: number? })
+	colony:give("amber", reward.amber or 0)
+	colony:give("sugar", reward.sugar or 0)
+end
+
+function ShopService.fillShelves(colony: Colony)
+	colony:set({ "shop", "items" }, Economy.fullShelves(colony.data))
+	autoBuy(colony)
+end
+
+function ShopService.Start()
+	setNightMarket(false)
+	task.spawn(function()
+		while true do
+			task.wait(math.max(0.1, World.root.nightMarket.changesAt - Clock.now()))
+			setNightMarket(not World.root.nightMarket.open)
+		end
+	end)
+
+	Bus.joined:Connect(function(colony: Colony)
+		local items = colony.data.shop.items
+		for i = #items, 1, -1 do
+			if not Buildings.byId[items[i].id] then
+				table.remove(items, i) -- retired from the catalogue
+			end
+		end
+		task.defer(function() -- after shop.luck and shop.restock are known
+			if ColonyService.get(colony.player) == colony and Clock.now() >= colony.data.shop.restockAt then
+				restock(colony)
+			end
+		end)
+	end)
+	Every(1, function(colony)
+		if Clock.now() >= colony.data.shop.restockAt then
+			restock(colony)
+		end
+	end)
+
+	ColonyService.handle("BuyItem", function(colony, id, count)
+		local item = findItem(colony, id)
+		if not item then
+			return false, "Not in stock right now"
+		end
+		return buy(colony, item, count)
+	end)
+	ColonyService.handle("BuyNightItem", buyNightItem)
+	ColonyService.handle("SetAutoBuy", function(colony, id, on)
+		local def = Buildings.byId[id]
+		if not def or not def.shop then
+			return false, "Runners can't buy that"
+		elseif not BuildingService.hasBuilt(colony, "market_runner") then
+			return false, "Build a Market Runner Post first"
+		end
+		colony:set({ "settings", AUTO_BUY .. id }, if on then true else nil)
+		if on then
+			autoBuy(colony)
+		end
+		return true
+	end)
+	ColonyService.handle("RedeemCode", function(colony, text)
+		local code = text:upper():gsub("%s", "")
+		local reward = Shop.codes[code]
+		if not reward then
+			return false, "That code doesn't work"
+		elseif colony.data.codes[code] then
+			return false, "Already used"
+		end
+		colony:set({ "codes", code }, true)
+		grant(colony, reward)
+		return true, reward
+	end)
+end
+return ShopService

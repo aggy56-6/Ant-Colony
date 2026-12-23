@@ -1,0 +1,51 @@
+# First time in Studio
+
+Everything so far was tested without the real engine. Go in this order. For anything that looks wrong, send a screenshot, the red lines from the Output window, and the step number.
+
+**Open it**
+1. Follow `docs/STUDIO_SETUP.md` up to the map command. Good: no errors, and the yard stands in Workspace > World.
+2. Turn on Game Settings > Security > *Enable Studio Access to API Services*. Saves need both.
+3. Press Play. Good: the loading screen fades into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound), it ends behind your avatar without a jump, and Output has no red lines. Press Play again and skip it halfway. To see it again after that, type `/fresh` in the chat and rejoin.
+
+**First five minutes**
+4. Do only what the arrow shows, with the sound off. Good: the tutorial takes about a minute and you never wonder "now what?". Report: every moment you did, and the words on the card at the time.
+5. Place, turn and move a building. Good: the ghost follows the mouse, green where it fits and red where it doesn't.
+6. Reset the avatar (Esc > Reset). Good: the labels over buildings and flags are still there afterwards. Report: any that vanish.
+7. Click every kind of button once and listen. Good: each makes a sound, music plays, and it changes when a boss arrives. Report: silent ones, red "Failed to load sound" lines (then add the game under the sound's Permissions on create.roblox.com), and any that are too loud or get annoying.
+8. Walk to the Market Log, the Picnic and another plot. Good: no flickering ground, no holes, stalls answer to E.
+9. Send Army 1 to the Twig Camp. Good: soldiers walk smoothly, the ring fills and your flag goes up.
+10. Stop, press Play again. Good: your colony is as you left it, with a welcome-back summary.
+
+**Late game.** Type `/dev` in the chat (its button is at the top left) for the Studio cheats, such as `/sugar 5m`, `/land`, `/learn`.
+11. `/item war_table`, place it, and use Overhead in the War Room. Good: you can pan, zoom and click flags. Q brings you back.
+12. `/event mantis`. Good: the light changes, the boss appears, and everything goes back to normal after `/event stop`.
+13. `/bots 3`, then watch a neighbouring plot for two minutes. Good: a "Wild ... Colony" digs, hatches ants and takes the camp in front of it. `/bots raid` ends your protection, so one may come for your land after some minutes. `/bots 0` leaves bare soil and no stray ants or flags; `/bots auto` goes back to normal.
+
+**Robux** (after filling in ids, see `docs/PRODUCTS.md`; Studio purchases are free tests)
+- Buy a boost, a Sugar pack and a sold-out building. Good: each arrives within a few seconds and the boost counts down at the bottom left.
+- Prices should show the Robux sign, not an empty box.
+
+**Two players**
+14. Test tab > Clients and Servers > *2 players* > Start. Good: each sees the other's buildings and soldiers. Try an alliance, then an attack.
+
+**Phone and controller**
+15. Test > Device > pick a phone, then Play. Good: the thumbstick works in the empty space beside the left buttons, the jump button is not covered, and nothing sits under the notch.
+16. On the phone, drag a ghost and use Overhead. Good: dragging moves only the ghost or the view, never the avatar.
+17. With a controller: DPad up opens the shop, the stick moves between buttons, B closes. Report: anywhere you get stuck.
+
+**Speed**
+Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place about 30 buildings, send Army 1 to the Picnic. Close other programs. The first Play after opening Studio is always slower, so use the second one.
+18. Press Ctrl+Shift+F5 for the FPS line (Shift+F5 in the Roblox app). Look at (a) your mound, (b) the Picnic during the fight, (c) the Overhead view, ten seconds each. Good: 60 on a computer, never under 45. Report: the three numbers.
+19. Press Ctrl+F6 for the MicroProfiler, Ctrl+P to pause it, and click a normal bar at the top. Good: under 16 ms in all three places. Report: a screenshot with the widest bars readable. `PreRender` is our creatures, `Render` and `Gpu` are drawing.
+20. Press Ctrl+Shift+F2 for the render numbers. Good: under about 1,000 draw calls at your mound. Report: draw calls and triangles.
+21. Open the Shop and click through all its tabs, then scroll to the bottom fast. Good: no visible hitch when it opens, and no empty cards while scrolling. Report: the tallest bar in the MicroProfiler at that moment.
+22. Turn round quickly at your mound, several times. Good: windmills, smoke, flags and walking ants are all in place and moving at once; no ant stands frozen or appears from nowhere.
+23. Settings > Low detail, on and off. Good: clearly faster on a weak device, still pretty without shadows, and everything returns.
+24. A real phone (publish privately, open it in the app) is what counts; Studio's phone view runs at computer speed. Play ten minutes. Good: 30 or more, and the phone gets warm, not hot. On a slow phone distant ants may step less smoothly: that is `Pace` helping. Report: the phone's name, and FPS from Settings > Performance Stats.
+25. Dev Console (F9) > Memory, at the start and after 15 minutes. Good: it levels off. Server Stats: Heartbeat 60. Report: both memory numbers if they keep climbing.
+
+**Known unknowns, worth a close look**
+- Classic studs on owned land, stone steps, the gnome's hat and some roofs: they should show as round bumps, about one per stud. Report: a screenshot, also if they are missing.
+- Round pills and toasts should hug their text; text should not be tiny or cut off, also on a 4K screen.
+- You may bump into the invisible corners of round things: their collision shape is a box.
+- Glowing parts and water: report anything that shines too much or shows through things it should be behind.

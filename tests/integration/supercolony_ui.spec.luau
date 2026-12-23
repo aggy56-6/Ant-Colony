@@ -1,0 +1,110 @@
+-- Two real clients run a supercolony through its screen alone.
+local Harness = require("../harness")
+
+local function boot()
+	local h = Harness.new({ seed = 5 })
+	h:runScripts("server")
+	h:advance(0.2)
+	local Colonies = h:serverModule("Services/ColonyService")
+	local function seat(name, id)
+		local p = h:join(name, id)
+		h:advance(0.5)
+		h:runScripts("client", p)
+		h:advance(1)
+		local env = h:env("client", p)
+		local w = { player = p, colony = Colonies.get(p) }
+		local Bridge = h:find("StarterPlayer/StarterPlayerScripts/Client/Bridge", env)
+		function w.open(tab)
+			Bridge.open:Fire("supercolony", tab)
+			h:advance(0.5)
+		end
+		local function live(class, match)
+			for _, d in p.PlayerGui.Windows:GetDescendants() do
+				if d:IsA(class) and match(d) then
+					return d
+				end
+			end
+			return nil
+		end
+		function w.shows(text)
+			return live("TextLabel", function(d)
+				return d.Text:find(text, 1, true)
+			end) ~= nil
+		end
+		function w.press(text)
+			local label = live("TextLabel", function(d)
+				return d.Text == text and d:FindFirstAncestorWhichIsA("TextButton")
+			end) or error(`no button "{text}"`, 2)
+			h:fire(label:FindFirstAncestorWhichIsA("TextButton"), "Activated")
+			h:advance(1.1)
+		end
+		function w.type(placeholder, text)
+			live("TextBox", function(d)
+				return d.PlaceholderText == placeholder
+			end).Text = text
+		end
+		return w
+	end
+	return h, seat
+end
+
+return {
+	["found, invite, join, donate, learn, crown and part"] = function(t)
+		local h, seat = boot()
+		local ada, bo = seat("Ada", 101), seat("Bo", 102)
+		ada.open("members")
+		t.ok(ada.shows("Find a supercolony"))
+		ada.colony:give("amber", 600)
+		ada.colony:give("sugar", 1e6)
+		ada.colony:set({ "buildings", "900" }, {
+			id = "council_hill",
+			x = 30,
+			z = 0,
+			rot = 0,
+			built = true,
+			stored = 0,
+			lastTick = 0,
+			worker = false,
+		})
+		h:advance(0.3)
+		ada.open("home")
+		ada.press("500")
+		t.eq(ada.colony.data.supercolony.id, nil, "needs a name first")
+		ada.type("Name", "Order of the Oak")
+		ada.type("Tag", "oak")
+		ada.press("500")
+		t.ok(ada.shows("[OAK] Order of the Oak"))
+
+		ada.open("members")
+		ada.press("Invite")
+		bo.open("home")
+		t.ok(bo.shows("invites you"))
+		bo.press("Join [OAK] Order of the Oak")
+		t.eq(bo.colony.data.supercolony.id, ada.colony.data.supercolony.id)
+		t.ok(ada.shows("Bo"), "the open list follows")
+
+		ada.open("home")
+		local sugar = ada.colony.data.sugar
+		ada.press("Give 500K")
+		t.eq(sugar - ada.colony.data.sugar, math.floor(sugar / 2))
+		t.ok(ada.shows("on its way"))
+		ada.open("perks")
+		ada.press("100K")
+		t.near(bo.colony:stat("build.speed"), 1.05, 1e-6)
+		bo.open("perks")
+		t.ok(bo.shows("The council decides"))
+
+		ada.open("members")
+		ada.press("Crown")
+		t.eq(bo.colony.data.derived.supercolony.members["102"].role, "member", "one press is not enough")
+		ada.press("Sure?")
+		t.eq(bo.colony.data.derived.supercolony.members["102"].role, "matriarch")
+		bo.open("find")
+		t.ok(bo.shows("Yours"))
+		ada.open("home")
+		ada.press("Leave")
+		ada.press("Sure?")
+		t.ok(ada.shows("Found your own"))
+		h:assertClean()
+	end,
+}

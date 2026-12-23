@@ -1,0 +1,269 @@
+--!strict
+-- The building card used by the shop, stash, night market and rewards.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Client = script.Parent.Parent
+local State = require(Client.State)
+local Palette = require(Shared.Config.Palette)
+local Rarity = require(Shared.Config.Rarity)
+local Types = require(Shared.Types)
+local Art = require(script.Parent.Art)
+local Facts = require(script.Parent.Facts)
+local Icons = require(script.Parent.Icons)
+local Model3D = require(script.Parent.Model3D)
+local Motion = require(script.Parent.Motion)
+local Scenery = require(script.Parent.Scenery)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local View = require(script.Parent.View)
+
+export type Card = {
+	root: Frame,
+	footer: Frame, -- holds the action buttons, View.touch high
+	setBadge: (string?, Color3?) -> (), -- top right, e.g. stock
+	setStamp: (string?, string?, string?) -> (), -- why it cannot be had: words, tone, and a line underneath
+	cheer: (string) -> (), -- jumps and spins, with a word flying up
+}
+
+local SHINY = { Rare = true, Epic = true, Legendary = true } :: { [string]: boolean }
+local SPARKLES =
+	{ Epic = 2, Legendary = 3, Mythic = 4, Secret = 4, Divine = 5, Titan = 5 } :: { [string]: number }
+local RAINBOW = { Mythic = true, Secret = true, Divine = true, Titan = true } :: { [string]: boolean }
+-- Rarity colours as cards wear them. Common is grey everywhere else, which looks switched off at this size.
+local TINT =
+	{ Common = Color3.fromRGB(150, 172, 222), Secret = Color3.fromRGB(92, 84, 128) } :: { [string]: Color3 }
+local GAP = 14
+local PAD = 9
+
+local Cards = { gap = GAP }
+
+function Cards.tint(rarity: string): Color3
+	return TINT[rarity] or Rarity.color[rarity]
+end
+function Cards.colonyColor(): Color3
+	return Palette.colony[State.me.identity.color] or Palette.colony[1]
+end
+
+function Cards.height(): number
+	return View.touch + 200
+end
+-- How wide each of `columns` cards is in a list this wide.
+function Cards.width(room: number, columns: number): number
+	return math.floor((room - 16 - GAP * (columns - 1)) / columns)
+end
+-- Grid cell that fills `width` with cards about 240 wide.
+function Cards.layout(width: number): (Instance, number)
+	local cell = Cards.width(width, math.max(2, math.floor((width + GAP) / 244)))
+	return Ui.grid(UDim2.fromOffset(cell, Cards.height()), GAP), cell
+end
+
+-- `wide` puts the picture beside the words, for the finds that deserve more room.
+function Cards.building(def: Types.BuildingDef, order: number, width: number, wide: boolean?): Card
+	local color = Cards.tint(def.rarity)
+	local best = RAINBOW[def.rarity] == true
+	local height = Cards.height()
+	local wellWidth = if wide then math.floor(width * 0.46) else width - PAD * 2
+	local wellHeight = if wide then height - PAD * 2 else 116
+	local textX = if wide then PAD + wellWidth + 12 else PAD + 2
+	local textY = if wide then PAD + 4 else PAD + wellHeight + 5
+	local textWidth = width - textX - PAD
+
+	local well = Ui.frame({
+		Name = "Well",
+		Position = UDim2.fromOffset(PAD, PAD),
+		Size = UDim2.fromOffset(wellWidth, wellHeight),
+		BackgroundColor3 = Theme.white,
+	}, {
+		Ui.corner(13),
+		Ui.stroke(3, Ui.shade(color, -0.7)),
+		Ui.gradient(Ui.shade(color, -0.12), Ui.shade(color, -0.6)),
+	})
+	if not Motion.plain then
+		Scenery.rays(
+			Ui.shade(color, 0.22),
+			wellWidth / wellHeight,
+			13,
+			Vector2.new(0.5, 0.55),
+			if best then 0.02 else nil,
+			{ Parent = well }
+		)
+	end
+	Art.stand(color, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, if wide then -22 else -5),
+		Size = UDim2.new(0, math.min(wellWidth - 24, if wide then 220 else 150), 0, if wide then 40 else 28),
+		Parent = well,
+	})
+	local badge, badgeText = Ui.pill("", 21, Theme.soil, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = if wide then UDim2.fromOffset(PAD + wellWidth + 2, 3) else UDim2.new(1, -4, 0, 3),
+		Visible = false,
+		ZIndex = 6,
+	})
+	-- Larger than its window, so the roof pokes out over the frame.
+	local grow = Instance.new("UIScale")
+	local model = Model3D.building(def.id, Cards.colonyColor(), {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(PAD + wellWidth / 2, PAD + wellHeight + (if wide then -14 else 4)),
+		Size = UDim2.fromOffset(wellWidth, if wide then math.min(wellHeight, wellWidth) else wellHeight + 12),
+		ZIndex = 3,
+	}, {
+		aspect = wellWidth / (if wide then math.min(wellHeight, wellWidth) else wellHeight + 12),
+		zoom = 1.12,
+		outline = if Motion.plain or (View.compact and not wide) then nil else 0.045,
+	})
+	grow.Parent = model
+
+	local stamp, stampText = Art.stamp("berry", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 0, 0, PAD + wellHeight * (if wide then 0.76 else 0.7)),
+		Size = UDim2.new(0, if wide then wellWidth + PAD + 2 else width, 0, 38),
+		Visible = false,
+		ZIndex = 5,
+	})
+	local under = Ui.fit("", 19, {
+		Position = UDim2.new(0, 34, 1, 5),
+		Size = UDim2.new(1, -40, 0, 22),
+		ZIndex = 5,
+		Parent = stamp,
+	}, 2.5)
+	local lock = Icons.at("lock", 28, { Position = UDim2.new(0, 4, 1, 1), ZIndex = 6, Parent = stamp })
+	local dim = Ui.frame({
+		Name = "Dim",
+		Position = UDim2.fromOffset(PAD, PAD),
+		Size = UDim2.fromOffset(wellWidth, wellHeight),
+		BackgroundColor3 = Theme.ink,
+		BackgroundTransparency = 0.6,
+		Visible = false,
+		ZIndex = 4,
+	}, { Ui.corner(13) })
+
+	local footer = Ui.frame({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, if wide then textX else PAD, 1, -PAD),
+		Size = UDim2.new(1, -PAD - (if wide then textX else PAD), 0, View.touch),
+		ZIndex = 4,
+	}, { Ui.list("x", 6) })
+	local facts = Facts.building(def)
+	if wide and facts[1].icon == "craft" and #facts > 1 then -- the description beside it already says so
+		table.remove(facts, 1)
+	end
+	local first, second = facts[1], if wide or width >= 260 then facts[2] else nil
+	if not wide and def.kind == "special" and not def.material then -- what it does says more than any number
+		first, second = { icon = first.icon, text = def.desc }, nil
+	end
+	local chips = Ui.frame({
+		Position = UDim2.fromOffset(textX, if wide then textY + 90 else textY + 32),
+		Size = UDim2.fromOffset(textWidth, if wide then 64 else 29),
+		ZIndex = 2,
+	}, { Ui.list(if wide then "y" else "x", 6) })
+	Art.chip(first.icon, first.text, {
+		LayoutOrder = 1,
+		Size = UDim2.new(if second and not wide then 0.56 else 1, 0, 0, 29),
+		Parent = chips,
+	})
+	if second then
+		Art.chip(if wide then second.icon else nil, second.text, {
+			LayoutOrder = 2,
+			Size = UDim2.new(if wide then 1 else 0.44, if wide then 0 else -6, 0, 29),
+			Parent = chips,
+		})
+	end
+
+	local pattern = Ui.frame(
+		{ Name = "Print", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 0 },
+		{}
+	)
+	local root = Ui.frame({ LayoutOrder = order, BackgroundColor3 = Theme.white }, {
+		Ui.corner(18),
+		Ui.gradient(Ui.shade(color, 0.3), Ui.shade(color, -0.45)),
+		(if best then Ui.glow(4.5) else Ui.stroke(4)) :: any,
+		pattern :: GuiObject,
+		Art.rim(18, 3, 0.4),
+		well,
+		dim,
+		model,
+		Ui.pill(def.rarity, 16, Ui.shade(color, -0.45), { Position = UDim2.fromOffset(4, 4), ZIndex = 6 }) :: any,
+		badge,
+		Ui.fit(def.name, if wide then 33 else 27, {
+			Position = UDim2.fromOffset(textX, textY),
+			Size = UDim2.fromOffset(textWidth, if wide then 38 else 31),
+			ZIndex = 3,
+		}, 3),
+		chips,
+		footer,
+		stamp,
+	})
+	if wide then
+		Ui.fit(def.desc, 20, {
+			FontFace = Theme.body,
+			TextColor3 = Theme.white,
+			TextWrapped = true,
+			Position = UDim2.fromOffset(textX, textY + 40),
+			Size = UDim2.fromOffset(textWidth, 46),
+			ZIndex = 3,
+			Parent = root,
+		}, 1.8)
+	end
+	if not Motion.plain then
+		Motion.pattern(pattern, "•", 24, 0.88, width - 20, height - 24)
+	end
+	if best or SHINY[def.rarity] then
+		Motion.drift(root, 18, 6, 0.2)
+	end
+	local sparkles = SPARKLES[def.rarity]
+	if sparkles then
+		Motion.twinkle(root, sparkles)
+	end
+	-- Pointing at a card brings its building forward and turns it with the pointer.
+	local size = Motion.spring(root, 1, 2.6, 0.4, function(value)
+		grow.Scale = value
+	end)
+	local turn = Motion.spring(root, 0, 1.6, 0.4, Motion.turners[model])
+	root.MouseEnter:Connect(function()
+		size.to(1.14)
+		turn.kick(300)
+	end)
+	root.MouseMoved:Connect(function(x: number)
+		turn.to(((x - root.AbsolutePosition.X) / math.max(1, root.AbsoluteSize.X) - 0.5) * 110)
+	end)
+	root.MouseLeave:Connect(function()
+		size.to(1)
+		turn.to(0)
+	end)
+	return {
+		root = root,
+		footer = footer,
+		setBadge = function(text: string?, tint: Color3?)
+			badge.Visible = text ~= nil
+			badgeText.Text = text or ""
+			badge.BackgroundColor3 = tint or Theme.soil
+		end,
+		setStamp = function(text: string?, toneName: string?, line: string?)
+			stamp.Visible, dim.Visible = text ~= nil, text ~= nil
+			lock.Visible, under.Visible = line ~= nil, line ~= nil
+			if text then
+				local tone = Theme.tones[toneName or "stone"]
+				stampText.Text, under.Text = text, line or ""
+				(stamp:FindFirstChildOfClass("UIGradient") :: UIGradient).Color =
+					ColorSequence.new(tone.face, tone.lip)
+			end
+		end,
+		cheer = function(text: string)
+			size.kick(7)
+			turn.kick(1500)
+			Motion.burst(well, Theme.spark, 13)
+			Motion.float(root, function()
+				return Ui.label(text, 46, {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromOffset(PAD + wellWidth / 2, wellHeight * 0.6),
+					Size = UDim2.fromOffset(160, 50),
+					TextColor3 = Theme.good,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					ZIndex = 8,
+				}, 4.5)
+			end)
+		end,
+	}
+end
+return Cards

@@ -1,0 +1,230 @@
+--!strict
+-- What to do next, one at a time, once the tutorial is over. Ordered so that something is always about ten minutes away
+-- and a new part of the game turns up regularly. Both sides read these: the client to show, the server to pay.
+local Types = require(script.Parent.Parent.Types)
+local Buildings = require(script.Parent.Buildings)
+local Game = require(script.Parent.Game)
+local Rarity = require(script.Parent.Rarity)
+
+export type Goal = {
+	id: string,
+	text: string,
+	icon: string,
+	open: string, -- screen that helps with it
+	tab: string?,
+	need: number,
+	amber: number,
+	have: (me: Types.PlayerState) -> number,
+}
+
+local function count(map: { [any]: any }): number
+	local n = 0
+	for _ in map do
+		n += 1
+	end
+	return n
+end
+
+local function foragers(rarity: string): (Types.PlayerState) -> number
+	local least = table.find(Rarity.order, rarity) :: number
+	return function(me)
+		local n = 0
+		for _, b in me.buildings do
+			local def = Buildings.byId[b.id]
+			if def and b.built and def.material and (table.find(Rarity.order, def.rarity) or 0) >= least then
+				n += 1
+			end
+		end
+		return n
+	end
+end
+
+local function stat(name: string): (Types.PlayerState) -> number
+	return function(me)
+		return me.stats[name] or 0
+	end
+end
+
+local startLand = #Game.START_CHUNKS
+local list: { Goal } = {
+	{
+		id = "foragers_4",
+		text = "Run 4 foragers",
+		icon = "m:seeds",
+		open = "shop",
+		tab = "foragers",
+		need = 4,
+		amber = 5,
+		have = foragers("Common"),
+	},
+	{
+		id = "learn_1",
+		text = "Learn an instinct",
+		icon = "research",
+		open = "research",
+		need = 1,
+		amber = 5,
+		have = stat("research"),
+	},
+	{
+		id = "uncommon",
+		text = "Build an Uncommon forager",
+		icon = "m:leaves",
+		open = "shop",
+		tab = "foragers",
+		need = 1,
+		amber = 10,
+		have = foragers("Uncommon"),
+	},
+	{
+		id = "soldiers_5",
+		text = "Raise 5 soldiers",
+		icon = "soldier",
+		open = "shop",
+		tab = "barracks",
+		need = 5,
+		amber = 10,
+		have = function(me)
+			return me.derived.soldiers
+		end,
+	},
+	{
+		id = "capture_3",
+		text = "Capture 3 outposts",
+		icon = "flag",
+		open = "colony",
+		need = 3,
+		amber = 10,
+		have = stat("capture"),
+	},
+	{
+		id = "quest_1",
+		text = "Finish a daily quest",
+		icon = "quests",
+		open = "quests",
+		need = 1,
+		amber = 10,
+		have = function(me)
+			return me.quests.completed
+		end,
+	},
+	{
+		id = "land_1",
+		text = "Dig into new land",
+		icon = "shovel",
+		open = "colony",
+		need = 1,
+		amber = 10,
+		have = function(me)
+			return count(me.land) - startLand
+		end,
+	},
+	{
+		id = "rare",
+		text = "Build a Rare forager",
+		icon = "m:berry",
+		open = "shop",
+		tab = "foragers",
+		need = 1,
+		amber = 20,
+		have = foragers("Rare"),
+	},
+	{
+		id = "clan",
+		text = "Join a Supercolony",
+		icon = "supercolony",
+		open = "supercolony",
+		need = 1,
+		amber = 30,
+		have = function(me)
+			return if me.supercolony.id then 1 else 0
+		end,
+	},
+	{
+		id = "tinker",
+		text = "Dig a Tinker Burrow",
+		icon = "craft",
+		open = "shop",
+		tab = "special",
+		need = 1,
+		amber = 25,
+		have = function(me)
+			for _, b in me.buildings do
+				if b.id == "tinker_burrow" and b.built then
+					return 1
+				end
+			end
+			return 0
+		end,
+	},
+	{
+		id = "epic",
+		text = "Build an Epic forager",
+		icon = "m:honey",
+		open = "shop",
+		tab = "foragers",
+		need = 1,
+		amber = 30,
+		have = foragers("Epic"),
+	},
+	{
+		id = "boss",
+		text = "Land a blow on a boss",
+		icon = "event",
+		open = "colony",
+		need = 1,
+		amber = 30,
+		have = stat("bossDamage"),
+	},
+	{
+		id = "queen_1",
+		text = "Hatch your first Queen",
+		icon = "queens",
+		open = "queens",
+		need = 1,
+		amber = 25,
+		have = function(me)
+			return count(me.queens.owned)
+		end,
+	},
+	{
+		id = "legendary",
+		text = "Build a Legendary forager",
+		icon = "m:quartz",
+		open = "shop",
+		tab = "foragers",
+		need = 1,
+		amber = 60,
+		have = foragers("Legendary"),
+	},
+	{
+		id = "mythic",
+		text = "Build a Mythic forager",
+		icon = "m:stormglass",
+		open = "shop",
+		tab = "foragers",
+		need = 1,
+		amber = 100,
+		have = foragers("Mythic"),
+	},
+}
+
+local Goals = { list = list, byId = {} :: { [string]: Goal } }
+for _, goal in list do
+	Goals.byId[goal.id] = goal
+end
+
+function Goals.claimKey(id: string): string
+	return "goal_" .. id
+end
+
+-- The first one not claimed yet, or nil when all are done.
+function Goals.current(me: Types.PlayerState): Goal?
+	for _, goal in list do
+		if not me.claims[Goals.claimKey(goal.id)] then
+			return goal
+		end
+	end
+	return nil
+end
+return Goals

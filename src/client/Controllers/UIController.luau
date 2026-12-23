@@ -1,0 +1,341 @@
+--!strict
+-- Owns the ScreenGuis: mounts the HUD, opens one screen at a time, and shows toasts, dialogs and server effects.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+local Shared = ReplicatedStorage.Shared
+local Client = script.Parent.Parent
+local UI = Client.UI
+local Bridge = require(Client.Bridge)
+local State = require(Client.State)
+local Buildings = require(Shared.Config.Buildings)
+local Mutations = require(Shared.Config.Mutations)
+local Shop = require(Shared.Config.Shop)
+local Territories = require(Shared.Config.Territories)
+local Units = require(Shared.Config.Units)
+local Net = require(Shared.Net)
+local Format = require(Shared.Util.Format)
+local Actions = require(UI.Actions)
+local AllyRequests = require(UI.AllyRequests)
+local BuildingPanel = require(UI.BuildingPanel)
+local Facts = require(UI.Facts)
+local Hud = require(UI.Hud)
+local Motion = require(UI.Motion)
+local Popups = require(UI.Popups)
+local Reveal = require(UI.Reveal)
+local SupercolonyInvites = require(UI.SupercolonyInvites)
+local Ui = require(UI.Ui)
+local View = require(UI.View)
+local Welcome = require(UI.Welcome)
+local Window = require(UI.Window)
+
+local screens: { [string]: Window.Screen } = {}
+for _, module in UI.Screens:GetChildren() do
+	screens[module.Name] = (require :: any)(module)
+end
+
+local UIController = {}
+local guis: { [string]: ScreenGui } = {}
+local layers: { [string]: Frame } = {} -- scaled roots inside each ScreenGui
+local hud: Hud.Hud? = nil
+local toasts: Popups.Toasts? = nil
+local window: Window.Window? = nil
+local openName: string? = nil
+local panel: (() -> ())? = nil
+local panelUid: string? = nil
+
+local function newGui(name: string, order: number)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = name
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = order
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	guis[name] = gui
+end
+
+-- A root frame whose children are laid out in View's virtual pixels.
+local function newLayer(name: string)
+	local old = layers[name]
+	if old then
+		old:Destroy()
+	end
+	local scale = Instance.new("UIScale")
+	scale.Scale = View.scale
+	layers[name] = Ui.frame({
+		Name = "Root",
+		Size = UDim2.fromScale(1 / View.scale, 1 / View.scale),
+		Parent = guis[name],
+	}, { scale })
+end
+
+local function closePanel()
+	if panel then
+		panel()
+	end
+	panel, panelUid = nil, nil
+end
+
+local function select(uid: string?)
+	if uid == panelUid then
+		return
+	end
+	closePanel()
+	if uid and State.me.buildings[uid] then
+		panelUid = uid
+		panel = BuildingPanel.open(layers.Hud, layers.Overlay, uid)
+	end
+end
+
+local function open(name: string?, detail: any?)
+	local screen = if name then screens[name] else nil
+	if name and not screen then
+		warn("[UI] no screen called " .. name)
+		return
+	end
+	-- A detail that names a tab picks it; anything else is for the screen itself.
+	local tab: string? = nil
+	if screen and type(detail) == "string" then
+		local tabs: { Window.Tab } = screen.tabs or {}
+		for _, t in tabs do
+			if t.id == detail then
+				tab, detail = t.id, nil
+			end
+		end
+	end
+	if window then
+		if name == openName and tab == nil and detail == nil then
+			return
+		elseif name == openName and tab and detail == nil then
+			if tab ~= window.tab() then
+				window.select(tab)
+			end
+			return
+		end
+		window.close(screen ~= nil)
+	end
+	if screen and name then
+		if panelUid then
+			Bridge.selected:Fire(nil)
+		end
+		openName = name
+		window = Window.open(layers.Windows, screen, tab, detail, function()
+			window, openName = nil, nil
+		end)
+	end
+end
+
+local function build()
+	local reopen, tab = openName, if window then window.tab() else nil
+	if window then
+		window.close(true)
+	end
+	if panelUid then
+		Bridge.selected:Fire(nil)
+	end
+	if hud then
+		hud.destroy()
+	end
+	for _, name in { "Hud", "Windows", "Overlay" } do
+		newLayer(name)
+	end
+	hud = Hud.mount(layers.Hud)
+	toasts = Popups.toasts(layers.Overlay)
+	if reopen then
+		open(reopen, tab)
+	end
+end
+
+---------------------------------------------------------------- effects the interface answers
+
+local function toast(kind: string, text: string)
+	if toasts then
+		toasts.show(kind, text)
+	end
+end
+
+local handlers: { [string]: (any) -> () } = {
+	offline = function(summary)
+		Welcome.open(layers.Overlay, summary)
+	end,
+	queenRoll = function(roll)
+		Reveal.play(layers.Overlay, roll)
+	end,
+	sale = function(sale)
+		if not sale.auto and hud then
+			hud.collect()
+		end
+		if sale.auto then
+			toast("reward", `Auto Sell earned {Format.short(sale.total)} Sugar`)
+		end
+	end,
+	captured = function(data)
+		local def = Territories.byId[data.territory]
+		if def then
+			Bridge.sound:Fire("capture")
+			toast("reward", `You captured {def.name}!`)
+		end
+	end,
+	tribute = function(data)
+		toast("reward", `Tribute from {data.from}: {Format.short(data.amount)} Sugar`)
+	end,
+	mutation = function(data)
+		local b = State.me.buildings[data.uid]
+		local def = Mutations.byId[data.mutation]
+		Bridge.sound:Fire("mutate")
+		if b and def then
+			toast("reward", `Your {Buildings.get(b.id).name} is now {def.name}: {def.mult}x output!`)
+		end
+	end,
+	autoBuy = function(bought: { [string]: number })
+		for id, count in bought do
+			toast("good", `Runners bought {count}x {Buildings.get(id).name}`)
+		end
+	end,
+	allyRequest = function(data)
+		AllyRequests.add(data.from)
+		if hud then
+			hud.allyAsked()
+		end
+	end,
+	supercolonyInvite = SupercolonyInvites.add,
+	bossDefeated = function(data)
+		Popups.rewards(
+			layers.Overlay,
+			"Boss down!",
+			"queens",
+			`{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
+			{ { icon = "amber", text = `+{data.amber}` } }
+		)
+	end,
+	purchase = function()
+		Bridge.sound:Fire("purchase")
+		if hud then
+			hud.collect()
+		end
+	end,
+}
+
+local function landTapped(cx: number, cz: number, price: number)
+	Popups.confirm(layers.Overlay, {
+		title = "Dig further?",
+		icon = "shovel",
+		text = `Claim this patch of ground for {Format.short(price)} Sugar?`,
+		yes = "Claim it",
+		onYes = function()
+			Actions.send(nil, function()
+				Bridge.sound:Fire("place")
+			end, "BuyLand", cx, cz)
+		end,
+	})
+end
+
+function UIController.Init()
+	newGui("Hud", 1)
+	newGui("Windows", 10)
+	newGui("Overlay", 20)
+	Bridge.toast:Connect(toast)
+	Net.on("Toast", toast)
+	Net.on("Effect", function(name: string, data: any)
+		local handler = handlers[name]
+		if handler and hud then
+			handler(data)
+		end
+	end)
+end
+
+function UIController.Start()
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) -- the hotbar takes its place and its number keys
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- it would lie over the gifts and counters
+	end)
+	task.spawn(function()
+		-- The chat window opens over the left column. Closed to begin with; its own top bar button brings it back.
+		for _ = 1, 10 do
+			local ok = pcall(function()
+				StarterGui:SetCore("ChatActive", false)
+			end)
+			if ok then
+				break
+			end
+			task.wait(0.5) -- Roblox registers it a moment after the game starts
+		end
+	end)
+	GuiService.AutoSelectGuiEnabled = false
+	-- What a gamepad has focused: a thick moving rim instead of the thin default box.
+	local ring = Ui.frame(
+		{ Name = "Focus", Size = UDim2.fromScale(1, 1) },
+		{ Ui.corner(18), Ui.glow(5, "gold") }
+	);
+	((Players.LocalPlayer :: Player):WaitForChild("PlayerGui") :: PlayerGui).SelectionImageObject = ring
+	View.update(guis.Hud.AbsoluteSize)
+	State.observe("me.settings.lowDetail", function(value)
+		Motion.plain = value == true
+	end)
+	build()
+	-- Rebuild once a resize settles, not on every frame of a drag.
+	local ticket = 0
+	local function resized()
+		ticket += 1
+		local mine = ticket
+		task.delay(0.2, function()
+			if mine == ticket and View.update(guis.Hud.AbsoluteSize) then
+				build()
+			end
+		end)
+	end
+	guis.Hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(resized)
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resized)
+
+	Bridge.cinema:Connect(function(on: boolean)
+		for _, name in { "Hud", "Windows", "Overlay" } do
+			guis[name].Enabled = not on
+		end
+		if not on then
+			build() -- so it swings in now, not unseen behind the film
+		end
+	end)
+	Bridge.gift:Connect(function(gift: any)
+		local items: { Popups.Reward } = { { icon = "amber", text = `+{gift.amber}` } }
+		for id, count in gift.buildings do
+			table.insert(items, {
+				icon = Buildings.get(id).unit and "soldier" or "home",
+				text = `{count}x {Buildings.get(id).name}`,
+			})
+		end
+		for key, seconds in gift.boosts do
+			for _, boost in Shop.boosts do
+				if boost.key == key then
+					table.insert(items, { icon = boost.icon, text = `2x for {Format.time(seconds)}` })
+				end
+			end
+		end
+		Popups.rewards(layers.Overlay, "Free gift!", "gift", "All yours. Welcome to the yard!", items)
+	end)
+	Bridge.open:Connect(open)
+	Bridge.selected:Connect(select)
+	Bridge.territoryTapped:Connect(function(id: string)
+		open("colony", id)
+	end)
+	Bridge.landTapped:Connect(landTapped)
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.ButtonB then
+			if window then
+				Bridge.open:Fire(nil)
+			elseif GuiService.SelectedObject then
+				GuiService.SelectedObject = nil :: any -- back to walking around
+			end
+		elseif input.KeyCode == Enum.KeyCode.ButtonSelect and not window and layers.Hud then
+			-- the way into the HUD without a mouse; the same button leaves it
+			if GuiService.SelectedObject then
+				GuiService.SelectedObject = nil :: any
+			else
+				GuiService:Select(layers.Hud)
+			end
+		end
+	end)
+end
+return UIController

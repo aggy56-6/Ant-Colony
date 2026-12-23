@@ -1,0 +1,485 @@
+local Harness = require("../harness")
+
+-- A yard with `count` players who are ready, plus shortcuts into the server.
+local function boot(count, veterans)
+	local h = Harness.new()
+	h:runScripts("server")
+	h:advance(0.1)
+	local g = {
+		h = h,
+		Colonies = h:serverModule("Services/ColonyService"),
+		Units = h:serverModule("Services/UnitService"),
+		Territory = h:serverModule("Services/TerritoryService"),
+		Events = h:serverModule("Services/EventService"),
+		Bus = h:serverModule("Bus"),
+		World = h:serverModule("World"),
+		Game = h:shared("Config/Game"),
+		Codec = h:shared("Net/UnitCodec"),
+		players = {},
+		colonies = {},
+		metrics = {},
+	}
+	g.Bus.metric:Connect(function(colony, metric, amount, arg)
+		local key = `{colony.id}:{metric}:{arg or ""}`
+		g.metrics[key] = (g.metrics[key] or 0) + amount
+	end)
+	for i = 1, count do
+		g.players[i] = h:join("P" .. i, i)
+		h:advance(0.5)
+		g.colonies[i] = g.Colonies.get(g.players[i])
+		h:request(g.players[i], "Ready")
+		if veterans then
+			g.colonies[i].data.protectedUntil = 0
+			g.World.set({ "territories", "twig_" .. i, "protectedUntil" }, h.epoch) -- lapses on the next step
+		end
+	end
+	h:advance(0.3)
+	-- Drops a finished building on the plot
+	local uid = 500
+	function g.build(i, id, x, z)
+		uid += 1
+		local key = tostring(uid)
+		g.colonies[i]:set({ "buildings", key }, {
+			id = id,
+			x = x or 16 + (uid * 9) % 24,
+			z = z or 2,
+			rot = 0,
+			built = true,
+			stored = 0,
+			lastTick = 0,
+			worker = false,
+		})
+		g.Bus.buildingsChanged:Fire(g.colonies[i])
+		return key
+	end
+	function g.living(i)
+		local n = 0
+		for _, u in g.Units.sim.units do
+			n += if u.alive and u.owner == g.colonies[i].id then 1 else 0
+		end
+		return n
+	end
+	function g.territory(id)
+		return g.World.root.territories[id]
+	end
+	return g
+end
+
+return {
+	["at the soldier cap, stronger barracks replace the weakest soldiers"] = function(t)
+		local g = boot(1)
+		for _ = 1, 10 do
+			g.build(1, "soldier_den")
+		end
+		g.h:advance(12)
+		local cap = g.Game.BASE["soldiers.cap"]
+		t.eq(g.living(1), cap)
+		g.build(1, "bullet_den", 20, 12)
+		g.h:advance(60)
+		local bullets = 0
+		for _, u in g.Units.sim.units do
+			bullets += if u.alive and u.owner == g.colonies[1].id and u.def.id == "bullet_ant" then 1 else 0
+		end
+		t.eq(bullets, 2, "the whole squad hatched")
+		t.eq(g.living(1), cap, "still at the cap")
+		g.h:assertClean()
+	end,
+	["barracks hatch a squad, respect the cap, and die with their building"] = function(t)
+		local g = boot(1)
+		local uid = g.build(1, "soldier_den")
+		g.h:advance(12)
+		t.eq(g.living(1), 2)
+		t.eq(g.colonies[1].data.derived.soldiers, 2)
+		for _ = 1, 12 do
+			g.build(1, "soldier_den")
+		end
+		g.h:advance(20)
+		t.eq(g.living(1), g.Game.BASE["soldiers.cap"])
+		local before = g.living(1)
+		g.colonies[1]:set({ "buildings", uid }, nil)
+		g.Bus.buildingRemoved:Fire(g.colonies[1], uid)
+		g.Bus.buildingsChanged:Fire(g.colonies[1])
+		t.eq(g.living(1), before - 2)
+		g.h:advance(10)
+		g.h:assertClean()
+	end,
+	["marker auras and research change living soldiers; copies of a marker don't stack"] = function(t)
+		local g = boot(1)
+		g.build(1, "soldier_den", 16, 2)
+		g.h:advance(1)
+		local unit
+		for _, u in g.Units.sim.units do
+			if u.player then
+				unit = u
+			end
+		end
+		local base = unit.damage
+		g.build(1, "scent_marker_war", 22, 2)
+		g.build(1, "scent_marker_war", 22, 7)
+		t.eq(unit.damage, base * 1.1)
+		g.build(1, "scent_marker_shell", 45, 20) -- out of reach
+		local hp = unit.maxHp
+		g.colonies[1]:setSource("test", { { stat = "unit.hp:infantry", op = "pct", value = 0.5 } })
+		t.eq(unit.maxHp, hp * 1.5)
+		t.eq(unit.hp, unit.maxHp)
+	end,
+	["a new colony clears, captures and profits from its own camp"] = function(t)
+		local g = boot(1)
+		g.build(1, "sentry_mound")
+		g.build(1, "soldier_den")
+		g.build(1, "soldier_den")
+		g.h:advance(12)
+		t.eq(g.territory("twig_1").defenders, 2)
+		t.eq(g.h:request(g.players[1], "SendArmy", "1", "twig_1"), true)
+		g.h:advance(45)
+		local twig = g.territory("twig_1")
+		t.eq(twig.owner, "1")
+		t.eq(twig.progress, 1)
+		t.eq(twig.capturer, nil)
+		local colony = g.colonies[1]
+		t.eq(colony.data.derived.conquered, 1)
+		t.ok(colony:stat("income") > 1.049)
+		t.eq(colony:stat("workers.bonus"), 5)
+		t.eq(g.metrics["1:capture:TwigCamp"], 1)
+		t.eq(g.metrics["1:kill:worker_guard"], 2)
+		g.h:advance(12)
+		t.ok(g.metrics["1:hold:TwigCamp"] >= 10)
+		t.eq(g.h:request(g.players[1], "SendArmy", "1", nil), true)
+		g.h:advance(30)
+		t.eq(g.territory("twig_1").owner, "1", "land stays held without a garrison")
+		t.eq(g.territory("twig_1").defenders, 0)
+		g.h:assertClean()
+	end,
+	["a protected camp is closed to everyone else until the timer ends"] = function(t)
+		local g = boot(2)
+		for _ = 1, 6 do
+			g.build(2, "soldier_den")
+		end
+		g.h:advance(15)
+		local ok, why = g.h:request(g.players[2], "SendArmy", "1", "twig_1")
+		t.eq(ok, false)
+		t.ok(why:find("shelters"))
+		-- standing on it anyway changes nothing
+		local zone = g.Units.sim.zones.twig_1
+		for _, u in g.Units.sim.units do
+			if u.owner == "2" then
+				g.Units.sim:order(u, zone)
+			end
+		end
+		g.h:advance(60)
+		t.eq(g.territory("twig_1").owner, nil)
+		t.eq(g.territory("twig_1").progress, 0)
+		t.eq(g.territory("twig_1").defenders, 2)
+		g.World.set({ "territories", "twig_1", "protectedUntil" }, g.h.epoch)
+		g.h:advance(1)
+		t.eq(g.h:request(g.players[2], "SendArmy", "1", "twig_1"), true)
+		g.h:advance(40)
+		t.eq(g.territory("twig_1").owner, "2")
+		g.h:assertClean()
+	end,
+	["two colonies fight over a camp: old flag down, new flag up, both told"] = function(t)
+		local g = boot(2, true)
+		for _ = 1, 2 do
+			g.build(1, "soldier_den")
+		end
+		g.h:advance(12)
+		g.h:request(g.players[1], "SendArmy", "1", "twig_1")
+		g.h:advance(45)
+		t.eq(g.territory("twig_1").owner, "1")
+		for _ = 1, 3 do
+			g.build(2, "bullet_den")
+		end
+		local flips = {}
+		g.Bus.territoryChanged:Connect(function(id, new, old)
+			if id == "twig_1" then -- wild colonies take land of their own meanwhile
+				table.insert(flips, `{id}:{old or "-"}>{new or "-"}`)
+			end
+		end)
+		g.h:advance(20)
+		g.h:request(g.players[2], "SendArmy", "1", "twig_1")
+		local sawContest, sawLowering = false, false
+		for _ = 1, 400 do
+			g.h:advance(0.25)
+			local s = g.territory("twig_1")
+			sawContest = sawContest or s.contested
+			sawLowering = sawLowering or (s.owner == "1" and s.capturer == "2" and s.progress < 0.8)
+			if s.owner == "2" then
+				break
+			end
+		end
+		t.eq(flips, { "twig_1:1>-", "twig_1:->2" })
+		t.ok(sawLowering, "the old flag came down gradually")
+		t.eq(g.colonies[1].data.derived.conquered, 0)
+		t.eq(g.colonies[1]:stat("workers.bonus"), 0)
+		t.eq(g.colonies[2].data.derived.conquered, 1)
+		t.ok((g.metrics["2:kill:soldier"] or 0) > 0)
+		g.h:assertClean()
+	end,
+	["allies share the field and never take each other's land"] = function(t)
+		local g = boot(2, true)
+		g.World.set({ "allies", "1" }, { ["2"] = true })
+		g.World.set({ "allies", "2" }, { ["1"] = true })
+		for i = 1, 2 do
+			g.build(i, "bullet_den")
+			g.build(i, "bullet_den")
+		end
+		g.h:advance(20)
+		g.h:request(g.players[1], "SendArmy", "1", "twig_1")
+		g.h:advance(50)
+		t.eq(g.territory("twig_1").owner, "1")
+		g.h:request(g.players[2], "SendArmy", "1", "twig_1")
+		g.h:advance(70)
+		local twig = g.territory("twig_1")
+		t.eq({ twig.owner, twig.progress, twig.contested }, { "1", 1, false })
+		t.eq({ g.living(1), g.living(2) }, { 4, 4 })
+		g.World.set({ "allies", "1" }, {})
+		g.World.set({ "allies", "2" }, {})
+		g.h:advance(6)
+		t.ok(g.living(1) < 4 or g.living(2) < 4 or twig.contested, "breaking the pact starts the fight")
+		g.h:assertClean()
+	end,
+	["territory cap and one claim at a time"] = function(t)
+		local g = boot(1)
+		local colony = g.colonies[1]
+		colony:setSource("test", {
+			{ stat = "conquer.cap", op = "add", value = -6 },
+			{ stat = "army.slots", op = "add", value = 1 },
+		})
+		for _ = 1, 3 do
+			g.build(1, "bullet_den")
+		end
+		local second = g.build(1, "bullet_den")
+		t.eq(g.h:request(g.players[1], "AssignBarracks", second, "2"), true)
+		g.h:advance(20)
+		g.h:request(g.players[1], "SendArmy", "1", "twig_1")
+		g.h:request(g.players[1], "SendArmy", "2", "pebble_1")
+		local both = false
+		for _ = 1, 200 do
+			g.h:advance(0.5)
+			local a, b = g.territory("twig_1"), g.territory("pebble_1")
+			both = both or (a.capturer == "1" and b.capturer == "1" and a.progress > 0 and b.progress > 0)
+		end
+		t.eq(both, false, "only one flag moves at a time")
+		t.eq(colony.data.derived.conquered, 1, "the cap holds")
+		g.h:assertClean()
+	end,
+	["raiding a mound skims nothing but the flag, and its owner can win it back"] = function(t)
+		local g = boot(2, true)
+		for _ = 1, 3 do
+			g.build(2, "bullet_den")
+		end
+		g.h:advance(20)
+		t.eq(g.h:request(g.players[2], "SendArmy", "1", "home_3"), false, "empty plots can't be raided")
+		t.eq(g.h:request(g.players[2], "SendArmy", "1", "home_1"), true)
+		g.h:advance(110)
+		local home = g.territory("home_1")
+		t.eq(home.owner, "2")
+		local buildings = 0
+		for _ in g.colonies[1].data.buildings do
+			buildings += 1
+		end
+		t.eq(buildings, #g.Game.START_BUILDINGS)
+		for _ = 1, 6 do
+			g.build(1, "beetle_stable")
+			g.build(1, "bullet_den")
+		end
+		g.h:request(g.players[2], "SendArmy", "1", nil)
+		g.h:advance(90)
+		t.eq(home.owner, nil, "resting soldiers rally and take it back unasked")
+		t.eq({ home.progress, home.capturer }, { 0, nil })
+		t.eq(g.metrics["2:capture:Home"], 1)
+		g.h:assertClean()
+	end,
+	["leaving releases land, soldiers, raids and orders aimed at the leaver"] = function(t)
+		local g = boot(2, true)
+		for i = 1, 2 do
+			g.build(i, "bullet_den")
+			g.build(i, "bullet_den")
+		end
+		g.build(1, "thorn_wall")
+		g.h:advance(20)
+		g.h:request(g.players[1], "SendArmy", "1", "twig_1")
+		g.h:advance(50)
+		t.eq(g.territory("twig_1").owner, "1")
+		g.h:request(g.players[2], "SendArmy", "1", "home_1")
+		g.h:advance(1)
+		g.h:leave(g.players[1])
+		g.h:advance(1)
+		t.eq(g.territory("twig_1").owner, nil)
+		t.eq(g.territory("twig_1").progress, 0)
+		t.eq(g.living(1), 0)
+		t.eq(next(g.Units.sim.turrets), nil)
+		t.eq(g.colonies[2].data.armies["1"].target, nil)
+		t.eq(g.World.root.leaders["1"], nil)
+		g.h:advance(60)
+		t.eq(g.territory("twig_1").defenders, 2, "the wild garrison returns")
+		g.h:assertClean()
+	end,
+	["army orders: slots, names, junk input, queued conquest"] = function(t)
+		local g = boot(1)
+		local p, colony = g.players[1], g.colonies[1]
+		t.eq(g.h:request(p, "SendArmy", "2", "twig_1"), false, "slot not unlocked")
+		t.eq(g.h:request(p, "SendArmy", "x", "twig_1"), false)
+		t.eq(g.h:request(p, "SendArmy", "1", "atlantis"), false)
+		t.eq(g.h:request(p, "AssignBarracks", "1", "1"), false, "an egg chamber is no barracks")
+		t.eq(g.h:request(p, "RenameArmy", "1", "badword Bugs"), true)
+		t.eq(colony.data.armies["1"].name, "####### Bugs")
+		t.eq(g.h:request(p, "QueueConquest", "1", { "twig_1" }), false, "needs research")
+		colony:set({ "research", "done", "auto_conquer" }, true)
+		for _ = 1, 4 do
+			g.build(1, "bullet_den")
+		end
+		g.h:advance(20)
+		t.eq(g.h:request(p, "QueueConquest", "1", { "twig_1", "twig_1" }), false)
+		t.eq(g.h:request(p, "QueueConquest", "1", { "twig_1", "pebble_1" }), true)
+		g.h:advance(150)
+		t.eq(g.territory("twig_1").owner, "1")
+		t.eq(g.territory("pebble_1").owner, "1")
+		t.eq(colony.data.armies["1"].target, "pebble_1")
+		t.eq(colony.data.armies["1"].queue, nil)
+		g.h:assertClean()
+	end,
+	["a boss takes the Picnic, is scaled to the yard, and pays by share of damage"] = function(t)
+		local g = boot(3, true)
+		for _ = 1, 8 do
+			g.build(1, "bullet_den")
+		end
+		g.build(2, "bullet_den")
+		g.build(2, "bullet_den")
+		g.h:advance(40)
+		g.Events.begin("mantis")
+		t.eq(g.World.root.event.id, "mantis")
+		local boss = g.World.root.boss
+		t.ok(boss.maxHp < 250000 and boss.maxHp > 2000, "scaled to " .. boss.maxHp)
+		t.eq(g.territory("picnic").owner, nil)
+		g.h:request(g.players[1], "SendArmy", "1", "picnic")
+		g.h:request(g.players[2], "SendArmy", "1", "picnic")
+		local amber = g.colonies[1].data.amber
+		for _ = 1, 700 do
+			g.h:advance(1)
+			if not g.World.root.event.id then
+				break
+			end
+		end
+		t.eq(g.World.root.boss, nil)
+		t.ok(g.colonies[1].data.amber > amber, "the main attacker is paid")
+		t.eq(g.colonies[3].data.amber, 0, "bystanders are not")
+		t.ok((g.metrics["1:bossDamage:boss_mantis"] or 0) > 0)
+		g.h:advance(5)
+		g.h:assertClean()
+	end,
+	["termites: outposts are targets, fall one by one, then the king comes"] = function(t)
+		local g = boot(1)
+		for _ = 1, 10 do
+			g.build(1, "bullet_den")
+		end
+		g.h:advance(40)
+		g.Events.begin("termites")
+		local outposts = g.World.root.event.outposts
+		t.eq(outposts.outpost_1.defenders, 6)
+		t.eq(g.World.root.boss, nil)
+		for i = 1, 3 do
+			t.eq(g.h:request(g.players[1], "SendArmy", "1", "outpost_" .. i), true)
+			for _ = 1, 200 do
+				g.h:advance(1)
+				if not outposts["outpost_" .. i] then
+					break
+				end
+			end
+			t.eq(outposts["outpost_" .. i], nil, "outpost " .. i)
+			t.eq(g.colonies[1].data.armies["1"].target, nil, "army recalled")
+		end
+		t.eq(g.colonies[1].data.amber, 30)
+		t.eq(g.World.root.boss.unit, "boss_termite_king")
+		g.h:advance(900)
+		t.eq(g.World.root.boss, nil, "it leaves when time runs out")
+		t.ok(not g.World.root.event.id or g.World.root.event.id ~= "termites")
+		g.h:assertClean()
+	end,
+	["weather changes stats for its duration, including late joiners"] = function(t)
+		local g = boot(1)
+		local base = g.colonies[1]:stat("unit.damage")
+		g.Events.begin("rain")
+		t.eq(g.colonies[1]:stat("unit.damage"), base * 1.2)
+		local late = g.h:join("Late", 99)
+		g.h:advance(1)
+		t.eq(g.Colonies.get(late):stat("unit.damage"), 1.2)
+		g.Events.finish()
+		t.eq(g.colonies[1]:stat("unit.damage"), base)
+		t.eq(g.Colonies.get(late):stat("unit.damage"), 1)
+		t.ok(g.World.root.event.nextAt > g.h.epoch + g.h.time)
+	end,
+	["clients can rebuild every unit from packets, within the size and bandwidth budget"] = function(t)
+		local g = boot(6, true)
+		local mix = { "bullet_den", "wing_roost", "venom_school", "spitter_perch", "drummer_hall" }
+		for i = 1, 6 do
+			for k = 1, 10 do
+				g.build(i, mix[k % #mix + 1])
+			end
+		end
+		g.h:advance(60)
+		local seen, bytes, biggest = {}, 0, 0
+		local p = g.players[1]
+		local env = g.h:env("client", p)
+		local Net = g.h:shared("Net", env)
+		local counting = false
+		local function count(b)
+			if counting then
+				bytes += buffer.len(b) + 10
+			end
+		end
+		Net.on("Units", function(spawns, deaths)
+			if spawns then
+				count(spawns)
+				for _, s in g.Codec.decodeSpawns(spawns) do
+					seen[s.nid] = s
+				end
+			end
+			if deaths then
+				count(deaths)
+				for _, nid in g.Codec.decodeDeaths(deaths) do
+					seen[nid] = nil
+				end
+			end
+		end)
+		Net.on("UnitMoves", function(b)
+			count(b)
+			biggest = math.max(biggest, buffer.len(b))
+			local _, moves = g.Codec.decodeMoves(b)
+			for _, m in moves do
+				if seen[m.nid] then
+					seen[m.nid].x, seen[m.nid].z, seen[m.nid].hp = m.x, m.z, m.hp
+				end
+			end
+		end)
+		Net.on("UnitShots", function(b)
+			count(b)
+			biggest = math.max(biggest, buffer.len(b))
+		end)
+		for i = 1, 6 do
+			g.h:request(g.players[i], "SendArmy", "1", "picnic")
+		end
+		counting = true
+		g.h:advance(30)
+		counting = false
+		t.ok(biggest <= 900, "largest packet " .. biggest)
+		local rate = bytes / 30
+		t.ok(rate < 25000, `{rate} bytes/s`)
+		g.h:advance(0.25)
+		local unmatched = 0
+		for _, u in g.Units.sim.units do
+			local copy = seen[u.nid]
+			if u.alive then
+				unmatched += 1
+				t.ok(copy, "client missed unit " .. u.nid)
+				t.near(copy.x, u.x, 12)
+				t.near(copy.z, u.z, 12)
+			end
+		end
+		for _ in seen do
+			unmatched -= 1
+		end
+		t.eq(unmatched, 0, "no ghosts")
+		g.h:assertClean()
+	end,
+}
