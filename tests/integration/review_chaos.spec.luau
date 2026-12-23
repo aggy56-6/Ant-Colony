@@ -59,6 +59,9 @@ local function run(t, minutes, seed)
 	local crowd = SEATS -- how many people want to be here at the moment
 	local clashes = {} -- wild id -> batches in a player's colour
 	local settlers, crowdEndsAt = {}, 0
+	local spells = 0 -- how often the crowd has changed
+	local Bots = h:shared("Config/Bots")
+	local roomSince, lastWild = nil, 0 -- since when there has been room for another wild colony
 
 	-- Placing and picking up only move an item between the bag and the plot, so the total must stay. Any other change
 	-- to the bag, and every sold building, changes the total.
@@ -572,6 +575,22 @@ local function run(t, minutes, seed)
 			end
 		end
 		t.ok(wild <= math.max(0, SEATS - 1 - people), `{wild} wild colonies crowd {people} people`)
+		local settled = false
+		for _, c in Colonies.all() do
+			settled = settled or (c.ready and not c.wild)
+		end
+		if
+			not settled
+			or wild ~= lastWild
+			or wild >= math.clamp(SEATS - Bots.FREE_PLOTS - people, 0, Bots.MAX)
+		then
+			roomSince = nil
+		else
+			roomSince = roomSince or h.time
+			local waited = h.time - roomSince
+			t.ok(waited <= Bots.ARRIVAL_GAP[2] + 5, `room for a wild colony for {waited} s and none came`)
+		end
+		lastWild = wild
 		for slot, plot in World.root.plots do
 			t.ok(
 				slots[slot] or (not plot.owner and next(plot.buildings) == nil),
@@ -664,8 +683,14 @@ local function run(t, minutes, seed)
 			h.dataStoreFails = rng:NextInteger(1, 3)
 		end
 		if h.time >= crowdEndsAt then
-			crowd = if chance(0.35) then SEATS else rng:NextInteger(1, 4)
-			crowdEndsAt = h.time + rng:NextInteger(120, 420)
+			spells += 1
+			if spells % 4 == 2 then -- quiet for long enough that wild colonies fill the yard, in every run
+				crowd = rng:NextInteger(1, 2)
+				crowdEndsAt = h.time + Bots.MAX * Bots.ARRIVAL_GAP[2] + 60
+			else
+				crowd = if chance(0.35) then SEATS else rng:NextInteger(1, 4)
+				crowdEndsAt = h.time + rng:NextInteger(120, 420)
+			end
 		end
 		local i = rng:NextInteger(1, SEATS)
 		local seat = seats[i]
@@ -713,7 +738,7 @@ return {
 		)
 		t.ok(accepted > calls / 20, "the requests are not all nonsense")
 		t.ok(compared > 3, "saves were compared")
-		-- a full yard has no room for them, which can last for most of a short run
+		-- the quiet spell leaves room for three
 		t.ok(arrived > math.min(2, minutes // 10), "wild colonies came and went")
 	end,
 }
