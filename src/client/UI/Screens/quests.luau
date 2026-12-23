@@ -172,7 +172,7 @@ local function build(ctx: Window.Context)
 				Ui.fit(Facts.questText(def), 25, {
 					Position = UDim2.fromOffset(116, 11),
 					Size = UDim2.new(1, -396, 0, 28),
-				}),
+				}, 2.5),
 				bar.root,
 				Icons.at(
 					"amber",
@@ -183,7 +183,7 @@ local function build(ctx: Window.Context)
 					AnchorPoint = Vector2.new(0, 0.5),
 					Position = UDim2.new(1, -220, 0.5, 0),
 					Size = UDim2.fromOffset(50, 30),
-				}),
+				}, 3),
 			})
 			Art.dress(row, tone.face, ctx.width - 14, rowHeight, {
 				light = if done and not slot.claimed then Vector2.new(0.76, 0.5) else nil,

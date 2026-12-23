@@ -18,7 +18,6 @@ export type Options = {
 	eye: CFrame?, -- fixed camera, for backdrops; nothing is measured
 	spin: number?, -- turns a per second around the line of sight
 	corner: number?, -- round the picture itself
-	fade: NumberSequence?, -- top to bottom
 }
 
 local FOV = 26
@@ -114,12 +113,6 @@ function Model3D.view(model: Model, options: Options?, props: Ui.Props?): Frame
 	end
 	if o.corner then
 		Ui.corner(o.corner).Parent = front
-	end
-	if o.fade then
-		local g = Instance.new("UIGradient")
-		g.Rotation = 90
-		g.Transparency = o.fade
-		g.Parent = front
 	end
 	table.insert(cameras, fill(front, model, cf))
 	local spin = o.spin

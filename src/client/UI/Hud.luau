@@ -651,7 +651,7 @@ function Hud.mount(layer: Instance): Hud
 			1,
 			if compact then -MARGIN - 212 else -MARGIN,
 			0,
-			View.top + (if compact then 94 else 104)
+			View.top + (if compact then 120 else 104)
 		),
 		Size = UDim2.fromOffset(460, 130),
 		Parent = root,
