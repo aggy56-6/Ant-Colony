@@ -187,4 +187,10 @@ return {
 	"queen:6478f0",
 	"queen:fff0a0",
 	"queen:3ce6c8",
+	"building:bolas_den",
+	"building:ambush_log",
+	"building:vampire_roost",
+	"building:jewel_spire",
+	"building:acid_crypt",
+	"building:eclipse_hall",
 } :: { string }

@@ -513,6 +513,13 @@ return {
 		for i in Pictures.sheets do
 			Pictures.sheets[i] = i
 		end
+		-- a sheet that grew since it was uploaded must not show empty cells
+		local names = w.h:shared("Config/PictureNames", w.env)
+		t.ok(Pictures.uploaded <= #names)
+		if Pictures.uploaded < #names then
+			t.eq(Pictures.find(names[#names]), nil)
+		end
+		Pictures.uploaded = #names
 		local taken = {}
 		local function check(key)
 			local cell = t.ok(Pictures.find(key), `{key}: run tools/pictures, see docs/PICTURES.md`)

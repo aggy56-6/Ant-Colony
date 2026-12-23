@@ -10,6 +10,7 @@ export type Nature = {
 	pace: number, -- 1 = a small, restless ant; heavy bodies breathe and look about more slowly
 	paws: number, -- how many front pairs of legs may leave the ground for a gesture
 	muzzle: number?, -- kind of joint its shots leave from
+	upright: boolean?, -- holds a tail so high over its back that it can never end up lying on it
 }
 type Habits = { Idles.Gesture }
 local I = Idles
@@ -75,6 +76,8 @@ natures.bolas.special = Attacks.reel
 natures.assassin.special = Attacks.ambush
 natures.jewel.special = Attacks.beckon
 natures.roller.special = Attacks.eclipse
+natures.scorpion.upright = true
+natures.whip.upright = true
 
 local HEAD, ABDOMEN, ARM, LOAD, BOLAS = 5, 8, 10, 16, 17 -- Pose.Kind, which cannot be required from here
 local muzzles: { [string]: number } = {

@@ -15,6 +15,9 @@ local Pictures = {
 		113477837649360,
 		110171397411796,
 	} :: { number },
+	-- How many pictures those uploads hold. Later ones are drawn live, or they would show an empty cell. Raise it to the
+	-- number of names in PictureNames when the last sheet has been uploaded again.
+	uploaded = 186,
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows
 	MARGIN = 0.93, -- the part of a cell the model fills; the rest is for its outline
@@ -30,7 +33,7 @@ function Pictures.find(key: string): Cell?
 	local kind, id = key:match("^(%a+):([^:]+:?[^:]*)")
 	local place = places[key]
 		or if kind ~= "queen" and id then places[key:gsub(":%x%x%x%x%x%x$", "")] else nil
-	if not place then
+	if not place or place > Pictures.uploaded then
 		return nil
 	end
 	local each = Pictures.PER_ROW * Pictures.PER_ROW

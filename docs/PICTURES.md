@@ -8,7 +8,7 @@ The images are `assets/pictures/sheet_1.png` to `sheet_8.png`, 25 pictures each.
 
 1. In Studio: View > Asset Manager > Images > the import button (arrow), and pick all sheets.
 2. Right-click each one > Copy ID to Clipboard. Use the ids from there; an id from the "Decals" page on the website is a different one and stays blank.
-3. Put them in `sheets` in `src/shared/Config/Pictures.luau`, in order.
+3. Put them in `sheets` in `src/shared/Config/Pictures.luau`, in order, and set `uploaded` there to the number of pictures the first command below prints.
 
 If the game belongs to a group, upload them for the group.
 
@@ -22,4 +22,4 @@ node tools/preview/ui/render.mjs .out/pictures.json .out/fine --clear
 python3 tools/pictures/shrink.py .out/fine assets/pictures
 ```
 
-Everything keeps its place and new things go to the end, so only the sheets that changed need uploading again. `Config/PictureNames`, written by the first command, says what is where. A new thing that is not on a sheet yet is drawn live.
+Everything keeps its place and new things go to the end, so only the sheets that changed need uploading again. `Config/PictureNames`, written by the first command, says what is where. A new thing that is not on a sheet yet, or comes after the first `uploaded` pictures, is drawn live.
