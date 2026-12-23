@@ -64,6 +64,12 @@ A new colony goes from the loading screen into `World/Cutscene` (7 s, any button
 
 The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL`, and the Soldier Den in `Shop.welcomeGift`, without which the first battle is lost. `tests/integration/tutorial.spec.luau` plays it with a player who only presses what the arrow is on. `FunnelService` reports each step to Roblox's onboarding funnel; never renumber its steps.
 
+## Land, tiles and collecting
+
+A tile is 2 studs and a plot 96 x 96 of them, sold in chunks of 12 x 12. Building models are drawn at 3 studs per tile and shrunk by `Models/Buildings`. Saves from before (version 1) are converted in `Data/Template`.
+
+Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Only the Auto Collect pass and Granaries do it for the player.
+
 ## Sound
 
 Avatars appear on an invisible pad at their gate (`CharacterService`); the engine places a new character only after `CharacterAdded`, so never move one in that event. The server owns the walking speed (`walk.speed`, sent as the `Walk` attribute); `SprintController` multiplies it by `Game.SPRINT` on the player's own device.

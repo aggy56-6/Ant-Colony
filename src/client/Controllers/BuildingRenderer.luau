@@ -13,6 +13,7 @@ local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Grid = require(Shared.Logic.Grid)
 local State = require(Client.State)
+local Motion = require(Client.UI.Motion)
 local BuildingView = require(Client.World.BuildingView)
 local Land = require(Client.World.Land)
 local Sight = require(Client.World.Sight)
@@ -351,7 +352,7 @@ function BuildingRenderer.Start()
 	State.observe("me.settings.lowDetail", function(on: any)
 		lowDetail = on == true
 	end)
-	local sinceScan, frame = SCAN, 0
+	local sinceScan, frame, rested = SCAN, 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		sinceScan += dt
 		frame += 1
@@ -361,7 +362,11 @@ function BuildingRenderer.Start()
 			Stores.update(mine())
 		end
 		work()
-		animate(dt, frame % 4 == 0)
+		rested += dt
+		if not Motion.menu or frame % 2 == 0 then -- behind a window every second frame is plenty
+			animate(rested, frame % 4 == 0)
+			rested = 0
+		end
 	end)
 end
 return BuildingRenderer

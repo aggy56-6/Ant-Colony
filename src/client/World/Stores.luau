@@ -22,7 +22,7 @@ local Pointer = require(script.Parent.Pointer)
 type View = BuildingView.View
 
 local SHOW = 110 -- studs from the camera
-local PANELS = 14 -- forager panels at once, the nearest ones
+local PANELS = 8 -- forager panels at once, the nearest ones
 local REACH = 12 -- studs from a footprint to the avatar for the collect key
 local RETRY = 1.5
 

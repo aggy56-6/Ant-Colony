@@ -424,9 +424,15 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			run = confirm,
 		},
 		{ text = "Rotate", key = "R", pad = "X", tone = "honey", run = s.rotate :: any },
-		{ text = "More Land", key = "G", pad = "Y", tone = "dew", run = s.land :: any },
 		{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = exit },
 	}
+	if (tonumber(State.me.settings.tutorial) or 0) >= 100 then -- one thing at a time while learning
+		table.insert(
+			actions,
+			3,
+			{ text = "More Land", key = "G", pad = "Y", tone = "dew", run = s.land :: any }
+		)
+	end
 	ContextBar.show("mode", title(), actions)
 	for _, path in { "me.buildings", "me.land", "me.inventory" } do
 		s.trove:add(State.observe(path, function()

@@ -124,7 +124,9 @@ local function open(name: string?, detail: any?)
 		openName = name
 		window = Window.open(layers.Windows, screen, tab, detail, function()
 			window, openName = nil, nil
+			Motion.menu = false
 		end)
+		Motion.menu = true
 	end
 end
 
