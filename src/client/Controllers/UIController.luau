@@ -46,6 +46,7 @@ local window: Window.Window? = nil
 local openName: string? = nil
 local panel: (() -> ())? = nil
 local panelUid: string? = nil
+local playing = false -- Last Ant Standing has the screen
 local away: Welcome.Summary? = nil -- being shown, so that turning the phone meanwhile does not lose it
 
 local function newGui(name: string, order: number)
@@ -166,7 +167,9 @@ end
 ---------------------------------------------------------------- effects the interface answers
 
 local function toast(kind: string, text: string)
-	if toasts then
+	if playing then
+		Bridge.aside:Fire(kind, text)
+	elseif toasts then
 		toasts.show(kind, text)
 	end
 end
@@ -323,6 +326,12 @@ function UIController.Start()
 			build() -- so it swings in now, not unseen behind the film
 		end
 	end)
+	Bridge.play:Connect(function(on: boolean)
+		playing = on
+		for _, name in { "Hud", "Windows", "Overlay" } do
+			guis[name].Enabled = not on
+		end
+	end)
 	Bridge.gift:Connect(function(gift: any)
 		local items: { Popups.Reward } = { { icon = "amber", text = `+{gift.amber}` } }
 		for id, count in gift.buildings do
@@ -350,7 +359,9 @@ function UIController.Start()
 		Popups.confirm(layers.Overlay, question)
 	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.ButtonB then
+		if playing then
+			return
+		elseif input.KeyCode == Enum.KeyCode.ButtonB then
 			if window then
 				Bridge.open:Fire(nil)
 			elseif GuiService.SelectedObject then

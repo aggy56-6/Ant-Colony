@@ -63,7 +63,7 @@ local Trial = {
 	hero = {
 		hp = 100,
 		speed = 20,
-		size = 1.6,
+		size = 2,
 		damage = 10,
 		reach = 6, -- from its edge to that of its prey
 		bite = 13, -- ticks between two bites
@@ -71,8 +71,8 @@ local Trial = {
 		dash = 7, -- ticks
 		dashSpeed = 72,
 		dashRest = 66, -- ticks from one dash to the next
-		mercy = 16, -- ticks nothing hurts after a hit
-		rest = 15, -- health back after each wave
+		mercy = 19, -- ticks nothing hurts after a hit
+		rest = 20, -- health back after each wave
 	},
 
 	foes = {
@@ -86,7 +86,7 @@ local Trial = {
 			hp = 18,
 			damage = 6,
 			speed = 13,
-			size = 1.2,
+			size = 1.8,
 			points = 10,
 		},
 		spitter = {
@@ -99,7 +99,7 @@ local Trial = {
 			hp = 24,
 			damage = 9,
 			speed = 9,
-			size = 1.5,
+			size = 2,
 			points = 25,
 		},
 		brute = {
@@ -108,11 +108,11 @@ local Trial = {
 			hint = "It winds up, then charges",
 			from = 3,
 			cost = 5,
-			weight = 2.4,
+			weight = 1.9,
 			hp = 95,
-			damage = 20,
+			damage = 16,
 			speed = 7,
-			size = 2.6,
+			size = 3.7,
 			points = 50,
 		},
 		burster = {
@@ -125,7 +125,7 @@ local Trial = {
 			hp = 34,
 			damage = 22,
 			speed = 11.5,
-			size = 1.7,
+			size = 2.1,
 			points = 25,
 		},
 		matriarch = {
@@ -135,10 +135,10 @@ local Trial = {
 			from = 5, -- and every fifth wave after it
 			cost = 0,
 			weight = 0,
-			hp = 290,
+			hp = 260,
 			damage = 16,
 			speed = 6.5,
-			size = 4.2,
+			size = 5.6,
 			points = 250,
 		},
 	} :: { [string]: Foe },
@@ -154,7 +154,7 @@ local Trial = {
 	nipper = { reach = 1.6, aim = 11, rest = 24 },
 	brute = {
 		far = 30,
-		aim = 27, -- ticks of winding up; it turns with its prey for all but the last `lock`
+		aim = 30, -- ticks of winding up; it turns with its prey for all but the last `lock`
 		lock = 10,
 		charge = 26,
 		chargeSpeed = 46,
@@ -173,7 +173,7 @@ local Trial = {
 	wave = {
 		strength = { 7, 2.5, 0.16 }, -- 7 + 2.5 w + 0.16 w^2, in `cost`
 		hp = { 0.07, 0.014 }, -- times 1 + 0.07 w + 0.014 w^2
-		damage = { 0.035, 0.005 },
+		damage = { 0.03, 0.005 },
 		speed = { 0.012, 1.4 }, -- times 1 + 0.012 w, at most 1.4
 		crowd = 60, -- most enemies at once
 		group = 5, -- come up together
@@ -207,7 +207,7 @@ local Trial = {
 		{ id = "meal", name = "Big Meal", desc = "Heal half your health", icon = "picnic", most = 99 },
 		{ id = "hunger", name = "Hungry Jaws", desc = "Kills heal you a bit", icon = "heart", most = 4 },
 		{ id = "thorns", name = "Thorny Shell", desc = "Hurt whoever hits you", icon = "twig", most = 4 },
-		{ id = "moon", name = "Amber Moon", desc = "Amber circles you and hits", icon = "amber", most = 5 },
+		{ id = "moon", name = "Amber Moon", desc = "Orbits you and hits enemies", icon = "amber", most = 5 },
 		{ id = "acid", name = "Acid Cloud", desc = "Burns everything close to you", icon = "dew", most = 5 },
 		{
 			id = "crumbs",

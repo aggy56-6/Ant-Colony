@@ -816,6 +816,56 @@ local SHOTS = {
 	},
 }
 
+-- Last Ant Standing over a fight that is going on. `show(screen, state)` puts something on top.
+local function trial(show)
+	return function(w)
+		local client = "StarterPlayer/StarterPlayerScripts/Client/"
+		local Logic = w.h:shared("Logic/Trial", w.env)
+		w.Bridge.play:Fire(true)
+		w.env.spawn(function()
+			local none = function() end
+			local pressed =
+				{ dash = none, pause = none, resume = none, leave = none, again = none, choose = none }
+			local view = w.h:find(client .. "Trial/Screen", w.env).new(pressed)
+			local s = Logic.new(3)
+			s.wave, s.score, s.tick, s.kills = 6, 1840, 30 * 97, 61
+			s.hero.hp, s.hero.dashAt = 64, s.tick + 30
+			s.ups = { jaws = 2, moon = 1, shell = 1, acid = 1, wide = 2 }
+			view.update(s)
+			show(view, s)
+		end)
+	end
+end
+local OUTCOME =
+	{ score = 3120, wave = 8, kills = 84, seconds = 171, amber = 17, worth = 17, record = true, full = false }
+for _, shot in
+	{
+		{ "trial_play", trial(function(view)
+			view.news("bad", "Your Twig Camp is under attack!")
+		end) },
+		{
+			"trial_wave",
+			trial(function(view, s)
+				view.banner(`Wave {s.wave}`, "Matriarch! Dash through her ring!")
+			end),
+		},
+		{
+			"trial_cards",
+			trial(function(view, s)
+				view.cards({ "jaws", "moon", "meal" }, s.ups)
+			end),
+		},
+		{ "trial_pause", trial(function(view)
+			view.paused()
+		end) },
+		{ "trial_result", trial(function(view)
+			view.result(OUTCOME)
+		end) },
+	}
+do
+	table.insert(SHOTS, shot)
+end
+
 local function wanted(name)
 	for pattern in filter:gmatch("[^,]+") do
 		if name:find(pattern) then
