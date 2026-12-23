@@ -103,6 +103,7 @@ Every forager has `jobs` (2 for a Common, 10 for a Titan) and makes `crew / jobs
 ## Ants in the base
 
 - The ants at a forager are its workers: `World/Crews` draws exactly `crew` of them (0 = the building stands still, smoke and lamps out). Where they stand and walk is read off the model by `World/WorkSpots`, once per building id, so a new forager needs nothing extra; `crews.spec` checks that all its jobs find room. Their place follows from the clock, so out of view they cost nothing.
+- Queens: `Models/Queens` builds and poses them by id (`Body` is shared; `Court` and `Throne` hold the twenty looks; `Gestures` the habits, entrances and the crowning). A new queen in `Config/Queens` needs a look, a habit and a place in `PictureNames`; `queens.spec` says what is missing. Lists show `Icons.queen`, a stage shows a live `UI/QueenView` (few at a time). `World/Court` stands the crowned ones at every Queen's Court nearby, from `plots.<slot>.queens`. Look at them with the preview scenes `queens` and `court`.
 - `World/Walkers` are strollers, 4 to 14 by the size of the colony; they find their way over free tiles round the buildings.
 - Both borrow their models from `World/Workers`. Only the nearest dozen or so have moving legs.
 - `World/Reach` shows an aura's square and what is inside it; the rule is `Production.inReach`.
