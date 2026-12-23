@@ -4,7 +4,7 @@ local Contender = require("../support/contender")
 
 local function place(w, i)
 	local character = w.players[i or 1].Character
-	character:PivotTo(character:GetPivot().Rotation + w.market)
+	character:PivotTo(character:GetPivot().Rotation + w.mound)
 end
 
 local function setup(count)
@@ -15,7 +15,7 @@ local function setup(count)
 	w.Trial, w.Config = h:shared("Logic/Trial"), h:shared("Config/Trial")
 	w.Service = h:serverModule("Services/TrialService")
 	w.World = h:serverModule("World")
-	w.market = h:shared("Config/Territories").MARKET.Position
+	w.mound = h:shared("Config/Territories").MOUND.Position
 	for i = 1, count or 1 do
 		w.players[i] = h:join("P" .. i, 100 + i)
 		h:advance(0.5)
@@ -159,16 +159,16 @@ return {
 			local _, outcome = w.h:request(p, "TrialStop", run.id)
 			return outcome
 		end
-		t.eq(quick(2000).amber, 14)
+		t.eq(quick(2000).amber, 10)
 		local worse = quick(600)
 		t.eq(worse.amber, 0)
 		t.eq(worse.record, false)
-		t.eq(quick(5000).amber, 7)
+		t.eq(quick(5000).amber, 6)
 		t.eq(quick(0).amber, 0)
 		w.h:advance(5)
 		w.Service.set(false)
 		w.Service.set(true)
-		t.eq(quick(5000).amber, 21)
+		t.eq(quick(5000).amber, 16)
 		for _ = 1, 3 do
 			w.h:advance(5)
 			w.Service.set(true)
@@ -182,7 +182,7 @@ return {
 		t.eq(full.full, true)
 		w.h:advance(86400, 30)
 		w.Service.set(true)
-		t.eq(quick(50000).amber, 40)
+		t.eq(quick(50000).amber, 36)
 		w.h:assertClean()
 	end,
 

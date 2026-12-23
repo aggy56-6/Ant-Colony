@@ -36,7 +36,7 @@ local Trial = {
 	OPEN = 480,
 	CLOSED = 1920,
 
-	DOOR = 170, -- studs from the middle of the market within which one can go in
+	DOOR = 60, -- studs from the mound within which one can go in
 
 	-- How much a player's own device may be ahead of, or behind, the server.
 	AHEAD = 15, -- ticks before the server's clock says so
@@ -51,14 +51,14 @@ local Trial = {
 	-- what it improved. Measured against everything else that is free with `lune run tools/amber`.
 	pay = {
 		{ score = 1, amber = 3 },
-		{ score = 600, amber = 8 },
-		{ score = 2000, amber = 14 },
-		{ score = 5000, amber = 21 },
-		{ score = 10000, amber = 28 },
-		{ score = 20000, amber = 36 },
-		{ score = 35000, amber = 40 },
+		{ score = 600, amber = 6 },
+		{ score = 2000, amber = 10 },
+		{ score = 5000, amber = 16 },
+		{ score = 10000, amber = 23 },
+		{ score = 20000, amber = 31 },
+		{ score = 35000, amber = 36 },
 	},
-	PER_DAY = 80, -- most Amber from it in one UTC day
+	PER_DAY = 60, -- most Amber from it in one UTC day
 
 	hero = {
 		hp = 100,

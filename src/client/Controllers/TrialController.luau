@@ -345,6 +345,9 @@ local function again()
 	s.busy = true
 	local ok, run = Net.request("TrialStart")
 	if session ~= s then
+		if ok then -- left while it was asked for
+			Net.request("TrialStop", (run :: any).id)
+		end
 		return
 	elseif not ok then
 		s.busy = false

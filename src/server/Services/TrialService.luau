@@ -155,9 +155,9 @@ local function start(colony: Colony): (boolean, any?)
 	local character = colony.player.Character
 	if
 		not character
-		or (character:GetPivot().Position - Territories.MARKET.Position).Magnitude > Config.DOOR
+		or (character:GetPivot().Position - Territories.MOUND.Position).Magnitude > Config.DOOR
 	then
-		return false, "Come to the ant mound at the Night Market"
+		return false, "Come to the ant mound beside the Night Market"
 	end
 	local free = hold(colony, character)
 	if not free then

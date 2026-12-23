@@ -138,6 +138,7 @@ local function run(t, minutes, seed)
 		table.insert(QUEENS, q.id)
 	end
 
+	local trialRuns = {} -- [seat] = run id
 	local actions = {
 		Place = function(i, data)
 			local id = anyKey(data.inventory) or "crumb_pile"
@@ -277,6 +278,47 @@ local function run(t, minutes, seed)
 			end
 			request(i, "TakeDrop", if drop then drop.id else "1")
 			request(i, "TakeDrop", if drop then drop.id else "1")
+		end,
+		TrialStart = function(i)
+			local body = seats[i].player.Character
+			if body and chance(0.7) then
+				body:PivotTo(body:GetPivot().Rotation + Territories.MOUND.Position)
+			end
+			if not World.root.trial.open and chance(0.3) then
+				h:serverModule("Services/TrialService").set(true)
+			end
+			local player = seats[i].player
+			calls += 1
+			h:_spawn(function()
+				h.callingPlayer = player
+				local ok, started = remotes.TrialStart:InvokeServer()
+				if ok then
+					accepted += 1
+					trialRuns[i] = started.id
+				end
+			end)
+		end,
+		TrialMoves = function(i)
+			local fight = h:serverModule("Services/TrialService").peek(Colonies.get(seats[i].player))
+			for _ = 1, 3 do -- sometimes sense, sometimes not
+				local bytes = buffer.create(rng:NextInteger(0, 120))
+				local direction = rng:NextInteger(0, 32)
+				for n = 0, buffer.len(bytes) - 1 do
+					buffer.writeu8(bytes, n, if chance(0.02) then rng:NextInteger(0, 255) else direction)
+				end
+				if fight and fight.phase == "choose" and buffer.len(bytes) > 0 then
+					buffer.writeu8(bytes, 0, 129)
+				end
+				local from = if fight and chance(0.9)
+					then fight.tick + fight.wave - 1 -- every tick was an input, and every choice
+					else rng:NextInteger(0, 500)
+				request(i, "TrialMoves", trialRuns[i] or "1", from, bytes, 0)
+			end
+		end,
+		TrialStop = function(i)
+			if chance(0.3) then
+				request(i, "TrialStop", trialRuns[i] or "1")
+			end
 		end,
 		RedeemCode = function(i)
 			request(i, "RedeemCode", pick({ "FIRSTDIG", "sugarrush", "nope" }))
@@ -475,6 +517,10 @@ local function run(t, minutes, seed)
 			t.ok(not slots[c.slot], "two colonies on slot " .. c.slot)
 			slots[c.slot] = true
 			finite(data, who)
+			t.ok(
+				data.trial.today <= h:shared("Config/Trial").PER_DAY,
+				who .. " was paid too much for the fights"
+			)
 			t.ok(data.sugar >= 0 and data.amber >= 0, who .. " is in debt")
 			for id, n in data.inventory do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)

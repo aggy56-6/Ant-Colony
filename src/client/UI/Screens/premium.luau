@@ -352,7 +352,7 @@ local function earn(ctx: Window.Context, parent: GuiObject, y: number, height: n
 			Position = UDim2.new(0, 12, 0.5, 0),
 			ZIndex = 3,
 		}) :: GuiObject,
-		Ui.fit("Earn Amber for free with quests and challenges!", 25, {
+		Ui.fit("Free Amber: quests, challenges and the ant mound!", 25, {
 			Position = UDim2.fromOffset(height + 18, 0),
 			Size = UDim2.new(1, -height - 210, 1, 0),
 			ZIndex = 3,
