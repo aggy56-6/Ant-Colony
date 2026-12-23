@@ -93,6 +93,7 @@ local Game = {
 
 	QUEEN_ROLL_COST = 125,
 	QUEST_TIER_SIZE = 3,
+	RESEARCH_QUEUE = 5, -- most researches waiting for a free slot
 
 	HAUL_SECONDS = 10, -- how often granaries, auto collect and auto sell run
 	MAJOR_BONUS = 0.5, -- extra output of a forager staffed by a major
