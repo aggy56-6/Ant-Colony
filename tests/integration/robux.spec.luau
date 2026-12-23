@@ -181,4 +181,17 @@ return {
 		t.ok(c.data.boosts.dig and c.data.boosts.speed)
 		h:assertClean()
 	end,
+	["stashing the only dig while its purchase is under way gives Amber instead"] = function(t)
+		local h, _, Shop = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		c:set({ "inventory", "soldier_den" }, 1)
+		local _, uid = h:request(p, "Place", "soldier_den", 26, 2, 0)
+		t.eq(#c.data.digQueue, 1)
+		t.ok(h:request(p, "PickUp", uid))
+		t.eq(buy(h, Shop, "finish_dig"), "PurchaseGranted")
+		t.eq(c.data.inventory.soldier_den, 1)
+		t.eq(c.data.amber, 27)
+		h:assertClean()
+	end,
 }

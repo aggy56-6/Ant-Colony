@@ -250,6 +250,17 @@ local function run(t, minutes, seed)
 		ClaimWelcome = function(i)
 			request(i, "ClaimWelcome")
 		end,
+		GiveUpTerritory = function(i, data)
+			local held = {}
+			for id, land in World.root.territories do
+				if land.owner == seats[i].id then
+					table.insert(held, id)
+				end
+			end
+			if chance(0.3) then
+				request(i, "GiveUpTerritory", if #held > 0 and chance(0.8) then pick(held) else pick(TARGETS))
+			end
+		end,
 		SendArmy = function(i)
 			request(
 				i,

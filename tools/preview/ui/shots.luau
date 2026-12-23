@@ -380,6 +380,41 @@ local SHOTS = {
 	},
 	{ "inventory", screen("inventory") },
 	{ "colony_map", screen("colony", "pebble_1") },
+	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
+	{
+		"colony_full", -- someone else's land while there is no room for more
+		screen("colony", "flower_2"),
+		function(me)
+			me.derived.conquerCap = 3
+		end,
+	},
+	{
+		"colony_left", -- given up a moment ago
+		screen("colony", "stump_1"),
+		function(me, _, h)
+			me.derived.leftLand = { stump_1 = h.epoch + h.time + 272 }
+		end,
+	},
+	{ "colony_land", screen("colony", "land") },
+	{
+		"colony_land_full",
+		screen("colony", "land"),
+		function(me, world)
+			me.derived.conquered, me.derived.conquerCap = 7, 7
+			for _, id in { "stump_1", "flower_1", "home_3", "picnic" } do
+				world.territories[id].owner = "1"
+			end
+			world.territories.stump_1.capturer = "2"
+		end,
+	},
+	{
+		"colony_giveup",
+		function(w)
+			w.Bridge.open:Fire("colony", "land")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "GiveUp"), "Activated")
+		end,
+	},
 	{ "colony_armies", screen("colony", "armies") },
 	{ "colony_digs", screen("colony", "digs") },
 	{ "research", screen("research") },
@@ -474,6 +509,15 @@ local SHOTS = {
 		end,
 		function(me)
 			me.digFocus = "10"
+		end,
+	},
+	{
+		"building_stash", -- half dug, so it asks first
+		function(w)
+			w.Bridge.selected:Fire("10")
+			w.h:advance(0.3)
+			local mouse = w.h:service("Workspace").CurrentCamera.ViewportSize.X > 1100
+			w.h:fire(find(w.player, "Building", if mouse then "Stash [C]" else "Stash"), "Activated")
 		end,
 	},
 	{

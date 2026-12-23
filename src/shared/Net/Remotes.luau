@@ -17,7 +17,7 @@ return {
 		-- building
 		Place = { args = { id, tile, tile, T.int(0, 3) }, rate = 12 },
 		Move = { args = { uid, tile, tile, T.int(0, 3) }, rate = 12 },
-		PickUp = { args = { uid }, rate = 12 }, -- back to inventory; only when built
+		PickUp = { args = { uid }, rate = 12 }, -- back to the Stash; what was dug of an unfinished one is lost
 		SellBuilding = { args = { uid }, rate = 12 },
 		SellItem = { args = { id, T.int(1, 1000) }, rate = 12 }, -- buildings out of the Stash
 		PrioritizeDig = { args = { uid }, rate = 5 },
@@ -50,6 +50,7 @@ return {
 		AssignBarracks = { args = { uid, T.str(1) }, rate = 12 },
 		RenameArmy = { args = { T.str(1), T.str(20) }, rate = 1 },
 		QueueConquest = { args = { T.str(1), T.array(id, 10) }, rate = 2 }, -- needs feature:auto_conquer
+		GiveUpTerritory = { args = { id }, rate = 2 }, -- territory id; only land the player holds
 		-- social
 		RequestAlly = { args = { T.str(20) }, rate = 2 }, -- user id; accepting = requesting back
 		BreakAlly = { args = { T.str(20) }, rate = 2 },

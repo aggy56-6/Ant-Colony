@@ -74,7 +74,7 @@ Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key withi
 
 The interface sells goods only at the Market Log (`UI/Market`): the Sell button travels there first, and the window opened anywhere else only shows the way. The strip of goods (`UI/Goods`) shows their worth and sells nothing, which leaves Auto Sell its purpose.
 
-Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash.
+Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash. A building still being dug can be stashed too: nothing of the digging is kept or counted, and above `Game.STASH_ASK` of lost work the interface asks first.
 
 ## Workers
 
@@ -147,6 +147,7 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 | New-player protection | Only the front outpost (Twig Camp) of that plot, for a set time | Owner |
 | Territories after leaving | Released | Owner |
 | Army control | Pick a territory, "Send Army 1". Barracks are assigned to armies | Owner |
+| Giving up territories | From the war room (My Land, weakest first, or a place's card). `TerritoryService.giveUp` calls that colony's armies home and bars it from the place for `Game.GIVE_UP_PAUSE`, also across a rejoin; anyone else may take it at once, but a friend of whoever gave it up gets no "capture" metric until its garrison has been back. `derived.leftLand` tells the client | Owner's request; details by default |
 | Unit stats | Damage, speed and range rise along the progression curve | Owner |
 | HUD, starting values | $500, 5 builders, 20 soldiers, 50 workers, 7 territories, hotbar, side buttons | Owner's screenshot |
 | Home mound captured | Occupier's flag flies and skims 15% of sale income until retaken; nothing is destroyed | Default |

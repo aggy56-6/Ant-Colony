@@ -298,6 +298,7 @@ export type Derived = {
 	diggersBusy: number,
 	conquered: number,
 	conquerCap: number,
+	leftLand: { [string]: number }, -- territory id -> when it can be taken again after giving it up
 	armySlots: number,
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
 	friendBoost: number,

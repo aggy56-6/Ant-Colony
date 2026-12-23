@@ -365,32 +365,41 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			end)
 		end
 		local holder = row(4)
-		local count = if b.built then 3 else 2
-		Ui.button(
-			named("Move", "F"),
-			"dew",
-			{ LayoutOrder = 1, Size = wide(count), Parent = holder },
+		Ui.button(named("Move", "F"), "dew", { LayoutOrder = 1, Size = wide(3), Parent = holder }, function()
+			Bridge.selected:Fire(nil)
+			Bridge.move:Fire(uid)
+		end)
+		local button: Ui.Button
+		local function stash()
+			local text = Facts.stashed(def, State.me.buildings[uid])
+			Actions.send(button, function()
+				Bridge.toast:Fire("good", text)
+			end, "PickUp", uid)
+		end
+		button = Ui.button(
+			named("Stash", "C"),
+			"bark",
+			{ LayoutOrder = 2, Size = wide(3), Parent = holder },
 			function()
-				Bridge.selected:Fire(nil)
-				Bridge.move:Fire(uid)
+				local now = State.me.buildings[uid]
+				if now and Digging.precious(now, def, Clock.now()) then
+					Popups.confirm(dialogs, {
+						title = "Stash it?",
+						icon = "stash",
+						text = "It isn't finished yet. Digging starts over the next time you place it.",
+						yes = "Stash",
+						tone = "honey",
+						onYes = stash,
+					})
+				else
+					stash()
+				end
 			end
 		)
-		if b.built then
-			Ui.button(
-				named("Stash", "C"),
-				"bark",
-				{ LayoutOrder = 2, Size = wide(count), Parent = holder },
-				function(button)
-					Actions.send(button, function()
-						Bridge.toast:Fire("good", `{def.name} is back in your Stash`)
-					end, "PickUp", uid)
-				end
-			)
-		end
 		Ui.button(
 			named("Sell", "X"),
 			"berry",
-			{ LayoutOrder = 3, Size = wide(count), Parent = holder },
+			{ LayoutOrder = 3, Size = wide(3), Parent = holder },
 			function()
 				local price = Facts.payback(def, 1)
 				Popups.confirm(dialogs, {

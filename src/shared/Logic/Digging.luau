@@ -48,4 +48,9 @@ function Digging.progress(b: Types.Building, def: Types.BuildingDef, now: number
 	end
 	return math.clamp(1 - work / def.buildTime, 0, 1)
 end
+
+-- True when stashing this unfinished building throws away enough digging to ask first.
+function Digging.precious(b: Types.Building, def: Types.BuildingDef, now: number): boolean
+	return not b.built and Digging.progress(b, def, now) * def.buildTime >= Game.STASH_ASK
+end
 return Digging

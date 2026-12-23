@@ -333,6 +333,9 @@ function UIController.Start()
 		open("colony", id)
 	end)
 	Bridge.landTapped:Connect(landTapped)
+	Bridge.ask:Connect(function(question: Popups.Question)
+		Popups.confirm(layers.Overlay, question)
+	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject)
 		if input.KeyCode == Enum.KeyCode.ButtonB then
 			if window then

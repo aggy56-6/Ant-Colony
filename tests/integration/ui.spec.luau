@@ -745,4 +745,105 @@ return {
 		t.ok(w.has("Windows", "Remove from queue"), "a tap leads there, also to another branch")
 		w.h:assertClean()
 	end,
+	["land is given up from the war room: list, card, question, and room for more"] = function(t)
+		local w = boot()
+		local World = w.h:serverModule("World")
+		local slot = w.colony.slot
+		local mine = { "stump_" .. slot, "twig_" .. slot, "dew_" .. slot }
+		w.open("colony", "land")
+		t.ok(w.has("Windows", "You hold no land yet"))
+		for _, id in mine do
+			World.set({ "territories", id, "owner" }, "7")
+			World.set({ "territories", id, "progress" }, 1)
+		end
+		w.colony:derive("conquered", 3)
+		w.h:advance(0.5)
+		t.ok(w.has("Windows", "3 of 7 places held"))
+		t.eq(w.client("UI/Facts").held(w.State.world, "7"), { mine[2], mine[3], mine[1] }, "weakest first")
+		local listing = w.button("Windows", "GiveUp").Parent.Parent
+		t.eq(listing:FindFirstChild(mine[2]).LayoutOrder, 1)
+		w.h:fire(w.button("Windows", "GiveUp", listing:FindFirstChild(mine[2])), "Activated")
+		w.h:advance(0.3)
+		for _, r in w.sent do
+			t.ok(r[1] ~= "GiveUpTerritory", "asks first")
+		end
+		t.ok(w.has("Overlay", "You lose 10 workers and 5% income"))
+		w.press("Overlay", "Cancel")
+		t.eq(w.State.world.territories[mine[2]].owner, "7")
+		w.h:fire(w.button("Windows", "GiveUp", listing:FindFirstChild(mine[2])), "Activated")
+		w.h:advance(0.3)
+		w.press("Overlay", "Give up")
+		t.eq(w.last("GiveUpTerritory")[2], mine[2])
+		w.h:advance(0.5)
+		t.eq(w.State.world.territories[mine[2]].owner, nil)
+		t.eq(listing:FindFirstChild(mine[2]), nil)
+		t.ok(w.has("Windows", "2 of 7 places held"))
+		-- its card on the map, as when its flag is tapped in the yard
+		w.Bridge.territoryTapped:Fire(mine[2])
+		w.h:advance(0.4)
+		t.ok(w.has("Windows", "You gave this up. Back in"))
+		w.Bridge.territoryTapped:Fire(mine[3])
+		w.h:advance(0.4)
+		w.press("Windows", "GiveUp")
+		w.press("Overlay", "Give up")
+		t.eq(w.State.world.territories[mine[3]].owner, nil)
+		-- full: someone else's land leads to the list
+		w.colony:setSource("test", { { stat = "conquer.cap", op = "add", value = -6 } })
+		w.Bridge.territoryTapped:Fire("pebble_" .. slot)
+		w.h:advance(0.5)
+		w.press("Windows", "MakeRoom")
+		t.ok(w.has("Windows", "All full!"))
+		w.h:assertClean()
+	end,
+
+	["a building under way can be stashed from its card, with a question once much is dug"] = function(t)
+		local w = boot()
+		local function site(uid, work)
+			w.colony:set({ "buildings", uid }, {
+				id = "mantis_shrine",
+				x = 28,
+				z = 4,
+				rot = 0,
+				built = false,
+				queued = true,
+				stored = 0,
+				lastTick = w.h.epoch + w.h.time,
+				worker = false,
+				work = work,
+			})
+			w.h:advance(0.3)
+			w.Bridge.selected:Fire(uid)
+			w.h:advance(0.3)
+		end
+		local full = w.h:shared("Config/Buildings").get("mantis_shrine").buildTime
+		site("50", full)
+		w.h:fire(w.button("Hud", "Stash [C]", w.gui.Hud.Root.Building), "Activated")
+		w.h:advance(0.5)
+		t.eq(w.State.me.buildings["50"], nil, "just placed: no question")
+		t.eq(w.State.me.inventory.mantis_shrine, 1)
+		t.ok(w.toasts[#w.toasts]:find("Digging starts over", 1, true), w.toasts[#w.toasts])
+		t.eq(w.gui.Hud.Root:FindFirstChild("Building"), nil, "the card closes")
+
+		site("51", full / 2)
+		w.h:fire(w.button("Hud", "Stash [C]", w.gui.Hud.Root.Building), "Activated")
+		w.h:advance(0.4)
+		t.ok(w.State.me.buildings["51"], "asks first")
+		w.press("Overlay", "Stash")
+		t.eq(w.State.me.buildings["51"], nil)
+
+		site("52", full / 2)
+		w.h:input(roblox.Enum.KeyCode.C, "Begin")
+		w.h:advance(0.3)
+		t.ok(w.State.me.buildings["52"], "the key wants a second press")
+		t.ok(w.toasts[#w.toasts]:find("Press C again", 1, true), w.toasts[#w.toasts])
+		w.h:input(roblox.Enum.KeyCode.X, "Begin")
+		w.h:advance(0.3)
+		t.ok(w.State.me.buildings["52"], "and X after C does not sell")
+		w.h:input(roblox.Enum.KeyCode.C, "Begin")
+		w.h:input(roblox.Enum.KeyCode.C, "Begin")
+		w.h:advance(0.5)
+		t.eq(w.State.me.buildings["52"], nil)
+		t.eq(w.State.me.inventory.mantis_shrine, 3)
+		w.h:assertClean()
+	end,
 }

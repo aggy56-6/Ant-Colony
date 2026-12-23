@@ -302,4 +302,31 @@ return {
 		h:advance(0.5)
 		t.eq(h.funnel, { "1 joined", "2 placed_forager", "3 collected", "4 sold" })
 	end,
+	["stashing the first forager while it is dug takes the tutorial one step back, not off its rails"] = function(
+		t
+	)
+		local h = Harness.new()
+		h:runScripts("server")
+		h:advance(0.1)
+		local p = h:join("New", 5)
+		h:advance(1)
+		local c = h:serverModule("Services/ColonyService").get(p)
+		local root = h:serverModule("World").root
+		local Facts = h:find("StarterPlayer/StarterPlayerScripts/Client/UI/Facts", h:env("client", p))
+		local function step()
+			return Facts.tutorial(c.data, root, c.slot).key
+		end
+		t.eq(step(), "place")
+		for _ = 1, 3 do
+			local ok, uid = h:request(p, "Place", "crumb_pile", 28, 2, 0)
+			t.ok(ok, uid)
+			t.eq(step(), "dig")
+			t.ok(h:request(p, "PickUp", uid))
+			t.eq(step(), "place")
+		end
+		h:request(p, "Place", "crumb_pile", 28, 2, 0)
+		h:advance(2)
+		t.eq(step(), "collect")
+		h:assertClean()
+	end,
 }
