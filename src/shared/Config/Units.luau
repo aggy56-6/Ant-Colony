@@ -20,7 +20,7 @@ local rows: { { any } } = {
 	{ "wasp", "Paper Wasp", "flying", 5, 950, 95, 0.8, 14, 34, 2, 0, true, true, "sting", 0, "wasp", 1.3 },
 	{ "cricket", "Field Cricket", "infantry", 5, 1300, 150, 0.8, 6, 26, 2, 0, false, true, "melee", 0, "cricket", 1.3 },
 	{ "weevil", "Armored Weevil", "heavy", 5, 2600, 170, 1.1, 7, 13, 2.6, 0, false, true, "melee", 0, "weevil", 1.5 },
-	{ "velvet_ant", "Velvet Ant", "heavy", 5, 2400, 170, 1.1, 6, 16, 2.4, 0, false, true, "sting", 0, "velvet", 1.6 }, -- fliers cannot target it, see Sim
+	{ "velvet_ant", "Velvet Ant", "heavy", 7, 4000, 300, 1.1, 6, 16, 2.4, 0, false, true, "sting", 0, "velvet", 1.6 }, -- fliers cannot target it, see Sim
 	{ "bumblebee", "Bumblebee", "flying", 6, 1150, 165, 1.0, 15, 28, 2.4, 4, true, true, "sting", 0, "bumblebee", 1.5 },
 	{ "antlion", "Antlion", "artillery", 6, 900, 420, 2.6, 56, 11, 2.6, 9, false, true, "glob", 0, "antlion", 1.5 },
 	{ "lacewing", "Lacewing", "flying", 6, 1100, 0, 1.5, 16, 28, 2, 0, false, false, "spit", 160, "lacewing", 1.4 },
@@ -41,6 +41,13 @@ local rows: { { any } } = {
 	{ "boss_mantis", "The Old Mantis", "titan", 12, 250000, 2600, 1.6, 18, 8, 10, 12, true, true, "melee", 0, "mantis", 5 },
 	{ "boss_wasp_queen", "Wasp Matriarch", "titan", 12, 180000, 2200, 1.4, 30, 12, 9, 10, true, true, "sting", 0, "wasp", 5.5 },
 	{ "boss_termite_king", "Termite King", "titan", 12, 220000, 2000, 1.8, 14, 8, 10, 16, true, true, "melee", 0, "termite", 6 },
+	-- Night Market; each has a power below that no other unit has
+	{ "bolas_spider", "Bolas Spider", "infantry", 6, 3000, 440, 1.9, 34, 13, 2.8, 0, true, true, "spit", 0, "bolas", 1.4 },
+	{ "assassin_bug", "Assassin Bug", "infantry", 7, 4200, 330, 1.1, 6, 21, 2.6, 0, false, true, "sting", 0, "assassin", 1.5 },
+	{ "vampire_moth", "Vampire Moth", "flying", 7, 2400, 230, 1.0, 12, 30, 2.6, 0, true, true, "sting", 0, "vampire", 1.4 },
+	{ "jewel_wasp", "Jewel Wasp", "flying", 8, 5200, 620, 0.9, 14, 32, 2.8, 0, true, true, "sting", 0, "jewel", 1.7 },
+	{ "whip_scorpion", "Whip Scorpion", "artillery", 9, 14000, 2200, 2.6, 50, 13, 4.8, 8, true, true, "glob", 0, "whip", 1.9 },
+	{ "moon_roller", "Moon Roller", "titan", 11, 70000, 3600, 1.3, 12, 12, 7, 12, true, true, "melee", 0, "roller", 2.2 },
 }
 -- stylua: ignore end
 
@@ -51,9 +58,78 @@ local Units = {
 
 	-- Auras units carry themselves. Same-id auras don't stack.
 	auras = {
-		drummer = { radius = 25, stat = "unit.range", pct = 0.15 },
-		banner_major = { radius = 25, stat = "unit.damage", pct = 0.2 },
-	} :: { [string]: { radius: number, stat: string, pct: number } },
+		drummer = { radius = 25, stats = { ["unit.range"] = 0.15, ["unit.haste"] = 0.15 } },
+		banner_major = { radius = 25, stats = { ["unit.damage"] = 0.2 } },
+	} :: { [string]: { radius: number, stats: { [string]: number } } },
+	-- What the ants of the Night Market can do and nobody else. Times in seconds, distances in studs.
+	powers = {
+		drummer = {
+			kind = "aura",
+			name = "War beat",
+			text = "Friends near the drum strike 15% faster and reach 15% further.",
+		},
+		medic = {
+			kind = "mend",
+			name = "Field care",
+			text = "Licks wounded friends back to health in the middle of a battle.",
+		},
+		velvet_ant = { kind = "aura", name = "Night coat", text = "No flier can ever target it." },
+		banner_major = {
+			kind = "aura",
+			name = "Rally",
+			text = "Friends near the banner hit 20% harder.",
+		},
+		bolas_spider = {
+			kind = "web",
+			name = "Sticky web",
+			text = "Glues its target to the ground for 3 seconds. Fliers fall out of the sky.",
+			seconds = 3,
+			rest = 2, -- free again for at least this long, so nobody is held for good
+			bossSeconds = 1,
+			bossRest = 8,
+		},
+		assassin_bug = {
+			kind = "ambush",
+			name = "Ambush",
+			text = "No enemy can see it until its first strike, which hits 5 times as hard.",
+			times = 5,
+			rest = 6, -- without a fight, then it is hidden again
+		},
+		vampire_moth = {
+			kind = "drain",
+			name = "Blood feast",
+			text = "Half of the damage it deals heals it. When it is full, it heals your other ants.",
+			share = 0.5,
+		},
+		jewel_wasp = {
+			kind = "raise",
+			name = "Mind sting",
+			text = "Enemies it slays get up again and fight for you for 12 seconds.",
+			seconds = 12,
+			delay = 1.1, -- lies still first
+			health = 0.6, -- of what it had alive
+			most = 2, -- at once, per wasp
+		},
+		whip_scorpion = {
+			kind = "cloud",
+			name = "Acid cloud",
+			text = "Every shot leaves a cloud that burns all enemies inside for 4 seconds.",
+			seconds = 4,
+			radius = 11,
+			share = 0.2, -- of the shot's damage, each second
+		},
+		moon_roller = {
+			kind = "eclipse",
+			name = "Eclipse shield",
+			text = "Every 10 seconds of battle its moon shields all friends nearby for a quarter of their health.",
+			every = 10,
+			seconds = 6,
+			radius = 34,
+			share = 0.25,
+		},
+	} :: { [string]: Types.Power },
+	SUPPORT_SHARE = 0.4, -- supports have at least this much of the health of the colony's toughest soldier
+	BOSS_TIER = 12, -- from here on powers that take control of a creature work little or not at all
 	noAirTarget = { velvet_ant = true } :: { [string]: boolean }, -- fliers can't target these
 
 	-- Behaviour shared by every unit. Distances in studs, times in seconds.

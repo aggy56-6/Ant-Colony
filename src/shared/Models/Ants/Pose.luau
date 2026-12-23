@@ -71,6 +71,7 @@ export type Rig = {
 export type State = {
 	moving: number,
 	attack: number,
+	special: boolean?, -- the attack is the use of its power, see Nature
 	fly: boolean,
 	gait: number?, -- walked distance in cycles; without it legs run on time alone
 	-- everything below may be left out
@@ -114,6 +115,8 @@ local Pose = {
 		Foot = 14,
 		Feeler = 15, -- the bent outer half of an antenna
 		Load = 16, -- whatever is being carried
+		Bolas = 17, -- a weight on a thread
+		Orb = 18, -- a ball on the ground, rolling as far as its owner walks; amp = its radius
 	},
 	STRIKE_AT = Curves.STRIKE_AT, -- attack progress at which the blow lands
 	DUTY = 0.54, -- share of a cycle each foot spends on the ground
@@ -373,7 +376,8 @@ function Pose.apply(rig: Rig, root: CFrame, t: number, state: State, out: { CFra
 	local c = frame
 	Frame.clear(c)
 	if striking then
-		nature.attack(c, attack, size, rig.lunge, state.far or rig.lunge * 2, state.below or 0)
+		local act = if state.special then nature.special or nature.attack else nature.attack
+		act(c, attack, size, rig.lunge, state.far or rig.lunge * 2, state.below or 0)
 	end
 	if rig.detail ~= 2 then
 		-- habits make way for walking, fighting, watching and dying
@@ -531,6 +535,16 @@ function Pose.apply(rig: Rig, root: CFrame, t: number, state: State, out: { CFra
 				0,
 				sin(cycle - 0.7) * 0.13 * j.amp * moving + sin(t * 1.1) * 0.03
 			) + newV(0, c.load, 0)
+		elseif kind == K.Bolas then
+			local round = t * 9
+			local_ = Angles(c.cast + (sin(t * 1.9) * 0.12 + sin(cycle) * 0.2 * moving) * alive, 0, 0)
+				* Angles(0, round, 0)
+				* Angles(c.whirl, 0, 0)
+				* Angles(0, -round, 0)
+		elseif kind == K.Orb then
+			-- the ground it has covered, and what it is pushed on top of that
+			local far = gait * rig.stride * (state.advance or 1) + c.orb
+			local_ = Angles(-far / (j.amp * size), 0, 0) + newV(0, c.orbUp, -c.orb)
 		else
 			local_ = Angles(sin(t * 2.2 + j.phase) * j.amp, sin(t * 3.1 + j.phase) * j.amp, 0)
 		end

@@ -91,7 +91,7 @@ return {
 		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come }, "bossDefeated" { unit, share, amber },
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
-		Units = {}, -- (spawns: buffer?, deaths: buffer?) see Net/UnitCodec
+		Units = {}, -- (spawns: buffer?, deaths: buffer?, marks: buffer?) see Net/UnitCodec
 		UnitMoves = { unreliable = true }, -- buffer
 		UnitShots = { unreliable = true }, -- buffer
 	} :: { [string]: { unreliable: boolean? } },

@@ -101,18 +101,20 @@ end
 local function setNightMarket(isOpen: boolean)
 	local items: { { id: string, amber: number, stock: number } } = {}
 	if isOpen then
-		local pool = table.clone(Shop.nightMarket.pool)
-		for _ = 1, math.min(Shop.nightMarket.slots, #pool) do
-			local row = Pick.weighted(pool, function(r)
-				return r[2]
-			end, roll()) :: { any }
-			table.remove(pool, table.find(pool, row) :: number)
-			local def = Buildings.get(row[1])
-			table.insert(items, {
-				id = def.id,
-				amber = def.amber :: number,
-				stock = random:NextInteger(1, row[3]),
-			})
+		for _, shelf in Shop.nightMarket.shelves do
+			local rows = table.clone(shelf.rows)
+			for _ = 1, shelf.slots do
+				local row = Pick.weighted(rows, function(r)
+					return r[2]
+				end, roll()) :: { any }
+				table.remove(rows, table.find(rows, row) :: number)
+				local def = Buildings.get(row[1])
+				table.insert(items, {
+					id = def.id,
+					amber = def.amber :: number,
+					stock = random:NextInteger(1, row[3]),
+				})
+			end
 		end
 	end
 	World.set({ "nightMarket" }, {

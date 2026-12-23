@@ -751,7 +751,12 @@ return {
 		h:advance(Game.NIGHT_MARKET_CLOSED, 5)
 		local market = World.root.nightMarket
 		t.ok(market.open)
-		t.eq(#market.items, 6)
+		t.eq(#market.items, 7)
+		local best = {}
+		for _, sale in market.items do
+			best[h:shared("Config/Buildings").get(sale.id).rarity] = true
+		end
+		t.ok(best.Secret or best.Divine or best.Titan, "something for the biggest colonies every night")
 		local item = market.items[1]
 		item.stock = 1
 		t.eq(h:request(a, "BuyNightItem", item.id), false, "no Amber")

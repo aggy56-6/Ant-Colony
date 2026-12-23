@@ -11,10 +11,10 @@ local function lowest(rig, frames)
 	local low = math.huge
 	for i, part in rig.parts do
 		local cf, s = frames[i], part.Size
+		local x, y, z = cf.RightVector.Y * s.X, cf.UpVector.Y * s.Y, cf.LookVector.Y * s.Z
+		local round = part:FindFirstChildWhichIsA("SpecialMesh") -- a ball has no corners to reach down with
 		local r = (
-			math.abs(cf.RightVector.Y) * s.X
-			+ math.abs(cf.UpVector.Y) * s.Y
-			+ math.abs(cf.LookVector.Y) * s.Z
+			if round then math.sqrt(x * x + y * y + z * z) else math.abs(x) + math.abs(y) + math.abs(z)
 		) / 2
 		low = math.min(low, cf.Position.Y - r)
 	end

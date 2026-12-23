@@ -37,6 +37,7 @@ type Force = {
 	seats: { [number]: boolean },
 	turrets: { string },
 	rally: boolean, -- home is under attack: resting soldiers gather on the mound
+	toughest: number, -- health of its strongest soldier, which its supports grow with
 }
 export type Npc = {
 	owner: string, -- "neutral" or "event"
@@ -117,8 +118,13 @@ end
 local function statsOf(colony: Colony, uid: string, def: Types.UnitDef): Combat.Stats
 	local mutation = Mutations.byId[colony.data.buildings[uid].mutation or ""]
 	local mutated = if mutation then mutation.soldiers else 1
+	local health = colony:stat("unit.hp", def.class, def.hp)
+	if def.class == "support" then
+		-- a drummer is worth having beside giants only if it lives as long as they do; a medic heals more with it
+		health = math.max(health, forces[colony.id].toughest * Units.SUPPORT_SHARE)
+	end
 	return {
-		hp = colony:stat("unit.hp", def.class, def.hp) * auraBonus(colony, uid, "unit.hp") * mutated,
+		hp = health * auraBonus(colony, uid, "unit.hp") * mutated,
 		damage = colony:stat("unit.damage", def.class, def.damage)
 			* auraBonus(colony, uid, "unit.damage")
 			* mutated,
@@ -127,10 +133,16 @@ local function statsOf(colony: Colony, uid: string, def: Types.UnitDef): Combat.
 	}
 end
 
+-- Who makes room for whom when there are more barracks than the soldier cap allows. A support serves the whole army,
+-- so it never has to go for one more fighter.
+local function rank(def: Types.UnitDef): number
+	return if def.class == "support" then math.huge else def.tier
+end
+
 local function weakestOf(force: Force): Unit?
 	local weakest: Unit? = nil
 	for _, u in force.units do
-		if not weakest or u.def.tier < weakest.def.tier then
+		if not weakest or rank(u.def) < rank(weakest.def) then
 			weakest = u
 		end
 	end
@@ -148,6 +160,13 @@ local function restat(colony: Colony)
 	local force = forces[colony.id]
 	if not force then
 		return
+	end
+	force.toughest = 0
+	for _, barracks in force.order do
+		local def = barracks.unit
+		if def.class ~= "support" then
+			force.toughest = math.max(force.toughest, colony:stat("unit.hp", def.class, def.hp))
+		end
 	end
 	local cache: { [string]: Combat.Stats } = {}
 	for _, u in force.units do
@@ -234,7 +253,7 @@ local function hatchAll(now: number)
 					if #force.units >= cap then
 						-- better soldiers replace weaker ones, or a full colony could never upgrade its army
 						local weakest = weakestOf(force)
-						if not weakest or weakest.def.tier >= barracks.unit.tier then
+						if not weakest or rank(weakest.def) >= rank(barracks.unit) then
 							break
 						end
 						sim:remove(weakest)
@@ -316,7 +335,10 @@ local function rescan(colony: Colony)
 		end
 	end
 	table.sort(force.order, function(a, b)
-		if a.def.order ~= b.def.order then
+		local x, y = rank(a.unit), rank(b.unit)
+		if x ~= y then
+			return x > y
+		elseif a.def.order ~= b.def.order then
 			return a.def.order > b.def.order
 		end
 		return a.uid < b.uid
@@ -431,9 +453,47 @@ function UnitService.yardStrength(): (number, number)
 	return dps, health / math.max(1, count)
 end
 
+-- The fallen gets up on the side of the wasp that stung it, for a few seconds. It fills no barracks and no soldier cap.
+sim.onRise = function(victim: Unit, by: Unit): boolean
+	local force = forces[by.owner]
+	local power = by.power
+	if not force or not power then
+		return false
+	end
+	local nid = newNid()
+	local u = sim:spawn({
+		nid = nid,
+		owner = by.owner,
+		player = true,
+		slot = by.slot,
+		def = victim.def,
+		stats = {
+			hp = victim.maxHp * power.health :: number,
+			damage = victim.damage,
+			range = victim.range,
+			speed = victim.speed,
+		},
+		x = victim.x,
+		z = victim.z,
+		yaw = victim.yaw,
+		army = by.army,
+		seat = by.seat,
+		home = by.home,
+		goal = by.goal,
+		master = by,
+		fadesAt = sim.time + power.seconds :: number,
+	})
+	byNid[nid] = u
+	table.insert(spawnQueue, u)
+	return true
+end
+
 sim.onDeath = function(u: Unit, killer: string?)
 	byNid[u.nid] = nil
 	table.insert(deathQueue, u.nid)
+	if u.master then
+		return -- it had died before, and that was counted
+	end
 	if u.player then
 		local force = forces[u.owner]
 		if force then
@@ -484,7 +544,7 @@ local function spawnRow(u: Unit): UnitCodec.Spawn
 		x = u.x,
 		z = u.z,
 		hp = u.hp / u.maxHp,
-		flags = if barracks and barracks.mutation then 1 else 0,
+		flags = (if barracks and barracks.mutation then 1 else 0) + 2 * sim:status(u),
 	}
 end
 
@@ -494,7 +554,15 @@ local function sendMoves(list: { UnitCodec.Move })
 end
 
 local function snapshot()
-	if #spawnQueue > 0 or #deathQueue > 0 then
+	local marks: { UnitCodec.Mark } = {}
+	for _, u in sim.units do
+		local status = sim:status(u)
+		if status ~= u.sentStatus and u.alive then
+			u.sentStatus = status
+			table.insert(marks, { nid = u.nid, status = status })
+		end
+	end
+	if #spawnQueue > 0 or #deathQueue > 0 or #marks > 0 then
 		local rows: { UnitCodec.Spawn } = {}
 		for _, u in spawnQueue do
 			if u.alive then
@@ -504,7 +572,8 @@ local function snapshot()
 		fireReady(
 			"Units",
 			if #rows > 0 then UnitCodec.encodeSpawns(rows) else nil,
-			if #deathQueue > 0 then UnitCodec.encodeDeaths(deathQueue) else nil
+			if #deathQueue > 0 then UnitCodec.encodeDeaths(deathQueue) else nil,
+			if #marks > 0 then UnitCodec.encodeMarks(marks) else nil
 		)
 		table.clear(spawnQueue)
 		table.clear(deathQueue)
@@ -571,7 +640,8 @@ end
 
 function UnitService.Init()
 	Bus.settled:Connect(function(colony: Colony)
-		forces[colony.id] = { barracks = {}, order = {}, units = {}, seats = {}, turrets = {}, rally = false }
+		forces[colony.id] =
+			{ barracks = {}, order = {}, units = {}, seats = {}, turrets = {}, rally = false, toughest = 0 }
 		rescan(colony)
 	end)
 	Bus.buildingsChanged:Connect(rescan)
@@ -582,6 +652,11 @@ function UnitService.Init()
 		forces[colony.id] = nil
 		for _, u in table.clone(force.units) do
 			sim:remove(u)
+		end
+		for _, u in sim.units do
+			if u.master and u.owner == colony.id then
+				sim:remove(u)
+			end
 		end
 		for _, uid in force.turrets do
 			sim.turrets[colony.slot .. ":" .. uid] = nil
