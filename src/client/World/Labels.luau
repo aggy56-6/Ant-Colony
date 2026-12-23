@@ -108,7 +108,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		Name = "Crew",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.99),
-		Size = UDim2.fromScale(0.66, 0.27),
+		Size = UDim2.fromScale(0.8, 0.27),
 		BackgroundColor3 = Theme.soilDark,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = material ~= nil,
