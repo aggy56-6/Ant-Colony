@@ -198,6 +198,8 @@ end
 
 local scenes: { [string]: Scene } = {
 	crumb = { length = 2.5 },
+	crumb_reveal = { length = 2.5 },
+	crumb_giant = { length = 2.5 },
 	build = {
 		length = 3.5,
 		before = function(colony)

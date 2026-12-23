@@ -13,6 +13,7 @@ export type Take = {
 	keys: { Key },
 	settle: boolean?, -- comes to rest on its last key
 	walk: Walk?,
+	tall: number?, -- how much of the lens a tall picture uses
 }
 
 local V, Angles = Vector3.new, CFrame.Angles
@@ -25,16 +26,17 @@ local function trail(x: number, y: number, distance: number): Vector3
 	return TRAIL * V(x, y, -distance)
 end
 
+local CRUMB: Walk = {
+	looks = { "worker_crumb" },
+	count = 1,
+	speed = 4.5,
+	from = TRAIL * CFrame.new(0, 0, -178),
+}
 local takes: { Take } = {
 	{
 		scene = "crumb",
 		frame = "yard",
-		walk = {
-			looks = { "worker_crumb" },
-			count = 1,
-			speed = 4.5,
-			from = TRAIL * CFrame.new(0, 0, -178),
-		},
+		walk = CRUMB,
 		keys = {
 			{ t = 0, at = trail(1.6, 1.3, 185), look = trail(0, 3, 172), fov = 58 },
 			{ t = 1.2, at = trail(2.2, 1.9, 190.5), look = trail(0, 3.8, 176), fov = 60 },
@@ -138,6 +140,7 @@ local takes: { Take } = {
 	},
 	{
 		scene = "empire",
+		tall = 1,
 		frame = "yard",
 		settle = true,
 		keys = {
@@ -149,6 +152,31 @@ local takes: { Take } = {
 	},
 }
 Shots.takes = takes
+-- Other openings, to choose from.
+local openings: { Take } = {
+	{ -- its face fills the picture, then the camera races back and the Picnic rises behind it
+		scene = "crumb_reveal",
+		frame = "yard",
+		settle = true,
+		walk = CRUMB,
+		keys = {
+			{ t = 0, at = trail(0.9, 2.4, 183.4), look = trail(0, 2.4, 178), fov = 50 },
+			{ t = 0.9, at = trail(1.2, 2.3, 188), look = trail(0, 3, 181), fov = 54 },
+			{ t = 2.5, at = trail(4, 6, 206), look = trail(-1, 13, 180), fov = 66 },
+		},
+	},
+	{ -- the camera lies in the grass and the ant walks up until it towers over it
+		scene = "crumb_giant",
+		frame = "yard",
+		walk = CRUMB,
+		keys = {
+			{ t = 0, at = trail(1, 1.2, 192), look = trail(0, 4, 178), fov = 62 },
+			{ t = 1.2, at = trail(0.9, 1.2, 192.6), look = trail(0, 4.6, 183), fov = 66 },
+			{ t = 2.5, at = trail(0.8, 1.3, 193.2), look = trail(0, 5.2, 188), fov = 74 },
+		},
+	},
+}
+Shots.openings = openings
 
 -- Cubic through the keys whose speed follows their times, so uneven keys do not make the camera lurch.
 local function along(keys: { Key }, i: number, u: number, settle: boolean, read: (Key) -> any): any
@@ -176,9 +204,11 @@ function Shots.at(t: number): Take
 end
 
 function Shots.first(scene: string): Take?
-	for _, take in takes do
-		if take.scene == scene then
-			return take
+	for _, list in { takes, openings } do
+		for _, take in list do
+			if take.scene == scene then
+				return take
+			end
 		end
 	end
 	return nil

@@ -1,4 +1,5 @@
-# Films scenes in the running film copy of the place, in slow motion at the highest quality, and saves one 60 fps clip each.
+# Films scenes in the running film copy of the place, in slow motion at the highest quality. Saves the recordings in raw and
+# the takes, still slow, in slow; cut.ps1 makes the film of them. "tall:grow" films a scene for the vertical film.
 #   film.ps1 -Out <folder> [-Scenes clash,boss] [-Rate 0.25] [-Quality Level21]
 # Needs Studio open on the copy (Workspace attribute Trailer = true) with Rojo connected, and ffmpeg.
 param(
@@ -9,7 +10,6 @@ param(
 	[long]$Place = 105332462357544
 )
 $ErrorActionPreference = 'Stop'
-$len = @{ crumb = 2.5; build = 3.5; grow = 4; research = 1.5; queen = 1.5; march = 1.3; clash = 2.7; flag = 1.5; market = 3.5; boss = 5; empire = 3 }
 New-Item -ItemType Directory -Force "$Out\work" | Out-Null
 $work = (Resolve-Path "$Out\work").Path
 $speed = $Rate.ToString([Globalization.CultureInfo]::InvariantCulture)
@@ -32,8 +32,9 @@ $calls = @(
 	(Lua 'local p = game:GetService("Players").LocalPlayer; local t = os.clock(); while not p:GetAttribute("ClientReady") and os.clock() - t < 60 do task.wait(0.2) end task.wait(3) return "FILM ready " .. tostring(p:GetAttribute("ClientReady"))'),
 	(Lua "settings().Rendering.QualityLevel = Enum.QualityLevel.$Quality task.wait(1) return 'FILM quality ' .. tostring(settings().Rendering.QualityLevel)")
 )
-foreach ($s in $Scenes) {
-	$calls += Lua "local w = workspace w:SetAttribute('TrailerRate', $speed) w:SetAttribute('TrailerHold', true) w:SetAttribute('TrailerStage', '$s') local t = os.clock() while not w:GetAttribute('TrailerReady') and os.clock() - t < 110 do task.wait(0.1) end return 'FILM $s staged ' .. tostring(w:GetAttribute('TrailerReady')) .. string.format(' in %.0f s', os.clock() - t)" 'Server'
+foreach ($scene in $Scenes) {
+	$s = $scene.Replace("tall:", ""); $tall = "$($scene -ne $s)".ToLower()
+	$calls += Lua "local w = workspace w:SetAttribute('TrailerRate', $speed) w:SetAttribute('TrailerTall', $tall) w:SetAttribute('TrailerHold', true) w:SetAttribute('TrailerStage', '$s') local t = os.clock() while not w:GetAttribute('TrailerReady') and os.clock() - t < 110 do task.wait(0.1) end return 'FILM $s staged ' .. tostring(w:GetAttribute('TrailerReady')) .. string.format(' in %.0f s', os.clock() - t)" 'Server'
 	$calls += Record $true
 	$calls += Lua "workspace:SetAttribute('TrailerHold', nil) return 'go'" 'Server'
 	$calls += Lua "local w, n, t = workspace, 0, os.clock() while w:GetAttribute('TrailerStage') and os.clock() - t < 60 do game:GetService('RunService').RenderStepped:Wait() n += 1 end return string.format('FILM $s %.0f fps live, %.0f fps in the film, %.0f s', n / (os.clock() - t), n / (os.clock() - t) / $speed, os.clock() - t)"
@@ -46,22 +47,9 @@ finally {
 $clips = @([regex]::Matches($log, '[A-Z]:[^"]*?\.mp4') | ForEach-Object { $_.Value -replace '\\+', '\' } | Select-Object -Unique)
 "$($clips.Count) recordings for $($Scenes.Count) scenes"
 $i = 0
+New-Item -ItemType Directory -Force "$Out\raw" | Out-Null
 foreach ($c in $clips) {
-	$s = $Scenes[$i]; $i++
-	Push-Location $work
-	ffmpeg -v error -y -i $c -vf "scale=64:36,signalstats,metadata=print:key=lavfi.signalstats.VAVG:file=stats.txt" -an -f null -
-	Pop-Location
-	$t = 0
-	$rows = foreach ($line in Get-Content "$work\stats.txt") { if ($line -match 'pts_time:([\d.]+)') { $t = [double]$Matches[1] } elseif ($line -match 'VAVG=([\d.]+)') { [pscustomobject]@{ T = $t; Pink = [double]$Matches[1] -gt 190 } } }
-	$pink = @($rows | Where-Object Pink)
-	$gap = $null
-	for ($k = 1; $k -lt $pink.Count; $k++) { if ($pink[$k].T - $pink[$k - 1].T -gt 1) { $gap = $k; break } }
-	if ($null -eq $gap) { "no slates in $s ($c)"; continue }
-	$from = ($rows | Where-Object { $_.T -gt $pink[$gap - 1].T } | Select-Object -First 1).T
-	$real = $pink[$gap].T - $from
-	$seen = @($rows | Where-Object { $_.T -ge $from -and $_.T -lt $pink[$gap].T }).Count
-	$k = $len[$s] / $real # squeezed to its length in the film
-	$f = $k.ToString([Globalization.CultureInfo]::InvariantCulture)
-	ffmpeg -v error -y -ss $from -t $real -i $c -vf "setpts=(PTS-STARTPTS)*$f,fps=60,scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080" -t $len[$s] -an -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p "$Out\$s.mp4"
-	"{0}: {1:n1} s recorded for {2} s of film, {3:n0} frames per second of film" -f $s, $real, $len[$s], ($seen / $len[$s])
+	$name = $Scenes[$i].Replace(':', '_'); $i++
+	Copy-Item $c "$Out\raw\$name.mp4" -Force
+	& "$PSScriptRoot\trim.ps1" -In "$Out\raw\$name.mp4" -Out "$Out\slow\$name.mp4" -Tall:($name.StartsWith('tall_'))
 }

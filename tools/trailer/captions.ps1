@@ -9,7 +9,9 @@ $fonts = New-Object Drawing.Text.PrivateFontCollection
 $fonts.AddFontFile($font.FullName)
 function Draw([string]$name, [string]$text, [int]$size, [int]$edge) {
 	$path = New-Object Drawing.Drawing2D.GraphicsPath
-	$path.AddString($text, $fonts.Families[0], 0, $size, (New-Object Drawing.PointF 0, 0), [Drawing.StringFormat]::GenericTypographic)
+	$middle = New-Object Drawing.StringFormat ([Drawing.StringFormat]::GenericTypographic)
+	$middle.Alignment = 'Center'
+	$path.AddString($text, $fonts.Families[0], 0, $size, (New-Object Drawing.PointF 0, 0), $middle)
 	$box = $path.GetBounds()
 	$pad = $edge + 14
 	$move = New-Object Drawing.Drawing2D.Matrix
@@ -36,4 +38,5 @@ function Draw([string]$name, [string]$text, [int]$size, [int]$edge) {
 }
 foreach ($word in 'BUILD', 'GROW', 'RESEARCH', 'UPGRADE', 'FIGHT', 'PROSPER') { Draw $word.ToLower() $word 210 15 }
 Draw 'name' 'Ant Colony' 265 18
+Draw 'name_tall' "Ant`nColony" 330 22
 Draw 'play' 'Play now' 130 11

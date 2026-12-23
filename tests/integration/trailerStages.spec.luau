@@ -67,6 +67,12 @@ return {
 			end
 			return n
 		end
+		for _, opening in { "crumb_reveal", "crumb_giant" } do
+			film(opening, function()
+				local walkers = yard:FindFirstChild("Trailer")
+				return walkers and #walkers:GetDescendants() > 5
+			end)
+		end
 		film("build", function()
 			return built() >= 20
 		end)

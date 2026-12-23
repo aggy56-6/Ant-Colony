@@ -1,6 +1,7 @@
 --!strict
 -- Films the trailer. Only in Studio, and only in a place whose Workspace has the attribute Trailer = true.
 -- To film, set the attribute TrailerScene on Workspace to "all" or to a scene in `Shots`; it is cleared at the end.
+-- TrailerTall lays the camera on its side and hides the menus: turned upright, the recording is a sharp 9:16 picture.
 -- TrailerRate (1 = real time) slows the film down, for a computer that cannot draw it at full speed.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +28,7 @@ local SLATE_COLOR = Color3.fromRGB(255, 0, 255)
 local SLOWEST = 1 / 15 -- a hitch slows the film instead of cutting a piece out of it
 local STEP = "Trailer"
 local WIDE = 16 / 9
+local TALL = 0.82 -- of the lens: a tall picture is narrow, and shows more above and below
 
 local Trailer = {}
 
@@ -141,6 +143,7 @@ function Trailer.play(scene: string)
 	local rate = if Workspace:GetAttribute("FilmClock")
 		then 1
 		else math.clamp(tonumber(Workspace:GetAttribute("TrailerRate")) or 1, 0.05, 1)
+	local tall = Workspace:GetAttribute("TrailerTall") == true
 	local trove = Trove.new()
 	local camera = Workspace.CurrentCamera :: Camera
 	local wasFov = camera.FieldOfView
@@ -179,8 +182,8 @@ function Trailer.play(scene: string)
 	-- built before the first frame, so that no cut has to wait for them
 	local walks: { [Shots.Take]: (number) -> () } = {}
 	local crowds: { [Shots.Take]: Folder } = {}
-	for _, take in Shots.takes do
-		if take.walk and (not only or take == only) then
+	for _, take in if only then { only } else Shots.takes do
+		if take.walk then
 			local crowd = Instance.new("Folder")
 			walks[take] = column(take.walk, Shots.frame(take, slot), color, crowd)
 			crowds[take] = crowd
@@ -218,9 +221,11 @@ function Trailer.play(scene: string)
 				moveOn = act.start(props, plot, screen)
 			end
 		end
-		clear(if act and t - take.keys[1].t < (act.hide or math.huge) then act.layers else nil)
+		clear(if act and not tall and t - take.keys[1].t < (act.hide or math.huge) then act.layers else nil)
 		camera.CameraType = Enum.CameraType.Scriptable -- a spawning avatar takes it back
-		camera.CFrame, camera.FieldOfView = Shots.view(take, slot, t)
+		local view, fov = Shots.view(take, slot, t)
+		camera.CFrame = if tall then view * CFrame.Angles(0, 0, math.pi / 2) else view
+		camera.FieldOfView = if tall then fov * (take.tall or TALL) else fov
 		if walks[take] then
 			walks[take](t - take.keys[1].t)
 		end

@@ -1,6 +1,7 @@
 # Cuts the trailer from the slow clips that trim.ps1 made: speeds them up, puts the cuts on the beat, adds captions and sound.
-#   cut.ps1 -Clips <folder> -Captions <folder> -Out <mp4> [-Plain]     (-Plain: without captions)
-param([string]$Clips, [string]$Captions, [string]$Out, [switch]$Plain)
+#   cut.ps1 -Clips <folder> -Captions <folder> -Out <mp4> [-Show all|name|none] [-Opening crumb] [-Tall]
+# -Show name: only the game's name at the end, no other words. -Tall: 1080x1920, from the clips called tall_...
+param([string]$Clips, [string]$Captions, [string]$Out, [string]$Show = 'all', [string]$Opening = 'crumb', [switch]$Tall)
 $ErrorActionPreference = 'Stop'
 [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture
 $repo = Split-Path (Split-Path $PSScriptRoot)
@@ -13,7 +14,7 @@ $total = 0.0
 foreach ($s in $take.Keys) { $at[$s] = [math]::Round($total, 3); $total += $take[$s] }
 $total = [math]::Round($total, 3)
 $grade = @{
-	boss = "curves=all='0/0 0.15/0.19 0.35/0.36 0.65/0.54 1/0.95',eq=saturation=0.9,colorbalance=bh=0.03:rh=-0.03"
+	boss = "curves=all='0/0 0.15/0.18 0.5/0.48 1/0.95',eq=saturation=1.02,colorbalance=bh=0.02"
 	market = 'eq=gamma=1.25:contrast=1.04:saturation=1.08'
 }
 $words = @( # picture, from, to, height of its middle
@@ -36,8 +37,18 @@ $hits = @( # effect, when, volume
 	@('splat', ($at.clash + 0.9), 0.8), @('bite', ($at.clash + 1.2), 0.8), @('zap', ($at.clash + 1.5), 0.6),
 	@('splat', ($at.clash + 1.9), 0.8), @('bite', ($at.clash + 2.3), 0.8), @('capture', ($at.flag + 0.1), 1),
 	@('travel', $at.market, 0.9), @('weather', $at.boss, 0.9), @('roar', ($at.boss + 0.2), 1),
-	@('slam', ($at.boss + 2.0), 0.9), @('slam', ($at.boss + 3.7), 1), @('reward', ($at.empire + 1.0), 0.9)
+	@('bite', ($at.boss + 1.5), 0.8), @('splat', ($at.boss + 2.4), 0.7), @('slam', ($at.boss + 4.0), 1), @('reward', ($at.empire + 1.0), 0.9)
 )
+if ($Show -eq 'none') { $words = @() } elseif ($Show -eq 'name') { $words = @($words | Where-Object { $_[0] -eq 'name' }) }
+$zoom = 1
+if ($Tall) {
+	$zoom = 0.76
+	foreach ($w in $words) {
+		if ($w[0] -eq 'name') { $w[0] = 'name_tall'; $w[3] = 0.36 } elseif ($w[0] -eq 'play') { $w[3] = 0.58 } else { $w[3] = 0.74 }
+	}
+}
+# menus are wide: in a tall film they lie over a blurred copy of the picture
+$menu = @{ research = '1300:970:310:45'; queen = '860:1080:530:0' }
 $graph = [IO.Path]::GetTempFileName()
 $wav = "$Out.wav"
 
@@ -78,15 +89,23 @@ foreach ($s in $take.Keys) {
 	$sum += $take[$s]
 	$count = [int][math]::Round($sum * 60) - $frames # whole frames, without drifting off the beat
 	$frames += $count
-	$real = [double](ffprobe -v error -show_entries format=duration -of csv=p=0 "$Clips\$s.mp4")
-	$in += '-i', "$Clips\$s.mp4"
+	$file = if ($s -eq 'crumb') { $Opening } else { $s }
+	if ($Tall -and -not $menu[$s]) { $file = "tall_$file" }
+	$real = [double](ffprobe -v error -show_entries format=duration -of csv=p=0 "$Clips\$file.mp4")
+	$in += '-i', "$Clips\$file.mp4"
+	$pace = "(PTS-STARTPTS)*$([math]::Round($count / 60 / $real, 6))"
+	if ($s -eq 'boss') { # the first 3.4 of its 5 seconds a little faster, the last blow slowed down
+		$x = "((PTS-STARTPTS)*TB*$([math]::Round(5 / $real, 6)))"
+		$pace = "'if(lt($x,3.4),$x*2.8/3.4,2.8+($x-3.4)*2/1.6)/TB'"
+	}
+	$shape = if ($Tall -and $menu[$s]) { ",split[b$n][m$n];[b$n]scale=-2:1920,crop=1080:1920,gblur=sigma=28,eq=brightness=-0.06[d$n];[m$n]crop=$($menu[$s]),scale=1080:-2:flags=lanczos[o$n];[d$n][o$n]overlay=0:(H-h)/2" } else { '' }
 	$look = if ($grade[$s]) { $grade[$s] } else { 'eq=contrast=1.04:saturation=1.06' }
-	$f += "[$n]setpts=(PTS-STARTPTS)*$([math]::Round($count / 60 / $real, 6)),fps=60,tpad=stop_mode=clone:stop_duration=1,trim=end_frame=$count,setpts=PTS-STARTPTS,$look,setsar=1[v$n]"
+	$f += "[$n]setpts=$pace,fps=60,tpad=stop_mode=clone:stop_duration=1,trim=end_frame=$count,setpts=PTS-STARTPTS,$look$shape,setsar=1[v$n]"
 	$n++
 }
 $f += ((0..($n - 1) | ForEach-Object { "[v$_]" }) -join '') + "concat=n=${n}:v=1:a=0[p0]"
 $last = 'p0'
-if (-not $Plain) {
+if ($words.Count) {
 	$i = 0
 	foreach ($w in $words) {
 		$i++
@@ -95,7 +114,7 @@ if (-not $Plain) {
 		$in += '-loop', '1', '-framerate', '60', '-t', "$long", '-i', "$Captions\$($w[0]).png"
 		$size = 'if(lt(t,0.12),0.5+5*t,if(lt(t,0.24),1.1-0.8333*(t-0.12),1))' # springs open, a little too large at first
 		$fade = if ($w[2] -ge $total) { '' } else { ",fade=t=out:st=$($long - 0.1):d=0.1:alpha=1" }
-		$f += "[$n]format=rgba$fade,scale=w='2*trunc(iw*$size/2)':h='2*trunc(ih*$size/2)':eval=frame,setpts=PTS+$from/TB[c$i]"
+		$f += "[$n]format=rgba$fade,scale=w='2*trunc(iw*$zoom*$size/2)':h='2*trunc(ih*$zoom*$size/2)':eval=frame,setpts=PTS+$from/TB[c$i]"
 		$f += "[$last][c$i]overlay=x='(W-w)/2':y='H*$($w[3])-h/2':eof_action=pass[p$i]"
 		$last = "p$i"
 		$n++

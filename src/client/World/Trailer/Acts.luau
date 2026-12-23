@@ -79,6 +79,7 @@ local acts: { [string]: Act } = {
 			cursor.BackgroundTransparency = 1
 			cursor.AnchorPoint = Vector2.new(0.5, 0.5)
 			cursor.Size = UDim2.fromOffset(84, 84)
+			cursor.Rotation = if Workspace:GetAttribute("TrailerTall") then 90 else 0
 			cursor.Parent = screen
 			local pointer, bar = Pointer :: any, ContextBar :: any
 			local kind, ray, show = pointer.kind, pointer.ray, bar.show

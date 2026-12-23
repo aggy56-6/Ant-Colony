@@ -71,7 +71,9 @@ return {
 	["the camera never jumps inside a take, stays above the ground and ends still"] = function(t)
 		local h, p = boot(true, true)
 		local Shots = shots(h, p)
-		for _, take in Shots.takes do
+		local all = table.clone(Shots.takes)
+		table.move(Shots.openings, 1, #Shots.openings, #all + 1, all)
+		for _, take in all do
 			local first, last = take.keys[1].t, take.keys[#take.keys].t
 			local before, speed = nil, nil
 			for i = 0, math.floor((last - first) * 60) do
