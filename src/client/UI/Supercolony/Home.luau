@@ -104,7 +104,7 @@ end
 local function funds(doc: Types.Supercolony, card: Frame): () -> ()
 	heading("Shared Sugar", card)
 	Icons.at("sugar", 64, { Position = UDim2.fromOffset(14, 46), Parent = card })
-	Ui.title(Format.short(doc.funds), 46, "leaf", {
+	Ui.title(Format.short(doc.funds), 46, "gold", {
 		Position = UDim2.fromOffset(88, 50),
 		Size = UDim2.new(1, -106, 0, 50),
 		TextXAlignment = Enum.TextXAlignment.Left,

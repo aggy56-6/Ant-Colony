@@ -94,7 +94,7 @@ end
 
 -- The middle of the first visible button with this name or text, for pointer events
 local function find(player, layer, text)
-	for _, d in player.PlayerGui[layer]:GetDescendants() do
+	for _, d in player.PlayerGui:FindFirstChild(layer, true):GetDescendants() do
 		if (d:IsA("TextButton") and d.Name == text) or (d:IsA("TextLabel") and d.Text == text) then
 			return if d:IsA("TextButton") then d else d:FindFirstAncestorWhichIsA("TextButton") or d.Parent
 		end
@@ -303,6 +303,24 @@ local SHOTS = {
 		"building_barracks",
 		function(w)
 			w.Bridge.selected:Fire("7")
+		end,
+	},
+	{
+		"popup_confirm",
+		function(w)
+			w.Bridge.selected:Fire("4")
+			w.h:advance(1)
+			w.h:fire(find(w.player, "Building", "Sell"), "Activated")
+		end,
+	},
+	{
+		"popup_gift",
+		function(w)
+			w.Bridge.gift:Fire({
+				amber = 25,
+				buildings = { aphid_ranch = 1, sentry_mound = 2 },
+				boosts = {},
+			})
 		end,
 	},
 	{

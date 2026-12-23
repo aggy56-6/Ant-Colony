@@ -8,7 +8,6 @@ local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
 local Mutations = require(Shared.Config.Mutations)
-local Rarity = require(Shared.Config.Rarity)
 local Digging = require(Shared.Logic.Digging)
 local Economy = require(Shared.Logic.Economy)
 local Production = require(Shared.Logic.Production)
@@ -16,6 +15,7 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Actions = require(script.Parent.Actions)
+local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
@@ -36,6 +36,8 @@ local DOORS: { [string]: { text: string, screen: string, detail: string? } } = {
 	command = { text = "War room", screen = "colony" },
 }
 
+local HERO = 100 -- height of the picture at the top
+
 local BuildingPanel = {}
 
 -- Returns a function that closes it.
@@ -43,7 +45,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	local trove = Trove.new()
 	local building = State.me.buildings[uid]
 	local def = Buildings.get(building.id)
-	local color = Rarity.color[def.rarity]
+	local color = Cards.tint(def.rarity)
 	local width = if View.compact then 420 else 390
 	local touch = View.touch
 
@@ -69,6 +71,53 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	}, function()
 		Bridge.selected:Fire(nil)
 	end)
+	local hero = Ui.frame(
+		{
+			LayoutOrder = 1,
+			Size = UDim2.new(1, 0, 0, HERO),
+			BackgroundColor3 = Theme.white,
+		},
+		{
+			Ui.corner(14),
+			Ui.stroke(3.5),
+			Ui.gradient(Ui.shade(color, 0.25), Ui.shade(color, -0.25)),
+			Art.stand(
+				Ui.shade(color, -0.2),
+				{ Position = UDim2.fromOffset(6, HERO - 32), Size = UDim2.fromOffset(106, 26) }
+			),
+			Model3D.building(def.id, Cards.colonyColor(), {
+				Position = UDim2.fromOffset(2, -6),
+				Size = UDim2.fromOffset(114, 108),
+				ZIndex = 3,
+			}, { zoom = 1.1, outline = 0.045 }),
+			Ui.fit(def.name, 29, {
+				Position = UDim2.fromOffset(120, 12),
+				Size = UDim2.new(1, -124 - (if View.compact then 78 else 52), 0, 34),
+				ZIndex = 3,
+			}, 3),
+			Ui.frame({
+				Position = UDim2.fromOffset(120, 54),
+				Size = UDim2.fromOffset(112, 30),
+				BackgroundColor3 = Theme.ink,
+				BackgroundTransparency = 0.35,
+				ZIndex = 3,
+			}, {
+				Ui.round(),
+				Ui.fit(def.rarity, 21, {
+					Position = UDim2.fromOffset(8, 2),
+					Size = UDim2.new(1, -16, 1, -4),
+					TextColor3 = Ui.shade(color, 0.5),
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}, 2),
+			}),
+			closing.root,
+		} :: { any }
+	)
+	Art.dress(hero, color, width - 20, HERO, {
+		corner = 14,
+		light = Vector2.new(59 / (width - 20), 0.55),
+		rim = 0.4,
+	})
 	local card = trove:add(Ui.card({
 		Name = "Building",
 		Active = true,
@@ -76,34 +125,15 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		Position = UDim2.new(1, -14, 0.5, if View.compact then 24 else 0),
 		Size = UDim2.fromOffset(width, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = Theme.white,
 		ZIndex = 10,
 	}, {
-		Ui.stroke(4),
+		Ui.stroke(4.5),
+		Ui.gradient(Theme.paper:Lerp(Ui.shade(color, -0.5), 0.6), Theme.cream),
 		Ui.pad(10),
 		Ui.list("y", 10),
 		pop,
-		Ui.frame({
-			LayoutOrder = 1,
-			Size = UDim2.new(1, 0, 0, 92),
-			BackgroundColor3 = Theme.white,
-		}, {
-			Ui.corner(14),
-			Ui.gradient(Ui.shade(color, 0.4), color),
-			Model3D.building(def.id, Cards.colonyColor(), {
-				Position = UDim2.fromOffset(6, 4),
-				Size = UDim2.fromOffset(92, 84),
-			}),
-			Ui.fit(def.name, 27, {
-				Position = UDim2.fromOffset(104, 12),
-				Size = UDim2.new(1, -108 - (if View.compact then 78 else 52), 0, 30),
-			}, 3),
-			Ui.fit(def.rarity, 20, {
-				Position = UDim2.fromOffset(104, 48),
-				Size = UDim2.new(1, -190, 0, 24),
-				TextColor3 = Ui.shade(color, 0.7),
-			}, 2.5),
-			closing.root,
-		}),
+		hero,
 		info,
 		actions,
 	}))
@@ -111,17 +141,27 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	base:Destroy() -- the ink stroke replaces the card's paper edge
 
 	local function line(icon: string, text: string, tint: Color3?): TextLabel
-		local label = Ui.fit(text, 21, {
+		local label = Ui.fit(text, 22, {
 			FontFace = Theme.body,
 			TextColor3 = tint or Theme.text,
-			Position = UDim2.fromOffset(40, 2),
-			Size = UDim2.new(1, -44, 0, 25),
+			Position = UDim2.fromOffset(42, 4),
+			Size = UDim2.new(1, -50, 0, 26),
 		})
-		Ui.frame({
-			LayoutOrder = #info:GetChildren(),
-			Size = UDim2.new(1, 0, 0, 30),
-			Parent = info,
-		}, { Icons.at(icon, 30) :: GuiObject, label })
+		Ui.frame(
+			{
+				LayoutOrder = #info:GetChildren(),
+				Size = UDim2.new(1, 0, 0, 34),
+				BackgroundColor3 = Theme.ink,
+				BackgroundTransparency = 0.5,
+				Parent = info,
+			},
+			{
+				Ui.corner(11),
+				Ui.stroke(1.5, Ui.shade(color, 0.3), 0.7),
+				Icons.at(icon, 32, { Position = UDim2.fromOffset(4, 1) }),
+				label,
+			} :: { any }
+		)
 		return label
 	end
 	local function row(order: number): Frame
