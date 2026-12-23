@@ -92,6 +92,34 @@ local function rivals(w)
 	w.Bridge.open:Fire("supercolony", "find")
 end
 
+-- Everything up to a price learnt, this much Sugar, and perhaps something on the way
+local function learnt(upTo, sugar, active)
+	return function(me, _, h, shared)
+		me.research = { done = {}, active = {}, queue = {} }
+		me.sugar = sugar
+		me.derived.researchSlots = 2
+		for _, def in shared("Config/Research").list do
+			if def.id == active then
+				me.research.active[active] = h.epoch + h.time + def.time * 0.4
+			elseif def.cost <= upTo then
+				me.research.done[def.id] = true
+			end
+		end
+	end
+end
+-- A nest from as far away as the zoom goes
+local function overview(tab)
+	return function(w)
+		w.Bridge.open:Fire("research", tab)
+		w.h:advance(2, 1 / 30)
+		w.h:fire(w.player.PlayerGui.Windows:FindFirstChild("Dismiss", true), "Activated")
+		for _ = 1, 6 do
+			w.h:fire(w.player.PlayerGui.Windows:FindFirstChild("ZoomOut", true), "Activated")
+			w.h:advance(0.4, 1 / 30)
+		end
+	end
+end
+
 -- The middle of the first visible button with this name or text, for pointer events
 local function find(player, layer, text)
 	for _, d in player.PlayerGui:FindFirstChild(layer, true):GetDescendants() do
@@ -435,6 +463,19 @@ local SHOTS = {
 	{ "colony_armies", screen("colony", "armies") },
 	{ "colony_digs", screen("colony", "digs") },
 	{ "research", screen("research") },
+	{ "research_early", screen("research", "Foraging"), learnt(8000, 4000) },
+	{ "research_early_swarm", screen("research", "Swarm"), learnt(8000, 4000) },
+	{ "research_early_colony", screen("research", "Colony"), learnt(12000, 16000) },
+	{ "research_mid_foraging", screen("research", "auto_buy"), learnt(3e6, 6e6) },
+	{ "research_mid_swarm", screen("research", "army_4"), learnt(90000, 3e5, "army_4") },
+	{ "research_mid_colony", screen("research", "mind_2"), learnt(1e6, 3e6, "mind_2") },
+	{ "research_late", screen("research", "unlock_frostweb"), learnt(5e9, 3e10, "unlock_frostweb") },
+	{ "research_late_swarm", screen("research", "mantis_pact"), learnt(1e9, 6e9) },
+	{ "research_late_colony", screen("research", "queen_slot"), learnt(1e9, 1e9) },
+	{ "research_locked", screen("research", "tarantula_pact"), learnt(1e6, 6e9) },
+	{ "research_map", overview("Foraging"), learnt(3e6, 6e6) },
+	{ "research_map_swarm", overview("Swarm"), learnt(3e6, 6e6) },
+	{ "research_map_colony", overview("Colony"), learnt(3e6, 6e6) },
 	{
 		"research_queue",
 		screen("research", "swarm_2"),
@@ -444,7 +485,27 @@ local SHOTS = {
 			me.derived.researchSlots = 2
 		end,
 	},
-	{ "research_busy", screen("research", "luck_2") },
+	{ -- the nest showing itself, then an instinct being learned: the light runs on to what it opens
+		"research_film",
+		function(w)
+			w.env.spawn(w.State.Init)
+			w.h:advance(0.1)
+			w.Bridge.open:Fire("research", "bite_3")
+		end,
+		learnt(90000, 3e6, "bite_3"),
+		{
+			110,
+			function(w, i)
+				if i == 62 then
+					local done = table.clone(w.State.me.research.done)
+					done.bite_3 = true
+					w.h:shared("Net").fire(w.player, "State", "patch", {
+						{ p = { "research" }, v = { done = done, active = {}, queue = {} } },
+					})
+				end
+			end,
+		},
+	},
 	{
 		"hud_ranking", -- the leaderboard unfolded, also on a phone
 		function(w)
@@ -453,7 +514,6 @@ local SHOTS = {
 			end
 		end,
 	},
-	{ "research_swarm", screen("research", "Swarm") },
 	{ "queens", screen("queens") },
 	{ "queens_mine", screen("queens", "queens") },
 	{

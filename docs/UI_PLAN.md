@@ -31,5 +31,6 @@ The owner supplied screenshots of current viral games (shop, index, daily reward
 - [x] Moving textures: honey drips, drifting glow and specks in every window, candy stripes on bars, sparkles on rare cards
 - [x] Sparks on press, a shake on "no", sugar cubes flying into the wallet, the HUD swinging in
 - [x] Robux store in five tabs, Robux prices on shop cards, running boosts on the HUD
+- [x] Instinct Tree: three nests to drag and zoom through, lit by what is learned, with ants on the tunnels
 
-`lune run tools/preview/ui/shots .out/film.json "^film" 1920x1080` exports a short film of the motion, one shot per frame.
+`lune run tools/preview/ui/shots .out/film.json "^film" 1920x1080` exports a short film of the motion, one shot per frame; `^research_film` shows a nest opening and an instinct being learned.
