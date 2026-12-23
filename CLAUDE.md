@@ -1,5 +1,7 @@
 # Ant Colony (Roblox)
 
+**This is the `trailer` branch: it films the trailer and is never merged into the main game.** Game updates may be merged into it, never the other way. `servePlaceIds` in `default.project.json` lets Rojo connect only to the trailer copy of the place; keep it.
+
 New here? `docs/HANDOFF.md` says where things stand and what the owner prefers. Read `docs/ARCHITECTURE.md` first; its rules apply to every change. Research on the reference game is in `docs/research/`.
 
 - Set up tools once per machine: `tools/setup.sh`. Check everything: `tools/check.sh` (format, types, tests, build).
