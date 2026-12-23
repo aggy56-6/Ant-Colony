@@ -62,7 +62,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 - Drops and the first capture of the day (`Config/Bonus`, `BonusService`): the server picks a drop's time, tile and amount, and wants the avatar beside it. `derived.drop` shows it to its owner, `World/AmberDrop` draws it.
 - Last Ant Standing: see its section below.
 - These count `Bus.feat`, not `Bus.metric`: feats leave out whatever could be repeated for nothing. A place counts once an hour, soldiers of players up to `Hourly.DUELS` an hour, goods collected for time away not at all. Placing a stashed building again fires no "build" metric.
-- `lune run tools/amber [days] [seed]` measures Amber a day by source for a casual and an active player. Run it after changing any reward.
+- `lune run tools/amber [days] [seed] [army]` measures Amber a day by source for a casual and an active player. Run it after changing any reward.
 
 ## Interface
 
@@ -132,17 +132,19 @@ While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/Wo
 
 ## Last Ant Standing
 
-A single-player survival fight behind the mound beside the Night Market. Numbers: `Config/Trial`; they are the same for a new and a rich colony.
+A single-player survival fight behind the mound beside the Night Market. The player steers one of their queens; copies of their soldiers fight beside her. Numbers: `Config/Trial`.
 
 - **One fight, played twice.** `Logic/Trial` is a pure simulation at 30 ticks a second: one byte of input a tick, its own random numbers, no `math.sin`, positions rounded after every step. `TrialController` runs it at once; `TrialService` replays the inputs (`TrialMoves`, every half second) no faster than the clock allows, and only its state counts. Each batch carries a mark of the state; if it differs, the server's whole state comes back and the client goes on from there. So the state must stay plain data without holes, and `Trial.step` must not read anything but its arguments and the config.
-- **Schedule.** `world.trial = { open, changesAt, best? }`. A run may finish after the mound has closed.
-- **Pay.** `Trial.amber(score)` for the best run of an opening; playing again pays the difference, up to `PER_DAY`. Any end pays what was reached: death, leaving, a reset, a lost connection. `data.trial` remembers.
+- **Who goes in.** `Trial.entry(queen, strength, squads)` turns the army (`UnitService.squads`, nobody leaves the yard) into at most 14 ants that share its strength, once, on the server; it travels with the seed. Health and damage grow with `strength ^ army.weight` and enemies by `wave.grow` a wave, so twice the strength is worth two waves at any stage. Strong armies begin in a later wave.
+- **Abilities.** `Config/Trial.abilities`, one for each queen in `Config/Queens` (a spec insists), put together from the acts in `Logic/Trial` (`nova`, `field`, `bolt`...). A new queen needs a row there and a cast in `Models/Trial/Moves`.
+- **Schedule.** `world.trial = { opening, open, changesAt, best? }` follows the wall clock, so every server has the same opening. A run may finish after the mound has closed.
+- **Pay.** One run an opening: `data.trial.opening` is set when the first enemy comes, not when the card is opened. `Trial.amber(wave)`, up to `PER_DAY` a day. Any end pays what was reached: death, leaving, a reset, a lost connection. `data.trial` remembers.
 - **The avatar** is anchored at the mound by the server for as long as a run lasts. `Bridge.play` hides the yard's interface; toasts go to `Bridge.aside` meanwhile. `CameraController.lend` keeps the controls and lets go of the camera.
-- **Drawing.** `client/Trial/View` builds the arena far from the yard, only during a visit, glides between two ticks and reuses creatures; `client/Trial/Screen` is the interface.
+- **Drawing.** `client/Trial/View` builds the arena far from the yard, only during a visit, glides between two ticks and reuses creatures; `client/Trial/Screen` is the interface and `client/Trial/Door` the card at the mound.
 - **Models.** `Models/Trial`: `rig` (foes, the host), `queen`, `soldier`, all moved by one `pose`; a disc under each says whose side it is on, the queen has a ring. Abilities are seven shapes in `Trial/Powers`, shown like the warnings in `Trial/Pieces` with `show(cf, k)`.
 - **In the yard.** `Models/World/Mound` is part of the map (`World.mound`; a saved yard without one gets it at boot). `client/World/TrialHost` plays the host from `world.trial.open` alone, so all players see the same, and switches the prompt on once he is out; `AmbientController` sends the prompt to `TrialController.enter`.
 - **News.** `NoticeController` shows `UI/TrialNotice` once per opening, where the tips appear (each waits for the other), never in the tutorial, a film or a run, nor to someone whose run is used. The countdown in `Hud` exists only while one can go in.
-- `lune run tools/trial [runs]` lets scripted players of six skills play; run it after changing a number, and `tools/amber` after changing the pay. Pictures: the scene `trial_live` and the interface shots `trial_*`. In Studio `/trial` opens the mound.
+- `lune run tools/trial [runs]` lets scripted players take armies of seven ages in (`queens` after it compares the queens); run it after changing a number, and `tools/amber` after changing the pay. Pictures: the scene `trial_live` and the interface shots `trial_*`. In Studio `/trial` opens the mound.
 
 ## Sound
 

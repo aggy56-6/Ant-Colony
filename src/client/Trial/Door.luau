@@ -220,10 +220,19 @@ function Door.open(enter: (string) -> ())
 			shut
 		)
 		if now == "ready" then
-			picker(body, chosen, function(id)
-				chosen = id
-				show("ready" :: Mode)
-			end)
+			local function refresh()
+				local row = body:FindFirstChild("Court") :: any
+				local at = if row then row.CanvasPosition else nil
+				Ui.clear(body)
+				picker(body, chosen, function(id)
+					chosen = id
+					refresh()
+				end)
+				if at then
+					(body:FindFirstChild("Court") :: any).CanvasPosition = at
+				end
+			end
+			refresh()
 			Popups.selectOnGamepad(
 				Ui.button(
 					"Enter",
