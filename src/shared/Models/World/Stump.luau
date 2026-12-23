@@ -2,12 +2,14 @@
 -- A stump cut flush with the ground: its growth rings are the courtyard, torn bark is the curtain wall.
 -- Gates (no walls) at 0, 67.6, 180 and 292.4 degrees, where the lanes come in.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
 local rgb = Kit.rgb
 local Angles = CFrame.Angles
 local M = Enum.Material
+local floor = Layers.floor
 
 type Variant = { bark: Color3, wood: Color3, tall: number, extra: (Model, Random) -> () }
 
@@ -31,8 +33,8 @@ local variants: { Variant } = {
 					2,
 					{ color = rgb(150, 104, 68), material = M.Wood }
 				)
-				Props.leaf(m, top * C(6, 14, -5) * Angles(0.3, 1, 0.4), 15, rgb(110, 176, 62))
-				Props.leaf(m, top * C(-1, 17, -7) * Angles(0.5, -0.6, 0), 17, rgb(134, 198, 74))
+				Props.leaf(m, top * C(5, 14, -4.6) * Angles(0.3, 1, 0.4), 15, rgb(110, 176, 62))
+				Props.leaf(m, top * C(0.4, 16.4, -6.2) * Angles(0.5, -0.6, 0), 17, rgb(134, 198, 74))
 			end
 			Props.acorn(m, rim(33, 56), 13)
 			Props.acorn(m, rim(42, 58) * Angles(0, 0, 1.3) * C(0, -4, 0), 10)
@@ -143,20 +145,17 @@ local variants: { Variant } = {
 
 return function(m: Model, index: number, rng: Random)
 	local v = variants[index]
-	for i = 0, 5 do
-		Props.disc(
-			m,
-			C(),
-			0.2 + i * 0.05,
-			82 - i * 13.4,
-			if i % 2 == 0 then v.wood else Kit.shade(v.wood, -0.14),
-			M.Wood
-		)
+	-- the courtyard: darker growth rings inlaid in one pale disc
+	local grain = { color = Kit.shade(v.wood, -0.14), material = M.Wood, shadow = false }
+	Props.disc(m, C(), floor(1), 82, v.wood, M.Wood)
+	for i = 0, 1 do
+		Props.hoop(m, C(), floor(2), 34.3 - i * 13.4, 6.7, 10 - i * 2, grain)
 	end
+	Props.disc(m, C(), floor(2), 15, grain.color, M.Wood)
 	for i, d in { 40, 165, 290 } do -- drying cracks
 		Kit.block(
 			m,
-			rim(d, 25) * C(0, -0.01, 0) * Angles(0, 0.1, 0),
+			rim(d, 25) * C(0, floor(3) - 0.5, 0) * Angles(0, 0.1, 0),
 			V(1.1 - i * 0.15, 1, 20),
 			{ color = Kit.shade(v.wood, -0.45), shadow = false }
 		)
@@ -180,7 +179,7 @@ return function(m: Model, index: number, rng: Random)
 			Kit.block(
 				m,
 				base * C(0, h * 0.42, 1),
-				V(width * 0.98, h * 0.84, 2),
+				V(width * 0.95, h * 0.84, 2),
 				{ color = v.wood, material = M.Wood }
 			)
 			if s % 2 == 0 then
@@ -196,13 +195,13 @@ return function(m: Model, index: number, rng: Random)
 		end
 	end
 	for _, d in { 20, 47, 92, 124, 158, 202, 236, 268, 313, 340 } do -- root flares
-		local root = rim(d + rng:NextNumber(-3, 3), R + 5)
+		local root = rim(d + rng:NextNumber(-1.7, 1.7), R + 4) * Angles(0, rng:NextNumber(0.12, 0.2), 0) -- never quite square to the bark behind it
 		local reach = rng:NextNumber(20, 27)
 		-- wedges falling away from the wall
 		Kit.wedge(
 			m,
 			root * C(0, 4, -reach / 2 + 4),
-			V(8, 9 + reach * 0.2, reach - 5),
+			V(7.4, 9 + reach * 0.2, reach - 5),
 			{ color = Kit.shade(v.bark, 0.06), material = M.Wood }
 		)
 	end

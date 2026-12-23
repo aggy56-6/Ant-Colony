@@ -18,21 +18,33 @@ local PAINTED = { rgb(124, 194, 196), rgb(250, 232, 196), rgb(240, 148, 116), rg
 local IVY = { rgb(86, 158, 70), rgb(112, 182, 80), rgb(70, 138, 66), rgb(140, 202, 92) }
 
 -- Wall frame: origin at the foot of the fence, +Z into the yard.
-local function ivy(m: Instance, foot: CFrame, rng: Random, width: number, height: number, blossom: Color3)
+-- `back` is how far behind the origin the wall it clings to begins.
+local function ivy(
+	m: Instance,
+	foot: CFrame,
+	rng: Random,
+	width: number,
+	height: number,
+	blossom: Color3,
+	back: number
+)
 	for i = 1, 14 do
 		local t = (i - 1) / 13
 		local spread = width / 2 * (1 - t * 0.7)
 		local side = rng:NextNumber(17, 29) * (1 - t * 0.3)
+		local front = 9.8 + i % 3 * 1.4
+		local behind = back + i * 0.14
+		local x, tall = rng:NextNumber(-spread, spread), side * rng:NextNumber(0.6, 1)
 		Kit.block(
 			m,
-			foot * C(rng:NextNumber(-spread, spread), t * height + 5, 7 + i % 3 * 1.4),
-			V(side, side * rng:NextNumber(0.6, 1), 5),
+			foot * C(x, t * height + 5.2, (front - behind) / 2),
+			V(side, tall, front + behind),
 			{ color = Props.pick(rng, IVY), material = M.Grass, shadow = false }
 		)
 		if i % 5 == 0 then
 			Kit.block(
 				m,
-				foot * C(rng:NextNumber(-spread, spread), t * height, 12.4),
+				foot * C(x + rng:NextNumber(-0.3, 0.3) * side, t * height + 3.95, front - 0.35),
 				V(7, 7, 2),
 				{ color = blossom, shadow = false }
 			)
@@ -76,7 +88,7 @@ local function gate(m: Instance, foot: CFrame, width: number)
 	end
 	for _, x in { -1, 1 } do
 		local post = foot * C(x * (width / 2 + 9), 0, 2)
-		Kit.block(m, post * C(0, 108, 0), V(20, 216, 20), { color = PLANKS[4], material = M.Wood })
+		Kit.block(m, post * C(0, 107, 0), V(20, 218, 20), { color = PLANKS[4], material = M.Wood })
 		Kit.block(m, post * C(0, 219, 0), V(27, 8, 27), { color = PLANKS[3], material = M.Wood })
 		Kit.block(m, post * C(0, 227, 0), V(15, 9, 15), { color = PLANKS[1], material = M.Wood })
 	end
@@ -93,7 +105,7 @@ local function gate(m: Instance, foot: CFrame, width: number)
 		color = Kit.shade(wood, -0.14),
 		material = M.Wood,
 	})
-	Kit.block(m, foot * C(width / 2 - 14, 98, 9), V(20, 26, 3), { color = iron })
+	Kit.block(m, foot * C(width / 2 - 14, 98, 6.5), V(20, 26, 8), { color = iron })
 	Kit.block(
 		m,
 		foot * C(width / 2 - 14, 98, 13),
@@ -155,7 +167,7 @@ function Backdrop.fence(m: Model, rng: Random)
 			for _, y in { 40, 150 } do
 				Kit.block(
 					fine,
-					wall * C(-EDGE + (i - 0.5) * pitch, y, 11.4),
+					wall * C(-EDGE + (i - 0.5) * pitch, y, 11.2),
 					V(5, 5, 1.6),
 					{ color = rgb(92, 88, 104), shadow = false }
 				)
@@ -173,25 +185,24 @@ function Backdrop.fence(m: Model, rng: Random)
 			for i = 0, 7 do -- rails, each its own length of timber
 				local width = EDGE / 4
 				local x = -EDGE + (i + 0.5) * width
-				if side ~= 1 and i == 3 then
-					continue -- the gate
-				elseif side ~= 1 and i == 2 then
-					width, x = pitch * 2, -EDGE + pitch * 7
+				if side ~= 1 and (i == 2 or i == 3) then -- either side of the gate
+					width, x = pitch * 2, -EDGE + pitch * (if i == 2 then 7 else 11)
 				end
-				Kit.block(m, wall * C(x, y + i % 2 * 2, 7.6), V(width - 1, 17, 6), {
+				Kit.block(m, wall * C(x, y + i % 2 * 3, 7.6), V(width - 1, 17, 6), {
 					color = Kit.shade(PLANKS[(i + side) % #PLANKS + 1], -0.1),
 					material = M.Wood,
 				})
 			end
 		end
-		for i, x in { -720, -250, 330, 800 } do
+		for i, x in { -722, -250, 330, 802 } do
 			ivy(
 				fine,
 				wall * C(x + rng:NextNumber(-60, 60), 0, 0),
 				rng,
 				rng:NextNumber(90, 170),
-				rng:NextNumber(110, 205),
-				if i % 2 == 0 then rgb(255, 176, 208) else rgb(255, 246, 224)
+				rng:NextNumber(112, 176),
+				if i % 2 == 0 then rgb(255, 176, 208) else rgb(255, 246, 224),
+				-3
 			)
 		end
 		birdhouse(m, wall * C(({ 420, -470, 480 })[side + 1], 118, 18), PAINTED[side + 1])
@@ -211,11 +222,11 @@ function Backdrop.house(m: Model)
 	local fine = Props.fine(m)
 	local rng = Kit.random("house")
 	local cream, trim, roof = rgb(255, 232, 186), rgb(255, 252, 244), rgb(214, 104, 80)
-	Kit.block(m, C(0, 24, z + 30), V(1720, 48, 80), { color = rgb(206, 128, 100), material = M.Brick })
+	Kit.block(m, C(0, 23.6, z + 30), V(1720, 48.8, 80), { color = rgb(206, 128, 100), material = M.Brick })
 	for i = 0, 7 do -- clapboard
 		Kit.block(
 			m,
-			C(0, 78 + i * 60, z + 40 + i % 2 * 3) * Angles(0.05, 0, 0),
+			C(0, 78 + i * 60, z + 40) * Angles(0.05, 0, 0),
 			V(1680, 61, 60),
 			{ color = Kit.shade(cream, if i % 2 == 0 then 0 else 0.25), material = M.Wood, shadow = false }
 		)
@@ -231,8 +242,8 @@ function Backdrop.house(m: Model)
 			material = M.SmoothPlastic,
 			reflectance = 0.15,
 		})
-		Kit.block(m, C(x, y, z - 2), V(12, h, 20), { color = trim })
-		Kit.block(m, C(x, y, z - 2), V(w, 12, 20), { color = trim })
+		Kit.block(m, C(x, y, z - 2), V(12, h - 2, 20), { color = trim })
+		Kit.block(m, C(x, y, z - 2), V(w - 2, 12, 20), { color = trim })
 		for _, s in { -1, 1 } do
 			Kit.block(m, C(x + s * (w / 2 + 52), y, z + 2), V(62, h + 30, 18), { color = rgb(92, 156, 150) })
 		end
@@ -265,18 +276,18 @@ function Backdrop.house(m: Model)
 	for i = 0, 1 do
 		Kit.block(
 			m,
-			C(-290, 14 + i * 26, z - 34 + i * 24),
-			V(250 - i * 40, 28, 90),
+			C(-290, 13.6 + i * 26, z - 34 + i * 24),
+			V(250 - i * 40, 28.8, 90),
 			{ color = rgb(206, 198, 186), material = M.Slate, collide = true }
 		)
 	end
-	Kit.block(m, C(-290, 230, z + 4), V(190, 380, 22), { color = trim })
+	Kit.block(m, C(-290, 230, z + 4), V(190, 380, 23), { color = trim })
 	Kit.block(m, C(-290, 226, z), V(160, 356, 22), { color = rgb(86, 158, 196) })
 	Kit.block(m, C(-290, 320, z - 3), V(100, 110, 22), { color = rgb(190, 228, 244), reflectance = 0.1 })
 	Kit.block(m, C(-232, 214, z - 14), V(14, 14, 10), { color = rgb(255, 208, 84), material = M.Metal })
 	Kit.block(m, C(-290, 120, z - 12), V(110, 84, 4), { color = rgb(110, 178, 210) }) -- door panel, ant flap below
 	Kit.block(m, C(-290, 66, z - 14), V(40, 26, 4), { color = rgb(60, 52, 60), shadow = false })
-	Kit.block(m, C(-290, 43, z - 30), V(130, 4, 50), { color = rgb(226, 120, 92), material = M.Fabric })
+	Kit.block(m, C(-290, 56, z - 30), V(130, 4, 50), { color = rgb(226, 120, 92), material = M.Fabric })
 	for _, x in { -410, -170 } do -- porch lanterns
 		Kit.block(m, C(x, 300, z - 6), V(14, 34, 14), { color = rgb(84, 80, 92) })
 		Kit.block(m, C(x, 298, z - 20), V(22, 26, 18), { color = rgb(255, 216, 128), material = M.Neon })
@@ -312,8 +323,8 @@ function Backdrop.house(m: Model)
 			})
 		end
 	end
-	ivy(fine, C(768, 0, z + 6) * Angles(0, math.pi, 0), rng, 110, 420, rgb(255, 246, 224))
-	ivy(fine, C(-768, 0, z + 6) * Angles(0, math.pi, 0), rng, 100, 330, rgb(255, 176, 208))
+	ivy(fine, C(768, 0, z + 6) * Angles(0, math.pi, 0), rng, 110, 420, rgb(255, 246, 224), 8)
+	ivy(fine, C(-768, 0, z + 6) * Angles(0, math.pi, 0), rng, 100, 330, rgb(255, 176, 208), 8)
 end
 
 -- Crowns are piles of big leaf blocks, lighter towards the sun, on trunks that show through the gaps in the fence.
@@ -334,8 +345,8 @@ local function tree(m: Model, spot: CFrame, rng: Random, size: number, green: Co
 	clump(0, 0.18, 0, 0.86, 0.3, -0.08)
 	clump(0.04, 0.42, 0, 0.7, 0.26, 0.04)
 	clump(-0.02, 0.62, 0, 0.44, 0.2, 0.16)
-	clump(-0.4, 0.24, 0.1, 0.36, 0.26, 0.02)
-	clump(0.42, 0.14, 0.14, 0.4, 0.24, -0.04)
+	clump(-0.4, 0.24, 0.1, 0.36, 0.25, 0.02)
+	clump(0.43, 0.14, 0.19, 0.4, 0.24, -0.04)
 	clump(0.3, 0.52, 0.12, 0.26, 0.18, 0.12)
 	clump(-0.24, 0.5, 0.2, 0.28, 0.16, 0.1)
 	clump(0.06, 0.3, 0.4, 0.4, 0.22, 0.08)
@@ -356,7 +367,7 @@ function Backdrop.sky(m: Model, rng: Random)
 			local h = 206 + rng:NextNumber(-10, 26)
 			local at = wall * C(-EDGE + (i - 0.5) * EDGE / 6, 0, -EDGE - 70)
 			local green = Kit.shade(greens[2], rng:NextNumber(-0.14, 0.04))
-			Kit.block(m, at * C(0, h / 2, 0), V(EDGE / 6 + 2, h, 60), {
+			Kit.block(m, at * C(0, h / 2, 0), V(EDGE / 6, h, 60), {
 				color = green,
 				material = M.Grass,
 				shadow = false,

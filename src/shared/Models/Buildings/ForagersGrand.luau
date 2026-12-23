@@ -439,9 +439,10 @@ function B.glowworm_den(m: Model, c: Context)
 	for i = -2, 2 do
 		local len = 3.4 + (i + 2) * 2 % 3 * 1.1
 		local x, top = i * 2.4, 10.2 - math.abs(i) * 0.9
-		Kit.limb(m, V(x, top, -7.6), V(x, top - len, -7.6), 0.22, small(shade(glow, 0.4)))
-		Kit.ball(m, C(x, top - len, -7.6), 1.1, neon(lit, "Glow"))
-		Kit.ball(m, C(x, top - len * 0.5, -7.6), 0.7, neon(lit))
+		local z = -7.6 + math.abs(i) * 0.35 -- on the curve of the wall
+		Kit.limb(m, V(x, top, z), V(x, top - len, z), 0.22, small(shade(glow, 0.4)))
+		Kit.ball(m, C(x, top - len, z), 1.1, neon(lit, "Glow"))
+		Kit.ball(m, C(x, top - len * 0.5, z - 0.1), 0.7, neon(lit))
 	end
 	Soil.door(m, C(0, 0, -10), 3.5, 4.4, rock, c.colony)
 	-- lit burrows
@@ -468,7 +469,7 @@ function B.glowworm_den(m: Model, c: Context)
 		V(7, 25, 0.6),
 	}
 	for i, p in spine do
-		local s = 4.6 - math.abs(i - 3.4) * 0.35
+		local s = 4.6 - math.abs(i - 3.4) * 0.32
 		if i <= 4 then
 			Kit.ball(m, C(p), s, { color = rgb(214, 190, 128):Lerp(glow, i * 0.1) })
 		else
@@ -536,20 +537,20 @@ function B.moonwell(m: Model, c: Context)
 	Kit.ring(C(0, 0, 0) * A(0, PI / 4, 0), 4, 11.8, function(_, cf)
 		Kit.cylinder(m, cf * C(0, 4.4, 0), 6.4, 1.3, { color = stone, material = M.Marble })
 		Kit.block(m, cf * C(0, 7.8, 0), V(2, 0.6, 2), small(shade(stone, 0.35), M.Marble))
-		Soil.lantern(m, cf * C(0, 9, 0), 1.7, c.colony)
+		Soil.lantern(m, cf * C(0, 8.9, 0), 1.7, c.colony)
 	end)
-	Soil.door(m, C(0, 0, -13.6), 3.6, 6.4, stone, c.colony)
+	Soil.door(m, C(0, 0, -13.6), 3.7, 6.4, stone, c.colony)
 	for side = -1, 1, 2 do
 		for i = 0, 2 do
 			Kit.block(
 				m,
-				C(side * 5, 0.65 + i * 1.1, -13 + i * 1.6),
+				C(side * 5, 0.59 + i * 1.1, -13 + i * 1.6),
 				V(4, 1.3 + i * 0.4, 2),
 				small(shade(stone, -0.05), M.Marble)
 			)
 		end
 	end
-	for i, p in { V(-10.6, 1.4, -7), V(10.6, 1.4, -6.4), V(12.4, 0.6, 2), V(-12, 1, 3) } do -- night bells
+	for i, p in { V(-10.6, 1.2, -7), V(10.6, 1.2, -6.4), V(12.4, 0.6, 2), V(-12, 1, 3) } do -- night bells
 		twig(m, p, p + V(0, 2.4, 0), 0.35, rgb(80, 120, 120))
 		Kit.egg(m, C(p + V(0, 2.8, 0)), V(1.8, 1.4, 1.8), small(shade(dew, i % 2 * 0.3 - 0.15)))
 	end

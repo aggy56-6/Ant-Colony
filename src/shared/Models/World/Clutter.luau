@@ -1,6 +1,7 @@
 --!strict
 -- One landmark between each pair of plots (the Market Log has the sixth gap), built from big crossed blocks.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
@@ -16,7 +17,7 @@ local function gnome(m: Model, cf: CFrame)
 	Props.tier(m, cf * C(0, 5, 0), 4, 70, { color = stone, material = M.Slate, collide = true })
 	for _, x in { -14, 14 } do
 		Kit.block(m, cf * C(x, 15, -8), V(20, 12, 34), { color = boot })
-		Kit.block(m, cf * C(x, 23, 0), V(18, 8, 18), { color = Kit.shade(boot, 0.12) })
+		Kit.block(m, cf * C(x, 23, 0), V(18, 8, 17), { color = Kit.shade(boot, 0.12) })
 		Kit.block(m, cf * C(x, 11, -8), V(22, 4, 36), { color = Kit.shade(boot, -0.3), shadow = false })
 	end
 	Kit.block(m, cf * C(0, 31, 0), V(44, 12, 36), { color = rgb(120, 92, 70), collide = true })
@@ -44,7 +45,7 @@ local function gnome(m: Model, cf: CFrame)
 		Kit.block(m, cf * C(x * 19, 93, 0), V(5, 9, 8), { color = Kit.shade(skin, -0.08) })
 		Props.bar(m, cf * V(x * 26, 72, 0), cf * V(x * 35, 48, -12), 15, { color = blue })
 		Kit.block(m, cf * C(x * 35, 47, -13), V(18, 6, 18), { color = Kit.shade(blue, 0.45), shadow = false })
-		Kit.block(m, cf * C(x * 35.4, 40, -16), V(14, 13, 14), { color = skin })
+		Kit.block(m, cf * C(x * 35.4, 40.3, -16), V(14, 13, 14), { color = skin })
 	end
 	Kit.block(m, cf * C(0, 91, -21), V(11, 10, 12), { color = rgb(255, 172, 150) })
 	-- hat: a brim and five steps, tipping back
@@ -148,13 +149,13 @@ local function trowel(m: Model, cf: CFrame, rng: Random)
 	Kit.block(m, t * C(0, 64, 0), V(7, 28, 7), steel)
 	Kit.block(m, t * C(0, 80, 0), V(20, 10, 20), { color = rgb(255, 214, 90) })
 	for i = 0, 3 do -- ribbed grip
-		Kit.block(m, t * C(0, 94 + i * 17, 0), V(17 + i % 2 * 3, 17, 17 + i % 2 * 3), {
+		Kit.block(m, t * C(0, 93.5 + i * 17, 0), V(17 + i % 2 * 3, 17, 17 + i % 2 * 3), {
 			color = Kit.shade(rgb(240, 96, 72), i % 2 * 0.12),
 		})
 	end
-	Kit.block(m, t * C(0, 158, 0), V(12, 8, 12), { color = rgb(255, 214, 90) })
+	Kit.block(m, t * C(0, 156.8, 0), V(12, 8, 12), { color = rgb(255, 214, 90) })
 	for i = 1, 5 do
-		Props.pebble(m, cf * C(Layout.polar(i * 72, 62)), rng, rng:NextNumber(9, 17), soil)
+		Props.pebble(m, cf * C(Layout.polar(i * 72, 70)), rng, rng:NextNumber(8, 15.4), soil)
 	end
 	-- a worm, disturbed
 	local last = cf * V(-36, 6, -26)
@@ -197,8 +198,8 @@ local function wateringCan(m: Model, cf: CFrame)
 	end
 	local last: Vector3? = nil
 	for i = 0, 6 do
-		local a = -0.6 + i / 6 * 2.7
-		local p = cf * V(26 + math.cos(a) * 40, 58 + math.sin(a) * 40, 0)
+		local a = -1.3 + i / 6 * 3.85
+		local p = cf * V(28 + math.cos(a) * 36, 50 + math.sin(a) * 36, 0)
 		if last then
 			Props.bar(m, last, p, 9, { color = dark })
 		end
@@ -233,7 +234,7 @@ local function beachBall(m: Model, cf: CFrame)
 			shadow = false,
 		})
 	end
-	Kit.block(m, towel * C(0, 3, 44), V(70, 6, 12), { color = rgb(255, 208, 120), material = M.Fabric })
+	Kit.block(m, towel * C(0, 3, 43), V(71, 6, 12), { color = rgb(255, 208, 120), material = M.Fabric })
 end
 
 local Clutter = {}
@@ -262,7 +263,7 @@ end
 
 function Clutter.build(m: Model, rng: Random)
 	for i, spot in spots do
-		spot.build(m, CFrame.lookAt(foot(i), Vector3.zero), rng)
+		spot.build(m, CFrame.lookAt(foot(i), Vector3.zero) * C(0, Layers.LAWN, 0), rng)
 	end
 end
 

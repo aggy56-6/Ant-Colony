@@ -93,7 +93,7 @@ function B.frostweb_loom(m: Model, c: Context)
 			{ color = if i < 3 then c.colony else wood, material = M.Wood }
 		)
 	end
-	Soil.mound(m, C(0, 0, -3.6), V(9, 5, 9), rgb(226, 236, 246))
+	Soil.heap(m, C(0, 0, -3.6), V(9, 5, 9), rgb(226, 236, 246))
 	Soil.door(m, C(0, 0, -11.4), 3.6, 6, rgb(208, 222, 238), c.colony)
 	local shard = { color = ice, transparency = 0.06, reflectance = 0.12 }
 	for i, p in { V(-12, 0, 6.4), V(-8.4, 0, 9.6), V(12, 0, 6), V(9, 0, 9.8), V(11.6, 0, -4.6) } do
@@ -139,7 +139,7 @@ function B.sunstone_forge(m: Model, c: Context)
 				2.6 - j * 0.45,
 				{ color = bronze, material = M.Metal, collide = j == 1 }
 			)
-			Kit.ball(m, C(claw[j + 1]), 2.6 - j * 0.45, small(shade(bronze, 0.15), M.Metal))
+			Kit.ball(m, C(claw[j + 1]), 2.75 - j * 0.45, small(shade(bronze, 0.15), M.Metal))
 		end
 	end
 	Kit.ball(m, C(eye), 14, glass(rgb(255, 150, 50), 0.4))
@@ -310,7 +310,7 @@ function B.dream_hollow(m: Model, c: Context)
 			Kit.light(puff, lilac, 50, 2)
 		end
 	end
-	for i, p in { V(-2, 16.6, -7.4), V(4.4, 13, -8), V(-6.4, 9, -7), V(0.6, 7.6, -8.6), V(6.6, 17.6, -5) } do
+	for i, p in { V(-2, 16.6, -7.4), V(4.4, 13, -8), V(-6.4, 9, -6.7), V(0.6, 7.6, -8.45), V(6.6, 17.6, -5) } do
 		Kit.block(
 			m,
 			C(p) * A(PI / 4, i, PI / 4),
@@ -366,7 +366,7 @@ function B.elder_root(m: Model, c: Context)
 	Soil.pad(m, 41, 41, rgb(92, 104, 56))
 	Kit.cylinder(m, C(0, 1, 0), 2, 27, solid(rgb(96, 70, 50), M.Ground))
 	-- trunk
-	local widths = { 18, 15.6, 14, 13, 12.4 }
+	local widths = { 18, 15.6, 14, 12.8, 11.9 }
 	for i, w in widths do
 		Kit.cylinder(
 			m,
@@ -454,9 +454,16 @@ function B.elder_root(m: Model, c: Context)
 	end
 	-- sap lanterns on strings
 	for i, p in
-		{ V(-14, 28, -6), V(13.6, 28.6, -6), V(-6, 31.6, -9), V(7.6, 28, -9.4), V(15, 31, 4), V(-13, 29, 6) }
+		{
+			V(-14, 28, -6),
+			V(13.6, 28.6, -6),
+			V(-6, 31.6, -8.2),
+			V(7.6, 28, -8.6),
+			V(15, 31, 4),
+			V(-13, 29, 6),
+		}
 	do
-		Kit.cylinder(m, C(p + V(0, 3.4, 0)), 6, 0.2, small(rgb(224, 200, 140)))
+		Kit.cylinder(m, C(p + V(0, 3.9, 0)), 7, 0.2, small(rgb(224, 200, 140)))
 		Kit.egg(m, C(p), V(2, 2.8, 2), neon(if i % 3 == 0 then c.colony else rgb(255, 176, 50), "Glow"))
 	end
 	-- shelf mushrooms for stairs

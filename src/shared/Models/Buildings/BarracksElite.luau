@@ -33,7 +33,7 @@ function B.hornet_keep(m, c)
 		Kit.stack(m, C(x * 11.4, 12.9, 4), 4, 7.6, 3, 3, M.black)
 		M.claw(m, { V(x * 11.4, 15, 4), V(x * 11.6, 20.6, 4), V(x * 12.4, 24, 4) }, 1.7, M.black)
 		M.disc(m, C(x * 11.4, 5, 1), 2.6, 0.4, M.glow(rgb(255, 170, 60)))
-		M.banner(m, C(x * 11.4, 11.6, 0.2), 3.8, 8.4, c.colony)
+		M.banner(m, C(x * 11.4, 11.6, 0.34), 3.8, 8.4, c.colony)
 	end
 	Kit.cylinder(m, C(0, 20, 3), 1.4, 7, look(yellow))
 	Kit.cylinder(m, C(0, 21.2, 3), 1.4, 5.4, M.black)
@@ -62,13 +62,13 @@ function B.dragonfly_dock(m, c)
 	Kit.egg(m, C(0, 0, 0), V(32.6, 1.5, 26.8), look(Soil.mid, Enum.Material.Ground))
 	Kit.egg(
 		m,
-		C(0, 0.35, 0.4),
+		C(0, 0.38, 0.4),
 		V(29.6, 1.2, 23.6),
 		look(rgb(60, 150, 205), Enum.Material.Glass, { reflectance = 0.2 })
 	)
-	Kit.egg(m, C(2, 0.5, 1.6), V(20, 1.1, 14), tiny(look(rgb(96, 190, 226), Enum.Material.Glass)))
+	Kit.egg(m, C(2, 0.6, 1.6), V(20, 1.1, 14), tiny(look(rgb(96, 190, 226), Enum.Material.Glass)))
 	for i = 1, 5 do -- lolly-stick pier
-		Kit.block(m, C(0, 2, 6 - i * 3.2) * A(0, (i % 2 - 0.5) * 0.06, 0), V(9, 0.6, 2.9), solid(M.wood))
+		Kit.block(m, C(0, 2, 6 - i * 3.2) * A(0, (i % 2 - 0.5) * 0.06, 0), V(9, 0.6, 2.94), solid(M.wood))
 	end
 	for _, x in { -1, 1 } do
 		for _, z in { -11, -3 } do
@@ -99,8 +99,8 @@ function B.dragonfly_dock(m, c)
 	Kit.limb(m, V(0, 8, 7), V(0, 21.5, 7), 1.2, M.twig)
 	Kit.limb(m, V(0, 21, 7), V(0, 23, 5), 0.8, M.twig)
 	dragonfly(m, C(0, 24, 4) * A(0.16, 0.5, 0), 1.45, rgb(24, 140, 160), c.colony)
-	Kit.cylinder(m, C(-10.4, 1.05, -5.6), 0.3, 6.4, M.leaf) -- lily pads
-	Kit.cylinder(m, C(10.6, 1.05, -4), 0.3, 5, M.leaf)
+	Kit.cylinder(m, C(-10.4, 0.95, -5.6), 0.3, 6.4, M.leaf) -- lily pads
+	Kit.cylinder(m, C(10.6, 0.95, -4), 0.3, 5, M.leaf)
 	Kit.egg(m, C(-10.4, 1.7, -5.6), V(2.6, 1.8, 2.6), tiny(look(rgb(250, 190, 214))))
 end
 
@@ -109,7 +109,7 @@ function B.stag_arena(m, c)
 	local horn, tine = look(rgb(196, 96, 48)), look(rgb(224, 138, 76))
 	Kit.cylinder(m, C(0, 0.4, 0), 0.8, 32, solid(M.stoneDark))
 	Kit.cylinder(m, C(0, 0.6, 0), 0.9, 25, tiny(M.sand))
-	Kit.cylinder(m, C(0, 0.75, 0), 0.8, 9, tiny(look(Kit.shade(c.colony, -0.1), Enum.Material.Sand)))
+	Kit.cylinder(m, C(0, 0.8, 0), 0.8, 9, tiny(look(Kit.shade(c.colony, -0.1), Enum.Material.Sand)))
 	local count = 12
 	for i = 2, count - 2 do -- palisade ring, open at the front
 		local cf = A(0, i / count * 2 * math.pi, 0) * C(0, 0, -13.8)
@@ -120,7 +120,7 @@ function B.stag_arena(m, c)
 			M.spike(m, (cf * C(0, h - 3, 0)).Position, (cf * C(0, h + 4, -0.8)).Position, 2.2, M.bone)
 		end
 		if i % 4 == 2 then
-			M.banner(m, cf * C(0, h - 0.6, 1.1) * A(0, math.pi, 0), 3.8, 6.4, c.colony)
+			M.banner(m, cf * C(0, h - 0.6, 0.95) * A(0, math.pi, 0), 3.8, 6.4, c.colony)
 		end
 	end
 	for _, x in { -1, 1 } do -- gate posts and the great jaws
@@ -205,11 +205,11 @@ function B.scorpion_gate(m, c)
 		Kit.block(m, C(x * 6.8, 7.4, -5) * A(math.rad(-3), 0, 0), V(5.4, 14, 6), solid(wall))
 		Kit.block(m, C(x * 6.8, 14.8, -4.9), V(6.4, 1.6, 7), wallDark)
 		M.spike(m, V(x * 6.8, 12, -4.6), V(x * 8, 21.6, -7), 2, dark)
-		M.banner(m, C(x * 6.8, 13.4, -8.6), 3.8, 9.4, c.colony)
+		M.banner(m, C(x * 6.8, 13.4, -8.48), 3.8, 9.4, c.colony)
 	end
 	Kit.block(m, C(0, 11, -4.8), V(9, 3.6, 5), wallDark)
 	Kit.block(m, C(0, 5.1, -4.2), V(8.4, 8.2, 3), tiny(M.hole))
-	M.shield(m, C(0, 11, -7.6), 4.4, c.colony, M.gold)
+	M.shield(m, C(0, 11, -7.45), 4.4, c.colony, M.gold)
 	for i = 0, 2 do -- portcullis of stings
 		M.spike(m, V(-2.6 + i * 2.6, 10.4, -5.9), V(-2.6 + i * 2.6, 6.2, -6.2), 1.1, tiny(M.bone))
 	end
@@ -220,10 +220,11 @@ function B.scorpion_gate(m, c)
 		local prev = if i > 1 then tail[i - 1] else V(0, 6, 8)
 		local up = (p - prev).Unit
 		Kit.block(m, CFrame.fromMatrix(p, Vector3.xAxis, up), V(d * 0.9, d * 0.8, d * 0.8), shell)
+		local reach = (p - prev).Magnitude -- the joint runs from one plate to the next
 		Kit.block(
 			m,
-			CFrame.fromMatrix(p - up * d * 0.46, Vector3.xAxis, up),
-			V(d * 0.66, 1.4, d * 0.6),
+			CFrame.fromMatrix(p - up * reach / 2, Vector3.xAxis, up),
+			V(d * 0.66, reach, d * 0.6),
 			tiny(dark)
 		)
 	end
@@ -305,7 +306,7 @@ function B.mantis_shrine(m, c)
 			)
 		end
 		M.banner(m, C(x * 5.6, 8.6, -5.4), 3.4, 6, c.colony)
-		Kit.limb(m, V(x * 8.6, 2, -12), V(x * 8.6, 4, -12), 1, M.stoneDark)
+		Kit.limb(m, V(x * 8.6, 1.5, -12), V(x * 8.6, 4, -12), 1, M.stoneDark)
 		Kit.egg(m, C(x * 8.6, 4.8, -12), V(2.6, 2.2, 2.6), M.glow(c.colony)) -- shrine lamps
 	end
 	Kit.block(m, C(0, 5, -4.6), V(5.4, 5.6, 0.6), M.hole)

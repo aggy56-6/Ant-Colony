@@ -1,14 +1,11 @@
 --!strict
 -- Lawn, soil paths and the six plot beds. One invisible slab at y = 0 is the floor to walk on; the grass is
--- drawn a little lower so paths and beds can sit well above it without z-fighting from across the yard. (The grass
--- collides too: the default camera passes through invisible parts.)
---
--- Heights of everything flat, at least 0.04 apart where two can overlap: lawn -0.34, stripes -0.28, patches -0.22 to
--- -0.14, verge -0.1, puddles -0.05, paths 0 and 0.04, plot rim 0.09, bed 0.14, clods 0.19, owned land 0.24, placing grid
--- 0.31. Site floors start at 0.2 and the market's at 0.18.
+-- drawn a little lower so paths and beds can sit well above it. (The grass collides too: the default camera passes
+-- through invisible parts.) Heights of everything flat are in Layers.
 local Territories = require(script.Parent.Parent.Parent.Config.Territories)
 local Game = require(script.Parent.Parent.Parent.Config.Game)
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
@@ -33,7 +30,7 @@ function Ground.lawn(model: Model, rng: Random)
 	)
 	Kit.block(
 		model,
-		C(0, -8.34, 0),
+		C(0, Layers.UNDERLAY - 8, 0),
 		V(size, 16, size),
 		{ color = LAWN, material = M.Grass, collide = true, shadow = false }
 	)
@@ -42,37 +39,58 @@ function Ground.lawn(model: Model, rng: Random)
 			if x ~= 0 or z ~= 0 then
 				Kit.block(
 					model,
-					C(x * size, -8.5, z * size),
+					C(x * size, Layers.FAR - 8, z * size),
 					V(size, 16, size),
 					{ color = FAR, material = M.Grass, shadow = false }
 				)
 			end
 		end
 	end
-	-- mowing stripes
+	-- mown strips, side by side
 	local width = Layout.YARD * 2 / 13
-	for i = 1, 13, 2 do
+	for i = 1, 13 do
 		Kit.block(
 			model,
-			C(-Layout.YARD + (i - 0.5) * width, -0.78, 0),
-			V(width, 1, Layout.YARD * 2),
-			{ color = STRIPE, material = M.Grass, shadow = false }
+			C(-Layout.YARD + (i - 0.5) * width, Layers.LAWN - 0.5, 0),
+			V(width, 1, size),
+			{ color = if i % 2 == 1 then STRIPE else LAWN, material = M.Grass, shadow = false }
 		)
 	end
-	for i = 1, 34 do -- darker and lighter turf in stepped, square-cornered patches
+	-- darker and lighter turf in stepped, square-cornered patches; no two overlap
+	local taken: { { at: Vector3, reach: number } } = {}
+	for _ = 1, 34 do
 		local r = Layout.YARD - 90
-		local spot = C(rng:NextNumber(-r, r), -0.72 + i % 3 * 0.04, rng:NextNumber(-r, r))
 		local size = rng:NextNumber(50, 120)
+		local at: Vector3
+		local free = false
+		while not free do
+			at = V(rng:NextNumber(-r, r), 0, rng:NextNumber(-r, r))
+			free = true
+			for _, other in taken do
+				local d = at - other.at
+				if math.max(math.abs(d.X), math.abs(d.Z)) < (size + other.reach) * 0.56 then
+					free = false
+					break
+				end
+			end
+		end
+		table.insert(taken, { at = at, reach = size })
 		local look = { color = Props.pick(rng, PATCHES), material = M.Grass, shadow = false }
+		local spot = C(at) * C(0, Layers.TURF - 0.5, 0)
 		Kit.block(model, spot, V(size, 1, size * 0.62), look)
 		Kit.block(model, spot * C(size * 0.08, 0, size * 0.04), V(size * 0.56, 1, size), look)
 	end
 end
 
--- Trims a lane so it stops just inside the territory rings at its ends.
+local RIM = 6.6 -- studs of soil around a plot's bed
+
+-- Trims a lane so it stops just inside the territory rings at its ends, or at the edge of a plot's soil.
 local function visible(lane: Layout.Lane): (Vector3, Vector3)
 	local a, b = lane.a, lane.b
 	local dir = (b - a).Unit
+	if Layout.inPlot(a, 1) then
+		a += dir * RIM
+	end
 	for _, def in Territories.list do
 		if def.kind ~= "Home" then
 			if (def.position - lane.a).Magnitude < 1 then
@@ -93,25 +111,27 @@ function Ground.lanes(model: Model, rng: Random)
 		local a, b = visible(lane)
 		local length = (b - a).Magnitude
 		local frame = CFrame.lookAt((a + b) / 2, b)
-		local function strip(width: number, y: number, color: Color3)
+		local function strip(width: number, y: number, color: Color3, short: number)
 			Kit.block(
 				model,
 				frame * C(0, y - 0.5, 0),
-				V(width, 1, length),
+				V(width, 1, length - short),
 				{ color = color, material = M.Ground, shadow = false }
 			)
 		end
-		strip(lane.width + 3, -0.1, VERGE)
-		strip(lane.width - 3, index % 2 * 0.04, PATH)
+		strip(lane.width + 3, Layers.VERGE, VERGE, 0)
+		strip(lane.width - 3, Layers.PATH + 0.005 + index % 2 * 0.01, PATH, 1)
 		-- overlapping slabs of soil break the ruler-straight edge
 		local steps = math.max(2, math.round(length / 34))
 		for i = 1, steps do
 			local along = ((i - 0.5) / steps - 0.5) * length
 			local side = if i % 2 == 0 then 1 else -1
 			local spot = frame * C(side * rng:NextNumber(1, 2.6), 0, along)
+			local turn = rng:NextNumber(-0.16, 0.16)
+			turn += math.sign(turn) * 0.06 -- never quite in line with the edge it crosses
 			Kit.block(
 				model,
-				spot * C(0, -0.55, 0) * CFrame.Angles(0, rng:NextNumber(-0.16, 0.16), 0),
+				spot * C(0, Layers.PATH - 0.5, 0) * CFrame.Angles(0, turn, 0),
 				V(lane.width * rng:NextNumber(0.9, 1.06), 1, rng:NextNumber(9, 19)),
 				{ color = PATH, material = M.Ground, shadow = false }
 			)
@@ -129,20 +149,20 @@ local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
 	local soil = rgb(172, 126, 84)
 	local widths = { 82, 70, 58, 46, 34, 24 }
 	for i, w in widths do
-		Props.tier(model, mound * C(0, (i - 1) * 5.6 - 0.4, 0), 6, w, {
+		Props.tier(model, mound * C(0, (i - 1) * 5.6 - 0.5, 0), 6.1, w, {
 			color = Kit.shade(soil, (i - 1) * 0.05 - i % 2 * 0.05),
 			material = M.Ground,
 		})
 	end
-	Kit.block(model, mound * C(0, 33.4, 0), V(15, 0.6, 15), { color = rgb(70, 46, 34), shadow = false })
+	Kit.block(model, mound * C(0, 33.45, 0), V(15, 0.6, 15), { color = rgb(70, 46, 34), shadow = false })
 	-- doorway: timber frame, dark inside, a step
 	Kit.block(
 		model,
-		mound * C(0, 8, -38),
+		mound * C(0, 8, -36.8),
 		V(23, 17, 12),
 		{ color = Kit.shade(soil, 0.12), material = M.Ground }
 	)
-	Kit.block(model, mound * C(0, 6.6, -44), V(13, 13, 1), { color = rgb(60, 38, 30), shadow = false })
+	Kit.block(model, mound * C(0, 6.6, -43.6), V(13, 13, 1.8), { color = rgb(60, 38, 30), shadow = false })
 	for _, x in { -1, 1 } do
 		Kit.block(
 			model,
@@ -168,7 +188,7 @@ local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
 		Kit.block(
 			model,
 			pane,
-			V(size + 1.8, size + 1.2, 1.6),
+			V(size + 1.8, size + 0.8, 1.6),
 			{ color = rgb(120, 82, 56), material = M.Wood }
 		)
 		Kit.block(model, pane, V(size, size - 0.6, 2.2), {
@@ -179,8 +199,8 @@ local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
 	end
 	for i, ledge in
 		{
-			{ 30, 12, 20 },
-			{ -29, 12, 16 },
+			{ 30, 12, 20.4 },
+			{ -29.4, 12, 16 },
 			{ 20, 17.6, -14 },
 			{ -21, 23, 0 },
 			{ 6, 23.2, 18 },
@@ -201,13 +221,13 @@ local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
 	end
 	-- winter stores: split logs one side, a crate of seeds the other
 	for i, p in { { 0, 2 }, { 5, 2 }, { 10, 2 }, { 2.5, 6 }, { 7.5, 6 } } do
-		local log = mound * C(-56 + p[1], p[2], -20)
+		local log = mound * C(-58 + p[1], p[2] - 0.1, -20)
 		Kit.block(model, log, V(4.4, 4, 18), { color = Kit.shade(Props.BARK, i * 0.05), material = M.Wood })
 		if i % 2 == 0 then
 			Kit.block(fine, log, V(3, 2.6, 18.5), { color = rgb(230, 194, 144), shadow = false })
 		end
 	end
-	local crate = mound * C(51, 0, -22) * CFrame.Angles(0, -0.3, 0)
+	local crate = mound * C(52, Layers.LAWN, -22) * CFrame.Angles(0, -0.3, 0)
 	Kit.block(model, crate * C(0, 4, 0), V(12, 8, 11), { color = rgb(206, 154, 98), material = M.WoodPlanks })
 	for i, p in { V(-3, 8.4, 2), V(3, 8.2, 1), V(0, 8.8, -3) } do
 		Kit.block(fine, crate * C(p) * CFrame.Angles(0, i, 0.2), V(4, 3, 4), {
@@ -215,9 +235,9 @@ local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
 			shadow = false,
 		})
 	end
-	Kit.ring(mound, 5, 46, function(i, spot)
+	Kit.ring(mound, 5, 47.5, function(i, spot)
 		if i > 1 then -- the first would stand in the doorway
-			Props.pebble(model, spot, rng, rng:NextNumber(6, 11))
+			Props.pebble(model, spot, rng, rng:NextNumber(5.5, 8.6))
 		end
 	end)
 end
@@ -227,13 +247,13 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 	local half = Layout.PLOT_HALF
 	Kit.block(
 		model,
-		plot * C(0, -0.41, 0),
-		V(half * 2 + 10, 1, half * 2 + 10),
+		plot * C(0, Layers.RIM - 0.5, 0),
+		V(half * 2 + RIM * 2, 1, half * 2 + RIM * 2),
 		{ color = rgb(120, 86, 58), material = M.Ground, shadow = false }
 	)
 	Kit.block(
 		model,
-		plot * C(0, -0.36, 0),
+		plot * C(0, Layers.BED - 0.5, 0),
 		V(half * 2, 1, half * 2),
 		{ color = rgb(140, 102, 70), material = M.Ground, shadow = false, name = "Bed" }
 	)
@@ -246,7 +266,7 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 				local clod = plot
 					* C(
 						(x - 0.5) * cell - half + rng:NextNumber(-3, 3),
-						-0.31,
+						Layers.CLOD - 0.5,
 						(z - 0.5) * cell - half + rng:NextNumber(-3, 3)
 					)
 				local size = rng:NextNumber(0.5, 0.78) * cell
@@ -271,13 +291,13 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 			if to > rim - 12 then -- no stub buried in the corner stone
 				to = rim
 			end
-			if side == 0 and from > -52 and from < 0 then
-				to = -16
+			if side == 0 and from > -60 and from < 0 then
+				to = -16.65 -- up to the gate post
 			end
 			local y = 1.6 + rng:NextNumber(-0.3, 0.3)
-			if not (side == 0 and from >= -16 and from < 16) then
-				local a = edge * V(from + 1, y, -rim + rng:NextNumber(-1, 1))
-				local b = edge * V(to - 1, y, -rim + rng:NextNumber(-1, 1))
+			if not (side == 0 and from >= -17 and from < 16) then
+				local za, zb = rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)
+				local a, b = edge * V(from + 1, y, -rim + za), edge * V(to - 1, y, -rim + zb)
 				local thick = rng:NextNumber(2.8, 3.6)
 				local bark = Kit.shade(Props.BARK, rng:NextNumber(0, 0.25))
 				Props.bar(model, a, b, thick, { color = bark, material = M.Wood })
@@ -285,8 +305,8 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 				if rng:NextNumber() < 0.6 then -- moss on the timber
 					Kit.block(
 						fine,
-						out * C(rng:NextNumber(-6, 6), y + thick / 2, 0),
-						V(rng:NextNumber(5, 11), 0.9, 3.8),
+						out * C(rng:NextNumber(-6, 6), y + thick / 2, (za + zb) / 2),
+						V(rng:NextNumber(5, 11), 0.9, thick + 1),
 						{
 							color = Props.pick(rng, Props.GRASS),
 							material = M.Grass,
@@ -311,7 +331,7 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 					Props.bloom(fine, foot, rng:NextNumber(6, 9), petal)
 					Props.bloom(fine, foot * C(4, 0, -2), rng:NextNumber(4, 7), petal)
 				else
-					Kit.block(fine, foot * C(0, 1.4, 0) * CFrame.Angles(0, what * 9, 0), V(6, 3.4, 4.6), {
+					Kit.block(fine, foot * C(0, 1, 0) * CFrame.Angles(0, what * 9, 0), V(6, 4.2, 4.6), {
 						color = Props.pick(rng, Props.STONE),
 						material = M.Slate,
 					})
@@ -322,10 +342,10 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 					})
 				end
 				if from > -rim then -- the corners have their own stones
-					Props.pebble(model, edge * C(from, 0, -rim), rng, rng:NextNumber(6, 9))
+					Props.pebble(model, edge * C(from, 0, -rim), rng, rng:NextNumber(8.6, 10))
 				end
 			else
-				to = 16
+				to = 16.65
 			end
 			from = to
 		end

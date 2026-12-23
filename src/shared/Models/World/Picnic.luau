@@ -1,6 +1,7 @@
 --!strict
 -- The centrepiece: a gingham blanket (the arena floor) with food standing on its rim, between the twelve lanes.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
@@ -17,16 +18,20 @@ local function blanket(m: Model)
 	local function flat(x: number, z: number, w: number, d: number, y: number, color: Color3)
 		Kit.block(m, C(x, y - 0.5, z), V(w, 1, d), { color = color, material = M.Fabric, shadow = false })
 	end
-	flat(0, 0, size + 6, size + 6, 0.2, rgb(196, 48, 46))
-	flat(0, 0, size, size, 0.28, CREAM)
+	flat(0, 0, size, size, Layers.floor(1), CREAM)
+	for _, side in { -1, 1 } do -- hem
+		local out = side * (size + 3) / 2
+		flat(0, out, size + 6, 3, Layers.floor(1), rgb(196, 48, 46))
+		flat(out, 0, 3, size, Layers.floor(1), rgb(196, 48, 46))
+	end
 	local function line(i: number): number
 		return (i * 2 - stripes - 1) * cell
 	end
 	for i = 1, stripes do
-		flat(line(i), 0, cell, size, 0.36, rgb(244, 154, 140))
-		flat(0, line(i), size, cell, 0.36, rgb(244, 154, 140))
+		flat(line(i), 0, cell, size, Layers.floor(2), rgb(244, 154, 140))
+		flat(0, line(i), size, cell, Layers.floor(2), rgb(244, 154, 140))
 		for j = 1, stripes do
-			flat(line(i), line(j), cell, cell, 0.44, RED)
+			flat(line(i), line(j), cell, cell, Layers.floor(3), RED)
 		end
 	end
 end
@@ -52,7 +57,7 @@ local function sandwich(m: Model, cf: CFrame)
 	end
 	for _, y in { 0, 19, 38 } do
 		slab(y, 6, w, 0, crust)
-		slab(y - 0.05, 6.3, w - 3, 0, crumb)
+		slab(y - 0.2, 6.5, w - 3, 0, crumb)
 	end
 	Kit.egg(m, cf * C(0, 44, 0), V(w * 0.96, 7, w * 0.96), { color = crust })
 	-- lettuce frills poke out as squashed leaves
@@ -64,13 +69,13 @@ local function sandwich(m: Model, cf: CFrame)
 			{ color = if i % 2 == 0 then rgb(120, 200, 70) else rgb(146, 218, 88) }
 		)
 	end)
-	slab(9, 5, w - 2, -0.05, rgb(240, 150, 142))
-	slab(14.4, 2.2, w + 1, 0.16, rgb(255, 200, 52))
+	slab(9, 7.6, w - 2, -0.05, rgb(240, 150, 142))
+	slab(16.4, 2.5, w + 1, 0.16, rgb(255, 200, 52))
 	for _, p in { { -9, -9 }, { 9, 9 }, { -9, 10 }, { 10, -9 } } do
-		Kit.cylinder(m, cf * C(p[1], 27, p[2]), 3.6, 22, { color = rgb(232, 66, 48) })
+		Kit.cylinder(m, cf * C(p[1], 26.8, p[2]), 3.8, 22, { color = rgb(232, 66, 48) })
 	end
-	slab(29.4, 5, w - 1, 0.06, rgb(236, 178, 112))
-	Kit.ring(cf * C(0, 36, 0), 6, 18, function(i, rim)
+	slab(28.6, 6.6, w - 1, 0.06, rgb(236, 178, 112))
+	Kit.ring(cf * C(0, 36.3, 0), 6, 18, function(i, rim)
 		Kit.egg(
 			m,
 			rim * Angles(if i % 2 == 0 then 0.2 else -0.2, 0, 0),
@@ -82,7 +87,7 @@ local function sandwich(m: Model, cf: CFrame)
 	for _, side in { -1, 1 } do
 		Kit.wedge(
 			m,
-			cf * C(side * 9, 12.6, -w / 2 - 0.8) * Angles(math.pi, 0, 0) * Angles(0, side * math.pi / 2, 0),
+			cf * C(side * 9, 14.6, -w / 2 - 0.5) * Angles(math.pi, 0, 0) * Angles(0, side * math.pi / 2, 0),
 			V(1, 5, 9),
 			{ color = rgb(255, 212, 84), shadow = false }
 		)
@@ -96,8 +101,8 @@ local function can(m: Model, cf: CFrame)
 	local steel = { color = rgb(214, 220, 226), material = M.Metal }
 	Kit.cylinder(
 		m,
-		cf * C(0, h / 2 + 2, 0),
-		h - 10,
+		cf * C(0, h / 2 + 1.5, 0),
+		h - 4,
 		d,
 		{ color = rgb(38, 164, 178), material = M.SmoothPlastic, collide = true }
 	)
@@ -190,7 +195,7 @@ local function basket(m: Model, cf: CFrame)
 	Kit.egg(m, cf * C(-9, h + 3, 0), V(22, 9, d - 3), { color = CREAM, material = M.Fabric })
 	Kit.block(
 		m,
-		cf * C(-10, h - 3.5, -d / 2 - 1.2) * Angles(0, 0, math.pi / 4),
+		cf * C(-10, h - 3.5, -d / 2 - 1.5) * Angles(0, 0, math.pi / 4),
 		V(12, 12, 0.6),
 		{ color = RED, material = M.Fabric }
 	)
@@ -246,7 +251,7 @@ local function cheese(m: Model, cf: CFrame)
 		V(20, 28, 34),
 		{ color = yellow, collide = true }
 	)
-	Kit.block(m, cf * C(0, 20.4, 16.4), V(28, 1, 1.4), { color = rgb(228, 74, 52) })
+	Kit.block(m, cf * C(0, 20.4, 16.4), V(28.3, 1, 1.6), { color = rgb(228, 74, 52) })
 	Kit.block(m, cf * C(0, 10, 17.4), V(28.4, 20.6, 1.2), { color = rgb(228, 74, 52) })
 	for _, p in { { 5, 9, 6 }, { 9, -3, 4 }, { -4, 12, 4 } } do -- and in the top
 		Kit.cylinder(m, cf * C(p[1], 20, p[2]), 0.4, p[3], { color = hole, shadow = false })

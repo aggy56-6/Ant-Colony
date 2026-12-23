@@ -37,7 +37,7 @@ function B.egg_chamber(m: Model, c: Context)
 	Kit.egg(m, C(-2.6, 4.8, 1.2) * A(0, 0, 0.3), V(1.7, 2.3, 1.7), { color = EGG })
 	Kit.egg(m, C(-0.7, 4.8, 1.4) * A(0, 0, -0.3), V(1.7, 2.3, 1.7), { color = EGG })
 	twig(m, V(-4.4, 1.6, 3.6), V(-3.7, 7.2, 3.6), 0.45, Props.green)
-	Props.leaf(m, C(-1.8, 7.3, 1.8) * A(-0.1, 0.9, 0.2), 6.4, 4)
+	Props.leaf(m, C(-2.3, 7.2, 2.3) * A(-0.1, 0.9, 0.2), 6.4, 4)
 	Kit.egg(m, C(-4.6, 0.6, -3.4), V(1.7, 1.3, 1.5), small(Props.stone, M.Slate))
 end
 
@@ -47,9 +47,9 @@ function B.larva_nook(m: Model, c: Context)
 	local box = C(0, 1.1, 0.2)
 	Kit.block(m, box * C(0, -0.4, 0), V(9.6, 0.8, 7), solid(rgb(224, 206, 170), M.Cardboard))
 	for side = -1, 1, 2 do
-		Kit.block(m, box * C(side * 4.6, 0.5, 0), V(0.5, 2.2, 7), small(rgb(236, 220, 188), M.Cardboard))
+		Kit.block(m, box * C(side * 4.65, 0.5, 0), V(0.5, 2.2, 7), small(rgb(236, 220, 188), M.Cardboard))
 	end
-	Kit.block(m, box * C(0, 0.3, -3.4), V(9.6, 1.8, 0.4), small(c.colony, M.Cardboard))
+	Kit.block(m, box * C(0, 0.3, -3.45), V(9.7, 1.8, 0.4), small(c.colony, M.Cardboard))
 	for i = -1, 1 do
 		local cf = box * C(i * 2.8, 1, -1.2)
 		Kit.egg(m, cf, V(2, 1.7, 3), { color = LARVA })
@@ -60,7 +60,7 @@ function B.larva_nook(m: Model, c: Context)
 		end
 	end
 	Kit.block(m, C(0, 3, 4), V(10.4, 5.4, 2.6), solid(rgb(206, 72, 56), M.Cardboard))
-	Kit.block(m, C(0, 5.6, 1.6) * A(0.16, 0, 0), V(10.4, 0.5, 6.4), solid(rgb(222, 86, 66), M.Cardboard))
+	Kit.block(m, C(0, 5.6, 1.6) * A(0.16, 0, 0), V(10.3, 0.5, 6.4), solid(rgb(222, 86, 66), M.Cardboard))
 	Kit.block(m, C(0, 5.9, 1.4) * A(0.16, 0, 0), V(4.4, 0.4, 3.4), small(rgb(250, 226, 170), M.Cardboard))
 	-- a spare match props the roof
 	Kit.block(m, C(4.7, 2.7, -1) * A(0.1, 0, 0), V(0.5, 5, 0.5), small(rgb(232, 206, 150), M.Wood))
@@ -73,7 +73,6 @@ function B.nursery(m: Model, c: Context)
 	Kit.egg(m, C(-3.4, 2.4, 1), V(9.6, 6.6, 8.4), solid(shade(Soil.light, 0.14), M.Ground))
 	Kit.egg(m, C(3.6, 2.2, 1), V(9.4, 6, 8.2), solid(Soil.light, M.Ground))
 	Kit.egg(m, C(0, 5, 1.2) * A(0, PI / 2, 0), V(7.4, 2.4, 11.4), { color = Props.green })
-	Kit.block(m, C(0, 6, 1.2), V(7.4, 0.4, 0.3), small(shade(Props.green, 0.35)))
 	for i = -1, 1 do
 		Kit.block(m, C(i * 2.4, 5.8, 1.2) * A(0, 0.3, 0), V(0.25, 0.4, 3.4), small(shade(Props.green, 0.35)))
 	end
@@ -85,14 +84,15 @@ function B.nursery(m: Model, c: Context)
 	twig(m, V(7, 0, -2.4), V(7, 8, -2.4), 0.4)
 	twig(m, V(7.4, 7.8, -2.4), V(2.4, 8.4, -3), 0.35)
 	for i, color in { rgb(255, 204, 70), c.colony, rgb(236, 110, 130) } do
-		Kit.cylinder(m, C(1.4 + i * 1.5, 7.3 + i % 2 * 0.3, -2.9), 1.8, 0.1, small(Props.cream))
-		Kit.ball(m, C(1.4 + i * 1.5, 6.3 + i % 2 * 0.3, -2.9), 1.2, small(color, nil, "Bob"))
+		local thread = C(1.4 + i * 1.5, 7.3 + i % 2 * 0.3, -3.12 + i * 0.18)
+		Kit.cylinder(m, thread, 1.8, 0.1, small(Props.cream))
+		Kit.ball(m, thread * C(0, -1, 0), 1.2, small(color, nil, "Bob"))
 	end
 	Props.face(m, C(-4.6, 2.9, -3.5), 1.6, rgb(255, 216, 146)) -- too excited to nap
 end
 
 function B.pupa_hall(m: Model, c: Context)
-	Soil.pad(m, 23.2, 17.4, Soil.dark)
+	Soil.pad(m, 23.2, 17.4, Soil.dark, true)
 	Kit.block(m, C(0, 0.6, 1), V(20, 1.2, 13), solid(shade(Props.bark, 0.12), M.WoodPlanks))
 	-- twig A-frames and a bark roof with an open front
 	for i = 0, 2 do
@@ -130,7 +130,7 @@ function B.mound_house(m: Model, c: Context)
 	Soil.pad(m, 23.2, 17.4, Soil.dark)
 	-- proper anthill: stacked heaps, a crater on top, doors at every level
 	Soil.mound(m, C(0, 0, 1), V(21.6, 5, 15.6), Soil.mid)
-	Soil.mound(m, C(1.4, 3, 1.4), V(15, 5, 12), Soil.light)
+	Soil.heap(m, C(1.4, 3, 1.4), V(15, 5, 12), Soil.light)
 	Soil.mound(m, C(0.4, 6.6, 1.6), V(9.4, 4.4, 8.6), shade(Soil.light, 0.2))
 	Kit.cylinder(m, C(0.4, 11, 1.6), 0.8, 4.4, small(shade(Soil.light, 0.05), M.Ground))
 	Kit.cylinder(m, C(0.4, 11.1, 1.6), 0.8, 3, small(Soil.hole))
@@ -150,7 +150,7 @@ end
 
 function B.clay_flats(m: Model, c: Context)
 	local clay = rgb(206, 134, 92)
-	Soil.pad(m, 23.2, 17.4, Soil.mid)
+	Soil.pad(m, 23.2, 17.4, Soil.mid, true)
 	-- pueblo of clay boxes
 	local rooms: { { at: Vector3, size: Vector3 } } = {
 		{ at = V(-5.4, 0, 2), size = V(11.4, 5, 10.6) },
@@ -246,7 +246,7 @@ function B.root_tower(m: Model, c: Context)
 		local yaw = i / 5 * 2 * PI + 0.4
 		Props.leaf(
 			m,
-			C(-0.2, 21.6, 0.6) * A(0, yaw, 0) * A(0.55 + i % 2 * 0.45, 0, 0) * C(0, 0, -3.6),
+			C(-0.2, 21.6 + i * 0.07, 0.6) * A(0, yaw, 0) * A(0.55 + i % 2 * 0.45, 0, 0) * C(0, 0, -3.6),
 			6.4,
 			3,
 			shade(Props.green, i % 3 * 0.1)

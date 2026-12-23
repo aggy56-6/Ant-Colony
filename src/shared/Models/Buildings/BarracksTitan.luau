@@ -27,18 +27,18 @@ function B.moth_citadel(m, c)
 		local fore = C(x * 12.4, 27, 11) * A(0, x * 0.16, x * -0.82)
 		Kit.block(m, fore * C(0, 1.8, 0), V(11.6, 19.6, 0.9), wingRim) -- broad tip, narrow root
 		Kit.block(m, fore * C(0, 1.4, 0), V(10, 18.4, 1.5), wing)
-		Kit.block(m, fore * C(0, -9, 0), V(7, 5, 1.3), wing)
-		Kit.block(m, fore * C(0, 8.6, -0.3), V(10.1, 1.6, 1.1), tiny(band))
-		eyeSpot(fore * C(0, 3, -0.5), 6)
+		Kit.block(m, fore * C(0, -10.2, -1.3), V(7, 8, 3.9), wing)
+		Kit.block(m, fore * C(0, 8.6, -0.35), V(10.1, 1.6, 1.1), tiny(band))
+		eyeSpot(fore * C(0, 3, -0.55), 6)
 		local hind = C(x * 11.4, 12.4, 12) * A(0, x * 0.16, x * -2.05)
 		Kit.block(m, hind, V(10.4, 15.4, 0.9), wingRim)
-		Kit.block(m, hind * C(0, -0.8, 0), V(8.6, 14, 1.5), wing)
-		eyeSpot(hind * C(0, 1.4, -0.4), 4.4)
+		Kit.block(m, hind * C(0, -0.8, 0), V(8.6, 13.4, 1.5), wing)
+		eyeSpot(hind * C(0, 1.4, -0.55), 4.4)
 		-- side cocoons
 		Kit.egg(m, C(x * 11.6, 6, -3), V(8, 17, 8), solid(silk))
 		Kit.cylinder(m, C(x * 11.6, 7.6, -3), 1, 8.1, tiny(silkDim))
 		M.spike(m, V(x * 11.6, 10, -3), V(x * 11.6, 20, -3), 2.4, silkDim)
-		M.banner(m, C(x * 11.6, 12.4, -7.4), 4, 8.4, c.colony)
+		M.banner(m, C(x * 11.6, 12.4, -7.1), 4, 8.4, c.colony)
 		Kit.limb(m, V(x * 11.6, 13.6, -3), V(x * 4, 19, 1), 0.4, tiny(silk))
 		-- feathered antennae
 		M.claw(m, { V(x * 1.8, 34, 1), V(x * 4.6, 39, -1), V(x * 9.6, 42.4, -3) }, 0.9, band)
@@ -111,7 +111,7 @@ function B.hercules_forge(m, c)
 		M.claw(m, { V(x * 6, 21, -6), V(x * 11, 25.4, -7.6), V(x * 14, 25.6, -10.6) }, 2, horn, amber)
 	end
 	Kit.block(m, C(0, 13.2, -9.4), V(34, 2.2, 4), M.wood)
-	M.shield(m, C(0, 12.4, -11.6), 4.6, c.colony, M.gold)
+	M.shield(m, C(0, 12.4, -11.75), 4.6, c.colony, M.gold)
 	Kit.block(m, C(0, 6.4, -6.6), V(11, 9.8, 1), M.hole)
 	Kit.egg(m, C(0, 2.6, -7.2), V(7, 4.6, 1.6), M.glow(ember)) -- hearth
 	Kit.block(m, C(0, 0.5, -19.3), V(13, 1, 3), solid(M.stone))
@@ -238,7 +238,7 @@ function B.velvet_burrow(m, c)
 	end
 	Kit.limb(m, V(-4, 6.7, -10.2), V(4, 6.7, -10.2), 0.6, tiny(M.gold))
 	Kit.cylinder(m, C(0, 5.4, 1.4), 1, 20.4, tiny(M.silk)) -- white stripe
-	M.shield(m, C(0, 8.6, -7.8) * A(math.rad(25), 0, 0), 3, c.colony, M.gold)
+	M.shield(m, C(0, 8.6, -7.5) * A(math.rad(25), 0, 0), 3, c.colony, M.gold)
 end
 
 function B.banner_court(m, c)
@@ -254,7 +254,7 @@ function B.banner_court(m, c)
 	-- pencil mast with the great banner
 	Kit.cylinder(m, C(0, 15, 3), 23, 2.6, solid(pencil))
 	Kit.cylinder(m, C(0, 27, 3), 1.6, 2.7, M.metal)
-	Kit.cylinder(m, C(0, 28.8, 3), 2.2, 2.7, look(rgb(240, 130, 140)))
+	Kit.cylinder(m, C(0, 28.8, 3), 2.2, 2.6, look(rgb(240, 130, 140)))
 	Kit.limb(m, V(-7.4, 25, 1.4), V(7.4, 25, 1.4), 0.9, M.gold)
 	Kit.block(m, C(0, 18, 1.2), V(12, 13.4, 0.4), M.cloth(c.colony))
 	for _, x in { -1, 1 } do
@@ -264,7 +264,7 @@ function B.banner_court(m, c)
 			V(0.4, 3.4, 6),
 			M.cloth(c.colony)
 		)
-		Kit.block(m, C(x * 5.6, 18, 1.1), V(0.8, 13.4, 0.5), tiny(M.gold))
+		Kit.block(m, C(x * 5.74, 18, 1.2), V(0.8, 13.2, 0.7), tiny(M.gold))
 		Kit.ball(m, C(x * 7.6, 25, 1.4), 1.8, M.gold)
 		-- jaws emblem
 		M.horn(
@@ -285,7 +285,7 @@ function B.banner_court(m, c)
 			tiny(look(c.colony))
 		)
 	end
-	Kit.egg(m, C(0, 15.4, 0.9), V(3, 3, 1), tiny(ivory))
+	Kit.egg(m, C(0, 15.4, 0.9), V(3, 3, 0.9), tiny(ivory))
 end
 
 return B

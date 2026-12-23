@@ -1,12 +1,14 @@
 --!strict
 -- Pebble Garrison: a ring of stacked stones, one kind of rock each. Lanes come in at 0, 126, 180 and 234 degrees.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
 local rgb = Kit.rgb
 local Angles = CFrame.Angles
 local M = Enum.Material
+local floor = Layers.floor
 
 local R = 37
 local function rim(degrees: number, radius: number): CFrame
@@ -42,8 +44,8 @@ local variants: { Variant } = {
 			for i = 0, 5 do
 				Kit.block(
 					m,
-					cf * C(0, 2 + i * 4, 0) * Angles(0, i * 0.5, 0),
-					V(15 - i * 1.4, 3.8, 13 - i * 1.2),
+					cf * C(0, 2.1 + i * 4.3, 0) * Angles(0, i * 0.5, 0),
+					V(15 - i * 1.4, 4.3, 13 - i * 1.2),
 					{
 						color = if i == 5 then v.accent else Kit.shade(v.stone, rng:NextNumber(-0.12, 0.12)),
 						material = M.Slate,
@@ -77,7 +79,7 @@ local variants: { Variant } = {
 		accent = rgb(232, 160, 92),
 		tower = function(m, cf, _, v)
 			for i = 0, 3 do
-				local h = 27 - i * 5
+				local h = 29.5 - i * 5
 				Kit.wedge(m, cf * Angles(0, i * 1.57, 0) * C(0, h / 2, 3) * Angles(0.08, 0, 0), V(9, h, 8), {
 					color = if i == 2 then v.accent else Kit.shade(v.stone, i * 0.08),
 					material = M.Slate,
@@ -100,7 +102,7 @@ local variants: { Variant } = {
 				Kit.block(
 					m,
 					cf * C(0, 6 + i * 6, 0) * Angles(0, i % 2 * 0.785, 0),
-					V(8.6, 5.9, 8.6),
+					V(8.6, 6, 8.6),
 					{ color = Kit.shade(v.stone, -0.07 * (i % 2)), material = M.Marble, collide = true }
 				)
 			end
@@ -138,13 +140,13 @@ local variants: { Variant } = {
 
 return function(m: Model, index: number, rng: Random)
 	local v = variants[index]
-	Props.disc(m, C(), 0.2, 76, Kit.shade(v.stone, -0.22), M.Pebble)
-	Props.disc(m, C(), 0.26, 66, Kit.shade(v.stone, 0.12), M.Pebble)
-	Props.disc(m, C(), 0.32, 26, Kit.shade(v.stone, -0.1), M.Pebble)
+	Props.disc(m, C(), floor(1), 76, Kit.shade(v.stone, -0.22), M.Pebble)
+	Props.disc(m, C(), floor(2), 66, Kit.shade(v.stone, 0.12), M.Pebble)
+	Props.disc(m, C(), floor(3), 26, Kit.shade(v.stone, -0.1), M.Pebble)
 	local fine = Props.fine(m)
 	local moss = { rgb(112, 172, 72), rgb(142, 196, 84) }
 	-- a worn ring of flagstones, no two the same tone, round an inlaid star
-	Kit.ring(C(0, -0.14, 0), 8, 23, function(i, spot)
+	Kit.ring(C(0, floor(3) - 0.5, 0), 8, 23, function(i, spot)
 		Kit.block(m, spot * Angles(0, i % 3 * 0.12 - 0.1, 0), V(11 + i % 2 * 2.4, 1, 8 - i % 3), {
 			color = if i % 5 == 0 then v.accent else Kit.shade(v.stone, i % 4 * 0.1 - 0.1),
 			material = M.Slate,
@@ -152,24 +154,29 @@ return function(m: Model, index: number, rng: Random)
 		})
 	end)
 	for i = 0, 1 do
-		Kit.block(m, C(0, -0.1 + i * 0.05, 0) * Angles(0, i * math.pi / 4, 0), V(15 - i * 3, 1, 15 - i * 3), {
-			color = if i == 0 then v.accent else Kit.shade(v.stone, 0.24),
-			material = M.Slate,
-			shadow = false,
-		})
+		Kit.block(
+			m,
+			C(0, floor(4 + i) - 0.5, 0) * Angles(0, i * math.pi / 4, 0),
+			V(15 - i * 3, 1, 15 - i * 3),
+			{
+				color = if i == 0 then v.accent else Kit.shade(v.stone, 0.24),
+				material = M.Slate,
+				shadow = false,
+			}
+		)
 	end
 	for i, d in { 70, 160, 215, 300 } do -- cracks, with grass in two of them
 		local crack = rim(d, 27) * Angles(0, i * 0.7, 0)
 		Kit.block(
 			fine,
-			crack * C(0, -0.08, 0),
+			crack * C(0, floor(4) - 0.5, 0),
 			V(0.5, 1, 9),
 			{ color = Kit.shade(v.stone, -0.45), shadow = false }
 		)
 		if i % 2 == 0 then
 			Kit.block(
 				fine,
-				crack * C(1, 0.2, 2),
+				crack * C(1, 0.4, 2),
 				V(3, 0.7, 2.2),
 				{ color = moss[1], material = M.Grass, shadow = false }
 			)
@@ -181,8 +188,8 @@ return function(m: Model, index: number, rng: Random)
 	for _, arc in { { 42, 82, 4 }, { 146, 166, 2 }, { 194, 214, 2 }, { 278, 318, 4 } } do
 		for i = 1, arc[3] do
 			local d = arc[1] + (arc[2] - arc[1]) * (i - 0.5) / arc[3]
-			local h = rng:NextNumber(4.6, 6.6)
-			local base = rim(d, R + 1) * Angles(0, rng:NextNumber(-0.12, 0.12), 0)
+			local h = rng:NextNumber(4.6, 5.5) + i % 2 * 1.1 -- neighbours never level
+			local base = rim(d, R + 1 + i % 2 * 0.35) * Angles(0, rng:NextNumber(-0.12, 0.12), 0)
 			local tone = Kit.shade(v.stone, rng:NextNumber(-0.16, 0.14))
 			-- two courses of cut blocks, the upper one narrower
 			Kit.block(
@@ -251,7 +258,7 @@ return function(m: Model, index: number, rng: Random)
 	for _, d in { 25, 98, 262, 335 } do -- a mossy foot on each tower
 		local foot = rim(d, R + 3)
 		for i = 0, 1 do
-			Kit.block(fine, foot * Angles(0, 0.4 + i * 1.5, 0) * C(0, 0.9, -8), V(6, 1.8, 3), {
+			Kit.block(fine, foot * Angles(0, 0.4 + i * 1.5, 0) * C(0, 0.9, -7.6), V(6, 1.8, 3), {
 				color = moss[i + 1],
 				material = M.Grass,
 				shadow = false,

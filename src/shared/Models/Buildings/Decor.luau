@@ -12,21 +12,21 @@ function B.clover(m)
 	for i, p in { V(-1.2, 3.4, -0.8), V(1.4, 2.4, -1.2), V(0.5, 4.2, 1.2) } do
 		local leaves = if i == 3 then 4 else 3 -- the tall one is lucky
 		Kit.limb(m, V(p.X * 0.4, 0, p.Z * 0.4), p, 0.24, tiny(M.leafDark))
-		Kit.ring(C(p) * A(0, i, 0), leaves, 0.75, function(_, cf)
+		Kit.ring(C(p) * A(0, i, 0), leaves, 0.62, function(_, cf)
 			Kit.egg(m, cf * A(-0.25, 0, 0), V(1.35, 0.25, 1.5), if i == 3 then M.leaf else M.leafDark)
 		end)
 	end
 end
 
 function B.dirt_path(m, c)
-	Kit.block(m, C(0, 0.04, 0), V(6, 0.12, 6), tiny(look(Soil.light, Enum.Material.Ground)))
+	Kit.block(m, C(), V(6, 2 * Soil.PAD, 6), tiny(look(Soil.light, Enum.Material.Ground)))
 	for i = 1, 6 do -- trodden pebbles
 		local x, z =
 			(i % 3 - 1) * 1.8 + c.rng:NextNumber(-0.5, 0.5), (i % 2) * 2.6 - 1.3 + c.rng:NextNumber(-0.7, 0.7)
 		local s = c.rng:NextNumber(0.8, 1.5)
 		Kit.egg(
 			m,
-			C(x, 0.08, z) * A(0, i, 0),
+			C(x, Soil.PAD, z) * A(0, i, 0),
 			V(s * 1.3, 0.24, s),
 			tiny(if i % 2 == 0 then M.stone else look(Soil.mid, Enum.Material.Ground))
 		)
@@ -42,7 +42,7 @@ function B.grass_tuft(m, c)
 			V(math.sin(a) * lean * 1.25, c.rng:NextNumber(4, 6.6) - lean * 0.7, math.cos(a) * lean * 1.25)
 		M.spike(m, root, tip, 0.85, if i % 2 == 0 then M.leaf else M.leafDark, 0.3)
 	end
-	for i, p in { V(1.5, 1.9, -1.5), V(-1.7, 2.3, -0.9), V(0.3, 1.4, -2) } do -- buds
+	for i, p in { V(1.4, 1.75, -1.4), V(-1.7, 2.3, -0.9), V(0.3, 1.5, -1.65) } do -- buds
 		local petal = ({ rgb(255, 214, 80), rgb(250, 150, 190), rgb(252, 250, 244) })[i]
 		Kit.egg(m, C(p) * A(-0.4, 0, 0), V(1.1, 0.8, 1.1), tiny(look(petal)))
 	end
@@ -52,8 +52,6 @@ function B.toadstool(m)
 	local red = look(rgb(222, 52, 44), nil, { reflectance = 0.05 })
 	Kit.cylinder(m, C(0, 2.7, 0), 5.4, 1.9, solid(M.bone))
 	Kit.egg(m, C(0, 0.6, 0), V(3.2, 3, 3.2), M.bone)
-	Kit.cylinder(m, C(0, 4.6, 0), 0.4, 3, tiny(M.silk))
-	Kit.cylinder(m, C(0, 5.7, 0), 0.5, 7.2, M.bone)
 	Kit.egg(m, C(0, 6, 0), V(8, 5, 8), red)
 	Kit.ring(C(0, 7.25, 0) * A(0, 0.3, 0), 5, 3.4, function(i, cf)
 		Kit.egg(m, cf * A(math.rad(-45), 0, 0), V(1.7 - i % 2 * 0.4, 0.5, 1.5 - i % 2 * 0.4), tiny(M.silk))
@@ -92,8 +90,8 @@ end
 function B.bottle_cap(m, c)
 	Kit.cylinder(m, C(0, 0.4, 0), 0.8, 16.6, solid(look(c.colony, Enum.Material.Metal)))
 	Kit.cylinder(m, C(0, 0.7, 0), 0.5, 13, tiny(M.bone))
-	Kit.cylinder(m, C(0, 0.8, 0), 0.5, 11.6, tiny(look(c.colony, Enum.Material.Metal)))
-	Kit.ring(C(0, 1.05, 0), 5, 5.2, function(_, cf) -- star pressed into the middle
+	Kit.cylinder(m, C(0, 0.85, 0), 0.5, 11.6, tiny(look(c.colony, Enum.Material.Metal)))
+	Kit.ring(C(0, 1.1, 0), 5, 5.2, function(_, cf) -- star pressed into the middle
 		M.spike(m, (cf * C(0, 0, 6.4)).Position, cf.Position, 2.6, tiny(M.bone), 0.4)
 	end)
 	for i = 0, 5 do -- crimped rim, two teeth to a bar
