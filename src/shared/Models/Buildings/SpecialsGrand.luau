@@ -234,7 +234,7 @@ function B.swap_post(m, c)
 	Soil.pad(m, 17.6, 17.6)
 	Kit.cylinder(m, C(0, 5, 3), 10, 1.6, solid(M.twig))
 	-- letterbox
-	Kit.block(m, C(0, 5.6, 1.4), V(5.6, 3.6, 6), Kit.studded(solid(look(c.colony)), "all"))
+	Kit.block(m, C(0, 5.6, 1.4), V(5.6, 3.6, 6), solid(look(c.colony)))
 	Kit.limb(m, V(0, 7.4, -1.6), V(0, 7.4, 4.4), 5.6, look(c.colony))
 	Kit.block(m, C(0, 6.6, -1.75), V(4, 0.8, 0.3), tiny(M.hole))
 	Kit.block(m, C(0, 5, -1.7), V(3, 2, 0.3) * 0.9, tiny(M.silk))
