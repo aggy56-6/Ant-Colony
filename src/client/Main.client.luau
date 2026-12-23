@@ -19,6 +19,7 @@ local ORDER = {
 	"TutorialController",
 	"TrackController",
 	"TipsController",
+	"TrialController",
 }
 
 local loaded: { any } = {}

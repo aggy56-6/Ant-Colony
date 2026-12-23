@@ -16,6 +16,8 @@ return {
 	-- World tells the UI
 	sprinting = Signal.new() :: Signal.Signal<boolean>,
 	cinema = Signal.new() :: Signal.Signal<boolean>, -- a film is on: the interface is out of the way
+	play = Signal.new() :: Signal.Signal<boolean>, -- a run of Last Ant Standing: the yard's interface is hidden meanwhile
+	aside = Signal.new() :: Signal.Signal<string, string>, -- a toast that came during one, (kind, text)
 	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | nil, detail (e.g. building id)
 	selected = Signal.new() :: Signal.Signal<string?>, -- own building uid tapped, nil = deselected
 	ask = Signal.new() :: Signal.Signal<any>, -- a yes/no question over everything, a Popups.Question

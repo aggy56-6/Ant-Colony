@@ -86,7 +86,7 @@ Trial.DIRECTIONS = 32
 Trial.DASH = 64
 Trial.PICK = 128
 -- Whoever appears at least this far out came through a gate, not out of the ground.
-Trial.GATE = Config.RADIUS - 7
+Trial.GATE = Config.RADIUS - 8
 local DIRECTIONS, DASH, PICK = Trial.DIRECTIONS, Trial.DASH, Trial.PICK
 
 -- An eighth of the circle written out; the rest by symmetry.

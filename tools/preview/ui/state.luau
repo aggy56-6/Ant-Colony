@@ -292,5 +292,11 @@ return function(h, shared)
 			{ id = "snail_shell", amber = 25, stock = 3 },
 		},
 	}
+	world.trial = {
+		open = true,
+		changesAt = now + 312,
+		best = { name = "KoalaKing", score = 7420, wave = 13 },
+	}
+	me.trial = { score = 3120, wave = 8, opening = 0, paid = 17, day = 0, today = 17 }
 	return me, world
 end

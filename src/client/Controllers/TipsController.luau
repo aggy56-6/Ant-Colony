@@ -344,6 +344,9 @@ function TipsController.Init()
 	Bridge.move:Connect(function()
 		deed("move")
 	end)
+	Bridge.play:Connect(function(on)
+		cinema = on
+	end)
 	Bridge.cinema:Connect(function(on)
 		cinema = on
 	end)
