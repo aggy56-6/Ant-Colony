@@ -7,13 +7,14 @@ local Kit = require(script.Parent.Kit)
 
 export type Context = {
 	def: Types.BuildingDef,
-	w: number, -- footprint in studs; stay inside +-w/2, +-d/2 (small overhangs above ground are fine)
+	w: number, -- footprint in studs, at DRAWN studs per tile; stay inside +-w/2, +-d/2 (small overhangs above ground are fine)
 	d: number,
 	colony: Color3, -- owner's colour, for banners, trim and lights
 	rng: Random, -- seeded by building id: every copy looks the same
 }
 export type Builder = (model: Model, ctx: Context) -> ()
 
+local DRAWN = 3 -- studs per tile the builders draw at; the finished model is shrunk to Game.TILE
 local builders: { [string]: Builder } = {}
 for _, module in script:GetChildren() do
 	if module:IsA("ModuleScript") then
@@ -26,6 +27,22 @@ end
 
 local BuildingModels = {}
 
+-- By hand rather than Model:ScaleTo, which would leave a scale on the model for later animations to trip over.
+local function shrink(model: Model, k: number)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local part = d :: BasePart
+			local pivot = part.PivotOffset
+			local cf = part.CFrame
+			part.Size *= k
+			part.CFrame = cf.Rotation + cf.Position * k
+			part.PivotOffset = pivot.Rotation + pivot.Position * k
+		elseif d:IsA("PointLight") then
+			(d :: PointLight).Range *= k
+		end
+	end
+end
+
 function BuildingModels.has(id: string): boolean
 	return builders[id] ~= nil
 end
@@ -37,8 +54,8 @@ function BuildingModels.build(id: string, colony: Color3): Model
 	local model = Kit.model(id)
 	local ctx: Context = {
 		def = def,
-		w = def.size[1] * Game.TILE,
-		d = def.size[2] * Game.TILE,
+		w = def.size[1] * DRAWN,
+		d = def.size[2] * DRAWN,
 		colony = colony,
 		rng = Kit.random(id),
 	}
@@ -53,6 +70,7 @@ function BuildingModels.build(id: string, colony: Color3): Model
 			{ color = colony, collide = true }
 		)
 	end
+	shrink(model, Game.TILE / DRAWN)
 	return model
 end
 return BuildingModels

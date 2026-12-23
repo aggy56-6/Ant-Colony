@@ -168,6 +168,8 @@ return {
 		t.ok(far.hp < far.maxHp, "one drum is heard")
 		local further = add2("b", "tarantula", archer.x + 34 * 1.3 + 1.3 + 5 - 0.5, archer.z, nil)
 		sim2:remove(far)
+		run2(1) -- what is in the air splashes
+		further.hp = further.maxHp
 		further.speed = 0
 		archer.target = further
 		run2(2)

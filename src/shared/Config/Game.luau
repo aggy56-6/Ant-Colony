@@ -1,14 +1,14 @@
 --!strict
 -- World-wide constants. Balance numbers live in the catalogue files next to this one.
 local Game = {
-	DATA_VERSION = 1,
+	DATA_VERSION = 2,
 	DATASTORE = "AntColony_v1",
 
 	MAX_PLAYERS = 6,
 	SPRINT = { times = 2.2, most = 90 }, -- running, compared with walk.speed; studs a second at most
-	TILE = 3, -- studs per tile
-	PLOT_TILES = 64,
-	CHUNK_TILES = 8, -- land is bought in 8x8-tile chunks
+	TILE = 2, -- studs per tile; building models are shrunk to fit
+	PLOT_TILES = 96,
+	CHUNK_TILES = 12, -- land is bought in 12x12-tile chunks
 	START_CHUNKS = { "2,0", "3,0", "4,0", "5,0", "2,1", "3,1", "4,1", "5,1", "2,2", "3,2", "4,2", "5,2" },
 	LAND_BASE_COST = 1500,
 	LAND_GROWTH = 1.25,
@@ -21,8 +21,8 @@ local Game = {
 	QUICK_DIG_TIME = 1,
 	FIRST_HAUL = 40,
 	START_BUILDINGS = { -- already built; tile coordinates of the min corner
-		{ id = "egg_chamber", x = 26, z = 10, rot = 0 },
-		{ id = "egg_chamber", x = 34, z = 10, rot = 0 },
+		{ id = "egg_chamber", x = 39, z = 15, rot = 0 },
+		{ id = "egg_chamber", x = 51, z = 15, rot = 0 },
 	},
 
 	-- Bases for the modifier stack (Logic/Modifiers).
