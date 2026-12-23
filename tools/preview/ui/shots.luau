@@ -162,6 +162,47 @@ local SHOTS = {
 	},
 	{ "hud", function() end },
 	{
+		"land_tags", -- the sign and the price tags, laid out flat
+		function(w)
+			local client = "StarterPlayer/StarterPlayerScripts/Client/World/"
+			local new = w.env.genv.Instance.new
+			local shared = "ReplicatedStorage/Shared/"
+			local plot = w.h:find(shared .. "Config/Territories", w.env).plotCFrame(1)
+			local world = w.h:service("Workspace")
+			local land = { ["2,0"] = true }
+			w.h:find(client .. "LandPlates", w.env)(plot, world).refresh(land, 1500, 5000)
+			local Grid = w.h:find(shared .. "Logic/Grid", w.env)
+			local at = roblox.Vector3.new(60 - Grid.HALF, 0, 12 - Grid.HALF)
+			w.h
+				:find(client .. "LandSign", w.env)(world, function() end)
+				.update(plot, plot * at, land, 1500, 5000)
+			local gui = new("ScreenGui")
+			local x = 0
+			for _, name in { "LandTag", "LandSign" } do
+				local tag = w.player.PlayerGui:FindFirstChild(name)
+				local box = new("Frame")
+				box.BackgroundTransparency = 1
+				box.Position = roblox.UDim2.fromOffset(500 + x, 300)
+				box.Size = roblox.UDim2.fromOffset(tag.Size.X.Scale * 24, tag.Size.Y.Scale * 24)
+				box.Parent = gui
+				for _, child in tag:GetChildren() do
+					child.Parent = box
+				end
+				x += 450
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
+		"placing",
+		function(w)
+			w.placement().Init()
+			w.renderer().Start()
+			w.Bridge.place:Fire("toadstool")
+			w.h:advance(0.5)
+		end,
+	},
+	{
 		"lesson", -- the tutorial explains a counter
 		function(w)
 			w.env.spawn(w.tutorial().Start)
@@ -460,6 +501,15 @@ for _, size in SIZES do
 				list.CanvasPosition = roblox.Vector2.new(0, y)
 			end,
 			State = State,
+			renderer = function()
+				return h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/BuildingRenderer", env)
+			end,
+			placement = function()
+				return h:find(
+					"StarterPlayer/StarterPlayerScripts/Client/Controllers/PlacementController",
+					env
+				)
+			end,
 			tutorial = function()
 				return h:find(client .. "Controllers/TutorialController", env)
 			end,

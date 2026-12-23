@@ -62,13 +62,13 @@ return function(plot: CFrame, parent: Instance): LandPlates
 						local tag = Instance.new("BillboardGui")
 						tag.Name = "LandTag"
 						tag.Adornee = plate
-						tag.Size = UDim2.fromScale(13, 3.6)
+						tag.Size = UDim2.fromScale(17, 3.6)
 						tag.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
 						tag.AlwaysOnTop = true
 						tag.LightInfluence = 0
 						tag.MaxDistance = 700
 						tag.ResetOnSpawn = false
-						Ui.fit(Format.short(price), 80, {
+						Ui.fit("Buy " .. Format.short(price), 80, {
 							Size = UDim2.fromScale(1, 1),
 							TextXAlignment = Enum.TextXAlignment.Center,
 							TextColor3 = if sugar >= price then Theme.sugar else Theme.amber,

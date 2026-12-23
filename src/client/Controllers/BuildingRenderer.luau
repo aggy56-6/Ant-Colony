@@ -271,6 +271,11 @@ local function mine(): { [string]: View }
 	return if mySlot and plots[mySlot] then plots[mySlot].views else none
 end
 
+-- The local player's buildings by uid.
+function BuildingRenderer.mine(): { [string]: View }
+	return mine()
+end
+
 function BuildingRenderer.modelOf(uid: string): Model?
 	local v = BuildingRenderer.view(uid)
 	return if v then v.model else nil
@@ -301,7 +306,8 @@ function BuildingRenderer.pick(ray: Ray): string?
 			local d = v.cframe:VectorToObjectSpace(ray.Direction)
 			local size = v.def.size
 			local lo = Vector3.new(-size[1] * HALF_TILE, 0, -size[2] * HALF_TILE)
-			local hi = Vector3.new(size[1] * HALF_TILE, math.clamp(v.height * 0.9, 1.5, 30), size[2] * HALF_TILE)
+			local hi =
+				Vector3.new(size[1] * HALF_TILE, math.clamp(v.height * 0.9, 1.5, 30), size[2] * HALF_TILE)
 			local from, to = 0, 2000
 			for _, axis in { "X", "Y", "Z" } do
 				local p, s = (o :: any)[axis] :: number, (d :: any)[axis] :: number

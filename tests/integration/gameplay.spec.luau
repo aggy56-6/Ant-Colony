@@ -121,7 +121,7 @@ return {
 		w.aim(60, 60)
 		w.click()
 		t.eq(w.sent.Place, 0)
-		t.eq(w.toasts[#w.toasts], "Outside your land")
+		t.eq(w.toasts[#w.toasts], "That's outside your land. Press G to buy more!")
 		w.h:advance(1)
 		-- the server changes its mind between the ghost and the click
 		w.aim(20, 4)

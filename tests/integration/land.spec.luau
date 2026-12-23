@@ -1,0 +1,217 @@
+-- Getting more land from wherever a player notices they need it, and the rarity outlines while building.
+local roblox = require("@lune/roblox")
+local Harness = require("../harness")
+local V, C, Enum = roblox.Vector3, roblox.CFrame, roblox.Enum
+
+local function boot(new)
+	local h = Harness.new()
+	h:runScripts("server")
+	h:advance(0.1)
+	local p = h:join("Digger", 42)
+	h:advance(0.5)
+	if not new then
+		h:settle(p)
+	end
+	h:runScripts("client", p)
+	h:advance(1)
+	local env = h:env("client", p)
+	local function client(path)
+		return h:find("StarterPlayer/StarterPlayerScripts/Client/" .. path, env)
+	end
+	local w = {
+		h = h,
+		player = p,
+		State = client("State"),
+		Bridge = client("Bridge"),
+		Placement = client("Controllers/PlacementController"),
+		Renderer = client("Controllers/BuildingRenderer"),
+		Buildings = h:shared("Config/Buildings", env),
+		Rarity = h:shared("Config/Rarity", env),
+		colony = h:serverModule("Services/ColonyService").get(p),
+		plot = h:shared("Config/Territories", env).plotCFrame(1),
+		camera = h:service("Workspace").CurrentCamera,
+		world = h:service("Workspace"),
+		toasts = {},
+		offers = {},
+	}
+	w.Bridge.toast:Connect(function(_, text)
+		table.insert(w.toasts, text)
+	end)
+	w.Bridge.landTapped:Connect(function(...)
+		table.insert(w.offers, { ... })
+	end)
+	local Game, Grid = h:shared("Config/Game"), h:shared("Logic/Grid")
+	function w.at(x, z)
+		return (w.plot * C.new(x * Game.TILE - Grid.HALF, 0, z * Game.TILE - Grid.HALF)).Position
+	end
+	function w.aim(x, z)
+		local at = w.at(x, z)
+		w.camera.CFrame = C.lookAt(at + V.new(0, 60, 0.01), at)
+		h:advance(0.1)
+	end
+	function w.click()
+		local input = h:input(Enum.UserInputType.MouseButton1, "Begin")
+		h:input(Enum.UserInputType.MouseButton1, "End", nil, input)
+		h:advance(0.1)
+	end
+	function w.key(code)
+		h:input(Enum.KeyCode[code], "Begin")
+		h:input(Enum.KeyCode[code], "End")
+		h:advance(0.2)
+	end
+	function w.stand(x, z)
+		p.Character:PivotTo(C.new(w.at(x, z) + V.new(0, 3, 0)))
+		h:advance(0.6)
+	end
+	function w.sign()
+		return p.PlayerGui:FindFirstChild("LandSign")
+	end
+	-- adornee -> outline colour of every highlight that is on
+	function w.outlined()
+		local folder, out, n = w.world:FindFirstChild("RarityOutlines"), {}, 0
+		for _, h_ in if folder then folder:GetChildren() else {} do
+			if h_.Enabled and h_.Adornee then
+				out[h_.Adornee] = h_.OutlineColor
+				n += 1
+			end
+		end
+		return out, n
+	end
+	return w
+end
+
+return {
+	["the More Land button opens land mode, from far away by going home first"] = function(t)
+		local w = boot()
+		local button = w.player.PlayerGui.Hud.Root.Hud:FindFirstChild("MoreLand", true)
+		t.ok(button)
+		w.player.Character:PivotTo(C.new(0, 3, 0))
+		w.h:fire(button, "Activated")
+		w.h:advance(1)
+		t.eq(w.Placement.mode(), "land")
+		t.ok((w.player.Character:GetPivot().Position - w.plot.Position).Magnitude < 160, "back home")
+		local tag = w.player.PlayerGui:FindFirstChild("LandTag")
+		t.ok(tag:FindFirstChildWhichIsA("TextLabel").Text:find("^Buy %d"))
+		w.key("Q")
+		t.eq(w.Placement.mode(), nil)
+		w.h:assertClean()
+	end,
+	["placing: G goes to land mode and Done picks the same building up again"] = function(t)
+		local w = boot()
+		w.Bridge.place:Fire("crumb_pile")
+		w.h:advance(0.1)
+		w.key("G")
+		t.eq(w.Placement.mode(), "land")
+		t.eq(w.world:FindFirstChild("RarityOutlines"), nil)
+		w.key("Q")
+		t.eq(w.Placement.mode(), "place")
+		t.ok(w.world:FindFirstChild("Ghost"))
+		w.key("G")
+		w.colony:set({ "inventory", "crumb_pile" }, nil)
+		w.h:advance(0.3)
+		w.key("Q")
+		t.eq(w.Placement.mode(), nil, "none left to place")
+		w.h:assertClean()
+	end,
+	["running out of room says how to get more"] = function(t)
+		local w = boot()
+		w.Bridge.place:Fire("crumb_pile")
+		w.aim(4, 90)
+		w.click()
+		t.ok(w.toasts[#w.toasts]:find("outside your land. Press G to buy more", 1, true), w.toasts[#w.toasts])
+		w.key("Q")
+		w.aim(48, 12)
+		for key in w.colony.data.land do
+			w.colony:set({ "land", key }, nil)
+		end
+		w.h:advance(0.3)
+		w.Bridge.place:Fire("crumb_pile")
+		w.h:advance(0.1)
+		t.ok(w.toasts[#w.toasts]:find("No room", 1, true), w.toasts[#w.toasts])
+		w.key("Q")
+		w.h:assertClean()
+	end,
+	["a sign for the nearest patch stands at the edge of the land, and only there"] = function(t)
+		local w = boot()
+		w.stand(48, 6)
+		t.eq(w.sign(), nil, "in the middle")
+		w.stand(26, 6) -- owned land starts at tile 24
+		t.ok(w.sign())
+		t.ok(w.world:FindFirstChild("LandSign"))
+		w.h:fire(w.sign():FindFirstChild("BuyLand", true), "Activated")
+		w.h:advance(0.1)
+		t.eq({ w.offers[1][1], w.offers[1][2] }, { 1, 0 })
+		w.colony:give("sugar", 50000)
+		t.ok(w.h:request(w.player, "BuyLand", 1, 0))
+		w.stand(26, 1)
+		t.eq(w.sign(), nil, "bought, and the next edge is further away")
+		w.stand(14, 6)
+		t.ok(w.sign())
+		w.Bridge.hammer:Fire(true)
+		w.h:advance(0.5)
+		t.eq(w.sign(), nil, "out of the way in a mode")
+		w.key("Q")
+		w.h:advance(0.5)
+		t.ok(w.sign())
+		w.h:assertClean()
+
+		local new = boot(true)
+		new.stand(26, 6)
+		t.eq(new.sign(), nil, "one thing at a time in the tutorial")
+	end,
+	["building outlines the nearest buildings in their rarity colour, never too many, and cleans up"] = function(
+		t
+	)
+		local w = boot()
+		local ids = { "crumb_pile", "spitter_perch" }
+		local n = 0
+		for z = 0, 3 do
+			for x = 0, 9 do
+				n += 1
+				local b = {
+					id = ids[n % 2 + 1],
+					x = 24 + x * 4,
+					z = z * 4,
+					rot = 0,
+					built = true,
+					stored = 0,
+					lastTick = 0,
+					worker = false,
+				}
+				w.colony:set({ "buildings", tostring(100 + n) }, b)
+				w.h:serverModule("World").set(
+					{ "plots", w.colony.slot, "buildings", tostring(100 + n) },
+					{ id = b.id, x = b.x, z = b.z, rot = 0, built = true }
+				)
+			end
+		end
+		w.h:serverModule("Bus").buildingsChanged:Fire(w.colony)
+		w.aim(26, 2)
+		w.h:advance(4)
+		w.Bridge.place:Fire("crumb_pile")
+		w.h:advance(0.5)
+		local out, count = w.outlined()
+		t.eq(count, 28)
+		for uid, v in w.Renderer.mine() do
+			if out[v.model] then
+				t.ok(out[v.model] == w.Rarity.color[v.def.rarity], v.def.id)
+			end
+		end
+		t.ok(out[w.Renderer.view("101").model], "the one under the pointer")
+		t.eq(out[w.Renderer.view("140").model], nil, "the furthest")
+		w.aim(62, 14)
+		w.h:advance(0.5)
+		out, count = w.outlined()
+		t.eq(count, 28)
+		t.ok(out[w.Renderer.view("140").model], "follows the ghost")
+		w.key("Q")
+		t.eq(w.world:FindFirstChild("RarityOutlines"), nil)
+		w.Bridge.move:Fire("102")
+		w.h:advance(0.5)
+		out, count = w.outlined()
+		t.eq(count, 28)
+		t.eq(out[w.Renderer.view("102").model], nil, "not the one in hand")
+		w.key("Q")
+		w.h:assertClean()
+	end,
+}
