@@ -87,6 +87,14 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - **People come first.** `PlayerAdded` makes room before the save has loaded, and `ColonyService` evicts one itself should every plot be taken.
 - On clients the plot has `wild = true` and an owner id that is not a number.
 
+## Performance
+
+- **What nobody sees does not move.** `World/Sight` answers "is this ball in view?"; soldiers, walkers, animated buildings and flags ask it before they are posed. A walker out of view is parked far away, because it walks on and its old picture must not stay behind. Things that move ask with room for their shadow. In the interface `Motion.add` effects rest while they are hidden, switched off or scrolled away: any write makes Roblox draw that whole ScreenGui again.
+- **Windows open in pieces.** A screen builds what fits its height at once and hands the rest to `ctx.later`, a few jobs a frame. 3D pictures in lists exist only near the visible part (`Model3D`).
+- **Slow devices** get help from `client/Pace`: after six seconds under 27 frames a second, distant creatures and interface decoration update less often and fewer soldiers are jointed. Three levels, one step at a time, back up after a while, and ever more patiently if that was too early. Nothing disappears, and phones capped at 30 are left alone. "Low detail" is the player's own switch: it also hides the yard's "Fine" parts and turns shadows off.
+- **Observe narrowly.** `world.plots` changes with every building anybody places; compare what you need before redrawing.
+- `lune run tools/perf` prints what a frame, a window, the server and half an hour cost; `tests/integration/perf.spec.luau` holds the budgets. Both count, so they cannot see drawing time: that needs Studio's MicroProfiler (`docs/STUDIO_CHECKLIST.md`, Speed).
+
 ## Design decisions (owner's answers and defaults)
 
 - Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this.

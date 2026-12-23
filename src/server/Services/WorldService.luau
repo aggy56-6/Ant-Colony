@@ -35,6 +35,7 @@ function WorldService.Init()
 	pad.Anchored = true
 	pad.CanCollide = false
 	pad.CanQuery = false
+	pad.CanTouch = false
 	pad.Transparency = 1
 	pad.Neutral = true
 	pad.Duration = 0

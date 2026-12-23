@@ -235,10 +235,12 @@ local function animate(dt: number, glow: boolean)
 	table.clear(frames)
 	for _, plot in plots do
 		for _, v in plot.views do
-			local busy = v.popAt or v.bounce
-			if busy or v.tier == 3 and Sight.sees(v.cframe.Position, v.half + v.height + ROOM) then
-				BuildingView.animate(v, now, glow, parts, frames)
+			local moves = v.tier == 3 or v.popAt ~= nil or v.bounce ~= nil
+			local seen = moves and Sight.sees(v.cframe.Position, v.half + v.height + ROOM)
+			if seen or v.popAt or v.bounce then
+				BuildingView.animate(v, now, glow or not v.seen, parts, frames)
 			end
+			v.seen = seen
 		end
 	end
 	for i = #clods, 1, -1 do

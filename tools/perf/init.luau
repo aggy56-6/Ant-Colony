@@ -1,5 +1,5 @@
--- lune run tools/perf [section, comma separated] [out.json]   What the game asks of the engine, in about a minute.
--- Sections: boot, frame, windows, server, soak. Default: all.
+-- lune run tools/perf [section, comma separated] [out.json]   What the game asks of the engine.
+-- Sections: boot, frame, windows, server, soak. Default: all, about four minutes; `frame` alone takes half of one.
 -- Counts (writes, parts moved, objects, bytes) are exact and the same on every run. Milliseconds are Lune on this
 -- machine with a stand-in engine: compare two versions of the code with them, never read them as frame times in Roblox.
 local fs = require("@lune/fs")
@@ -252,13 +252,13 @@ local function server()
 		{ ms = r.ms, units = #y.sim.units, bytes = total / SECONDS, sent = sent, seconds = SECONDS }
 end
 
--- An hour of coming, going, fighting and opening windows.
+-- Half an hour of coming, going, fighting and opening windows.
 local function soak()
 	local y = Yard.new({ warm = 5, players = 4 })
 	Yard.client(y)
 	local h = y.h
 	local Bridge = y.client("Bridge")
-	local MINUTES = 60
+	local MINUTES = 30
 	row("\nSOAK minute  KB of memory  interface objects  world objects  connections  timers")
 	for minute = 0, MINUTES do
 		if minute % 10 == 0 then

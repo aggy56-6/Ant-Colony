@@ -47,6 +47,7 @@ local REACH, STICK = 260, 40 -- studs from the camera to the plot centre
 local SCALE = 0.62
 local LOOKS = { "worker", "worker_crumb", "worker", "worker_leaf", "worker", "digger" }
 local CLEARANCE = 0.8
+local PARK = CFrame.new(0, 9000, 0)
 local ROOM = 8 -- studs around a walker that its shadow and thrown soil reach
 local CARRIES = { worker_crumb = true, worker_leaf = true }
 local HANDLING = 1.7 -- seconds to set a load down or pick one up
@@ -215,7 +216,7 @@ local function muster(slot: string, plot: Types.PublicPlot)
 			advance = 1,
 			spin = 0,
 			speed = rng:NextNumber(5, 8),
-			drawn = false,
+			drawn = true, -- so that one mustered out of view is put away too
 		})
 	end
 end
@@ -288,6 +289,12 @@ local function step(dt: number)
 			local fresh = not w.drawn
 			w.drawn = Sight.sees(root.Position, ROOM)
 			if not w.drawn then
+				if not fresh then -- it walks on unseen; its old picture must not stand where it was
+					for k, part in rig.parts do
+						parts[used + k], cframes[used + k] = part, PARK
+					end
+					used += #rig.parts
+				end
 				continue
 			end
 			local distance = (root.Position - eye).Magnitude
