@@ -92,6 +92,17 @@ return {
 		local rest = Meter.holds(h, gui)
 		t.ok(rest.instances < 3500, `the game's own interface has {rest.instances} objects`)
 		t.ok(rest.viewports < 70, `and {rest.viewports} pictures`)
+		-- with the challenge open, once its news has come and gone
+		local Trial = h:serverModule("Services/TrialService")
+		Trial.set(true)
+		h:advance(1, 1 / 30)
+		t.ok(gui:FindFirstChild("Notice"))
+		h:advance(28, 1 / 10)
+		t.eq(gui:FindFirstChild("Notice"), nil)
+		local open = Meter.holds(h, gui).instances
+		t.ok(open < 3500, `{open} objects while the challenge is open`)
+		Trial.set(false)
+		h:advance(1, 1 / 30)
 		local function around()
 			for _, name in screens(y) do
 				for _, tab in y.client("UI/Screens/" .. name).tabs or { { id = nil } } do

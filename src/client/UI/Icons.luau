@@ -250,7 +250,7 @@ end)
 icon(
 	"trial",
 	{ yaw = 16, pitch = 16 },
-	function(m) -- the host of the challenge: headband, crest, half an antenna
+	function(m) -- the host of the challenge: headband, crest, the one antenna he has left
 		local rust, dark = rgb(222, 116, 56), rgb(140, 62, 34)
 		box(m, CF(0, 0, 0), V(2.4, 1.9, 1.7), rust)
 		box(m, CF(0, 0.66, 0), V(2.54, 0.36, 1.84), RED)
@@ -263,9 +263,6 @@ icon(
 			)
 		end
 		rod(m, V(0.85, 0.9, -0.3), V(1.35, 1.7, -0.4), 0.26, dark)
-		rod(m, V(1.35, 1.7, -0.4), V(1.95, 1.4, -0.9), 0.22, dark)
-		rod(m, V(-0.85, 0.9, -0.3), V(-1.05, 1.35, -0.35), 0.28, dark)
-		egg(m, CF(-1.08, 1.4, -0.35), V(0.42, 0.34, 0.42), WHITE)
 		for _, s in { -1, 1 } do
 			box(m, CF(s * 0.74, 0.02, -0.86), V(0.64, 0.72, 0.2), BLACK)
 			box(m, CF(s * 0.6, 0.2, -0.98), V(0.24, 0.24, 0.1), WHITE)
