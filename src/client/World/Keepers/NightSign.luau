@@ -1,5 +1,5 @@
 --!strict
--- The sign over the moth's pad: how long the Night Market stays, or when it is back.
+-- The sign over the moth's pad: how long the Night Market stays, or when it is back. The mound beside it has one too.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -17,15 +17,51 @@ local REACH = 220
 local LAST_CALL = 60 -- seconds
 local WARNING = Color3.fromRGB(255, 176, 60)
 local AWAY = Color3.fromRGB(214, 202, 232)
+type Look = {
+	name: string,
+	tone: string,
+	icon: string,
+	here: string,
+	away: string,
+	leaves: string,
+	back: string,
+}
+local LOOKS = {
+	night = {
+		name = "NightMarket",
+		tone = "plum",
+		icon = "night",
+		here = "Night Market",
+		away = "Night Market",
+		leaves = "Leaves in",
+		back = "Back in",
+	},
+	trial = {
+		name = "Trial",
+		tone = "berry",
+		icon = "trial",
+		here = "Challenge open!",
+		away = "Zzz... zzz...",
+		leaves = "Closes in",
+		back = "Wakes in",
+	},
+} :: { [string]: Look }
 
 local NightSign = {}
 
 -- Everything is in shares of the parent, so the sign shrinks with distance like the stall under it.
-function NightSign.draw(parent: Instance): (open: boolean, seconds: number) -> ()
+function NightSign.draw(parent: Instance, which: string?): (open: boolean, seconds: number) -> ()
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.24, 0)
-	local tone = Theme.tones.plum
+	local look = LOOKS[which or "night"]
+	local tone = Theme.tones[look.tone]
 	local night = Ui.gradient(tone.light, tone.face)
+	local title = Ui.fit(look.here, 80, {
+		Name = "Title",
+		Position = UDim2.fromScale(0.28, 0.07),
+		Size = UDim2.fromScale(0.68, 0.42),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, 3)
 	local plate = Ui.frame({
 		Name = "Plate",
 		Position = UDim2.fromScale(0.02, 0.04),
@@ -36,16 +72,11 @@ function NightSign.draw(parent: Instance): (open: boolean, seconds: number) -> (
 		corner :: any,
 		Ui.stroke(4),
 		night,
-		Icons.view("night", {
+		Icons.view(look.icon, {
 			Position = UDim2.fromScale(0.03, 0.12),
 			Size = UDim2.fromScale(0.24, 0.76),
 		}, 0.1),
-		Ui.fit("Night Market", 80, {
-			Name = "Title",
-			Position = UDim2.fromScale(0.28, 0.07),
-			Size = UDim2.fromScale(0.68, 0.42),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		}, 3),
+		title,
 	})
 	local well = Instance.new("UICorner")
 	well.CornerRadius = UDim.new(0.4, 0)
@@ -63,19 +94,20 @@ function NightSign.draw(parent: Instance): (open: boolean, seconds: number) -> (
 		Parent = plate,
 	}, { well :: any, time })
 	return function(open, seconds)
-		local text = `{if open then "Leaves in" else "Back in"} {Format.time(seconds)}`
+		local text = `{if open then look.leaves else look.back} {Format.time(seconds)}`
 		if time.Text == text then
 			return
 		end
 		time.Text = text
+		title.Text = if open then look.here else look.away
 		time.TextColor3 = if not open then AWAY elseif seconds <= LAST_CALL then WARNING else Theme.white
 		plate.BackgroundColor3 = if open then Theme.white else Color3.fromRGB(150, 142, 164) -- dims the gradient
 	end
 end
 
-function NightSign.new(at: Vector3): NightSign
+function NightSign.new(at: Vector3, which: string?): NightSign
 	local anchor = Instance.new("Part")
-	anchor.Name = "NightMarketAnchor"
+	anchor.Name = LOOKS[which or "night"].name .. "Anchor"
 	anchor.Anchored = true
 	anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = false, false, false
 	anchor.Transparency = 1
@@ -83,7 +115,7 @@ function NightSign.new(at: Vector3): NightSign
 	anchor.Position = at
 	anchor.Parent = Workspace.CurrentCamera -- local, and never streamed
 	local gui = Instance.new("BillboardGui")
-	gui.Name = "NightMarketSign"
+	gui.Name = LOOKS[which or "night"].name .. "Sign"
 	gui.Adornee = anchor
 	gui.Size = UDim2.fromScale(24, 8)
 	gui.AlwaysOnTop = true
@@ -92,7 +124,7 @@ function NightSign.new(at: Vector3): NightSign
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
-	local write = NightSign.draw(gui)
+	local write: ((open: boolean, seconds: number) -> ())? = nil -- painted when somebody first comes near
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui") -- not in a folder, which a respawn would empty
 	return {
 		update = function(distance, open, seconds)
@@ -101,7 +133,8 @@ function NightSign.new(at: Vector3): NightSign
 				gui.Enabled = near
 			end
 			if near then
-				write(open, seconds)
+				write = write or NightSign.draw(gui, which);
+				(write :: any)(open, seconds)
 			end
 		end,
 	}

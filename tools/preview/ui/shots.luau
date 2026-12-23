@@ -711,6 +711,18 @@ local SHOTS = {
 			end,
 		},
 	},
+	{
+		"trial_notice",
+		function(w)
+			local notice =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/NoticeController", w.env)
+			w.env.spawn(notice.Start)
+		end,
+		function(me, world, h)
+			boosted(me, world, h)
+			world.trial = { opening = 1, open = true, changesAt = h.epoch + h.time + 455 }
+		end,
+	},
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "allies", screen("allies") },
@@ -914,6 +926,88 @@ local SHOTS = {
 		end,
 	},
 }
+
+-- Last Ant Standing over a fight that is going on. `show(screen, state)` puts something on top.
+local function trial(show)
+	return function(w)
+		local client = "StarterPlayer/StarterPlayerScripts/Client/"
+		local Logic = w.h:shared("Logic/Trial", w.env)
+		w.Bridge.play:Fire(true)
+		w.env.spawn(function()
+			local none = function() end
+			local pressed =
+				{ dash = none, pause = none, resume = none, leave = none, cast = none, choose = none }
+			local view = w.h
+				:find(client .. "Trial/Screen", w.env)
+				.new(pressed, w.h:shared("Config/Trial", w.env).abilities.tempest)
+			local ants = table.create(14, { unit = "soldier", role = "bite", hp = 100, damage = 5 })
+			local s = Logic.new(3, { queen = "tempest", might = 1, start = 1, ants = ants })
+			for i = 1, 4 do
+				s.ants[i].down = true
+			end
+			s.wave, s.score, s.tick, s.kills = 6, 1840, 30 * 97, 61
+			s.hero.hp, s.hero.dashAt, s.hero.castAt = 64, s.tick + 30, s.tick + 200
+			s.ups = { jaws = 2, moon = 1, shell = 1, acid = 1, wide = 2 }
+			view.update(s)
+			show(view, s)
+		end)
+	end
+end
+local function door(w)
+	w.h:find("StarterPlayer/StarterPlayerScripts/Client/Trial/Door", w.env).open(function() end)
+end
+local OUTCOME = {
+	score = 3120,
+	wave = 8,
+	kills = 84,
+	seconds = 171,
+	amber = 24,
+	record = true,
+	full = false,
+	unused = false,
+}
+for _, shot in
+	{
+		{ "trial_play", trial(function(view)
+			view.news("bad", "Your Twig Camp is under attack!")
+		end) },
+		{
+			"trial_wave",
+			trial(function(view, s)
+				view.banner(`Wave {s.wave}`, "Matriarch! Dash through her ring!")
+			end),
+		},
+		{
+			"trial_cards",
+			trial(function(view, s)
+				view.cards({ "jaws", "moon", "meal" }, s.ups)
+			end),
+		},
+		{ "trial_pause", trial(function(view)
+			view.paused()
+		end) },
+		{ "trial_door", door },
+		{
+			"trial_locked",
+			door,
+			function(me)
+				me.queens.owned, me.queens.equipped = {}, {}
+			end,
+		},
+		{
+			"trial_used",
+			door,
+			function(me)
+				me.trial.opening = 1
+			end,
+		},
+		{ "trial_result", trial(function(view)
+			view.result(OUTCOME)
+		end) },
+	}
+do
+	table.insert(SHOTS, shot)
+end
 
 local function wanted(name)
 	for pattern in filter:gmatch("[^,]+") do

@@ -104,7 +104,8 @@ local function learning(): boolean
 	return (tonumber(State.me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE
 end
 
--- A window, a question, a prize or the welcome back: anything over the game but the small notices.
+-- A window, a question, a prize or the welcome back: anything over the game but the small notices. The news of the
+-- challenge counts, because it takes the place of a tip.
 local function covered(): boolean
 	local gui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
 	for _, name in { "Windows", "Overlay" } do
@@ -118,7 +119,7 @@ local function covered(): boolean
 			end
 		end
 	end
-	return false
+	return if gui and gui:FindFirstChild("Notice") then true else false
 end
 
 local function atWar(): boolean
@@ -318,6 +319,11 @@ local function think(dt: number)
 	end
 end
 
+-- Free for the news of the challenge, which appears where the tips do.
+function TipsController.clear(): boolean
+	return showing == nil and not learning() and not covered()
+end
+
 function TipsController.Init()
 	Bridge.did:Connect(deed)
 	Bridge.sprinting:Connect(function(on)
@@ -343,6 +349,9 @@ function TipsController.Init()
 	end)
 	Bridge.move:Connect(function()
 		deed("move")
+	end)
+	Bridge.play:Connect(function(on)
+		cinema = on
 	end)
 	Bridge.cinema:Connect(function(on)
 		cinema = on

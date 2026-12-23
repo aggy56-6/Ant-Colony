@@ -1,8 +1,8 @@
 local Harness = require("../harness")
 
 -- A yard with `count` players who are ready, plus shortcuts into the server.
-local function boot(count, veterans)
-	local h = Harness.new()
+local function boot(count, veterans, seed)
+	local h = Harness.new({ seed = seed })
 	h:runScripts("server")
 	h:advance(0.1)
 	local g = {
@@ -199,7 +199,7 @@ return {
 	["reinforcements interrupt a capture, leave when it is won, and give way to the garrison when it is dropped"] = function(
 		t
 	)
-		local g = boot(1, true)
+		local g = boot(1, true, 2) -- in one battle in six nobody gets as far as the circle
 		for _ = 1, 8 do
 			g.build(1, "beetle_stable")
 		end

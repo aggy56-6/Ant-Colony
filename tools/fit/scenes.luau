@@ -332,6 +332,35 @@ function Scenes.new()
 		end
 	end
 
+	------------------------------------------------------------ Last Ant Standing: the arena, its fighters, its host
+	local Trial = shared("Models/Trial")
+	scene("trial/arena", {
+		build = function()
+			return { Trial.arena() }
+		end,
+		limit = function()
+			return 150 -- the camera hangs over the sand
+		end,
+	})
+	for _, kind in { "queen", "nipper", "spitter", "brute", "burster", "matriarch", "host" } do
+		for _, state in { "idle", "walk", "windup", "special" } do
+			if not (kind == "burster" and state == "special") then -- it is in pieces
+				scene(`trial/{kind}/{state}`, {
+					build = function()
+						local rig = if kind == "queen"
+							then Trial.queen("ember", COLONY)
+							else Trial.rig(kind, COLONY)
+						Trial.pose(rig, state, 0.12, if state == "walk" then 12 else 0)
+						return { rig.model }
+					end,
+					limit = function()
+						return if kind == "host" then 60 else 110
+					end,
+				})
+			end
+		end
+	end
+
 	------------------------------------------------------------ flags and the interface's own models
 	local Flag = shared("Models/Flag")
 	for _, emblem in Palette.emblems do

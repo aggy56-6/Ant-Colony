@@ -46,6 +46,11 @@ function Guard.array(check: Check, maxLen: number): Check
 		return n == #v
 	end
 end
+function Guard.bytes(maxLen: number): Check
+	return function(v)
+		return type(v) == "buffer" and buffer.len(v) <= maxLen
+	end
+end
 -- Values a player setting may hold.
 function Guard.setting(v: any): boolean
 	return type(v) == "boolean"

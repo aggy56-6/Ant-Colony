@@ -244,6 +244,7 @@ export type Profile = {
 		duels: number,
 	},
 	challenges: { claimed: { [string]: number }, best: { [string]: number }, day: number }, -- steps paid; see Config/Challenges; last UTC day counted
+	trial: Trial,
 	bonus: { day: number, drops: number, land: boolean }, -- of UTC `day`: amber drops picked up, first capture paid
 	shop: { restockAt: number, items: { ShopItem } },
 	armies: { [string]: ArmySlot }, -- "1".."4"
@@ -263,6 +264,18 @@ export type Profile = {
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
 	protectedUntil: number, -- front outpost protection for new colonies
+}
+
+-- Last Ant Standing: the best run ever, the last opening of the mound with a run in it and what came of that run, and
+-- the Amber of UTC `day`
+export type Trial = {
+	score: number,
+	wave: number,
+	opening: number,
+	lastWave: number,
+	lastAmber: number,
+	day: number,
+	today: number,
 }
 
 -- A player's side of a supercolony. The shared document decides who is a member; this only remembers where to look.
@@ -407,6 +420,12 @@ export type WorldState = {
 	event: { id: string?, endsAt: number, nextAt: number, outposts: { [string]: EventOutpost }? },
 	boss: { unit: string, name: string, hp: number, maxHp: number }?,
 	nightMarket: { open: boolean, changesAt: number, items: { { id: string, amber: number, stock: number } } },
+	trial: {
+		opening: number,
+		open: boolean,
+		changesAt: number,
+		best: { name: string, score: number, wave: number }?,
+	}, -- best run of this opening
 	allies: { [string]: { [string]: boolean } }, -- symmetric
 	leaders: { [string]: LeaderRow },
 }

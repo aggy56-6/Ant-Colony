@@ -19,7 +19,7 @@ local LOOK = 1 -- seconds
 local IDLE = 120 -- seconds without a key, tap or mouse move
 
 local TrackController = {}
-local film, overhead = false, false
+local film, trial, overhead = false, false, false
 local mode: string? = nil
 local screen: string? = nil
 local inputAt = os.clock()
@@ -36,6 +36,8 @@ end
 local function doing(): string
 	if film then
 		return "film"
+	elseif trial then
+		return "trial"
 	end
 	local open = if Motion.menu then screen else nil
 	local slot = Facts.slotOf(State.world, tostring((Players.LocalPlayer :: Player).UserId))
@@ -51,6 +53,9 @@ end
 function TrackController.Init()
 	Bridge.cinema:Connect(function(on: boolean)
 		film = on
+	end)
+	Bridge.play:Connect(function(on: boolean)
+		trial = on
 	end)
 	Bridge.warCamera:Connect(function(on: boolean)
 		overhead = on

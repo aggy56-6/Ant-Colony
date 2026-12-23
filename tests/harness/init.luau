@@ -909,6 +909,7 @@ ClassMethods.Humanoid = {
 		return roblox.Enum.HumanoidStateType.Running
 	end,
 	MoveTo = function() end,
+	SetStateEnabled = function() end,
 }
 
 ---------------------------------------------------------------- services

@@ -228,4 +228,5 @@ return {
 	"retired:34",
 	"building:peacock_stage",
 	"building:rainbow_falls",
+	"icon:trial",
 } :: { string }
