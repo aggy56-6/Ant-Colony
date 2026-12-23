@@ -89,6 +89,12 @@ return {
 		t.eq(out[3], list[3])
 		local s = { nid = 9, def = 3, slot = 6, army = 4, x = 1, z = -2, hp = 1, flags = 1 }
 		t.eq(Codec.decodeSpawns(Codec.encodeSpawns({ s }))[1], s)
+		-- "elite" has a bit of its own beside "mutated" and every status, and all of them fit in the byte
+		local sum = 1 + Codec.ELITE
+		for _, bit in Codec.STATUS do
+			sum += 2 * bit
+		end
+		t.eq(sum, 63)
 		t.eq(Codec.decodeDeaths(Codec.encodeDeaths({ 5, 65535 })), { 5, 65535 })
 		t.eq(Codec.decodeShots(Codec.encodeShots({ { from = 1, to = 2 } })), { { from = 1, to = 2 } })
 	end,
@@ -155,7 +161,7 @@ return {
 				t.ok(Units.byId[d.unit])
 			end
 			for _, wave in k.reinforcements do
-				for _, d in wave do
+				for _, d in wave.units do
 					t.ok(Units.byId[d.unit])
 				end
 			end

@@ -195,9 +195,11 @@ local handlers: { [string]: (any) -> () } = {
 		local def = Territories.byId[data.territory]
 		if def then
 			Bridge.sound:Fire("alarm")
+			Bridge.sound:Fire("horn", 0.7)
+			local lead = if data.elite then `, led by an elite {Units.byId[data.unit].name}` else ""
 			toast(
 				"bad",
-				if data.left == 0 then `Last wave! Hold {def.name}!` else `Reinforcements! Hold {def.name}!`
+				`{if data.left == 0 then "Last wave" else "Reinforcements"} at {def.name}! {data.count} soldiers{lead}`
 			)
 		end
 	end,

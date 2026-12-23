@@ -155,6 +155,15 @@ The server simulates at 10 Hz and sends:
 
 Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 
+## Wild garrisons and reinforcements
+
+`Logic/Lineup` turns a base line-up into one of any strength, for both sides; all numbers are in `Config/Territories`. Strength is `UnitService.strength` (damage per second times health, rooted). Every wild soldier stands on a ladder of species: a stronger line-up keeps its head count, climbs the ladder and gets the rest as a `boost`, drawn bigger and dark red (`ELITE`). To give a new unit to the wild, put its id on a ladder; `lineup.spec` checks the order.
+
+- **The Picnic** (`matches`) is measured against the strongest player's colony of the last quarter of an hour, never below its written line-up. It changes only while it stands complete with nobody near. During the fight one fallen guard is replaced every `relief` seconds, so a trickle of soldiers can't wear it down. `World.territories.picnic.guards` tells everyone what stands there.
+- **Waves**: the head count is written per place, the strength is `share` of the army ordered there (allies of the attacker included, and at least three quarters of the most there has been in this siege). Against fliers, that share of the wave is swapped for species that reach them.
+- Wild colonies judge a place by `TerritoryService.worth`, the war room by `Facts.odds`; both are `Lineup.worth`.
+- `lune run tools/war [seeds] [stage] [place]` fights real sieges at thirteen stages of the game. Run it after changing units, barracks, unit research or these numbers. Aim: the strongest colony takes the Picnic with a mixed army in 5 to 10 minutes and several armies' worth of losses; one kind of soldier rarely manages (only Emperor Moths do).
+
 ## Bot colonies
 
 "Wild" colonies fill free plots while a yard is quiet: three for one or two players, then one fewer per player, always leaving a plot empty. Numbers: `Config/Bots`.
@@ -188,7 +197,7 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 
 | Topic | Decision | Source |
 | --- | --- | --- |
-| Capturing wild land | Clear the garrison, then hold the circle: 20 s (camp) to 150 s (Picnic), up to 1.5x faster with more soldiers. Waves of reinforcements arrive at even steps of the flag and stop it while they stand in the circle (`Config/Territories`) | Owner |
+| Capturing wild land | Clear the garrison, then hold the circle: 20 s (camp) to 150 s (Picnic), up to 1.5x faster with more soldiers. Waves of reinforcements, as heavy as the attacking army, arrive at even steps of the flag and stop it while they stand in the circle (`Config/Territories`) | Owner |
 | Area damage | Spitters splash a little, bombardiers a lot; both guard outposts so that swarms of cheap soldiers melt | Owner |
 | Capturing a held territory | The old flag is lowered and the new owner's flag raised | Owner |
 | New-player protection | Only the front outpost (Twig Camp) of that plot, for a set time | Owner |

@@ -104,7 +104,8 @@ local function survey()
 				crowd = {}
 				yard.present[zone.id] = crowd
 			end
-			crowd[u.owner] = (crowd[u.owner] or 0) + math.sqrt(u.damage / u.def.cooldown * u.maxHp)
+			crowd[u.owner] = (crowd[u.owner] or 0)
+				+ math.sqrt(u.damage / u.def.cooldown * u.maxHp) * Units.worth(u.def.id)
 		end
 	end
 	for id, at in yard.raids do

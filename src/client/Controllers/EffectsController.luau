@@ -331,8 +331,15 @@ local function onEffect(name: string, payload: any)
 	elseif name == "reinforcements" then
 		local at = Vector3.new(payload.x, 0.5, payload.z)
 		if inView(at, 420) then
-			slam(at, 14, ALARM, 0, false)
-			crumbs(at, 14, SOIL, 1, 14)
+			-- the ground breaks open under each of them, one after the other
+			slam(at, 26, ALARM, 0, true)
+			local out = at - Territories.byId[payload.territory].position
+			local along = Vector3.new(-out.Z, 0, out.X).Unit
+			for i = 1, math.min(payload.count, if lowDetail then 2 else 6) do
+				local spot = at + along * ((i // 2) * (if i % 2 == 0 then 6 else -6))
+				slam(spot, 10, ALARM, 0.12 * i, false)
+				crumbs(spot, if payload.elite then 12 else 7, SOIL, 1.1, 16)
+			end
 		end
 	elseif name == "bossDefeated" then
 		local at = Territories.byId.picnic.position + Vector3.new(0, 4, 0)

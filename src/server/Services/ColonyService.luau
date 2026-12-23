@@ -179,6 +179,7 @@ local function noDerived(): Types.Derived
 		jobs = 0,
 		soldiers = 0,
 		soldierCap = 0,
+		power = 0,
 		diggers = 0,
 		diggersBusy = 0,
 		conquered = 0,

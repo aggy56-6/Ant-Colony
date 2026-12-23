@@ -14,12 +14,13 @@ export type Spawn = {
 	flags: number,
 }
 -- def = Units.index, slot = plot slot of the owner (0 = neutral, 7 = event enemy), army 0..4, hp = 0..1, flags: bit 0 = hatched by a mutated barracks,
--- the bits above it = what the unit is under, see STATUS
+-- bits 1 to 4 = what the unit is under, see STATUS; ELITE = a guard boosted far beyond its species
 export type Move = { nid: number, x: number, z: number, hp: number, yaw: number } -- hp 0..1, yaw radians
 export type Shot = { from: number, to: number } -- from == to: the unit uses its power
 export type Mark = { nid: number, status: number }
 -- Bits of a status: glued to the ground, seen by nobody, shielded, raised from the dead.
 UnitCodec.STATUS = { pinned = 1, hidden = 2, shield = 4, raised = 8 }
+UnitCodec.ELITE = 32
 
 local function q(v: number): number
 	return math.clamp(math.round(v * 16), -32768, 32767)

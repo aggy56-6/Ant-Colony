@@ -32,7 +32,7 @@ local Bots = {
 	RETREAT = 0.35, -- share of the army left when an attack is called off
 	RAID_UPWARD = 0.85, -- only players at least this strong next to the raider are worth its trouble
 
-	EXPAND_ODDS = 1.3, -- how much stronger than a wild garrison it must be to try
+	EXPAND_ODDS = 1.1, -- how strong it must be next to a wild garrison and its waves (Logic/Lineup.worth) to try
 	EXPAND_TIME = 280,
 	REACT = { 1.5, 5 }, -- before it answers an attack
 	REST = { 18, 45 }, -- between plans

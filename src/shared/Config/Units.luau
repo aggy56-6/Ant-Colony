@@ -61,7 +61,8 @@ local Units = {
 		drummer = { radius = 25, stats = { ["unit.range"] = 0.15, ["unit.haste"] = 0.15 } },
 		banner_major = { radius = 25, stats = { ["unit.damage"] = 0.2 } },
 	} :: { [string]: { radius: number, stats: { [string]: number } } },
-	-- What the ants of the Night Market can do and nobody else. Times in seconds, distances in studs.
+	-- What the ants of the Night Market can do and nobody else. Times in seconds, distances in studs. `worth`: a power
+	-- makes its owner count for this many times its plain damage and health when armies are weighed (tools/war).
 	powers = {
 		drummer = {
 			kind = "aura",
@@ -80,6 +81,7 @@ local Units = {
 			text = "Friends near the banner hit 20% harder.",
 		},
 		bolas_spider = {
+			worth = 1.4,
 			kind = "web",
 			name = "Sticky web",
 			text = "Glues its target to the ground for 3 seconds. Fliers fall out of the sky.",
@@ -89,6 +91,7 @@ local Units = {
 			bossRest = 8,
 		},
 		assassin_bug = {
+			worth = 1.4,
 			kind = "ambush",
 			name = "Ambush",
 			text = "No enemy can see it until its first strike, which hits 5 times as hard.",
@@ -96,12 +99,14 @@ local Units = {
 			rest = 6, -- without a fight, then it is hidden again
 		},
 		vampire_moth = {
+			worth = 1.5,
 			kind = "drain",
 			name = "Blood feast",
 			text = "Half of the damage it deals heals it. When it is full, it heals your other ants.",
 			share = 0.5,
 		},
 		jewel_wasp = {
+			worth = 1.6,
 			kind = "raise",
 			name = "Mind sting",
 			text = "Enemies it slays get up again and fight for you for 12 seconds.",
@@ -111,6 +116,7 @@ local Units = {
 			most = 2, -- at once, per wasp
 		},
 		whip_scorpion = {
+			worth = 1.8,
 			kind = "cloud",
 			name = "Acid cloud",
 			text = "Every shot leaves a cloud that burns all enemies inside for 4 seconds.",
@@ -119,6 +125,7 @@ local Units = {
 			share = 0.2, -- of the shot's damage, each second
 		},
 		moon_roller = {
+			worth = 1.8,
 			kind = "eclipse",
 			name = "Eclipse shield",
 			text = "Every 10 seconds of battle its moon shields all friends nearby for a quarter of their health.",
@@ -170,5 +177,11 @@ for i, r in rows do
 	Units.list[i] = def
 	Units.byId[def.id] = def
 	Units.index[def.id] = i
+end
+
+-- How many times its plain damage and health a creature is worth in a battle.
+function Units.worth(id: string): number
+	local power = Units.powers[id]
+	return power and power.worth or 1
 end
 return Units
