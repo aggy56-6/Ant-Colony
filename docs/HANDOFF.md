@@ -11,7 +11,7 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 - Merged into `research/mini-war`: pull requests 1 to 4.
 - Pull request 5 (check whether it is merged), the launch patch: Picnic as strong as the best colony, reinforcements that follow the attacker, six Night Market hunters, twenty new queens, only what had diggers is dug while away, steeper worker needs, a welcome window at every return, one-time tips, funnels, badges, a launch check.
 - Checked by automatic tests and preview pictures. Look, feel and frame rate can only be judged in Studio: `STUDIO_CHECKLIST.md`.
-- Picture sheets 1 to 7 and 9 are uploaded. Sheet 8 (queens, Night Market barracks) waits for the owner; and so does sheet 10 (the two star buildings of the daily rewards); phones draw those live until then (`PICTURES.md`).
+- Picture sheets 1 to 7, 9 and 10 are uploaded. Sheet 8 (queens, Night Market barracks) waits for the owner; phones draw those live until then (`PICTURES.md`).
 - Release: `LAUNCH.md` is the owner's list. Prices are the owner's decision, `PRODUCTS.md` has our advice beside each. Badges: `BADGES.md`. Reading the numbers afterwards: `ANALYTICS.md`. Trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 - Not done: Robux products (`PRODUCTS.md`, every id is still 0), a longer test on a real phone (the owner has tried it once), a public release.
 
