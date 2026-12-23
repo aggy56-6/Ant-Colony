@@ -5,7 +5,16 @@
 local order: { string } = require(script.Parent.PictureNames)
 
 local Pictures = {
-	sheets = { 0, 0, 0, 0, 0, 0, 0, 0 } :: { number },
+	sheets = {
+		126437084083189,
+		107245501996119,
+		118784197881691,
+		111529007557142,
+		95880353539279,
+		85335851758294,
+		113477837649360,
+		110171397411796,
+	} :: { number },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows
 	MARGIN = 0.93, -- the part of a cell the model fills; the rest is for its outline
