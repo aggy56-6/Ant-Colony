@@ -98,7 +98,7 @@ local SHAPES: { [string]: Shape } = {
 		time = { attack = 1.1, windup = 1.1, special = 1.2, hurt = 0.6, die = 3, cheer = 2 },
 	},
 	host = {
-		scale = 2.4,
+		scale = 2.8,
 		pace = 0.8,
 		paws = 2,
 		time = { attack = 0.5, windup = 0.4, special = 0.6, hurt = 0.4, die = 2.4, cheer = 1.6 },

@@ -178,10 +178,12 @@ local function stands(m: Model)
 	local count = 0
 	for n, row in ROWS do
 		Kit.ring(C(), row.sides, row.from + row.deep / 2, function(i, spot)
+			-- neighbours overlap at the corners, so no two are level
+			local low, top = 1.2 + i % 2 * 0.3 + n * 0.1, row.top - i % 2 * 0.25
 			Kit.block(
 				m,
-				spot * C(0, row.top / 2 - 0.6, 0),
-				V(arc(row.from + row.deep, row.sides), row.top + 1.2, row.deep),
+				spot * C(0, (top - low) / 2, 0),
+				V(arc(row.from + row.deep, row.sides), top + low, row.deep),
 				{
 					color = Kit.shade(SOIL, (i + n) % 2 * 0.07 + n * 0.02),
 					material = M.Ground,
@@ -243,9 +245,10 @@ end
 
 local function cavern(m: Model, fine: Instance, rng: Random)
 	Kit.ring(C(), 20, WALL + 5, function(i, spot)
+		local low = 4 + i % 2 * 0.4
 		local behind = spot.Position.Z > 20 -- the camera hangs over this side
-		local tall = if behind then 20 else rng:NextNumber(48, 60)
-		Kit.block(m, spot * C(0, tall / 2 - 2, 0), V(arc(WALL + 10, 20), tall + 4, 10), {
+		local tall = if behind then 20 + i % 2 * 0.5 else rng:NextNumber(48, 60)
+		Kit.block(m, spot * C(0, (tall - low) / 2, 0), V(arc(WALL + 10, 20), tall + low, 10), {
 			color = Kit.shade(DEEP, i % 3 * 0.05),
 			material = M.Ground,
 			shadow = false,

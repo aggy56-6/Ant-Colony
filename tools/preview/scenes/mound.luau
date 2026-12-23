@@ -22,19 +22,16 @@ return function(h, env, at, way, frames, to)
 			end
 			stage.rig.model.Parent = folder
 		end
-		table.insert(
-			out,
-			{
-				if first
-					then string.format(
-						"%s %.1f",
-						way or "in",
-						first + ((tonumber(to) or first) - first) * (i - 1) / math.max(1, n - 1)
-					)
-					else "shut",
-				folder,
-			}
-		)
+		table.insert(out, {
+			if first
+				then string.format(
+					"%s %.1f",
+					way or "in",
+					first + ((tonumber(to) or first) - first) * (i - 1) / math.max(1, n - 1)
+				)
+				else "shut",
+			folder,
+		})
 	end
 	return out
 end

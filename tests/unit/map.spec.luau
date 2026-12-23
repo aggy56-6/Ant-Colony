@@ -1,8 +1,8 @@
 -- The yard saved into the place: `Map.save()` from Studio's command bar, and what boot does with the result.
 local Harness = require("../harness")
 
-local VERSION = 2
-local FINGERPRINT = "9721:627141426"
+local VERSION = 3
+local FINGERPRINT = "9809:13712736"
 
 local function setup()
 	local h = Harness.new({ world = true })
@@ -82,7 +82,18 @@ return {
 		h:find("ServerScriptService/Server/Services/WorldService", h:env("server")).Init()
 		t.eq(#yards(workspace), 1)
 		t.ok(yards(workspace)[1] == saved)
-		t.eq(#saved:GetChildren(), 0, "nothing was built into it")
+		-- only the mound of the challenge is added, for yards saved before there was one
+		t.eq(#saved:GetChildren(), 1)
+		local Territories = h:shared("Config/Territories")
+		t.near((saved.Mound:GetPivot().Position - Territories.MOUND.Position).Magnitude, 0, 1e-3)
+	end,
+	["a saved yard that has its mound keeps it"] = function(t)
+		local h, _, workspace = setup()
+		local saved = h:instance("Folder", workspace, "World")
+		h:instance("Model", saved, "Mound")
+		h:find("ServerScriptService/Server/Services/WorldService", h:env("server")).Init()
+		t.eq(#saved:GetChildren(), 1)
+		t.eq(#saved.Mound:GetChildren(), 0)
 	end,
 	["a place without a yard gets one at boot"] = function(t)
 		local h, _, workspace = setup()

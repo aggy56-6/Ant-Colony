@@ -16,8 +16,8 @@ local BACK = 5 -- the mound stands this far behind the origin
 
 local Mound = {
 	SHAFT = C(0, STOREY * STOREYS, BACK), -- its mouth
-	STAGE = C(0, 2, -12), -- the floor of the ring
-	SIGN = V(0, 35, -4), -- middle of the sign with the countdown
+	STAGE = C(0, 2.2, -12), -- the floor of the ring
+	SIGN = V(0, 38, 13), -- middle of the sign with the countdown
 }
 
 local function prompt(m: Model, cf: CFrame)
@@ -33,17 +33,19 @@ local function prompt(m: Model, cf: CFrame)
 	p.Parent = anchor
 end
 
+-- Behind the shaft, so that it hides nobody who comes out of it.
 local function sign(m: Model)
+	local REAR = 13
 	for side = -1, 1, 2 do
-		Kit.block(m, C(side * 13, 13.5 - Props.ROOT / 2, -4), V(1.6, 27 + Props.ROOT, 1.6), {
+		Kit.block(m, C(side * 14, 14.5 - Props.ROOT / 2, REAR), V(1.6, 29 + Props.ROOT, 1.6), {
 			color = TRIM,
 			material = M.Wood,
 			collide = true,
 		})
-		Kit.block(m, C(side * 13, 27.6, -4), V(2.6, 1.2, 2.6), { color = GOLD, shadow = false })
+		Kit.block(m, C(side * 14, 29.6, REAR), V(2.6, 1.2, 2.6), { color = GOLD, shadow = false })
 	end
-	Kit.block(m, C(0, 22.6, -3.6), V(28, 7, 1.2), { color = RED, material = M.Wood })
-	local face = Kit.block(m, C(0, 22.6, -4.4), V(26, 5.4, 0.6), { color = CREAM, name = "Sign" })
+	Kit.block(m, C(0, 24.6, REAR + 0.4), V(30, 7.4, 1.2), { color = RED, material = M.Wood })
+	local face = Kit.block(m, C(0, 24.6, REAR - 0.4), V(25.6, 5.8, 0.6), { color = CREAM, name = "Sign" })
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -63,7 +65,7 @@ local function sign(m: Model)
 	for i = 0, 6 do
 		Kit.wedge(
 			Props.fine(m),
-			C(-10.5 + i * 3.5, 18 - 0.5 * math.sin((i + 0.5) / 7 * math.pi), -4) * Angles(math.pi, 0, 0),
+			C(-10.5 + i * 3.5, 19.95, REAR) * Angles(math.pi, 0, 0),
 			V(1.9, 2.2, 0.3),
 			{ color = ({ RED, GOLD, rgb(66, 140, 226) })[i % 3 + 1], shadow = false }
 		)
@@ -72,7 +74,7 @@ end
 
 local function ring(m: Model)
 	local at = Mound.STAGE
-	Kit.block(m, at * C(0, -1.25, 0), V(18, 2.5, 14), { color = PLANK, studs = "top", collide = true })
+	Kit.block(m, at * C(0, -1.35, 0), V(18, 2.7, 14), { color = PLANK, studs = "top", collide = true })
 	Kit.block(m, at * C(0, -1.9, -8), V(8, 1.2, 2.4), { color = TRIM, studs = "top", collide = true })
 	for x = -1, 1, 2 do
 		for z = -1, 1, 2 do
@@ -99,7 +101,7 @@ local function ring(m: Model)
 		Kit.block(
 			m,
 			C(0, 1.4 + i * 1.3, -4.2 + i * 1.5),
-			V(8 - i, 2.8 + i * 2.6, 2),
+			V(8.6 - i * 1.1, 2.8 + i * 2.6, 2),
 			{ color = Kit.shade(PLANK, -0.1 - i * 0.05), material = M.Wood, collide = true }
 		)
 	end
@@ -182,7 +184,7 @@ function Mound.build(): Model
 			{ color = rgb(70, 62, 76) }
 		)
 	end
-	local bell = C(-12.8, 0, -6.5)
+	local bell = C(-13.3, 0, -7.1)
 	Kit.block(
 		m,
 		bell * C(0, 3 - Props.ROOT / 2, 0),

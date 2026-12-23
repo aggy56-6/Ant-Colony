@@ -50,7 +50,7 @@ local function ant(r: R, o: Look): Built
 	local headAt = V(0, 1.46, -0.7 - o.head.Z / 2)
 	local tailAt = V(0, 1.42 + o.tail.Y * 0.08, 0.72 + o.tail.Z / 2)
 	r.block(BODY, V(0, 1.34, -0.26), o.chest, Kit.shade(o.color, 0.12), nil, look)
-	r.block(BODY, V(0, 1.24, 0.5), V(0.46, 0.5, 0.7), deep, nil, look)
+	r.block(BODY, V(0, 1.24, 0.5), V(0.5, 0.46, 0.7), deep, nil, look)
 
 	local head = r.joint(K.Head, V(0, 1.4, -0.7), BODY)
 	r.block(head, headAt, o.head, o.color, nil, look)
@@ -123,7 +123,7 @@ function builders.champion(r, _, colour)
 		antennae = 0.18,
 	})
 	-- crest: three plumes, highest in front
-	for i, size in { V(0.42, 1, 0.55), V(0.42, 0.8, 0.55), V(0.42, 0.55, 0.5) } do
+	for i, size in { V(0.44, 1, 0.55), V(0.4, 0.8, 0.55), V(0.36, 0.55, 0.5) } do
 		r.block(
 			a.head,
 			a.headAt + V(0, 0.66 + size.Y / 2, -0.62 + i * 0.44),
@@ -296,7 +296,7 @@ function builders.burster(r)
 	local belly = a.tailAt + V(0, 0.45, 0.35)
 	r.block(a.abdomen, belly, V(2.3, 2.1, 2.3), glow, nil, NEON)
 	-- a cage of dark straps keeps it in
-	for _, size in { V(2.46, 0.44, 2.46), V(0.44, 2.26, 2.46), V(2.46, 2.26, 0.44) } do
+	for _, size in { V(2.46, 0.44, 2.46), V(0.4, 2.26, 2.44), V(2.44, 2.28, 0.4) } do
 		table.insert(swell, #r.model:GetChildren() + 1)
 		r.block(a.abdomen, belly, size, Kit.shade(skin, -0.3), nil, { shadow = false })
 	end
@@ -342,7 +342,7 @@ function builders.matriarch(r)
 	for i = -1, 1 do
 		local tall = if i == 0 then 0.9 else 0.6
 		jewel(V(i * 0.52, 0.95 + tall / 2, -0.36), V(0.28, tall, 0.28), GOLD)
-		jewel(V(i * 0.52, 0.95 + tall / 2, 0.56), V(0.28, tall, 0.28), Kit.shade(GOLD, -0.12))
+		jewel(V(i * 0.52, 0.95 + tall / 2, 0.52), V(0.28, tall, 0.28), Kit.shade(GOLD, -0.12))
 	end
 	jewel(V(0, 0.84, -0.54), V(0.36, 0.36, 0.14), rgb(90, 240, 255), NEON)
 	-- mantle of spines, so she reads as a boss from straight above
