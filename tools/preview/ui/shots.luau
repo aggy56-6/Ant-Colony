@@ -743,6 +743,33 @@ local SHOTS = {
 		end,
 	},
 	{
+		"daily_full",
+		screen("daily"),
+		function(me, _, h)
+			me.daily = { day = h.epoch // 86400 - 1, claimed = 1 }
+			me.inventory.peacock_stage = 3
+			me.inventory.rainbow_falls = 1
+		end,
+	},
+	{
+		"daily_set", -- the Amber of a star day that is still to come
+		screen("daily"),
+		function(me, _, h)
+			me.daily = { day = h.epoch // 86400 - 1, claimed = 2 }
+			me.inventory.peacock_stage = 3
+			me.inventory.rainbow_falls = 3
+		end,
+	},
+	{
+		"loot_full",
+		function(w)
+			w.Bridge.daily:Fire(1, { sugar = 1500 })
+		end,
+		function(me)
+			me.inventory.peacock_stage = 3
+		end,
+	},
+	{
 		"loot_pack",
 		function(w)
 			w.effect("purchase", "starter_pack")
@@ -751,7 +778,7 @@ local SHOTS = {
 	{
 		"loot_star",
 		function(w)
-			w.Bridge.daily:Fire(2, { buildings = { peacock_stage = 1 } })
+			w.Bridge.daily:Fire(2, { buildings = { peacock_stage = 1 } }, 1)
 		end,
 	},
 	{

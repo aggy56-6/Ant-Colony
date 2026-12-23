@@ -110,24 +110,35 @@ function Loot.ofPack(product: Shop.Product): Haul
 end
 function Loot.ofDay(index: number): Haul
 	local day = Daily.days[index]
+	local instead = Daily.instead(day, State.me)
 	return {
 		sugar = Daily.sugar(day, State.me, State.world.market.prices),
-		amber = day.amber,
-		buildings = if day.building then { [day.building] = 1 } else nil,
+		amber = instead or day.amber,
+		buildings = if day.building and not instead then { [day.building] = 1 } else nil,
 	}
 end
 -- A day of the calendar in a word or two.
 function Loot.dayName(index: number): string
-	return Loot.cells(Loot.ofDay(index))[1].text
+	local haul = Loot.ofDay(index)
+	local text = Loot.cells(haul)[1].text
+	return if not haul.buildings and (haul.sugar or 0) > 0 then text .. " Sugar" else text
 end
 
--- The building with whoever hatches there standing in front of it, into a square of `size` around `middle`.
+-- The same as part of a sentence.
+function Loot.theDay(index: number): string
+	local name = Loot.dayName(index)
+	return if name:sub(1, 1) == "+" then name else "the " .. name
+end
+
+-- The building with whoever hatches there standing in front of it, into a square of `size` around `middle`. With
+-- `amber` that is what lies in front: the set is complete and the day pays Amber.
 function Loot.portrait(
 	def: Types.BuildingDef,
 	parent: Instance,
 	middle: UDim2,
 	size: number,
-	z: number
+	z: number,
+	amber: boolean?
 ): Frame
 	local stage = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -138,7 +149,15 @@ function Loot.portrait(
 	}, {
 		Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.2, outline = 0.05 }) :: any,
 	})
-	if def.unit then
+	if amber then
+		Icons.view("amber", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.7, 0.71),
+			Size = UDim2.fromScale(0.56, 0.56),
+			ZIndex = 2,
+			Parent = stage,
+		}, 0.06)
+	elseif def.unit then
 		local unit, color = Units.byId[def.unit], Cards.colonyColor()
 		Model3D.lazy(`unit:{unit.id}:{color:ToHex()}`, function()
 			return Ants.build(Ants.keyFor(unit), color, 1, 3).model
@@ -179,13 +198,23 @@ end
 -- What waits tomorrow, large enough to be missed.
 local function teaser(body: Frame, index: number, y: number)
 	local cells = Loot.cells(Loot.ofDay(index))
-	local star = Daily.days[index].star
+	local day = Daily.days[index]
+	local star, instead = day.star, Daily.instead(day, State.me)
+	local heading, words = "Come back tomorrow for:", star
+	if star then
+		local have, most = Daily.set(day, State.me)
+		if instead then
+			words = `{Buildings.get(day.building :: string).name}: you have all {most}!`
+		else
+			heading = `Come back tomorrow for THIS, number {have + 1} of {most}:`
+		end
+	end
 	local after = 0 -- days from then to the next special one
 	repeat
 		after += 1
 		local coming = (index - 1 + after) % #Daily.days + 1
 	until Daily.days[coming].star
-	local special = Loot.dayName((index - 1 + after) % #Daily.days + 1)
+	local special = Loot.theDay((index - 1 + after) % #Daily.days + 1)
 	local card = Ui.card({
 		Name = "Tomorrow",
 		Position = UDim2.fromOffset(0, y),
@@ -194,18 +223,18 @@ local function teaser(body: Frame, index: number, y: number)
 		Parent = body,
 	}, {
 		Ui.gradient(Ui.shade(cells[1].color, -0.15), Ui.shade(cells[1].color, -0.6)) :: any,
-		Ui.fit(if star then "Come back tomorrow for THIS:" else "Come back tomorrow for:", 21, {
+		Ui.fit(heading, 21, {
 			Position = UDim2.fromOffset(132, 10),
 			Size = UDim2.new(1, -146, 0, 24),
 			ZIndex = 3,
 		}, 2.5),
-		Ui.title(cells[1].text, 38, if star then "rainbow" else "gold", {
+		Ui.title(Loot.dayName(index), 38, if star then "rainbow" else "gold", {
 			Position = UDim2.fromOffset(132, 34),
 			Size = UDim2.new(1, -146, 0, 40),
 			ZIndex = 3,
 		}, 4),
 		Ui.fit(
-			star or `And {if after == 1 then "the day after" else `{after} days later`}: the {special}!`,
+			words or `And {if after == 1 then "the day after" else `{after} days later`}: {special}!`,
 			19,
 			{
 				Position = UDim2.fromOffset(132, 76),
@@ -218,10 +247,11 @@ local function teaser(body: Frame, index: number, y: number)
 	if star then
 		Motion.twinkle(card, 4)
 	end
-	local middle, def = UDim2.new(0, 66, 0.5, -2), cells[1].def
+	local middle = UDim2.new(0, 66, 0.5, -2)
+	local def = if day.building then Buildings.get(day.building) else nil
 	local picture: GuiObject
 	if def then
-		picture = Loot.portrait(def, card, middle, 124, 4)
+		picture = Loot.portrait(def, card, middle, 124, 4, instead ~= nil)
 	else
 		picture = Ui.apply(cells[1].picture(), {
 			AnchorPoint = Vector2.new(0.5, 0.5),

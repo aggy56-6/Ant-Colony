@@ -22,13 +22,17 @@ function DailyService.Start()
 		if sugar > 0 then
 			colony:give("sugar", sugar)
 		end
-		if day.amber then
-			colony:give("amber", day.amber)
+		local instead = Daily.instead(day, data)
+		local amber = instead or day.amber
+		if amber then
+			colony:give("amber", amber)
 		end
-		if day.building then
-			BuildingService.addItem(colony, day.building, 1)
+		local building = if instead then nil else day.building
+		if building then
+			BuildingService.addItem(colony, building, 1)
 		end
-		return true, { index = index, sugar = sugar, amber = day.amber, building = day.building }
+		local have = if day.star then Daily.set(day, data) else nil
+		return true, { index = index, sugar = sugar, amber = amber, building = building, have = have }
 	end)
 end
 return DailyService

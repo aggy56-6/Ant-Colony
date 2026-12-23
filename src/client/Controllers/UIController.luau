@@ -352,11 +352,22 @@ function UIController.Start()
 		end
 		Popups.rewards(layers.Overlay, "Free gift!", "gift", "All yours. Welcome to the yard!", items)
 	end)
-	Bridge.daily:Connect(function(index: number, haul: any)
+	Bridge.daily:Connect(function(index: number, haul: any, have: number?)
+		local intro = "Thanks for coming by today!"
+		local info = Daily.days[index]
+		if have then
+			local def = Buildings.get(info.building :: string)
+			intro = if not haul.buildings
+				then `You have all {have} of the {def.name}, so here is Amber!`
+				elseif have == def.limit then `That makes all {have}! It is waiting in your Stash.`
+				else `Number {have} of {def.limit}! It is waiting in your Stash.`
+		elseif haul.buildings then
+			intro = "It is waiting in your Stash."
+		end
 		Loot.show(layers.Overlay, {
 			title = `Day {index}!`,
 			icon = "calendar",
-			intro = if haul.buildings then "It is waiting in your Stash." else "Thanks for coming by today!",
+			intro = intro,
 			haul = haul,
 			tomorrow = index % #Daily.days + 1,
 		})

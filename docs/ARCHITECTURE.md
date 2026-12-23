@@ -53,7 +53,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 ## Daily rewards and the Index
 
-`Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. Days with a `star` (2 and 4) give a building found nowhere else, with a picture of its own from day 1: the Peacock Stage and the Rainbow Falls. Neither has a limit or a condition, as they come every week. `Daily.nextStar` is what the calendar, the welcome window and the window after a claim tease. `UI/Loot` lays out what a pack or a day holds, for the cards and for the window that shows it once it is yours. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.
+`Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. Days with a `star` (2 and 4) give a building found nowhere else, with a picture of its own from day 1: the Peacock Stage and the Rainbow Falls. Each is a set of three (the building's `limit`, placed and stashed); whoever has the set gets the day's `full` Amber instead, decided by the server at the claim (`Daily.instead`). They sell for nothing, so giving one up to get another earns nothing. `Daily.nextStar` is what the calendar, the welcome window and the window after a claim tease. `UI/Loot` lays out what a pack or a day holds, for the cards and for the window that shows it once it is yours. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.
 
 ## Ways to earn Amber
 

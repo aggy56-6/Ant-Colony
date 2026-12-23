@@ -117,15 +117,19 @@ end
 local function calendar(): Note
 	local me, now = State.me, Clock.now()
 	local ready, star, days = Daily.ready(me, now), Daily.nextStar(me, now)
-	local name = Loot.dayName(star)
+	local day = Daily.days[star]
+	local have, most = Daily.set(day, me)
+	local full = Daily.instead(day, me)
+	local when = if days == 0
+		then "Today's daily reward"
+		elseif days == 1 then "Tomorrow"
+		else `In {days} days`
+	local what = if full
+		then `+{full} Amber! You have all {most} of the {Buildings.get(day.building :: string).name}`
+		else `{Loot.dayName(star)}, number {have + 1} of {most}!`
 	return {
 		icon = "calendar",
-		text = if days == 0
-			then `Today's daily reward: {name}!`
-			elseif
-				days == 1
-			then `{if ready then "A daily reward is waiting. " else ""}The {name} comes tomorrow!`
-			else `{if ready then "A daily reward is waiting. " else ""}The {name} comes in {days} days!`,
+		text = `{if ready and days > 0 then "A daily reward is waiting. " else ""}{when}: {what}`,
 	}
 end
 
@@ -337,9 +341,14 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	end
 	if present then
 		local star, days = Daily.nextStar(me, Clock.now())
-		button(if days == 0 then `Get {Loot.dayName(star)}!` else "Daily reward", "honey", 250, function()
-			Bridge.open:Fire("daily")
-		end)
+		button(
+			if days == 0 then `Get {(Loot.dayName(star):gsub("^%+", ""))}!` else "Daily reward",
+			"honey",
+			250,
+			function()
+				Bridge.open:Fire("daily")
+			end
+		)
 	end
 	if carries then
 		button("Go and sell!", "leaf", 230, Market.sell)

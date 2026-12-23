@@ -26,7 +26,7 @@ return {
 	-- The player did something themselves: a request the server accepted, with its first argument, or a convenience that
 	-- needs none, such as "label" or "key:home". Config/Tips tells which ones count as learned.
 	did = Signal.new() :: Signal.Signal<string, any?>,
-	daily = Signal.new() :: Signal.Signal<number, any>, -- a daily reward was claimed: which day, and what came out of it
+	daily = Signal.new() :: Signal.Signal<number, any, number?>, -- a daily reward was claimed: which day, what came out, how many of a star one has
 	gift = Signal.new() :: Signal.Signal<any>, -- the welcome gift was opened; what was in it
 	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies"
 	offer = Signal.new() :: Signal.Signal<string>, -- Roblox's purchase prompt is about to open for this product or pass key

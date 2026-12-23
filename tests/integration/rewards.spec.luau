@@ -77,7 +77,9 @@ return {
 			t.eq(day.star ~= nil, i == 2 or i == 4, "day " .. i)
 			local def = if day.building then Buildings.get(day.building) else nil
 			if def then
-				t.ok(not def.requires and not def.limit, def.id .. " can always be placed, every week again")
+				t.ok(not def.requires, def.id .. " can always be placed")
+				-- a set of three to collect, then Amber; what has no star comes every week
+				t.eq({ def.limit, day.full }, if day.star then { 3, i == 2 and 60 or 80 } else {}, def.id)
 			end
 			if day.star then
 				t.ok(not def.shop and not def.amber, def.id .. " is for sale")
@@ -125,6 +127,64 @@ return {
 			h:advance(1)
 			t.near(c:stat("forage.rate"), before + 0.2 * i, 1e-6)
 		end
+		h:assertClean()
+	end,
+	["daily rewards: a complete set pays Amber instead, whether it is placed or in the Stash"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local Daily, Economy = h:shared("Config/Daily"), h:shared("Logic/Economy")
+		local function claim(day)
+			h:advance(1)
+			c:set({ "daily" }, { day = 0, claimed = day - 1 })
+			local ok, got = h:request(p, "ClaimDaily")
+			t.ok(ok, got)
+			return got
+		end
+		for _, i in { 2, 4 } do
+			local day = Daily.days[i]
+			local id, amber = day.building, c.data.amber
+			for n = 1, 3 do
+				local got = claim(i)
+				t.eq({ got.building, got.amber, got.have }, { id, nil, n })
+			end
+			t.eq({ c.data.inventory[id], c.data.amber }, { 3, amber })
+			local uid = "90" .. i -- one of them stands in the colony: still three
+			c:set({ "inventory", id }, 2)
+			c:set({ "buildings", uid }, {
+				id = id,
+				x = 2,
+				z = 2,
+				rot = 0,
+				built = true,
+				stored = 0,
+				lastTick = 0,
+				worker = false,
+			})
+			local got = claim(i)
+			t.eq({ got.building, got.amber, got.have }, { nil, day.full, 3 })
+			t.eq({ c.data.inventory[id], c.data.amber }, { 2, amber + day.full })
+			-- giving one up pays nothing, so the calendar can't be milked; then there is room again
+			t.eq({ Economy.sellBack(h:shared("Config/Buildings").get(id)) }, { 0, 0 })
+			local sugar = c.data.sugar
+			amber = c.data.amber
+			t.ok(h:request(p, "SellItem", id, 1))
+			t.eq({ c.data.sugar, c.data.amber, c.data.inventory[id] }, { sugar, amber, 1 })
+			t.eq(claim(i).building, id)
+		end
+		-- ordinary days don't change
+		t.eq(claim(3).amber, 20)
+		-- Sugar grows through the week, for a new colony and for one that earns
+		local function sugar(index, hourly)
+			local Real = Economy.hourly
+			Economy.hourly = function()
+				return hourly
+			end
+			local n = Daily.sugar(Daily.days[index], c.data, {})
+			Economy.hourly = Real
+			return n
+		end
+		t.eq({ sugar(1, 0), sugar(5, 0), sugar(7, 0) }, { 1500, 20000, 40000 })
+		t.eq({ sugar(1, 3e6), sugar(5, 3e6), sugar(7, 3e6) }, { 1e6, 3e6, 6e6 })
 		h:assertClean()
 	end,
 	["index: old saves are filled in, a full page raises income once and for good"] = function(t)

@@ -137,6 +137,7 @@ local Units = {
 			share = 0.25,
 		},
 		peacock_spider = {
+			worth = 1.25, -- its splash hits a crowd; without this three of them make the Picnic easy (tools/war)
 			kind = "champion",
 			name = "Star of the show",
 			text = "Grows with your colony: always at least half again as strong as your best soldier.",
