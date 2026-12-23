@@ -1,20 +1,28 @@
 --!strict
 -- Everything seen in "Last Ant Standing": the arena, its fighters and what warns of them.
---   local rig = Trial.rig("brute")        -- parent rig.model yourself; pose moves its parts
+--   local rig = Trial.rig("brute", red)   -- parent rig.model yourself; pose moves its parts
+--   Trial.queen("ember", colour)          -- the player: one of the queens, with everything she wears
+--   Trial.soldier("spitter", blue)        -- one of her swarm: the army's own model
 --   rig.at = CFrame.lookAt(spot, target)  -- its spot on the ground; it faces -Z
 --   Trial.pose(rig, "walk", t, speed)     -- t = seconds in that state, speed = studs a second over the ground
--- States: "idle", "walk", "attack", "windup", "special", "hurt", "die" and "cheer" are for everyone; the rest is the
--- host's. "attack" is a whole blow that lands at Trial.STRIKE_AT of its time. "windup" and "special" are the two halves of
+-- The colour is that of the disc under it, which tells friend from foe; the queen's is a ring. It goes out as they fall.
+-- States: "idle", "walk", "attack", "hurt", "die" and "cheer" are for everyone, "windup" and "special" not for soldiers.
+-- A queen also has "cast", her ability, which strikes at Trial.CAST_AT of its time; the rest is the host's. "attack" is a whole blow that lands at Trial.STRIKE_AT of its time. "windup" and "special" are the two halves of
 -- the big move: the first ends where the second begins, and stays there if it is held longer. How long each lasts stands
 -- in `rig.time`; write other numbers there if the rules take more or less time. Any speed goes with any state.
 local Workspace = game:GetService("Workspace")
+local Ants = require(script.Parent.Ants)
 local Arena = require(script.Arena)
 local Ends = require(script.Ends)
+local Curves = require(script.Parent.Ants.Curves)
 local Kit = require(script.Parent.Kit)
 local Moves = require(script.Moves)
 local Nature = require(script.Parent.Ants.Nature)
 local Pieces = require(script.Pieces)
 local Pose = require(script.Parent.Ants.Pose)
+local Powers = require(script.Powers)
+local Queens = require(script.Parent.Queens)
+local Units = require(script.Parent.Parent.Config.Units)
 local Rigger = require(script.Parent.Ants.Rigger)
 local Rigs = require(script.Rigs)
 
@@ -28,6 +36,7 @@ export type State =
 	| "hurt"
 	| "die"
 	| "cheer"
+	| "cast"
 	| "beckon"
 	| "wave"
 	| "box"
@@ -35,13 +44,21 @@ export type State =
 	| "flex"
 export type Marker = Pieces.Marker
 export type Rig = {
-	kind: Kind,
+	kind: string, -- a Kind, "queen" or the id of a unit
 	model: Model,
 	at: CFrame, -- where it stands; set it before each pose
 	time: { [string]: number }, -- seconds
 	height: number,
 	body: Pose.Rig,
 	extra: Rigs.Extra,
+	moves: Moves.Set,
+	loops: { [string]: boolean },
+	fall: Ends.End,
+	queen: Queens.Rig?,
+	unit: boolean, -- moves as it does in the yard
+	hover: number, -- how high it flies
+	parts: { BasePart }, -- those of the body, then its disc
+	discs: { CFrame }, -- where those are, seen from its spot
 	out: { CFrame },
 	colors: { Color3 },
 	sizes: { Vector3 },
@@ -118,11 +135,19 @@ local Trial = {
 	ring = Pieces.ring,
 	glob = Pieces.glob,
 	spark = Pieces.spark,
+	gust = Powers.gust,
+	nova = Powers.nova,
+	bolt = Powers.bolt,
+	dome = Powers.dome,
+	mend = Powers.mend,
+	field = Powers.field,
+	missile = Powers.missile,
 	STRIKE_AT = Pose.STRIKE_AT,
+	CAST_AT = Moves.CAST_AT,
 }
 
 -- The move being played and how far it is. Pose plays a nature's attack; every nature here has this one.
-local playing: Moves.Move, progress = Moves.of.champion.attack, 0
+local playing: Moves.Move, progress = Moves.of.queen.attack, 0
 local function play(c: any, _: number, size: number, reach: number)
 	playing(c, progress, size, reach)
 end
@@ -142,33 +167,54 @@ local function natureOf(kind: string, shape: Shape): Nature.Nature
 end
 
 local born = 0
--- `colour` = the player's, for the cape of the champion and the host.
-function Trial.rig(kind: Kind, colour: Color3?): Rig
-	local shape = SHAPES[kind] or error("no fighter " .. kind)
+local LYING = CFrame.Angles(0, 0, math.pi / 2) -- a cylinder lies along X
+local GONE = CFrame.new(0, -8, 0) -- under the floor
+-- Puts a finished body into a rig, with discs of { width, colour, transparency } under it, the first one lowest.
+local function rigOf(
+	kind: string,
+	body: Pose.Rig,
+	extra: Rigs.Extra,
+	time: { [string]: number },
+	under: { { any } }
+): Rig
 	born += 1
-	local r = Rigger.new(
-		"ant",
-		colour or Kit.rgb(236, 62, 72),
-		shape.scale,
-		if kind == "host" then "full" else "middle",
-		1.2
-	)
-	local body, extra = Rigs.builders[kind](r, shape.scale, colour or Kit.rgb(236, 62, 72))
-	r.model.Name = kind
-	body.nature = natureOf(kind, shape)
+	local parts = table.clone(body.parts)
+	local out = table.clone(body.rest)
+	local discs: { CFrame } = {}
+	for i, d in under do
+		local rest = CFrame.new(0, 0.05 + i * 0.05, 0) * LYING
+		local disc = Kit.cylinder(body.model, rest, 0.08, d[1], {
+			color = d[2],
+			transparency = d[3],
+			material = Enum.Material.Neon,
+			shadow = false,
+			name = "Disc",
+		})
+		discs[i] = rest
+		table.insert(parts, disc :: BasePart)
+		table.insert(out, rest)
+	end
 	local colors, sizes = {} :: { Color3 }, {} :: { Vector3 }
-	for i, part in body.parts do
+	for i, part in parts do
 		colors[i], sizes[i] = part.Color, part.Size
 	end
-	local rig: Rig = {
+	body.model.Name = kind
+	return {
 		kind = kind,
-		model = r.model,
+		model = body.model,
 		at = CFrame.identity,
-		time = table.clone(shape.time),
+		time = time,
 		height = body.height,
 		body = body,
 		extra = extra,
-		out = table.clone(body.rest),
+		moves = Moves.of[kind] or {},
+		loops = Moves.loops[kind] or {},
+		fall = Ends[kind],
+		unit = false,
+		hover = 0,
+		parts = parts,
+		discs = discs,
+		out = out,
 		colors = colors,
 		sizes = sizes,
 		seed = born,
@@ -184,6 +230,82 @@ function Trial.rig(kind: Kind, colour: Color3?): Rig
 		swollen = 0,
 		lit = nil,
 	}
+end
+local function disc(width: number, colour: Color3?): { { any } }
+	return if colour then { { width, colour, 0.45 } } else {}
+end
+
+function Trial.rig(kind: Kind, colour: Color3?): Rig
+	local shape = SHAPES[kind] or error("no fighter " .. kind)
+	local r = Rigger.new(
+		"ant",
+		colour or Kit.rgb(236, 62, 72),
+		shape.scale,
+		if kind == "host" then "full" else "middle",
+		1.2
+	)
+	local body, extra = Rigs.builders[kind](r, shape.scale, colour or Kit.rgb(236, 62, 72))
+	body.nature = natureOf(kind, shape)
+	return rigOf(kind, body, extra, table.clone(shape.time), disc(3 * shape.scale, colour))
+end
+
+-- Every queen is the same size here, whatever her rank. Her ring stays in sight in the thick of a fight: a bright edge,
+-- the colour, and dark ground that lifts her off the sand.
+local QUEEN = 1.5
+local MIDDLE = CFrame.new(0, 0, -0.8 * QUEEN) -- her feet are far forward: this brings the middle of her to her spot
+function Trial.queen(id: string, colour: Color3): Rig
+	local queen = Queens.build(id, QUEEN, true)
+	local body = queen.body
+	local nature = table.clone(body.nature) -- her own in the yard goes on as before
+	nature.attack = play
+	nature.pace = 1
+	body.nature = nature
+	local crown: { number } = {}
+	for i, joint in body.joints do
+		if joint and joint.kind == Pose.Kind.Load then
+			table.insert(crown, i)
+		end
+	end
+	table.sort(crown)
+	local rig = rigOf("queen", body, { crown = if #crown > 0 then crown else nil }, {
+		attack = 0.34,
+		windup = 0.12,
+		special = 0.34,
+		cast = 0.7,
+		hurt = 0.4,
+		die = 2.4,
+		cheer = queen.own.seconds,
+	}, {
+		{ 11.6, Color3.new(1, 1, 1), 0.15 },
+		{ 10.7, colour, 0.1 },
+		{ 8.4, Kit.shade(colour, -0.72), 0.35 },
+	})
+	rig.queen = queen
+	rig.moves = table.clone(rig.moves)
+	rig.moves.cast = Moves.casts[id]
+	-- she cheers with the habit that is hers alone
+	rig.moves.cheer = queen.own.run :: Moves.Move
+	return rig
+end
+
+-- About as big as one another, so that fourteen find room around her; the strong ones still stand out.
+function Trial.soldier(id: string, colour: Color3): Rig
+	local def = Units.byId[id]
+	local scale = 0.72 + 0.22 * math.min(1, def.scale / 2)
+	local body = Ants.build(Ants.keyFor(def), colour, scale, 3)
+	local fly = def.class == "flying"
+	local way: Ants.Way = Ants.falls.way(fly, false, born)
+	local rig = rigOf(id, body, {}, {
+		attack = 0.55,
+		hurt = 0.35,
+		die = Ants.falls.time[way],
+		cheer = 1.3,
+	}, disc(2.8 * scale, colour))
+	rig.unit = true
+	rig.hover = if fly then 3 else 0
+	rig.fall = function(k, of, state, side)
+		return Ants.falls.die(way, k, of, side, rig.hover, state)
+	end
 	return rig
 end
 
@@ -307,25 +429,37 @@ function Trial.pose(rig: Rig, state: State, t: number, speed: number)
 	s.moving, s.gait, s.advance, s.turn = rig.moving, rig.gait, advance, rig.turning
 	s.seed, s.attack = rig.seed, 0
 	s.hurt, s.cheer, s.limp, s.splay, s.crouch = nil, nil, nil, nil, nil
-	s.alert = if state == "idle" and kind ~= "host" and kind ~= "champion" then 0.5 else nil
+	s.alert = if state == "idle" and kind ~= "host" and not rig.queen then 0.5 else nil
+	s.fly = rig.hover > 0
 
-	local root = rig.at
-	local move = Moves.of[kind][state]
+	local root = if rig.queen then rig.at * MIDDLE else rig.at
+	local move = rig.moves[state]
 	local length = time[state] or 1
-	local full = 0
+	local full, wild, through = 0, 0, 0 -- the last two are for what floats about a queen
+	if rig.hover > 0 and state ~= "die" then
+		root *= CFrame.new(0, rig.hover, 0)
+	end
 	if state == "die" then
-		root *= Ends[kind](min(1, t / length), body, s, rig.side)
+		root *= rig.fall(min(1, t / length), body, s, rig.side)
 	elseif state == "hurt" then
 		s.hurt = math.clamp(t / length, 0, 1)
 	elseif move then
-		local loops = Moves.loops[kind]
-		local p = if loops and loops[state] then t else math.clamp(t / length, 0, 0.9999)
+		local p = if rig.loops[state]
+			then t
+			elseif rig.queen and state == "cheer" then t / length % 1
+			else math.clamp(t / length, 0, 0.9999)
 		playing, progress = move, p
 		s.attack = 0.5 -- anything between 0 and 1: it only switches the move on
 		full = if state == "windup" then p else 0
+		if state == "cast" or state == "cheer" then
+			through = p
+			wild = Curves.smooth(p / 0.3) * (1 - Curves.smooth((p - 0.6) / 0.4))
+		end
+	elseif rig.unit and state == "attack" then
+		s.attack = math.clamp(t / length, 0, 1)
 	elseif state == "cheer" then
 		s.cheer = t / length % 1
-		if kind == "champion" or kind == "nipper" then
+		if kind == "nipper" then
 			local flip = somersault(t, length)
 			if flip > 0 and flip < 1 then
 				local mid = 0.45 * body.height
@@ -355,10 +489,8 @@ function Trial.pose(rig: Rig, state: State, t: number, speed: number)
 					else 0.06 * (1 + sin(rig.life * 4))
 			)
 		end
-		if extra.halo then -- light on the ground, whatever its owner is doing in the air
-			for _, index in extra.halo do
-				rig.out[index] = rig.at * body.rest[index]
-			end
+		if rig.queen then
+			Queens.drift(rig.queen, rig.life, wild, through, state == "cheer", rig.out)
 		end
 		if extra.crown and state == "die" then
 			-- the crown is thrown clear and rolls away
@@ -378,7 +510,12 @@ function Trial.pose(rig: Rig, state: State, t: number, speed: number)
 			end
 		end
 	end
-	Workspace:BulkMoveTo(body.parts :: { any }, rig.out, BULK)
+	local first = #body.parts
+	local lost = state == "die" or kind == "burster" and state == "special"
+	for i, rest in rig.discs do -- on the ground, whatever its owner is doing in the air
+		rig.out[first + i] = rig.at * (if lost then GONE else rest)
+	end
+	Workspace:BulkMoveTo(rig.parts :: { any }, rig.out, BULK)
 end
 
 return Trial

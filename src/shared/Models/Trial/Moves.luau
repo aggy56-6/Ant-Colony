@@ -10,7 +10,7 @@ local bump, smooth = Curves.bump, Curves.smooth
 local sin, cos, abs, min, max, pi, exp = math.sin, math.cos, math.abs, math.min, math.max, math.pi, math.exp
 type Frame = Frame.Frame
 export type Move = (c: Frame, p: number, s: number, reach: number) -> ()
-type Set = { [string]: Move }
+export type Set = { [string]: Move }
 
 -- Gone at once and slowly back: for the follow-through of a half that starts at its extreme.
 local function release(p: number, by: number): number
@@ -57,6 +57,158 @@ local champion: Set = {
 		c.tailYaw += 0.4 * overshoot(max(0, p - 0.55) / 0.45, 1)
 		c.jaw += 0.5 * fly
 	end,
+}
+
+---------------------------------------------------------------- queens
+
+-- Upright, with two hands: the arms do what the jaws and paws do for others. All of it is played big, because she is
+-- seen from high above.
+local queen: Set = {
+	-- the right hand strikes, whatever it holds, and the whole trunk goes with it
+	attack = function(c, p, s)
+		local draw, hit = bump(p, 0, 0.3), bump(p, 0.12, 0.72)
+		c.armRight += 1.3 * draw - 0.7 * hit
+		c.armLeft += 0.9 * hit
+		c.yaw += -0.35 * draw + 0.55 * hit
+		c.z += s * (0.2 * draw - 0.75 * hit)
+		c.pitch += 0.1 * draw - 0.24 * hit
+		c.headPitch += 0.16 * hit
+		c.headYaw -= 0.3 * hit
+		c.jaw += 1.2 * hit
+		c.tailPitch -= 0.2 * hit
+		c.wing += 0.4 * hit
+	end,
+	windup = function(c, p, s)
+		local k = smooth(p * 1.4)
+		c.y -= 0.36 * s * k
+		c.z += 0.4 * s * k
+		c.pitch += 0.12 * k
+		c.armRight += 0.4 * k
+		c.armLeft += 0.4 * k
+	end,
+	-- the dash: low over the sand, wings and arms swept back, then she digs her feet in
+	special = function(c, p, s)
+		local fly = 1 - smooth((p - 0.55) / 0.25)
+		local brake = bump(p, 0.6, 1)
+		c.air += 0.8 * fly
+		c.hop += 0.3 * s * fly
+		c.y += s * (-0.3 * fly - 0.2 * brake)
+		c.pitch += -0.42 * fly + 0.22 * brake
+		c.headPitch += 0.34 * fly - 0.16 * brake
+		c.feeler += 0.8 * fly
+		c.tailPitch += 0.2 * fly
+		c.wing += (0.5 + 0.2 * sin(p * 60)) * fly
+		c.armRight += -0.7 * fly + 0.7 * brake
+		c.armLeft += -0.7 * fly + 0.7 * brake
+		c.load -= 0.1 * s * fly
+	end,
+}
+
+---------------------------------------------------------------- abilities
+
+local CAST_AT = 0.4
+-- Gathers until just before the strike, then opens and settles: 0..1 each.
+local function gather(p: number): number
+	return smooth(p / 0.26) * (1 - smooth((p - 0.32) / (CAST_AT - 0.32)))
+end
+local function open(p: number): number
+	return smooth((p - 0.32) / (CAST_AT - 0.32)) * (1 - smooth((p - 0.62) / 0.38))
+end
+
+-- Folds up small, then throws herself wide open.
+local function burst(c: Frame, p: number, s: number)
+	local g, o = gather(p), open(p)
+	c.armRight += 0.5 * g + 1.25 * o
+	c.armLeft += 0.5 * g + 1.25 * o
+	c.y += s * (-0.5 * g + 0.45 * o)
+	c.pitch += -0.24 * g + 0.26 * o
+	c.headPitch += -0.4 * g + 0.3 * o
+	c.wing += -0.2 * g + 0.6 * o
+	c.hop += 0.6 * s * bump(p, 0.34, 0.66)
+	c.air += 0.7 * bump(p, 0.34, 0.66)
+	c.load += 0.35 * s * o
+	c.jaw += o
+	c.roll += 0.03 * sin(p * 90) * o
+end
+-- Winds up with one arm and hurls.
+local function throw(c: Frame, p: number, s: number)
+	local g, o = gather(p), open(p)
+	c.armRight += 1.7 * g - 0.8 * o
+	c.armLeft += -0.3 * g + 0.8 * o
+	c.yaw += -0.6 * g + 0.6 * o
+	c.headYaw += 0.45 * g - 0.4 * o
+	c.pitch += 0.24 * g - 0.26 * o
+	c.z += s * (0.4 * g - 0.7 * o)
+	c.wing += 0.4 * o
+	c.jaw += 0.8 * o
+end
+-- Rears up over everybody and comes down with all her weight.
+local function stamp(c: Frame, p: number, s: number)
+	local g, o = gather(p), open(p)
+	c.pitch += 0.5 * g - 0.12 * o
+	c.y += s * (0.7 * g - 0.5 * o)
+	c.stepUp += 1 * s * g
+	c.step += 0.5 * s * g
+	c.armRight += 1.4 * g - 0.3 * o
+	c.armLeft += 1.4 * g - 0.3 * o
+	c.headPitch += -0.1 * g - 0.2 * o
+	c.splay += 0.6 * o
+	c.jaw += 0.9 * g
+	c.wing += 0.5 * g
+	c.roll += 0.06 * overshoot(max(0, p - CAST_AT) / (1 - CAST_AT), 2)
+end
+-- Goes up on her wings, or without any, and spins once.
+local function soar(c: Frame, p: number, s: number)
+	local g, o = gather(p), open(p)
+	local up = bump(p, 0.18, 0.86)
+	c.y -= 0.4 * s * g
+	c.hop += 1.7 * s * up
+	c.air += up
+	c.yaw += 2 * pi * smooth((p - 0.2) / 0.55)
+	c.armRight += 0.9 * up
+	c.armLeft += 0.9 * up
+	c.wing += (0.3 + 0.3 * sin(p * 80)) * up
+	c.headPitch += 0.2 * o
+	c.tailPitch += 0.2 * up
+	c.load += 0.2 * s * up
+end
+-- Lifts both hands to the sky and calls, trembling.
+local function call(c: Frame, p: number, s: number)
+	local e, o = smooth(p / 0.3) * (1 - smooth((p - 0.7) / 0.3)), open(p)
+	c.armRight += 1.35 * e
+	c.armLeft += 1.35 * e
+	c.y += s * (0.35 * e + 0.15 * o)
+	c.pitch += 0.2 * e
+	c.headPitch += 0.4 * e
+	c.headYaw += 0.12 * sin(p * 50) * o
+	c.feeler += 0.5 * e
+	c.wing += 0.5 * e
+	c.tailPitch -= 0.16 * e
+	c.load += 0.4 * s * e
+	c.jaw += 1.1 * o
+end
+-- Which goes with what each of them does, see Config/Trial.
+local casts: Set = {
+	breeze = throw,
+	clove = soar,
+	nettle = burst,
+	cobble = stamp,
+	bristle = call,
+	fern = throw,
+	sorrel = stamp,
+	marigold = call,
+	ember = burst,
+	swift = throw,
+	umbra = burst,
+	sage = call,
+	thorn = stamp,
+	goldie = call,
+	aurora = call,
+	obsidian = stamp,
+	mirage = soar,
+	tempest = call,
+	solstice = soar,
+	primordia = burst,
 }
 
 ---------------------------------------------------------------- nipper
@@ -318,6 +470,7 @@ local host: Set = {
 
 local Moves: { [string]: Set } = {
 	champion = champion,
+	queen = queen,
 	nipper = nipper,
 	spitter = spitter,
 	brute = brute,
@@ -331,4 +484,4 @@ local loops: { [string]: { [string]: boolean } } = {
 	matriarch = { cheer = true },
 	host = { beckon = true, wave = true, box = true, look = true, flex = true },
 }
-return { of = Moves, loops = loops }
+return { of = Moves, loops = loops, casts = casts, CAST_AT = CAST_AT }

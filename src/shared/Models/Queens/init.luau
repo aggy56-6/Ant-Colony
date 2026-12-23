@@ -108,6 +108,26 @@ local function drifting(d: Dress.Drift, t: number, wild: number, p: number, own:
 	return CFrame.new(reach * (0.14 * math.sin(turn) + 1.3 * wild))
 end
 
+-- Moves what floats about her, in poses already in `out`. `wild` 0..1 and `p` as above; `own` = it is her own habit.
+function Queens.drift(
+	rig: Rig,
+	t: number,
+	wild: number,
+	p: number,
+	own: boolean,
+	out: { CFrame },
+	base: number?
+)
+	local first = base or 0
+	for _, f in rig.floating do
+		local move = drifting(f.drift, t, wild, p, own)
+		for _, n in f.parts do
+			local rest = rig.rest[n]
+			out[first + n] = out[first + n] * rest:Inverse() * move * rest
+		end
+	end
+end
+
 -- One CFrame per part into `out` from `base` + 1 on. Without an act she lives her own life; `seed` keeps two apart.
 function Queens.pose(
 	rig: Rig,
@@ -146,13 +166,7 @@ function Queens.pose(
 		seed = seed,
 		gait = if doing and doing.walks then -4.5 / 2.6 * (1 - math.min(1, p / doing.walks)) ^ 2 else 0,
 	}, out, first)
-	for _, f in rig.floating do
-		local move = drifting(f.drift, t, wild, p, doing == rig.own)
-		for _, n in f.parts do
-			local rest = rig.rest[n]
-			out[first + n] = out[first + n] * rest:Inverse() * move * rest
-		end
-	end
+	Queens.drift(rig, t, wild, p, doing == rig.own, out, first)
 end
 
 -- A picture of her: standing still, chin up.

@@ -94,12 +94,30 @@ local function finale(k: number, rig: Pose.Rig, state: Pose.State, side: number)
 	) * at(0, -mid * fall, 0)
 end
 
+-- A queen makes a scene of it: one hand to the brow, a slow turn, and down into a heap of finery.
+local function swoon(k: number, rig: Pose.Rig, state: Pose.State, side: number): CFrame
+	local reel = smooth(k / 0.12) * (1 - smooth((k - 0.42) / 0.1))
+	local fall = max(0, min(1, (k - 0.4) / 0.18))
+	fall *= fall
+	local bounce = bump(k, 0.58, 0.74)
+	state.limp = 0.85 * smooth((k - 0.46) / 0.14)
+	local lying = max(0.2 * rig.height, 0.9 * rig.wide)
+	return at(-side * 1.4 * rig.size * fall, lying * fall + 0.45 * rig.size * bounce, 0)
+		* turn(
+			0.16 * reel,
+			side * 1.5 * pi * smooth(k / 0.5),
+			side * (1.42 * fall - 0.16 * bounce + 0.13 * sin(k * 24) * reel)
+		)
+		* at(0, -0.2 * rig.height * fall, 0)
+end
+
 local function tower(k: number, rig: Pose.Rig, state: Pose.State, side: number): CFrame
 	return Falls.die("tower", k, rig, side, 0, state)
 end
 
 return {
 	champion = finale,
+	queen = swoon,
 	nipper = popcorn,
 	spitter = balloon,
 	brute = cupboard,
