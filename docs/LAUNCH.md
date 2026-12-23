@@ -6,10 +6,10 @@ Do the steps in order. **Must** = the game breaks or can't be released without i
 Roblox shows a new game only to **age-checked players of 16 and over and your trusted friends** at first. To reach ages 5 to 15 Roblox asks for all of this ([its page](https://create.roblox.com/docs/production/publishing/publish-games-and-places)):
 - your ID verified (over 18: an ID card or passport) and 2-Step Verification on;
 - the full questionnaire answered (step 8);
-- a **1,000 Robux deposit**, given back later, or two months of Roblox Plus/Premium;
-- **100 different players of 16 or over, active and age-checked, within 60 days**.
+- a **refundable deposit** (1,000 Robux when we looked) or two months of Roblox Plus/Premium;
+- **enough different players of 16 or over, active and age-checked, within 60 days**. Sources name 100 or 250, and Roblox has changed it before: the number that counts is the one on your own Manage Audience page.
 
-So tomorrow is a release to 16+. Start ID and 2-Step today, and spend the first days finding those 100. Progress is shown under **Publish Settings > Manage Audience**.
+So tomorrow is a release to 16+. Start ID and 2-Step today, and spend the first days finding those players. Progress is shown under **Publish Settings > Manage Audience**.
 
 ## Before
 | # | | Do this | Good when |
