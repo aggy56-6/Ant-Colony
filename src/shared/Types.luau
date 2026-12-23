@@ -320,8 +320,9 @@ export type PublicBuilding = {
 	mutation: string?,
 }
 export type PublicPlot = {
-	owner: string?, -- user id
+	owner: string?, -- user id, or "wild_n"
 	ownerName: string?,
+	wild: boolean?, -- a colony run by the server, not a player
 	name: string?,
 	color: number?,
 	emblem: string?,
@@ -330,8 +331,8 @@ export type PublicPlot = {
 	buildings: { [string]: PublicBuilding },
 }
 export type PublicTerritory = {
-	owner: string?, -- user id; nil = neutral
-	capturer: string?, -- user id currently filling the bar
+	owner: string?, -- PublicPlot.owner; nil = neutral
+	capturer: string?, -- owner id currently filling the bar
 	progress: number, -- 0..1
 	contested: boolean,
 	protectedUntil: number?,

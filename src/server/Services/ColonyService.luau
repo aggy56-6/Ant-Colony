@@ -1,5 +1,7 @@
 --!strict
 -- Owns every player's loaded colony: profile, replication, wallet and modifier stack. The base layer of the server.
+-- Wild colonies (BotService) are Colonies too, without a player, a save or a client. They are kept apart: `get`, `all`
+-- and `byId` only ever return people; `everyone`, `resident` and `bySlot` return whoever lives in the yard.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,8 +22,10 @@ local Template = require(Server.Data.Template)
 
 export type Currency = "sugar" | "amber"
 export type Colony = {
-	player: Player,
-	id: string, -- user id as a string; the owner key used everywhere
+	player: Player, -- nil for wild colonies; only touch it in code that is for people
+	wild: boolean, -- run by the server
+	id: string, -- user id as a string, or "wild_n"; the owner key used everywhere
+	displayName: string, -- who runs it, for messages
 	slot: string, -- plot slot "1".."6"
 	data: Types.PlayerState,
 	ready: boolean, -- client has its snapshot
@@ -48,7 +52,8 @@ local FLUSH_INTERVAL = 0.1
 local ColonyService = {}
 local store: any = nil
 local colonies: { [Player]: Colony } = {}
-local byId: { [string]: Colony } = {}
+local residents: { [string]: Colony } = {} -- by id, wild ones included
+local slots: { [string]: Colony } = {}
 local internals: { [Colony]: { session: any, writer: Patch.Writer, sources: Modifiers.Sources, resolved: Modifiers.Resolved } } =
 	{}
 local loading: { [Player]: boolean } = {}
@@ -59,18 +64,20 @@ function ColonyService.get(player: Player): Colony?
 	return colonies[player]
 end
 function ColonyService.byId(id: string): Colony?
-	return byId[id]
-end
-function ColonyService.bySlot(slot: string): Colony?
-	for _, c in colonies do
-		if c.slot == slot then
-			return c
-		end
-	end
-	return nil
+	local colony = residents[id]
+	return if colony and not colony.wild then colony else nil
 end
 function ColonyService.all(): { [Player]: Colony }
 	return colonies
+end
+function ColonyService.resident(id: string): Colony?
+	return residents[id]
+end
+function ColonyService.bySlot(slot: string): Colony?
+	return slots[slot]
+end
+function ColonyService.everyone(): { [string]: Colony }
+	return residents
 end
 
 -- Registers a request handler that receives the caller's Colony. Returns (ok, messageOrResult) like Net.handle.
@@ -84,12 +91,16 @@ function ColonyService.handle(name: string, handler: (Colony, ...any) -> (boolea
 	end)
 end
 
-local function newColony(player: Player, slot: string, session: any, data: any): Colony
-	local writer = Patch.writer(data)
+type Owner = { player: Player?, id: string, displayName: string }
+
+local function newColony(owner: Owner, slot: string, session: any, data: any, writer: Patch.Writer): Colony
+	local player = owner.player :: Player
 	local inner = { session = session, writer = writer, sources = {}, resolved = {} }
 	local colony = {
 		player = player,
-		id = tostring(player.UserId),
+		wild = owner.player == nil,
+		id = owner.id,
+		displayName = owner.displayName,
 		slot = slot,
 		data = data,
 		ready = false,
@@ -143,8 +154,33 @@ local function newColony(player: Player, slot: string, session: any, data: any):
 			Net.fire(player, "Effect", name, payload)
 		end
 	end
-	internals[colony] = inner
+	if player then
+		internals[colony] = inner
+	end
 	return colony
+end
+
+local function noDerived(): Types.Derived
+	return {
+		workers = 0,
+		workerCap = 0,
+		jobs = 0,
+		soldiers = 0,
+		soldierCap = 0,
+		diggers = 0,
+		diggersBusy = 0,
+		conquered = 0,
+		conquerCap = 0,
+		armySlots = 1,
+		incomeMult = 1,
+		friendBoost = 0,
+		researchSlots = 1,
+		queenSlots = 1,
+		craftSlots = 1,
+		queenLuck = 1,
+		landMult = 1,
+		output = {},
+	}
 end
 
 local function saveData(colony: Colony): any
@@ -168,23 +204,14 @@ function ColonyService.save(colony: Colony): boolean
 	return saved
 end
 
-local function freeSlot(): string?
-	for slot = 1, Game.MAX_PLAYERS do
-		local key = tostring(slot)
-		if not World.root.plots[key].owner then
-			return key
-		end
-	end
-	return nil
-end
-
 -- Field by field: the whole plot, buildings included, is far too big to resend for a new colour.
 local function publishIdentity(colony: Colony)
 	local identity = colony.data.identity
 	local plot = World.root.plots[colony.slot]
 	local fields = {
 		owner = colony.id,
-		ownerName = colony.player.DisplayName,
+		ownerName = colony.displayName,
+		wild = if colony.wild then true else nil,
 		name = identity.name,
 		color = identity.color,
 		emblem = identity.emblem,
@@ -196,6 +223,81 @@ local function publishIdentity(colony: Colony)
 	end
 end
 ColonyService.publishIdentity = publishIdentity
+
+---------------------------------------------------------------- moving in and out
+
+local function settle(colony: Colony)
+	residents[colony.id] = colony
+	slots[colony.slot] = colony
+	World.set({ "plots", colony.slot, "land" }, colony.data.land)
+	publishIdentity(colony)
+	Bus.settled:Fire(colony)
+end
+
+local function vacate(colony: Colony)
+	residents[colony.id] = nil
+	slots[colony.slot] = nil
+	World.set({ "plots", colony.slot }, { land = {}, buildings = {} })
+end
+
+-- Nobody receives a wild colony's own state, so its writes are applied and forgotten.
+local function mute(root: any): Patch.Writer
+	return {
+		root = root,
+		set = function(_, path, value)
+			Patch.apply(root, { p = path, v = value })
+		end,
+		touch = function() end,
+		flush = function()
+			return nil
+		end,
+	}
+end
+
+function ColonyService.addWild(
+	id: string,
+	slot: string,
+	identity: { name: string, color: number, emblem: string }
+): Colony
+	assert(not slots[slot] and not residents[id], "that plot or id is taken")
+	local data = Template.new(Clock.now()) :: any
+	data.identity = identity
+	data.protectedUntil = 0
+	data.derived = noDerived()
+	local colony =
+		newColony({ player = nil, id = id, displayName = identity.name }, slot, nil, data, mute(data))
+	settle(colony)
+	return colony
+end
+
+function ColonyService.removeWild(colony: Colony)
+	assert(colony.wild, "people leave by themselves")
+	if residents[colony.id] == colony then
+		Bus.vacating:Fire(colony)
+		vacate(colony)
+	end
+end
+
+-- Yards keep a plot free ahead of time; should there be none, a wild colony makes room on the spot.
+local function freeSlot(): string?
+	for slot = 1, Game.MAX_PLAYERS do
+		local key = tostring(slot)
+		if not slots[key] then
+			return key
+		end
+	end
+	local newest: Colony? = nil
+	for _, colony in residents do
+		if colony.wild and (not newest or colony.joinedAt > newest.joinedAt) then
+			newest = colony
+		end
+	end
+	if newest then
+		ColonyService.removeWild(newest)
+		return newest.slot
+	end
+	return nil
+end
 
 local function onJoin(player: Player)
 	if colonies[player] or loading[player] then
@@ -251,32 +353,12 @@ local function onJoin(player: Player)
 			emblem = Palette.emblems[index],
 		}
 	end
-	data.derived = {
-		workers = 0,
-		workerCap = 0,
-		jobs = 0,
-		soldiers = 0,
-		soldierCap = 0,
-		diggers = 0,
-		diggersBusy = 0,
-		conquered = 0,
-		conquerCap = 0,
-		armySlots = 1,
-		incomeMult = 1,
-		friendBoost = 0,
-		researchSlots = 1,
-		queenSlots = 1,
-		craftSlots = 1,
-		queenLuck = 1,
-		landMult = 1,
-		output = {},
-	} :: Types.Derived
+	data.derived = noDerived()
 
-	local colony = newColony(player, slot, session, data)
+	local owner = { player = player, id = tostring(player.UserId), displayName = player.DisplayName }
+	local colony = newColony(owner, slot, session, data, Patch.writer(data))
 	colonies[player] = colony
-	byId[colony.id] = colony
-	World.set({ "plots", slot, "land" }, data.land)
-	publishIdentity(colony)
+	settle(colony)
 	Bus.joined:Fire(colony)
 end
 
@@ -286,13 +368,13 @@ local function onLeave(player: Player)
 	if not colony then
 		return
 	end
+	Bus.vacating:Fire(colony)
 	Bus.leaving:Fire(colony)
 	local inner = internals[colony]
 	local data = saveData(colony)
 	colonies[player] = nil
-	byId[colony.id] = nil
 	internals[colony] = nil
-	World.set({ "plots", colony.slot }, { land = {}, buildings = {} })
+	vacate(colony)
 	World.set({ "leaders", colony.id }, nil)
 	pending += 1
 	local saved = store:save(inner.session, data, true)

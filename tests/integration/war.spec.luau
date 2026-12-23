@@ -191,7 +191,9 @@ return {
 		end
 		local flips = {}
 		g.Bus.territoryChanged:Connect(function(id, new, old)
-			table.insert(flips, `{id}:{old or "-"}>{new or "-"}`)
+			if id == "twig_1" then -- wild colonies take land of their own meanwhile
+				table.insert(flips, `{id}:{old or "-"}>{new or "-"}`)
+			end
 		end)
 		g.h:advance(20)
 		g.h:request(g.players[2], "SendArmy", "1", "twig_1")

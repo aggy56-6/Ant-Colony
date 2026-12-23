@@ -76,6 +76,17 @@ The server simulates at 10 Hz and sends:
 
 Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 
+## Bot colonies
+
+"Wild" colonies fill free plots while a yard is quiet: three for one or two players, then one fewer per player, always leaving a plot empty. Numbers: `Config/Bots`.
+
+- **A wild colony is a `Colony` without a player**, not a lighter object. It is in the same maps, so building, digging, hatching, fighting and capturing have no second code path. `ColonyService.addWild` makes it, with `wild = true`, an id like `wild_3`, no session, no client and nothing recorded.
+- **Two registries.** `ColonyService.get`, `all` and `byId` return people only, and stay what economy, social, saving and ranking code uses. `everyone`, `resident(id)` and `bySlot` return whoever lives here, for the yard itself (units, land, armies, digs, events). Likewise `Bus.settled` / `vacating` fire for everyone, `Bus.joined` / `ready` / `leaving` / `left` / `metric` for people. In a new service, use the people's half unless it is about what stands in the yard.
+- `BotService` decides how many there are, whom they leave alone and what beating them pays; `Bots/Builder` what they dig; `Bots/Warlord` where their one army goes (rest, expand, defend, raid). Buildings cost them nothing: they come on a schedule, and `Builder` tunes the soldiers to a share of the players' `UnitService.strength`.
+- **Peace.** `sim.calm` holds players under protection or in the tutorial. Wild soldiers neither target their land nor fight their soldiers, except on wild land those soldiers were sent to. Raids: one at a time per player, with a pause, never on much weaker players, never a home mound (`CAPTURE_HOMES`).
+- **People come first.** `PlayerAdded` makes room before the save has loaded, and `ColonyService` evicts one itself should every plot be taken.
+- On clients the plot has `wild = true` and an owner id that is not a number.
+
 ## Design decisions (owner's answers and defaults)
 
 - Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this.

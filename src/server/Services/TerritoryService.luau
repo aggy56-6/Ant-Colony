@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
 
 local Types = require(Shared.Types)
+local Bots = require(Shared.Config.Bots)
 local Game = require(Shared.Config.Game)
 local Territories = require(Shared.Config.Territories)
 local Clock = require(Shared.Util.Clock)
@@ -76,8 +77,8 @@ local function resident(state: State): Colony?
 end
 
 local function nameOf(id: string): string
-	local colony = ColonyService.byId(id)
-	return if colony then colony.player.DisplayName else "Someone"
+	local colony = ColonyService.resident(id)
+	return if colony then colony.displayName else "Someone"
 end
 
 ---------------------------------------------------------------- ownership and bonuses
@@ -131,7 +132,7 @@ local function setOwner(state: State, owner: string?)
 	state.refused = {}
 	syncZone(state)
 	for _, id in { old :: any, owner :: any } do
-		local colony = ColonyService.byId(id)
+		local colony = ColonyService.resident(id)
 		if colony then
 			refreshBonuses(colony)
 		end
@@ -215,14 +216,23 @@ local function capturingElsewhere(here: State, id: string): number
 	return count
 end
 
--- nil when this player may raise a flag here, otherwise the reason to show them.
+-- Wild colonies leave alone whoever is new here, and, unless Config/Bots says otherwise, everyone's own mound.
+local function wildMay(state: State): boolean
+	local owner = state.pub.owner
+	return not (owner and sim.calm[owner]) and (state.def.kind ~= "Home" or Bots.CAPTURE_HOMES)
+end
+
+-- nil when this colony may raise a flag here, otherwise the reason to show them.
 local function barred(state: State, id: string): string?
-	local colony = ColonyService.byId(id)
+	local colony = ColonyService.resident(id)
 	if not colony then
 		return "gone"
 	end
 	if state.def.kind == "Home" and resident(state) == colony then
 		return nil -- taking your own mound back is never refused
+	end
+	if colony.wild and not wildMay(state) then
+		return "off limits"
 	end
 	if TerritoryService.countHeld(id) >= math.floor(colony:stat("conquer.cap")) then
 		return "You already hold as many territories as your colony can manage"
@@ -234,7 +244,7 @@ local function barred(state: State, id: string): string?
 end
 
 local function warn(state: State, id: string, reason: string)
-	local colony = ColonyService.byId(id)
+	local colony = ColonyService.resident(id)
 	if colony and not state.refused[id] then
 		state.refused[id] = true
 		colony:toast("bad", reason)
@@ -242,7 +252,7 @@ local function warn(state: State, id: string, reason: string)
 end
 
 local function flagSpeed(id: string, crew: number): number
-	local colony = ColonyService.byId(id)
+	local colony = ColonyService.resident(id)
 	local bonus = math.min(Game.CAPTURE_CREW_MAX, 1 + Game.CAPTURE_CREW_BONUS * (crew - 1))
 	return if colony then colony:stat("conquer.speed") * bonus else 0
 end
@@ -271,7 +281,7 @@ local function finish(state: State, winner: string)
 	local host = resident(state)
 	setOwner(state, winner)
 	put(state, "capturer", nil)
-	local colony = ColonyService.byId(winner)
+	local colony = ColonyService.resident(winner)
 	if not colony then
 		return
 	end
@@ -285,12 +295,14 @@ local function finish(state: State, winner: string)
 	end
 	colony:toast("good", `Your flag flies over {place}!`)
 	colony:effect("captured", { territory = state.def.id })
-	Bus.metric:Fire(colony, "capture", 1, state.def.kind)
+	if not colony.wild then
+		Bus.metric:Fire(colony, "capture", 1, state.def.kind)
+	end
 end
 
 local function lower(state: State, by: string)
 	local old = state.pub.owner :: string
-	local loser = ColonyService.byId(old)
+	local loser = ColonyService.resident(old)
 	local host = resident(state)
 	setOwner(state, nil)
 	state.quietFor = 0
@@ -315,7 +327,7 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 	if pub.owner then
 		if pub.capturer ~= leader then
 			put(state, "capturer", leader)
-			local owner = ColonyService.byId(pub.owner)
+			local owner = ColonyService.resident(pub.owner)
 			if owner then
 				local place = if state.def.kind == "Home" then "the mound you occupy" else state.def.name
 				owner:toast("bad", `{nameOf(leader)} is attacking {place}!`)
@@ -408,8 +420,8 @@ local function update(state: State, crowd: Crowd, enemies: number, dt: number)
 		state.held += dt
 		if state.held >= HOLD_REPORT then
 			state.held -= HOLD_REPORT
-			local holder = ColonyService.byId(pub.owner)
-			if holder then
+			local holder = ColonyService.resident(pub.owner)
+			if holder and not holder.wild then
 				Bus.metric:Fire(holder, "hold", HOLD_REPORT, state.def.kind)
 			end
 		end
@@ -464,6 +476,9 @@ function TerritoryService.canTarget(colony: Colony, id: string): (boolean, strin
 	if state.def.kind == "Home" and not host then
 		return false, "Nobody lives in that mound"
 	end
+	if colony.wild and not wildMay(state) then
+		return false, "Wild colonies leave that alone"
+	end
 	local safe = state.zone.safeFor
 	if safe and safe ~= colony.id then
 		return false, "That camp shelters a new colony. Try again later"
@@ -486,10 +501,10 @@ function TerritoryService.Init()
 		colony:derive("conquerCap", math.floor(colony:stat("conquer.cap")))
 		giveUpExtra(colony)
 	end)
-	Bus.joined:Connect(function(colony: Colony)
+	Bus.settled:Connect(function(colony: Colony)
 		local camp = states["twig_" .. colony.slot]
 		if colony.data.protectedUntil > Clock.now() then
-			local holder = camp.pub.owner and ColonyService.byId(camp.pub.owner)
+			local holder = camp.pub.owner and ColonyService.resident(camp.pub.owner)
 			if holder then
 				holder:toast("info", `A new colony moved in, so {camp.def.name} was returned to it`)
 			end
@@ -502,7 +517,7 @@ function TerritoryService.Init()
 		syncZone(states["home_" .. colony.slot])
 		refreshBonuses(colony)
 	end)
-	Bus.leaving:Connect(function(colony: Colony)
+	Bus.vacating:Connect(function(colony: Colony)
 		for _, state in list do
 			local pub = state.pub
 			local own = state.def.homeSlot ~= nil and tostring(state.def.homeSlot) == colony.slot

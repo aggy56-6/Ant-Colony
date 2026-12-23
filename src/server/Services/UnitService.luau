@@ -223,7 +223,7 @@ local function hatch(colony: Colony, force: Force, barracks: Barracks)
 end
 
 local function hatchAll(now: number)
-	for _, colony in ColonyService.all() do
+	for _, colony in ColonyService.everyone() do
 		local force = forces[colony.id]
 		if force then
 			local cap = colony.data.derived.soldierCap
@@ -392,14 +392,38 @@ function UnitService.onDied(handler: (Unit, string?) -> ())
 	table.insert(deathHandlers, handler)
 end
 
--- Combined damage per second of the yard's soldiers, and their average health. Bosses are sized by these.
+-- What a colony's barracks can field, wounded or not: damage per second and health of a full army, multiplied, rooted.
+-- Twice the soldiers is twice the number.
+function UnitService.strength(colony: Colony): number
+	local force = forces[colony.id]
+	if not force then
+		return 0
+	end
+	local dps, health = 0, 0
+	local room = colony.data.derived.soldierCap
+	for _, barracks in force.order do
+		local count = math.min(room, barracks.def.squad or 1)
+		room -= count
+		if count > 0 then
+			local stats = statsOf(colony, barracks.uid, barracks.unit)
+			dps += count * stats.damage / barracks.unit.cooldown
+			health += count * stats.hp
+		end
+	end
+	return math.sqrt(dps * health)
+end
+
+-- Combined damage per second of the players' soldiers, and their average health. Bosses are sized by these.
 function UnitService.yardStrength(): (number, number)
 	local dps, health, count = 0, 0, 0
-	for _, force in forces do
-		for _, u in force.units do
-			dps += u.damage / u.def.cooldown
-			health += u.maxHp
-			count += 1
+	for _, colony in ColonyService.all() do
+		local force = forces[colony.id]
+		if force then
+			for _, u in force.units do
+				dps += u.damage / u.def.cooldown
+				health += u.maxHp
+				count += 1
+			end
 		end
 	end
 	return dps, health / math.max(1, count)
@@ -544,14 +568,14 @@ end
 ---------------------------------------------------------------- lifecycle
 
 function UnitService.Init()
-	Bus.joined:Connect(function(colony: Colony)
+	Bus.settled:Connect(function(colony: Colony)
 		forces[colony.id] = { barracks = {}, order = {}, units = {}, seats = {}, turrets = {}, rally = false }
 		rescan(colony)
 	end)
 	Bus.buildingsChanged:Connect(rescan)
 	Bus.modifiers:Connect(restat)
 	Bus.ready:Connect(sendEveryone)
-	Bus.leaving:Connect(function(colony: Colony)
+	Bus.vacating:Connect(function(colony: Colony)
 		local force = forces[colony.id]
 		forces[colony.id] = nil
 		for _, u in table.clone(force.units) do

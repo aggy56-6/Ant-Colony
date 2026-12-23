@@ -19,6 +19,9 @@ local function homeCFrame(colony: Colony): CFrame
 end
 
 local function applySpeed(colony: Colony)
+	if colony.wild then
+		return
+	end
 	local character = colony.player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then

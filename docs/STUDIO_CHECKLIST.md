@@ -19,24 +19,25 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 **Late game.** Type `/dev` in the chat (its button is at the top left) for the Studio cheats, such as `/sugar 5m`, `/land`, `/learn`.
 11. `/item war_table`, place it, and use Overhead in the War Room. Good: you can pan, zoom and click flags. Q brings you back.
 12. `/event mantis`. Good: the light changes, the boss appears, and everything goes back to normal after `/event stop`.
+13. `/bots 3`, then watch a neighbouring plot for two minutes. Good: a "Wild ... Colony" digs, hatches ants and takes the camp in front of it. `/bots raid` ends your protection, so one may come for your land after some minutes. `/bots 0` leaves bare soil and no stray ants or flags; `/bots auto` goes back to normal.
 
 **Robux** (after filling in ids, see `docs/PRODUCTS.md`; Studio purchases are free tests)
 - Buy a boost, a Sugar pack and a sold-out building. Good: each arrives within a few seconds and the boost counts down at the bottom left.
 - Prices should show the Robux sign, not an empty box.
 
 **Two players**
-13. Test tab > Clients and Servers > *2 players* > Start. Good: each sees the other's buildings and soldiers. Try an alliance, then an attack.
+14. Test tab > Clients and Servers > *2 players* > Start. Good: each sees the other's buildings and soldiers. Try an alliance, then an attack.
 
 **Phone and controller**
-14. Test > Device > pick a phone, then Play. Good: the thumbstick works in the empty space beside the left buttons, the jump button is not covered, and nothing sits under the notch.
-15. On the phone, drag a ghost and use Overhead. Good: dragging moves only the ghost or the view, never the avatar.
-16. With a controller: DPad up opens the shop, the stick moves between buttons, B closes. Report: anywhere you get stuck.
+15. Test > Device > pick a phone, then Play. Good: the thumbstick works in the empty space beside the left buttons, the jump button is not covered, and nothing sits under the notch.
+16. On the phone, drag a ghost and use Overhead. Good: dragging moves only the ghost or the view, never the avatar.
+17. With a controller: DPad up opens the shop, the stick moves between buttons, B closes. Report: anywhere you get stuck.
 
 **Speed**
-17. Shift+F5 shows FPS. Ctrl+F6 opens the MicroProfiler; Ctrl+P pauses it. Hover a normal frame and read its milliseconds.
+18. Shift+F5 shows FPS. Ctrl+F6 opens the MicroProfiler; Ctrl+P pauses it. Hover a normal frame and read its milliseconds.
     Good: under 16 ms on a computer and under 33 ms on a real phone, with a big colony and a war going on.
     Report: the frame time and the names of the widest bars.
-18. Dev Console (F9) > Memory, once at the start and again after 15 minutes. Good: it levels off. Report: both numbers if it keeps climbing.
+19. Dev Console (F9) > Memory, once at the start and again after 15 minutes. Good: it levels off. Report: both numbers if it keeps climbing.
 
 **Known unknowns, worth a close look**
 - Round pills and toasts should hug their text; text should not be tiny or cut off, also on a 4K screen.

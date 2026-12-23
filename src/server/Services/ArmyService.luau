@@ -74,7 +74,7 @@ end
 
 -- Recalls armies whose destination stopped being one: its colony left, came under protection, or an outpost fell.
 local function dropInvalid()
-	for _, colony in ColonyService.all() do
+	for _, colony in ColonyService.everyone() do
 		for key, army in colony.data.armies do
 			if army.target and not check(colony, army.target) then
 				advance(colony, key, nil)
@@ -86,6 +86,21 @@ local function dropInvalid()
 	end
 end
 ArmyService.dropInvalid = dropInvalid
+
+-- Marches an army to a target, or home for nil.
+function ArmyService.send(colony: Colony, key: string, target: string?): (boolean, string?)
+	if not armyFor(colony, key) then
+		return false, "You don't have that army"
+	elseif target == nil or target == "home_" .. colony.slot then
+		setTarget(colony, key, nil)
+		return true
+	end
+	local ok, reason = check(colony, target)
+	if ok then
+		setTarget(colony, key, target)
+	end
+	return ok, reason
+end
 
 local function openSlots(colony: Colony)
 	local slots = math.floor(colony:stat("army.slots"))
@@ -99,7 +114,7 @@ local function openSlots(colony: Colony)
 end
 
 function ArmyService.Init()
-	Bus.joined:Connect(function(colony: Colony)
+	Bus.settled:Connect(function(colony: Colony)
 		openSlots(colony)
 		for key in colony.data.armies do
 			setTarget(colony, key, nil) -- saved orders refer to another day's yard
@@ -107,7 +122,7 @@ function ArmyService.Init()
 		dropInvalid() -- someone may be marching on a camp that just became protected
 	end)
 	Bus.modifiers:Connect(openSlots)
-	Bus.leaving:Connect(function(colony: Colony)
+	Bus.vacating:Connect(function(colony: Colony)
 		for key, army in colony.data.armies do
 			army.target, army.queue = nil, nil
 		end
@@ -115,7 +130,7 @@ function ArmyService.Init()
 		task.defer(dropInvalid)
 	end)
 	Bus.territoryChanged:Connect(function(id: string, newOwner: string?)
-		local colony = newOwner and ColonyService.byId(newOwner)
+		local colony = newOwner and ColonyService.resident(newOwner)
 		if colony then
 			for key, army in colony.data.armies do
 				if army.target == id and army.queue then
@@ -131,20 +146,11 @@ function ArmyService.Init()
 	end)
 
 	ColonyService.handle("SendArmy", function(colony, key: string, target: string?)
-		if not armyFor(colony, key) then
-			return false, "You don't have that army"
+		local ok, reason = ArmyService.send(colony, key, target)
+		if ok and colony.data.armies[key].target then
+			Bus.armySent:Fire(colony)
 		end
-		if target == nil or target == "home_" .. colony.slot then
-			setTarget(colony, key, nil)
-			return true
-		end
-		local ok, reason = check(colony, target)
-		if not ok then
-			return false, reason
-		end
-		setTarget(colony, key, target)
-		Bus.armySent:Fire(colony)
-		return true
+		return ok, reason
 	end)
 
 	ColonyService.handle("QueueConquest", function(colony, key: string, targets: { string })

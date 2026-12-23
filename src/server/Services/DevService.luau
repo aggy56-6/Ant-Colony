@@ -7,12 +7,14 @@ local Players = game:GetService("Players")
 local Shared = ReplicatedStorage.Shared
 local Buildings = require(Shared.Config.Buildings)
 local Events = require(Shared.Config.Events)
+local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
 local Grid = require(Shared.Logic.Grid)
 local Clock = require(Shared.Util.Clock)
 local World = require(script.Parent.Parent.World)
 local Template = require(script.Parent.Parent.Data.Template)
 local Bus = require(script.Parent.Parent.Bus)
+local BotService = require(script.Parent.BotService)
 local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
 local EventService = require(script.Parent.EventService)
@@ -75,8 +77,7 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 				for cz = 0, Grid.CHUNKS - 1 do
 					local key = `{cx},{cz}`
 					if not colony.data.land[key] then
-						colony:set({ "land", key }, true)
-						World.set({ "plots", colony.slot, "land", key }, true)
+						BuildingService.openLand(colony, cx, cz)
 					end
 				end
 			end
@@ -106,6 +107,30 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 				if rushing[colony] then { { stat = "build.speed", op = "mult", value = 1e6 } } else {}
 			)
 			return if rushing[colony] then "Rush on" else "Rush off"
+		end,
+	},
+	bots = {
+		help = "/bots add | remove | 0-3 | auto | raid",
+		run = function(colony, args)
+			local word = args[1]
+			if word == "raid" then
+				colony.data.protectedUntil = 0
+				colony:set({ "settings", "tutorial" }, 100)
+				World.set({ "territories", "twig_" .. colony.slot, "protectedUntil" }, Clock.now()) -- lapses at once
+				return "Your protection is over. Wild colonies may come for your land"
+			elseif word == "auto" then
+				BotService.set(nil)
+				return "Wild colonies come and go by themselves"
+			end
+			local n = if word == "add"
+				then BotService.count() + 1
+				elseif word == "remove" then BotService.count() - 1
+				else tonumber(word)
+			if not n then
+				return "Try /bots add"
+			end
+			BotService.set(math.clamp(math.floor(n), 0, Game.MAX_PLAYERS))
+			return `{BotService.count()} wild colonies here`
 		end,
 	},
 	event = {

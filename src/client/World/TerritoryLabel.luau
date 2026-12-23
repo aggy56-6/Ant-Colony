@@ -70,7 +70,7 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 	if goal.base then
 		holder = if goal.base == mine then "Yours" else `Held by {nameOf(goal.base)}`
 		if def.kind == "Home" and not pub.owner then
-			holder = nameOf(goal.base)
+			holder = if holderPlot and holderPlot.wild then "No player here" else nameOf(goal.base)
 		end
 		color = if holderPlot and holderPlot.color then Palette.colony[holderPlot.color] else nil
 	elseif pub.defenders > 0 then
