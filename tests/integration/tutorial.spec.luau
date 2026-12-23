@@ -73,7 +73,7 @@ return {
 				local w = boot({ motion = true })
 				w.h:advance(at, 1 / 30)
 				if how == "button" then
-					w.h:fire(t.ok(button(w.gui.Cutscene, "Skip"), "a Skip button"), "Activated")
+					w.h:fire(t.ok(button(w.gui.Cutscene, "Skip Intro"), "a Skip button"), "Activated")
 				else
 					w.h:input(Enum.KeyCode.Space, "Begin")
 				end
@@ -111,7 +111,7 @@ return {
 	["doing only what the arrow shows leads through the whole tutorial"] = function(t)
 		local w = boot({ motion = true })
 		local h, me = w.h, w.State.me
-		w.h:fire(button(w.gui.Cutscene, "Skip"), "Activated")
+		w.h:fire(button(w.gui.Cutscene, "Skip Intro"), "Activated")
 		local started = h.time
 		local reached, order = {}, {}
 		local key, stuck = nil, 0
@@ -170,7 +170,7 @@ return {
 		t.ok(hud.Wallet.Visible and hud.Hotbar.Visible)
 		w.Bridge.cancel:Fire()
 		w.h:advance(0.4)
-		w.h:fire(t.ok(button(hud.Hint, "Skip")), "Activated")
+		w.h:fire(t.ok(button(hud.Hint, "Skip Tutorial")), "Activated")
 		w.h:advance(1)
 		for _, name in { "Travel", "Left", "Corner", "Gifts", "Message", "Goal" } do
 			t.eq(hud[name].Visible, true, name)
