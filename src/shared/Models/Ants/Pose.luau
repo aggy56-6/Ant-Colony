@@ -201,6 +201,7 @@ local function placeLegs(
 			end
 		end
 		if special then
+			local hang = air
 			local side, reach = leg.side, leg.upper + leg.lower
 			local hipX, hipY, hipZ = leg.hx, leg.hy + pivotY, leg.hz
 			if from ~= 2 then
@@ -218,6 +219,7 @@ local function placeLegs(
 					y += (max(hipY + c.pawY * reach, leg.fy + 0.08 * reach) - y) * w + 0.4 * reach * w * (1 - w)
 					z += (hipZ + c.pawZ * reach - z) * w
 					tilt -= 0.7 * w
+					hang *= 1 - w
 				end
 			elseif leg.last then
 				local w = if side > 0 then c.kickRight else c.kickLeft
@@ -231,11 +233,11 @@ local function placeLegs(
 			if splay > 0 then
 				x += side * reach * 0.12 * splay
 			end
-			if air > 0 then
-				x += (hipX + (x - hipX) * 0.8 - x) * air
-				y += (hipY - 0.55 * reach - y) * air
-				z += (hipZ + (z - hipZ) * 0.7 + 0.12 * reach - z) * air
-				tilt -= 0.6 * air
+			if hang > 0 then
+				x += (hipX + (x - hipX) * 0.8 - x) * hang
+				y += (hipY - 0.55 * reach - y) * hang
+				z += (hipZ + (z - hipZ) * 0.7 + 0.12 * reach - z) * hang
+				tilt -= 0.6 * hang
 			end
 			if limp > 0 then
 				local curl = 0.3 + 0.05 * sin(leg.phase * 9 + leg.row)

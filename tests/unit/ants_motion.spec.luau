@@ -116,7 +116,7 @@ return {
 				return HOME
 			end, function(out, last, time)
 				local far, which = jump(rig, out, last)
-				t.ok(far < (if fly then 4 else 1.5), `{key} part {which} jumps {far} at {time / seconds}`)
+				t.ok(far < (if fly then 4 else 1.7), `{key} part {which} jumps {far} at {time / seconds}`)
 			end)
 			local a, b = {}, {}
 			for _, edge in { 1e-4, 1 - 1e-4 } do

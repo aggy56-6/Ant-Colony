@@ -32,7 +32,6 @@ local HURT_TIME, CHEER_TIME, GREET_TIME = 0.45, 1.7, 2.4
 local FLASHES, FLASH_TIME = 6, 0.09 -- hits lit up at once, and for how long
 local LOOK_ROUND = 41 -- frames between two looks at who is near, per unit
 local WARY_AT = 26 -- studs at which an enemy makes a unit take guard
-local TURN_CYCLE = 0.9 -- radians turned per cycle of steps on the spot
 local BAR_DISTANCE, BAR_LIMIT = 110, 40
 local OFFSCREEN_PERIOD = 15 -- frames between updates of units nobody is looking at
 local TELEPORT = 40 -- studs in one snapshot; beyond this the unit jumps instead of gliding
@@ -586,24 +585,8 @@ local function advance(u: Record, now: number)
 		-- smooth the 1.4 degree steps and snap turns of the packed heading
 		local turned = mixAngle(u.yaw, yaw, math.min(1, dt * 12)) - u.yaw
 		u.yaw += turned
-		local rate = turned / dt
-		local ease = math.min(1, dt * 10)
-		local want = math.max(math.min(1, speed / (u.def.speed * 0.5)), math.min(0.5, math.abs(rate) * 0.3))
-		u.surge += (math.clamp(want - u.moving, -1, 1) - u.surge) * ease
-		u.moving += (want - u.moving) * ease
-		u.turn += (math.clamp(rate / 4, -1, 1) - u.turn) * ease
 		u.alert += ((if u.wary then 1 else 0) - u.alert) * math.min(1, dt * 4)
-		local rig = u.rig
-		if rig then
-			-- Feet follow the ground, along and around, but never whirr faster than the eye can read.
-			local along = dist / rig.stride
-			local cycles = math.min(math.max(along, math.abs(turned) / TURN_CYCLE), 4.5 * dt)
-			if cycles > 0.02 * dt then
-				u.gait = (u.gait + cycles) % 1000
-				u.advance += (math.min(1, along / cycles) - u.advance) * ease
-				u.spin += (math.clamp(turned / cycles, -TURN_CYCLE, TURN_CYCLE) - u.spin) * ease
-			end
-		end
+		Ants.follow(u, if u.rig then u.rig.stride else 3, speed / (u.def.speed * 0.5), dist, turned, dt)
 		u.drawnAt = now
 	end
 	local y = if u.fly then HOVER + math.sin(now * 1.7 + u.nid) * 0.6 else 0

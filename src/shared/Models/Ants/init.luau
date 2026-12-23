@@ -4,6 +4,7 @@
 --   Ants.pose(rig, rootCFrame, time, state, out)      -- one world CFrame per part, ready for workspace:BulkMoveTo
 local Types = require(script.Parent.Parent.Types)
 local Falls = require(script.Falls)
+local Gait = require(script.Gait)
 local Pose = require(script.Pose)
 local Reactions = require(script.Reactions)
 local Rigger = require(script.Rigger)
@@ -11,6 +12,7 @@ local Rigger = require(script.Rigger)
 export type Rig = Pose.Rig
 export type State = Pose.State
 export type Way = Falls.Way
+export type Gait = Gait.Gait
 
 local builders: { [string]: (Rigger.Rigger) -> Pose.Rig } = {}
 for _, group in
@@ -32,6 +34,7 @@ local Ants = {
 	STRIKE_AT = Pose.STRIKE_AT,
 	-- hatching and dying: the way the whole creature moves, see Falls
 	falls = Falls,
+	follow = Gait.follow,
 	SCOOP = Reactions.SCOOP,
 	TOSS_AT = Reactions.TOSS_AT,
 	keys = {} :: { string },

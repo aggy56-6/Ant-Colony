@@ -30,7 +30,8 @@ function BuildingModels.has(id: string): boolean
 	return builders[id] ~= nil
 end
 
--- Pivot at the footprint's ground centre, front facing -Z. Parts named "Spin", "Bob" or "Glow" are animated by BuildingRenderer.
+-- Pivot at the footprint's ground centre, front facing -Z. Parts named "Spin", "Bob", "Glow",
+-- "Wave" (turns about its pivot) or "Hang" (swings from it) are animated by BuildingView; a see-through "Bob" is a puff of smoke.
 function BuildingModels.build(id: string, colony: Color3): Model
 	local def = Config.get(id)
 	local model = Kit.model(id)
