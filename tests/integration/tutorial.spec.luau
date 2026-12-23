@@ -149,6 +149,9 @@ return {
 		t.ok(reached.gift < 25, "first sale")
 		t.ok(reached.camp < 60, "first army")
 		t.ok(reached.done < 150, "all of it")
+		for _, about in { "diggers", "soldiers", "conquered", "workers" } do
+			t.ok(reached["learn_" .. about], `explains {about}`)
+		end
 		t.eq(me.settings.tutorial, 100, "and it stays finished")
 		t.eq(w.colony.data.stats.capture, 1)
 		t.ok(w.colony.data.derived.soldiers >= 2, "nobody died")

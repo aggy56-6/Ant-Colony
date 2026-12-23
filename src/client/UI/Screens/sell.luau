@@ -172,7 +172,7 @@ local function build(ctx: Window.Context)
 		"honey",
 		"hoard",
 		"stash",
-		"Nothing to sell yet. Collect from your foragers first!",
+		"No goods yet. Collect them from your foragers, then sell them for Sugar!",
 		{ Position = UDim2.fromScale(0.5, 0.45), Parent = ctx.body }
 	)
 

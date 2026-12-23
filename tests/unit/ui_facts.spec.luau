@@ -19,7 +19,15 @@ local function setup()
 		armies = {},
 		research = { done = {}, active = {} },
 		quests = { slots = {} },
-		derived = { output = {}, soldiers = 0, researchSlots = 1 },
+		derived = {
+			output = {},
+			soldiers = 0,
+			soldierCap = 20,
+			diggers = 5,
+			conquerCap = 7,
+			workers = 8,
+			researchSlots = 1,
+		},
 	}
 	local world = { territories = { twig_1 = {} }, plots = { ["1"] = { owner = "7" } }, event = {} }
 	return Facts, me, world, h, env
@@ -27,10 +35,21 @@ end
 
 return {
 	["the first-minutes hints follow what the player has done"] = function(t)
-		local Facts, me, world = setup()
+		local Facts, me, world, h = setup()
 		local function step()
 			local s = Facts.tutorial(me, world, "1")
 			return s and s.key
+		end
+		-- a lesson stays until it is read, and points at its own counter
+		local function learn(about, ...)
+			local s = Facts.tutorial(me, world, "1")
+			t.eq(s.key, "learn_" .. about)
+			t.eq(s.point, "count:" .. about)
+			for _, part in { ... } do
+				t.ok(s.text:find(part, 1, true), `"{s.text}" says {part}`)
+			end
+			t.ok(s.lesson > (me.settings.tutorial or 0) and s.lesson < Facts.TUTORIAL_DONE)
+			me.settings.tutorial = s.lesson
 		end
 		t.eq(step(), "place")
 		me.inventory.crumb_pile = 1
@@ -51,17 +70,24 @@ return {
 		t.eq(step(), "buyBarracks", "sold it")
 		me.inventory = { crumb_pile = 1 }
 		me.buildings["6"] = { id = "soldier_den" }
+		learn("diggers", "5")
 		t.eq(step(), "place2")
 		me.inventory = {}
 		t.eq(step(), "hatch")
 		me.derived.soldiers = 2
+		learn("soldiers", "20")
 		t.eq(step(), "camp")
 		me.armies["1"] = { target = "twig_1" }
 		t.eq(step(), "march")
-		world.territories.twig_1.owner = "7"
+		world.territories.twig_1.owner, me.stats.capture = "7", 1
+		learn("conquered", "+5 workers", "7")
+		learn("workers", "8", "chambers")
 		t.eq(step(), "chamber")
 		me.inventory.egg_chamber = 1
 		t.eq(step(), "placeChamber", "bought but still in the stash")
+		local Buildings = h:shared("Config/Buildings")
+		local text = Facts.tutorial(me, world, "1").text
+		t.ok(text:find(`+{Buildings.get("egg_chamber").workers} workers`, 1, true), text)
 		me.inventory.egg_chamber = nil
 		me.buildings["5"] = { id = "egg_chamber" }
 		t.eq(step(), "done")

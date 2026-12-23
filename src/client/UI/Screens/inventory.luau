@@ -15,6 +15,7 @@ local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
+local Sell = require(script.Parent.sell)
 
 local function pinSlot(id: string): string?
 	for _, key in Facts.PINS do
@@ -42,6 +43,10 @@ local function togglePin(id: string)
 end
 
 local function build(ctx: Window.Context)
+	if ctx.tab == "goods" then
+		Sell.build(ctx)
+		return
+	end
 	local top = Ui.frame({ Size = UDim2.new(1, 0, 0, View.touch), Parent = ctx.body })
 	local summary = Ui.fit("", 24, {
 		Size = UDim2.new(1, -250, 1, 0),
@@ -138,4 +143,12 @@ local function build(ctx: Window.Context)
 	ctx.observe("me.settings", paint)
 end
 
-return { title = "Stash", icon = "stash", build = build } :: Window.Screen
+return {
+	title = "Stash",
+	icon = "stash",
+	tabs = {
+		{ id = "buildings", label = "Buildings", icon = "stash", tone = "dew" },
+		{ id = "goods", label = "Goods", icon = "sell", tone = "honey" },
+	},
+	build = build,
+} :: Window.Screen

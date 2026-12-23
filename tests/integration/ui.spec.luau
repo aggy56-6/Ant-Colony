@@ -467,4 +467,33 @@ return {
 		t.ok(w.has("Windows", "Auto Sell"), "same tab")
 		w.h:assertClean()
 	end,
+	["goods in the stores show over the hotbar with what they sell for, until they are sold"] = function(t)
+		local w = boot()
+		local function bar()
+			return w.gui.Hud.Root.Hud.Goods
+		end
+		t.eq(bar().Visible, false, "nothing to sell")
+		w.colony:set({ "materials", "crumbs" }, 40)
+		w.colony:set({ "materials", "honey" }, 2)
+		w.h:advance(1)
+		t.ok(bar().Visible)
+		t.ok(bar():FindFirstChild("crumbs", true) and bar():FindFirstChild("honey", true))
+		t.eq(bar():FindFirstChild("seeds", true), nil)
+		w.Bridge.mode:Fire("place")
+		w.h:advance(0.5)
+		t.eq(bar().Visible, false, "out of the way while building")
+		w.Bridge.mode:Fire(nil)
+		w.h:advance(0.5)
+		w.h:fire(bar():FindFirstChild("Glint", true), "Activated")
+		w.h:advance(1)
+		t.ok(w.gui.Windows:FindFirstChild("Shade", true), "opens the Market Log")
+		local before = w.colony.data.sugar
+		t.ok(w.h:request(w.player, "Sell"))
+		w.h:advance(1)
+		t.ok(w.colony.data.sugar > before)
+		t.eq(bar().Visible, false, "sold")
+		w.Bridge.open:Fire("inventory", "goods")
+		w.h:advance(1)
+		w.h:assertClean()
+	end,
 }

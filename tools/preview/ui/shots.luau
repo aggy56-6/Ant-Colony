@@ -162,6 +162,27 @@ local SHOTS = {
 	},
 	{ "hud", function() end },
 	{
+		"lesson", -- the tutorial explains a counter
+		function(w)
+			w.env.spawn(w.tutorial().Start)
+			w.h:advance(0.5, 1 / 30)
+			local target = w.guide().find("count:conquered")
+			local size = w.h:service("Workspace").CurrentCamera.ViewportSize
+			local small = size.X < 1100
+			target._props.AbsolutePosition = if small
+				then roblox.Vector2.new(660, 211)
+				else roblox.Vector2.new(1610, 926)
+			target._props.AbsoluteSize = if small
+				then roblox.Vector2.new(146, 19)
+				else roblox.Vector2.new(300, 42)
+		end,
+		function(me)
+			me.settings = { tutorial = 20 }
+			me.claims = { welcome = true }
+			me.stats = { earn = 100, capture = 1, play = 60 }
+		end,
+	},
+	{
 		"home_sign", -- where it stands on the screen right after arriving; give render.mjs the plot as --backdrop
 		function(w)
 			local Signs = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/HomeSigns", w.env)

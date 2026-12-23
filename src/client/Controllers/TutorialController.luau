@@ -35,10 +35,10 @@ local CHEERS: { [string]: string } = {
 	collect = "Yum!",
 	sell = "Cha-ching!",
 	barracks = "To arms!",
-	place2 = "More crumbs!",
+	place2 = "More goods!",
 	camp = "Charge!",
 	march = "Camp captured!",
-	placeChamber = "Growing strong!",
+	placeChamber = "More workers!",
 }
 local BIG = { sell = true, march = true, placeChamber = true }
 
@@ -82,7 +82,7 @@ local function guide(slot: string)
 	local scale = Instance.new("UIScale")
 	local layer = Ui.frame({ Name = "Root", Parent = screen }, { scale })
 	screen.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-	local arrow = Guide.pointer(layer)
+	local arrow, note = Guide.pointer(layer), Guide.note(layer)
 	local beacon = Beacon(Workspace)
 
 	local mode: string? = nil
@@ -141,7 +141,8 @@ local function guide(slot: string)
 			end
 			return "home", nil
 		elseif s.key == "sell" then
-			return if Guide.find("sellAll") then "sellAll" else "sell", nil
+			return if Guide.find("sellAll") then "sellAll" elseif Guide.find("goods") then "goods" else "sell",
+				nil
 		elseif s.action then
 			return "action", nil
 		elseif s.buy then
@@ -190,9 +191,11 @@ local function guide(slot: string)
 				button = nil -- something else has the floor
 			end
 			arrow.aim(button)
+			note.aim(if blocked then nil else now.point)
 			beacon.aim(place)
 		end
 		arrow.step(t)
+		note.step(t)
 		beacon.step(t)
 	end
 	for _, connection in connections do
@@ -200,6 +203,8 @@ local function guide(slot: string)
 	end
 	beacon.destroy()
 	arrow.aim(nil)
+	note.aim(nil)
+	note.step(0)
 	task.wait(3) -- the last cheer
 	screen:Destroy()
 end

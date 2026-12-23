@@ -24,6 +24,7 @@ local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
 local Guide = require(script.Parent.Guide)
+local Goods = require(script.Parent.Goods)
 local Icons = require(script.Parent.Icons)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
@@ -35,6 +36,7 @@ local View = require(script.Parent.View)
 
 local TIPS = {
 	"", -- how to run, on this device
+	"Foragers make goods. Sell the goods for Sugar!",
 	"Prices change every few minutes. Sell high!",
 	"Territories feed extra workers and pay more Sugar",
 	"Play with friends for +10% Sugar each",
@@ -329,10 +331,10 @@ function Hud.mount(layer: Instance): Hud
 				message.Text = if turn == 1 then runTip() else TIPS[turn]
 			elseif hourly >= 1 then
 				message.Text =
-					`Your colony earns {Format.short(hourly)} Sugar an hour, even while you're away!`
+					`Your foragers make goods worth {Format.short(hourly)} Sugar an hour, even while you're away!`
 				message.TextColor3 = Theme.good
 			else
-				message.Text = "Your colony keeps foraging while you're away!"
+				message.Text = "Your foragers keep making goods while you're away!"
 			end
 		end
 	end)
@@ -677,8 +679,10 @@ function Hud.mount(layer: Instance): Hud
 		observe("me.derived", function(derived: any)
 			label.Text = `{name}: {derived[value]}/{derived[cap]}`
 		end)
-		from(if value == "conquered" then 7 elseif value == "soldiers" then 5 else 8, row)
+		from(if value == "conquered" then 7 elseif value == "workers" then 8 else 5, row)
+		Guide.mark("count:" .. (if value == "diggersBusy" then "diggers" else value), row)
 	end
+	-- the tutorial explains each of these when it first matters
 	counter(3, "flag", "Conquered", Color3.fromRGB(255, 122, 104), "conquered", "conquerCap")
 	counter(4, "shovel", "Diggers", Color3.fromRGB(255, 218, 84), "diggersBusy", "diggers")
 	counter(5, "soldier", "Soldiers", Color3.fromRGB(150, 226, 92), "soldiers", "soldierCap")
@@ -908,6 +912,10 @@ function Hud.mount(layer: Instance): Hud
 	observe("me.inventory", paintItems)
 	observe("me.settings", paintItems)
 
+	-- What the foragers made, waiting to be sold
+	local goods = Goods.mount(trove, open("sell"))
+	goods.root.Parent = root
+
 	---------------------------------------------------------------- the next goal
 	local goalWidth = if compact then 400 else 440
 	local goalText = Ui.fit("", 25, {
@@ -1001,6 +1009,7 @@ function Hud.mount(layer: Instance): Hud
 
 	---------------------------------------------------------------- the tutorial card
 	local cardWidth = if compact then 700 else 760
+	local lessonWidth = if compact then 760 else 850
 	local hintIcon = Ui.frame({ Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(66, 66) })
 	local hintText = Ui.fit("", 34, {
 		Position = UDim2.fromOffset(90, 10),
@@ -1070,7 +1079,10 @@ function Hud.mount(layer: Instance): Hud
 		ZIndex = 5,
 		Parent = hintBody,
 	}, function(button)
-		if lesson and lesson.key == "gift" then
+		if lesson and lesson.lesson then
+			Bridge.sound:Fire("click")
+			Actions.send(button, nil, "SetSetting", "tutorial", lesson.lesson)
+		elseif lesson and lesson.key == "gift" then
 			Actions.send(button, function(gift: any)
 				Bridge.gift:Fire(gift)
 			end, "ClaimWelcome")
@@ -1125,6 +1137,9 @@ function Hud.mount(layer: Instance): Hud
 			return
 		end
 		hintText.Text = current.text
+		-- lessons are whole sentences: a wider card, on two lines
+		hint.Size = UDim2.fromOffset(if current.lesson then lessonWidth else cardWidth, 86)
+		hintText.TextWrapped = current.lesson ~= nil
 		hintText.Size = UDim2.new(1, if current.action then -432 else -242, 1, -20)
 		action.root.Visible = current.action ~= nil
 		action.setText(current.action or "")
@@ -1153,6 +1168,12 @@ function Hud.mount(layer: Instance): Hud
 		mode = value
 		paintHint()
 	end))
+	-- Over the hotbar, or over the tutorial card while that is there. Building needs the place for its own bar.
+	table.insert(ticks, function()
+		local early = lesson ~= nil and lesson.part < 3
+		goods.show(mode == nil and not early)
+		goods.root.Position = UDim2.new(0.5, 0, 1, -slotSize - (if hint.Visible then 142 else 20))
+	end)
 	trove:add(task.spawn(function()
 		while true do
 			task.wait(0.25)
