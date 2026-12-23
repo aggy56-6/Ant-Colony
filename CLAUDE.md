@@ -1,6 +1,6 @@
 # Ant Colony (Roblox)
 
-Read `docs/ARCHITECTURE.md` first; its rules apply to every change. Research on the reference game is in `docs/research/`.
+New here? `docs/HANDOFF.md` says where things stand and what the owner prefers. Read `docs/ARCHITECTURE.md` first; its rules apply to every change. Research on the reference game is in `docs/research/`.
 
 - Set up tools once per machine: `tools/setup.sh`. Check everything: `tools/check.sh` (format, types, tests, build).
 - Types only: `tools/typecheck/run.sh [path filter]`. Tests only: `lune run tests/run [filter]`.

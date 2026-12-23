@@ -36,6 +36,14 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Wait for the Night Market. Good: it gets dark, the moth spirals down, the sign counts down from 20 minutes; when it ends the moth flies off and day returns. Report: if the night is too dark or too bright, with a screenshot of your mound.
 - Watch the notices. Good: small, see-through, and never wide or blocky for a moment.
 
+**Limits, land, sides and amber** (pull request 4; no need to save the map again)
+- Let a Granary and your stores fill up. Good: a clear notice, nothing is lost, and storage research in the tree raises the limit.
+- War Room > My Land > give up a place. Good: it asks first, the flag goes, and you can take it back only after 5 minutes.
+- Press C on a building that is still being dug. Good: it goes back to your items; after about a minute of digging it asks first.
+- Fight beside another colony. Good: blue discs are yours, gold are allies, red are enemies. Report: if they are too strong or too weak on grass.
+- Look at the leaderboard and hover over the worth card. Good: medals, avatars, and the number stays in place.
+- Open Quests. Good: three hourly quests with a countdown, and challenges to claim. Amber pieces appear on your land now and then; walk over one.
+
 **Robux** (after filling in ids, see `docs/PRODUCTS.md`; Studio purchases are free tests)
 - Buy a boost, a Sugar pack and a sold-out building. Good: each arrives within a few seconds and the boost counts down at the bottom left.
 - Prices should show the Robux sign, not an empty box.

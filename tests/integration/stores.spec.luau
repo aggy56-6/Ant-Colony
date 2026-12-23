@@ -68,16 +68,18 @@ local function everything(h, colony)
 	end
 	return n
 end
--- What the player gets to read.
+local FULL = "Your stores are full. Sell your goods at the market!"
+-- How often the player reads that. Quests and challenges have notices of their own.
 local function listen(h, p)
 	local heard = {}
 	h:find("ReplicatedStorage/Shared/Net", h:env("client", p)).on("Toast", function(_, text)
-		table.insert(heard, text)
+		if text == FULL then
+			table.insert(heard, text)
+		end
 	end)
 	h:request(p, "Ready")
 	return heard
 end
-local FULL = "Your stores are full. Sell your goods at the market!"
 
 return {
 	["collecting takes what fits, says so once, and leaves the rest where it is"] = function(t)
