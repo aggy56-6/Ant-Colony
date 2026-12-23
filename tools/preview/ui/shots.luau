@@ -673,16 +673,38 @@ local SHOTS = {
 		end,
 	},
 	{
-		"offline",
+		"offline_rich",
 		function(w)
 			w.effect("offline", {
-				seconds = 5400,
-				materials = { berry = 5200, honeydew = 1800 },
-				waiting = { crumbs = 900 },
-				built = { pebble_mine = 1 },
-				research = { "swarm_1" },
+				seconds = 31000,
+				goods = { berry = 5200, honeydew = 1800, crumbs = 900 },
+				sugar = 48000,
+				built = { pebble_mine = 1, clay_flats = 2 },
+				starting = 3,
+				research = { "haul_1", "tinkering" },
 				amber = 4,
+				quests = 6,
+				limit = 7200,
 			})
+		end,
+	},
+	{
+		"offline_one",
+		function(w)
+			w.effect("offline", { seconds = 1900, built = { mud_kiln = 1 }, starting = 1 })
+		end,
+		function(me)
+			me.materials = {}
+			me.daily = { day = 1e9, claimed = 0 }
+		end,
+	},
+	{
+		"offline_nothing",
+		function(w)
+			w.effect("offline", { seconds = 40 })
+		end,
+		function(me)
+			me.materials = {}
 		end,
 	},
 }

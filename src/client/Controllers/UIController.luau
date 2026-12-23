@@ -46,6 +46,7 @@ local window: Window.Window? = nil
 local openName: string? = nil
 local panel: (() -> ())? = nil
 local panelUid: string? = nil
+local away: Welcome.Summary? = nil -- being shown, so that turning the phone meanwhile does not lose it
 
 local function newGui(name: string, order: number)
 	local gui = Instance.new("ScreenGui")
@@ -131,6 +132,13 @@ local function open(name: string?, detail: any?)
 	end
 end
 
+local function welcome(summary: Welcome.Summary)
+	away = summary
+	Welcome.open(layers.Overlay, summary, function()
+		away = nil
+	end)
+end
+
 local function build()
 	local reopen, tab = openName, if window then window.tab() else nil
 	if window then
@@ -150,6 +158,9 @@ local function build()
 	if reopen then
 		open(reopen, tab)
 	end
+	if away then
+		welcome(away)
+	end
 end
 
 ---------------------------------------------------------------- effects the interface answers
@@ -161,9 +172,7 @@ local function toast(kind: string, text: string)
 end
 
 local handlers: { [string]: (any) -> () } = {
-	offline = function(summary)
-		Welcome.open(layers.Overlay, summary)
-	end,
+	offline = welcome,
 	queenRoll = function(roll)
 		Reveal.play(layers.Overlay, roll)
 	end,

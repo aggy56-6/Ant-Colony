@@ -139,6 +139,22 @@ return {
 		out = Production.outputs(set, 99, 0, RATES)
 		t.near(out["9"].rate, 1.2, 1e-9, "gilded doubles")
 	end,
+	["foragers want more and more workers, and each is worth more per worker than the one before"] = function(
+		t
+	)
+		local Materials = h:shared("Config/Materials")
+		local jobs, worth = 0, 0
+		for _, def in Buildings.list do
+			if def.kind == "forager" then
+				local each = def.rate * Materials.byId[def.material].price / def.jobs
+				t.ok(def.jobs >= jobs, def.id .. " wants fewer")
+				t.ok(each > worth, def.id .. " is worth less per worker")
+				jobs, worth = def.jobs, each
+				t.ok(def.rarity ~= "Epic" or def.jobs >= 15, "Epics want at least 15")
+			end
+			t.ok(def.material == nil or (def.jobs or 0) > 0, def.id .. " wants nobody")
+		end
+	end,
 	["shop: Commons always, no locked or maxed items, luck helps"] = function(t)
 		local data = Template.new(0)
 		data.inventory.digger_den = 1 -- limit 1

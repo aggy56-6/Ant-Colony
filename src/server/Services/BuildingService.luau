@@ -392,7 +392,7 @@ local function announce(colony: Colony, finished: { string })
 	end
 end
 
--- Completes everything due by `now`, in order, so a finished Digger Den speeds up the jobs after it even offline.
+-- Completes everything due by `now`, in order, so a finished Digger Den speeds up the jobs after it.
 local function advance(colony: Colony, site: Site, now: number): { string }
 	local finished: { string } = {}
 	site.busy = true
@@ -447,10 +447,40 @@ end
 
 ---------------------------------------------------------------- lifecycle
 
--- Names of what was dug while the player was away, for the welcome-back summary.
-local finishedAway: { [Colony]: { [string]: number } } = {}
-function BuildingService.finishedAway(colony: Colony): { [string]: number }
-	return finishedAway[colony] or {}
+-- What the diggers did while the player was away, for the welcome-back summary: how many of each building they finished,
+-- and how many that had been waiting they begin with now.
+local awayDigs: { [Colony]: { built: { [string]: number }, starting: number } } = {}
+function BuildingService.dugAway(colony: Colony): ({ [string]: number }, number)
+	local dug = awayDigs[colony]
+	if dug then
+		return dug.built, dug.starting
+	end
+	return {}, 0
+end
+
+-- Diggers finish what they were at when the player left, at the time its countdown said, and then rest: whatever was
+-- waiting in the queue begins at the return. Works from the saved state alone, so a crash is like leaving at the last
+-- autosave. Returns what is finished and what waited.
+local function digAway(colony: Colony, now: number): ({ string }, { string })
+	local buildings = colony.data.buildings
+	local due: { string }, waited: { string } = {}, {}
+	for _, uid in colony.data.digQueue do
+		local b = buildings[uid]
+		if not b.doneAt then
+			table.insert(waited, uid)
+		elseif b.doneAt <= now + EPSILON then
+			table.insert(due, uid)
+		else
+			b.work = Digging.left(b, now)
+		end
+	end
+	table.sort(due, function(a, b)
+		return (buildings[a].doneAt :: number) < (buildings[b].doneAt :: number)
+	end)
+	for _, uid in due do
+		finish(colony, uid, math.min(buildings[uid].doneAt :: number, now))
+	end
+	return due, waited
 end
 
 local function onSettled(colony: Colony)
@@ -477,26 +507,25 @@ local function onSettled(colony: Colony)
 	end
 	applyModifiers(colony)
 
-	-- Offline digging needs every modifier source in place first.
+	-- Every modifier source has to be in place before the diggers are shared out again.
 	task.defer(function()
 		if ColonyService.resident(colony.id) ~= colony then
 			return
 		end
 		local now = Clock.now()
-		local started = now
-		for _, uid in queue do
-			started = math.min(started, data.buildings[uid].lastTick)
-		end
-		local site: Site = { at = started, speeds = {}, diggers = 0, buildSpeed = 1, busy = false }
+		local finished, waited = digAway(colony, now)
+		local site: Site = { at = now, speeds = {}, diggers = 0, buildSpeed = 1, busy = false }
 		sites[colony] = site
 		allocate(colony, site)
-		local finished = advance(colony, site, now)
-		local away: { [string]: number } = {}
+		local built: { [string]: number }, starting = {}, 0
 		for _, uid in finished do
 			local id = data.buildings[uid].id
-			away[id] = (away[id] or 0) + 1
+			built[id] = (built[id] or 0) + 1
 		end
-		finishedAway[colony] = away
+		for _, uid in waited do
+			starting += if data.buildings[uid].doneAt then 1 else 0
+		end
+		awayDigs[colony] = { built = built, starting = starting }
 		announce(colony, finished)
 	end)
 end
@@ -642,7 +671,7 @@ function BuildingService.Start()
 			allocate(colony, site)
 		end
 		sites[colony], again[colony] = nil, nil
-		finishedAway[colony] = nil
+		awayDigs[colony] = nil
 		told[colony], checking[colony] = nil, nil
 	end)
 	Bus.buildingsChanged:Connect(function(colony: Colony)

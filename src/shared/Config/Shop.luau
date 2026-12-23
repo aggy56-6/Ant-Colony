@@ -80,9 +80,9 @@ local passes: { Pass } = {
 		id = Ids.passes.double_workers,
 		robux = 49,
 		name = "Bigger Clutches",
-		desc = "+150 worker cap and double workers per chamber.",
+		desc = "+300 worker cap and double workers per chamber.",
 		modifiers = {
-			{ stat = "workers.cap", op = "add", value = 150 },
+			{ stat = "workers.cap", op = "add", value = 300 },
 			{ stat = "workers.mult", op = "mult", value = 2 },
 		},
 	},

@@ -21,15 +21,20 @@ local BuildingService = require(script.Parent.BuildingService)
 local MarketService = require(script.Parent.MarketService)
 type Colony = ColonyService.Colony
 
-local AWAY_NOTICE = 60 -- shorter absences get no summary
+local TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over; until then nobody is welcomed back
 
+-- What a returning player is greeted with. Everything but `seconds` may be empty.
 export type Away = {
 	seconds: number,
-	materials: { [string]: number }, -- collected into the stores by the Auto Collect pass
-	waiting: { [string]: number }, -- sitting in the foragers and granaries
+	goods: { [string]: number }, -- made meanwhile and still there, carried or waiting in foragers and granaries
+	sugar: number, -- what Auto Sell got for the rest
 	built: { [string]: number },
+	starting: number, -- buildings that waited for a digger and get one now
 	research: { string },
-	amber: number,
+	amber: number, -- from Amber Seeps
+	quests: number, -- Amber for hourly quests finished before leaving
+	limit: number?, -- seconds of work that count, when more time than that was cut off
+	full: boolean, -- a forager stopped because there was no more room for its goods
 }
 
 local ProductionService = {}
@@ -45,11 +50,14 @@ function ProductionService.away(colony: Colony): Away
 	if not summary then
 		summary = {
 			seconds = Clock.now() - colony.data.lastSeen,
-			materials = {},
-			waiting = {},
+			goods = {},
+			sugar = 0,
 			built = {},
+			starting = 0,
 			research = {},
 			amber = 0,
+			quests = 0,
+			full = false,
 		}
 		away[colony] = summary
 	end
@@ -178,15 +186,12 @@ local function byWorth(colony: Colony): { string }
 end
 
 -- Hands everything to the player by itself. What Auto Sell is about to sell needs no room.
-local function gather(colony: Colony): { [string]: number }
-	local moved: { [string]: number } = {}
+local function gather(colony: Colony)
 	local uids = byWorth(colony)
 	MarketService.autoSell(colony) -- makes room first
 	local function round(allowed: (string) -> number)
 		for _, uid in uids do
-			for material, amount in BuildingService.harvest(colony, uid, allowed) do
-				moved[material] = (moved[material] or 0) + amount
-			end
+			BuildingService.harvest(colony, uid, allowed)
 		end
 	end
 	round(function(material)
@@ -195,15 +200,16 @@ local function gather(colony: Colony): { [string]: number }
 	round(function(material)
 		return if MarketService.autoSells(colony, material) then math.huge else 0
 	end)
-	return moved
 end
 
 -- Haulers carry what is in reach to their granaries, each of which holds storage.cap goods until its owner collects them.
--- The Auto Collect pass brings goods straight to the stores, and granaries only get what no longer fits there; what it
--- brought is returned. Auto Sell goes last, so the stores are empty again when both passes are at work.
-local function haul(colony: Colony): { [string]: number }
+-- The Auto Collect pass brings goods straight to the stores, and granaries only get what no longer fits there.
+-- Auto Sell goes last, so the stores are empty again when both passes are at work.
+local function haul(colony: Colony)
 	local buildings = colony.data.buildings
-	local moved = if colony:pass("auto_collect") then gather(colony) else {}
+	if colony:pass("auto_collect") then
+		gather(colony)
+	end
 	local limit = math.floor(colony:stat("storage.cap"))
 	local haulers = open[colony].haulers
 	local offers: { [string]: number }, room: { [string]: number } = {}, {}
@@ -227,7 +233,6 @@ local function haul(colony: Colony): { [string]: number }
 		end
 	end
 	MarketService.autoSell(colony)
-	return moved
 end
 
 local function drip(colony: Colony): number
@@ -284,6 +289,22 @@ local function mutate(colony: Colony)
 	end
 end
 
+-- Whole units of everything a colony has, wherever it lies.
+local function inventory(colony: Colony): { [string]: number }
+	local total = table.clone(colony.data.materials)
+	for uid, b in colony.data.buildings do
+		local own = Buildings.get(b.id).material
+		if own and b.built then
+			local stored = Production.stored(b, colony.data.derived.output[uid], Clock.now())
+			total[own] = (total[own] or 0) + math.floor(stored + 1e-6)
+		end
+		for material, amount in b.goods or {} :: { [string]: number } do
+			total[material] = (total[material] or 0) + amount
+		end
+	end
+	return total
+end
+
 -- The offline catch-up. Everything that happened while away is credited in one step from timestamps.
 local function onOpen(colony: Colony)
 	local data = colony.data
@@ -291,7 +312,8 @@ local function onOpen(colony: Colony)
 	local earliest = now - math.clamp(now - data.lastSeen, 0, colony:stat("offline.minutes") * 60)
 	local lastFinish = earliest
 	local summary = ProductionService.away(colony)
-	summary.built = BuildingService.finishedAway(colony)
+	summary.built, summary.starting = BuildingService.dugAway(colony)
+	local had, sugar = inventory(colony), data.sugar -- no outputs yet, so this is what was there before
 
 	local wasStaffed: { [string]: boolean } = {}
 	for uid, b in data.buildings do
@@ -334,24 +356,29 @@ local function onOpen(colony: Colony)
 			b.lastTick = now
 		end
 	end
-	summary.materials = haul(colony)
+	haul(colony)
+	summary.sugar = data.sugar - sugar
 	summary.amber = drip(colony)
+	local more = false -- would anybody have made more in a longer night?
 	for uid, output in outputs do
 		local b = data.buildings[uid]
 		if everywhere or open[colony].haulers[uid] then
 			-- With every granary full it could only fill its own basket. One that shrank keeps what was in it.
 			b.stored = math.min(b.stored, math.max(output.cap, before[uid]))
 		end
-		local material = Buildings.get(b.id).material :: string
-		local waiting = math.floor(Production.stored(b, output, now))
-		if waiting > 0 then
-			summary.waiting[material] = (summary.waiting[material] or 0) + waiting
+		if output.crew > 0 then
+			local full = Production.stored(b, output, now) >= output.cap
+			summary.full, more = summary.full or full, more or not full
 		end
 	end
-	for _, b in data.buildings do
-		for material, amount in b.goods or {} :: { [string]: number } do
-			summary.waiting[material] = (summary.waiting[material] or 0) + amount
+	for material, amount in inventory(colony) do
+		local made = amount - (had[material] or 0)
+		if made > 0 then
+			summary.goods[material] = made
 		end
+	end
+	if more and earliest > data.lastSeen then
+		summary.limit = now - earliest
 	end
 end
 
@@ -368,16 +395,11 @@ function ProductionService.Start()
 		task.defer(function() -- a client can be ready before the catch-up has run
 			local summary = away[colony]
 			away[colony] = nil
+			local data = colony.data
 			if
 				summary
-				and summary.seconds >= AWAY_NOTICE
-				and (
-					next(summary.materials)
-					or next(summary.waiting)
-					or next(summary.built)
-					or #summary.research > 0
-					or summary.amber > 0
-				)
+				and data.lastSeen > data.createdAt -- not on the very first visit
+				and (tonumber(data.settings.tutorial) or 0) >= TUTORIAL_DONE
 			then
 				colony:effect("offline", summary)
 			end

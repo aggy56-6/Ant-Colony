@@ -27,7 +27,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 13. `/bots 3`, then watch a neighbouring plot for two minutes. Good: a "Wild ... Colony" digs, hatches ants and takes the camp in front of it. `/bots raid` ends your protection, so one may come for your land after some minutes. `/bots 0` leaves bare soil and no stray ants or flags; `/bots auto` goes back to normal.
 
 **Workers, night and notices** (save the map again first, see `docs/STUDIO_SETUP.md`: the Picnic and the shopkeepers changed)
-- Build foragers until workers run out. Good: each shows as many ants as its card says, and one without workers stands still and makes nothing.
+- Build foragers until workers run out. Good: a fuller crew shows more ants (ten at most), and one without workers stands still and makes nothing.
 - Point at a Granary, then at a Forage Marker. Good: a gold square, and gold frames round what it helps. Collect the Granary by hand.
 - Place something. Good: every building stands on a tile in its rarity colour. Report: if the outlines are too strong or too weak.
 - Tap a building being dug and press "All diggers here", then again. Good: all diggers go there, then spread out.

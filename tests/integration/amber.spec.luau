@@ -26,6 +26,11 @@ local function join(h, name, id)
 		table.insert(c.news, text)
 		toast(self, kind, text)
 	end
+	local effect = c.effect
+	c.effect = function(self, name, payload)
+		c.welcome = if name == "offline" then payload else c.welcome
+		effect(self, name, payload)
+	end
 	h:request(p, "Ready")
 	h:advance(0.1)
 	c:set({ "settings", "tutorial" }, 100)
@@ -148,7 +153,9 @@ return {
 		for _, slot in c3.data.hourly.slots do
 			t.eq(slot.progress, 0, slot.id)
 		end
-		t.eq(toasts(c3, "last hourly quests paid"), 1)
+		t.eq(c3.welcome.quests, 3, "the welcome window says so")
+		t.eq(toasts(c3, "last hourly quests paid"), 0, "once")
+		t.eq(c.welcome, nil, "nobody is welcomed back on their first visit")
 		h3:assertClean()
 	end,
 
