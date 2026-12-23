@@ -102,7 +102,8 @@ end
 
 local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 	local def = from.def
-	local a, b = chest(from), chest(to)
+	local muzzle = UnitRenderer.muzzle(from.nid)
+	local a, b = muzzle or chest(from), chest(to)
 	local color = SPIT_BY_UNIT[def.id] or SPIT
 	local delay = UnitRenderer.strikeDelay(def)
 	local big = math.clamp(def.scale, 0.8, 3)
@@ -141,7 +142,7 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 		local ground = Vector3.new(b.X, to.position.Y + 0.3, b.Z)
 		Movers.throw(
 			{ shape = "ball", size = Vector3.one * big, color = color, neon = true },
-			a + Vector3.new(0, def.radius * 0.6, 0),
+			if muzzle then muzzle else a + Vector3.new(0, def.radius * 0.6, 0),
 			ground,
 			(b - a).Magnitude * 0.28,
 			60,
@@ -158,7 +159,7 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 		Movers.flash(b, 1.6 * big, color, 0.2, delay)
 	elseif def.projectile == "sting" then
 		soundAt("zap", b, delay)
-		if (b - a).Magnitude > from.def.radius + to.def.radius + 6 then
+		if not from.fly and (b - a).Magnitude > from.def.radius + to.def.radius + 6 then
 			Movers.beam(a, b, 0.12 * big, STING, 0.12, delay)
 		end
 		Movers.flash(b, 0.8 + 0.7 * big, STING, 0.16, delay)
@@ -292,9 +293,10 @@ local function watchTerritories(territories: { [string]: Types.PublicTerritory }
 		end
 		Shake.add(0.5, def.position, 200)
 		local color = GOLD
-		for _, plot in State.world.plots do
-			if plot.owner == owner and plot.color then
-				color = Palette.colony[plot.color] or GOLD
+		for slot, plot in State.world.plots do
+			if plot.owner == owner then
+				color = Palette.colony[plot.color or 0] or GOLD
+				UnitRenderer.cheer(tonumber(slot) or 0, def.position, def.radius * 1.6)
 			end
 		end
 		local ground = def.position + Vector3.new(0, 0.3, 0)

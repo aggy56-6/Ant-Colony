@@ -75,12 +75,13 @@ function Soil.pennant(parent: Instance, cf: CFrame, height: number, colony: Colo
 		0.28 * s,
 		{ color = Soil.dark, material = Enum.Material.Wood }
 	)
-	Kit.wedge(
+	local cloth = Kit.wedge(
 		parent,
 		cf * C(1.3 * s, height - 0.85 * s, 0) * A(0, -math.pi / 2, 0),
 		V(0.14 * s, 1.5 * s, 2.5 * s),
-		{ color = colony, material = Enum.Material.Fabric, shadow = false }
+		{ color = colony, material = Enum.Material.Fabric, shadow = false, name = "Wave" }
 	)
+	cloth.PivotOffset = cloth.CFrame:Inverse() * cf * C(0, height - 0.85 * s, 0) -- swings round the pole
 end
 
 -- Hanging or standing lamp in the colony colour. One part (plus a light when `range` is given).

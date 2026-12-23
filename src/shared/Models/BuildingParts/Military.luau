@@ -152,16 +152,20 @@ function M.arch(
 end
 -- Swallow-tailed cloth hanging from the CFrame (top centre), facing -Z. Four parts.
 function M.banner(parent: Instance, cf: CFrame, w: number, h: number, colony: Color3)
-	local body = M.tiny(M.cloth(colony))
+	local body = M.named(M.cloth(colony), "Hang")
 	Kit.cylinder(parent, cf * A(0, 0, math.pi / 2), w + 0.9, 0.35, M.tiny(M.twig))
-	Kit.block(parent, cf * C(0, -h * 0.38, 0), V(w, h * 0.76, 0.16), body)
+	local cloth: { BasePart } = { Kit.block(parent, cf * C(0, -h * 0.38, 0), V(w, h * 0.76, 0.16), body) }
 	for _, side in { -1, 1 } do
-		Kit.wedge(
+		local tail = Kit.wedge(
 			parent,
 			cf * C(side * w / 4, -h * 0.88, 0) * A(0, side * math.pi / 2, 0) * A(math.pi, 0, 0),
 			V(0.16, h * 0.24, w / 2),
 			body
 		)
+		table.insert(cloth, tail)
+	end
+	for _, part in cloth do
+		part.PivotOffset = part.CFrame:Inverse() * cf -- all swing from the rod
 	end
 end
 -- Banner on its own pole standing on the CFrame. Six parts.

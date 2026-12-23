@@ -49,6 +49,7 @@ function Stores.collect(v: View)
 		local ok, got = Net.request("Collect", v.uid)
 		if ok and type(got) == "table" then
 			Bridge.sound:Fire("collect")
+			BuildingView.spring(v, "collect", os.clock())
 			for id, amount in got :: { [string]: number } do
 				Labels.gain(top(v), amount, Materials.byId[id].color)
 			end

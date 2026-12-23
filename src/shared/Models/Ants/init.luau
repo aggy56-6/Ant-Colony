@@ -3,11 +3,16 @@
 --   local rig = Ants.build("soldier", colour, 1)      -- rig.model holds anchored parts; parent and move them yourself
 --   Ants.pose(rig, rootCFrame, time, state, out)      -- one world CFrame per part, ready for workspace:BulkMoveTo
 local Types = require(script.Parent.Parent.Types)
+local Falls = require(script.Falls)
+local Gait = require(script.Gait)
 local Pose = require(script.Pose)
+local Reactions = require(script.Reactions)
 local Rigger = require(script.Rigger)
 
 export type Rig = Pose.Rig
 export type State = Pose.State
+export type Way = Falls.Way
+export type Gait = Gait.Gait
 
 local builders: { [string]: (Rigger.Rigger) -> Pose.Rig } = {}
 for _, group in
@@ -27,6 +32,11 @@ local Ants = {
 	pose = Pose.apply,
 	strike = Pose.strike,
 	STRIKE_AT = Pose.STRIKE_AT,
+	-- hatching and dying: the way the whole creature moves, see Falls
+	falls = Falls,
+	follow = Gait.follow,
+	SCOOP = Reactions.SCOOP,
+	TOSS_AT = Reactions.TOSS_AT,
 	keys = {} :: { string },
 }
 for key in builders do
@@ -46,6 +56,27 @@ function Ants.build(key: string, colony: Color3, scale: number, lod: number?): R
 	return builder(
 		Rigger.new(key, colony, scale, if lod == 2 then "far" elseif lod == 3 then "middle" else "full", 1.2)
 	)
+end
+
+-- Where a shot leaves the creature, relative to its root, at the moment of the strike; nil for those that do not shoot.
+function Ants.muzzle(rig: Rig): Vector3?
+	local kind = rig.nature.muzzle
+	local best: number?, reach = nil, -math.huge
+	for i, joint in rig.joints do
+		-- the outermost part of the last such joint: a nozzle, a sting, a lantern
+		if joint and joint.kind == kind then
+			local far = math.abs(rig.rest[i].Position.Z) + rig.owner[i] * 100
+			if far > reach then
+				best, reach = i, far
+			end
+		end
+	end
+	if not best then
+		return nil
+	end
+	local out: { CFrame } = {}
+	Pose.apply(rig, CFrame.identity, 0, { moving = 0, attack = Pose.STRIKE_AT, fly = false }, out)
+	return out[best].Position
 end
 
 return Ants

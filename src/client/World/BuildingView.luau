@@ -1,5 +1,6 @@
 --!strict
 -- The picture of one placed building: finished model or dig site, detail level, idle animation and the finishing pop.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
@@ -12,6 +13,8 @@ local Templates = require(script.Parent.Templates)
 
 export type Tier = number -- 0 unloaded, 1 far, 2 middle, 3 near
 type Moving = { part: BasePart, base: CFrame, kind: string, phase: number, clear: number }
+type Bounce = "drop" | "finish" | "collect" | "boost"
+type Still = { part: BasePart, base: CFrame }
 
 export type View = {
 	uid: string,
@@ -33,10 +36,22 @@ export type View = {
 	rising: { BasePart }, -- dig site only: the building's parts from the ground up
 	raised: number, -- how many of `rising` are showing
 	popAt: number?,
+	bounce: Bounce?,
+	bounceAt: number,
+	still: { Still }, -- while it bounces: every part `moving` leaves alone
 }
 
 local FOREIGN_PROGRESS = 0.4 -- other players' sites don't replicate a finish time
 local POP = 0.45
+local BOUNCE: { [string]: { time: number, size: number, swings: number } } = {
+	drop = { time = 0.75, size = 0.2, swings = 1.5 }, -- a new dig site falls into place
+	finish = { time = 0.6, size = 0.13, swings = 2 },
+	collect = { time = 0.45, size = 0.075, swings = 1.5 },
+	boost = { time = 0.9, size = 0.17, swings = 2.5 },
+}
+local FALL, FALL_FROM = 0.3, 5 -- share of a drop spent in the air, and from how high
+local ANIMATED = { Spin = true, Bob = true, Glow = true, Wave = true, Hang = true }
+local TAU = 2 * math.pi
 
 local View = {}
 
@@ -72,7 +87,21 @@ function View.new(
 		lights = {},
 		rising = {},
 		raised = 0,
+		bounceAt = 0,
+		still = {},
 	}
+end
+
+-- Ends every motion with each part back where it belongs. Needed before anything else moves the model.
+local function settle(v: View)
+	v.bounce = nil
+	for _, s in v.still do
+		s.part.CFrame = s.base
+	end
+	for _, m in v.moving do
+		m.part.CFrame = m.base
+	end
+	table.clear(v.still)
 end
 
 function View.unload(v: View)
@@ -87,7 +116,8 @@ function View.unload(v: View)
 	for _, part in v.rising do
 		part:Destroy()
 	end
-	v.groups, v.moving, v.lights, v.rising = {}, {}, {}, {}
+	v.groups, v.moving, v.lights, v.rising, v.still = {}, {}, {}, {}, {}
+	v.bounce, v.popAt = nil, nil
 	v.raised, v.tier = 0, 0
 end
 
@@ -111,12 +141,15 @@ local function load(v: View)
 		v.model = model
 		v.groups = { fine, medium }
 		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") and (d.Name == "Spin" or d.Name == "Bob" or d.Name == "Glow") then
+			if d:IsA("BasePart") and ANIMATED[d.Name] then
 				local part = d :: BasePart
+				local smoke = part.Name == "Bob"
+					and part.Transparency >= 0.2
+					and part.Material ~= Enum.Material.Glass
 				local moving: Moving = {
 					part = part,
 					base = part.CFrame,
-					kind = part.Name,
+					kind = if smoke then "Puff" else part.Name,
 					phase = (#v.moving * 1.7 + v.cframe.X) % (2 * math.pi),
 					clear = part.Transparency,
 				}
@@ -159,6 +192,9 @@ function View.setTier(v: View, tier: Tier, parent: Instance)
 	if not v.model then
 		load(v)
 	end
+	if tier ~= v.tier then
+		settle(v)
+	end
 	v.tier = tier
 	local model = v.model :: Model
 	if v.built then
@@ -197,6 +233,7 @@ local function rebase(v: View)
 end
 
 function View.moveTo(v: View, cframe: CFrame)
+	settle(v)
 	local delta = cframe * v.cframe:Inverse()
 	v.cframe = cframe
 	if v.model then
@@ -210,8 +247,31 @@ function View.moveTo(v: View, cframe: CFrame)
 	end
 end
 
+-- A springy squash: on landing, when finished, emptied or improved.
+function View.spring(v: View, kind: Bounce, now: number)
+	local model = v.model
+	if not model or v.popAt or GuiService.ReducedMotionEnabled then
+		return
+	end
+	settle(v)
+	local moves: { [BasePart]: boolean } = {}
+	for _, m in v.moving do
+		moves[m.part] = true
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and not moves[d :: BasePart] then
+			local part = d :: BasePart
+			table.insert(v.still, { part = part, base = part.CFrame })
+		end
+	end
+	v.bounce, v.bounceAt = kind, now
+end
+
 function View.pop(v: View, now: number)
-	v.popAt = now
+	if not GuiService.ReducedMotionEnabled then
+		settle(v)
+		v.popAt = now
+	end
 end
 
 -- Soil clods thrown up when a dig finishes. Returned for the caller to animate and destroy.
@@ -234,10 +294,20 @@ function View.clods(v: View, parent: Instance): { { part: BasePart, velocity: Ve
 	return out
 end
 
+-- Flattens or stretches everything appended since `first`: height by `tall`, width by about half as much the other way.
+local function squash(v: View, frames: { CFrame }, first: number, tall: number, lift: number)
+	local ground = v.cframe.Position
+	local wide = 1 - 0.55 * (tall - 1)
+	for i = first, #frames do
+		local d = frames[i].Position - ground
+		frames[i] += Vector3.new(d.X * (wide - 1), d.Y * (tall - 1) + lift, d.Z * (wide - 1))
+	end
+end
+
 -- One animation step for a near building. Moves are appended to `parts`/`frames` so the caller can apply them in bulk.
 function View.animate(v: View, now: number, glow: boolean, parts: { BasePart }, frames: { CFrame })
 	local model = v.model
-	if not model then
+	if not model or v.hidden then
 		return
 	end
 	if v.popAt then
@@ -251,24 +321,76 @@ function View.animate(v: View, now: number, glow: boolean, parts: { BasePart }, 
 			v.popAt = nil
 			model:PivotTo(v.cframe)
 			rebase(v)
+			View.spring(v, "finish", now)
 		end
 		return
 	end
+	local first = #frames + 1
 	for _, m in v.moving do
-		if m.kind == "Glow" then
+		local kind, phase, base = m.kind, m.phase, m.base
+		if kind == "Glow" then
 			if glow then
-				m.part.Transparency = m.clear + (1 - m.clear) * 0.22 * (1 + math.sin(now * 2.2 + m.phase))
+				m.part.Transparency = m.clear + (1 - m.clear) * 0.22 * (1 + math.sin(now * 2.2 + phase))
 			end
-		else
-			table.insert(parts, m.part)
+			if v.bounce then
+				table.insert(parts, m.part)
+				table.insert(frames, base)
+			end
+			continue
+		end
+		table.insert(parts, m.part)
+		if kind == "Spin" then
 			table.insert(
 				frames,
-				if m.kind == "Spin"
-					then CFrame.new(m.base.Position)
-						* CFrame.Angles(0, now * 1.4 % (2 * math.pi), 0)
-						* m.base.Rotation
-					else m.base + Vector3.new(0, math.sin(now * 1.8 + m.phase) * 0.35, 0)
+				CFrame.new(base.Position) * CFrame.Angles(0, now * 1.4 % TAU, 0) * base.Rotation
 			)
+		elseif kind == "Puff" then
+			-- rises, drifts and thins out, then starts again at the chimney
+			local k = (now * 0.28 + phase) % 1
+			table.insert(
+				frames,
+				base + Vector3.new(k * 0.9 + math.sin(now * 1.3 + phase) * 0.25 * k, k * 3.2 - 0.6, k * 0.4)
+			)
+			if glow then
+				local seen = math.min(1, k * 7) * (1 - k * k)
+				m.part.Transparency = 1 - (1 - m.clear) * seen
+			end
+		elseif kind == "Wave" or kind == "Hang" then
+			-- a gust now and then on top of a steady flutter
+			local gust = 0.6 + 0.4 * math.sin(now * 0.7 + phase * 0.3)
+			local swing = math.sin(now * 3.1 + phase) * gust
+			local hinge = m.part.PivotOffset
+			local turn = if kind == "Wave"
+				then CFrame.Angles(0, 0.3 * swing + 0.06 * math.sin(now * 8.3 + phase), 0.05 * swing)
+				else CFrame.Angles(0.11 * swing, 0, 0.015 * swing)
+			table.insert(frames, base * hinge * turn * hinge:Inverse())
+		else
+			table.insert(frames, base + Vector3.new(0, math.sin(now * 1.8 + phase) * 0.35, 0))
+		end
+	end
+	local bounce = v.bounce
+	if bounce then
+		local how = BOUNCE[bounce]
+		local p = (now - v.bounceAt) / how.time
+		if p >= 1 then
+			for i = #frames, first, -1 do
+				parts[i], frames[i] = nil, nil
+			end
+			settle(v)
+			return
+		end
+		for _, s in v.still do
+			table.insert(parts, s.part)
+			table.insert(frames, s.base)
+		end
+		local lift, from = 0, if bounce == "drop" then FALL else 0
+		if p < from then
+			lift = FALL_FROM * (1 - (p / from) ^ 2)
+			squash(v, frames, first, 1 + 0.08 * p / from, lift)
+		else
+			local q = (p - from) / (1 - from)
+			local tall = 1 - how.size * math.sin(q * how.swings * TAU) * (1 - q) ^ 2
+			squash(v, frames, first, tall, 0)
 		end
 	end
 end

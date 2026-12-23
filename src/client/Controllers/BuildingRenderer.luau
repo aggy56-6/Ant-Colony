@@ -85,7 +85,11 @@ end
 local function celebrate(plot: Plot, v: View)
 	if v.tier >= 2 then
 		local now = os.clock()
-		BuildingView.pop(v, now)
+		if v.built then
+			BuildingView.pop(v, now)
+		else
+			BuildingView.spring(v, "drop", now)
+		end
 		for _, c in BuildingView.clods(v, plot.folder) do
 			table.insert(clods, { part = c.part, velocity = c.velocity, at = now })
 		end
@@ -131,6 +135,7 @@ local function syncPlot(slot: string, data: Types.PublicPlot)
 		end
 		if b.built ~= v.built or b.mutation ~= v.mutation or color ~= v.color then
 			local finished = b.built and not v.built
+			local improved = b.mutation ~= v.mutation and b.mutation ~= nil
 			local tier = v.tier
 			BuildingView.unload(v)
 			v.built, v.mutation, v.color = b.built, b.mutation, color
@@ -138,6 +143,8 @@ local function syncPlot(slot: string, data: Types.PublicPlot)
 				BuildingView.setTier(v, tier, plot.folder)
 				if finished then
 					celebrate(plot, v)
+				elseif improved and tier >= 2 then
+					BuildingView.spring(v, "boost", os.clock())
 				end
 			end
 		end
@@ -225,7 +232,7 @@ local function animate(dt: number, glow: boolean)
 	table.clear(frames)
 	for _, plot in plots do
 		for _, v in plot.views do
-			if v.tier == 3 or v.popAt then
+			if v.tier == 3 or v.popAt or v.bounce then
 				BuildingView.animate(v, now, glow, parts, frames)
 			end
 		end

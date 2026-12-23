@@ -14,18 +14,27 @@ local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Grid = require(Shared.Logic.Grid)
 local Ants = require(Shared.Models.Ants)
+local Movers = require(Client.Effects.Movers)
+local Particles = require(Client.Effects.Particles)
 local State = require(Client.State)
 
-export type Stop = { x: number, z: number } -- plot space, studs
+-- Plot space, studs. A doorstep, the middle of its building, and whether that is still being dug.
+export type Stop = { x: number, z: number, atX: number, atZ: number, dig: boolean }
 export type Box = { x0: number, z0: number, x1: number, z1: number }
-type Walker = {
+type Task = "rest" | "dig" | "drop" | "take"
+type Walker = Ants.Gait & {
 	rig: Ants.Rig,
+	look: string,
 	x: number,
 	z: number,
 	to: Stop,
 	yaw: number,
 	wait: number,
-	gait: number,
+	here: Stop?, -- the doorstep it stands on
+	task: Task,
+	since: number, -- when the task began
+	loaded: boolean,
+	pace: number, -- 0..1 of its speed: eases in and out
 	speed: number,
 }
 type Troop = { frame: CFrame, walkers: { Walker }, stops: { Stop }, boxes: { Box }, color: Color3 }
@@ -35,6 +44,10 @@ local REACH, STICK = 260, 40 -- studs from the camera to the plot centre
 local SCALE = 0.62
 local LOOKS = { "worker", "worker_crumb", "worker", "worker_leaf", "worker", "digger" }
 local CLEARANCE = 0.8
+local CARRIES = { worker_crumb = true, worker_leaf = true }
+local HANDLING = 1.7 -- seconds to set a load down or pick one up
+local SOIL = Color3.fromRGB(150, 116, 82)
+local SPRAY = 70 -- studs from the camera within which digging throws crumbs
 
 local Walkers = {}
 local rng = Random.new()
@@ -65,7 +78,13 @@ function Walkers.layout(buildings: { [string]: Types.PublicBuilding }): ({ Stop 
 			table.insert(boxes, { x0 = x0, z0 = z0, x1 = x0 + w * Game.TILE, z1 = z0 + d * Game.TILE })
 			local step = Grid.localCFrame(def, b.x, b.z, b.rot)
 				* Vector3.new(0, 0, -def.size[2] * Game.TILE / 2 - 1.8)
-			table.insert(stops, { x = step.X, z = step.Z })
+			table.insert(stops, {
+				x = step.X,
+				z = step.Z,
+				atX = (x0 * 2 + w * Game.TILE) / 2,
+				atZ = (z0 * 2 + d * Game.TILE) / 2,
+				dig = not b.built,
+			})
 		end
 	end
 	return stops, boxes
@@ -99,15 +118,35 @@ function Walkers.open(ax: number, az: number, bx: number, bz: number, boxes: { B
 end
 
 local function chooseNext(troop: Troop, w: Walker)
-	for _ = 1, 6 do
+	w.here = nil
+	-- free jaws are drawn to where something is being dug
+	local helps = not CARRIES[w.look] and rng:NextNumber() < (if w.look == "digger" then 0.9 else 0.4)
+	for try = 1, 8 do
 		local stop = troop.stops[rng:NextInteger(1, #troop.stops)]
+		if helps and try <= 4 and not stop.dig then
+			continue
+		end
 		local x, z = stop.x + rng:NextNumber(-1, 1), stop.z + rng:NextNumber(-1, 1)
 		if math.abs(x - w.x) + math.abs(z - w.z) > 4 and Walkers.open(w.x, w.z, x, z, troop.boxes) then
-			w.to = { x = x, z = z }
+			w.to = { x = x, z = z, atX = stop.atX, atZ = stop.atZ, dig = stop.dig }
 			return
 		end
 	end
 	w.wait = rng:NextNumber(1, 3) -- boxed in; look around and try again
+end
+
+local function arrive(w: Walker, t: number)
+	w.x, w.z, w.here, w.since = w.to.x, w.to.z, w.to, t
+	if CARRIES[w.look] then
+		w.task = if w.loaded then "drop" else "take"
+		w.wait = HANDLING + rng:NextNumber(0.3, 2)
+	elseif w.to.dig then
+		w.task = "dig"
+		w.wait = Ants.SCOOP * rng:NextInteger(3, 6)
+	else
+		w.task = "rest"
+		w.wait = rng:NextNumber(1, 5)
+	end
 end
 
 local function disband(slot: string)
@@ -149,18 +188,28 @@ local function muster(slot: string, plot: Types.PublicPlot)
 	while #troop.walkers < want do
 		local i = #troop.walkers + 1
 		local mine = plot.owner == tostring((Players.LocalPlayer :: Player).UserId)
-		local rig =
-			Ants.build(LOOKS[i % #LOOKS + 1], color, SCALE, if lowDetail then 2 elseif mine then 1 else 3)
+		local look = LOOKS[i % #LOOKS + 1]
+		local rig = Ants.build(look, color, SCALE, if lowDetail then 2 elseif mine then 1 else 3)
 		rig.model.Parent = folder
 		local at = stops[rng:NextInteger(1, #stops)]
 		table.insert(troop.walkers, {
 			rig = rig,
+			look = look,
 			x = at.x,
 			z = at.z,
 			to = at,
 			yaw = rng:NextNumber(0, 6),
 			wait = rng:NextNumber(0, 3),
+			task = "rest" :: Task,
+			since = 0,
+			loaded = true,
+			pace = 0,
 			gait = 0,
+			moving = 0,
+			surge = 0,
+			turn = 0,
+			advance = 1,
+			spin = 0,
 			speed = rng:NextNumber(5, 8),
 		})
 	end
@@ -168,45 +217,90 @@ end
 
 local parts: { BasePart }, cframes: { CFrame } = {}, {}
 local pose: Ants.State = { moving = 0, attack = 0, fly = false, gait = 0 }
+
+-- One frame on the way or on the doorstep.
+local function walk(troop: Troop, w: Walker, t: number, dt: number)
+	local x, z, heading = w.x, w.z, w.yaw
+	local dx, dz = w.to.x - x, w.to.z - z
+	local left = math.sqrt(dx * dx + dz * dz)
+	if w.wait > 0 then
+		w.wait -= dt
+		w.pace = 0
+		local here = w.here
+		if here then
+			heading = math.atan2(x - here.atX, z - here.atZ) -- face the building
+		end
+		if w.wait <= 0 then
+			if w.task == "drop" or w.task == "take" then
+				w.loaded = w.task == "take"
+			end
+			w.task = "rest"
+			chooseNext(troop, w)
+		end
+	elseif left < 0.05 then
+		arrive(w, t)
+	else
+		heading = math.atan2(-dx, -dz)
+		-- turn towards it first, set off gently, slow down for the last stud
+		local off = math.abs((heading - w.yaw + math.pi) % (2 * math.pi) - math.pi)
+		local want = if off > 1 then 0 else math.min(1, left / 1.6 + 0.2)
+		w.pace += (want - w.pace) * math.min(1, dt * 6)
+		local go = math.min(left, w.speed * w.pace * dt)
+		w.x += dx / left * go
+		w.z += dz / left * go
+	end
+	local turned = ((heading - w.yaw + math.pi) % (2 * math.pi) - math.pi) * math.min(1, dt * 6)
+	w.yaw += turned
+	local gone = math.sqrt((w.x - x) ^ 2 + (w.z - z) ^ 2)
+	Ants.follow(w, w.rig.stride, w.pace, gone, turned, dt)
+end
+
+-- How far along a load is: 1 on its back, 0 on the ground, -1 in the ground.
+local function carried(w: Walker, t: number): number
+	local k = (t - w.since) / HANDLING
+	if w.task == "drop" then
+		return if k < 0.5 then 1 - k * 2 elseif k < 0.62 then 0 else math.max(-1, (0.62 - k) / 0.38)
+	elseif w.task == "take" then
+		return if k < 0.38 then k / 0.38 - 1 elseif k < 0.5 then 0 else math.min(1, k * 2 - 1)
+	end
+	return if w.loaded then 1 else -1
+end
+
 local function step(dt: number)
 	local t = os.clock()
 	local used = 0
 	table.clear(parts)
 	table.clear(cframes)
+	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
 	for _, troop in troops do
 		for i, w in troop.walkers do
-			local moving = 0
-			if w.wait > 0 then
-				w.wait -= dt
-				if w.wait <= 0 then
-					chooseNext(troop, w)
-				end
-			else
-				local dx, dz = w.to.x - w.x, w.to.z - w.z
-				local left = math.sqrt(dx * dx + dz * dz)
-				local go = w.speed * dt
-				if left <= go + 0.05 then
-					w.x, w.z = w.to.x, w.to.z
-					w.wait = rng:NextNumber(0.6, 4)
-				else
-					w.x += dx / left * go
-					w.z += dz / left * go
-					moving = 1
-					w.gait += go / w.rig.stride
-					local turn = (math.atan2(-dx, -dz) - w.yaw + math.pi) % (2 * math.pi) - math.pi
-					w.yaw += turn * math.min(1, dt * 9)
+			walk(troop, w, t, dt)
+			local rig = w.rig
+			local root = troop.frame * CFrame.new(w.x, 0.24, w.z) * CFrame.Angles(0, w.yaw, 0)
+			local own = t + i -- its own clock
+			pose.moving, pose.gait, pose.seed = w.moving, w.gait, i
+			pose.advance, pose.spin, pose.turn, pose.surge = w.advance, w.spin, w.turn, w.surge
+			pose.carry = if CARRIES[w.look] then carried(w, t) else nil
+			pose.dig = nil
+			if w.task == "dig" then
+				pose.dig = math.min(1, (t - w.since) * 3, w.wait * 3)
+				local tossed = math.floor(own / Ants.SCOOP - Ants.TOSS_AT)
+				if
+					tossed ~= math.floor((own - dt) / Ants.SCOOP - Ants.TOSS_AT)
+					and not lowDetail
+					and (root.Position - eye).Magnitude < SPRAY
+				then
+					local mouth = root * Vector3.new(0, 1, -1.6)
+					Particles.burst("dust", mouth, SOIL, 2, 0.8)
+					Movers.scatter(
+						{ shape = "block", size = Vector3.one * 0.4, color = SOIL },
+						mouth,
+						root:VectorToWorldSpace(Vector3.new(-3, 11, 5)),
+						0.7
+					)
 				end
 			end
-			local rig = w.rig
-			pose.moving, pose.gait = moving, w.gait
-			Ants.pose(
-				rig,
-				troop.frame * CFrame.new(w.x, 0.24, w.z) * CFrame.Angles(0, w.yaw, 0),
-				t + i,
-				pose,
-				cframes,
-				used
-			)
+			Ants.pose(rig, root, own, pose, cframes, used)
 			table.move(rig.parts, 1, #rig.parts, used + 1, parts)
 			used += #rig.parts
 		end

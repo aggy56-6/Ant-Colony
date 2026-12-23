@@ -1,6 +1,8 @@
 --!strict
 -- One territory as the player sees it: the flag that climbs and drops, the capture ring, the shield and a tap target.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Types = require(Shared.Types)
@@ -29,6 +31,8 @@ export type View = {
 local SEGMENTS = 24
 local RING_Y = 0.75 -- above every floor laid by Models/World
 local CLIMB, SWAP = 1.2, 2.5 -- how fast the drawn flag chases the real one, in pole lengths per second
+
+local WAVES = 320 -- studs from the camera within which cloth moves in the wind
 
 local TerritoryView = {}
 
@@ -117,12 +121,44 @@ function TerritoryView.new(def: Types.TerritoryDef, parent: Instance, onTap: (fr
 	local contested = false
 	local ringKey = ""
 
+	-- Every piece of cloth relative to the foot of the pole with the flag at the top, and how far down the foot is.
+	local rest: { CFrame }, drop = {}, 0
+	local waved: { CFrame } = {}
+	local function wave(t: number)
+		local cloth = (flag :: Flag.Flag).cloth
+		local at = foot * CFrame.new(0, -drop * (1 - shown), 0)
+		local ripple = 13 / height -- a little over one wave along the cloth
+		local strength = 0.1 * (0.75 + 0.25 * math.sin(t * 0.6 + foot.X)) * (0.4 + 0.6 * shown)
+		for i, r in rest do
+			local x = r.X
+			local angle = t * 3.4 - x * ripple + foot.Z
+			local side = strength * x * math.sin(angle)
+			local slope = strength * (math.sin(angle) - x * ripple * math.cos(angle))
+			waved[i] = at
+				* CFrame.new(x, r.Y - 0.25 * math.abs(side), r.Z + side)
+				* CFrame.Angles(0, -math.atan(slope), 0)
+				* r.Rotation
+		end
+		Workspace:BulkMoveTo(cloth :: any, waved, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+
 	local function hang()
 		if flag then
 			flag.model:Destroy()
 		end
 		local built = Flag.build(wantColor, wantEmblem, height)
 		built.model:PivotTo(foot)
+		table.clear(rest)
+		table.clear(waved)
+		if #built.cloth > 0 then
+			built.setRaised(0)
+			local low = built.cloth[1].Position.Y
+			built.setRaised(1)
+			drop = built.cloth[1].Position.Y - low
+			for i, part in built.cloth do
+				rest[i] = foot:ToObjectSpace(part.CFrame)
+			end
+		end
 		built.setRaised(shown)
 		built.model.Parent = folder
 		flag = built
@@ -219,6 +255,12 @@ function TerritoryView.new(def: Types.TerritoryDef, parent: Instance, onTap: (fr
 			if swapping and (shown <= 0.02 or flagKey == "") then
 				shown = 0
 				hang()
+			end
+			if #rest > 0 and not GuiService.ReducedMotionEnabled then
+				local camera = Workspace.CurrentCamera
+				if camera and (camera.CFrame.Position - foot.Position).Magnitude < WAVES then
+					wave(t)
+				end
 			end
 			if ring then
 				local see = if contested then 0.35 + 0.3 * math.sin(t * 7) else 0.12
