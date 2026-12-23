@@ -30,6 +30,9 @@ return {
 
 	giftOpened = Signal.new() :: Signal.Signal<Colony>, -- the one-time welcome gift
 	armySent = Signal.new() :: Signal.Signal<Colony>,
+	-- players only: (colony, "sugar" | "amber", amount, negative when spent, the service it came through or a reason)
+	wallet = Signal.new() :: Signal.Signal<Colony, string, number, string>,
+	purchased = Signal.new() :: Signal.Signal<Colony, string, number>, -- (colony, product or pass key, Robux paid)
 
 	-- Counters for quests, stats and analytics, players only: (colony, metric, amount, arg)
 	--   collect(material) build(kind) kill(unit) capture(territoryKind) hold(territoryKind, seconds) earn buy(id)

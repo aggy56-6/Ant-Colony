@@ -233,6 +233,8 @@ export type Profile = {
 	claims: { [string]: boolean }, -- one-time rewards
 	daily: { day: number, claimed: number }, -- UTC day of the last calendar claim, claims ever made
 	index: { [string]: boolean }, -- building ids ever owned
+	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
+	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
 	protectedUntil: number, -- front outpost protection for new colonies
 }

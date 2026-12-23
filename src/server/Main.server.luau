@@ -32,6 +32,8 @@ local ORDER = {
 	"WorldService",
 	"LeaderboardService",
 	"FunnelService",
+	"TrackService",
+	"BadgeService",
 	"DevService", -- does nothing outside Studio
 }
 

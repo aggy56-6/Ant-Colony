@@ -9,6 +9,7 @@ local Shop = require(Shared.Config.Shop)
 local Economy = require(Shared.Logic.Economy)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
+local Bridge = require(script.Parent.Parent.Bridge)
 local State = require(script.Parent.Parent.State)
 local Actions = require(script.Parent.Actions)
 local Ui = require(script.Parent.Ui)
@@ -124,8 +125,9 @@ function Store.worth(product: Shop.Product, show: (apart: number, together: numb
 end
 Store.sign = ROBUX
 
-local function prompt(id: number)
-	MarketplaceService:PromptProductPurchase(Players.LocalPlayer :: Player, id)
+local function prompt(product: Shop.Product)
+	Bridge.offer:Fire(product.key)
+	MarketplaceService:PromptProductPurchase(Players.LocalPlayer :: Player, product.id)
 end
 
 -- `before` is shown ahead of the price, such as "1 hour".
@@ -153,18 +155,21 @@ end
 
 function Store.button(product: Shop.Product, props: Ui.Props, before: string?, toneName: string?): Ui.Button
 	return button(product, false, toneName or "leaf", props, before, function()
-		prompt(product.id)
+		prompt(product)
 	end)
 end
 function Store.passButton(pass: Shop.Pass, props: Ui.Props): Ui.Button
 	return button(pass, true, "leaf", props, nil, function()
+		Bridge.offer:Fire(pass.key)
 		MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer :: Player, pass.id)
 	end)
 end
 -- Buys one particular building. The server is told which one first, since Roblox only knows its rarity.
 function Store.buildingButton(def: Types.BuildingDef, product: Shop.Product, props: Ui.Props): Ui.Button
 	return button(product, false, "honey", props, nil, function(self)
-		Actions.send(self, prompt, "WishBuilding", def.id)
+		Actions.send(self, function()
+			prompt(product)
+		end, "WishBuilding", def.id)
 	end)
 end
 return Store

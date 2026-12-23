@@ -182,6 +182,14 @@ function SignalMt:Wait()
 	end)
 	return coroutine.yield()
 end
+function Harness:_analytics(player, event)
+	if self.analyticsFail then
+		error("Analytics is unavailable", 0)
+	end
+	event.user = player.UserId
+	event.at = self.time
+	table.insert(self.analytics, event)
+end
 function Harness:_signal()
 	return setmetatable({ handlers = {}, h = self }, SignalMt)
 end
@@ -1171,6 +1179,47 @@ ClassMethods.AnalyticsService = {
 		self._h.funnel = self._h.funnel or {}
 		table.insert(self._h.funnel, `{step} {name}`)
 	end,
+	LogFunnelStepEvent = function(self, player, funnel, session, step, name, fields)
+		local event = { funnel = funnel, session = session, step = step, name = name, fields = fields }
+		self._h:_analytics(player, event)
+	end,
+	LogCustomEvent = function(self, player, name, value, fields)
+		self._h:_analytics(player, { event = name, value = value, fields = fields })
+	end,
+	LogEconomyEvent = function(self, player, flow, currency, amount, balance, kind, sku, fields)
+		self._h:_analytics(player, {
+			flow = flow.Name,
+			currency = currency,
+			amount = amount,
+			balance = balance,
+			kind = kind,
+			sku = sku,
+			fields = fields,
+		})
+	end,
+}
+-- Set h.badgesFail to make Roblox refuse every award.
+ClassMethods.BadgeService = {
+	AwardBadgeAsync = function(self, userId, id)
+		local h = self._h
+		h.badgeCalls += 1
+		if h.badgesFail then
+			error("HTTP 500", 0)
+		elseif h.badges[`{userId}:{id}`] then
+			return false
+		end
+		h.badges[`{userId}:{id}`] = true
+		return true
+	end,
+	GetBadgeInfoAsync = function(_, id)
+		return { Name = "Badge " .. id, IsEnabled = true }
+	end,
+	UserHasBadgeAsync = function(self, userId, id)
+		if self._h.badgesFail then
+			error("HTTP 500", 0)
+		end
+		return self._h.badges[`{userId}:{id}`] or false
+	end,
 }
 ClassMethods.PolicyService = {
 	GetPolicyInfoForPlayerAsync = function(self)
@@ -1980,6 +2029,9 @@ function Harness.new(options)
 		friends = {},
 		passes = {},
 		prompts = {},
+		analytics = {}, -- everything but the onboarding funnel, with the player's id
+		badges = {}, -- "userId:badgeId"
+		badgeCalls = 0,
 		kicked = {},
 		keys = {},
 		closers = {},

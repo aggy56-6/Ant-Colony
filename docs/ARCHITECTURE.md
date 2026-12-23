@@ -156,6 +156,13 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - **Observe narrowly.** `world.plots` changes with every building anybody places; compare what you need before redrawing.
 - `lune run tools/perf` prints what a frame, a window, the server and half an hour cost; `tests/integration/perf.spec.luau` holds the budgets. Both count, so they cannot see drawing time: that needs Studio's MicroProfiler (`docs/STUDIO_CHECKLIST.md`, Speed).
 
+## Analytics and badges
+
+- `FunnelService` keeps the onboarding funnel. `TrackService` sends everything else: funnels with conditions polled from the save (`Config/Tracking.funnels`, highest step sent in `data.track`), the Robux shop (a run for each visit), custom events, and where each session ended. The client's `TrackController` only watches and sends one word through the `Track` remote when it changes. A new screen or tutorial step must be added to `Config/Tracking`; a test fails until it is.
+- Money: `colony:give` and `spend` fire `Bus.wallet` with the calling service, or with the `why` passed to them. Amounts are added up and sent every five minutes and on leaving. All events share one limiter below Roblox's limit.
+- `BadgeService` polls `Config/Badges` against the save, so badges reach old saves; awarded ones are in `data.badges`. `stats` also counts by kind (`capture:Picnic`, `boss:<unit>`) and Night Market purchases (`night`).
+- `LaunchCheck` is run from Studio's command bar and compares ids, prices, server size and the saved map with the code.
+
 ## Design decisions (owner's answers and defaults)
 
 - Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this.

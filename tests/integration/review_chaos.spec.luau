@@ -336,6 +336,19 @@ local function run(t, minutes, seed)
 		Ready = function(i)
 			request(i, "Ready")
 		end,
+		Track = function(i)
+			local what = {
+				"premium",
+				"walking",
+				"tutorial_done",
+				"tutorial_dig",
+				"phone",
+				"amber_15",
+				"swift",
+				"junk",
+			}
+			request(i, "Track", pick({ "device", "doing", "offer" }), pick(what))
+		end,
 		Junk = function(i)
 			local names = {}
 			for _, r in remotes:GetChildren() do
