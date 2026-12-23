@@ -146,7 +146,13 @@ local born = 0
 function Trial.rig(kind: Kind, colour: Color3?): Rig
 	local shape = SHAPES[kind] or error("no fighter " .. kind)
 	born += 1
-	local r = Rigger.new("ant", colour or Kit.rgb(236, 62, 72), shape.scale, "middle", 1.2)
+	local r = Rigger.new(
+		"ant",
+		colour or Kit.rgb(236, 62, 72),
+		shape.scale,
+		if kind == "host" then "full" else "middle",
+		1.2
+	)
 	local body, extra = Rigs.builders[kind](r, shape.scale, colour or Kit.rgb(236, 62, 72))
 	r.model.Name = kind
 	body.nature = natureOf(kind, shape)
@@ -223,7 +229,7 @@ local function sticks(rig: Rig, list: { Rigs.Stick }, root: CFrame, limp: number
 	end
 end
 
--- The belly of a burster grows with the danger and blinks ever faster.
+-- The belly of a burster grows with the danger and blinks ever faster; below 0 it is running empty.
 local function swell(rig: Rig, list: { number }, k: number)
 	k = math.floor(k * 14 + 0.5) / 14 -- a new size only a few times a second
 	if rig.swollen == k then
@@ -232,9 +238,9 @@ local function swell(rig: Rig, list: { number }, k: number)
 	rig.swollen = k
 	for i, index in list do
 		local part = rig.body.parts[index]
-		part.Size = rig.sizes[index] * (if i == 1 then 1 + 0.62 * k else 1 + 0.5 * k)
+		part.Size = rig.sizes[index] * (1 + 0.6 * k)
 		if i == 1 and rig.lit == nil then
-			part.Color = rig.colors[index]:Lerp(Color3.new(1, 0.16, 0.08), k)
+			part.Color = rig.colors[index]:Lerp(Color3.new(1, 0.16, 0.08), max(0, k))
 		end
 	end
 end
@@ -339,12 +345,20 @@ function Trial.pose(rig: Rig, state: State, t: number, speed: number)
 			sticks(rig, extra.sticks, root, s.limp or 0, body.stride * advance)
 		end
 		if extra.swell then
-			local pulse = if full > 0 then 0.5 + 0.5 * sin(full * full * 60) else 0
+			local pulse = 0.5 + 0.5 * sin(full * full * 60)
 			swell(
 				rig,
 				extra.swell,
-				full * (0.75 + 0.25 * pulse) + (if full > 0 then 0 else 0.06 * (1 + sin(rig.life * 4)))
+				if state == "die"
+					then -1.2 * min(1, t / length * 4)
+					elseif full > 0 then full * (0.75 + 0.25 * pulse)
+					else 0.06 * (1 + sin(rig.life * 4))
 			)
+		end
+		if extra.halo then -- light on the ground, whatever its owner is doing in the air
+			for _, index in extra.halo do
+				rig.out[index] = rig.at * body.rest[index]
+			end
 		end
 		if extra.crown and state == "die" then
 			-- the crown is thrown clear and rolls away
@@ -354,7 +368,7 @@ function Trial.pose(rig: Rig, state: State, t: number, speed: number)
 				local first = rig.out[extra.crown[1]]
 				local hop = math.abs(sin(off * 2.5 * math.pi)) * (1 - off) * 3 * body.size
 				local base = rig.at
-					* CFrame.new(rig.side * 3.4 * body.size * off, 0.4 * body.size + hop, -3.2 * body.size)
+					* CFrame.new(rig.side * 3.4 * body.size * off, 0.18 * body.size + hop, -3.2 * body.size)
 					* CFrame.Angles(0, off * 9, (1 - off) * 5)
 				local from = first:Inverse()
 				local moved = first:Lerp(base, min(1, off * 6))

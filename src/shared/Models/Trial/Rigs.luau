@@ -16,6 +16,7 @@ local NEON: Kit.Look = { material = Enum.Material.Neon }
 export type Extra = {
 	sticks: { Stick }?, -- one-piece legs
 	swell: { number }?, -- parts that grow and glow before it bursts
+	halo: { number }?, -- parts that stay on the ground
 	crown: { number }?, -- parts that are lost on dying
 }
 -- A leg of one piece, for creatures that come in crowds. `hip` and `foot` in studs, seen from the body and the ground.
@@ -103,11 +104,11 @@ Rigs.builders = builders
 -- finds it again after every scuffle.
 function builders.champion(r, _, colour)
 	local blue = rgb(34, 128, 255)
-	r.disc(ROOT, CFrame.new(0, 0.1, 0.1), 0.08, 5.4, rgb(110, 224, 255), nil, {
+	r.disc(ROOT, CFrame.new(0, 0.1, 0.1), 0.08, 5.4, rgb(70, 214, 255), nil, {
 		material = Enum.Material.Neon,
-		transparency = 0.72,
+		transparency = 0.35,
 	})
-	r.disc(ROOT, CFrame.new(0, 0.16, 0.1), 0.08, 4.5, rgb(24, 60, 104), nil, { transparency = 0.72 })
+	r.disc(ROOT, CFrame.new(0, 0.16, 0.1), 0.08, 4.5, rgb(20, 66, 120), nil, { transparency = 0.5 })
 	local a = ant(r, {
 		color = blue,
 		rump = rgb(70, 160, 255),
@@ -138,11 +139,11 @@ function builders.champion(r, _, colour)
 	-- cape: two lengths, the second swinging after the first
 	local cloth: Kit.Look = { material = Enum.Material.Fabric, shadow = true }
 	local cape = r.joint(K.Sway, V(0, 1.96, 0.1), BODY, { amp = 0.05 })
-	r.block(cape, V(0, 2.18, 0.86), V(1.5, 0.12, 1.6), colour, nil, cloth, turn(-0.24, 0, 0))
-	local tip = r.joint(K.Sway, V(0, 2.38, 1.62), cape, { amp = 0.11, phase = -1 })
-	r.block(tip, V(0, 2.36, 2.36), V(1.8, 0.12, 1.56), Kit.shade(colour, 0.12), nil, cloth, turn(0.04, 0, 0))
-	r.block(tip, V(0, 2.34, 3.08), V(1.84, 0.16, 0.2), GOLD, nil, nil, turn(0.04, 0, 0))
-	return r.finish(3.7, 0.9, 0.05, { bob = 0.14, lean = 0.05 }), {}
+	r.block(cape, V(0, 2.32, 0.86), V(1.5, 0.12, 1.7), colour, nil, cloth, turn(-0.4, 0, 0))
+	local tip = r.joint(K.Sway, V(0, 2.62, 1.62), cape, { amp = 0.11, phase = -1 })
+	r.block(tip, V(0, 2.62, 2.36), V(1.8, 0.12, 1.56), Kit.shade(colour, 0.12), nil, cloth, turn(0.04, 0, 0))
+	r.block(tip, V(0, 2.6, 3.08), V(1.84, 0.16, 0.2), GOLD, nil, nil, turn(0.04, 0, 0))
+	return r.finish(3.7, 0.9, 0.05, { bob = 0.14, lean = 0.05 }), { halo = { 1, 2 } }
 end
 
 -- Small, red, all head: thirteen parts, because they come in crowds.
@@ -353,8 +354,8 @@ function builders.matriarch(r)
 end
 
 -- The host: a champion long retired. Same crest, moth-eaten; a scar over one eye, half an antenna, a champion's belt
--- that no longer quite fits.
-function builders.host(r, _, colour)
+-- that no longer quite fits, and his boxing gloves.
+function builders.host(r, scale, colour)
 	local rust, old = rgb(206, 116, 58), rgb(224, 178, 84)
 	local a = ant(r, {
 		color = rust,
@@ -444,7 +445,19 @@ function builders.host(r, _, colour)
 		turn(-0.1, 0, 0)
 	)
 	r.block(tip, V(0.4, 2.4, 1.68), V(0.7, 0.12, 0.76), Kit.shade(colour, -0.1), nil, cloth, turn(-0.1, 0, 0))
-	return r.finish(3.4, 0.9, 0.05, { bob = 0.2, roll = 0.09 }), {}
+	local rig = r.finish(3.4, 0.9, 0.05, { bob = 0.2, roll = 0.09 })
+	-- he never took the gloves off
+	for _, leg in rig.legs do
+		for i, part in rig.parts do
+			if leg.row == 1 and rig.owner[i] == leg.foot then
+				part.Size = V(0.72, 0.7, 0.86) * scale
+				part.Color = rgb(228, 44, 50)
+			elseif leg.row == 1 and rig.owner[i] == leg.tibia then
+				part.Color = rgb(250, 244, 230) -- tape
+			end
+		end
+	end
+	return rig, {}
 end
 
 return Rigs

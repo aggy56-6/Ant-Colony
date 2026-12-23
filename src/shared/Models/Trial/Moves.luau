@@ -30,7 +30,7 @@ local function bite(c: Frame, p: number, s: number)
 	c.pitch += 0.1 * bump(p, 0, 0.24) - 0.12 * lunge
 	c.headPitch += 0.4 * bump(p, 0, 0.24) - 0.3 * lunge
 	c.headYaw += 0.5 * overshoot(max(0, p - 0.3) / 0.7, 1.5)
-	c.tailPitch -= 0.3 * lunge
+	c.tailPitch += 0.12 * lunge
 	c.feeler += 0.5 * lunge
 end
 local champion: Set = {
@@ -40,7 +40,7 @@ local champion: Set = {
 		c.y -= 0.42 * s * k
 		c.z += 0.5 * s * k
 		c.pitch += 0.1 * k
-		c.tailPitch -= 0.25 * k
+		c.tailPitch += 0.08 * k
 		c.jaw += 0.3 * k
 	end,
 	-- the dash: off like a bolt, stretched flat with the legs trailing, then on its heels
@@ -53,7 +53,7 @@ local champion: Set = {
 		c.pitch += -0.16 * fly + 0.26 * brake
 		c.headPitch += 0.1 * fly - 0.2 * brake
 		c.feeler += 1.1 * fly - 0.4 * brake
-		c.tailPitch -= 0.34 * fly
+		c.tailPitch += 0.12 * fly -- out of the cape's way
 		c.tailYaw += 0.4 * overshoot(max(0, p - 0.55) / 0.45, 1)
 		c.jaw += 0.5 * fly
 	end,
@@ -87,7 +87,7 @@ local nipper: Set = {
 	special = function(c, p, s)
 		local jump = sin(min(1, p / 0.8) * pi)
 		c.hop += 1.3 * s * jump
-		c.pitch += 0.35 * cos(min(1, p / 0.8) * pi)
+		c.pitch += 0.4 * bump(p, 0, 0.45) - 0.35 * bump(p, 0.4, 0.95)
 		c.jaw += 1.4 * jump
 		c.tailPitch -= 0.4 * jump
 	end,
