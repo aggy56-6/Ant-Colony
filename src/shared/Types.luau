@@ -412,7 +412,12 @@ export type WorldState = {
 	event: { id: string?, endsAt: number, nextAt: number, outposts: { [string]: EventOutpost }? },
 	boss: { unit: string, name: string, hp: number, maxHp: number }?,
 	nightMarket: { open: boolean, changesAt: number, items: { { id: string, amber: number, stock: number } } },
-	trial: { open: boolean, changesAt: number, best: { name: string, score: number, wave: number }? }, -- best run of this opening
+	trial: {
+		opening: number,
+		open: boolean,
+		changesAt: number,
+		best: { name: string, score: number, wave: number }?,
+	}, -- best run of this opening
 	allies: { [string]: { [string]: boolean } }, -- symmetric
 	leaders: { [string]: LeaderRow },
 }

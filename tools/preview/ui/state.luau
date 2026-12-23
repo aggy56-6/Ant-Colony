@@ -297,6 +297,6 @@ return function(h, shared)
 		changesAt = now + 312,
 		best = { name = "KoalaKing", score = 7420, wave = 13 },
 	}
-	me.trial = { score = 3120, wave = 8, opening = 0, paid = 17, day = 0, today = 17 }
+	me.trial = { score = 3120, wave = 8, opening = 0, lastWave = 8, lastAmber = 24, day = 0, today = 24 }
 	return me, world
 end
