@@ -247,24 +247,33 @@ icon("research", { yaw = 18, pitch = 12 }, function(m) -- a flask with a sprout 
 	egg(m, CF(0.35, -0.75, -0.92), V(0.3, 0.3, 0.2), rgb(200, 240, 255))
 	egg(m, CF(0.1, -0.3, -1.0), V(0.2, 0.2, 0.14), rgb(200, 240, 255))
 end)
-icon("trial", { yaw = 14, pitch = 8 }, function(m) -- a champion's head: crest, scowl and open jaws
-	box(m, CF(0, 0, 0), V(2.3, 1.9, 1.7), rgb(206, 104, 52))
-	for i, tall in { 1.2, 0.95, 0.65 } do
-		box(
-			m,
-			CF(0, 0.9 + tall / 2, -0.95 + i * 0.52) * angles(0.2, 0, 0),
-			V(0.56, tall, 0.5),
-			shade(GOLD, (2 - i) * 0.12)
-		)
+icon(
+	"trial",
+	{ yaw = 16, pitch = 16 },
+	function(m) -- the host of the challenge: headband, crest, half an antenna
+		local rust, dark = rgb(222, 116, 56), rgb(140, 62, 34)
+		box(m, CF(0, 0, 0), V(2.4, 1.9, 1.7), rust)
+		box(m, CF(0, 0.66, 0), V(2.54, 0.36, 1.84), RED)
+		for i, tall in { 0.8, 0.65, 0.45 } do
+			box(
+				m,
+				CF(0, 0.9 + tall / 2, -0.95 + i * 0.52) * angles(0.2, 0, 0),
+				V(0.8, tall, 0.5),
+				shade(GOLD, (2 - i) * 0.16)
+			)
+		end
+		rod(m, V(0.85, 0.9, -0.3), V(1.35, 1.7, -0.4), 0.26, dark)
+		rod(m, V(1.35, 1.7, -0.4), V(1.95, 1.4, -0.9), 0.22, dark)
+		rod(m, V(-0.85, 0.9, -0.3), V(-1.05, 1.35, -0.35), 0.28, dark)
+		egg(m, CF(-1.08, 1.4, -0.35), V(0.42, 0.34, 0.42), WHITE)
+		for _, s in { -1, 1 } do
+			box(m, CF(s * 0.74, 0.02, -0.86), V(0.64, 0.72, 0.2), BLACK)
+			box(m, CF(s * 0.6, 0.2, -0.98), V(0.24, 0.24, 0.1), WHITE)
+			box(m, CF(s * 0.62, -0.78, -1.2) * angles(0, s * 0.3, 0), V(0.42, 0.42, 1.1), WHITE)
+			box(m, CF(s * 0.44, -0.78, -1.76) * angles(0, s * -0.5, 0), V(0.66, 0.38, 0.38), WHITE)
+		end
 	end
-	for _, s in { -1, 1 } do
-		box(m, CF(s * 0.72, 0.1, -0.86), V(0.62, 0.66, 0.2), BLACK)
-		box(m, CF(s * 0.6, 0.26, -0.98), V(0.22, 0.22, 0.1), WHITE)
-		box(m, CF(s * 0.72, 0.56, -0.92) * angles(0, 0, s * 0.3), V(0.86, 0.24, 0.24), rgb(140, 62, 34))
-		box(m, CF(s * 0.62, -0.72, -1.2) * angles(0, s * 0.3, 0), V(0.42, 0.42, 1.1), WHITE)
-		box(m, CF(s * 0.44, -0.72, -1.76) * angles(0, s * -0.5, 0), V(0.66, 0.38, 0.38), WHITE)
-	end
-end)
+)
 icon("settings", { yaw = 16, pitch = 10 }, function(m)
 	gear(m, STEEL)
 end)

@@ -541,6 +541,141 @@ return {
 		t.ok(w.has("Windows", "Auto Sell"), "same tab")
 		w.h:assertClean()
 	end,
+	["the goal folds into a pill that keeps count, unfolds to be claimed, and stays as it was left"] = function(
+		t
+	)
+		for _, size in { PHONE, roblox.Vector2.new(1920, 1080) } do
+			local w = boot({ viewport = size })
+			local h, View = w.h, w.client("UI/View")
+			local goal = w.gui.Hud.Root.Hud.Goal
+			local first = h:shared("Config/Goals").list[1]
+			local function pile(i)
+				w.colony:set({ "buildings", "g" .. i }, {
+					id = "crumb_pile",
+					x = 16 + i * 5,
+					z = 16,
+					rot = 0,
+					built = true,
+					stored = 0,
+					lastTick = 0,
+					worker = false,
+				})
+				h:advance(0.5)
+			end
+			local wide = goal.Size.X.Offset
+			t.ok(w.has("Hud", first.text) and w.has("Hud", "0/4"))
+			w.press("Hud", "GoalSize")
+			h:advance(1)
+			t.ok(goal.Visible and goal.Size.X.Offset < wide / 2, "a slim pill")
+			t.ok(goal.Size.Y.Offset * View.scale >= 43.5, "still easy to tap")
+			t.ok(goal:FindFirstChild("GoalSize", true).Size.X.Offset * View.scale >= 43.5)
+			t.ok(w.has("Hud", "0/4") and not w.has("Hud", first.text), "count without words")
+			t.eq(w.colony.data.settings.goalSmall, true, "saved")
+			pile(1)
+			t.ok(w.has("Hud", "1/4"), "keeps counting")
+			-- a phone that is turned builds everything anew
+			h.viewport = roblox.Vector2.new(size.X + 100, size.Y)
+			h:fire(w.gui.Hud, "#AbsoluteSize")
+			h:advance(1)
+			goal = w.gui.Hud.Root.Hud.Goal
+			t.ok(goal.Size.X.Offset < wide / 2, "remembered")
+
+			w.press("Hud", "Goal")
+			t.eq(w.panel(), nil, "a tap on the pill only opens it again")
+			t.ok(w.has("Hud", first.text))
+			t.eq(w.colony.data.settings.goalSmall, false)
+			w.press("Hud", "GoalSize")
+
+			for i = 2, 4 do
+				pile(i)
+			end
+			t.ok(w.has("Hud", `Claim {first.amber} Amber!`), "says so without being opened")
+			local before = w.colony.data.amber
+			w.press("Hud", "Goal")
+			t.eq(w.colony.data.amber, before + first.amber, "one tap claims")
+			h:advance(0.5)
+			t.ok(w.has("Hud", h:shared("Config/Goals").list[2].text), "a look at the next one")
+			h:advance(5)
+			t.ok(not w.has("Hud", h:shared("Config/Goals").list[2].text), "then small again")
+			t.ok(goal.Visible and w.colony.data.settings.goalSmall)
+			h:assertClean()
+		end
+	end,
+	["a folded goal makes room for the tutorial like an open one"] = function(t)
+		local w = boot()
+		w.colony:set({ "settings", "goalSmall" }, true)
+		w.colony:set({ "settings", "tutorial" }, 0)
+		w.h:advance(0.5)
+		local hud = w.gui.Hud.Root.Hud
+		t.eq(hud.Goal.Visible, false)
+		t.ok(hud.Hint.Visible)
+		w.colony:set({ "settings", "tutorial" }, 100)
+		w.h:advance(0.5)
+		t.ok(hud.Goal.Visible)
+	end,
+	["the Buy button rings once for a delivery, and only when that is news"] = function(t)
+		local w = boot({ motion = true })
+		local h = w.h
+		local rung = {}
+		w.Bridge.sound:Connect(function(name)
+			if name == "restock" or name == "notify" then
+				table.insert(rung, name)
+			end
+		end)
+		local body = w.button("Hud", "Buy"):FindFirstChild("Body")
+		local shop = w.button("Hud", "Shop")
+		local function deliver()
+			table.clear(rung)
+			w.colony:set({ "shop", "restockAt" }, w.colony.data.shop.restockAt + 300)
+			local most = 0
+			for _ = 1, 20 do
+				h:advance(1 / 30, 1 / 60)
+				most = math.max(most, math.abs(body.Rotation))
+			end
+			return most
+		end
+		local function badge()
+			for _, d in shop:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text == "!" then
+					return d.Parent.Visible
+				end
+			end
+			return false
+		end
+		t.ok(deliver() < 0.1, "not while joining")
+		t.eq(#rung, 0)
+		h:advance(12)
+		local swing = deliver()
+		t.ok(swing > 2 and swing < 8, `swings {swing} degrees`)
+		t.eq(rung, { "restock" })
+		t.ok(badge())
+		h:advance(3)
+		t.ok(math.abs(body.Rotation) < 0.1, "at rest again")
+		t.ok(badge(), "until the shop is opened")
+		w.open("shop")
+		t.ok(not badge())
+		t.ok(deliver() < 0.1, "nothing while they look at the shelves")
+		t.eq(#rung, 0)
+		t.ok(not badge())
+		w.press("Windows", "Close")
+		h:service("GuiService")._props.ReducedMotionEnabled = true
+		t.ok(deliver() < 0.1, "no wiggle with reduced motion")
+		t.eq(rung, { "restock" }, "but it still sounds")
+		h:service("GuiService")._props.ReducedMotionEnabled = false
+		w.colony:set({ "settings", "tutorial" }, 0)
+		h:advance(0.5)
+		t.ok(deliver() < 0.1, "never in the tutorial")
+		t.eq(#rung, 0)
+		w.colony:set({ "settings", "tutorial" }, 100)
+		h:advance(0.5)
+		-- the message about it leaves the sound to the button
+		table.clear(rung)
+		w.client("Bridge").toast:Fire("quiet", "Shop has restocked!")
+		h:advance(0.2)
+		t.ok(w.has("Overlay", "Shop has restocked!"))
+		t.eq(#rung, 0)
+		h:assertClean()
+	end,
 	["phones show images instead of live models once they are uploaded, computers never do"] = function(t)
 		local Desktop = roblox.Vector2.new(1920, 1080)
 		for _, case in { { PHONE, true }, { PHONE, false }, { Desktop, true } } do
@@ -577,11 +712,13 @@ return {
 		local each = Pictures.PER_ROW * Pictures.PER_ROW
 		t.eq(#Pictures.sheets, math.ceil(#names / each), "sheets")
 		for i, name in names do
-			t.eq(Pictures.find(name) ~= nil, Pictures.sheets[(i - 1) // each + 1] > 0, name)
+			local up = Pictures.sheets[(i - 1) // each + 1] > 0 and not Pictures.waiting[name]
+			t.eq(Pictures.find(name) ~= nil, up, name)
 		end
 		for i in Pictures.sheets do
 			Pictures.sheets[i] = i
 		end
+		table.clear(Pictures.waiting)
 		local taken = {}
 		local function check(key)
 			local cell = t.ok(Pictures.find(key), `{key}: run tools/pictures, see docs/PICTURES.md`)

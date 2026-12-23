@@ -22,6 +22,6 @@ node tools/preview/ui/render.mjs .out/pictures.json .out/fine --clear
 python3 tools/pictures/shrink.py .out/fine assets/pictures
 ```
 
-Everything keeps its place and new things go to the end, so only the sheets that changed need uploading again. `Config/PictureNames`, written by the first command, says what is where. A new thing that is not on a sheet yet is drawn live. Until a changed sheet is uploaded, set its id in `Config/Pictures` to 0, or its old pictures show. `retired:` places held pictures nothing uses any more; they stay, so the rest of their sheet stays right.
+Everything keeps its place and new things go to the end, so only the sheets that changed need uploading again. `Config/PictureNames`, written by the first command, says what is where. A new thing that is not on a sheet yet is drawn live. Until a changed sheet is uploaded, set its id in `Config/Pictures` to 0, or its old pictures show; if it only got new pictures, naming those in `waiting` is enough (now: `icon:trial` on sheet 9). `retired:` places held pictures nothing uses any more; they stay, so the rest of their sheet stays right.
 
-Sheets 8 and 9 hold the queens and the Night Market barracks. Their ids are 0 until they are uploaded, so phones draw those live.
+Sheet 8 holds the queens and five Night Market barracks. Its id is 0 until it is uploaded, so phones draw those live. Sheet 9 holds the sixth barracks (Moon Roller) and is uploaded.
