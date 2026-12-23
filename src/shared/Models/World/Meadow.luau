@@ -2,6 +2,7 @@
 -- What grows in clumps on the open lawn. Each drift builds within its radius of `cf`; solid ones are stepped so
 -- that a player can walk up them, everything else is decoration.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
@@ -66,7 +67,7 @@ local drifts: { Drift } = {
 			end
 			local petal = Props.pick(rng, Props.PETALS)
 			for i = 1, 2 do
-				Kit.block(m, around(cf, rng, 6) * C(0, 0.3, 0), V(1.8, 0.3, 2.8), {
+				Kit.block(m, around(cf, rng, 6.4) * C(0, Layers.LAWN + i * 0.1, 0), V(1.8, 0.46, 2.8), {
 					color = Kit.shade(petal, i * -0.05),
 					shadow = false,
 				})
@@ -170,14 +171,16 @@ local drifts: { Drift } = {
 			for i = 1, 6 do
 				Kit.block(
 					m,
-					around(cf, rng, 11) * C(0, 0.3 + i * 0.05, 0) * Angles(rng:NextNumber(-0.2, 0.2), 0, 0.1),
-					V(2.2, 0.3, 3.4),
+					around(cf, rng, 11)
+						* C(0, Layers.LAWN - 0.15 + i * 0.08, 0)
+						* Angles(rng:NextNumber(-0.2, 0.2), 0, 0.1),
+					V(2.2, 0.8, 3.4),
 					{ color = if i % 3 == 0 then Kit.shade(petal, -0.12) else petal, shadow = false }
 				)
 			end
 			Props.leaf(
 				m,
-				cf * C(0, 0.9, 0) * Angles(0.06, 0, 0.08),
+				cf * C(0, 0.2, 0) * Angles(0.06, 0, 0.08),
 				rng:NextNumber(11, 20),
 				Props.pick(rng, {
 					rgb(236, 158, 66),
@@ -194,7 +197,7 @@ local drifts: { Drift } = {
 		build = function(m, cf, rng)
 			for i = 0, 1 do
 				local twig = cf * Angles(0, i * 0.9, 0)
-				Props.twig(m, twig * V(-11, 1 + i * 1.6, 0), twig * V(11, 1.4 + i, 0), 2.2 - i * 0.6)
+				Props.twig(m, twig * V(-11, 0.5 + i * 1.6, 0), twig * V(11, 0.7 + i, 0), 2.2 - i * 0.6)
 			end
 			local cap = Props.pick(rng, { rgb(236, 92, 72), rgb(255, 186, 84), rgb(196, 140, 230) })
 			for i = 0, 2 do
@@ -221,7 +224,7 @@ local drifts: { Drift } = {
 			for i = 0, 3 do
 				local sprout = cf * C(Layout.polar(i * 90 + 20, 5)) * Angles(0, i, 0)
 				Props.blade(m, sprout, 5, 1.4, 0.5, Props.GRASS[4])
-				Props.blade(m, sprout, 5, 1.4, -0.5, Props.GRASS[2])
+				Props.blade(m, sprout * C(0.08, 0, 0), 5, 1.4, -0.5, Props.GRASS[2])
 			end
 		end,
 	},

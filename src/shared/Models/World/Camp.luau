@@ -1,16 +1,23 @@
 --!strict
 -- Twig Camp: a scrappy outpost of sharpened twigs and leaf tents. Lanes come in at 0, 111.6, 180 and 248.4 degrees.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
 local rgb = Kit.rgb
 local Angles = CFrame.Angles
 local M = Enum.Material
+local floor = Layers.floor
 
 local R = 32
 local function rim(degrees: number, radius: number): CFrame
 	return C(Layout.polar(degrees, radius)) * Angles(0, -math.rad(degrees), 0)
+end
+
+-- The same out on the grass, past the camp's floor.
+local function lawn(degrees: number, radius: number): CFrame
+	return rim(degrees, radius) * C(0, Layers.LAWN, 0)
 end
 
 type Variant = { leaf: Color3, twig: Color3, extra: (Model, Random) -> () }
@@ -30,7 +37,7 @@ local variants: { Variant } = {
 		twig = rgb(150, 122, 76),
 		extra = function(m)
 			for _, d in { 68, 292 } do
-				local root = rim(d, 43)
+				local root = lawn(d, 43)
 				Kit.limb(
 					m,
 					root.Position,
@@ -42,7 +49,10 @@ local variants: { Variant } = {
 					local a = i * 1.05
 					Kit.block(
 						m,
-						root * C(math.sin(a) * 6, 19, math.cos(a) * 6) * Angles(0, a, 0) * Angles(-0.22, 0, 0),
+						root
+							* C(math.sin(a) * 5.4, 19, math.cos(a) * 5.4)
+							* Angles(0, a, 0)
+							* Angles(-0.45, 0, 0),
 						V(3, 20, 1.2),
 						{ color = if i % 2 == 0 then rgb(168, 204, 98) else rgb(146, 188, 84) }
 					)
@@ -55,7 +65,7 @@ local variants: { Variant } = {
 		twig = rgb(122, 70, 74),
 		extra = function(m)
 			for _, d in { 64, 82, 292 } do
-				local foot = rim(d, 42)
+				local foot = lawn(d, 42)
 				local last = foot * V(-10, 0, 0)
 				for i = 1, 4 do
 					local a = math.pi * i / 4
@@ -81,13 +91,13 @@ local variants: { Variant } = {
 		extra = function(m)
 			for _, d in { 66, 294 } do
 				for i = -1, 1 do
-					local frond = rim(d, 41) * Angles(0, i * 0.8, 0) * Angles(-0.5 - math.abs(i) * 0.2, 0, 0)
+					local frond = lawn(d, 41) * Angles(0, i * 0.8, 0) * Angles(-0.5 - math.abs(i) * 0.2, 0, 0)
 					Kit.block(m, frond * C(0, 12, 0), V(1, 25, 0.8), { color = rgb(74, 134, 62) })
 					for j = 0, if i == 0 then 2 else 1 do
 						Kit.block(
 							m,
 							frond * C(0, 8 + j * 5, 0),
-							V(13 - j * 3.4, 3, 0.7),
+							V(13 - j * 3.4, 3, 0.5),
 							{ color = if i == 0 then rgb(112, 194, 88) else rgb(92, 170, 76), shadow = false }
 						)
 					end
@@ -101,8 +111,8 @@ local variants: { Variant } = {
 		extra = function(m)
 			for i, d in { 64, 288, 304 } do
 				local h = 20 + i % 2 * 9
-				local head = rim(d, 42) * C(0, h, 0)
-				Kit.limb(m, rim(d, 42).Position, head.Position, 1.8, { color = Props.STEM })
+				local head = lawn(d, 42) * C(0, h, 0)
+				Kit.limb(m, lawn(d, 42).Position, head.Position, 1.8, { color = Props.STEM })
 				Kit.block(m, head, V(8, 8, 8), { color = rgb(120, 160, 92) })
 				Kit.ring(head * C(0, 5, 0), 4, 2.2, function(_, spike)
 					Kit.block(m, spike * Angles(-0.4, 0, 0), V(2.2, 8, 2.2), { color = rgb(196, 92, 210) })
@@ -118,7 +128,7 @@ local variants: { Variant } = {
 		twig = rgb(126, 80, 58),
 		extra = function(m)
 			for i, d in { 60, 80, 282, 302 } do
-				local base = rim(d, 43) * C(0, 2 + i % 2, 0) * Angles(0.3, i * 1.3, 0.1)
+				local base = lawn(d, 43) * C(0, 2 + i % 2, 0) * Angles(0.3, i * 1.3, 0.1)
 				for j = -2, 2 do
 					Kit.block(
 						m,
@@ -167,8 +177,8 @@ end
 
 return function(m: Model, index: number, rng: Random)
 	local v = variants[index]
-	Props.disc(m, C(), 0.2, 66, rgb(170, 126, 82))
-	Props.disc(m, C(), 0.26, 54, rgb(208, 164, 114))
+	Props.disc(m, C(), floor(1), 66, rgb(170, 126, 82))
+	Props.disc(m, C(), floor(2), 54, rgb(208, 164, 114))
 	for _, arc in { { 16, 92, 6 }, { 132, 164, 4 }, { 196, 228, 4 }, { 268, 344, 6 } } do
 		for i = 0, arc[3] - 1 do
 			local d = arc[1] + (arc[2] - arc[1]) * i / (arc[3] - 1)

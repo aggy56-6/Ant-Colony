@@ -56,15 +56,15 @@ function B.cricket_camp(m, c)
 	M.horn(m, { V(-11, 0, 6), V(-10, 13, 6), V(-4, 21, 3), V(3, 22.4, 0), V(7.6, 18, -2) }, 1.5, M.leaf) -- grass arch
 	Kit.limb(m, V(4, 21.8, -0.4), V(4, 17.6, -0.4), 0.25, tiny(M.silk))
 	Kit.ball(m, C(4, 16, -0.4), 3.4, M.glow(moon, "Bob")) -- moon lamp
-	Kit.egg(m, C(-2.4, 6.2, -1) * A(0.1, 0, 0.3), V(4.4, 5, 1.5), look(rgb(176, 92, 44), Enum.Material.Wood)) -- fiddle
+	Kit.egg(m, C(-2.4, 4.75, -1) * A(0.1, 0, 0.3), V(4.4, 5, 1.5), look(rgb(176, 92, 44), Enum.Material.Wood)) -- fiddle
 	Kit.egg(
 		m,
-		C(-3.5, 9.4, -0.9) * A(0.1, 0, 0.3),
+		C(-3.5, 8, -0.9) * A(0.1, 0, 0.3),
 		V(3.4, 3.8, 1.4),
 		look(rgb(176, 92, 44), Enum.Material.Wood)
 	)
-	Kit.limb(m, V(-3.9, 10.6, -0.9), V(-5.5, 15.4, -0.6), 0.7, M.barkDark)
-	Kit.limb(m, V(1.8, 2.4, -3.4), V(-1.6, 11, -2.6), 0.4, M.bone) -- bow
+	Kit.limb(m, V(-3.9, 9.2, -0.9), V(-5.5, 14, -0.6), 0.7, M.barkDark)
+	Kit.limb(m, V(1.8, 2.4, -3.4), V(-1.6, 9.6, -2.6), 0.4, M.bone) -- bow
 	for _, x in { -1, 1 } do -- leaf tents
 		M.leafBlade(m, V(x * 4.4, 0.2, 9), V(x * 8, 8.6, 9), 8, solid(M.leaf), V(x * 0.9, -0.4, 0))
 		M.leafBlade(m, V(x * 11.8, 0.2, 9), V(x * 7.9, 8.6, 9), 8, solid(M.leafDark), V(x * 0.9, 0.4, 0))
@@ -102,12 +102,12 @@ function B.weevil_bastion(m, c)
 		end
 		Kit.limb(m, V(x * 3, 0.4, -9.6), V(x * 5.6, 5.8, -12), 0.9, M.metal) -- pins as pikes
 		M.spike(m, V(x * 5.4, 5.4, -11.8), V(x * 6.4, 7.6, -12.8), 0.9, M.metal)
-		M.banner(m, C(x * 8.6, 8, -4.7), 2.8, 4.6, c.colony)
+		M.standard(m, C(x * 8.6, 0, -4.7), 8.8, 2.8, 4.6, c.colony)
 	end
 	Soil.door(m, C(0, 0.2, -3.2), 5.6, 5, M.barkDark.color :: Color3, M.gold.color :: Color3)
-	M.shield(m, C(0, 8.4, -2.9), 4, c.colony, M.gold)
-	Soil.lantern(m, C(-3.8, 5, -4), 1.5, Soil.lamp)
-	Soil.lantern(m, C(3.8, 5, -4), 1.5, Soil.lamp)
+	M.shield(m, C(0, 8, -2.9), 4, c.colony, M.gold)
+	Soil.lantern(m, C(-3, 5, -3.6), 1.5, Soil.lamp)
+	Soil.lantern(m, C(3, 5, -3.6), 1.5, Soil.lamp)
 	Soil.pennant(m, C(0.7, 19, 4), 7, c.colony)
 end
 
@@ -133,11 +133,11 @@ function B.bumble_burrow(m, c)
 		Kit.cylinder(m, C(x * 11.4, 3.4, -4.6), 6.8, 4.6, solid(M.glass(rgb(255, 220, 130), 0.3))) -- honey tanks
 		Kit.cylinder(m, C(x * 11.4, 2.4, -4.6), 4.6, 4.2, look(rgb(255, 176, 34)))
 		Kit.cylinder(m, C(x * 11.4, 7.2, -4.6), 1, 5, M.wood)
-		Soil.lantern(m, C(x * 5.4, 1.2, -11.4), 1.3, Soil.lamp)
+		Soil.lantern(m, C(x * 5.4, 1.1, -11.4), 1.3, Soil.lamp)
 		M.standard(m, C(x * 11.6, 0, 7.6), 14, 3.2, 5.6, c.colony)
-		M.leafBlade(m, V(x * 5, 0.8, 9), V(x * 10.6, 4.4, 11.4), 5, M.leafDark)
+		M.leafBlade(m, V(x * 5, 0.4, 9), V(x * 10.6, 4.4, 11.4), 5, M.leafDark)
 	end
-	M.shield(m, C(0, 13.2, -5.4), 3.8, c.colony, M.gold)
+	M.shield(m, C(0, 13.2, -5.55), 3.8, c.colony, M.gold)
 end
 
 -- A sand funnel with jaws reaching out of it.
@@ -165,7 +165,7 @@ function B.antlion_pit(m, c)
 		}, 2.4, jaw)
 		M.spike(m, V(x * 6, 9, 0), V(x * 3, 10.4, -0.8), 1.1, jaw) -- teeth
 		M.spike(m, V(x * 5.4, 13, -0.8), V(x * 2.6, 13.6, -1.6), 0.9, jaw)
-		Kit.egg(m, C(x * 3.4, 2.4, -1.4), V(1.6, 1.2, 1.6), M.glow(rgb(255, 150, 50))) -- eyes in the dark
+		Kit.egg(m, C(x * 3.4, 2.4, -1.1), V(1.6, 1.2, 1.6), M.glow(rgb(255, 150, 50))) -- eyes in the dark
 		M.standard(m, C(x * 6.2, 0, -12.4), 12, 3.2, 5.4, c.colony)
 	end
 	Kit.ball(m, C(0, 11, -1), 3.2, M.named(sand, "Bob")) -- the next shot

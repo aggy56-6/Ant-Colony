@@ -108,8 +108,8 @@ function B.mushroom_block(m: Model, c: Context)
 	twig(m, V(-7, 11, 0), V(0, 12.4, 2), 1.2)
 	twig(m, V(1, 10.4, 2), V(8, 9.4, 0), 1.2)
 	Kit.ball(m, C(0.6, 27.4, 3), 2, neon(c.colony, "Glow"))
-	Soil.lantern(m, C(3, 2.6, -13.4), 2, c.colony, 18)
-	Soil.lantern(m, C(-8.4, 2.6, -13), 2, c.colony, 18)
+	Soil.lantern(m, C(2.65, 2.6, -12.8), 2, c.colony, 18)
+	Soil.lantern(m, C(-8.4, 1.4, -13), 2, c.colony, 18)
 end
 
 function B.pinecone_spire(m: Model, c: Context)
@@ -226,7 +226,7 @@ function B.twin_termitary(m: Model, c: Context)
 			Kit.block(
 				m,
 				C(-reach + t * reach * 2, y - sag - t * (i * 0.8), 0.4) * A(0, 0, (t - 0.5) * 0.4),
-				V(reach * 0.55, 0.6, 3),
+				V(reach * 0.55, 0.6, 3 - s % 2 * 0.12),
 				small(shade(Props.twigColor, s % 2 * 0.12), M.Wood)
 			)
 		end
@@ -292,7 +292,7 @@ function B.royal_hive(m: Model, c: Context)
 		cell(rose * C(math.cos(a) * 4.2, math.sin(a) * 4.2, 0), 1.9)
 	end
 	-- crown
-	local crown = C(0, 35, 1)
+	local crown = C(0, 34.6, 1)
 	Kit.cylinder(m, crown, 2, 11, { color = Props.gold, material = M.Metal })
 	Kit.ring(crown, 8, 5, function(i, cf)
 		Kit.block(
@@ -302,10 +302,10 @@ function B.royal_hive(m: Model, c: Context)
 			small(Props.gold, M.Metal)
 		)
 		if i % 2 == 1 then
-			Kit.ball(m, cf * C(0, 6.8, -0.9), 1.9, neon(c.colony, "Glow"))
+			Kit.ball(m, cf * C(0, 6.5, -0.8), 1.9, neon(c.colony, "Glow"))
 		end
 	end)
-	local jewel = Kit.ball(m, crown * C(0, 4.6, 0), 6, neon(amber, "Glow"))
+	local jewel = Kit.ball(m, crown * C(0, 3.9, 0), 6, neon(amber, "Glow"))
 	Kit.light(jewel, amber, 60, 3)
 	-- four skep towers
 	for i = 0, 3 do

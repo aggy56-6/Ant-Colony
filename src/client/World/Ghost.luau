@@ -6,12 +6,13 @@ local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Grid = require(Shared.Logic.Grid)
 local Kit = require(Shared.Models.Kit)
+local Layers = require(Shared.Models.World.Layers)
 local Templates = require(script.Parent.Templates)
 
 local TILE = Game.TILE
 local GOOD, BAD = Kit.rgb(70, 214, 48), Kit.rgb(236, 40, 34)
 local AURA = Kit.rgb(255, 206, 92)
-local PLATE_Y = 0.36
+local PLATE_Y, AURA_Y = Layers.PLATE - 0.06, Layers.AURA - 0.05
 local FOLLOW = 22 -- higher = the model catches up with its tile faster
 
 export type Ghost = {
@@ -31,7 +32,7 @@ function Ghost.aura(def: Types.BuildingDef, at: CFrame, parent: Instance): BaseP
 	end
 	return Kit.cylinder(
 		parent,
-		at * CFrame.new(0, 0.32, 0),
+		at * CFrame.new(0, AURA_Y, 0),
 		0.1,
 		def.aura.radius * TILE * 2,
 		{ color = AURA, material = Enum.Material.Neon, transparency = 0.82, shadow = false, name = "Aura" }
@@ -95,7 +96,7 @@ function Ghost.new(def: Types.BuildingDef, colony: Color3, plot: CFrame, parent:
 			-- a flat arrowhead just outside the front edge shows which way it will face
 			arrow.CFrame = cf * CFrame.new(0, PLATE_Y, -def.size[2] * TILE / 2 - 1.2)
 			if aura then
-				aura.CFrame = cf * CFrame.new(0, 0.32, 0) * CFrame.Angles(0, 0, math.pi / 2)
+				aura.CFrame = cf * CFrame.new(0, AURA_Y, 0) * CFrame.Angles(0, 0, math.pi / 2)
 			end
 			if not target then
 				current = cf

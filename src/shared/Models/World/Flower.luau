@@ -2,12 +2,14 @@
 -- Flower Lab: one giant bloom shading a tiled floor, ringed with seed-pod glassware.
 -- Lanes come in at 0, 83.7, 142.5, 180 and their mirrors.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
 local rgb = Kit.rgb
 local Angles = CFrame.Angles
 local M = Enum.Material
+local floor = Layers.floor
 
 local function rim(degrees: number, radius: number): CFrame
 	return C(Layout.polar(degrees, radius)) * Angles(0, -math.rad(degrees), 0)
@@ -34,10 +36,10 @@ local function petals(
 		Kit.block(
 			m,
 			petal,
-			size * (if upright then V(0.86, 0.78, 0.6) else V(0.86, 0.6, 0.78)),
+			size * (if upright then V(0.86, 0.78, 0.52) else V(0.86, 0.52, 0.78)),
 			{ color = color }
 		)
-		Kit.block(m, petal, size * (if upright then V(0.5, 0.98, 0.72) else V(0.5, 0.72, 0.98)), {
+		Kit.block(m, petal, size * (if upright then V(0.5, 0.98, 0.78) else V(0.5, 0.78, 0.98)), {
 			color = Kit.shade(color, 0.12),
 		})
 	end)
@@ -85,7 +87,7 @@ local variants: { Variant } = {
 				rgb(255, 148, 176),
 				rgb(255, 148, 176)
 			)
-			Kit.block(m, face, V(14, 8, 14) * s, { color = Props.STEM })
+			Kit.block(m, face, V(13.4, 8, 13.4) * s, { color = Props.STEM })
 		end,
 	},
 	{
@@ -122,7 +124,7 @@ local variants: { Variant } = {
 		light = rgb(255, 200, 90),
 		height = 56,
 		bloom = function(m, face, s)
-			petals(m, face, 8, 13.5 * s, V(12, 4, 14) * s, 0.2, MARIGOLD, rgb(255, 136, 24))
+			petals(m, face, 8, 10.5 * s, V(12, 4, 20) * s, 0.2, MARIGOLD, rgb(255, 136, 24))
 			petals(m, face * C(0, 3.4 * s, 0), 5, 9 * s, V(11, 4, 12) * s, 0.5, rgb(255, 184, 52), MARIGOLD)
 			petals(
 				m,
@@ -134,7 +136,7 @@ local variants: { Variant } = {
 				rgb(255, 206, 76),
 				rgb(255, 184, 52)
 			)
-			Kit.block(m, face * C(0, 8.6 * s, 0), V(8, 5, 8) * s, { color = rgb(255, 136, 24) })
+			Kit.block(m, face * C(0, 4.6 * s, 0), V(8, 13, 8) * s, { color = rgb(255, 136, 24) })
 		end,
 	},
 	{
@@ -148,8 +150,8 @@ local variants: { Variant } = {
 				local tip = out * V(0, 5 - i * i * 0.9, -i * 8.6 * s)
 				Kit.limb(m, last, tip, 2.4 * s, { color = Props.STEM })
 				last = tip
-				local bell = C(tip) * C(if i % 2 == 0 then 3 else -3, -9 * s, 0)
 				local size = (1.15 - i * 0.09) * s
+				local bell = C(tip) * C(if i % 2 == 0 then 3 else -3, 0.6 * s - 9 * size, 0)
 				Kit.block(m, bell * C(0, 2 * size, 0), V(11, 14, 11) * size, { color = BELL })
 				Kit.cylinder(
 					m,
@@ -189,7 +191,7 @@ end
 local function bee(m: Model, cf: CFrame)
 	local ink = rgb(56, 46, 50)
 	Kit.block(m, cf, V(4, 3.8, 5), { color = rgb(255, 200, 52), material = M.Fabric })
-	Kit.block(m, cf * C(0, 0, 0.6), V(4.2, 4, 1.4), { color = ink, shadow = false })
+	Kit.block(m, cf * C(0, 0, 0.6), V(4.3, 4.1, 1.4), { color = ink, shadow = false })
 	Kit.block(m, cf * C(0, 0, -3), V(3.2, 2.8, 1.8), { color = ink })
 	for _, x in { -1, 1 } do
 		Kit.block(
@@ -227,15 +229,15 @@ end
 
 return function(m: Model, index: number, rng: Random)
 	local v = variants[index]
-	Props.disc(m, C(), 0.2, 80, Kit.shade(v.petal, 0.35))
-	Props.disc(m, C(), 0.26, 72, rgb(246, 236, 218), M.Marble)
-	Props.disc(m, C(), 0.32, 30, Kit.shade(v.petal, 0.5), M.Marble)
-	Kit.ring(C(0, -0.2, 0), 8, 25, function(_, spot) -- petal inlay
+	Props.disc(m, C(), floor(1), 80, Kit.shade(v.petal, 0.35))
+	Props.disc(m, C(), floor(2), 72, rgb(246, 236, 218), M.Marble)
+	Props.disc(m, C(), floor(3), 30, Kit.shade(v.petal, 0.5), M.Marble)
+	Kit.ring(C(0, floor(3) - 0.5, 0), 8, 25, function(_, spot) -- petal inlay
 		Kit.block(m, spot * Angles(0, math.pi / 4, 0), V(5, 1, 5), { color = v.light, shadow = false })
 	end)
 
-	flower(m, rim(41, 45) * Angles(0, math.pi, 0), v, 1, 14)
-	flower(m, rim(312, 47) * Angles(0, math.pi, 0), v, 0.56, 6)
+	flower(m, rim(41, 45) * C(0, Layers.LAWN, 0) * Angles(0, math.pi, 0), v, 1, 14)
+	flower(m, rim(312, 47) * C(0, Layers.LAWN, 0) * Angles(0, math.pi, 0), v, 0.56, 6)
 	local glass = rim(326, 40)
 	still(m, glass, v.light, 12)
 	still(m, rim(300, 38), rgb(150, 236, 130), 9)
@@ -264,7 +266,7 @@ return function(m: Model, index: number, rng: Random)
 	end
 	bee(m, rim(18, 30) * C(0, 24, 0) * Angles(0, -1.9, 0.1))
 	for i = 0, 2 do -- fallen petals
-		local spot = rim(56 + i * 9, 34 - i * 3) * C(0, 0.6, 0) * Angles(0.05, i * 2, 0)
+		local spot = rim(56 + i * 9, 34 - i * 3) * C(0, 0.4, 0) * Angles(0.05, i * 2, 0)
 		Kit.block(m, spot, V(4.4, 0.6, 7), { color = v.petal, shadow = false })
 	end
 end

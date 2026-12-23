@@ -66,7 +66,7 @@ function B.spitter_perch(m, c)
 		M.spike(m, V(d.X, 9.3, d.Z), d, 0.7, M.glow(acid, "Drip"))
 	end
 	-- curled spout
-	M.horn(m, { V(2.6, 2, 3), V(4.2, 8, 3.4), V(3.4, 11.6, 1.6), V(0.8, 12, 0.2) }, 1.1, M.leaf)
+	M.horn(m, { V(2.6, 1.3, 3), V(4.2, 8, 3.4), V(3.4, 11.6, 1.6), V(0.8, 12, 0.2) }, 1.1, M.leaf)
 	Kit.ball(m, C(0.6, 11, 0.2), 1.3, M.glow(acid, "Bob"))
 	Soil.pennant(m, C(-3.2, 1, 2.6), 9.5, c.colony)
 end
@@ -76,7 +76,7 @@ function B.beetle_stable(m, c)
 	Soil.pad(m, 20.6, 17.6)
 	Kit.block(m, C(0, 0.35, 1.4), V(17, 0.7, 13), solid(card)) -- matchbox on its side
 	Kit.block(m, C(0, 7.8, 0.8), V(18, 0.7, 14.4), solid(card))
-	Kit.block(m, C(0, 4, 7.6), V(17, 6.9, 0.7), solid(look(rgb(112, 78, 54), Enum.Material.Cardboard)))
+	Kit.block(m, C(0, 4, 7.65), V(17, 6.9, 0.7), solid(look(rgb(112, 78, 54), Enum.Material.Cardboard)))
 	Props.face(m, C(4.3, 3.7, -3) * A(0, 0.25, 0), 5.4, rgb(48, 128, 112)) -- waiting to be let out
 	for _, x in { -1, 1 } do
 		Kit.block(m, C(x * 8.6, 4, 1.2), V(0.7, 7, 13.4), solid(card))
@@ -101,7 +101,7 @@ function B.bullet_den(m, c)
 	local army = look(rgb(92, 112, 62), nil, { reflectance = 0.04 })
 	local sting = look(rgb(120, 26, 30), nil, { reflectance = 0.15 })
 	Soil.pad(m, 20.6, 20.6)
-	Kit.cylinder(m, C(0, 1.9, 1), 3.8, 13, solid(M.hole))
+	Kit.cylinder(m, C(0, 1.9, 1), 3.8, 13, solid(M.hole)) -- out of sight: what makes the helmet solid
 	Kit.egg(m, C(0, 4, 1), V(17, 14, 17.6), army) -- toy soldier's helmet propped on pebbles
 	Kit.cylinder(m, C(0, 3.8, 1), 0.9, 18.6, army)
 	Kit.cylinder(m, C(0, 5.1, 1), 1.3, 17.5, M.cloth(c.colony))
@@ -114,9 +114,9 @@ function B.bullet_den(m, c)
 		M.spike(m, V(x * 4, 5.4, 1), V(x * 10.2, 12.2, 0.2), 2, sting)
 		M.spike(m, V(x * 2.4, 6.6, 3.6), V(x * 6, 14, 8.4), 1.9, sting)
 	end
-	M.shield(m, C(0, 7.3, -7.5) * A(math.rad(24), 0, 0), 3.6, c.colony, M.black)
+	M.shield(m, C(0, 7.3, -7.2) * A(math.rad(24), 0, 0), 3.6, c.colony, M.black)
 	Kit.cylinder(m, C(0, 11, 1), 0.8, 4.4, M.black)
-	Kit.cylinder(m, C(0, 5.8, 1), 0.4, 17.4, tiny(M.gold))
+	Kit.cylinder(m, C(0, 5.8, 1), 0.4, 17.2, tiny(M.gold))
 	Props.face(m, C(0, 2, -9), 3.3, rgb(96, 58, 50)) -- a guard at the door
 	for _, x in { -1, 1 } do -- net full of leaves on the helmet
 		Kit.egg(m, C(x * 5.6, 8, -4.4) * A(0.5, x * 0.6, x * -0.5), V(4, 0.8, 3), tiny(M.leaf))
@@ -142,7 +142,7 @@ function B.wing_roost(m, c)
 			Kit.limb(m, at, at + V(x * 2.2, 0.4 + i * 0.3, 0), 0.3, tiny(M.twig))
 		end
 		Kit.limb(m, V(x * 1, 10.8, 2.7), V(x * 8.8, 19.2, 3.2), 0.7, tiny(M.twig))
-		Kit.limb(m, V(x * 8.6, 6.2, -4), V(x * 8.6, 2.6, -4), 0.2, tiny(M.silk))
+		Kit.limb(m, V(x * 8.6, 6.6, -4), V(x * 8.6, 2.6, -4), 0.2, tiny(M.silk))
 		M.banner(m, C(x * 6.6, 5.8, -4.6), 2.6, 4, c.colony)
 	end
 	Kit.cylinder(m, C(0, 8, 2), 1, 3.8, tiny(M.cloth(c.colony)))
@@ -267,10 +267,10 @@ function B.wasp_nest(m, c)
 			)
 		end
 		M.spike(m, V(x * 7.4, 6, -9.4), V(x * 7.4, 9.6, -9.6), 1.4, M.black)
-		M.shield(m, C(x * 7.4, 4.2, -10.4), 3, c.colony)
+		M.shield(m, C(x * 7.4, 4.2, -10.32), 3, c.colony)
 	end
 	M.banner(m, C(-8.4, 14.6, 1.4), 3.6, 7, c.colony)
-	M.banner(m, C(9.4, 16.4, 0.6), 3.6, 7, c.colony)
+	M.banner(m, C(9.8, 16.4, 0.9), 3.6, 7, c.colony)
 end
 
 function B.drummer_hall(m, c)
@@ -322,8 +322,8 @@ function B.medic_nook(m, c)
 	-- the nurse, at the bedside
 	Kit.block(m, C(0, 0.8, -0.4), V(6.4, 1.2, 8), tiny(pad))
 	Kit.block(m, C(0, 1.1, 1), V(6.6, 1, 5.4), tiny(M.cloth(c.colony)))
-	Props.face(m, C(0, 3.4, -2), 3.4, rgb(240, 214, 172))
-	Kit.cylinder(m, C(0, 5, -1.9), 0.9, 2.3, tiny(pad))
+	Props.face(m, C(0, 2.9, -2), 3.4, rgb(240, 214, 172))
+	Kit.cylinder(m, C(0, 4.5, -1.9), 0.9, 2.3, tiny(pad))
 	Kit.limb(m, V(0, 9.9, -5), V(0, 9.9, 7.6), 0.8, M.twig)
 	Kit.limb(m, V(0, 9.6, -4.9), V(0, 13, -4.9), 0.5, M.twig)
 	M.disc(m, C(0, 12.4, -5.1), 5, 0.5, look(c.colony))

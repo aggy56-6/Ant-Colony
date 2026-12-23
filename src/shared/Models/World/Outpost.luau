@@ -1,19 +1,21 @@
 --!strict
 -- A termite outpost: mud spires thrown up during the invasion event. Drawn by clients while the camp stands.
 local Kit = require(script.Parent.Parent.Kit)
+local Layers = require(script.Parent.Layers)
 local Layout = require(script.Parent.Layout)
 local Props = require(script.Parent.Props)
 local V, C = Vector3.new, CFrame.new
 local rgb = Kit.rgb
 local Angles = CFrame.Angles
 local M = Enum.Material
+local floor = Layers.floor
 
 return function(radius: number): Model
 	local m = Kit.model("Outpost")
 	local rng = Kit.random("outpost")
 	local mud = rgb(178, 112, 78)
-	Props.disc(m, C(), 0.2, radius * 2.1, rgb(138, 92, 70))
-	Props.disc(m, C(), 0.3, radius * 1.7, rgb(158, 106, 80))
+	Props.disc(m, C(), floor(1), radius * 2.1, rgb(138, 92, 70))
+	Props.disc(m, C(), floor(2), radius * 1.7, rgb(158, 106, 80))
 	for i, spot in { { 0, 1 }, { 46, 0.7 }, { 125, 0.8 }, { 180, 0.6 }, { 240, 0.95 }, { 305, 0.65 } } do
 		local base = C(Layout.polar(spot[1], radius + 1)) * Angles(0, i, 0)
 		local s = spot[2]

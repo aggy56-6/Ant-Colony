@@ -105,7 +105,7 @@ return function(h, env, mode)
 	h:shared("Models/World/Ground", env).plot(ground, 1, g.Random.new(3))
 	Kit.block(
 		ground,
-		g.CFrame.new(0, -8, -640),
+		g.CFrame.new(0, h:shared("Models/World/Layers", env).LAWN - 8, -640),
 		g.Vector3.new(420, 16, 420),
 		{ color = Kit.rgb(122, 178, 72) }
 	)

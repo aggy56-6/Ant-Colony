@@ -40,7 +40,7 @@ local function beetle(r: R, o: Beetle): Built
 	local head = o.headSize or V(1.2, 0.9, 0.95)
 	local look: Kit.Look = { reflectance = o.shine, shadow = true }
 	local shellAt = V(0, y, 0.8)
-	local frontAt = V(0, y - 0.05, shellAt.Z - shell.Z / 2 - front.Z * 0.42)
+	local frontAt = V(0, y - 0.07, shellAt.Z - shell.Z / 2 - front.Z * 0.42)
 	local headAt = V(0, y - 0.12, frontAt.Z - front.Z / 2 - head.Z * 0.42)
 	local low = shell.Y * 0.58
 	-- shell in two steps, a sloped back edge, and the seam in the colony's colour
@@ -78,7 +78,7 @@ local function beetle(r: R, o: Beetle): Built
 		r.block(
 			BODY,
 			V(0, frontAt.Y + 0.02, shellAt.Z - shell.Z / 2 - 0.02),
-			V(front.X * 1.08, front.Y * 1.14, 0.26),
+			V(front.X * 1.1, front.Y * 1.2, 0.26),
 			r.colony
 		)
 	end
@@ -240,7 +240,7 @@ local function hercules(r: R)
 		for i, z in { -0.75, 0.75 } do
 			r.block(
 				BODY,
-				b.shellAt + V(side * (b.shell.X * 0.32 - i * 0.04), 0.84, z),
+				b.shellAt + V(side * (b.shell.X * 0.32 - i * 0.04), 0.88, z),
 				V(0.36, 0.22, 0.42),
 				black
 			)
@@ -380,7 +380,7 @@ local function firefly(r: R)
 	local y = 1.35
 	local glow = rgb(222, 255, 90)
 	r.block(BODY, V(0, y, -0.55), V(1.5, 0.95, 0.95), rgb(238, 104, 78), "keep", { shadow = true })
-	r.block(BODY, V(0, y + 0.08, -0.5), V(0.7, 1.0, 1.05), r.colony, "colony")
+	r.block(BODY, V(0, y + 0.08, -0.5), V(0.7, 1.0, 1.12), r.colony, "colony")
 	r.block(BODY, V(0, y, 0.4), V(1.15, 0.9, 1.0), dark, nil, { shadow = true })
 	local aj = r.joint(K.Abdomen, V(0, y, 0.7), BODY, { amp = 0.7 })
 	r.block(aj, V(0, y, 1.3), V(1.3, 1.1, 0.9), glow, "keep", NEON)

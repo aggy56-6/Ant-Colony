@@ -1,0 +1,19 @@
+-- Every model alone: flicker, floating pieces, pieces over the edge of their tiles.
+local guard = require("../../tools/fit/guard")
+local SPREAD = { footprint = "wings and horns spread high above the neighbours; every wall is inside" }
+
+return {
+	["buildings and dig sites fit together and on their tiles"] = function(t)
+		t.ok(guard({ "building", "digsite" }, {
+			["building/moth_citadel"] = SPREAD,
+			["building/dragonfly_dock"] = SPREAD,
+			["building/hercules_forge"] = SPREAD,
+		}) > 100)
+	end,
+	["every creature fits together, at each distance, standing, walking, striking and flying"] = function(t)
+		t.ok(guard({ "creature" }) > 500)
+	end,
+	["flags, icons and scenery fit together"] = function(t)
+		t.ok(guard({ "flag", "icon", "scenery" }) > 60)
+	end,
+}

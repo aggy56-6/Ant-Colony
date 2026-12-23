@@ -43,7 +43,7 @@ local function wings(r: R, w: Wing)
 		if w.spar then
 			r.block(
 				j,
-				root + at * V(side * w.span * 0.43, 0.02, -w.chord * 0.42),
+				root + at * V(side * w.span * 0.43, 0.01, -w.chord * 0.42),
 				V(w.span * 0.92, 0.12, w.chord * 0.13),
 				w.spar,
 				"fine",
@@ -88,7 +88,7 @@ local function wasp(o: {
 		local f = o.fat
 		local y = 1.45
 		local grain: Kit.Look = { shadow = true, material = Rigger.GRAIN }
-		r.block(BODY, V(0, y, -0.3), V(0.98 * f, 0.98 * f, 1.15), o.dark, "keep", { shadow = true })
+		r.block(BODY, V(0, y, -0.36), V(0.98 * f, 0.94 * f, 1.27), o.dark, "keep", { shadow = true })
 		-- the colony's collar
 		r.block(BODY, V(0, y + 0.05, -0.5), V(1.1 * f, 1.1 * f, 0.44), r.colony)
 		local hj = r.joint(K.Head, V(0, y, -0.9), BODY)
@@ -244,7 +244,7 @@ local function lacewing(r: R)
 	local green, pale = rgb(136, 206, 96), rgb(206, 240, 176)
 	local y = 1.6
 	r.block(BODY, V(0, y, -0.45), V(0.88, 0.88, 1.25), green, nil, { shadow = true })
-	r.block(BODY, V(0, y + 0.06, -0.5), V(1.0, 1.0, 0.6), r.colony, "keep")
+	r.block(BODY, V(0, y + 0.06, -0.5), V(1.0, 1.05, 0.6), r.colony, "keep")
 	local hj = r.joint(K.Head, V(0, y, -1.05), BODY)
 	local headAt, head = V(0, y + 0.04, -1.42), V(1.05, 0.88, 0.76)
 	r.block(hj, headAt, head, pale)
@@ -288,7 +288,7 @@ local function dragonfly(r: R)
 	local teal, navy = rgb(32, 158, 172), rgb(38, 74, 116)
 	local y = 1.5
 	r.block(BODY, V(0, y, -0.55), V(0.98, 0.98, 1.4), teal, "keep", { shadow = true })
-	r.block(BODY, V(0, y + 0.1, -0.5), V(0.62, 1.0, 1.5), r.colony)
+	r.block(BODY, V(0, y + 0.1, -0.5), V(0.62, 1.0, 1.54), r.colony)
 	local hj = r.joint(K.Head, V(0, y, -1.25), BODY)
 	local headAt, head = V(0, y + 0.02, -1.6), V(0.86, 0.8, 0.7)
 	r.block(hj, headAt, head, navy)
@@ -390,7 +390,7 @@ local function moth(r: R)
 				at
 			)
 			if n == 1 then -- pale scalloped margin
-				r.block(j, on(0.98, 0.1), V(w.span * 0.12, 0.13, w.chord * 0.72), cream, "fine", nil, at)
+				r.block(j, on(0.98, 0.1), V(w.span * 0.12, 0.15, w.chord * 0.72), cream, "fine", nil, at)
 			end
 			r.block(j, on(0.62), V(w.eye * 1.35, 0.18, w.eye * 1.35), cream, nil, nil, at)
 			r.block(j, on(0.62), V(w.eye, 0.24, w.eye), r.colony, if n == 1 then "keep" else nil, nil, at)

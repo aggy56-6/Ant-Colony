@@ -63,7 +63,7 @@ do
 	end
 	local market = Territories.MARKET.Position
 	for _, slot in { 1, Game.MAX_PLAYERS } do
-		local gate = (Territories.plotCFrame(slot) * CFrame.new(0, 0, -PLOT_HALF - 14)).Position
+		local gate = (Territories.plotCFrame(slot) * CFrame.new(0, 0, -PLOT_HALF - 44)).Position
 		lane(gate, market + (gate - market).Unit * 60, 13, true)
 	end
 end

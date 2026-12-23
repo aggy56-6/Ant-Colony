@@ -19,8 +19,9 @@ local Props = {
 	SOIL = rgb(150, 108, 72),
 	BARK = rgb(116, 82, 56),
 	STEM = rgb(92, 158, 66),
+	ROOT = 0.5, -- studs everything here goes on below its `cf`: the grass is drawn a little under y = 0
 }
-local GRASS, STONE, STEM = Props.GRASS, Props.STONE, Props.STEM
+local GRASS, STONE, STEM, ROOT = Props.GRASS, Props.STONE, Props.STEM, Props.ROOT
 
 function Props.pick<T>(rng: Random, list: { T }): T
 	return list[rng:NextInteger(1, #list)]
@@ -50,14 +51,15 @@ function Props.bar(parent: Instance, a: Vector3, b: Vector3, thickness: number, 
 	)
 end
 
--- One storey of something round, built from two crossed blocks. Its base is at `cf`.
+-- One storey of something round, built from two crossed blocks. Its base is at `cf`. The second is a hair flatter, so
+-- the grain of one top never shimmers through the other.
 function Props.tier(parent: Instance, cf: CFrame, height: number, width: number, look: Kit.Look)
 	local at = cf * C(0, height / 2, 0)
 	Kit.block(parent, at, V(width, height, width * 0.7), look)
-	Kit.block(parent, at, V(width * 0.7, height, width), look)
+	Kit.block(parent, at, V(width * 0.7, height - 0.06, width), look)
 end
 
--- Flat ground marking whose top sits at height y. Never casts a shadow, never collides.
+-- Flat ground marking whose top sits at height y. Casts no shadow, and feet stand on it.
 function Props.disc(
 	parent: Instance,
 	cf: CFrame,
@@ -69,8 +71,27 @@ function Props.disc(
 	return Kit.cylinder(parent, cf * C(0, y - 0.5, 0), 1, diameter, {
 		color = color,
 		material = material or M.Ground,
+		collide = true,
 		shadow = false,
 	})
+end
+
+-- Flat ring of straight pieces whose top sits at height y; `radius` is its outer edge.
+function Props.hoop(
+	parent: Instance,
+	cf: CFrame,
+	y: number,
+	radius: number,
+	width: number,
+	sides: number,
+	look: Kit.Look
+)
+	local middle = radius - width / 2
+	-- mitred by overlap: each piece reaches the outer corner
+	local length = 2 * radius * math.tan(math.pi / sides)
+	Kit.ring(cf * C(0, y - 0.5, 0), sides, middle, function(_, spot)
+		Kit.block(parent, spot, V(length, 1, width), look)
+	end)
 end
 
 function Props.blade(
@@ -83,8 +104,8 @@ function Props.blade(
 ): Part
 	return Kit.wedge(
 		parent,
-		cf * Angles(-lean, 0, 0) * C(0, height * 0.46, 0),
-		V(width * 0.55, height, width * 1.3),
+		cf * Angles(-lean, 0, 0) * C(0, height * 0.46 - ROOT / 2, 0),
+		V(width * 0.55, height + ROOT, width * 1.3),
 		{ color = color, shadow = height > 14 }
 	) :: any
 end
@@ -93,11 +114,12 @@ function Props.grass(parent: Instance, cf: CFrame, rng: Random, height: number, 
 	for i = 1, count do
 		local turn = (i + rng:NextNumber() * 0.6) / count * 2 * math.pi
 		local h = height * rng:NextNumber(0.6, 1)
+		local width = math.max(0.7, h * 0.12)
 		Props.blade(
 			parent,
-			cf * Angles(0, turn, 0) * C(0, 0, -height * 0.05),
+			cf * Angles(0, turn, 0) * C(i * width * 0.12, 0, -height * 0.05), -- no two flush side by side
 			h,
-			math.max(0.7, h * 0.12),
+			width,
 			rng:NextNumber(0.12, 0.5),
 			Props.pick(rng, GRASS)
 		)
@@ -115,13 +137,18 @@ function Props.pebble(
 	local c = color or Props.pick(rng, STONE)
 	local tall = size * rng:NextNumber(0.5, 0.7)
 	local at = cf * Angles(0, rng:NextNumber(0, 6), rng:NextNumber(-0.12, 0.12))
-	local stone =
-		Kit.block(parent, at * C(0, tall * 0.4, 0), V(size * 0.86, tall, size * rng:NextNumber(0.62, 0.8)), {
+	local deeper = math.max(0, ROOT - tall * 0.1)
+	local stone = Kit.block(
+		parent,
+		at * C(0, tall * 0.4 - deeper / 2, 0),
+		V(size * 0.86, tall + deeper, size * rng:NextNumber(0.62, 0.8)),
+		{
 			color = Kit.shade(c, rng:NextNumber(-0.08, 0.08)),
 			material = M.Slate,
 			collide = collide,
 			shadow = size > 5,
-		})
+		}
+	)
 	if size > 14 then -- a boulder is a pile of cut faces
 		Kit.block(parent, at * C(size * 0.06, tall * 0.94, 0), V(size * 0.6, tall * 0.3, size * 0.44), {
 			color = Kit.shade(c, 0.14),
@@ -142,7 +169,7 @@ end
 
 function Props.clover(parent: Instance, cf: CFrame, rng: Random, height: number)
 	local top = cf * Angles(rng:NextNumber(-0.15, 0.15), 0, rng:NextNumber(-0.15, 0.15)) * C(0, height, 0)
-	Props.bar(parent, cf.Position, top.Position, height * 0.07, { color = STEM, shadow = false })
+	Props.bar(parent, cf * V(0, -ROOT, 0), top.Position, height * 0.07, { color = STEM, shadow = false })
 	Kit.ring(top * Angles(0, rng:NextNumber(0, 2), 0), 3, height * 0.24, function(_, rim)
 		Kit.block(
 			parent,
@@ -157,7 +184,7 @@ function Props.daisy(parent: Instance, cf: CFrame, rng: Random, height: number, 
 	local top = cf * Angles(rng:NextNumber(-0.18, 0.18), 0, rng:NextNumber(-0.18, 0.18)) * C(0, height, 0)
 	local face = CFrame.new(top.Position) * Angles(0, rng:NextNumber(0, 6), 0) * Angles(-0.85, 0, 0)
 	local r = height * 0.2
-	Props.bar(parent, cf.Position, top.Position, height * 0.05, { color = STEM, shadow = false })
+	Props.bar(parent, cf * V(0, -ROOT, 0), top.Position, height * 0.05, { color = STEM, shadow = false })
 	Kit.ring(face, 6, r, function(i, rim)
 		Kit.block(
 			parent,
@@ -177,7 +204,7 @@ end
 -- Low flower for drifts: four parts, two crossed petals and a heart.
 function Props.bloom(parent: Instance, cf: CFrame, height: number, petal: Color3)
 	local top = cf * C(0, height, 0) * Angles(-0.35, 0, 0)
-	Kit.block(parent, cf * C(0, height / 2, 0), V(height * 0.1, height, height * 0.1), {
+	Kit.block(parent, cf * C(0, (height - ROOT) / 2, 0), V(height * 0.1, height + ROOT, height * 0.1), {
 		color = STEM,
 		shadow = false,
 	})
@@ -197,7 +224,7 @@ end
 
 function Props.dandelion(parent: Instance, cf: CFrame, rng: Random, height: number, clock: boolean)
 	local top = (cf * C(rng:NextNumber(-1, 1) * height * 0.08, height, 0)).Position
-	Props.bar(parent, cf.Position, top, height * 0.05, { color = STEM, shadow = false })
+	Props.bar(parent, cf * V(0, -ROOT, 0), top, height * 0.05, { color = STEM, shadow = false })
 	if clock then
 		Kit.block(
 			parent,
@@ -221,7 +248,10 @@ function Props.dandelion(parent: Instance, cf: CFrame, rng: Random, height: numb
 end
 
 function Props.mushroom(parent: Instance, cf: CFrame, height: number, cap: Color3, spots: boolean?)
-	Kit.block(parent, cf * C(0, height * 0.3, 0), V(0.22, 0.6, 0.22) * height, { color = rgb(240, 230, 210) })
+	local thick = height * 0.22
+	Kit.block(parent, cf * C(0, height * 0.3 - ROOT / 2, 0), V(thick, height * 0.6 + ROOT, thick), {
+		color = rgb(240, 230, 210),
+	})
 	Kit.block(parent, cf * C(0, height * 0.68, 0), V(0.92, 0.22, 0.92) * height, { color = cap })
 	Kit.block(
 		parent,
@@ -245,11 +275,11 @@ function Props.mushroom(parent: Instance, cf: CFrame, height: number, cap: Color
 end
 
 function Props.leaf(parent: Instance, cf: CFrame, length: number, color: Color3)
-	Kit.block(parent, cf, V(0.46, 0.045, 0.5) * length, { color = color })
-	Kit.block(parent, cf, V(0.28, 0.04, 0.84) * length, { color = Kit.shade(color, 0.08) })
+	Kit.block(parent, cf, V(0.46, 0.06, 0.5) * length, { color = color })
+	Kit.block(parent, cf, V(0.28, 0.03, 0.84) * length, { color = Kit.shade(color, 0.08) })
 	Kit.block(
 		parent,
-		cf * C(0, length * 0.015, length * 0.12),
+		cf * C(0, length * 0.02, length * 0.12),
 		V(length * 0.03, length * 0.05, length * 1.05),
 		{ color = Kit.shade(color, -0.22), shadow = false }
 	)
@@ -265,8 +295,8 @@ function Props.acorn(parent: Instance, cf: CFrame, height: number)
 	)
 	Kit.block(
 		parent,
-		cf * C(0, height * 0.05, 0),
-		V(0.32, 0.12, 0.32) * height,
+		cf * C(0, height * 0.05 - ROOT / 2, 0),
+		V(height * 0.32, height * 0.12 + ROOT, height * 0.32),
 		{ color = Kit.shade(nut, -0.15) }
 	)
 	Kit.block(
