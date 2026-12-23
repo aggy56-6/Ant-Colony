@@ -712,11 +712,13 @@ return {
 		local each = Pictures.PER_ROW * Pictures.PER_ROW
 		t.eq(#Pictures.sheets, math.ceil(#names / each), "sheets")
 		for i, name in names do
-			t.eq(Pictures.find(name) ~= nil, Pictures.sheets[(i - 1) // each + 1] > 0, name)
+			local up = Pictures.sheets[(i - 1) // each + 1] > 0 and not Pictures.waiting[name]
+			t.eq(Pictures.find(name) ~= nil, up, name)
 		end
 		for i in Pictures.sheets do
 			Pictures.sheets[i] = i
 		end
+		table.clear(Pictures.waiting)
 		local taken = {}
 		local function check(key)
 			local cell = t.ok(Pictures.find(key), `{key}: run tools/pictures, see docs/PICTURES.md`)

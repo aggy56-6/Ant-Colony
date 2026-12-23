@@ -25,9 +25,10 @@ function TrialNotice.travel(button: Ui.Button?, arrived: (() -> ())?)
 	end, "Teleport", "trial")
 end
 
-function TrialNotice.show(layer: Frame, seconds: number, done: () -> ()): Notice
+-- `queen` = the player has one, without which nobody gets in.
+function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: () -> ()): Notice
 	local compact = View.compact
-	local tall = if compact then 92 else 82
+	local tall = if compact then 104 else 98
 	local wide = 600
 	local cross = if compact then View.touch else 44 -- the area to tap; the mark itself is small
 	local go = 184
@@ -42,9 +43,9 @@ function TrialNotice.show(layer: Frame, seconds: number, done: () -> ()): Notice
 	local pop = Instance.new("UIScale")
 	pop.Parent = root
 	local left = tall + 10
-	local time = Ui.label("", 21, {
+	local time = Ui.label("", 20, {
 		Name = "Time",
-		Position = UDim2.fromOffset(left, tall / 2 + 5),
+		Position = UDim2.fromOffset(left, tall / 2 + 17),
 		Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
 		TextColor3 = Theme.amber,
 		ZIndex = 3,
@@ -60,10 +61,17 @@ function TrialNotice.show(layer: Frame, seconds: number, done: () -> ()): Notice
 		Ui.stroke(3, tone.light, 0.1),
 		Ui.fit(`{Trial.NAME} is open!`, 27, {
 			Name = "Title",
-			Position = UDim2.fromOffset(left, tall / 2 - 32),
+			Position = UDim2.fromOffset(left, tall / 2 - 43),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
 			ZIndex = 3,
 		}, 3),
+		Ui.fit(if queen then "Bring your queen and your swarm!" else "You need a queen to enter", 21, {
+			Name = "Hint",
+			Position = UDim2.fromOffset(left, tall / 2 - 10),
+			Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
+			TextColor3 = if queen then Theme.white else Theme.bad,
+			ZIndex = 3,
+		}, 2.5),
 		time,
 	})
 	-- the host looks out over the edge, and nods

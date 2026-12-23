@@ -202,4 +202,5 @@ return {
 	"building:jewel_spire",
 	"building:acid_crypt",
 	"building:eclipse_hall",
+	"icon:trial",
 } :: { string }
