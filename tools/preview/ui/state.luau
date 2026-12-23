@@ -279,6 +279,7 @@ return function(h, shared)
 	end
 	world.market = { prices = prices, nextAt = now + 96 }
 	world.event = { endsAt = 0, nextAt = now + 789 }
+	world.trial = { open = false, changesAt = now + 1420 }
 	world.nightMarket = {
 		open = true,
 		changesAt = now + 734,

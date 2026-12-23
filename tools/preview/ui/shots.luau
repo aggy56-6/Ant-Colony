@@ -674,6 +674,18 @@ local SHOTS = {
 			end,
 		},
 	},
+	{
+		"trial_notice",
+		function(w)
+			local notice =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/NoticeController", w.env)
+			w.env.spawn(notice.Start)
+		end,
+		function(me, world, h)
+			boosted(me, world, h)
+			world.trial = { open = true, changesAt = h.epoch + h.time + 455 }
+		end,
+	},
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "allies", screen("allies") },

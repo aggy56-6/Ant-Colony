@@ -1,0 +1,140 @@
+--!strict
+-- "Last Ant Standing is open!": a small see-through card over the hotbar, where tips appear too, with the way there.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Trial = require(ReplicatedStorage.Shared.Config.Trial)
+local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Actions = require(script.Parent.Actions)
+local Bridge = require(script.Parent.Parent.Bridge)
+local Icons = require(script.Parent.Icons)
+local Motion = require(script.Parent.Motion)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local View = require(script.Parent.View)
+
+export type Notice = { time: (seconds: number) -> (), leave: () -> () }
+local TrialNotice = {}
+local LEAVE = 0.18
+
+-- Takes the avatar to the mound.
+function TrialNotice.travel(button: Ui.Button?, arrived: (() -> ())?)
+	Actions.send(button, function()
+		Bridge.sound:Fire("travel")
+		if arrived then
+			arrived()
+		end
+	end, "Teleport", "trial")
+end
+
+function TrialNotice.show(layer: Frame, seconds: number, done: () -> ()): Notice
+	local compact = View.compact
+	local tall = if compact then 92 else 82
+	local wide = 600
+	local cross = if compact then View.touch else 44 -- the area to tap; the mark itself is small
+	local go = 184
+	local tone = Theme.tones.honey
+	local root = Ui.frame({
+		Name = "TrialNotice",
+		AnchorPoint = Vector2.new(0.5, 1),
+		-- a little to the right, clear of the row of countdowns
+		Position = if compact then UDim2.new(0.5, 90, 1, -112) else UDim2.new(0.5, 200, 1, -122),
+		Size = UDim2.fromOffset(wide, tall),
+	})
+	local pop = Instance.new("UIScale")
+	pop.Parent = root
+	local left = tall + 10
+	local time = Ui.label("", 21, {
+		Name = "Time",
+		Position = UDim2.fromOffset(left, tall / 2 + 5),
+		Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
+		TextColor3 = Theme.amber,
+		ZIndex = 3,
+	}, 2.5)
+	local plate = Ui.frame({
+		Name = "Plate",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Theme.ink,
+		BackgroundTransparency = 0.3,
+		Parent = root,
+	}, {
+		Ui.corner(22),
+		Ui.stroke(3, tone.light, 0.1),
+		Ui.fit(`{Trial.NAME} is open!`, 27, {
+			Name = "Title",
+			Position = UDim2.fromOffset(left, tall / 2 - 32),
+			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
+			ZIndex = 3,
+		}, 3),
+		time,
+	})
+	-- the host looks out over the edge, and nods
+	local size = tall + 22
+	local head = Icons.view("trial", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0, tall / 2 + 2, 1, -2),
+		Size = UDim2.fromOffset(size, size),
+		ZIndex = 4,
+		Parent = plate,
+	}, 0.08)
+	Motion.add(head, function(t)
+		local nod = math.max(0, math.sin(t * 2.2)) ^ 4
+		head.Position = UDim2.new(0, tall / 2 + 2, 1, -2 - 7 * nod)
+		head.Rotation = 5 * math.sin(t * 2.2)
+	end)
+	local spring = Motion.spring(root, 1, 2.8, 0.5, function(value)
+		pop.Scale = math.max(0.02, value)
+	end)
+	local gone = false
+	local function leave()
+		if gone then
+			return
+		end
+		gone = true
+		if Motion.still() then
+			root:Destroy()
+			return
+		end
+		spring.to(0)
+		task.delay(LEAVE, function()
+			root:Destroy()
+		end)
+	end
+	Ui.button("Teleport", "leaf", {
+		Name = "Go",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -cross + 2, 0.5, 0),
+		Size = UDim2.fromOffset(go, if compact then View.touch else 56),
+		TextSize = 29,
+		ZIndex = 3,
+		Parent = plate,
+	}, function(button)
+		TrialNotice.travel(button, done)
+	end)
+	local close, mark = Ui.pressable({
+		Name = "Close",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(1, 0.5),
+		Size = UDim2.fromOffset(cross, cross),
+		ZIndex = 3,
+		Parent = plate,
+	}, done)
+	Ui.label("x", 26, {
+		Size = UDim2.fromScale(1, 0.92),
+		TextColor3 = Theme.textDim,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = mark,
+	}, 2)
+	close.ZIndex = 4
+	local function count(left_: number)
+		local text = `Closes in {Format.time(math.max(0, left_))}`
+		if time.Text ~= text then
+			time.Text = text
+		end
+	end
+	count(seconds)
+	root.Parent = layer
+	Motion.arrive(root, Vector2.new(0, 140))
+	spring.set(0.6)
+	spring.to(1)
+	return { time = count, leave = leave }
+end
+return TrialNotice

@@ -34,6 +34,7 @@ local Ranking = require(script.Parent.Ranking)
 local SupercolonyInvites = require(script.Parent.SupercolonyInvites)
 local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.Theme)
+local TrialNotice = require(script.Parent.TrialNotice)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
@@ -479,7 +480,7 @@ function Hud.mount(layer: Instance): Hud
 		return button, label
 	end
 	local eventLabel: TextLabel
-	local _, eventText = chip(1, "event", function()
+	local eventChip, eventText = chip(1, "event", function()
 		local event = State.world.event
 		local def = if event.id then Events.byId[event.id] else nil
 		Bridge.toast:Fire(
@@ -489,9 +490,12 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	eventLabel = eventText
 	local nightChip, nightLabel = chip(2, "night", open("nightMarket"))
+	local trialChip, trialLabel = chip(3, "trial", function()
+		TrialNotice.travel()
+	end)
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
 	for i, boost in Shop.boosts do
-		local button, label = chip(2 + i, boost.icon, open("premium", "boosts"))
+		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
 		label.TextColor3 = Color3.fromRGB(255, 240, 130)
 		boostChips[boost.key] = { button = button, label = label }
 	end
@@ -509,6 +513,11 @@ function Hud.mount(layer: Instance): Hud
 		local night = State.world.nightMarket
 		nightChip.Visible = night.open
 		nightLabel.Text = Format.time(night.changesAt - Clock.now())
+		local trial = State.world.trial
+		trialChip.Visible = trial.open
+		trialLabel.Text = Format.time(trial.changesAt - Clock.now())
+		-- a phone has room for four: fair weather can wait
+		eventChip.Visible = not compact or not trial.open or event.id ~= nil
 	end)
 
 	local purseRows: { Frame } = {}
