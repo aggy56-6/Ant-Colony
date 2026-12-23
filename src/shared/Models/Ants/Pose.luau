@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 -- Turns joints into one world CFrame per part. Pure arithmetic: runs for hundreds of rigs a frame, so the legs work on
 -- plain numbers and make nothing but the finished CFrames.
 -- Walk: every leg is solved from its foot. A foot stands still on the ground while the body passes over it, then lifts,

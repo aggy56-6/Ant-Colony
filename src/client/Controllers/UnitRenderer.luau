@@ -15,6 +15,8 @@ local UnitCodec = require(Shared.Net.UnitCodec)
 local Signal = require(Shared.Util.Signal)
 local Ants = require(Shared.Models.Ants)
 local State = require(script.Parent.Parent.State)
+local Pace = require(script.Parent.Parent.Pace)
+local Sight = require(script.Parent.Parent.World.Sight)
 
 local DELAY = 0.22 -- seconds behind the newest snapshot, so there are always two to blend between
 local HOVER = 7
@@ -626,14 +628,8 @@ local function lookRound(u: Record, now: number)
 	end
 end
 
-local function stepLiving(now: number, camera: Camera)
-	local eye = camera.CFrame
-	local eyeAt = eye.Position
-	local look, right, up = eye.LookVector, eye.RightVector, eye.UpVector
-	local viewport = camera.ViewportSize
-	local tanY = math.tan(math.rad(camera.FieldOfView) / 2)
-	local tanX = tanY * viewport.X / math.max(1, viewport.Y)
-	local cap = if lowDetail then DETAIL_CAP_LOW else DETAIL_CAP
+local function stepLiving(now: number, eye: Vector3)
+	local cap = if lowDetail then DETAIL_CAP_LOW else DETAIL_CAP * Pace.crowd
 	if detailed > cap then
 		reach = math.max(0.1, reach * 0.97)
 	elseif detailed < cap * 0.8 then
@@ -645,19 +641,14 @@ local function stepLiving(now: number, camera: Camera)
 	local budget = BUILDS_PER_FRAME
 
 	for nid, u in units do
-		local delta = u.position - eyeAt
 		local size = u.def.radius * 2 + 4
-		local distance = delta.Magnitude
+		local distance = (u.position - eye).Magnitude
 		-- big creatures stay detailed and visible for longer
 		local scale = math.max(1, u.def.radius / 2)
-		local depth = delta:Dot(look)
-		local visible = distance < hideAt * scale
-			and depth > -size
-			and math.abs(delta:Dot(right)) < depth * tanX + size * 1.5
-			and math.abs(delta:Dot(up)) < depth * tanY + size * 1.5
+		local visible = distance < hideAt * scale and Sight.sees(u.position, size * 1.5)
 		local period = if not visible
 			then OFFSCREEN_PERIOD
-			elseif distance < 110 then 1
+			elseif distance < Pace.smooth then 1
 			elseif distance < 260 then 2
 			else 4
 		if (frame + nid) % period ~= 0 then
@@ -749,18 +740,20 @@ local function stepDying(now: number)
 		reel(u, now)
 		local ground = CFrame.new(u.position.X, 0, u.position.Z) * CFrame.Angles(0, u.yaw, 0)
 		local side = if u.nid % 2 == 0 then 1 else -1
-		draw(u, rig, ground * Ants.falls.die(u.way, k, rig, side, u.position.Y, pose), now)
+		local root = ground * Ants.falls.die(u.way, k, rig, side, u.position.Y, pose)
+		if Sight.sees(u.position, u.def.radius * 3 + 6) then
+			draw(u, rig, root, now)
+		end
 	end
 end
 
 local function step()
-	local camera = Workspace.CurrentCamera
-	if not camera then
+	if not Workspace.CurrentCamera then
 		return
 	end
 	frame += 1
 	local now = os.clock()
-	stepLiving(now, camera)
+	stepLiving(now, Sight.look())
 	stepDying(now)
 	fadeFlashes(now)
 	if #bulkParts > 0 then

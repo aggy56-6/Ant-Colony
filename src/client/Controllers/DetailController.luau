@@ -1,7 +1,10 @@
 --!strict
--- Low-detail mode hides the yard's purely decorative parts, which its models keep in folders named "Fine".
+-- Low-detail mode hides the yard's purely decorative parts, which its models keep in folders named "Fine", and turns
+-- shadows off. A device that is slow without it gets quieter help from Pace.
+local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
+local Pace = require(Client.Pace)
 local State = require(Client.State)
 
 local DetailController = {}
@@ -14,6 +17,7 @@ local function dress(part: Instance)
 end
 
 function DetailController.Start()
+	Pace.Start()
 	local yard = Workspace:WaitForChild("World")
 	-- the yard streams in piece by piece, so parts can arrive after the setting is known
 	yard.DescendantAdded:Connect(function(part)
@@ -26,6 +30,7 @@ function DetailController.Start()
 			return
 		end
 		lowDetail = value == true
+		Lighting.GlobalShadows = not lowDetail
 		for _, part in yard:GetDescendants() do
 			dress(part)
 		end

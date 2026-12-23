@@ -34,10 +34,15 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 17. With a controller: DPad up opens the shop, the stick moves between buttons, B closes. Report: anywhere you get stuck.
 
 **Speed**
-18. Shift+F5 shows FPS. Ctrl+F6 opens the MicroProfiler; Ctrl+P pauses it. Hover a normal frame and read its milliseconds.
-    Good: under 16 ms on a computer and under 33 ms on a real phone, with a big colony and a war going on.
-    Report: the frame time and the names of the widest bars.
-19. Dev Console (F9) > Memory, once at the start and again after 15 minutes. Good: it levels off. Report: both numbers if it keeps climbing.
+Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place about 30 buildings, send Army 1 to the Picnic. Close other programs. The first Play after opening Studio is always slower, so use the second one.
+18. Press Ctrl+Shift+F5 for the FPS line (Shift+F5 in the Roblox app). Look at (a) your mound, (b) the Picnic during the fight, (c) the Overhead view, ten seconds each. Good: 60 on a computer, never under 45. Report: the three numbers.
+19. Press Ctrl+F6 for the MicroProfiler, Ctrl+P to pause it, and click a normal bar at the top. Good: under 16 ms in all three places. Report: a screenshot with the widest bars readable. `PreRender` is our creatures, `Render` and `Gpu` are drawing.
+20. Press Ctrl+Shift+F2 for the render numbers. Good: under about 1,000 draw calls at your mound. Report: draw calls and triangles.
+21. Open the Shop and click through all its tabs, then scroll to the bottom fast. Good: no visible hitch when it opens, and no empty cards while scrolling. Report: the tallest bar in the MicroProfiler at that moment.
+22. Turn round quickly at your mound, several times. Good: windmills, smoke, flags and walking ants are all in place and moving at once; no ant stands frozen or appears from nowhere.
+23. Settings > Low detail, on and off. Good: clearly faster on a weak device, still pretty without shadows, and everything returns.
+24. A real phone (publish privately, open it in the app) is what counts; Studio's phone view runs at computer speed. Play ten minutes. Good: 30 or more, and the phone gets warm, not hot. On a slow phone distant ants may step less smoothly: that is `Pace` helping. Report: the phone's name, and FPS from Settings > Performance Stats.
+25. Dev Console (F9) > Memory, at the start and after 15 minutes. Good: it levels off. Server Stats: Heartbeat 60. Report: both memory numbers if they keep climbing.
 
 **Known unknowns, worth a close look**
 - Round pills and toasts should hug their text; text should not be tiny or cut off, also on a 4K screen.

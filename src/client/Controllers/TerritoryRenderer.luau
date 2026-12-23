@@ -15,6 +15,7 @@ local State = require(Client.State)
 local CameraController = require(script.Parent.CameraController)
 local TerritoryLabel = require(Client.World.TerritoryLabel)
 local TerritoryView = require(Client.World.TerritoryView)
+local Sight = require(Client.World.Sight)
 local PlacementController = require(script.Parent.PlacementController)
 
 type Camp = { model: Model, label: TerritoryLabel.Label, at: Vector3, height: number, target: number }
@@ -22,6 +23,7 @@ type Camp = { model: Model, label: TerritoryLabel.Label, at: Vector3, height: nu
 local NEAR, FAR = 170, 330 -- signs are solid up to NEAR and gone by FAR
 local WAR_FAR = 1300 -- the overhead view shows them all
 local SCAN = 0.2
+local WAVES, FLAG = 320, 40 -- studs from the camera within which cloth moves in the wind; room a flag takes up
 local RISE = 34 -- studs a camp comes up out of the ground
 local RISE_SPEED = 30
 
@@ -29,6 +31,7 @@ local TerritoryRenderer = {}
 local root: Folder
 local views: { [string]: TerritoryView.View } = {}
 local camps: { [string]: Camp } = {}
+local lowDetail = false
 
 local function tap(id: string)
 	-- while placing or managing buildings a tap means something else
@@ -42,10 +45,27 @@ function TerritoryRenderer.view(id: string): TerritoryView.View?
 	return views[id]
 end
 
-local function refresh()
-	local now = Clock.now()
-	for id, view in views do
-		view.update(State.world.territories[id], State.world.plots, now)
+local function update(id: string)
+	views[id].update(State.world.territories[id], State.world.plots, Clock.now())
+end
+
+-- Flags and signs show who lives where. Most news about plots is about buildings, which is none of their business.
+local tenants = ""
+local function movedIn()
+	local list = {}
+	for slot, plot in State.world.plots do
+		table.insert(
+			list,
+			`{slot}\0{plot.owner}\0{plot.ownerName}\0{plot.name}\0{plot.color}\0{plot.emblem}\0{plot.wild}`
+		)
+	end
+	table.sort(list)
+	local now = table.concat(list, "\1")
+	if now ~= tenants then
+		tenants = now
+		for id in views do
+			update(id)
+		end
 	end
 end
 
@@ -107,10 +127,13 @@ end
 
 local function step(dt: number)
 	local t = os.clock()
+	local eye = Sight.look()
 	for _, view in views do
-		view.step(dt, t)
+		local at = view.def.position
+		local wind = not lowDetail and (at - eye).Magnitude < WAVES and Sight.sees(at, FLAG)
+		view.step(dt, t, wind)
 	end
-	for id, camp in table.clone(camps) do
+	for id, camp in camps do
 		if camp.height ~= camp.target then
 			camp.height += math.clamp(camp.target - camp.height, -RISE_SPEED * dt, RISE_SPEED * dt)
 			placeCamp(camp)
@@ -151,8 +174,15 @@ function TerritoryRenderer.Start()
 			end
 		end)
 	end
-	State.observe("world.territories", refresh)
-	State.observe("world.plots", refresh)
+	State.observe("world.plots", movedIn)
+	for id in views do
+		State.observe("world.territories." .. id, function()
+			update(id)
+		end)
+	end
+	State.observe("me.settings.lowDetail", function(on: any)
+		lowDetail = on == true
+	end)
 	State.observe("world.event.outposts", syncCamps)
 	RunService.PreRender:Connect(step)
 	task.spawn(function()
@@ -162,11 +192,9 @@ function TerritoryRenderer.Start()
 			elapsed += task.wait(SCAN)
 			if elapsed >= 1 then -- shelter countdowns
 				elapsed = 0
-				local now = Clock.now()
-				for id, view in views do
-					local pub = State.world.territories[id]
-					if pub.protectedUntil then
-						view.update(pub, State.world.plots, now)
+				for id in views do
+					if State.world.territories[id].protectedUntil then
+						update(id)
 					end
 				end
 			end

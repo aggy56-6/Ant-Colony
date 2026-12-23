@@ -222,7 +222,7 @@ return {
 		t.ok(#still > 4)
 		local most = 0
 		for i = 1, 90 do
-			view.step(1 / 30, 40 + i / 30)
+			view.step(1 / 30, 40 + i / 30, true)
 			for n, at in cloth() do
 				most = math.max(most, (at - still[n]).Magnitude)
 			end
@@ -231,7 +231,7 @@ return {
 		pub.progress = 0.3
 		view.update(pub, plots, 0)
 		for i = 1, 90 do
-			view.step(1 / 30, 50 + i / 30)
+			view.step(1 / 30, 50 + i / 30, true)
 		end
 		t.ok(still[1].Y - cloth()[1].Y > 5, "lowered, still waving")
 		view.destroy()

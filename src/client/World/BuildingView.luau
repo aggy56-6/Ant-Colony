@@ -30,6 +30,7 @@ export type View = {
 	tier: Tier,
 	model: Model?,
 	hidden: boolean,
+	seen: boolean, -- was in view in the last frame
 	groups: { Instance }, -- { fine, medium }
 	moving: { Moving },
 	lights: { Light },
@@ -82,6 +83,7 @@ function View.new(
 		height = 8,
 		tier = 0,
 		hidden = false,
+		seen = false,
 		groups = {},
 		moving = {},
 		lights = {},
