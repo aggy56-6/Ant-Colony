@@ -434,6 +434,12 @@ function Mock.__newindex(inst, key, value)
 			inst._props[key] = value
 		end
 	end
+	-- Roblox ties these two together: scaled text always wraps, and switching the wrap off ends the scaling for good.
+	if key == "TextWrapped" and value == false and inst.TextScaled then
+		inst.TextScaled = false
+	elseif key == "TextScaled" and value == true then
+		inst.TextWrapped = true
+	end
 	local signals = inst._signals
 	local h = inst._h
 	if signals["#" .. key] then

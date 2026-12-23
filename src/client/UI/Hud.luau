@@ -913,11 +913,13 @@ function Hud.mount(layer: Instance): Hud
 			ZIndex = 3,
 			Parent = plate,
 		})
-		Ui.fit(label, 19, {
+		-- a building's name may take several lines, over the top of its picture
+		Ui.fit(label, if labelTop then 17 else 19, {
 			AnchorPoint = Vector2.new(0.5, if labelTop then 0 else 1),
-			Position = if labelTop then UDim2.new(0.5, 0, 0, 3) else UDim2.new(0.5, 0, 1, -4),
-			Size = UDim2.new(1, -8, 0, 20),
+			Position = if labelTop then UDim2.new(0.5, 0, 0, 2) else UDim2.new(0.5, 0, 1, -4),
+			Size = UDim2.new(1, -6, 0, if labelTop then 46 else 21),
 			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = if labelTop then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center,
 			ZIndex = 5,
 			Parent = plate,
 		}, 2.5)
@@ -1239,16 +1241,21 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- the tutorial card
 	local cardWidth = if compact then 700 else 760
 	local lessonWidth = if compact then 760 else 850
-	local hintIcon = Ui.frame({ Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(66, 66) })
+	local cardHeight, lessonHeight = 86, 112 -- a lesson is a whole sentence, on up to three lines
+	local hintIcon = Ui.frame({
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.5, 0),
+		Size = UDim2.fromOffset(66, 66),
+	})
 	local hintText = Ui.fit("", 34, {
 		Position = UDim2.fromOffset(90, 10),
-		Size = UDim2.new(1, -242, 1, -20),
+		Size = UDim2.new(1, -250, 1, -20),
 	}, 3)
 	local hint, hintBody = Ui.pressable({
 		Name = "Hint",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -slotSize - 26),
-		Size = UDim2.fromOffset(cardWidth, 86),
+		Size = UDim2.fromOffset(cardWidth, cardHeight),
 		Visible = false,
 		Parent = root,
 	}, function()
@@ -1274,7 +1281,13 @@ function Hud.mount(layer: Instance): Hud
 			hintText,
 		} :: { any }
 	)
-	Art.dress(note, Theme.tones.honey.face, cardWidth, 86, { corner = 22, sign = "•", rim = 0.5 })
+	Art.dress(
+		note,
+		Theme.tones.honey.face,
+		lessonWidth,
+		lessonHeight,
+		{ corner = 22, sign = "•", rim = 0.5 }
+	)
 	Motion.bob(hintIcon, 3)
 	local dots: { Frame } = {}
 	local dotRow = Ui.frame({
@@ -1295,7 +1308,7 @@ function Hud.mount(layer: Instance): Hud
 	Ui.button("Skip Tutorial", "bark", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(136, if compact then View.touch - 8 else 46),
+		Size = UDim2.fromOffset(136, if compact then View.touch else 46),
 		TextSize = 21,
 		ZIndex = 5,
 		Parent = hintBody,
@@ -1388,10 +1401,10 @@ function Hud.mount(layer: Instance): Hud
 		if not current then
 			return
 		end
-		-- lessons are whole sentences: a wider card, on two lines
-		hint.Size = UDim2.fromOffset(if current.lesson then lessonWidth else cardWidth, 86)
-		hintText.TextWrapped = current.lesson ~= nil
-		hintText.Size = UDim2.new(1, if current.action then -432 else -242, 1, -20)
+		hint.Size = if current.lesson
+			then UDim2.fromOffset(lessonWidth, lessonHeight)
+			else UDim2.fromOffset(cardWidth, cardHeight)
+		hintText.Size = UDim2.new(1, if current.action then -432 else -250, 1, -20)
 		action.root.Visible = current.action ~= nil
 		action.setText(current.action or "")
 		Ui.clear(hintIcon)

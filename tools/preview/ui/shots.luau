@@ -1,4 +1,5 @@
--- lune run tools/preview/ui/shots <out.json> [name patterns, comma separated] [WxH]
+-- lune run tools/preview/ui/shots <out.json> [name patterns, comma separated] [WxH[t], comma separated, or "all"] [bare]
+-- t = a touch screen; bare = without 3D pictures, for `render.mjs <out.json> --check`
 -- Boots the real UI controllers on made-up state and exports one tree per screen.
 -- Then: node tools/preview/ui/render.mjs <out.json> <out dir>
 local fs = require("@lune/fs")
@@ -6,14 +7,16 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local Harness = require("../../../tests/harness")
+local arrange = require("../../../tests/support/layout")
 local fake = require("./state")
 local visit = require("./tree")(Harness)
 
 local out, filter, only = process.args[1], process.args[2] or "", process.args[3]
-local SIZES = { { 1920, 1080 }, { 812, 375 } }
-if only then
-	local w, h = only:match("(%d+)x(%d+)")
-	SIZES = { { tonumber(w), tonumber(h) } }
+local bare = process.args[4] == "bare"
+local ALL = "1920x1080,1366x768,1100x620,960x540,1024x768t,844x390t,812x375t,667x375t" -- the ones without t include small Studio windows
+local SIZES = {}
+for w, h, touch in (if only == "all" then ALL else only or "1920x1080,812x375t"):gmatch("(%d+)x(%d+)(t?)") do
+	table.insert(SIZES, { tonumber(w), tonumber(h), touch == "t" })
 end
 
 local function screen(name, detail)
@@ -123,7 +126,10 @@ end
 -- The middle of the first visible button with this name or text, for pointer events
 local function find(player, layer, text)
 	for _, d in player.PlayerGui:FindFirstChild(layer, true):GetDescendants() do
-		if (d:IsA("TextButton") and d.Name == text) or (d:IsA("TextLabel") and d.Text == text) then
+		if
+			(d:IsA("TextButton") and d.Name == text)
+			or (d:IsA("TextLabel") and (d.Text == text or d.Text:find(text .. " [", 1, true) == 1))
+		then
 			return if d:IsA("TextButton") then d else d:FindFirstAncestorWhichIsA("TextButton") or d.Parent
 		end
 	end
@@ -163,25 +169,39 @@ local function fresh(part)
 		end
 	end
 end
--- `at` = where the arrow's target is on the phone, as x, y, width, height: layout happens in the browser, after this.
-local function guided(film, at)
+-- The real layout happens in the browser, after this; what an arrow points at needs its place already now.
+local function locate(w, target)
+	arrange(w.h, w.player)
+	local at, size = target.AbsolutePosition, target.AbsoluteSize
+	for _, d in w.player.PlayerGui:GetDescendants() do
+		d._props.AbsolutePosition, d._props.AbsoluteSize = nil, nil
+	end
+	target._props.AbsolutePosition, target._props.AbsoluteSize = at, size
+end
+local function small(w)
+	return w.h:find("StarterPlayer/StarterPlayerScripts/Client/UI/View", w.env).compact
+end
+local function touch(w)
+	return w.h:service("UserInputService").TouchEnabled
+end
+
+-- `aimed`: there is a button the arrow points at
+local function guided(film, aimed)
 	return function(w)
 		if film then
 			w.State.me.stats = {}
 		end
 		w.env.spawn(w.tutorial().Start)
 		w.h:advance(film or 0.5, 1 / 30)
-		if at then
+		if aimed then
 			local Guide = w.guide()
-			local target = Guide.find(Guide.aimed)
-			target._props.AbsolutePosition = roblox.Vector2.new(at[1], at[2])
-			target._props.AbsoluteSize = roblox.Vector2.new(at[3], at[4])
+			locate(w, Guide.find(Guide.aimed))
 		end
 	end
 end
 
--- A tip comes up after what the player did (`deeds`). `at` = where the button it points at is: on a computer, on a phone.
-local function tip(deeds, at)
+-- A tip comes up after what the player did (`deeds`). `mark` = the button it points at, if this device has it
+local function tip(deeds, mark)
 	return function(w)
 		local Tips = w.h:shared("Config/Tips", w.env)
 		Tips.FIRST, Tips.SHOW = 1, 60
@@ -196,13 +216,10 @@ local function tip(deeds, at)
 			end
 		end
 		w.h:advance(3, 1 / 30)
-		local small = w.h:service("Workspace").CurrentCamera.ViewportSize.X < 1100
-		local box = at and at[if small then 2 else 1]
-		if box then
-			w.h:advance(1.5, 1 / 30)
-			local target = w.guide().find(at.mark)
-			target._props.AbsolutePosition = roblox.Vector2.new(box[1], box[2])
-			target._props.AbsoluteSize = roblox.Vector2.new(box[3], box[4])
+		w.h:advance(1.5, 1 / 30)
+		local target = mark and w.guide().find(mark)
+		if target then
+			locate(w, target)
 		end
 	end
 end
@@ -235,7 +252,7 @@ local function goal(id, small, n)
 	end
 end
 
--- name, action, state tweak, film: { frames, what happens at each frame }
+-- name, action, state tweak, film: { frames, what happens at each frame, seconds between them }
 local SHOTS = {
 	{
 		"loading",
@@ -309,15 +326,7 @@ local SHOTS = {
 		function(w)
 			w.env.spawn(w.tutorial().Start)
 			w.h:advance(0.5, 1 / 30)
-			local target = w.guide().find("count:conquered")
-			local size = w.h:service("Workspace").CurrentCamera.ViewportSize
-			local small = size.X < 1100
-			target._props.AbsolutePosition = if small
-				then roblox.Vector2.new(660, 211)
-				else roblox.Vector2.new(1610, 926)
-			target._props.AbsoluteSize = if small
-				then roblox.Vector2.new(146, 19)
-				else roblox.Vector2.new(300, 42)
+			locate(w, w.guide().find("count:conquered"))
 		end,
 		function(me)
 			me.settings = { tutorial = 20 }
@@ -373,7 +382,7 @@ local SHOTS = {
 			local size = w.h:service("Workspace").CurrentCamera.ViewportSize
 			local gui = new("ScreenGui")
 			gui.DisplayOrder = 0
-			local small = size.X < 1100
+			local small = touch(w)
 			local function sign(x, y, pixels, who)
 				local box = new("Frame")
 				box.BackgroundTransparency = 1
@@ -434,7 +443,7 @@ local SHOTS = {
 			me.materials = {}
 		end,
 	},
-	{ "tutorial_sell", guided(nil, { 474, 6, 110, 47 }), fresh(3) },
+	{ "tutorial_sell", guided(nil, true), fresh(3) },
 	{
 		"tutorial_sellall",
 		function(w)
@@ -443,8 +452,8 @@ local SHOTS = {
 		end,
 		fresh(3),
 	},
-	{ "tutorial_gift", guided(nil, { 429, 260, 107, 41 }), fresh(4) },
-	{ "tutorial_camp", guided(nil, { 429, 260, 107, 41 }), fresh(7) },
+	{ "tutorial_gift", guided(nil, true), fresh(4) },
+	{ "tutorial_camp", guided(nil, true), fresh(7) },
 	{ "goal_open", function() end, goal("soldiers_5", false, 0.6) },
 	{ "goal_long", function() end, goal("legendary", false, 0) },
 	{ "goal_small", function() end, goal("soldiers_5", true, 0.6) },
@@ -604,7 +613,7 @@ local SHOTS = {
 	{
 		"hud_ranking", -- the leaderboard unfolded, also on a phone
 		function(w)
-			if w.h:service("Workspace").CurrentCamera.ViewportSize.X < 1100 then
+			if small(w) then
 				w.h:fire(find(w.player, "Hud", "RankingButton"), "Activated")
 			end
 		end,
@@ -657,11 +666,11 @@ local SHOTS = {
 		end,
 	},
 	{ "tip_harvest", tip({ card = 3 }), only("harvest") },
-	{ "tip_run", tip({ walked = 30 }, { mark = "run", [2] = { 649, 295, 56, 56 } }), only("run") },
+	{ "tip_run", tip({ walked = 30 }, "run"), only("run") },
 	{ "tip_home", tip({ ["Teleport:home"] = 2 }), only("home") },
 	{
 		"tip_line",
-		tip({}, { mark = "menu:research", { 16, 281, 126, 126 }, { 120, 60, 50, 50 } }),
+		tip({}, "menu:research"),
 		only("line"),
 	},
 	{ "premium", screen("premium") },
@@ -781,8 +790,7 @@ local SHOTS = {
 		function(w)
 			w.Bridge.selected:Fire("10")
 			w.h:advance(0.3)
-			local mouse = w.h:service("Workspace").CurrentCamera.ViewportSize.X > 1100
-			w.h:fire(find(w.player, "Building", if mouse then "Stash [C]" else "Stash"), "Activated")
+			w.h:fire(find(w.player, "Building", "Stash"), "Activated")
 		end,
 	},
 	{
@@ -880,6 +888,10 @@ local SHOTS = {
 	},
 }
 
+for _, shot in require("./content") do
+	table.insert(SHOTS, shot)
+end
+
 local function wanted(name)
 	for pattern in filter:gmatch("[^,]+") do
 		if name:find(pattern) then
@@ -889,10 +901,10 @@ local function wanted(name)
 	return filter == ""
 end
 
-local shots = {}
+local shots, seen = {}, {}
 for _, size in SIZES do
 	for _, shot in SHOTS do
-		if not wanted(shot[1]) then
+		if not wanted(shot[1]) or filter == "" and shot[1]:find("^all_") and not bare then
 			continue
 		end
 		local h = Harness.new({ motion = true, viewport = roblox.Vector2.new(size[1], size[2]) })
@@ -904,8 +916,8 @@ for _, size in SIZES do
 			end)
 		end)
 		local env = h:env("client", player)
-		h:service("UserInputService")._props.TouchEnabled = size[1] < 1100
-		h:service("UserInputService")._props.KeyboardEnabled = size[1] >= 1100
+		h:service("UserInputService")._props.TouchEnabled = size[3]
+		h:service("UserInputService")._props.KeyboardEnabled = not size[3]
 		local client = "StarterPlayer/StarterPlayerScripts/Client/"
 		local State = h:find(client .. "State", env)
 		State.me, State.world = fake(h, function(path)
@@ -975,27 +987,40 @@ for _, size in SIZES do
 				Net.fire(player, "Effect", name, data)
 			end,
 		}
-		shot[2](w)
+		local fine, why = pcall(shot[2], w)
+		if not fine then
+			print(`{shot[1]}: {why}`)
+			continue
+		end
 		h:advance(if shot[4] then 0.02 else 3, 1 / 30)
 		for _, e in h.errors do
 			print(`{shot[1]}: {e}`)
 		end
 		local film = shot[4]
-		for i = 1, if film then film[1] else 1 do
+		local frames = if film then film[1] else 1
+		for i = 1, if type(frames) == "function" then frames(w) else frames do
 			if film then
 				film[2](w, i)
-				h:advance(1 / 30, 1 / 60)
+				h:advance(film[3] or 1 / 30, if film[3] then 0.05 else 1 / 60)
 			end
 			local guis = {}
 			for _, gui in player.PlayerGui:GetChildren() do
 				if not gui:IsA("BillboardGui") then -- those belong in the world
-					table.insert(guis, visit(gui))
+					local tree = visit(gui, bare)
+					local text = if bare then size[1] .. serde.encode("json", tree) else ""
+					if not bare or not seen[text] then -- the interface behind a window is checked once
+						seen[text] = true
+						table.insert(guis, tree)
+					end
 				end
 			end
 			local name = if film
 				then string.format("%s%03d_%d", shot[1], i, size[1])
 				else `{shot[1]}_{size[1]}`
-			table.insert(shots, { name = name, width = size[1], height = size[2], guis = guis })
+			table.insert(
+				shots,
+				{ name = name, width = size[1], height = size[2], touch = size[3], guis = guis }
+			)
 		end
 	end
 end
