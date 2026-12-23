@@ -1,0 +1,112 @@
+# Cuts the trailer from the slow clips that trim.ps1 made: speeds them up, puts the cuts on the beat, adds captions and sound.
+#   cut.ps1 -Clips <folder> -Captions <folder> -Out <mp4> [-Plain]     (-Plain: without captions)
+param([string]$Clips, [string]$Captions, [string]$Out, [switch]$Plain)
+$ErrorActionPreference = 'Stop'
+[Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture
+$repo = Split-Path (Split-Path $PSScriptRoot)
+$audio = Join-Path $repo 'assets\audio'
+
+# music_day1 has a beat every 0.508 s, music_battle every 0.4 s; the battle starts with the march
+$take = [ordered]@{ crumb = 2.5; build = 3.56; grow = 4.07; research = 1.52; queen = 1.53; march = 1.2; clash = 2.8; flag = 1.6; market = 3.6; boss = 4.8; empire = 2.8 }
+$at = @{}
+$total = 0.0
+foreach ($s in $take.Keys) { $at[$s] = [math]::Round($total, 3); $total += $take[$s] }
+$total = [math]::Round($total, 3)
+$grade = @{
+	boss = "curves=all='0/0 0.15/0.19 0.35/0.36 0.65/0.54 1/0.95',eq=saturation=0.9,colorbalance=bh=0.03:rh=-0.03"
+	market = 'eq=gamma=1.25:contrast=1.04:saturation=1.08'
+}
+$words = @( # picture, from, to, height of its middle
+	@('build', ($at.build + 2.05), ($at.grow - 0.05), 0.76),
+	@('grow', ($at.grow + 0.5), ($at.research - 0.4), 0.76),
+	@('research', ($at.research + 0.1), ($at.queen - 0.04), 0.76),
+	@('upgrade', ($at.queen + 0.35), ($at.march - 0.04), 0.8),
+	@('fight', $at.clash, ($at.clash + 1.6), 0.76),
+	@('prosper', ($at.market + 1.2), ($at.boss - 0.2), 0.76),
+	@('name', ($at.empire + 1.0), $total, 0.42),
+	@('play', ($at.empire + 1.6), $total, 0.70)
+)
+$hits = @( # effect, when, volume
+	@('place', ($at.build + 0.7), 1), @('dig', ($at.build + 0.75), 0.7), @('place', ($at.build + 1.35), 1),
+	@('dig', ($at.build + 1.4), 0.7), @('place', ($at.build + 1.85), 1), @('built', ($at.build + 1.95), 0.9),
+	@('built', ($at.build + 2.7), 0.7), @('collect', ($at.grow + 0.5), 0.8), @('collect', ($at.grow + 1.1), 0.8),
+	@('coin', ($at.grow + 1.7), 0.8), @('collect', ($at.grow + 2.4), 0.8), @('open', $at.research, 0.9),
+	@('click', ($at.research + 0.5), 1), @('click', ($at.research + 1.0), 1), @('queen', ($at.queen + 0.3), 0.9),
+	@('horn', $at.march, 1), @('slam', $at.clash, 0.9), @('bite', ($at.clash + 0.3), 0.8), @('spit', ($at.clash + 0.6), 0.7),
+	@('splat', ($at.clash + 0.9), 0.8), @('bite', ($at.clash + 1.2), 0.8), @('zap', ($at.clash + 1.5), 0.6),
+	@('splat', ($at.clash + 1.9), 0.8), @('bite', ($at.clash + 2.3), 0.8), @('capture', ($at.flag + 0.1), 1),
+	@('travel', $at.market, 0.9), @('weather', $at.boss, 0.9), @('roar', ($at.boss + 0.2), 1),
+	@('slam', ($at.boss + 2.0), 0.9), @('slam', ($at.boss + 3.7), 1), @('reward', ($at.empire + 1.0), 0.9)
+)
+$graph = [IO.Path]::GetTempFileName()
+$wav = "$Out.wav"
+
+################ sound
+$map = [IO.File]::ReadAllText((Join-Path $repo 'src\shared\Config\SoundMap.luau'))
+$day = [math]::Round($at.march - $at.build, 3)
+$war = [math]::Round($total - $at.march, 3)
+$a = @(
+	"[0]atrim=0:3.2,afade=t=in:d=0.2,afade=t=out:st=2.4:d=0.8,volume=1.6,aresample=48000[a0]"
+	"[1]atrim=0.26:$(0.26 + $day),asetpts=PTS-STARTPTS,afade=t=out:st=$($day - 0.12):d=0.12,volume=1.1,aresample=48000,adelay=$([int]($at.build * 1000)):all=1[a1]"
+	"[2]atrim=0.03:$(0.03 + $war),asetpts=PTS-STARTPTS,afade=t=out:st=$($war - 0.3):d=0.3,volume=0.9,aresample=48000,adelay=$([int]($at.march * 1000)):all=1[a2]"
+	"[3]aresample=48000,asplit=$($hits.Count)" + ((0..($hits.Count - 1) | ForEach-Object { "[e$_]" }) -join '')
+)
+$all = '[a0][a1][a2]'
+for ($k = 0; $k -lt $hits.Count; $k++) {
+	if ($map -notmatch "\b$($hits[$k][0]) = \{ ([\d.]+), ([\d.]+) \}") { throw "no sound $($hits[$k][0])" }
+	$a += "[e$k]atrim=$($Matches[1]):$($Matches[2]),asetpts=PTS-STARTPTS,volume=$($hits[$k][2]),adelay=$([int]($hits[$k][1] * 1000)):all=1[h$k]"
+	$all += "[h$k]"
+}
+$a += "${all}amix=inputs=$($hits.Count + 3):normalize=0:duration=longest,apad,atrim=0:$total,aformat=channel_layouts=stereo[mix]"
+[IO.File]::WriteAllText($graph, $a -join ";`n")
+ffmpeg -v error -y -i "$audio\ambience_meadow.ogg" -i "$audio\music_day1.ogg" -i "$audio\music_battle.ogg" -i "$audio\effects.ogg" -/filter_complex $graph -map '[mix]' -c:a pcm_f32le $wav
+if ($LASTEXITCODE) { throw 'sound failed' }
+function Get-Loudness($file) {
+	$log = (cmd /c "ffmpeg -hide_banner -nostats -i `"$file`" -af ebur128=peak=true -vn -f null - 2>&1") -join "`n"
+	[double]([regex]::Matches($log, 'I:\s+(-?[\d.]+) LUFS') | Select-Object -Last 1).Groups[1].Value
+	[double]([regex]::Matches($log, 'Peak:\s+(-?[\d.]+) dBFS') | Select-Object -Last 1).Groups[1].Value
+}
+$gain = [math]::Round(-14 - (Get-Loudness $wav)[0], 2)
+
+################ picture
+$in = @()
+$f = @()
+$n = 0
+$frames = 0
+$sum = 0.0
+foreach ($s in $take.Keys) {
+	$sum += $take[$s]
+	$count = [int][math]::Round($sum * 60) - $frames # whole frames, without drifting off the beat
+	$frames += $count
+	$real = [double](ffprobe -v error -show_entries format=duration -of csv=p=0 "$Clips\$s.mp4")
+	$in += '-i', "$Clips\$s.mp4"
+	$look = if ($grade[$s]) { $grade[$s] } else { 'eq=contrast=1.04:saturation=1.06' }
+	$f += "[$n]setpts=(PTS-STARTPTS)*$([math]::Round($count / 60 / $real, 6)),fps=60,tpad=stop_mode=clone:stop_duration=1,trim=end_frame=$count,setpts=PTS-STARTPTS,$look,setsar=1[v$n]"
+	$n++
+}
+$f += ((0..($n - 1) | ForEach-Object { "[v$_]" }) -join '') + "concat=n=${n}:v=1:a=0[p0]"
+$last = 'p0'
+if (-not $Plain) {
+	$i = 0
+	foreach ($w in $words) {
+		$i++
+		$from = [math]::Round($w[1], 3)
+		$long = [math]::Round($w[2] - $w[1], 3)
+		$in += '-loop', '1', '-framerate', '60', '-t', "$long", '-i', "$Captions\$($w[0]).png"
+		$size = 'if(lt(t,0.12),0.5+5*t,if(lt(t,0.24),1.1-0.8333*(t-0.12),1))' # springs open, a little too large at first
+		$fade = if ($w[2] -ge $total) { '' } else { ",fade=t=out:st=$($long - 0.1):d=0.1:alpha=1" }
+		$f += "[$n]format=rgba$fade,scale=w='2*trunc(iw*$size/2)':h='2*trunc(ih*$size/2)':eval=frame,setpts=PTS+$from/TB[c$i]"
+		$f += "[$last][c$i]overlay=x='(W-w)/2':y='H*$($w[3])-h/2':eof_action=pass[p$i]"
+		$last = "p$i"
+		$n++
+	}
+}
+$in += '-i', $wav
+$f += "[$n]volume=${gain}dB,alimiter=limit=0.84:level=0,aresample=48000[sound]"
+[IO.File]::WriteAllText($graph, $f -join ";`n")
+ffmpeg -v error -y @in -/filter_complex $graph -map "[$last]" -map '[sound]' -frames:v $frames -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p -r 60 -c:a aac -b:a 256k -movflags +faststart $Out
+if ($LASTEXITCODE) { throw 'picture failed' }
+Remove-Item $graph, $wav
+$end = Get-Loudness $Out
+"$frames frames, $total s, $($end[0]) LUFS, peak $($end[1]) dB"
+$at.GetEnumerator() | Sort-Object Value | ForEach-Object { '{0} {1:n2}' -f $_.Key, $_.Value }

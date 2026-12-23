@@ -10,18 +10,23 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Palette = require(Shared.Config.Palette)
+local Territories = require(Shared.Config.Territories)
 local Ants = require(Shared.Models.Ants)
 local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local CameraController = require(Client.Controllers.CameraController)
 local Facts = require(Client.UI.Facts)
+local View = require(Client.UI.View)
+local Sides = require(Client.World.Sides)
+local Acts = require(script.Acts)
 local Shots = require(script.Shots)
 
 local SLATE = 0.5 -- seconds of plain colour before and after a take, for finding it in the recording
 local SLATE_COLOR = Color3.fromRGB(255, 0, 255)
 local SLOWEST = 1 / 15 -- a hitch slows the film instead of cutting a piece out of it
 local STEP = "Trailer"
+local WIDE = 16 / 9
 
 local Trailer = {}
 
@@ -56,8 +61,21 @@ local function column(walk: Shots.Walk, frame: CFrame, color: Color3, parent: In
 	end
 end
 
+-- Lays an interface layer out for the 16:9 picture that is cut from the middle of a wider window.
+local function frameLayer(layer: Instance, zoom: number)
+	local root = layer:FindFirstChildWhichIsA("Frame")
+	local scale = root and root:FindFirstChildWhichIsA("UIScale")
+	if root and scale then
+		local size = (Workspace.CurrentCamera :: Camera).ViewportSize
+		scale.Scale = View.scale * zoom
+		root.AnchorPoint = Vector2.new(0.5, 0.5)
+		root.Position = UDim2.fromScale(0.5, 0.5)
+		root.Size = UDim2.fromScale(math.min(1, size.Y * WIDE / size.X) / View.scale, 1 / View.scale)
+	end
+end
+
 -- Takes everything off the screen that is not the yard: menus, labels, Roblox's own buttons and the avatar.
-local function clearStage(trove: Trove.Trove): () -> ()
+local function clearStage(trove: Trove.Trove): ({ [string]: number }?) -> ()
 	local player = Players.LocalPlayer :: Player
 	local gui = player:WaitForChild("PlayerGui")
 	local hidden: { [LayerCollector]: boolean } = {}
@@ -83,11 +101,18 @@ local function clearStage(trove: Trove.Trove): () -> ()
 			end
 		end
 	end)
-	return function() -- every frame: labels come and go with the distance, and the avatar resets itself
+	-- every frame: labels come and go with the distance, and the avatar resets itself. `keep` are layers the take shows
+	return function(keep: { [string]: number }?)
 		for _, child in gui:GetChildren() do
-			if child:IsA("LayerCollector") and child.Name ~= STEP and child.Enabled then
-				hidden[child] = true
-				child.Enabled = false
+			if child:IsA("LayerCollector") and child.Name ~= STEP then
+				local on = keep ~= nil and keep[child.Name] ~= nil
+				if child.Enabled and not on then
+					hidden[child] = true
+				end
+				child.Enabled = on
+				if keep and on then
+					frameLayer(child, keep[child.Name])
+				end
 			end
 		end
 		local character = player.Character
@@ -112,13 +137,28 @@ function Trailer.play(scene: string)
 	filming = true
 	local from = if only then only.keys[1].t else 0
 	local to = if only then only.keys[#only.keys].t else Shots.LENGTH
-	local rate = math.clamp(tonumber(Workspace:GetAttribute("TrailerRate")) or 1, 0.05, 1)
+	-- with tools/trailer's FilmClock the whole game is slowed already, this included
+	local rate = if Workspace:GetAttribute("FilmClock")
+		then 1
+		else math.clamp(tonumber(Workspace:GetAttribute("TrailerRate")) or 1, 0.05, 1)
 	local trove = Trove.new()
 	local camera = Workspace.CurrentCamera :: Camera
 	local wasFov = camera.FieldOfView
 	Bridge.cinema:Fire(true)
 	CameraController.hold(true)
 	local clear = clearStage(trove)
+	-- whose soldiers are whose shows in their colours; the discs and gems would lie over the picture
+	local marks = Sides :: any
+	local place = marks.place
+	marks.place = function(mark: Sides.Mark, _, _, _, _, parts: { BasePart }, frames: { CFrame })
+		for _, part in { mark.disc, mark.gem } :: { any } do
+			table.insert(parts, part)
+			table.insert(frames, CFrame.new(0, 9000, 0))
+		end
+	end
+	trove:add(function()
+		marks.place = place
+	end)
 
 	local screen = trove:add(Instance.new("ScreenGui"))
 	screen.Name = STEP
@@ -150,6 +190,13 @@ function Trailer.play(scene: string)
 
 	local t, waited, after = from, 0, 0
 	local shown: Shots.Take? = nil
+	local plot = Territories.plotCFrame(slot)
+	local act: Acts.Act? = nil
+	local props, played = Trove.new(), 0
+	local moveOn: ((number) -> ())? = nil
+	trove:add(function()
+		props:clean()
+	end)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Last.Value, function(dt: number)
 		if waited < SLATE then
 			waited += dt
@@ -165,12 +212,25 @@ function Trailer.play(scene: string)
 			for owner, crowd in crowds do
 				crowd.Parent = if owner == take then folder else nil :: any
 			end
+			props:clean()
+			act, played, moveOn = Acts[take.scene], 0, nil
+			if act and act.start then
+				moveOn = act.start(props, plot, screen)
+			end
 		end
-		clear()
+		clear(if act and t - take.keys[1].t < (act.hide or math.huge) then act.layers else nil)
 		camera.CameraType = Enum.CameraType.Scriptable -- a spawning avatar takes it back
 		camera.CFrame, camera.FieldOfView = Shots.view(take, slot, t)
 		if walks[take] then
 			walks[take](t - take.keys[1].t)
+		end
+		local since = t - take.keys[1].t
+		if moveOn then
+			moveOn(since)
+		end
+		while act and waited >= SLATE and act.cues[played + 1] and since >= act.cues[played + 1].at do
+			played += 1
+			act.cues[played].run()
 		end
 	end)
 	while after < SLATE do

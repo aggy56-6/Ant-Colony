@@ -57,11 +57,11 @@ local takes: { Take } = {
 		scene = "grow",
 		frame = "plot",
 		keys = {
-			{ t = 6, at = V(-26, 4, -84), look = V(-34, 4, -50), fov = 74, roll = 0 },
-			{ t = 7, at = V(-38, 3.6, -48), look = V(-36, 5, -14), fov = 78, roll = 8 },
-			{ t = 8, at = V(-38, 4, -8), look = V(-16, 6, 26), fov = 80, roll = -12 },
-			{ t = 9, at = V(-12, 5, 34), look = V(24, 6, 40), fov = 78, roll = -10 },
-			{ t = 10, at = V(28, 7, 38), look = V(48, 5, 10), fov = 72, roll = 6 },
+			{ t = 6, at = V(-26, 4, -84), look = V(-36, 6, -50), fov = 62, roll = 0 },
+			{ t = 7, at = V(-38, 3.6, -48), look = V(-36, 6, -14), fov = 66, roll = 8 },
+			{ t = 8, at = V(-38, 4, -8), look = V(-16, 7, 26), fov = 68, roll = -12 },
+			{ t = 9, at = V(-12, 5, 34), look = V(24, 7, 40), fov = 66, roll = -10 },
+			{ t = 10, at = V(28, 7, 38), look = V(50, 7, 14), fov = 62, roll = 6 },
 		},
 	},
 	{ -- the Instinct Tree fills the screen here once the menus are staged
@@ -85,8 +85,8 @@ local takes: { Take } = {
 		scene = "march",
 		frame = "plot",
 		walk = {
-			looks = { "worker", "worker_leaf" },
-			count = 16,
+			looks = { "soldier", "soldier", "beetle", "beetle", "bullet", "bullet" },
+			count = 24,
 			speed = 13,
 			from = CFrame.new(0, 0, -84),
 		},
@@ -99,10 +99,10 @@ local takes: { Take } = {
 		scene = "clash",
 		frame = "plot",
 		keys = {
-			{ t = 14.3, at = V(-29, 6, -453), look = V(-64, 6, -436), fov = 74, roll = 4 },
-			{ t = 14.6, at = V(-28, 6, -450), look = V(4, 5, -466), fov = 72, roll = 0 },
-			{ t = 15.6, at = V(-15, 6, -439), look = V(1, 5, -466), fov = 70 },
-			{ t = 17, at = V(12, 6, -438), look = V(-1, 6, -466), fov = 68 },
+			{ t = 14.3, at = V(-26, 5, -452), look = V(-14, 5, -470), fov = 76, roll = 5 },
+			{ t = 14.7, at = V(-23, 5, -447), look = V(0, 5, -467), fov = 72, roll = 0 },
+			{ t = 15.6, at = V(-11, 4.6, -443), look = V(1, 5, -467), fov = 66 },
+			{ t = 17, at = V(13, 5, -443), look = V(-1, 6, -467), fov = 62 },
 		},
 	},
 	{
@@ -119,21 +119,21 @@ local takes: { Take } = {
 		frame = "market",
 		settle = true,
 		keys = {
-			{ t = 18.5, at = V(-46, 92, -104), look = V(0, 14, 0), fov = 66 },
-			{ t = 19.6, at = V(-52, 40, -84), look = V(0, 12, 0), fov = 66 },
-			{ t = 20.8, at = V(-14, 15, -80), look = V(0, 11, 0), fov = 62 },
-			{ t = 22, at = V(42, 12, -66), look = V(0, 11, 0), fov = 58 },
+			{ t = 18.5, at = V(20, 88, -140), look = V(56, 16, 0), fov = 66 },
+			{ t = 19.6, at = V(44, 40, -104), look = V(82, 14, -8), fov = 66 },
+			{ t = 20.8, at = V(82, 13, -72), look = V(101, 12, -12), fov = 62 },
+			{ t = 22, at = V(122, 9, -60), look = V(101, 12, -12), fov = 58 },
 		},
 	},
 	{
 		scene = "boss",
 		frame = "yard",
 		keys = {
-			{ t = 22, at = V(8, 1.6, 52), look = V(0, 10, 0), fov = 70 },
-			{ t = 23.6, at = V(6, 1.8, 40), look = V(0, 26, 0), fov = 76 },
-			{ t = 24.4, at = V(18, 3, 44), look = V(0, 18, 0), fov = 74 },
-			{ t = 25.8, at = V(46, 6, 26), look = V(0, 14, 0), fov = 68 },
-			{ t = 27, at = V(44, 7, -4), look = V(0, 12, 0), fov = 58 },
+			{ t = 22, at = V(9, 1.7, 36), look = V(0, 13, 0), fov = 70 },
+			{ t = 23.6, at = V(7, 1.9, 27), look = V(0, 19, 0), fov = 78 },
+			{ t = 24.4, at = V(16, 3, 29), look = V(0, 15, 0), fov = 76 },
+			{ t = 25.8, at = V(35, 9, 19), look = V(0, 12, 0), fov = 68 },
+			{ t = 27, at = V(39, 15, -3), look = V(0, 10, 0), fov = 60 },
 		},
 	},
 	{
@@ -142,9 +142,9 @@ local takes: { Take } = {
 		settle = true,
 		keys = {
 			{ t = 27, at = V(0, 26, 70), look = V(0, 8, 0), fov = 60 },
-			{ t = 28, at = V(0, 280, 330), look = V(0, 0, -20), fov = 68 },
-			{ t = 29.5, at = V(0, 760, 940), look = V(0, 0, -90), fov = 74 },
-			{ t = 30, at = V(0, 760, 940), look = V(0, 0, -90), fov = 74 }, -- half a second still, for the loop
+			{ t = 28, at = V(0, 280, 330), look = V(0, 0, 40), fov = 66 },
+			{ t = 29.5, at = V(0, 700, 890), look = V(0, 0, 190), fov = 62 },
+			{ t = 30, at = V(0, 700, 890), look = V(0, 0, 190), fov = 62 }, -- half a second still, for the loop
 		},
 	},
 }
