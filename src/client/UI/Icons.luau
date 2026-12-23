@@ -452,7 +452,7 @@ end)
 icon("speed", { yaw = 14, pitch = 8 }, function(m)
 	for i = 0, 1 do
 		for _, s in { -1, 1 } do
-			rod(m, V(-0.7 + i * 1.1, s * 0.95, 0), V(0.25 + i * 1.1, 0, 0), 0.48, GOLD)
+			rod(m, V(0.7 - i * 1.1, s * 0.95, 0), V(-0.25 - i * 1.1, 0, 0), 0.48, GOLD)
 		end
 	end
 end)

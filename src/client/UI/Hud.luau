@@ -34,11 +34,21 @@ local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
 local TIPS = {
+	"", -- how to run, on this device
 	"Prices change every few minutes. Sell high!",
 	"Territories feed extra workers and pay more Sugar",
 	"Play with friends for +10% Sugar each",
 }
 local TIP_SECONDS = 14
+local function runTip(): string
+	local using = UserInputService:GetLastInputType().Name
+	if using:find("Gamepad", 1, true) then
+		return "Click the left stick to run!"
+	end
+	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		then "Tap Run to cross the yard faster!"
+		else "Hold Shift to run!"
+end
 local MARGIN = 14
 
 export type Hud = { destroy: () -> (), allyAsked: () -> (), collect: () -> () }
@@ -316,7 +326,7 @@ function Hud.mount(layer: Instance): Hud
 			local turn = math.floor((os.clock() - shownAt) / TIP_SECONDS) % (#TIPS + 1)
 			local hourly = if turn == 0 then Economy.hourly(me(), State.world.market.prices) else 0
 			if turn > 0 then
-				message.Text = TIPS[turn]
+				message.Text = if turn == 1 then runTip() else TIPS[turn]
 			elseif hourly >= 1 then
 				message.Text =
 					`Your colony earns {Format.short(hourly)} Sugar an hour, even while you're away!`
@@ -579,6 +589,34 @@ function Hud.mount(layer: Instance): Hud
 			VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		}),
 	})
+	---------------------------------------------------------------- run button, left of Roblox's jump button
+	if View.jump > 0 then
+		local small = View.jumpSize < 100
+		local size = math.floor(View.jumpSize * (if small then 0.8 else 0.7) / View.scale)
+		local run = menuButton("speed", "Run", size, "dew", {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(
+				1,
+				-math.ceil((View.jumpSize * 1.5 + 2) / View.scale),
+				1,
+				-math.ceil((if small then 24 else 108) / View.scale)
+			),
+			Parent = root,
+		}, function()
+			Bridge.sprint:Fire()
+		end)
+		local ring = Ui.frame({
+			Name = "On",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Visible = false,
+			ZIndex = 6,
+			Parent = run,
+		}, { Ui.corner(18), Ui.stroke(5, Theme.white) })
+		trove:add(Bridge.sprinting:Connect(function(on)
+			ring.Visible = on
+		end))
+	end
 	local autoWidth = if compact then 196 else 208
 	local autoSell = Ui.button("Auto Sell", "berry", {
 		LayoutOrder = 1,

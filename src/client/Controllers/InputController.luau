@@ -27,7 +27,7 @@ local InputController = {
 		{ action = "shop", key = Enum.KeyCode.B, hint = "B", pad = Enum.KeyCode.DPadUp },
 		{ action = "map", key = Enum.KeyCode.M, hint = "M", pad = Enum.KeyCode.DPadDown },
 		{ action = "research", key = Enum.KeyCode.N, hint = "N", pad = Enum.KeyCode.ButtonL2 },
-		{ action = "home", key = Enum.KeyCode.H, hint = "H", pad = Enum.KeyCode.ButtonL3 },
+		{ action = "home", key = Enum.KeyCode.H, hint = "H", pad = Enum.KeyCode.ButtonL1 },
 	} :: { Binding },
 }
 

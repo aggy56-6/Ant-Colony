@@ -5,6 +5,7 @@ local Game = {
 	DATASTORE = "AntColony_v1",
 
 	MAX_PLAYERS = 6,
+	SPRINT = { times = 2.2, most = 90 }, -- running, compared with walk.speed; studs a second at most
 	TILE = 3, -- studs per tile
 	PLOT_TILES = 64,
 	CHUNK_TILES = 8, -- land is bought in 8x8-tile chunks

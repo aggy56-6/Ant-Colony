@@ -850,9 +850,16 @@ ClassMethods.Player = {
 		local hum = h:instance("Humanoid", m, "Humanoid")
 		h:instance("Animator", hum, "Animator")
 		hum._props.Health, hum._props.MaxHealth, hum._props.WalkSpeed = 100, 100, 16
+		hum._props.MoveDirection = roblox.Vector3.zero
 		self._props.Character = m
 		m.Parent = h.services.Workspace
 		h:_fire(self, "CharacterAdded", m)
+		-- the engine moves a new character to a spawn pad only now, whatever its CharacterAdded handlers did
+		local pad = self._props.RespawnLocation
+			or h.services.Workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+		if self._props.Character == m then
+			m:PivotTo(if pad then pad.CFrame * roblox.CFrame.new(0, 3.5, 0) else roblox.CFrame.new(0, 100, 0))
+		end
 	end,
 	Kick = function(self, reason)
 		self._h.kicked[self] = reason or true
