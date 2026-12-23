@@ -204,7 +204,7 @@ return {
 		local outcome = t.ok(toEnd(w, d), "it never ended")
 		t.eq(outcome.score, d.state.score)
 		t.eq(outcome.wave, d.state.wave)
-		t.eq(outcome.amber, w.Config.amber(outcome.wave))
+		t.eq(outcome.amber, w.Config.amber(outcome.wave, d.state.entry.start))
 		t.eq(outcome.record, true)
 		t.eq(colony.data.amber - before, outcome.amber)
 		t.eq(root.Anchored, false)
@@ -351,10 +351,11 @@ return {
 				d.send()
 			end
 		end
-		local wave = w.Service.peek(w.colonies[1]).wave
+		local s = w.Service.peek(w.colonies[1])
+		local owed = w.Config.amber(s.wave, s.entry.start)
 		local before = w.colonies[1].data.amber
 		w.h:leave(w.players[1])
-		t.eq(w.colonies[1].data.amber - before, w.Config.amber(wave))
+		t.eq(w.colonies[1].data.amber - before, owed)
 		w.h:advance(5)
 		-- a reset
 		local body = w.players[2].Character

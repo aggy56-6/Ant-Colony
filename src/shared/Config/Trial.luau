@@ -93,6 +93,7 @@ local Trial = {
 		{ wave = 25, amber = 78 },
 		{ wave = 32, amber = 100 },
 	},
+	GIVEN = 4, -- waves that count for each one fought through: who starts late and just stands there gets next to nothing
 	PER_DAY = 160, -- most Amber from it in one UTC day
 
 	-- From an army to a wave. Strength is UnitService.strength; twice the strength is good for two more waves.
@@ -530,7 +531,9 @@ for _, upgrade in Trial.upgrades do
 end
 Trial.byUpgrade = byUpgrade
 
-function Trial.amber(wave: number): number
+-- For a run that began at wave `start` and got to `wave`.
+function Trial.amber(reached: number, start: number): number
+	local wave = math.min(reached, 1 + (reached - start) * Trial.GIVEN)
 	local pay = Trial.pay
 	for i = 2, #pay do
 		local a, b = pay[i - 1], pay[i]

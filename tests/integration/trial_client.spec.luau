@@ -125,7 +125,7 @@ return {
 		t.ok(chosen >= 1, "no wave was cleared")
 		local mine = w.colony.data.trial
 		t.ok(mine.score > 0)
-		t.eq(mine.lastAmber, w.Config.amber(mine.lastWave))
+		t.eq(mine.lastAmber, w.Config.amber(mine.lastWave, 1))
 		t.eq(w.h.unimplemented["RemoteFunction:InvokeServer"], nil)
 		w.press("Leave")
 		w.h:advance(2, 1 / 30)

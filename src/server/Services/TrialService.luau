@@ -68,7 +68,7 @@ local function pay(colony: Colony, run: Run): Outcome
 	end
 	local day = Clock.now() // 86400
 	local today = if mine.day == day then mine.today else 0
-	local owed = if s.kills > 0 then Config.amber(s.wave) else 0
+	local owed = if s.kills > 0 then Config.amber(s.wave, s.entry.start) else 0
 	local amber = math.min(owed, math.max(0, Config.PER_DAY - today))
 	outcome.amber, outcome.full, outcome.record = amber, amber < owed, s.score > mine.score
 	colony:set({ "trial" }, {

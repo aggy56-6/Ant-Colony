@@ -25,7 +25,7 @@ local function runs(entry, skill)
 		local s = Contender.play(Trial, Config, Contender.skill(skill), seed * 101, entry)
 		table.insert(waves, s.wave)
 		table.insert(minutes, s.tick / Config.TICKS / 60 + (s.wave - entry.start + 1) * 4 / 60)
-		table.insert(amber, Config.amber(s.wave))
+		table.insert(amber, Config.amber(s.wave, s.entry.start))
 		table.insert(scores, s.score)
 	end
 	table.sort(waves)

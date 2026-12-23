@@ -99,11 +99,17 @@ return {
 	["Pay rises with every few waves and has an end"] = function(t)
 		local before = 0
 		for wave = 1, 60 do
-			local amber = Config.amber(wave)
+			local amber = Config.amber(wave, 1)
 			t.ok(amber >= before)
 			before = amber
 		end
 		t.eq(before, 100)
+	end,
+
+	["Waves given to a strong army pay once it has fought"] = function(t)
+		t.eq(Config.amber(14, 14), Config.amber(1, 1), "just stood there")
+		t.ok(Config.amber(16, 14) < Config.amber(16, 1))
+		t.eq(Config.amber(20, 14), Config.amber(20, 1), "all of it after a few")
 	end,
 
 	["An army becomes at most fourteen ants, a stronger one stronger ones"] = function(t)
