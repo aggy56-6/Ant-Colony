@@ -27,7 +27,43 @@ local TASTE = {
 	dash = 4,
 	thorns = 3,
 	crumbs = 3,
+	drill = 10,
+	plates = 8,
+	brood = 6,
+	voice = 7,
+	royal = 7,
 }
+-- Armies as tools/war measures them: name, UnitService.strength, soldiers
+Contender.ARMIES = {
+	{ "tutorial", 152, { soldier = 1, worker_guard = 2 } },
+	{ "first hour", 632, { soldier = 2, worker_guard = 2, spitter = 2, ground_beetle = 1 } },
+	{ "evening", 3048, { bullet_ant = 4, ladybird = 2, ground_beetle = 2, spitter = 4, soldier = 4 } },
+	{ "mid", 9565, { venom_adept = 8, bombardier = 2, wasp = 3, cricket = 6, weevil = 3 } },
+	{ "late", 37702, { stag_beetle = 5, firefly = 8, velvet_ant = 5, hornet = 3, medic = 2, antlion = 2 } },
+	{
+		"end",
+		258298,
+		{
+			hercules = 8,
+			emperor_moth = 8,
+			mantis = 6,
+			scorpion = 4,
+			tarantula = 6,
+			banner_major = 1,
+			lacewing = 2,
+		},
+	},
+	{ "best", 710290, { centipede = 17, hercules = 18 } },
+}
+function Contender.entry(h, army, queen)
+	local Units = h:shared("Config/Units")
+	local squads = {}
+	for unit, count in army[3] do
+		local def = Units.byId[unit]
+		table.insert(squads, { unit = unit, count = count, hp = def.hp, damage = def.damage })
+	end
+	return h:shared("Logic/Trial").entry(queen or "nettle", army[2], squads)
+end
 
 function Contender.skill(name)
 	for _, skill in Contender.SKILLS do
@@ -160,6 +196,16 @@ function Contender.new(Trial, Config, skill, seed)
 				held = best
 			end
 		end
+		local close = 0
+		for _, foe in s.foes do
+			local gx, gz = foe.x - hero.x, foe.z - hero.z
+			close += if foe.mood ~= "rise" and gx * gx + gz * gz < 14 * 14
+				then (if foe.kind == "matriarch" then 4 else 1)
+				else 0
+		end
+		if s.tick >= hero.castAt and close >= 4 and roll() < skill.dash + 0.15 then
+			return held + Trial.CAST
+		end
 		if tight and best > 0 and roll() < skill.dash and s.tick >= hero.dashAt then
 			return best + Trial.DASH
 		end
@@ -168,8 +214,8 @@ function Contender.new(Trial, Config, skill, seed)
 end
 
 -- Plays a run to its end. Returns the state.
-function Contender.play(Trial, Config, skill, seed, listen, most)
-	local s = Trial.new(seed)
+function Contender.play(Trial, Config, skill, seed, entry, listen, most)
+	local s = Trial.new(seed, entry)
 	local nextInput = Contender.new(Trial, Config, skill, seed * 7 + 3)
 	while s.phase ~= "over" and s.tick < (most or math.huge) do
 		assert(Trial.step(s, nextInput(s), listen), "refused an input")

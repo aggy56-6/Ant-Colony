@@ -14,7 +14,8 @@ local function setup(options)
 	local colony = h:serverModule("Services/ColonyService").get(p)
 	h:settle(p)
 	colony:set({ "settings", "tutorial" }, 100)
-	p.Character:PivotTo(p.Character:GetPivot().Rotation + h:shared("Config/Territories").MARKET.Position)
+	colony:set({ "queens", "owned" }, { nettle = 1, tempest = 1 })
+	p.Character:PivotTo(p.Character:GetPivot().Rotation + h:shared("Config/Territories").MOUND.Position)
 	h:runScripts("client", p)
 	h:advance(2)
 	local env = h:env("client", p)
@@ -26,12 +27,17 @@ local function setup(options)
 	w.gui = function()
 		return p.PlayerGui:FindFirstChild("Trial")
 	end
+	w.door = function()
+		return p.PlayerGui:FindFirstChild("TrialDoor")
+	end
 	w.enter = function()
 		env.spawn(w.Controller.enter)
+		h:advance(0.5, 1 / 30)
+		w.press("Glint", w.door())
 		h:advance(1, 1 / 30)
 	end
-	w.press = function(name)
-		for _, d in w.gui():GetDescendants() do
+	w.press = function(name, gui)
+		for _, d in (gui or w.gui()):GetDescendants() do
 			if d:IsA("TextButton") and d.Name == name then
 				h:fire(d, "Activated")
 				return
@@ -58,10 +64,44 @@ local function setup(options)
 end
 
 return {
-	["In, a fight with choices, the end, once more, and out"] = function(t)
+	["The door: closed, without a queen, choosing one, and used up"] = function(t)
 		local w = setup()
-		w.enter()
-		t.eq(w.gui(), nil, "the mound is closed")
+		local function headline()
+			w.h:advance(1, 1 / 30)
+			return w.door():FindFirstChild("Headline", true).Text
+		end
+		w.Service.set(false)
+		w.h:advance(1)
+		w.env.spawn(w.Controller.enter)
+		t.eq(headline(), "The mound is closed")
+		w.colony:set({ "queens", "owned" }, {})
+		w.Service.set(true)
+		t.eq(headline(), "You need a queen to enter")
+		local opened
+		w.Bridge.open:Connect(function(name)
+			opened = name
+		end)
+		w.press("Queens", w.door())
+		w.h:advance(0.5)
+		t.eq(opened, "queens")
+		t.eq(w.door(), nil)
+		w.colony:set({ "queens", "owned" }, { nettle = 1, tempest = 1 })
+		w.colony:set({ "queens", "equipped" }, { "nettle" })
+		w.h:advance(1)
+		w.env.spawn(w.Controller.enter)
+		w.h:advance(0.5)
+		t.eq(w.door():FindFirstChild("Ability", true).Text, "Sting Burst") -- the crowned one before a rarer one
+		w.press("tempest", w.door())
+		w.h:advance(0.2)
+		t.eq(w.door():FindFirstChild("Ability", true).Text, "Thunderhead")
+		w.press("Glint", w.door())
+		w.h:advance(2, 1 / 30)
+		t.eq(w.Service.peek(w.colony).entry.queen, "tempest")
+		w.h:assertClean()
+	end,
+
+	["In, a fight with choices, the end, and out"] = function(t)
+		local w = setup()
 		w.Service.set(true)
 		w.h:advance(1)
 		local camera = w.h:service("Workspace").CurrentCamera
@@ -85,13 +125,34 @@ return {
 		t.ok(chosen >= 1, "no wave was cleared")
 		local mine = w.colony.data.trial
 		t.ok(mine.score > 0)
-		t.eq(mine.paid, w.Config.amber(mine.score))
+		t.eq(mine.lastAmber, w.Config.amber(mine.lastWave))
 		t.eq(w.h.unimplemented["RemoteFunction:InvokeServer"], nil)
-		w.press("Play again")
+		w.press("Leave")
 		w.h:advance(2, 1 / 30)
-		t.ok(w.Service.peek(w.colony), "a second run")
-		t.eq(w.gui():FindFirstChild("Records", true), nil)
-		-- pause, leave
+		t.eq(w.gui(), nil)
+		t.eq(w.p.PlayerGui.Hud.Enabled, true)
+		t.eq(w.h:service("Workspace"):FindFirstChild("Trial"), nil)
+		t.eq(w.p.Character.HumanoidRootPart.Anchored, false)
+		t.near((camera.CFrame.Position - seen.Position).Magnitude, 0, 0.1)
+		t.eq(w.Controller.playing(), false)
+		w.env.spawn(w.Controller.enter)
+		w.h:advance(1)
+		t.ok(string.find(w.door():FindFirstChild("Headline", true).Text, "You reached wave", 1, true))
+		w.h:assertClean()
+	end,
+
+	["Pause, and leaving in the middle; leaving at once costs nothing"] = function(t)
+		local w = setup()
+		w.Service.set(true)
+		w.enter()
+		w.press("Pause")
+		w.h:advance(0.5, 1 / 30)
+		w.press("Leave")
+		w.h:advance(2, 1 / 30)
+		t.eq(w.gui(), nil)
+		t.eq(w.colony.data.trial.opening, 0)
+		w.enter()
+		w.h:advance(4, 1 / 30)
 		w.press("Pause")
 		w.h:advance(0.5, 1 / 30)
 		local tick = w.Service.peek(w.colony).tick
@@ -104,11 +165,6 @@ return {
 		w.press("Leave")
 		w.h:advance(2, 1 / 30)
 		t.eq(w.gui(), nil)
-		t.eq(w.p.PlayerGui.Hud.Enabled, true)
-		t.eq(w.h:service("Workspace"):FindFirstChild("Trial"), nil)
-		t.eq(w.p.Character.HumanoidRootPart.Anchored, false)
-		t.near((camera.CFrame.Position - seen.Position).Magnitude, 0, 0.1)
-		t.eq(w.Controller.playing(), false)
 		w.h:assertClean()
 	end,
 
@@ -171,6 +227,9 @@ return {
 		w.h:input(w.env.genv.Enum.KeyCode.Space, "Begin")
 		w.h:advance(1, 1 / 30)
 		t.ok(w.Service.peek(w.colony).hero.dashAt > 0, "Space dashes")
+		w.h:input(w.env.genv.Enum.KeyCode.E, "Begin")
+		w.h:advance(1, 1 / 30)
+		t.ok(w.Service.peek(w.colony).hero.castAt > 0, "E casts")
 		w.h:assertClean()
 	end,
 }

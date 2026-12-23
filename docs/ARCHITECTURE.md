@@ -60,6 +60,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 - Hourly quests (`Config/Hourly`, `HourlyService`): the clock's hour picks three themes for everybody; the targets come from the colony's income, goods and army. A task that isn't possible is never given. What was finished but not claimed is paid when the hour turns, or at the next visit.
 - Challenges (`Config/Challenges`, `ChallengeService`): tracks of five steps, paid once each. `challenges.best` only ever rises, so losing something takes no step away.
 - Drops and the first capture of the day (`Config/Bonus`, `BonusService`): the server picks a drop's time, tile and amount, and wants the avatar beside it. `derived.drop` shows it to its owner, `World/AmberDrop` draws it.
+- Last Ant Standing: see its section below.
 - These count `Bus.feat`, not `Bus.metric`: feats leave out whatever could be repeated for nothing. A place counts once an hour, soldiers of players up to `Hourly.DUELS` an hour, goods collected for time away not at all. Placing a stashed building again fires no "build" metric.
 - `lune run tools/amber [days] [seed]` measures Amber a day by source for a casual and an active player. Run it after changing any reward.
 
@@ -128,6 +129,17 @@ While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/Wo
 - A raised enemy really died, so kills, garrisons and barracks see nothing new. What gets up is a second unit with a `master`: it fills no barracks and no soldier cap, is never saved, and leaves when its time is up or its owner goes.
 - Supports have at least `SUPPORT_SHARE` of the health of their colony's toughest soldier and never make room for a fighter at the cap.
 - On screen: `World/Spells` (web, bubble, raised), `UnitRenderer` (hidden, grounded, the rig's `special` move), `EffectsController.power`. `night_fight` and `night_spells` are the preview scenes.
+
+## Last Ant Standing
+
+A single-player survival fight behind the mound beside the Night Market. Numbers: `Config/Trial`; they are the same for a new and a rich colony.
+
+- **One fight, played twice.** `Logic/Trial` is a pure simulation at 30 ticks a second: one byte of input a tick, its own random numbers, no `math.sin`, positions rounded after every step. `TrialController` runs it at once; `TrialService` replays the inputs (`TrialMoves`, every half second) no faster than the clock allows, and only its state counts. Each batch carries a mark of the state; if it differs, the server's whole state comes back and the client goes on from there. So the state must stay plain data without holes, and `Trial.step` must not read anything but its arguments and the config.
+- **Schedule.** `world.trial = { open, changesAt, best? }`. A run may finish after the mound has closed.
+- **Pay.** `Trial.amber(score)` for the best run of an opening; playing again pays the difference, up to `PER_DAY`. Any end pays what was reached: death, leaving, a reset, a lost connection. `data.trial` remembers.
+- **The avatar** is anchored at the mound by the server for as long as a run lasts. `Bridge.play` hides the yard's interface; toasts go to `Bridge.aside` meanwhile. `CameraController.lend` keeps the controls and lets go of the camera.
+- **Drawing.** `client/Trial/View` builds the arena far from the yard, only during a visit, glides between two ticks and reuses creatures; `client/Trial/Screen` is the interface.
+- `lune run tools/trial [runs]` lets scripted players of six skills play; run it after changing a number, and `tools/amber` after changing the pay. Pictures: the scene `trial_live` and the interface shots `trial_*`. In Studio `/trial` opens the mound.
 
 ## Sound
 

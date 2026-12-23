@@ -433,25 +433,38 @@ function UnitService.onDied(handler: (Unit, string?) -> ())
 	table.insert(deathHandlers, handler)
 end
 
--- What a colony's barracks can field, wounded or not: damage per second and health of a full army, multiplied, rooted.
--- Twice the soldiers is twice the number. Also returns how much of that health flies, 0..1.
-function UnitService.strength(colony: Colony): (number, number)
+-- What a colony's barracks can field, wounded or not: a full army, one row for each barracks that counts.
+function UnitService.squads(colony: Colony): { { unit: string, count: number, hp: number, damage: number } }
 	local force = forces[colony.id]
+	local list = {}
 	if not force then
-		return 0, 0
+		return list
 	end
-	local dps, health, flying = 0, 0, 0
 	local room = colony.data.derived.soldierCap
 	for _, barracks in force.order do
 		local count = math.min(room, barracks.def.squad or 1)
 		room -= count
 		if count > 0 then
 			local stats = statsOf(colony, barracks.uid, barracks.unit)
-			local worth = count * Units.worth(barracks.unit.id)
-			dps += worth * stats.damage / barracks.unit.cooldown
-			health += worth * stats.hp
-			flying += if barracks.unit.class == "flying" then worth * stats.hp else 0
+			table.insert(
+				list,
+				{ unit = barracks.unit.id, count = count, hp = stats.hp, damage = stats.damage }
+			)
 		end
+	end
+	return list
+end
+
+-- Damage per second and health of that army, multiplied, rooted. Twice the soldiers is twice the number. Also returns
+-- how much of that health flies, 0..1.
+function UnitService.strength(colony: Colony): (number, number)
+	local dps, health, flying = 0, 0, 0
+	for _, squad in UnitService.squads(colony) do
+		local def = Units.byId[squad.unit]
+		local worth = squad.count * Units.worth(squad.unit)
+		dps += worth * squad.damage / def.cooldown
+		health += worth * squad.hp
+		flying += if def.class == "flying" then worth * squad.hp else 0
 	end
 	return math.sqrt(dps * health), if health > 0 then flying / health else 0
 end

@@ -1,5 +1,5 @@
 --!strict
--- The interface of a run: health, wave and score, the dash button, banners, the choice between waves, the pause and the
+-- The interface of a run: health, wave, score and swarm, the buttons for dash and ability, banners, the choice between waves, the pause and the
 -- result. It knows nothing about the rules: the controller tells it what to show and hears what was pressed.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -10,6 +10,7 @@ local Client = script.Parent.Parent
 local UI = Client.UI
 local Config = require(Shared.Config.Trial)
 local Logic = require(Shared.Logic.Trial)
+local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
@@ -29,21 +30,21 @@ export type Outcome = {
 	kills: number,
 	seconds: number,
 	amber: number,
-	worth: number,
 	record: boolean,
 	full: boolean,
+	unused: boolean,
 }
 export type Pressed = {
 	dash: () -> (),
+	cast: () -> (),
 	pause: () -> (),
 	resume: () -> (),
 	leave: () -> (),
-	again: () -> (),
 	choose: (number) -> (),
 }
 export type Screen = {
 	update: (Logic.State) -> (),
-	hurt: (number) -> (),
+	hurt: (number) -> (), -- share of her health
 	banner: (string, string?) -> (),
 	cards: ({ string }, { [string]: number }) -> (),
 	paused: () -> (),
@@ -60,14 +61,14 @@ local CARD_PAUSE = 0.35 -- a thumb that was still steering must not choose
 local NEWS = 3 -- seconds
 local Screen = {}
 
--- What a banner says about a wave.
-function Screen.about(wave: number): string?
+-- What a banner says about a wave. Who starts later meets several kinds at once and hears of one in each wave.
+function Screen.about(wave: number, start: number): string?
 	if wave % Config.matriarch.every == 0 then
 		local foe = Config.foes.matriarch
 		return `{foe.name}! {foe.hint}`
 	end
 	for _, foe in Config.foes do
-		if foe.from == wave then
+		if foe.from == wave - start + 1 and foe.from < Config.matriarch.every then
 			return `{foe.name}: {foe.hint}`
 		end
 	end
@@ -78,17 +79,15 @@ end
 function Screen.verdict(o: Outcome): string
 	if o.full then
 		return "That was all the Amber for today. Come back tomorrow!"
-	elseif o.score <= 0 then
+	elseif o.kills <= 0 then
 		return "Beat one enemy to earn Amber"
-	elseif o.amber == 0 then
-		return "An earlier run paid as much. A better score earns more!"
-	elseif o.worth >= Config.pay[#Config.pay].amber then
+	elseif o.wave >= Config.pay[#Config.pay].wave then
 		return "The most a run can pay. Incredible!"
 	end
-	return "A better score earns you more"
+	return "A stronger army gets you further and earns more"
 end
 
-function Screen.new(pressed: Pressed): Screen
+function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Trial"
 	gui.ResetOnSpawn = false
@@ -127,7 +126,9 @@ function Screen.new(pressed: Pressed): Screen
 	local hud: Frame
 	local health: Ui.Bar
 	local waveLabel: TextLabel, scoreLabel: TextLabel, timeLabel: TextLabel
-	local dash: { body: Frame, veil: Frame, pop: Motion.Spring }
+	type Round = { veil: Frame, pop: Motion.Spring, shown: number }
+	local dash: Round, power: Round
+	local swarmLabel: TextLabel
 	local shelf: Frame
 	local redness: UIStroke
 	local red: Motion.Spring
@@ -137,8 +138,7 @@ function Screen.new(pressed: Pressed): Screen
 	local panel: Instance? = nil
 	local closePanel: (() -> ())? = nil
 	local again: (() -> ())? = nil -- shows the panel again after the screen was turned
-	local shown =
-		{ wave = -1, score = -1, second = -1, hp = -1, most = -1, ups = "", ready = true, veil = -1 }
+	local shown = { wave = -1, score = -1, second = -1, hp = -1, most = -1, swarm = -1, ups = "" }
 	local bannerUntil, newsUntil = 0, 0
 	local builtFor = 0
 
@@ -161,13 +161,91 @@ function Screen.new(pressed: Pressed): Screen
 		return label
 	end
 
+	-- A round button that empties when used and fills up again.
+	local function round(o: {
+		name: string,
+		icon: string,
+		tone: string,
+		size: number,
+		position: UDim2,
+		text: string,
+		big: boolean,
+		press: () -> (),
+	}): Round
+		local button, body = Ui.pressable({
+			Name = o.name,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = o.position,
+			Size = UDim2.fromOffset(o.size, o.size),
+			Selectable = false,
+			Parent = hud,
+		}, function() end, "")
+		button.MouseButton1Down:Connect(o.press) -- at the touch, not when the finger is lifted
+		local tone = Theme.tones[o.tone]
+		local veil = Ui.frame({
+			Name = "Veil",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.fromScale(1, 0),
+			BackgroundColor3 = Theme.ink,
+			BackgroundTransparency = 0.35,
+			ZIndex = 4,
+		}, { Ui.round() })
+		local face = Ui.frame({
+			Name = "Face",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.white,
+			ClipsDescendants = true,
+			Parent = body,
+		}, {
+			Ui.round(),
+			Ui.stroke(5),
+			Ui.gloss(tone.light, tone.face),
+			Icons.view(o.icon, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.42),
+				Size = UDim2.fromScale(0.62, 0.62),
+				ZIndex = 3,
+			}, 0.08),
+			veil,
+		})
+		Ui.fit(o.text, if o.big then 30 else 24, {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, if o.big then -8 else 26),
+			Size = UDim2.new(1, if o.big then -14 else 60, 0, 32),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 6,
+			Parent = body,
+		}, 3.5)
+		local grow = Instance.new("UIScale")
+		grow.Parent = face
+		return {
+			veil = veil,
+			pop = Motion.spring(face, 1, 3.2, 0.4, function(value)
+				grow.Scale = math.max(0.5, value)
+			end),
+			shown = -1,
+		}
+	end
+	local function drain(button: Round, rest: number)
+		local veil = math.ceil(math.clamp(rest, 0, 1) * 24) / 24
+		if button.shown ~= veil then
+			if veil == 0 and button.shown > 0 then
+				button.pop.kick(3)
+			end
+			button.shown = veil
+			button.veil.Size = UDim2.fromScale(1, veil)
+			button.veil.Visible = veil > 0
+		end
+	end
+
 	local function build()
 		builtFor = View.scale
 		if root then
 			root:Destroy()
 		end
 		for key in shown do
-			(shown :: any)[key] = if key == "ups" then "?" elseif key == "ready" then true else -1
+			(shown :: any)[key] = if key == "ups" then "?" else -1
 		end
 		local scale = Instance.new("UIScale")
 		scale.Scale = View.scale
@@ -213,6 +291,7 @@ function Screen.new(pressed: Pressed): Screen
 		scoreLabel = pill(2, "0", Theme.soilDark, row)
 		scoreLabel.TextColor3 = Theme.spark
 		timeLabel = pill(3, "0:00", Theme.soilDark, row)
+		swarmLabel = pill(4, "", Theme.tones.leaf.lip, row)
 
 		Ui.button("II", "bark", {
 			Name = "Pause",
@@ -231,76 +310,34 @@ function Screen.new(pressed: Pressed): Screen
 			Parent = hud,
 		}, { Ui.grid(UDim2.fromOffset(50, 50), 6) })
 
-		-- the dash button lies over Roblox's jump button, bigger than it
+		-- the dash button lies over Roblox's jump button, bigger than it, and the ability beside it under the same thumb
 		local touch = View.jumpSize > 0
 		local size = if touch then math.max(118, View.jumpSize * 1.5 / View.scale) else 104
-		local button, body = Ui.pressable({
-			Name = "Dash",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = if touch
-				then UDim2.new(
-					1,
-					-View.jumpSize * 1.02 / View.scale - 16,
-					1,
-					-View.jumpSize * 0.85 / View.scale - 16
-				)
-				else UDim2.new(1, -92, 1, -96),
-			Size = UDim2.fromOffset(size, size),
-			Selectable = false,
-			Parent = hud,
-		}, function() end, "")
-		button.MouseButton1Down:Connect(pressed.dash) -- at the touch, not when the finger is lifted
-		local tone = Theme.tones.dew
-		local veil = Ui.frame({
-			Name = "Veil",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.fromScale(1, 0),
-			BackgroundColor3 = Theme.ink,
-			BackgroundTransparency = 0.35,
-			ZIndex = 4,
-		}, { Ui.round() })
-		local face = Ui.frame({
-			Name = "Face",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
-			ClipsDescendants = true,
-			Parent = body,
-		}, {
-			Ui.round(),
-			Ui.stroke(5),
-			Ui.gloss(tone.light, tone.face),
-			Icons.view("speed", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.42),
-				Size = UDim2.fromScale(0.62, 0.62),
-				ZIndex = 3,
-			}, 0.08),
-			veil,
+		local x = if touch then -View.jumpSize * 1.02 / View.scale - 16 else -92
+		local y = if touch then -View.jumpSize * 0.85 / View.scale - 16 else -96
+		local pad = Pointer.kind() == "gamepad"
+		dash = round({
+			name = "Dash",
+			icon = "speed",
+			tone = "dew",
+			size = size,
+			position = UDim2.new(1, x, 1, y),
+			text = if touch then "Dash" elseif pad then "Dash (A)" else "Dash [Space]",
+			big = touch,
+			press = pressed.dash,
 		})
-		local kind = Pointer.kind()
-		Ui.fit(
-			if touch then "Dash" elseif kind == "gamepad" then "Dash (A)" else "Dash [Space]",
-			if touch then 30 else 24,
-			{
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, if touch then -8 else 26),
-				Size = UDim2.new(1, if touch then -20 else 50, 0, 32),
-				TextXAlignment = Enum.TextXAlignment.Center,
-				ZIndex = 6,
-				Parent = body,
-			},
-			3.5
-		)
-		local grow = Instance.new("UIScale")
-		grow.Parent = face
-		dash = {
-			body = body,
-			veil = veil,
-			pop = Motion.spring(face, 1, 3.2, 0.4, function(value)
-				grow.Scale = math.max(0.5, value)
-			end),
-		}
+		power = round({
+			name = "Ability",
+			icon = ability.icon,
+			tone = "plum",
+			size = size * 1.05,
+			position = if touch
+				then UDim2.new(1, x - size * 1.02, 1, y - size * 0.32)
+				else UDim2.new(1, x - size - 70, 1, y),
+			text = if touch then ability.name elseif pad then `{ability.name} (X)` else `{ability.name} [E]`,
+			big = touch,
+			press = pressed.cast,
+		})
 
 		local bannerScale = Instance.new("UIScale")
 		bannerTitle = Ui.title("", if View.compact then 78 else 84, "gold", {
@@ -357,7 +394,7 @@ function Screen.new(pressed: Pressed): Screen
 		if shown.hp ~= hero.hp or shown.most ~= hero.most then
 			shown.hp, shown.most = hero.hp, hero.most
 			local share = hero.hp / hero.most
-			health.set(share, `{math.ceil(hero.hp)} / {hero.most}`)
+			health.set(share, `{Format.short(math.ceil(hero.hp))} / {Format.short(math.ceil(hero.most))}`)
 			health.setColor(
 				if share > 0.55
 					then Theme.level.ok
@@ -369,6 +406,17 @@ function Screen.new(pressed: Pressed): Screen
 			shown.wave = s.wave
 			waveLabel.Text = `Wave {s.wave}`
 		end
+		local up, all = 0, 0
+		for _, ant in s.ants do
+			all += if ant.till == 0 then 1 else 0
+			up += if ant.down then 0 else 1
+		end
+		if shown.swarm ~= up * 100 + all then
+			shown.swarm = up * 100 + all
+			swarmLabel.Text = `Swarm {up}/{all}`
+			swarmLabel.TextColor3 = if up == 0 then Theme.bad else Theme.text;
+			(swarmLabel.Parent :: Frame).Visible = all > 0
+		end
 		if shown.score ~= s.score then
 			shown.score = s.score
 			scoreLabel.Text = Format.commas(s.score)
@@ -378,18 +426,8 @@ function Screen.new(pressed: Pressed): Screen
 			shown.second = second
 			timeLabel.Text = string.format("%d:%02d", second // 60, second % 60)
 		end
-		local rest = math.max(0, hero.dashAt - s.tick) / (hero.dashRest + Config.hero.dash)
-		local veil = math.ceil(rest * 24) / 24
-		if shown.veil ~= veil then
-			shown.veil = veil
-			dash.veil.Size = UDim2.fromScale(1, veil)
-			dash.veil.Visible = veil > 0
-			local ready = veil == 0
-			if ready and not shown.ready then
-				dash.pop.kick(3)
-			end
-			shown.ready = ready
-		end
+		drain(dash, (hero.dashAt - s.tick) / (hero.dashRest + Config.hero.dash))
+		drain(power, (hero.castAt - s.tick) / hero.castRest)
 		local ups = ""
 		for _, upgrade in Config.upgrades do
 			ups ..= `{s.ups[upgrade.id] or 0},`
@@ -536,7 +574,7 @@ function Screen.new(pressed: Pressed): Screen
 		again = paused
 		local body, footer, close = Popups.dialog(root, "Taking a breath", "clock", 74)
 		closePanel = close
-		Ui.body("Leave now and keep the Amber for your score.", 26, {
+		Ui.body("Leave now and keep the Amber for your wave. This was your fight for this opening.", 26, {
 			Size = UDim2.fromScale(1, 1),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Center,
@@ -553,7 +591,6 @@ function Screen.new(pressed: Pressed): Screen
 		clear()
 		local counted = false
 		local function show()
-			local open = State.world.trial.open
 			local best = State.world.trial.best
 			local title = if o.record and o.score > 0 then "New record!" else "Well fought!"
 			local body, footer, close = Popups.dialog(root, title, "mandibles", 262, nil, { width = 640 })
@@ -627,21 +664,19 @@ function Screen.new(pressed: Pressed): Screen
 					end
 				end)
 			end
-			local size = UDim2.fromOffset(230, View.touch)
-			local leave =
-				Ui.button("Leave", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, pressed.leave)
-			if open then
-				Popups.selectOnGamepad(
-					Ui.button(
-						"Play again",
-						"leaf",
-						{ Name = "Glint", LayoutOrder = 2, Size = size, Parent = footer },
-						pressed.again
-					)
-				)
-			else
-				Popups.selectOnGamepad(leave)
-			end
+			local wait = math.max(0, Config.again(Clock.now()) - Clock.now())
+			Ui.fit(`The mound opens again in {Format.time(math.ceil(wait / 60) * 60)}`, 24, {
+				Name = "Again",
+				LayoutOrder = 1,
+				Size = UDim2.fromOffset(330, View.touch),
+				Parent = footer,
+			}, 2)
+			Popups.selectOnGamepad(Ui.button("Leave", "leaf", {
+				Name = "Leave",
+				LayoutOrder = 2,
+				Size = UDim2.fromOffset(220, View.touch),
+				Parent = footer,
+			}, pressed.leave))
 		end
 		again = show
 		hud.Visible = false
@@ -677,7 +712,7 @@ function Screen.new(pressed: Pressed): Screen
 	return {
 		update = update,
 		hurt = function(amount)
-			red.set(math.min(0.6, 0.25 + amount / 60))
+			red.set(math.min(0.6, 0.25 + amount * 1.6))
 			red.to(0)
 		end,
 		banner = function(title, text)

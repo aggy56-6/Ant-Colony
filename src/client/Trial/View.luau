@@ -7,9 +7,11 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Config = require(Shared.Config.Trial)
+local Queens = require(Shared.Config.Queens)
 local Logic = require(Shared.Logic.Trial)
 local Kit = require(Shared.Models.Kit)
 local Models = require(Shared.Models.Trial)
+local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
 local Movers = require(Client.Effects.Movers)
@@ -18,12 +20,12 @@ local Particles = require(Client.Effects.Particles)
 local State = require(Client.State)
 local Motion = require(Client.UI.Motion)
 local Theme = require(Client.UI.Theme)
+local Sides = require(Client.World.Sides)
 
 export type View = {
 	keep: (Logic.State) -> (), -- before each tick: where everybody was
 	listen: (string, number, number, number, string, number) -> (),
 	draw: (Logic.State, number, number) -> (), -- how far into the next tick (0..1), seconds since the last frame
-	reset: () -> (), -- for another run
 	destroy: () -> (),
 }
 type Actor = {
@@ -37,6 +39,16 @@ type Actor = {
 	marker: Models.Marker?,
 	markerKind: string,
 	seen: number, -- the last frame it was alive in
+}
+type Follower = { rig: Models.Rig, x: number, z: number, struckAt: number, lit: number, seen: number }
+type Burst = {
+	piece: Models.Marker,
+	key: string,
+	at: CFrame,
+	t: number,
+	seconds: number,
+	follow: boolean,
+	to: CFrame?,
 }
 type Corpse = { rig: Models.Rig, kind: string, at: CFrame, t: number, state: Models.State }
 type Shown = { piece: Models.Marker, kind: string, seen: number, since: number }
@@ -63,6 +75,8 @@ local BLOOD = {
 	matriarch = Kit.rgb(206, 90, 200),
 } :: { [string]: Color3 }
 
+local MINE: Color3, ENEMY: Color3 = (Sides.colors :: any).mine, (Sides.colors :: any).enemy
+
 local FOV = 52
 local LOOK = Vector3.new(0, 57, 30) -- from what the camera looks at to the camera
 local FOLLOW = 7 -- how quickly it catches up
@@ -76,7 +90,7 @@ function View.camera(focus: Vector3): CFrame
 	return CFrame.lookAt(focus + LOOK, focus)
 end
 
-function View.new(colour: Color3): View
+function View.new(colour: Color3, entry: Logic.Entry): View
 	local trove = Trove.new()
 	local folder = trove:add(Instance.new("Folder"))
 	folder.Name = "Trial"
@@ -90,14 +104,17 @@ function View.new(colour: Color3): View
 	local corpses: { Corpse } = {}
 	local builtNow = 0
 	local function build(kind: string): Models.Rig
-		local rig = Models.rig(kind :: Models.Kind, colour)
+		local rig = if kind == "queen"
+			then Models.queen(entry.queen, colour)
+			elseif Config.foes[kind] then Models.rig(kind :: Models.Kind, ENEMY)
+			else Models.soldier(kind, MINE)
 		rig.at = PARK
 		Models.pose(rig, "idle", 0, 0)
 		rig.model.Parent = folder
 		return rig
 	end
 	local function hire(kind: string): Models.Rig?
-		local spare = table.remove(free[kind])
+		local spare = if free[kind] then table.remove(free[kind]) else nil
 		if spare then
 			return spare
 		elseif builtNow >= NEW_A_FRAME then
@@ -109,15 +126,29 @@ function View.new(colour: Color3): View
 	-- Back to how it was built, whatever its end did to it.
 	local function retire(rig: Models.Rig)
 		Models.flash(rig, nil)
-		for i, part in rig.body.parts do
+		for i, part in rig.parts do
 			part.Size, part.Color = rig.sizes[i], rig.colors[i]
 		end
 		rig.fresh, rig.swollen, rig.state = true, 0, ""
 		rig.at = PARK
 		Models.pose(rig, "idle", 0, 0)
+		free[rig.kind] = free[rig.kind] or {}
 		table.insert(free[rig.kind], rig)
 	end
-	for kind, count in READY do
+	local ability = Config.abilities[entry.queen]
+	-- everybody who comes along, and her mirages, before the curtain opens
+	local wanted = table.clone(READY)
+	for _, recruit in entry.ants do
+		wanted[recruit.unit] = (wanted[recruit.unit] or 0) + 1
+	end
+	for _, part in ability.parts do
+		if part.act == "decoys" then
+			wanted.queen = part.count or 0
+		elseif part.act == "call" then
+			wanted.worker_guard = (wanted.worker_guard or 0) + (part.count or 0)
+		end
+	end
+	for kind, count in wanted do
 		free[kind] = {}
 		for _ = 1, count do
 			table.insert(free[kind], build(kind))
@@ -125,6 +156,8 @@ function View.new(colour: Color3): View
 	end
 
 	-- warnings, shots and crumbs, reused by kind
+	local magic = Queens.byId[entry.queen].color
+	magic = magic:Lerp(WHITE, math.max(0, 0.75 - math.max(magic.R, magic.G, magic.B))) -- a dark light is none
 	local pieces: { [string]: { Models.Marker } } = {}
 	local makers: { [string]: () -> Models.Marker } = {
 		line = function()
@@ -148,10 +181,47 @@ function View.new(colour: Color3): View
 		crumb = function()
 			return Models.spark(CRUMB)
 		end,
+		missile = function()
+			return Models.missile(1.5, magic)
+		end,
+		sting = function()
+			return Models.missile(0.8, MINE)
+		end,
+		bolt = function()
+			return Models.bolt(magic)
+		end,
+		lick = function()
+			return Models.mend(3, Theme.good)
+		end,
 	}
+	-- the shapes of an ability come in many sizes: "nova 12"
+	local shapes: { [string]: (number) -> Models.Marker } = {
+		nova = function(size)
+			return Models.nova(size, magic)
+		end,
+		field = function(size)
+			return Models.field(size, magic)
+		end,
+		mend = function(size)
+			return Models.mend(size, magic)
+		end,
+		dome = function(size)
+			return Models.dome(size, magic)
+		end,
+		gust = function(size)
+			return Models.gust(size, 22, magic)
+		end,
+		streak = function(size)
+			return Models.gust(size, 7, magic)
+		end,
+	}
+	local function make(kind: string): Models.Marker
+		local shape, size = string.match(kind, "^(%a+) (%d+%.?%d*)$")
+		return if shape then shapes[shape :: string](tonumber(size) :: number) else makers[kind]()
+	end
 	local function lend(kind: string): Models.Marker
 		local spare = if pieces[kind] then table.remove(pieces[kind]) else nil
-		local piece = spare or makers[kind]()
+		local piece = spare or make(kind)
 		piece.model.Parent = folder
 		return piece
 	end
@@ -169,18 +239,35 @@ function View.new(colour: Color3): View
 	end)
 	local things: { [number]: Shown } = {}
 
-	-- the champion and what it carries
-	local champion = build("champion")
+	local bursts: { Burst } = {}
+	-- A shape that plays once. `follow`: it stays with the queen; `to`: it flies there.
+	local function burst(key: string, at: CFrame, seconds: number, follow: boolean?, to: CFrame?)
+		table.insert(bursts, {
+			piece = lend(key),
+			key = key,
+			at = at,
+			t = 0,
+			seconds = seconds,
+			follow = follow == true,
+			to = to,
+		})
+	end
+
+	-- the queen and what she carries
+	local champion = build("queen")
+	local followers: { [number]: Follower } = {}
+	local castAt, rushing, ghostly = -9, 0.3, false
+	local current: Logic.State? = nil
+	local dome: Models.Marker? = nil
+	local domeAt = 0
+	local doubles: { [number]: Models.Rig } = {} -- her mirages
+	local solid: { number } = {}
+	for i, part in champion.parts do
+		solid[i] = part.Transparency
+	end
 	local heroHeading, biteX, biteZ, biteAt, dashAt, heroLit = math.pi, 0, 0, -9, -9, -9
 	local overAt: number? = nil
 	local heroX, heroZ = 0, 0
-	local shadow = Kit.cylinder(folder, PARK, 0.12, 5.4, {
-		color = colour:Lerp(WHITE, 0.25),
-		material = Enum.Material.Neon,
-		transparency = 0.35,
-		shadow = false,
-		name = "Mark",
-	})
 	local cloud = Kit.cylinder(folder, PARK, 0.14, 1, {
 		color = ACID,
 		material = Enum.Material.Neon,
@@ -270,6 +357,45 @@ function View.new(colour: Color3): View
 		})
 	end
 
+	local function fall(id: number)
+		local f = followers[id]
+		if f then
+			followers[id] = nil
+			Models.flash(f.rig, nil)
+			table.insert(corpses, { rig = f.rig, kind = f.rig.kind, at = f.rig.at, t = 0, state = "die" })
+		end
+	end
+
+	-- What one part of her ability looks like. Fields, stings and mirages are drawn from the state.
+	local function wonder(part: Config.Part, x: number, z: number)
+		local s = current
+		local at = CFrame.new(world(x, 0, z))
+		local aim = if s and s.hero.ax ^ 2 + s.hero.az ^ 2 > 0.1
+			then CFrame.lookAt(at.Position, at.Position + Vector3.new(s.hero.ax, 0, s.hero.az))
+			else at
+		if part.act == "nova" then
+			burst(`nova {part.radius}`, at, 0.55)
+			jolt(0.35)
+		elseif part.act == "gust" then
+			burst(`gust {part.length}`, aim, 0.5)
+		elseif part.act == "rush" then
+			rushing = (part.life or 0) / TICKS
+			dashAt = now
+			burst("streak 31", aim, 0.55)
+			jolt(0.4)
+		elseif part.act == "mend" then
+			burst(`mend {part.radius}`, at, 1.1, true)
+		elseif part.act == "call" or part.act == "frenzy" then
+			Particles.burst("dust", world(x, 0.6, z), Kit.rgb(226, 200, 150), 14, 5)
+		elseif part.act == "shield" and s then
+			for _, ant in s.ants do
+				if not ant.down then
+					burst("dome 2.5", CFrame.new(world(ant.x, 0, ant.z)), 0.9)
+				end
+			end
+		end
+	end
+
 	local function listen(what: string, x: number, z: number, id: number, kind: string, amount: number)
 		local actor = actors[id]
 		if what == "bite" then
@@ -279,12 +405,16 @@ function View.new(colour: Color3): View
 			if actor then
 				actor.lit = now + 0.08
 			end
-			if (kind == "matriarch" or kind == "brute") and amount >= 5 then
+			if
+				(kind == "matriarch" or kind == "brute")
+				and current
+				and amount >= current.hero.power * 0.5
+			then
 				say(
 					x + (id + frame) % 3 - 1,
 					Config.foes[kind].size * 2 + 1,
 					z,
-					tostring(math.floor(amount + 0.5)),
+					Format.short(math.floor(amount + 0.5)),
 					WHITE
 				)
 			end
@@ -302,11 +432,44 @@ function View.new(colour: Color3): View
 			bury(id)
 		elseif what == "hurt" then
 			heroLit = now + 0.12
-			jolt(0.25 + amount * 0.02)
-			say(x, 6, z, `-{math.max(1, math.floor(amount + 0.5))}`, RED)
+			jolt(0.25 + 2 * amount / (if current then current.hero.most else 100))
+			say(x, 6, z, `-{Format.short(math.max(1, math.floor(amount + 0.5)))}`, RED)
 			Bridge.sound:Fire("lost", 1.6)
+		elseif what == "shielded" then
+			Bridge.soundAt:Fire("click", world(x, 1, z))
+		elseif what == "cast" then
+			castAt = now
+			excitement = math.min(1, excitement + 0.4)
+			Bridge.sound:Fire("queen")
+		elseif what == "act" then
+			wonder(ability.parts[id], x, z)
+		elseif what == "bolt" then
+			burst("bolt", CFrame.new(world(x, 0, z)), 0.4)
+			Bridge.soundAt:Fire("zap", world(x, 1, z))
+		elseif what == "burst" then
+			burst(`nova {amount}`, CFrame.new(world(x, 0, z)), 0.55)
+			Bridge.soundAt:Fire("poof", world(x, 1, z))
+		elseif what == "nip" or what == "shoot" then
+			local f = followers[id]
+			if f then
+				f.struckAt = now
+				if what == "shoot" then
+					local from = f.rig.at.Position + Vector3.new(0, 1.6, 0)
+					local to = world(x, 1.6, z)
+					if (to - from).Magnitude > 1 then
+						burst("sting", CFrame.lookAt(from, to), 0.12, false, CFrame.lookAt(to, to * 2 - from))
+					end
+				end
+			end
+		elseif what == "lick" then
+			burst("lick", CFrame.new(world(x, 0, z)), 0.5)
+		elseif what == "fall" then
+			fall(id)
+			crumbs(x, z, MINE, 4, 0.6, 8)
+		elseif what == "rally" then
+			Movers.ring(world(x, 0.3, z), 4, Theme.good, 0.4, 0, 0.3)
 		elseif what == "dash" then
-			dashAt = now
+			dashAt, rushing = now, 0.3
 			Particles.burst("dust", world(x, 0.6, z), Kit.rgb(226, 200, 150), 8, 2)
 			Bridge.sound:Fire("travel", 1.5)
 		elseif what == "spit" then
@@ -332,7 +495,7 @@ function View.new(colour: Color3): View
 			Bridge.soundAt:Fire("poof", world(x, 1, z))
 			Bridge.soundAt:Fire("splat", world(x, 1, z))
 		elseif what == "eat" then
-			say(x, 4, z, `+{amount}`, Theme.good)
+			say(x, 4, z, `+{Format.short(math.ceil(amount))}`, Theme.good)
 			Bridge.sound:Fire("heal")
 		elseif what == "clear" then
 			excitement = 1
@@ -466,6 +629,67 @@ function View.new(colour: Color3): View
 		warn(a, foe, rig.at, alpha)
 	end
 
+	-- One of her swarm.
+	local function drawAnt(s: Logic.State, ant: Logic.Ant, alpha: number, lazy: boolean)
+		local f = followers[ant.id]
+		if not f then
+			local rig = hire(ant.unit)
+			if not rig then
+				return
+			end
+			f = { rig = rig, x = ant.x, z = ant.z, struckAt = -9, lit = -1, seen = frame }
+			followers[ant.id] = f
+		end
+		local a = f :: Follower
+		a.seen = frame
+		if lazy then
+			return
+		end
+		local rig = a.rig
+		local dx, dz = ant.x - a.x, ant.z - a.z
+		local fighting = s.phase == "fight"
+		local speed = if fighting or s.phase == "cheer" then math.sqrt(dx * dx + dz * dz) * TICKS else 0
+		local at = world(a.x + dx * alpha, 0, a.z + dz * alpha)
+		local looks = Vector3.new(ant.fx, 0, ant.fz)
+		rig.at = if looks.Magnitude > 0.05 then CFrame.lookAt(at, at + looks) else CFrame.new(at)
+		-- its blow has landed already, so the move starts just before that
+		local since = now - a.struckAt + rig.time.attack * Models.STRIKE_AT * 0.7
+		local state: Models.State, t = "idle", now + ant.id
+		if since < rig.time.attack then
+			state, t = "attack", since
+		elseif speed > 1 then
+			state = "walk"
+		elseif not fighting and s.phase ~= "over" then
+			state = "cheer"
+		end
+		local wild = s.tick < s.hero.frenzy and (now * 5 + ant.id * 0.3) % 1 < 0.35
+		Models.flash(rig, if wild then HONEY else nil)
+		Models.pose(rig, state, t, speed)
+	end
+
+	local function ghost(on: boolean)
+		if ghostly ~= on then
+			ghostly = on
+			for i, part in champion.parts do
+				part.Transparency = if on then math.max(solid[i], 0.65) else solid[i]
+			end
+		end
+	end
+
+	-- Her shell of shield or iron, for as long as it holds.
+	local function shell(s: Logic.State, at: CFrame)
+		local on = s.phase == "fight" and (s.hero.shield > 0 or s.tick < s.hero.iron)
+		if on then
+			if not dome then
+				dome, domeAt = lend("dome 5"), now
+			end
+			(dome :: Models.Marker).show(at, math.min(0.75, (now - domeAt) / 8))
+		elseif dome then
+			giveBack("dome 5", dome)
+			dome = nil
+		end
+	end
+
 	local function thing(id: number, kind: string): Shown
 		local shown = things[id]
 		if not shown then
@@ -503,8 +727,10 @@ function View.new(colour: Color3): View
 		local state: Models.State, t = "idle", now
 		if overAt then
 			state, t = "die", now - overAt
-		elseif now - dashAt < 0.3 then
-			state, t = "special", now - dashAt
+		elseif now - castAt < champion.time.cast then
+			state, t = "cast", now - castAt
+		elseif now - dashAt < rushing then
+			state, t = "special", math.min(now - dashAt, champion.time.special)
 		elseif biting < attack then
 			state, t = "attack", biting
 		elseif s.phase == "cheer" or s.phase == "choose" then
@@ -514,10 +740,11 @@ function View.new(colour: Color3): View
 		end
 		Models.flash(champion, if heroLit > now then RED else nil)
 		Models.pose(champion, state, t, speed)
-		if now - dashAt < 0.24 and frame % 2 == 0 then
+		if now - dashAt < rushing * 0.8 and frame % 2 == 0 then
 			Movers.flash(at + Vector3.new(0, 1.4, 0), 2.6, colour:Lerp(WHITE, 0.4), 0.22, 0)
 		end
-		shadow.CFrame = CFrame.new(at + Vector3.new(0, 0.16, 0)) * LYING
+		ghost(s.tick < hero.unseen and s.phase == "fight")
+		shell(s, CFrame.new(at))
 		cloud.CFrame = if s.ups.acid then CFrame.new(at + Vector3.new(0, 0.1, 0)) * LYING else PARK
 		if s.ups.acid then
 			local wide = 2 * Logic.cloud(s) * (1 + 0.03 * math.sin(now * 5))
@@ -570,12 +797,23 @@ function View.new(colour: Color3): View
 		now += dt
 		frame += 1
 		builtNow = 0
+		current = s
 		local clock = (s.tick + alpha) / TICKS
 		local middle = drawHero(s, alpha, dt)
 		-- on a slow device every second one waits a frame
 		local slow = Pace.level > 1 or State.me.settings.lowDetail == true
 		for i, foe in s.foes do
 			drawFoe(foe, alpha, clock, slow and (i + frame) % 2 == 0)
+		end
+		for i, ant in s.ants do
+			if not ant.down then
+				drawAnt(s, ant, alpha, slow and (i + frame) % 2 == 0)
+			end
+		end
+		for id, f in followers do
+			if f.seen ~= frame then
+				fall(id)
+			end
 		end
 		for id, actor in actors do
 			if actor.seen ~= frame then -- the server knew better
@@ -599,6 +837,52 @@ function View.new(colour: Color3): View
 			local shown = thing(shot.id, "glob")
 			local at = world(shot.x + shot.vx * (alpha - 1), 2.2, shot.z + shot.vz * (alpha - 1))
 			shown.piece.show(CFrame.lookAt(at, at + Vector3.new(shot.vx, 0, shot.vz)), now - shown.since)
+		end
+		for _, dart in s.darts do
+			local shown = thing(dart.id, "missile")
+			local at = world(dart.x + dart.vx * (alpha - 1), 2, dart.z + dart.vz * (alpha - 1))
+			shown.piece.show(CFrame.lookAt(at, at + Vector3.new(dart.vx, 0, dart.vz)), now - shown.since)
+		end
+		for _, field in s.fields do
+			local part = ability.parts[field.part]
+			local kind = if part.queen and not part.damage then "mend" else "field"
+			local at = if part.follow then ORIGIN + middle else world(field.x, 0, field.z)
+			thing(field.id, `{kind} {math.min(58, part.radius or 0)}`).piece.show(
+				CFrame.new(if (part.radius or 0) > 58 then ORIGIN else at),
+				1 - (field.left - alpha) / (part.life or 1)
+			)
+		end
+		for _, decoy in s.decoys do
+			local double = doubles[decoy.id] or hire("queen")
+			if not double then
+				continue
+			end
+			doubles[decoy.id] = double
+			double.at = CFrame.new(world(decoy.x, 0, decoy.z)) * CFrame.Angles(0, decoy.id * 2, 0)
+			Models.pose(double, "cheer", now + decoy.id, 0)
+		end
+		for id, double in doubles do
+			local there = false
+			for _, decoy in s.decoys do
+				there = there or decoy.id == id
+			end
+			if not there then
+				doubles[id] = nil
+				retire(double)
+			end
+		end
+		for i = #bursts, 1, -1 do
+			local b = bursts[i]
+			b.t += dt
+			local k = b.t / b.seconds
+			if k >= 1 then
+				table.remove(bursts, i)
+				giveBack(b.key, b.piece)
+			elseif b.to then
+				b.piece.show(b.at:Lerp(b.to, k), b.t)
+			else
+				b.piece.show(if b.follow then CFrame.new(ORIGIN + middle) else b.at, k)
+			end
 		end
 		for _, ring in s.rings do
 			local rule = Config.matriarch.ring
@@ -637,31 +921,16 @@ function View.new(colour: Color3): View
 		look(middle, dt)
 	end
 
-	local function reset()
-		for id in actors do
-			bury(id)
-		end
-		for _, c in corpses do
-			retire(c.rig)
-		end
-		table.clear(corpses)
-		for id, shown in things do
-			things[id] = nil
-			giveBack(shown.kind, shown.piece)
-		end
-		for _, n in numbers do
-			n.t, n.gui.Enabled = 9, false
-		end
-		overAt, biteAt, dashAt, heroLit = nil, -9, -9, -9
-		heroX, heroZ, heroHeading = 0, 0, 0
-		shake, focus = 0, ORIGIN
-		champion.fresh = true
-	end
-
 	folder.Parent = Workspace
 	return {
 		keep = function(s)
 			heroX, heroZ = s.hero.x, s.hero.z
+			for _, ant in s.ants do
+				local f = followers[ant.id]
+				if f then
+					f.x, f.z = ant.x, ant.z
+				end
+			end
 			for _, foe in s.foes do
 				local actor = actors[foe.id]
 				if actor then
@@ -671,7 +940,6 @@ function View.new(colour: Color3): View
 		end,
 		listen = listen,
 		draw = draw,
-		reset = reset,
 		destroy = function()
 			trove:clean()
 		end,
