@@ -12,6 +12,16 @@ export type Perk = {
 	step: number, -- per level
 	costs: { number }, -- shared Sugar, by level
 }
+export type Fact = { icon: string, text: string }
+-- A way to win trophies, and how the Trophies tab tells it: a title and a few facts, each with a picture.
+export type Way = {
+	id: string,
+	icon: string,
+	title: string,
+	facts: { Fact },
+	metric: string?, -- a feat (Bus.feat) that pays by its argument, all of these within EXTRA_CAP a day
+	pays: { [string]: number }?,
+}
 export type Quest = { id: string, metric: string, target: number, xp: number, text: string } -- metric as in Bus.metric
 
 local Supercolony = {
@@ -32,6 +42,10 @@ local Supercolony = {
 		{ trophies = 100000, members = 50 },
 	},
 	VICTIM_CAP = 50, -- trophies a member can take from one rival per day, so farming a friend doesn't pay
+	-- Trophies a member can win a day with everything else together. Less than one rival gives, so that rivals stay the best
+	-- way, but enough that a yard without any still leads somewhere.
+	EXTRA_CAP = 40,
+	HANDOVER = 3600, -- seconds for which land lost by an ally or a member pays the player's friends nothing
 	DONATE_MAX = 1e15,
 
 	CHEST_XP = 5000,
@@ -41,8 +55,67 @@ local Supercolony = {
 	RANKING_ROWS = 20,
 	RANKING_SECONDS = 300,
 
+	ways = {} :: { Way },
+	-- What trophies are good for, besides the next member limit, which has a bar of its own
+	uses = {
+		{ icon = "worker", text = "More room for members" },
+		{ icon = "queens", text = "A place in the rankings" },
+		{ icon = "yes", text = "You never lose them" },
+	} :: { Fact },
+
 	perks = {} :: { Perk },
 	perkById = {} :: { [string]: Perk },
+}
+
+local LAND = {
+	TwigCamp = 1,
+	PebbleGarrison = 2,
+	Home = 2,
+	DewWell = 3,
+	FlowerLab = 4,
+	StumpFort = 4,
+	Picnic = 15,
+}
+local BOSSES = { boss_mantis = 5, boss_wasp_queen = 7, boss_termite_king = 10 }
+
+-- The best way first. A row with a `metric` is all that another way needs.
+Supercolony.ways = {
+	{
+		id = "rivals", -- counted by SupercolonyService.scoreKill
+		icon = "soldier",
+		title = "Beat rival soldiers",
+		facts = {
+			{ icon = "trophy", text = "1 trophy for each soldier" },
+			{ icon = "supercolony", text = "Rivals are in other supercolonies" },
+			{ icon = "clock", text = `Up to {Supercolony.VICTIM_CAP} a day from each rival` },
+		},
+	},
+	{
+		id = "land",
+		icon = "flag",
+		title = "Capture land",
+		metric = "capture",
+		pays = LAND,
+		facts = {
+			{ icon = "twig", text = `{LAND.TwigCamp} for a Twig Camp, {LAND.DewWell} for a Dew Well` },
+			{ icon = "picnic", text = `{LAND.Picnic} for the Picnic` },
+			{ icon = "clock", text = "Each place pays once an hour" },
+		},
+	},
+	{
+		id = "bosses",
+		icon = "event",
+		title = "Help beat a boss",
+		metric = "boss",
+		pays = BOSSES,
+		facts = {
+			{
+				icon = "trophy",
+				text = `{BOSSES.boss_mantis} to {BOSSES.boss_termite_king} for everyone it rewards`,
+			},
+			{ icon = "clock", text = `Land and bosses: up to {Supercolony.EXTRA_CAP} a day` },
+		},
+	},
 }
 
 -- stylua: ignore start
@@ -106,6 +179,16 @@ function Supercolony.size(trophies: number): number
 		end
 	end
 	return members
+end
+
+-- The next step up in members, nil at the top.
+function Supercolony.nextSize(trophies: number): { trophies: number, members: number }?
+	for _, row in Supercolony.SIZES do
+		if trophies < row.trophies then
+			return row
+		end
+	end
+	return nil
 end
 
 function Supercolony.modifiers(levels: { [string]: number }): { Types.Modifier }

@@ -33,9 +33,14 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 		name: string,
 		detail: string,
 		buttons: number,
-		ink: Color3?
+		ink: Color3?,
+		trophies: number?
 	): Frame
 		local room = rowHeight + 28 + buttons * STEP
+		local place: Ui.Props = {
+			Position = UDim2.new(0, rowHeight + 14, 0.5, 2),
+			Size = UDim2.new(1, -room, 0, 25),
+		}
 		return Art.row(
 			Theme.tones[tone].face,
 			width - 16,
@@ -47,12 +52,12 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 					Position = UDim2.new(0, rowHeight + 14, 0.5, -31),
 					Size = UDim2.new(1, -room, 0, 31),
 				}, 2.5) :: GuiObject,
-				Ui.fit(detail, 21, {
-					FontFace = Theme.body,
-					TextColor3 = ink or Theme.textDim,
-					Position = UDim2.new(0, rowHeight + 14, 0.5, 2),
-					Size = UDim2.new(1, -room, 0, 25),
-				}),
+				if trophies
+					then Common.tally(trophies, detail, place) :: GuiObject
+					else Ui.apply(
+						Ui.fit(detail, 21, { FontFace = Theme.body, TextColor3 = ink or Theme.textDim }),
+						place
+					),
 			}
 		)
 	end
@@ -96,8 +101,10 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 			ROLE_TONE[member.role],
 			ROLE_ICON[member.role],
 			if uid == me then `{member.name} (you)` else member.name,
-			`{role}  -  {Format.short(member.trophies)} trophies  -  gave {Format.short(member.donated)}`,
-			if not above then 0 elseif rank == 3 then 3 else 1
+			`{role}  -  gave {Format.short(member.donated)}`,
+			if not above then 0 elseif rank == 3 then 3 else 1,
+			nil,
+			member.trophies
 		)
 		if above then
 			Common.careful("Send away", "berry", place(card, 1), function(button)

@@ -82,7 +82,7 @@ return {
 		for _, tip in Tips.list do
 			t.ok(not ids[tip.id] and not codes[tip.code], tip.id)
 			ids[tip.id], codes[tip.code] = true, true
-			t.ok(tip.code:find("^%l$"), tip.id)
+			t.ok(tip.code:find("^%a$"), tip.id) -- a to z are taken, A to Z follow
 			t.ok(next(tip.text), tip.id)
 			t.ok(#tip.learn > 0 or tip.done, `{tip.id} can be learned`)
 			for kind, text in tip.text do
@@ -364,5 +364,20 @@ return {
 			t.eq(count(), 2, "live")
 			w.h:assertClean()
 		end
+	end,
+	["a member of a supercolony learns once where trophies come from"] = function(t)
+		local w = boot()
+		local tip
+		for _, row in w.Tips.list do
+			tip = if row.id == "trophies" then row else tip
+		end
+		t.ok(not tip.ready(w.State.me, {}), "means nothing to the others")
+		t.ok(w.h:request(w.player, "SetSetting", "tipsShown", "abcdefghijklmnopqrstuvwxyz"))
+		w.colony:set({ "supercolony", "id" }, "x")
+		w.first()
+		t.eq(w.tip(), tip.text.mouse)
+		w.Bridge.open:Fire("supercolony", "trophies")
+		w.h:advance(5)
+		t.ok(w.colony.data.settings.tipsDone:find("A"), "opening the place is enough")
 	end,
 }

@@ -36,7 +36,7 @@ local function heading(text: string, parent: Instance)
 	)
 end
 
-local function head(doc: Types.Supercolony, parent: Instance, width: number)
+local function head(ctx: Window.Context, doc: Types.Supercolony, parent: Instance, width: number)
 	local tint = Palette.colony[doc.color] or Palette.neutral
 	local card = Ui.frame({
 		Size = UDim2.new(1, 0, 0, HEAD),
@@ -72,20 +72,37 @@ local function head(doc: Types.Supercolony, parent: Instance, width: number)
 	local me = doc.members[Common.uid()]
 	local facts = {
 		{ "queens", Common.roleName[if me then me.role else "member"] },
-		{ "mandibles", `{Format.short(doc.trophies)} trophies` },
+		{ "trophy", `{Format.short(doc.trophies)} trophies  >` },
 		{ "worker", `{Logic.count(doc.members)} / {Config.size(doc.trophies)}` },
 	}
 	for i, fact in facts do
+		local slot: Instance = line
+		local door = fact[1] == "trophy"
+		if door then
+			-- leads to how they are won; taller than it looks, for thumbs
+			local _, face = Ui.pressable({
+				Name = "Trophies",
+				LayoutOrder = i,
+				Size = UDim2.fromOffset(56 + #fact[2] * 9, View.touch),
+				Parent = line,
+			}, function()
+				ctx.select("trophies")
+			end)
+			slot = face
+		end
 		Ui.frame(
 			{
 				LayoutOrder = i,
+				AnchorPoint = if door then Vector2.new(0, 0.5) else nil,
+				Position = if door then UDim2.fromScale(0, 0.5) else nil,
 				AutomaticSize = Enum.AutomaticSize.X,
 				Size = UDim2.fromOffset(0, 38),
-				BackgroundColor3 = Theme.soilDark,
-				Parent = line,
+				BackgroundColor3 = if door then Theme.tones.honey.lip else Theme.soilDark,
+				Parent = slot,
 			},
 			{
 				Ui.round(),
+				if door then Ui.stroke(2.5, Theme.tones.honey.light) else Ui.round(),
 				Ui.pad(0, 14, 0, 6),
 				Ui.list("x", 5),
 				Icons.at(fact[1], 32, { LayoutOrder = 1 }),
@@ -380,7 +397,7 @@ return function(ctx: Window.Context)
 	local repaint = Common.pages(ctx, function(page, doc)
 		refresh = nil
 		if doc then
-			head(doc, page, ctx.width)
+			head(ctx, doc, page, ctx.width)
 			local function half(i: number): Frame
 				local card = Art.banner({
 					width = math.floor((ctx.width - GAP) / 2) - 2,

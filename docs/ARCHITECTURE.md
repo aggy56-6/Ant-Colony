@@ -76,7 +76,7 @@ The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL`, and the Sol
 
 ## Tips
 
-Conveniences are taught after the tutorial, each once, when they help. `Config/Tips` has the words for each device, the trigger (`ready`) and what counts as having learned it (`learn`, `done`); `Controllers/TipsController` waits for a quiet moment (no window, card, mode, film or fight) and shows one `UI/TipCard`, at least `Tips.GAP` apart. `Bridge.did` tells it what the player did by themselves: every request sent through `Actions.send`, and small things such as `"label"` or `"key:home"`. A new shortcut fires it too. The save holds two settings, `tipsDone` and `tipsShown`, one letter per tip, so a letter is never reused. Settings > Tips lists all of them.
+Conveniences are taught after the tutorial, each once, when they help. `Config/Tips` has the words for each device, the trigger (`ready`) and what counts as having learned it (`learn`, `done`); `Controllers/TipsController` waits for a quiet moment (no window, card, mode, film or fight) and shows one `UI/TipCard`, at least `Tips.GAP` apart. `Bridge.did` tells it what the player did by themselves: every request sent through `Actions.send`, and small things such as `"label"` or `"key:home"`. A new shortcut fires it too. The save holds two settings, `tipsDone` and `tipsShown`, one letter per tip (a to z, then A to Z), so a letter is never reused. Settings > Tips lists all of them.
 
 ## Land, tiles and collecting
 
@@ -143,6 +143,8 @@ Cross-server groups. One shared document per group (`Data/GroupStore`) decides e
 - Donations, trophies and quest progress wait in numbered batches in the member's profile. A batch is sealed, saved, then added to the document, which remembers the last number seen. So a crash, a retry or a second server can't lose or double one.
 - Founding and joining save their intent (`op`) first; the next visit settles a crash half way.
 - Servers hear about changes through MessagingService, or at the latest from a poll every 60 s.
+- `Config/Supercolony.ways` lists every way to win trophies, with what the Trophies tab says about it. Soldiers of rivals are counted in `scoreKill` (`VICTIM_CAP` per rival and day). A row with a `metric` and `pays` is all another way needs: it is paid from `Bus.feat`, within `EXTRA_CAP` a day for all of them together. Land pays nothing if an ally or a member held it within the last `HANDOVER` seconds.
+- `UI/TrophyHunt` reads who and what in the yard is worth trophies (`plots.<slot>.tag` and `crest`, the player's own `supercolony`), for the Trophies tab, the war map and the notices.
 
 ## Units
 

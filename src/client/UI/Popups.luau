@@ -26,6 +26,7 @@ local toneOf: { [string]: { tone: string, icon: string } } = {
 	good = { tone = "leaf", icon = "yes" },
 	bad = { tone = "berry", icon = "no" },
 	reward = { tone = "honey", icon = "gift" },
+	trophy = { tone = "honey", icon = "trophy" },
 }
 
 -- Worked out beforehand: a frame that sizes itself to its text is drawn far too wide for its first frame. The text

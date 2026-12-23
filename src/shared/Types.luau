@@ -275,6 +275,7 @@ export type SupercolonyMembership = {
 	chestWeek: number, -- last weekly chest opened
 	day: number, -- `victims` counts this day's trophies by rival user id
 	victims: { [string]: number },
+	extra: number, -- and this day's trophies from land and bosses
 }
 -- Once sealed a batch never changes, and its number makes sure the shared document counts it once.
 export type SupercolonyBatch = {
@@ -384,6 +385,7 @@ export type PublicPlot = {
 	color: number?,
 	emblem: string?,
 	tag: string?, -- supercolony; unique, so equal tags are mates
+	crest: { name: string, color: number, emblem: string }?, -- and what that supercolony looks like
 	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },

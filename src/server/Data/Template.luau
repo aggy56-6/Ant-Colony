@@ -61,7 +61,7 @@ function Template.new(now: number): Types.Profile
 		index = {},
 		track = {},
 		badges = {},
-		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {} },
+		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {}, extra = 0 },
 		protectedUntil = now + Game.NEW_PLAYER_PROTECTION,
 	}
 end

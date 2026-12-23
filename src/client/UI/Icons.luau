@@ -267,6 +267,27 @@ end)
 icon("queens", { yaw = 14, pitch = 16 }, function(m)
 	crown(m, CF(0, -0.5, 0), 1.2)
 end)
+icon("trophy", { yaw = 16, pitch = 12 }, function(m) -- gold cup with a red star
+	box(m, CF(0, -1.45, 0), V(1.7, 0.5, 1.3), WOOD)
+	Kit.stack(m, CF(0, -1.2, 0), 0.3, 1.2, 0.6, 3, { color = shade(GOLD, -0.12) })
+	Kit.cylinder(m, CF(0, -0.75, 0), 0.7, 0.42, { color = shade(GOLD, -0.12) })
+	Kit.stack(m, CF(0, -0.6, 0), 1.75, 0.9, 2.25, 6, { color = GOLD })
+	Kit.cylinder(m, CF(0, 1.22, 0), 0.26, 2.5, { color = shade(GOLD, 0.35) })
+	Kit.cylinder(m, CF(0, 1.37, 0), 0.06, 2.05, { color = shade(GOLD, -0.4) })
+	for _, s in { -1, 1 } do
+		local last = V(s * 0.95, 0.9, 0)
+		for _, p in { V(1.55, 0.95, 0), V(1.75, 0.45, 0), V(1.4, -0.1, 0), V(0.75, -0.3, 0) } do
+			local at = V(s * p.X, p.Y, 0)
+			rod(m, last, at, 0.28, shade(GOLD, 0.15))
+			last = at
+		end
+	end
+	for i = 0, 4 do
+		egg(m, CF(0, 0.38, -1.02) * angles(0, 0, i * pi * 0.4) * CF(0, 0.26, 0), V(0.32, 0.62, 0.2), RED)
+	end
+	egg(m, CF(0, 0.38, -1.06), V(0.46, 0.46, 0.2), RED)
+	egg(m, CF(-0.72, 0.75, -0.82), V(0.2, 0.5, 0.14), WHITE)
+end)
 icon("allies", { yaw = 0, pitch = 6 }, function(m)
 	local a, b = Kit.model("a"), Kit.model("b")
 	face(a, rgb(224, 92, 60), false)
