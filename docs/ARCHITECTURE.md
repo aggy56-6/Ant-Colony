@@ -29,7 +29,7 @@ Working title: **Ant Colony**. A persistent six-player yard: dig a mound, forage
 | `src/client/State.luau` | Read-only mirror with `observe("me.sugar", fn)` |
 | `src/client/Controllers/`, `UI/` | Input, rendering, screens |
 | `tests/` | `lune run tests/run [filter]`; `harness/` is a headless Roblox on virtual time |
-| `tools/` | `setup.sh`, `check.sh`, type checker, 3D and UI previews |
+| `tools/` | `setup.sh`, `check.sh`, type checker, fit scanner, 3D and UI previews |
 
 ## State flow
 
@@ -40,6 +40,12 @@ Working title: **Ant Colony**. A persistent six-player yard: dig a mound, forage
 Everything stands on y = 0. Sector 1 points to -Z; plots sit 620 studs out facing the centre, 64x64 tiles of 3 studs. `Territories.plotCFrame(slot) * Grid.localCFrame(def, x, z, rot)` is a building's ground CFrame. Models face -Z with their pivot at the ground centre.
 
 The yard may hold 10,000 parts (a test counts them). Parts that only decorate go in a model's `Fine` folder (`Props.fine`), which `DetailController` hides in low-detail mode.
+
+## Fitting pieces together
+Two surfaces that face the same way flicker when they are too close: the further away, the bigger the gap they need (about 0.13 studs from the War Table's furthest zoom, 0.03 from its usual height).
+- Everything flat on the ground takes its height from `Models/World/Layers`; a new carpet or floor gets a name there. Pieces on one layer lie side by side, never across each other.
+- Soil under a building is `Soil.pad`; what stands on it starts above `Soil.PAD`. Props reach `Props.ROOT` below their origin, because the grass is drawn a little under y = 0.
+- `lune run tools/fit [filter]` builds the yard, packed plots, every building, creature, flag and icon, and lists flicker, floating pieces and pieces over the edge of their tiles, with the line that made each. `--all` adds overlaps of one look and hidden parts. The `fit_*` specs keep all of it clean; an exception there needs a reason.
 
 ## Daily rewards and the Index
 

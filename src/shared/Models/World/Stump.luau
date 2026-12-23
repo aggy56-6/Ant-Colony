@@ -149,7 +149,7 @@ return function(m: Model, index: number, rng: Random)
 	local grain = { color = Kit.shade(v.wood, -0.14), material = M.Wood, shadow = false }
 	Props.disc(m, C(), floor(1), 82, v.wood, M.Wood)
 	for i = 0, 1 do
-		Props.hoop(m, C(), floor(2), 34.3 - i * 13.4, 6.7, 10 - i * 2, grain)
+		Props.hoop(m, C(), floor(2), 34.3 - i * 13.4, 6.7, 14 - i * 4, grain)
 	end
 	Props.disc(m, C(), floor(2), 15, grain.color, M.Wood)
 	for i, d in { 40, 165, 290 } do -- drying cracks
