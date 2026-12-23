@@ -20,6 +20,7 @@ local Game = {
 	QUICK_DIGS = 4,
 	QUICK_DIG_TIME = 1,
 	FIRST_HAUL = 40,
+	STASH_ASK = 60, -- digger-seconds of work on an unfinished building above which stashing it asks first
 	START_BUILDINGS = { -- already built; tile coordinates of the min corner
 		{ id = "egg_chamber", x = 39, z = 15, rot = 0 },
 		{ id = "egg_chamber", x = 51, z = 15, rot = 0 },
@@ -88,6 +89,7 @@ local Game = {
 	CAPTURE_DECAY = 0.5, -- of capture speed, when a contender leaves
 	CAPTURE_CREW_BONUS = 0.05, -- extra capture speed per unit after the first
 	CAPTURE_CREW_MAX = 1.5,
+	GIVE_UP_PAUSE = 300, -- seconds before a colony can retake land it gave up; longer than any garrison needs to return
 	NEW_PLAYER_PROTECTION = 1800, -- seconds the front outpost cannot be attacked by other players
 	HOME_TRIBUTE = 0.15, -- share of sale income a home's occupier skims; the owner loses nothing else
 	FRIEND_BOOST = 0.1, -- per friend in the server

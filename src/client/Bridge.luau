@@ -18,6 +18,7 @@ return {
 	cinema = Signal.new() :: Signal.Signal<boolean>, -- a film is on: the interface is out of the way
 	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | nil, detail (e.g. building id)
 	selected = Signal.new() :: Signal.Signal<string?>, -- own building uid tapped, nil = deselected
+	ask = Signal.new() :: Signal.Signal<any>, -- a yes/no question over everything, a Popups.Question
 	territoryTapped = Signal.new() :: Signal.Signal<string>, -- territory id tapped in the world or war view
 	landTapped = Signal.new() :: Signal.Signal<number, number, number>, -- chunk x, z, price: UI confirms, then requests BuyLand
 

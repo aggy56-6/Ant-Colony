@@ -97,6 +97,25 @@ function Facts.bonuses(kind: Types.TerritoryKindDef): { Fact }
 	return out
 end
 
+-- Ids of the territories a colony holds, the least useful first.
+function Facts.held(world: Types.WorldState, owner: string): { string }
+	local out: { string } = {}
+	for _, def in Territories.list do
+		local state = world.territories[def.id]
+		if state and state.owner == owner then
+			table.insert(out, def.id)
+		end
+	end
+	local function worth(id: string): number
+		return Territories.worth(Territories.kinds[Territories.byId[id].kind])
+	end
+	table.sort(out, function(a, b)
+		local x, y = worth(a), worth(b)
+		return if x == y then a < b else x < y
+	end)
+	return out
+end
+
 function Facts.questText(def: Types.QuestDef): string
 	return (def.text:gsub("%%s", Format.commas(def.target)))
 end
@@ -329,6 +348,13 @@ function Facts.hotbar(me: Types.PlayerState, slots: number): { string }
 end
 
 ---------------------------------------------------------------- first minutes
+
+-- What to say once a building went back to the Stash. `b` = how it stood before.
+function Facts.stashed(def: Types.BuildingDef, b: Types.Building?): string
+	return if b and not b.built
+		then `{def.name} is in your Stash. Digging starts over`
+		else `{def.name} is back in your Stash`
+end
 
 -- What the merchant pays for `count` of a building.
 function Facts.payback(def: Types.BuildingDef, count: number): string

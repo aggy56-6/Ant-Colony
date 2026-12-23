@@ -512,9 +512,8 @@ function BuildingService.Start()
 	end)
 	handleOwn("PickUp", function(colony, uid)
 		local b = colony.data.buildings[uid]
-		if not b.built then
-			return false, "Still being dug"
-		elseif b.mutation then
+		withQueue(colony, function() end) -- one that is due this very moment still counts as dug
+		if b.mutation then
 			return false, "Mutated buildings can only be moved"
 		end
 		remove(colony, uid)

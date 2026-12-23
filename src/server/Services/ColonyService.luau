@@ -172,6 +172,7 @@ local function noDerived(): Types.Derived
 		diggersBusy = 0,
 		conquered = 0,
 		conquerCap = 0,
+		leftLand = {},
 		armySlots = 1,
 		incomeMult = 1,
 		friendBoost = 0,

@@ -793,4 +793,98 @@ return {
 		t.eq(#c.data.digQueue, 0, "all dug")
 		h:assertClean()
 	end,
+	["an unfinished building can be stashed, and its digging starts over"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		c:set({ "inventory", "nursery" }, 3)
+		local uids = {}
+		for i = 1, 3 do
+			local ok, uid = h:request(p, "Place", "nursery", 24 + i * 6, 0, 0)
+			t.ok(ok, uid)
+			uids[i] = uid
+		end
+		t.ok(h:request(p, "FocusDig", uids[2]))
+		h:advance(2)
+		local built = c.data.stats.build
+		t.ok(c.data.buildings[uids[1]].queued, "everyone is on the second")
+		t.ok(h:request(p, "PickUp", uids[2]))
+		t.eq(h:request(p, "PickUp", uids[2]), false, "once")
+		t.eq(c.data.inventory.nursery, 1)
+		t.eq(c.data.buildings[uids[2]], nil)
+		t.eq(h:serverModule("World").root.plots["1"].buildings[uids[2]], nil)
+		t.eq(#c.data.digQueue, 2)
+		t.eq(c.data.digFocus, nil)
+		t.eq(c.data.derived.diggersBusy, 5, "the diggers went to the others")
+		t.ok(c.data.buildings[uids[1]].doneAt)
+		local ok, uid = h:request(p, "Place", "nursery", 36, 4, 0)
+		t.ok(ok, uid)
+		t.eq(c.data.buildings[uid].work, 15, "nothing is kept")
+		t.eq(c.data.stats.build, built, "nothing counted")
+		h:advance(40)
+		t.eq(c.data.stats.build, built + 3)
+		h:assertClean()
+	end,
+	["placing and stashing again and again wins nothing"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local collected = c.data.stats.collect
+		local quick = h:shared("Config/Game").QUICK_DIGS
+		for _ = 1, 12 do
+			local ok, uid = h:request(p, "Place", "crumb_pile", 28, 2, 0)
+			t.ok(ok, uid)
+			t.ok(h:request(p, "PickUp", uid))
+			h:advance(0.3)
+		end
+		t.eq(c.data.inventory.crumb_pile, 2)
+		t.eq({ c.data.stats.build, c.data.stats.collect, next(c.data.materials) }, { nil, collected, nil })
+		-- the quick digs of the first minutes stay as many as they were
+		c:set({ "inventory", "nursery" }, 9)
+		local fast = {}
+		for i = 1, quick do
+			local _, uid = h:request(p, "Place", "nursery", 24 + (i - 1) * 6, 0, 0)
+			fast[i] = uid
+			t.eq(c.data.buildings[uid].work, 1)
+		end
+		local _, slow = h:request(p, "Place", "nursery", 24, 6, 0)
+		t.eq(c.data.buildings[slow].work, 15)
+		t.ok(h:request(p, "PickUp", slow))
+		_, slow = h:request(p, "Place", "nursery", 24, 6, 0)
+		t.eq(c.data.buildings[slow].work, 15, "no shortcut through the Stash")
+		h:advance(4)
+		t.eq(c.data.stats.build, quick)
+		h:assertClean()
+	end,
+	["stashed in the moment it is finished, a building counts as dug and gives its first haul"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local haul = h:shared("Config/Game").FIRST_HAUL
+		local _, uid = h:request(p, "Place", "crumb_pile", 28, 2, 0)
+		c.data.buildings[uid].work = 0
+		t.ok(h:request(p, "PickUp", uid))
+		t.eq(c.data.stats.build, 1)
+		t.eq(c.data.materials.crumbs, haul)
+		t.eq(c.data.inventory.crumb_pile, 2)
+		t.eq(#c.data.digQueue, 0)
+		_, uid = h:request(p, "Place", "crumb_pile", 28, 2, 0)
+		h:advance(2)
+		t.ok(c.data.buildings[uid].built)
+		t.ok(c.data.buildings[uid].stored < haul, "only the first one is full")
+		h:assertClean()
+	end,
+	["a stashed barracks forgets its army, and a stashed dig is not there after leaving"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		h:settle(p)
+		c:set({ "inventory", "soldier_den" }, 1)
+		local _, uid = h:request(p, "Place", "soldier_den", 28, 2, 0)
+		h:advance(1)
+		t.ok(h:request(p, "PickUp", uid))
+		local h2, _, c2 = rejoin(h, p, 600)
+		t.eq(c2.data.inventory.soldier_den, 1)
+		t.eq(#c2.data.digQueue, 0)
+		t.eq(c2.data.buildings[uid], nil)
+		h:assertClean()
+		h2:assertClean()
+	end,
 }

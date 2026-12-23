@@ -217,7 +217,7 @@ local function decide(colony: Colony, temper: Temper, state: State, yard: Yard, 
 		local spare = table.remove(own) :: string
 		held -= 1
 		state.shun[spare] = now + 300
-		TerritoryService.release(spare)
+		TerritoryService.giveUp(colony, spare)
 	end
 	local wantsMore = held < temper.land
 	local prize = if held <= temper.land then someone(raids, from) else nil

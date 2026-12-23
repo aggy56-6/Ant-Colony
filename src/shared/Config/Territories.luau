@@ -113,6 +113,12 @@ for i = 1, Game.MAX_PLAYERS do
 	add("home_" .. i, "Home", "Home Mound " .. i, i, Territories.PLOT_DISTANCE, 45, i)
 end
 
+-- How much a kind of land is worth to its holder, only to tell weak land from strong. 10 workers weigh as much as 1%.
+function Territories.worth(kind: Types.TerritoryKindDef): number
+	local tribute = if kind.kind == "Home" then Game.HOME_TRIBUTE else 0
+	return (kind.income + kind.research + tribute) * 100 + kind.workers / 10
+end
+
 -- Plot frame: origin at the plot centre on the ground, -Z facing the Picnic.
 function Territories.plotCFrame(slot: number): CFrame
 	local p = dir(slot) * Territories.PLOT_DISTANCE
