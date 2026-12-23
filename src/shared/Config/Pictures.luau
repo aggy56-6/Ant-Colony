@@ -13,8 +13,8 @@ local Pictures = {
 		95880353539279,
 		85335851758294,
 		113477837649360,
-		0, -- the queens and five Night Market barracks, waiting to be uploaded
-		72155066742106,
+		72155066742106, -- called sheet_9 on Roblox
+		0, -- the Moon Roller's barracks, waiting to be uploaded
 		87337526615618,
 		0, -- newer icons, waiting to be uploaded
 	} :: { number },
