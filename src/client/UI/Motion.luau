@@ -392,6 +392,17 @@ function Motion.drips(parent: GuiObject, y: number, left: number, right: number,
 			return f
 		end
 		local rim, drop = pill("DripRim", 1, 4, ink), pill("Drip", 2, 0, color)
+		local shine = Instance.new("Frame") -- light caught by the hanging drop
+		shine.BorderSizePixel = 0
+		shine.BackgroundColor3 = Color3.new(1, 1, 1)
+		shine.BackgroundTransparency = 0.45
+		shine.AnchorPoint = Vector2.new(0, 1)
+		shine.Position = UDim2.new(0, 4, 1, -5)
+		shine.Size = UDim2.fromOffset(5, 9)
+		local bend = Instance.new("UICorner")
+		bend.CornerRadius = UDim.new(0.5, 0)
+		bend.Parent = shine
+		shine.Parent = drop
 		Motion.add(drop, function(t)
 			local length = long + 5 * math.sin(t / period * 2 * math.pi + phase)
 			drop.Size = UDim2.fromOffset(width, 15 + length)
@@ -634,6 +645,34 @@ function Motion.bob(inst: GuiObject, height: number, seconds: number?)
 	end)
 end
 
+-- Hangs and swings a few degrees, like a sign on a rope. Not inside scrolling lists: turned things are not clipped.
+function Motion.sway(inst: GuiObject, degrees: number, seconds: number?)
+	local period, phase = seconds or 3, math.random() * 6
+	Motion.add(inst, function(t)
+		inst.Rotation = math.sin(t / period * 2 * math.pi + phase) * degrees
+	end)
+end
+
+-- Words that rise off something and fade, such as "+1" from a card that was just bought.
+function Motion.float(target: GuiObject, make: () -> TextLabel)
+	if Motion.still() then
+		return
+	end
+	local label = make()
+	label.Parent = target
+	local home = label.Position
+	local rim = label:FindFirstChildWhichIsA("UIStroke") :: any
+	play(label, 0.9, function(p)
+		local out = 1 - (1 - p) ^ 3
+		label.Position = home + UDim2.fromOffset(0, -70 * out)
+		local fade = math.max(0, p * 2 - 1)
+		label.TextTransparency = fade
+		if rim then
+			rim.Transparency = fade
+		end
+	end)
+end
+
 -- Every few seconds a quick shake, like a present that wants opening.
 function Motion.rattle(inst: GuiObject, every: number?)
 	local period, late = every or 3, math.random() * 2
@@ -650,26 +689,40 @@ function Motion.pulse(scale: UIScale, amount: number, seconds: number?)
 	end)
 end
 
--- A dot pattern sliding down behind its siblings. `target` must clip.
-function Motion.dots(target: GuiObject, transparency: number)
-	local SIZE = 34
+-- Rows of one small sign ("•", "+", "x") printed over a surface like wallpaper, sliding down when `moves`.
+-- `width` and `height` are what it has to cover; `target` must clip when it moves.
+function Motion.pattern(
+	target: GuiObject,
+	sign: string,
+	size: number,
+	transparency: number,
+	width: number,
+	height: number,
+	moves: boolean?
+): TextLabel
 	local l = Instance.new("TextLabel")
-	l.Name = "Dots"
+	l.Name = "Pattern"
 	l.BackgroundTransparency = 1
 	l.Font = Enum.Font.FredokaOne
-	l.TextSize = SIZE
+	l.TextSize = size
 	l.TextColor3 = Color3.new(1, 1, 1)
 	l.TextTransparency = transparency
 	l.TextXAlignment = Enum.TextXAlignment.Center
 	l.TextYAlignment = Enum.TextYAlignment.Top
-	local row = string.rep("•  ", 60)
-	l.Text = string.rep(row .. "\n " .. row .. "\n", 14)
-	l.Size = UDim2.new(1, 0, 1, SIZE * 2)
+	local row = string.rep(sign .. "  ", math.max(1, math.floor(width / size * 1.15)))
+	l.Text = string.rep(
+		row .. "\n " .. row .. "\n",
+		math.max(1, math.ceil(height / size / 2) + (if moves then 1 else -1))
+	)
+	l.Size = UDim2.new(1, 0, 1, size * 2)
 	l.ZIndex = 0
 	l.Parent = target
-	Motion.add(l, function(t)
-		l.Position = UDim2.fromOffset(0, (t * 9) % (SIZE * 2) - SIZE * 2)
-	end)
+	if moves then
+		Motion.add(l, function(t)
+			l.Position = UDim2.fromOffset(0, (t * 9) % (size * 2) - size * 2)
+		end)
+	end
+	return l
 end
 
 -- Runs a number from one value to another, calling `show` along the way.

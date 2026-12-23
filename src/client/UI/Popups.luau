@@ -3,10 +3,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
+local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Materials = require(Shared.Config.Materials)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
+local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
@@ -73,7 +76,7 @@ function Popups.toasts(layer: Instance): Toasts
 			local style = toneOf[kind] or toneOf.info
 			local tone = Theme.tones[style.tone]
 			order += 1
-			local label = Ui.label(text, 23, {
+			local label = Ui.label(text, 25, {
 				AutomaticSize = Enum.AutomaticSize.X,
 				Size = UDim2.fromOffset(0, 30),
 				TextTruncate = Enum.TextTruncate.None,
@@ -83,16 +86,16 @@ function Popups.toasts(layer: Instance): Toasts
 			local frame = Ui.frame({
 				LayoutOrder = order,
 				AutomaticSize = Enum.AutomaticSize.X,
-				Size = UDim2.fromOffset(0, 50),
+				Size = UDim2.fromOffset(0, 54),
 				BackgroundColor3 = Theme.white,
 				Parent = holder,
 			}, {
 				Ui.corner(18),
-				Ui.stroke(3),
-				Ui.gradient(tone.light, tone.face),
-				Ui.pad(0, 20, 0, 10),
+				Ui.stroke(4),
+				Ui.gloss(tone.light, tone.face),
+				Ui.pad(0, 22, 0, 10),
 				Ui.list("x", 8),
-				Icons.at(style.icon, 40, { LayoutOrder = 1 }),
+				Icons.view(style.icon, { LayoutOrder = 1, Size = UDim2.fromOffset(46, 46) }, 0.09),
 				label,
 				scale,
 			})
@@ -155,42 +158,52 @@ function Popups.dialog(
 		Size = UDim2.new(1, -48, 0, View.touch),
 	}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 	local pop = Instance.new("UIScale")
+	local tone = Theme.tones[Theme.headers[icon] or "honey"]
+	local width, tall = if options then options.width else 560, height + 62 + View.touch + 34
+	local head = Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.fromOffset(420, 64),
+		BackgroundColor3 = Theme.white,
+		ZIndex = 2,
+	}, {
+		Ui.corner(20),
+		Ui.stroke(4.5),
+		Ui.gloss(tone.light, tone.face),
+		Art.rim(20, 4, 0.35) :: any,
+		Icons.view(icon, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, -34, 0.5, -5),
+			Size = UDim2.fromOffset(98, 98),
+			ZIndex = 3,
+		}, 0.08),
+		Ui.title(title, 36, "silver", {
+			Position = UDim2.fromOffset(66, 8),
+			Size = UDim2.new(1, -82, 1, -16),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 3,
+		}, 3.5),
+	})
+	Motion.drift(head, 20, 6, 0.25)
 	local dialog = Ui.frame({
 		Name = "Dialog",
 		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(if options then options.width else 560, height + 62 + View.touch + 34),
-		BackgroundColor3 = Theme.cream,
+		Size = UDim2.fromOffset(width, tall),
+		BackgroundColor3 = Theme.white,
 		Parent = shade,
 	}, {
 		Ui.corner(24),
-		Ui.stroke(5),
+		Ui.stroke(5.5),
+		Ui.gradient(Theme.cream:Lerp(tone.lip, 0.75), Theme.cream),
 		pop,
-		Ui.frame({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0, 8),
-			Size = UDim2.fromOffset(400, 58),
-			BackgroundColor3 = Theme.white,
-			ZIndex = 2,
-		}, {
-			Ui.corner(18),
-			Ui.stroke(4),
-			Ui.gradient(Theme.tones.honey.light, Theme.tones.honey.face),
-			Icons.at(
-				icon,
-				88,
-				{ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -30, 0.5, -4), ZIndex = 3 }
-			),
-			Ui.title(title, 34, "silver", {
-				Position = UDim2.fromOffset(62, 6),
-				Size = UDim2.new(1, -78, 1, -12),
-				TextXAlignment = Enum.TextXAlignment.Center,
-			}, 3),
-		}),
+		head,
 		body,
 		footer,
 	})
+	Art.dress(dialog, tone.face, width, tall, { corner = 24, sign = "•", rim = 0.45 })
+	Art.studs(dialog, tone.face, 17, 1)
 	Motion.arrive(dialog, Vector2.new(0, -70))
 	local open = Motion.spring(dialog, 0.7, 2.8, 0.45, function(value)
 		pop.Scale = value
@@ -244,6 +257,27 @@ function Popups.confirm(layer: Instance, q: Question): () -> ()
 end
 
 export type Reward = { icon: string, text: string }
+-- One lit tile for each thing the player got, into a grid with cells of `width` by 92.
+function Popups.prizes(items: { Reward }, grid: Instance, width: number)
+	for i, item in items do
+		local material = if item.icon:sub(1, 2) == "m:" then Materials.byId[item.icon:sub(3)] else nil
+		local color = if material
+			then material.color
+			else Theme.tones[if item.icon == "amber"
+				then "honey"
+				elseif item.icon == "sugar" then "dew"
+				else "plum"].face
+		Art.tile(
+			Icons.view(item.icon, nil, 0.08),
+			item.text,
+			color,
+			width,
+			92,
+			{ LayoutOrder = i, Parent = grid }
+		)
+	end
+end
+
 -- A list of things the player got, with one button.
 function Popups.rewards(
 	layer: Instance,
@@ -267,22 +301,15 @@ function Popups.rewards(
 		Parent = grid,
 	})
 	Ui.pad(3).Parent = grid
-	for i, item in items do
-		Ui.card({ LayoutOrder = i, Parent = grid }, {
-			Icons.at(
-				item.icon,
-				54,
-				{ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5) }
-			) :: GuiObject,
-			Ui.fit(item.text, 21, {
-				Position = UDim2.new(0, 6, 1, -30),
-				Size = UDim2.new(1, -12, 0, 24),
-				TextXAlignment = Enum.TextXAlignment.Center,
-			}),
-		})
-	end
+	Popups.prizes(items, grid, 116)
+	Motion.cascade(grid)
 	Popups.selectOnGamepad(
-		Ui.button("Great!", "leaf", { Size = UDim2.fromOffset(240, View.touch), Parent = footer }, close)
+		Ui.button(
+			"Great!",
+			"leaf",
+			{ Name = "Glint", Size = UDim2.fromOffset(240, View.touch), Parent = footer },
+			close
+		)
 	)
 	Bridge.sound:Fire("reward")
 	return close

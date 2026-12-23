@@ -82,6 +82,21 @@ function Ui.gradient(from: Color3, to: Color3, rotation: number?): UIGradient
 	g.Rotation = rotation or 90
 	return g
 end
+-- Two-step shine, bright above the middle and full below, like boiled sweets.
+function Ui.gloss(light: Color3, face: Color3, low: Color3?): UIGradient
+	local g = Instance.new("UIGradient")
+	g.Color = Ui.glossy(light, face, low)
+	g.Rotation = 90
+	return g
+end
+function Ui.glossy(light: Color3, face: Color3, low: Color3?): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, light),
+		ColorSequenceKeypoint.new(0.46, light:Lerp(face, 0.55)),
+		ColorSequenceKeypoint.new(0.5, face),
+		ColorSequenceKeypoint.new(1, low or face),
+	})
+end
 -- CSS order: top, right, bottom, left. One value pads every side.
 function Ui.pad(top: number, right: number?, bottom: number?, left: number?): Instance
 	local p = Instance.new("UIPadding")
@@ -374,7 +389,7 @@ function Ui.button(
 	local function paint()
 		local t = Theme.tones[if enabled then currentTone else "stone"]
 		lip.BackgroundColor3 = t.lip
-		gradient.Color = ColorSequence.new(t.light, t.face)
+		gradient.Color = Ui.glossy(t.light, t.face, t.face:Lerp(t.light, 0.18))
 		label.TextTransparency = if busy then 0.45 else 0
 		(rim :: UIStroke).Transparency = if enabled then 0.35 else 0.75
 	end
@@ -422,12 +437,21 @@ end
 
 ---------------------------------------------------------------- surfaces and widgets
 
--- Plain dark card with a soft edge.
+-- Plain dark card, lit from above: the edge and the face both fall off towards the bottom.
+local FALL = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 164, 184))
 function Ui.card(props: Props?, children: Children?): Frame
-	local f = Ui.frame({
-		BackgroundColor3 = Theme.paper,
-	}, { Ui.corner(16), Ui.stroke(3, Theme.paperEdge) })
-	return apply(f, props, children)
+	local edge = Ui.stroke(3, Theme.paperEdge)
+	local bevel = Ui.gradient(Theme.white, Color3.fromRGB(120, 108, 128))
+	bevel.Parent = edge
+	local f = Ui.frame({ BackgroundColor3 = Theme.paper }, { Ui.corner(16), edge })
+	apply(f, props, children)
+	if not f:FindFirstChildWhichIsA("UIGradient") then
+		local light = Instance.new("UIGradient")
+		light.Color = FALL
+		light.Rotation = 90
+		light.Parent = f
+	end
+	return f
 end
 -- Small dark pill for a value over any background.
 function Ui.pill(text: string, size: number, color: Color3, props: Props?): (Frame, TextLabel)

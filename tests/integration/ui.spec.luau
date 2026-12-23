@@ -244,6 +244,42 @@ return {
 		t.ok(w.has("Hud", "9:5"), "time left")
 		w.h:assertClean()
 	end,
+	["a pack only claims a saving that Roblox prices bear out"] = function(t)
+		local w = boot()
+		local Store, Shop = w.client("UI/Store"), w.h:shared("Config/Shop", w.env)
+		local Economy = w.h:shared("Logic/Economy", w.env)
+		for _, product in Shop.products do
+			if product.group == "bundle" then
+				local sugar, amber = 0, 0
+				for _, part in Store.parts(product) do
+					sugar += Economy.packSugar(w.State.me, part.grant.sugar, part.grant.hours)
+					amber += part.grant.amber or 0
+				end
+				local held = Economy.packSugar(w.State.me, product.grant.sugar, product.grant.hours)
+				t.ok(sugar <= held, `{product.key} counts {sugar} of {held} Sugar`)
+				t.ok(amber <= (product.grant.amber or 0), product.key .. " Amber")
+			end
+		end
+		w.open("premium", "deals")
+		t.ok(not w.has("Windows", "SAVE"), "no claim before anything is for sale")
+		w.open(nil)
+		w.h.robux = {}
+		for i, product in Shop.products do
+			product.id = 500 + i
+			w.h.robux[product.id] = product.robux
+		end
+		local part = Store.product("boost_speed_60")
+		w.h.robux[part.id] = nil -- Roblox does not know this one
+		w.open("premium", "deals")
+		w.h:advance(0.3)
+		t.ok(not w.has("Windows", "SAVE 51%"), "one price is missing")
+		w.open(nil)
+		w.h.robux[part.id] = part.robux
+		w.open("premium", "deals")
+		w.h:advance(0.3)
+		t.ok(w.has("Windows", "SAVE 51%"), "19 instead of 9 + 15 + 15")
+		w.h:assertClean()
+	end,
 	["every screen works at phone size on a developed colony"] = function(t)
 		local w = boot({ viewport = PHONE })
 		t.ok(w.client("UI/View").compact, "phone layout")

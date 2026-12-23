@@ -11,6 +11,7 @@ local Daily = require(Shared.Config.Daily)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
@@ -25,13 +26,9 @@ local GAP = 14
 local function build(ctx: Window.Context)
 	local columns = 4
 	local width = math.floor((ctx.width - GAP * (columns - 1) - 12) / columns)
-	local top = 40
+	local top = 50
 	local height = math.floor((ctx.height - top - GAP - 10) / 2)
-	local timer = Ui.fit("", 25, {
-		Size = UDim2.new(1, 0, 0, 30),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = ctx.body,
-	}, 2.5)
+	local _, _, timer = Art.section("", Theme.tones.dew.face, { Parent = ctx.body })
 	local holder = Ui.frame({
 		Position = UDim2.fromOffset(6, top),
 		Size = UDim2.new(1, -12, 1, -top),
@@ -53,34 +50,35 @@ local function build(ctx: Window.Context)
 				elseif day.building then "berry"
 				elseif day.amber then "honey"
 				else "dew"
-			local tone = Theme.tones[if taken then "stone" else color]
 			local column = if big then 3 else (i - 1) % 3
 			local row = if big then 0 else (i - 1) // 3
 			local h = if big then height * 2 + GAP else height
-			local card = Ui.frame({
-				Name = "Day" .. i,
-				Position = UDim2.fromOffset(column * (width + GAP), row * (height + GAP)),
-				Size = UDim2.fromOffset(width, h),
-				BackgroundColor3 = Theme.white,
-				Parent = holder,
-			}, {
-				Ui.corner(20),
-				Ui.gradient(tone.light, tone.face),
-				(if now or (big and not taken) then Ui.glow(5) else Ui.stroke(4)) :: any,
+			local card = Art.banner({
+				width = width,
+				height = h,
+				tone = if taken then "stone" else color,
+				place = if big then "court" else nil,
+				lightAt = Vector2.new(0.5, 0.45),
+				flow = if now or (big and not taken) then "rainbow" elseif i == round then "gold" else nil,
 			})
-			if not taken then
-				Motion.drift(card, 20, 5 + i * 0.4, 0.2)
-				Motion.halo(card, math.min(width, h) * 0.95, Theme.white, {
-					Position = UDim2.fromScale(0.5, 0.45),
-					ZIndex = 2,
-				})
+			card.Name = "Day" .. i
+			card.Position = UDim2.fromOffset(column * (width + GAP), row * (height + GAP))
+			card.Parent = holder
+			if now then
+				Art.ribbon("TODAY", color, 120, {
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, -16),
+					Parent = card,
+				}, "gold")
+			elseif big and not taken then
+				Motion.twinkle(card, 6)
 			end
 			local titleSize = if big then 46 else 34
 			local pressable = now or big or not View.compact -- phones have no room for buttons that do nothing
 			local foot = if pressable then View.touch + 14 else 8
 			local titleProps = {
-				Position = UDim2.fromOffset(8, 8),
-				Size = UDim2.new(1, -16, 0, titleSize),
+				Position = UDim2.new(if now and View.compact then 0.4 else 0, 8, 0, if now then 14 else 8),
+				Size = UDim2.new(if now and View.compact then 0.6 else 1, -16, 0, titleSize),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 4,
 				Parent = card,
@@ -93,24 +91,30 @@ local function build(ctx: Window.Context)
 
 			local def = if day.building then Buildings.get(day.building) else nil
 			local picture = if def
-				then Model3D.building(def.id, Cards.colonyColor(), nil, if big then 0.8 else 1.4)
+				then Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.15, outline = 0.05 })
 				else Icons.view(
 					if day.amber then "amber" else "sugar",
 					{ Size = UDim2.fromScale(1, 1) },
 					0.08
 				)
+			local room = h - titleSize - 8 - foot - (if big then 24 else 6)
+			local beside = room < 60 -- a phone's card with a button: picture and amount share one line
 			local art = Ui.frame({
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5, 0, 0, titleSize + 8 + (h - titleSize - 8 - foot - 24) / 2),
-				Size = UDim2.new(1, -20, 0, h - titleSize - 8 - foot - 24),
+				Position = if beside
+					then UDim2.new(0.22, 0, 0, (h - foot) / 2 + 6)
+					else UDim2.new(0.5, 0, 0, titleSize + 8 + (h - titleSize - 8 - foot - 24) / 2),
+				Size = if beside
+					then UDim2.fromOffset(84, 84)
+					else UDim2.new(1, if big then 0 else -20, 0, room),
 				ZIndex = 3,
 				Parent = card,
 			}, {
 				picture :: any,
 				Instance.new("UIAspectRatioConstraint") :: any,
 			})
-			if big and not taken then
-				Motion.bob(art, 7)
+			if not taken then
+				Motion.bob(art, if big then 7 else 3)
 			end
 			local text = if def
 				then def.name
@@ -118,19 +122,21 @@ local function build(ctx: Window.Context)
 				else "+" .. Format.short(Daily.sugar(day, me, State.world.market.prices))
 			Ui.fit(text, if big then 32 else 28, {
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 8, 1, -foot),
-				Size = UDim2.new(1, -16, 0, if big then 36 else 30),
+				Position = UDim2.new(if beside then 0.4 else 0, 8, 1, -foot),
+				Size = UDim2.new(if beside then 0.6 else 1, -16, 0, if big then 36 else 30),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 5,
 				Parent = card,
 			}, 3.5)
-			if not pressable then
-				Icons.at(if taken then "yes" else "lock", 42, {
+			if taken or not pressable then
+				Icons.at(if taken then "yes" else "lock", if taken then 58 else 42, {
 					AnchorPoint = Vector2.new(1, 0),
 					Position = UDim2.new(1, -8, 0, 8),
 					ZIndex = 5,
 					Parent = card,
 				})
+			end
+			if not pressable then
 				continue
 			end
 			local button = Ui.button(if taken then "Claimed" elseif now then "CLAIM" else "Locked", "leaf", {

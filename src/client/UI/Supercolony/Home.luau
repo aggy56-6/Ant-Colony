@@ -12,6 +12,7 @@ local Logic = require(Shared.Logic.Supercolony)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Icons = require(UI.Icons)
 local Invites = require(UI.SupercolonyInvites)
 local Motion = require(UI.Motion)
@@ -29,18 +30,25 @@ local GAP = 12
 local function heading(text: string, parent: Instance)
 	Ui.fit(
 		text,
-		25,
-		{ Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -36, 0, 28), Parent = parent }
+		29,
+		{ Position = UDim2.fromOffset(18, 10), Size = UDim2.new(1, -36, 0, 32), Parent = parent },
+		3
 	)
 end
 
-local function head(doc: Types.Supercolony, parent: Instance)
+local function head(doc: Types.Supercolony, parent: Instance, width: number)
 	local tint = Palette.colony[doc.color] or Palette.neutral
 	local card = Ui.frame({
 		Size = UDim2.new(1, 0, 0, HEAD),
 		BackgroundColor3 = Theme.white,
 		Parent = parent,
 	}, { Ui.corner(18), Ui.gradient(Ui.shade(tint, 0.05), Ui.shade(tint, -0.5)), Ui.glow(4, "gold") })
+	Art.dress(card, Ui.shade(tint, -0.15), width, HEAD, {
+		corner = 18,
+		light = Vector2.new(64 / width, 0.5),
+		sign = "+",
+		rim = 0.4,
+	})
 	Motion.drift(card, 18, 7, 0.14)
 	Common.crest(
 		doc.color,
@@ -96,19 +104,18 @@ end
 local function funds(doc: Types.Supercolony, card: Frame): () -> ()
 	heading("Shared Sugar", card)
 	Icons.at("sugar", 64, { Position = UDim2.fromOffset(14, 46), Parent = card })
-	Ui.title(Format.short(doc.funds), 46, "leaf", {
+	Ui.title(Format.short(doc.funds), 46, "gold", {
 		Position = UDim2.fromOffset(88, 50),
 		Size = UDim2.new(1, -106, 0, 50),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = card,
 	}, 3)
-	local note = Ui.fit("", 21, {
+	local note = Ui.fit("", 22, {
 		FontFace = Theme.body,
-		TextColor3 = Theme.textDim,
 		Position = UDim2.fromOffset(18, 112),
-		Size = UDim2.new(1, -36, 0, 24),
+		Size = UDim2.new(1, -36, 0, 25),
 		Parent = card,
-	})
+	}, 2)
 	local buttons = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 14, 1, -12),
@@ -147,7 +154,7 @@ end
 
 local function door(doc: Types.Supercolony, card: Frame)
 	local matriarch = Common.rank() == 3
-	local tall = if View.compact then 64 else View.touch
+	local tall = if View.compact then 67 else View.touch
 	local second = 46 + tall + 6
 	heading("Front door", card)
 	local function text(y: number, title: string)
@@ -155,7 +162,7 @@ local function door(doc: Types.Supercolony, card: Frame)
 			Position = UDim2.fromOffset(18, y + (tall - 28) / 2),
 			Size = UDim2.new(1, -(if matriarch then 210 else 36), 0, 28),
 			Parent = card,
-		})
+		}, 2.5)
 	end
 	text(46, if doc.open then "Open to everyone" else "The council lets people in")
 	text(second, `Strength {Format.short(doc.minStrength)} or more`)
@@ -218,7 +225,6 @@ local function answers(ctx: Window.Context, card: Frame)
 		Ui.body(text, 23, {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, height),
-			TextColor3 = Theme.textDim,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
 		})
@@ -282,12 +288,12 @@ local function founding(card: Frame, width: number)
 		end
 	end)
 
-	-- one row of ten, or two rows big enough for thumbs
-	local perRow = if View.compact then 5 else 10
-	local side = math.min(View.touch, (width - 44) // perRow - 8)
+	local perRow = 5
+	local wide = (width - 44) // perRow - 8
+	local side = math.min(View.touch, wide)
 	local function shelf(order: number, count: number): Frame
 		local grid =
-			Ui.apply(Ui.grid(UDim2.fromOffset(side, side), 8) :: any, { FillDirectionMaxCells = perRow })
+			Ui.apply(Ui.grid(UDim2.fromOffset(wide, side), 8) :: any, { FillDirectionMaxCells = perRow })
 		return Ui.frame({
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, math.ceil(count / perRow) * (side + 8)),
@@ -374,13 +380,20 @@ return function(ctx: Window.Context)
 	local repaint = Common.pages(ctx, function(page, doc)
 		refresh = nil
 		if doc then
-			head(doc, page)
+			head(doc, page, ctx.width)
 			local function half(i: number): Frame
-				return Ui.card({
-					Position = UDim2.new((i - 1) / 2, (i - 1) * GAP / 2, 0, HEAD + GAP),
-					Size = UDim2.new(0.5, -GAP / 2, 1, -HEAD - GAP),
-					Parent = page,
+				local card = Art.banner({
+					width = math.floor((ctx.width - GAP) / 2) - 2,
+					height = ctx.height - HEAD - GAP - 2,
+					tone = if i == 1 then "leaf" else "dew",
+					place = if i == 1 then "hoard" else "tunnel",
+					lightAt = Vector2.new(if i == 1 then 0.12 else 0.5, 0.3),
 				})
+				card.Position = UDim2.new(1 - i % 2, if i == 1 then 1 else -1, 0, HEAD + GAP)
+				card.AnchorPoint = Vector2.new(1 - i % 2, 0)
+				card.Parent = page
+				-- the controls sit on a sheet of their own, above the picture
+				return Ui.frame({ Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = card })
 			end
 			refresh = funds(doc, half(1))
 			door(doc, half(2))
@@ -393,15 +406,27 @@ return function(ctx: Window.Context)
 			})
 		else
 			local left = math.floor(ctx.width * 0.4)
-			answers(ctx, Ui.card({ Size = UDim2.new(0, left, 1, 0), Parent = page }))
-			founding(
-				Ui.card({
-					Position = UDim2.fromOffset(left + GAP, 0),
-					Size = UDim2.new(1, -left - GAP, 1, 0),
-					Parent = page,
-				}),
-				ctx.width - left - GAP
+			local welcome = Ui.card({
+				Size = UDim2.new(0, left, 1, 0),
+				BackgroundColor3 = Theme.paper:Lerp(Theme.tones.plum.lip, 0.6),
+				Parent = page,
+			})
+			Art.dress(
+				welcome,
+				Ui.shade(Theme.tones.plum.face, -0.25),
+				left,
+				ctx.height,
+				{ light = Vector2.new(0.5, 0.16), sign = "+" }
 			)
+			answers(ctx, welcome)
+			local form = Ui.card({
+				Position = UDim2.fromOffset(left + GAP, 0),
+				Size = UDim2.new(1, -left - GAP, 1, 0),
+				BackgroundColor3 = Theme.paper:Lerp(Theme.tones.honey.lip, 0.4),
+				Parent = page,
+			})
+			Art.dress(form, Theme.tones.honey.face, ctx.width - left - GAP, ctx.height, { sign = "•" })
+			founding(form, ctx.width - left - GAP)
 		end
 	end)
 	ctx.tick(function()

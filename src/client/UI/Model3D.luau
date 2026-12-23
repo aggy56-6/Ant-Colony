@@ -15,13 +15,16 @@ export type Options = {
 	aspect: number?, -- width / height of the space it is shown in
 	outline: number?, -- dark rim as a share of the size
 	silhouette: boolean?, -- solid black shape
+	eye: CFrame?, -- fixed camera, for backdrops; nothing is measured
+	spin: number?, -- turns a per second around the line of sight
+	corner: number?, -- round the picture itself
 }
 
 local FOV = 26
 local PER_FRAME = 2
 local LOOK = 0.15 -- seconds between checks of what has scrolled into view
 local FILL_AHEAD, KEEP = 0.35, 1 -- in heights of the list
-local Model3D = {}
+local Model3D = { fov = FOV }
 local templates: { [string]: Model } = {}
 type Slot = {
 	holder: Frame,
@@ -88,9 +91,9 @@ end
 -- Takes ownership of `model`.
 function Model3D.view(model: Model, options: Options?, props: Ui.Props?): Frame
 	local o: Options = options or {}
-	local cf = aim(model, o)
+	local cf = o.eye or aim(model, o)
 	local root = Ui.frame({ Size = UDim2.fromScale(1, 1) })
-	local middle = model:GetBoundingBox().Position
+	local middle = if o.eye then Vector3.zero else model:GetBoundingBox().Position
 	local cameras: { Camera } = {}
 	if o.outline then
 		-- A slightly larger silhouette behind the model reads as an ink outline.
@@ -108,7 +111,17 @@ function Model3D.view(model: Model, options: Options?, props: Ui.Props?): Frame
 	if o.silhouette then
 		front.ImageColor3 = Color3.new()
 	end
+	if o.corner then
+		Ui.corner(o.corner).Parent = front
+	end
 	table.insert(cameras, fill(front, model, cf))
+	local spin = o.spin
+	if spin and not Motion.plain then
+		local camera = cameras[1]
+		Motion.add(root, function(t)
+			camera.CFrame = CFrame.Angles(0, 0, t * spin * 2 * math.pi) * cf
+		end)
+	end
 	Motion.turners[root] = function(degrees: number)
 		local pivot = CFrame.new(middle) * CFrame.Angles(0, math.rad(degrees), 0)
 		local around = pivot * CFrame.new(middle):Inverse() * cf
@@ -207,15 +220,9 @@ function Model3D.lazy(key: string, build: () -> Model, options: Options?, props:
 	return holder
 end
 
-function Model3D.building(
-	id: string,
-	colony: Color3,
-	props: Ui.Props?,
-	aspect: number?,
-	silhouette: boolean?
-): Frame
+function Model3D.building(id: string, colony: Color3, props: Ui.Props?, options: Options?): Frame
 	return Model3D.lazy(`building:{id}:{colony:ToHex()}`, function()
 		return BuildingModels.build(id, colony)
-	end, { aspect = aspect, silhouette = silhouette }, props)
+	end, options, props)
 end
 return Model3D

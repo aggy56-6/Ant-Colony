@@ -7,6 +7,8 @@ local Bridge = require(Client.Bridge)
 local Queens = require(Shared.Config.Queens)
 local Rarity = require(Shared.Config.Rarity)
 local Trove = require(Shared.Util.Trove)
+local Art = require(script.Parent.Art)
+local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
@@ -25,7 +27,7 @@ export type Roll = { id: string, duplicate: boolean, amber: number }
 function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	local trove = Trove.new()
 	local queen = Queens.byId[roll.id]
-	local color = Rarity.color[queen.rarity]
+	local color = Cards.tint(queen.rarity)
 	local rng = Random.new()
 
 	local shade = trove:add(Instance.new("TextButton"))
@@ -58,7 +60,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	}, { Ui.round(), Ui.stroke(3) })
 	for i = 1, STRIP do
 		local shown = if i == LAND then queen else Queens.list[rng:NextInteger(1, #Queens.list)]
-		local tint = Rarity.color[shown.rarity]
+		local tint = Cards.tint(shown.rarity)
 		Ui.frame({
 			Position = UDim2.fromOffset((i - 1) * CELL + 8, 12),
 			Size = UDim2.fromOffset(CELL - 16, CELL + 16),
@@ -66,8 +68,9 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			Parent = strip,
 		}, {
 			Ui.corner(16),
-			Ui.stroke(3),
-			Ui.gradient(Ui.shade(tint, 0.45), tint),
+			Ui.stroke(3.5),
+			Ui.gradient(Ui.shade(tint, 0.35), Ui.shade(tint, -0.35)),
+			Art.rim(16, 3, 0.35) :: any,
 			Icons.queen(shown.color, {
 				Position = UDim2.fromScale(0.06, 0.06),
 				Size = UDim2.fromScale(0.88, 0.7),
@@ -137,6 +140,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = card,
 		}, 4.5)
+		Art.dress(card, color, 470, 500, { corner = 28, light = Vector2.new(0.5, 0.36), rim = 0.3 })
 		Motion.drift(card, 28, 5, 0.25)
 		Ui.button("Lovely!", "leaf", {
 			Name = "Glint",

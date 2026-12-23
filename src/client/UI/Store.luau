@@ -4,9 +4,12 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
+local Buildings = require(Shared.Config.Buildings)
 local Shop = require(Shared.Config.Shop)
+local Economy = require(Shared.Logic.Economy)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
+local State = require(script.Parent.Parent.State)
 local Actions = require(script.Parent.Actions)
 local Ui = require(script.Parent.Ui)
 
@@ -33,11 +36,13 @@ function Store.forBuilding(def: Types.BuildingDef): Shop.Product?
 	return if def.shop then Store.live("building_" .. def.rarity:lower()) else nil
 end
 
--- Shows our own price at once, then what Roblox answers: it can differ by region or after a sale.
-local function price(item: Item, isPass: boolean, show: (number) -> ())
+-- Tells `known` what Roblox will really charge. Never calls it when Roblox does not answer.
+local function quote(item: Item, isPass: boolean, known: (number) -> ())
 	local key = `{isPass}{item.id}`
-	show(prices[key] or item.robux)
-	if prices[key] or item.id == 0 then
+	if prices[key] then
+		known(prices[key])
+		return
+	elseif item.id == 0 then
 		return
 	end
 	task.spawn(function()
@@ -49,10 +54,75 @@ local function price(item: Item, isPass: boolean, show: (number) -> ())
 		end)
 		if ok and info and type(info.PriceInRobux) == "number" then
 			prices[key] = info.PriceInRobux
-			show(info.PriceInRobux)
+			known(info.PriceInRobux)
 		end
 	end)
 end
+-- Shows our own price at once, then what Roblox answers: it can differ by region or after a sale.
+local function price(item: Item, isPass: boolean, show: (number) -> ())
+	show(item.robux)
+	quote(item, isPass, show)
+end
+
+-- Biggest sizes first, and never more than the pack really holds for this colony today.
+local function fill(parts: { Shop.Product }, group: string, left: number, holds: (Shop.Product) -> number)
+	for i = #Shop.products, 1, -1 do
+		local product = Shop.products[i]
+		local amount = if product.group == group then holds(product) else 0
+		while amount > 0 and amount <= left do
+			table.insert(parts, product)
+			left -= amount
+		end
+	end
+end
+-- What a pack holds, as things that are also sold alone. Whatever has no product of its own is left out.
+function Store.parts(product: Shop.Product): { Shop.Product }
+	local g = product.grant
+	local parts: { Shop.Product } = {}
+	local function sugarIn(p: Shop.Product): number
+		return Economy.packSugar(State.me, p.grant.sugar, p.grant.hours)
+	end
+	if g.sugar then
+		fill(parts, "sugar", sugarIn(product), sugarIn)
+	end
+	fill(parts, "amber", g.amber or 0, function(p)
+		return p.grant.amber or 0
+	end)
+	for key, seconds in g.boosts or {} :: { [string]: number } do
+		for _ = 1, seconds // 3600 do
+			table.insert(parts, Store.product(`boost_{key}_60`))
+		end
+	end
+	for id, count in g.buildings or {} :: { [string]: number } do
+		for _ = 1, count do
+			table.insert(parts, Store.product("building_" .. Buildings.get(id).rarity:lower()))
+		end
+	end
+	return parts
+end
+-- The price of those parts one by one and of the pack, once Roblox has confirmed every single one.
+function Store.worth(product: Shop.Product, show: (apart: number, together: number) -> ())
+	local all = Store.parts(product)
+	table.insert(all, product)
+	local answers: { [string]: number } = {}
+	for _, part in all do
+		quote(part, false, function(robux)
+			answers[part.key] = robux
+			local apart = 0
+			for i, p in all do
+				local known = answers[p.key]
+				if not known then
+					return
+				end
+				apart += if i < #all then known else 0
+			end
+			if apart > answers[product.key] then
+				show(apart, answers[product.key])
+			end
+		end)
+	end
+end
+Store.sign = ROBUX
 
 local function prompt(id: number)
 	MarketplaceService:PromptProductPurchase(Players.LocalPlayer :: Player, id)

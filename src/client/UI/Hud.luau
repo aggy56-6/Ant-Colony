@@ -21,6 +21,7 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Actions = require(script.Parent.Actions)
+local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
 local Guide = require(script.Parent.Guide)
 local Icons = require(script.Parent.Icons)
@@ -41,6 +42,56 @@ local TIP_SECONDS = 14
 local MARGIN = 14
 
 export type Hud = { destroy: () -> (), allyAsked: () -> (), collect: () -> () }
+
+-- Light behind a picture: two soft discs, cheap enough for every tile on the screen.
+local function lamp(y: number): Frame
+	local f = Ui.frame({
+		Name = "Lamp",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, y),
+		Size = UDim2.fromScale(0.8, 0.8),
+		BackgroundColor3 = Theme.white,
+		BackgroundTransparency = 0.84,
+	}, { Ui.round() })
+	Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.66, 0.66),
+		BackgroundColor3 = Theme.white,
+		BackgroundTransparency = 0.78,
+		Parent = f,
+	}, { Ui.round() })
+	return f
+end
+-- Dark strip behind words that stand on the open world; it fades out towards the middle of the screen.
+local function strip(toLeft: boolean): Frame
+	local fade = Instance.new("UIGradient")
+	fade.Transparency = if toLeft then NumberSequence.new(1, 0.45) else NumberSequence.new(0.45, 1)
+	return Ui.frame({
+		Name = "Strip",
+		AnchorPoint = Vector2.new(if toLeft then 1 else 0, 0),
+		Position = UDim2.new(if toLeft then 1 else 0, if toLeft then 6 else -6, 0, 0),
+		Size = UDim2.new(if toLeft then 0.86 else 0.7, 0, 1, 0),
+		BackgroundColor3 = Theme.ink,
+		ZIndex = 0,
+	}, { Ui.round(), fade })
+end
+-- A shade along the bottom (or top) of a tile, so its words stand out.
+local function shelf(radius: number, top: boolean?): Frame
+	local fade = Ui.gradient(Theme.white, Theme.white, if top then 270 else 90)
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.6, 1),
+		NumberSequenceKeypoint.new(1, 0.35),
+	})
+	return Ui.frame({
+		Name = "Shelf",
+		Position = UDim2.fromOffset(1, 1),
+		Size = UDim2.new(1, -2, 1, -2),
+		BackgroundColor3 = Theme.ink,
+		ZIndex = 2,
+	}, { Ui.corner(radius), fade })
+end
 
 -- Square candy tile with an icon that pops out, a label along the bottom and an optional red badge.
 -- Without a tone there is no tile: the icon floats on turning rays, for gifts and offers.
@@ -66,12 +117,13 @@ local function menuButton(
 		}, {
 			Ui.corner(18),
 			Ui.stroke(4),
-			Ui.gradient(tone.light, tone.face),
-			Ui.frame({
-				Position = UDim2.fromOffset(3, 3),
-				Size = UDim2.new(1, -6, 1, -6),
-			}, { Ui.corner(15), Ui.stroke(2.5, Theme.white, 0.4) }),
+			Ui.gloss(tone.light, tone.face, tone.face:Lerp(tone.lip, 0.45)),
+			Art.rim(18, 3, 0.25) :: any,
+			lamp(0.42),
 		})
+		if text ~= "" then
+			shelf(17).Parent = face
+		end
 		Motion.drift(face, 18, 8, 0.2)
 	else
 		Motion.halo(body, size * 1.5, Color3.fromRGB(255, 236, 130), { ZIndex = 0 })
@@ -372,14 +424,26 @@ function Hud.mount(layer: Instance): Hud
 		)
 		local label =
 			Ui.label("", 24, { Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -50, 1, 0) }, 3)
-		Ui.frame({
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0, 0.5),
-			Size = UDim2.new(1, 0, 0, 44),
-			BackgroundColor3 = Theme.ink,
-			BackgroundTransparency = 0.6,
-			Parent = body,
-		}, { Ui.round(), Icons.at(icon, 42, { Position = UDim2.fromOffset(2, 1) }) :: GuiObject, label })
+		Ui.frame(
+			{
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.fromScale(0, 0.5),
+				Size = UDim2.new(1, 0, 0, 44),
+				BackgroundColor3 = Theme.ink,
+				BackgroundTransparency = 0.45,
+				Parent = body,
+			},
+			{
+				Ui.round(),
+				Ui.stroke(2.5, Theme.white, 0.65),
+				Icons.view(
+					icon,
+					{ Position = UDim2.fromOffset(-2, -3), Size = UDim2.fromOffset(50, 50) },
+					0.09
+				),
+				label,
+			} :: { any }
+		)
 		return button, label
 	end
 	local eventLabel: TextLabel
@@ -429,6 +493,7 @@ function Hud.mount(layer: Instance): Hud
 		}, {
 			Icons.view(icon, { Size = UDim2.fromOffset(size * 1.35, size * 1.3) }, 0.1) :: GuiObject,
 			label,
+			strip(false),
 		})
 		return label
 	end
@@ -567,6 +632,7 @@ function Hud.mount(layer: Instance): Hud
 				Size = UDim2.fromOffset(counterSize * 1.4, counterSize * 1.35),
 			}, 0.12, colonyColor()) :: GuiObject,
 			label,
+			strip(true),
 		})
 		observe("me.derived", function(derived: any)
 			label.Text = `{name}: {derived[value]}/{derived[cap]}`
@@ -585,7 +651,7 @@ function Hud.mount(layer: Instance): Hud
 			1,
 			if compact then -MARGIN - 212 else -MARGIN,
 			0,
-			View.top + (if compact then 58 else 104)
+			View.top + (if compact then 120 else 104)
 		),
 		Size = UDim2.fromOffset(460, 130),
 		Parent = root,
@@ -688,11 +754,19 @@ function Hud.mount(layer: Instance): Hud
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = Theme.white,
 			Parent = body,
-		}, { Ui.corner(18), Ui.stroke(4), Ui.gradient(Ui.shade(tone, 0.35), Ui.shade(tone, -0.3)) })
+		}, {
+			Ui.corner(18),
+			Ui.stroke(4),
+			Ui.gloss(Ui.shade(tone, 0.3), tone, Ui.shade(tone, -0.4)),
+			Art.rim(18, 3, 0.35, Ui.shade(tone, 0.6)) :: any,
+			lamp(if labelTop then 0.56 else 0.44),
+			shelf(17, labelTop),
+		})
 		Ui.apply(picture, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, if labelTop then 0.56 else 0.44),
-			Size = UDim2.fromScale(0.82, 0.82),
+			Size = UDim2.fromScale(0.86, 0.86),
+			ZIndex = 3,
 			Parent = plate,
 		})
 		Ui.fit(label, 19, {
@@ -814,9 +888,10 @@ function Hud.mount(layer: Instance): Hud
 	})
 	local goalFill = Ui.frame({
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Theme.tones.leaf.face,
+		BackgroundColor3 = Theme.white,
 		ZIndex = 2,
-	}, { Ui.corner(16) })
+	}, { Ui.corner(18), Ui.gloss(Theme.tones.leaf.light, Theme.tones.leaf.face, Theme.tones.leaf.lip) })
+	Motion.stripes(goalFill, 18)
 	local reached = false
 	local goalButton, goalBody = Ui.pressable({
 		Name = "Goal",
@@ -838,12 +913,25 @@ function Hud.mount(layer: Instance): Hud
 			Bridge.open:Fire(goal.open, goal.tab)
 		end
 	end)
-	local goalPlate = Ui.frame({
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.soilDark,
-		BackgroundTransparency = 0.15,
-		Parent = goalBody,
-	}, { Ui.corner(18), Ui.stroke(4), goalFill, goalIcon, goalText, goalCount })
+	local goalPlate = Ui.frame(
+		{
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.soilDark,
+			BackgroundTransparency = 0.15,
+			Parent = goalBody,
+		},
+		{
+			Ui.corner(18),
+			Ui.stroke(4),
+			goalFill,
+			goalIcon,
+			goalText,
+			goalCount,
+		} :: { any }
+	)
+	local goalRim = Art.rim(18, 3, 0.45, Theme.tones.honey.light)
+	goalRim.ZIndex = 3
+	goalRim.Parent = goalPlate
 	local goalId = ""
 	tick(function()
 		local goal = if lesson then nil else Goals.current(me())
@@ -891,11 +979,21 @@ function Hud.mount(layer: Instance): Hud
 			Bridge.place:Fire(lesson.place)
 		end
 	end)
-	Ui.frame({
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.paper,
-		Parent = hintBody,
-	}, { Ui.corner(22), Ui.stroke(4, Theme.tones.honey.lip), hintIcon, hintText })
+	local note = Ui.frame(
+		{
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.white,
+			Parent = hintBody,
+		},
+		{
+			Ui.corner(22),
+			Ui.glow(5, "gold"),
+			Ui.gradient(Theme.tones.honey.lip, Theme.paper, 20),
+			hintIcon,
+			hintText,
+		} :: { any }
+	)
+	Art.dress(note, Theme.tones.honey.face, cardWidth, 86, { corner = 22, sign = "•", rim = 0.5 })
 	Motion.bob(hintIcon, 3)
 	local dots: { Frame } = {}
 	local dotRow = Ui.frame({

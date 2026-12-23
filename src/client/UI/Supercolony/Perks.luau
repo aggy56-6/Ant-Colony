@@ -9,6 +9,7 @@ local Config = require(Shared.Config.Supercolony)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -16,28 +17,17 @@ local View = require(UI.View)
 local Window = require(UI.Window)
 local Common = require(script.Parent.Common)
 
+local TONES = { "leaf", "honey", "berry", "dew", "plum" }
+
 local function total(perk: Config.Perk, level: number): string
 	return if perk.op == "pct" then `+{math.round(perk.step * level * 100)}%` else `+{perk.step * level}`
 end
 
-local function list(page: Frame, doc: Types.Supercolony)
+local function list(page: Frame, doc: Types.Supercolony, width: number)
 	local leads = Common.rank() >= 2
-	Icons.at("sugar", 36, { Position = UDim2.fromOffset(4, 0), Parent = page })
-	Ui.fit(`{Format.short(doc.funds)} shared Sugar`, 26, {
-		Position = UDim2.fromOffset(46, 3),
-		Size = UDim2.new(0.5, -50, 0, 30),
-		TextColor3 = Theme.sugar,
-		Parent = page,
-	})
-	Ui.fit(if leads then "You may spend it" else "The council decides what to learn", 21, {
-		FontFace = Theme.body,
-		TextColor3 = Theme.textDim,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0, 5),
-		Size = UDim2.new(0.5, -10, 0, 26),
-		Parent = page,
-	})
+	local _, note, funds = Art.section("", Theme.tones.leaf.face, { Parent = page })
+	funds.Text = `{Format.short(doc.funds)} shared Sugar`
+	note.Text = if leads then "You may spend it" else "The council decides"
 	local rowHeight = View.touch + 34
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 42),
@@ -47,35 +37,48 @@ local function list(page: Frame, doc: Types.Supercolony)
 	for i, perk in Config.perks do
 		local level = doc.research[perk.id] or 0
 		local cost = perk.costs[level + 1]
-		local left = rowHeight + 4
-		local card = Ui.card({ LayoutOrder = i, Size = UDim2.new(1, -6, 0, rowHeight), Parent = listing }, {
-			Icons.at(perk.icon, rowHeight - 24, {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 12, 0.5, 0),
-			}) :: GuiObject,
-			Ui.fit(perk.name, 26, {
-				Position = UDim2.new(0, left, 0.5, -38),
-				Size = UDim2.new(1, -left - 216, 0, 30),
-			}),
-			Ui.fit(if level > 0 then `{perk.desc} per level, now {total(perk, level)}` else perk.desc, 21, {
-				FontFace = Theme.body,
-				TextColor3 = if level > 0 then Theme.good else Theme.textDim,
-				Position = UDim2.new(0, left, 0.5, -7),
-				Size = UDim2.new(1, -left - 216, 0, 25),
-			}),
-		})
+		local left = rowHeight + 14
+		local card = Art.row(
+			Theme.tones[TONES[(i - 1) % #TONES + 1]].face,
+			width - 16,
+			rowHeight,
+			Icons.view(perk.icon, { Size = UDim2.fromOffset(rowHeight - 18, rowHeight - 18) }, 0.06),
+			{ LayoutOrder = i, Parent = listing },
+			{
+				Ui.fit(perk.name, 28, {
+					Position = UDim2.new(0, left, 0.5, -40),
+					Size = UDim2.new(1, -left - 216, 0, 32),
+				}, 3) :: GuiObject,
+				Ui.fit(
+					if level > 0 then `{perk.desc} per level, now {total(perk, level)}` else perk.desc,
+					21,
+					{
+						FontFace = Theme.body,
+						TextColor3 = if level > 0 then Theme.good else Theme.textDim,
+						Position = UDim2.new(0, left, 0.5, -7),
+						Size = UDim2.new(1, -left - 216, 0, 25),
+					}
+				),
+			}
+		)
 		local pips = Ui.frame({
-			Position = UDim2.new(0, left + 2, 0.5, 24),
-			Size = UDim2.fromOffset(300, 12),
+			Position = UDim2.new(0, left + 2, 0.5, 22),
+			Size = UDim2.fromOffset(300, 14),
 			Parent = card,
 		}, { Ui.list("x", 8) })
 		for n = 1, #perk.costs do
 			Ui.frame({
 				LayoutOrder = n,
-				Size = UDim2.fromOffset(44, 11),
-				BackgroundColor3 = if n <= level then Theme.sugar else Theme.soilDark,
+				Size = UDim2.fromOffset(44, 13),
+				BackgroundColor3 = Theme.white,
 				Parent = pips,
-			}, { Ui.round(), Ui.stroke(2) })
+			}, {
+				Ui.round(),
+				Ui.stroke(2.5),
+				if n <= level
+					then Ui.gloss(Theme.tones.leaf.light, Theme.tones.leaf.face)
+					else Ui.gradient(Theme.soilDark, Theme.soilDark),
+			})
 		end
 		Ui.button(if cost then Format.short(cost) else "Complete", "leaf", {
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -95,7 +98,7 @@ end
 return function(ctx: Window.Context)
 	Common.pages(ctx, function(page, doc)
 		if doc then
-			list(page, doc)
+			list(page, doc, ctx.width)
 		else
 			Common.empty(ctx, page, "research", "A supercolony shares perks that make every member stronger.")
 		end

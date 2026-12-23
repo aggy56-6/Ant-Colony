@@ -8,8 +8,8 @@ local State = require(UI.Parent.State)
 local Palette = require(Shared.Config.Palette)
 local Logic = require(Shared.Logic.Supercolony)
 local Types = require(Shared.Types)
+local Art = require(UI.Art)
 local Icons = require(UI.Icons)
-local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -80,25 +80,11 @@ end
 
 -- What a tab shows to someone without a supercolony.
 function Common.empty(ctx: Window.Context, page: Frame, icon: string, text: string)
-	Motion.bob(
-		Icons.at(icon, 130, {
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0.5, -20),
-			Parent = page,
-		}),
-		5
-	)
-	Ui.body(text, 26, {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(0.75, 0, 0, 66),
-		TextColor3 = Theme.textDim,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = page,
-	})
+	Art.empty("plum", "camp", icon, text, { Position = UDim2.new(0.5, 0, 0.5, -44), Parent = page })
 	Ui.button("Find a supercolony", "leaf", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.5, 74),
+		Name = "Glint",
+		Position = UDim2.new(0.5, 0, 0.5, 112),
 		Size = UDim2.fromOffset(300, View.touch),
 		Parent = page,
 	}, function()

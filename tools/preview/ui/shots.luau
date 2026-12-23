@@ -94,7 +94,7 @@ end
 
 -- The middle of the first visible button with this name or text, for pointer events
 local function find(player, layer, text)
-	for _, d in player.PlayerGui[layer]:GetDescendants() do
+	for _, d in player.PlayerGui:FindFirstChild(layer, true):GetDescendants() do
 		if (d:IsA("TextButton") and d.Name == text) or (d:IsA("TextLabel") and d.Text == text) then
 			return if d:IsA("TextButton") then d else d:FindFirstAncestorWhichIsA("TextButton") or d.Parent
 		end
@@ -198,6 +198,26 @@ local SHOTS = {
 	},
 	{ "shop", screen("shop") },
 	{ "shop_barracks", screen("shop", "barracks") },
+	{
+		"shop_scrolled",
+		function(w)
+			w.Bridge.open:Fire("shop", "foragers")
+			w.h:advance(0.5)
+			w.scroll("Windows", 99999)
+		end,
+	},
+	{
+		"shop_rare",
+		function(w)
+			w.Bridge.open:Fire("shop", "barracks")
+			w.h:advance(0.5)
+			w.scroll("Windows", 99999)
+		end,
+	},
+	{ "shop_chambers", screen("shop", "chambers") },
+	{ "shop_special", screen("shop", "special") },
+	{ "shop_decor", screen("shop", "decor") },
+	{ "shop_first", screen("shop", "foragers"), fresh(3) },
 	{ "shop_codes", screen("shop", "codes") },
 	{ "sell", screen("sell") },
 	{
@@ -286,6 +306,24 @@ local SHOTS = {
 		end,
 	},
 	{
+		"popup_confirm",
+		function(w)
+			w.Bridge.selected:Fire("4")
+			w.h:advance(1)
+			w.h:fire(find(w.player, "Building", "Sell"), "Activated")
+		end,
+	},
+	{
+		"popup_gift",
+		function(w)
+			w.Bridge.gift:Fire({
+				amber = 25,
+				buildings = { aphid_ranch = 1, sentry_mound = 2 },
+				boosts = {},
+			})
+		end,
+	},
+	{
 		"offline",
 		function(w)
 			w.effect("offline", {
@@ -343,9 +381,11 @@ for _, size in SIZES do
 			or shot[1]:find("robux")
 		then
 			local Shop = h:shared("Config/Shop", env)
-			for _, list in { Shop.passes, Shop.products } do
-				for _, item in list do
-					item.id = 1
+			h.robux = {}
+			for n, list in { Shop.passes, Shop.products } do
+				for i, item in list do
+					item.id = n * 1000 + i
+					h.robux[item.id] = item.robux
 				end
 			end
 		end

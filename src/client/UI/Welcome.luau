@@ -111,20 +111,7 @@ function Welcome.open(layer: Instance, summary: Summary)
 		Parent = grid,
 	})
 	Ui.pad(4).Parent = grid
-	for i, item in items do
-		Ui.card({ LayoutOrder = i, Parent = grid }, {
-			Icons.at(
-				item.icon,
-				54,
-				{ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5) }
-			) :: GuiObject,
-			Ui.fit(item.text, 21, {
-				Position = UDim2.new(0, 6, 1, -30),
-				Size = UDim2.new(1, -12, 0, 24),
-				TextXAlignment = Enum.TextXAlignment.Center,
-			}),
-		})
-	end
+	Popups.prizes(items, grid, 118)
 	Motion.cascade(grid)
 
 	local size = UDim2.fromOffset(250, View.touch)
