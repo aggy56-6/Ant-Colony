@@ -224,6 +224,41 @@ local SHOTS = {
 		end,
 	},
 	{
+		"foragers", -- the panels over foragers in their states, drawn flat
+		function(w)
+			local Labels = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/Labels", w.env)
+			local byId = w.h:shared("Config/Buildings", w.env).byId
+			local new = w.env.genv.Instance.new
+			local gui = new("ScreenGui")
+			gui.DisplayOrder = 50
+			for i, s in
+				{
+					{ "crumb_pile", "36/360", 0.1, false, "E" },
+					{ "leaf_station", "212/360", 0.59, false },
+					{ "honey_pot", "Full! 4.2K", 1, true },
+					{ "elder_root", "Needs a worker", 0, false },
+				}
+			do
+				local def = byId[s[1]] or byId.seed_mill
+				local label = Labels.forager(roblox.Vector3.zero, def, function() end)
+				label.set(s[2], s[3], s[4])
+				label.key(s[5])
+				for j, scale in { 1, 0.36 } do
+					local box = new("Frame")
+					box.BackgroundTransparency = 1
+					box.Size = roblox.UDim2.fromOffset(300 * scale, 109 * scale)
+					box.Position = roblox.UDim2.fromOffset(60 + (i - 1) * 340, if j == 1 then 420 else 560)
+					box.Parent = gui
+					for _, child in label.gui:GetChildren() do
+						local copy = if j == 1 then child else child:Clone()
+						copy.Parent = box
+					end
+				end
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
 		"home_sign", -- where it stands on the screen right after arriving; give render.mjs the plot as --backdrop
 		function(w)
 			local Signs = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/HomeSigns", w.env)

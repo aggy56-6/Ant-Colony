@@ -182,20 +182,24 @@ local function build(ctx: Window.Context)
 		Size = UDim2.new(1, 0, 0, View.touch + 6),
 		Parent = ctx.body,
 	})
-	Ui.button("Collect All", "honey", {
-		Size = UDim2.fromOffset(220, View.touch + 6),
-		TextSize = 28,
-		Parent = bar,
-	}, function(button)
-		Actions.send(button, function()
-			Bridge.sound:Fire("collect")
-		end, "CollectAll")
-	end)
+	-- Collecting is done by hand at the foragers, except with the pass.
+	local everywhere = State.me.passes.auto_collect == true
+	if everywhere then
+		Ui.button("Collect All", "honey", {
+			Size = UDim2.fromOffset(220, View.touch + 6),
+			TextSize = 28,
+			Parent = bar,
+		}, function(button)
+			Actions.send(button, function()
+				Bridge.sound:Fire("collect")
+			end, "CollectAll")
+		end)
+	end
 	local sellAll = Ui.button("Sell All", "leaf", {
 		Name = "Glint",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(1, -236, 1, 0),
+		Size = UDim2.new(1, if everywhere then -236 else 0, 1, 0),
 		TextSize = 32,
 		Parent = bar,
 	}, function(button)

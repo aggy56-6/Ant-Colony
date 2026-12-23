@@ -320,7 +320,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	elseif waiting == 0 and not earned then
 		return { key = "dig", part = 1, icon = "shovel", text = "Dig, dig, dig!" }
 	elseif not earned and next(me.materials) == nil then
-		return { key = "collect", part = 2, icon = "m:crumbs", text = "Grab the crumbs to sell!" }
+		return { key = "collect", part = 2, icon = "m:crumbs", text = "Tap your Crumb Pile to collect!" }
 	elseif not earned then
 		return { key = "sell", part = 3, icon = "sugar", text = "Sell your crumbs for Sugar!", open = "sell" }
 	elseif not me.claims.welcome then

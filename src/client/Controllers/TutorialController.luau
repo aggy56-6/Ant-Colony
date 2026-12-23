@@ -64,7 +64,7 @@ local function firstForager(): Beacon.Target?
 	for uid, b in State.me.buildings do
 		local v = if Buildings.byId[b.id].material then BuildingRenderer.view(uid) else nil
 		if v then
-			return { at = v.cframe.Position, height = v.height + 5, radius = v.half + 1.5 }
+			return { at = v.cframe.Position, height = v.height + 5.5, radius = v.half + 1.5 }
 		end
 	end
 	return nil

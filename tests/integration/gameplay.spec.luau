@@ -249,25 +249,69 @@ return {
 		t.eq(w.h:service("Workspace"):FindFirstChildOfClass("Highlight"), nil)
 		w.h:assertClean()
 	end,
-	["walking up to a forager collects it, once"] = function(t)
+	["foragers are emptied by hand: a tap on the panel, or E next to one, never by walking past"] = function(
+		t
+	)
 		local w = boot()
 		local h = w.h
-		t.eq(h:request(w.player, "Place", "crumb_pile", 26, 2, 0), true)
-		local at = (w.plot * C.new(28 * 2 - 96, 3, 4 * 2 - 96)).Position
-		w.player.Character:PivotTo(C.new(at + V.new(200, 0, 0)))
-		h:advance(0.1)
-		w.aim(28, 4)
-		h:advance(40)
-		t.eq(w.sent.Collect, 0, "too far away")
-		local label
-		for _, d in w.player.PlayerGui:GetDescendants() do
-			label = label or (d.Name == "Collect" and d)
-		end
-		t.ok(label, "output bubble")
-		w.player.Character:PivotTo(C.new(at))
+		t.eq(h:request(w.player, "Place", "crumb_pile", 36, 4, 0), true)
 		h:advance(0.5)
+		local uid
+		for id, b in w.State.me.buildings do
+			uid = if b.id == "crumb_pile" then id else uid
+		end
+		local at = w.Renderer.view(uid).cframe.Position + V.new(0, 3, 0)
+		local function stand(where)
+			w.player.Character:PivotTo(C.new(where))
+			h:advance(0.5) -- the camera turns after a teleport
+			w.camera.CFrame = C.lookAt(at + V.new(0, 60, 0.01), at)
+		end
+		stand(at + V.new(200, 0, 0))
+		local function panel()
+			return w.player.PlayerGui:FindFirstChild("ForagerPanel")
+		end
+		local function press(key)
+			h:input(Enum.KeyCode[key], "Begin")
+			h:input(Enum.KeyCode[key], "End")
+			h:advance(0.5)
+		end
+		h:advance(40)
+		t.eq(panel():FindFirstChild("Title", true).Text, "Crumb Pile")
+		t.ok(panel():FindFirstChild("Count", true).Text:find("^%d+/%d+$"))
+		local filled = panel():FindFirstChild("Fill", true).Size.X.Scale
+		t.ok(filled > 0.05 and filled < 1)
+		t.eq(panel():FindFirstChild("Key", true).Visible, false)
+		press("E")
+		t.eq(w.sent.Collect, 0, "out of reach")
+
+		stand(at)
+		h:advance(3)
+		t.eq(w.sent.Collect, 0, "walking past takes nothing")
+		t.eq(panel():FindFirstChild("Key", true).Visible, true)
+		w.Bridge.open:Fire("shop")
+		h:advance(1)
+		press("E")
+		t.eq(w.sent.Collect, 0, "not behind a window")
+		w.Bridge.open:Fire(nil)
+		h:advance(1)
+		local flying = 0
+		h:service("GuiService").ReducedMotionEnabled = false
+		h:input(Enum.KeyCode.E, "Begin")
+		h:input(Enum.KeyCode.E, "End")
+		h:advance(0.4)
+		for _, child in w.camera:GetChildren() do
+			flying += if child.Name == "m:crumbs" then 1 else 0
+		end
 		t.eq(w.sent.Collect, 1)
+		t.ok(flying >= 3, `{flying} crumbs in the air`)
+		h:advance(2)
+		t.eq(w.camera:FindFirstChild("m:crumbs"), nil, "all arrived")
 		t.ok(w.State.me.materials.crumbs > 10)
+
+		h:advance(10)
+		h:fire(panel():FindFirstChild("Collect", true), "Activated")
+		h:advance(0.5)
+		t.eq(w.sent.Collect, 2, "a tap on the panel")
 		h:assertClean()
 	end,
 	["overhead view: freezes the avatar, reports territories, restores everything"] = function(t)

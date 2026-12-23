@@ -1,11 +1,15 @@
 --!strict
--- Billboards over the player's own buildings: dig countdowns, waiting output (tap to collect) and idle foragers.
+-- Billboards over the player's own buildings: dig countdowns, and a panel per forager (tap to collect).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
+local Cards = require(Client.UI.Cards)
+local Icons = require(Client.UI.Icons)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
+local Types = require(ReplicatedStorage.Shared.Types)
+local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 
 export type Label = {
@@ -16,6 +20,7 @@ export type Label = {
 	set: (text: string, fraction: number, full: boolean) -> (),
 	destroy: () -> (),
 }
+export type Forager = Label & { key: (name: string?) -> () }
 
 local Labels = {}
 
@@ -82,63 +87,97 @@ function Labels.dig(at: Vector3): Label
 	end)
 end
 
-function Labels.idle(at: Vector3): Label
-	local gui, anchor = billboard(at, UDim2.fromScale(8, 1.7), 90)
-	Ui.frame({
-		Size = UDim2.fromScale(0.96, 0.8),
-		Position = UDim2.fromScale(0.02, 0.1),
-		BackgroundColor3 = Theme.tones.stone.lip,
-		Parent = gui,
-	}, {
-		Ui.round(),
-		Ui.stroke(2),
-		Ui.fit("Needs a worker", 60, {
-			Size = UDim2.fromScale(0.9, 0.8),
-			Position = UDim2.fromScale(0.05, 0.1),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		}, 2),
-	})
-	return finish("idle", gui, anchor, function() end)
-end
-
--- A bubble in the material's colour that swells as the forager's storage fills.
-function Labels.output(at: Vector3, color: Color3, onTap: () -> ()): Label
-	local gui, anchor = billboard(at, UDim2.fromScale(3, 3), 130)
+-- Name, what it makes, and a bar that fills from left to right. The whole panel is the button that empties it.
+function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): Forager
+	local color = Materials.byId[def.material :: string].color
+	local gui, anchor = billboard(at, UDim2.fromScale(8, 2.9), 130)
+	gui.Name = "ForagerPanel"
 	gui.Active = true
-	local amount = Ui.fit("", 70, {
-		Size = UDim2.fromScale(0.8, 0.5),
-		Position = UDim2.fromScale(0.1, 0.25),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 3,
-	}, 2.5)
-	local ball = Ui.frame({
-		Size = UDim2.fromScale(0.92, 0.92),
-		Position = UDim2.fromScale(0.04, 0.04),
-		BackgroundColor3 = Theme.white,
-	}, {
-		Ui.round(),
-		Ui.gradient(Ui.shade(color, 0.3), Ui.shade(color, -0.12)),
-	})
-	local rim = Ui.stroke(3) :: any
-	rim.Parent = ball
-	local shine = Ui.frame({
-		Size = UDim2.fromScale(0.26, 0.16),
-		Position = UDim2.fromScale(0.2, 0.13),
-		Rotation = -24,
-		BackgroundColor3 = Theme.white,
-		BackgroundTransparency = 0.35,
-		ZIndex = 2,
-	}, { Ui.round() })
 	local button, body =
 		Ui.pressable({ Size = UDim2.fromScale(1, 1), Parent = gui, Selectable = false }, onTap, "")
 	button.Name = "Collect"
-	ball.Parent, shine.Parent, amount.Parent = body, body, body
-	return finish("output", gui, anchor, function(value: string, fraction: number, full: boolean)
-		local s = 2.8 + 2.6 * math.sqrt(math.clamp(fraction, 0, 1))
-		gui.Size = UDim2.fromScale(s, s)
-		amount.Text = value
-		rim.Color = if full then Theme.tones.berry.face else Theme.ink
-	end)
+	Ui.fit(def.name, 60, {
+		Name = "Title",
+		Position = UDim2.fromScale(0.02, 0),
+		Size = UDim2.fromScale(0.96, 0.4),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Ui.shade(Cards.tint(def.rarity), 0.25),
+		ZIndex = 4,
+		Parent = body,
+	}, 2.5)
+	local fill = Ui.frame({
+		Name = "Fill",
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = color,
+		ZIndex = 2,
+	}, { Ui.round() })
+	local shine = Ui.frame({
+		Position = UDim2.fromScale(0.04, 0.14),
+		Size = UDim2.fromScale(0.92, 0.2),
+		BackgroundColor3 = Theme.white,
+		BackgroundTransparency = 0.6,
+		ZIndex = 3,
+		Parent = fill,
+	}, { Ui.round() })
+	shine.Name = "Shine"
+	local text = Ui.fit("", 60, {
+		Name = "Count",
+		Size = UDim2.fromScale(0.7, 0.84),
+		Position = UDim2.fromScale(0.12, 0.08),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 5,
+	}, 2.5)
+	local rim = Ui.stroke(2.5) :: any
+	Ui.frame({
+		Name = "Bar",
+		Position = UDim2.fromScale(0.15, 0.44),
+		Size = UDim2.fromScale(0.84, 0.46),
+		BackgroundColor3 = Theme.soilDark,
+		Parent = body,
+	}, { Ui.round(), rim, fill, text })
+	Icons.view("m:" .. def.material :: string, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.66),
+		Size = UDim2.fromScale(0.22, 0.64),
+		ZIndex = 6,
+		Parent = body,
+	})
+	local letter = Ui.fit("E", 50, {
+		Size = UDim2.fromScale(0.8, 0.8),
+		Position = UDim2.fromScale(0.1, 0.08),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Theme.ink,
+		ZIndex = 8,
+	}, 0)
+	local key = Ui.frame({
+		Name = "Key",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(1, 0.67),
+		Size = UDim2.fromScale(0.2, 0.56),
+		BackgroundColor3 = Theme.white,
+		Visible = false,
+		ZIndex = 7,
+		Parent = body,
+	}, { Ui.corner(8), Ui.stroke(2.5), letter })
+	local label = finish("forager", gui, anchor, function(value: string, fraction: number, full: boolean)
+		local before = fill.Size.X.Scale
+		local size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
+		if before - size.X.Scale > 0.05 then
+			Ui.tween(fill, 0.25, { Size = size }) -- emptied
+		else
+			fill.Size = size
+		end
+		fill.Visible = fraction > 0.02
+		fill.BackgroundColor3 = if full then Theme.tones.berry.face else color
+		rim.Color = if full then Theme.tones.honey.light else Theme.ink
+		text.Text = value
+	end) :: any
+	-- The key that collects from here, or nil.
+	label.key = function(name: string?)
+		key.Visible = name ~= nil
+		letter.Text = name or ""
+	end
+	return label
 end
 
 -- "+120" drifting up from a collected forager.

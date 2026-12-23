@@ -711,6 +711,13 @@ function Icons.view(name: string, props: Ui.Props?, outline: number?, tint: Colo
 		return m
 	end, options, props)
 end
+-- The bare model, for use in the yard itself.
+function Icons.model(name: string): Model
+	local entry = list[name] or error("no icon " .. name)
+	local m = Kit.model(name)
+	entry.build(m, RED)
+	return m
+end
 -- Square icon of a fixed size.
 function Icons.at(name: string, size: number, props: Ui.Props?): Frame
 	return Icons.view(name, Ui.apply({ Size = UDim2.fromOffset(size, size) } :: any, props))
