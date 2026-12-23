@@ -323,8 +323,8 @@ export type Derived = {
 	craftSlots: number,
 	queenLuck: number,
 	landMult: number, -- for Grid.chunkPrice
-	goodsCap: number, -- goods the stores hold, all materials together
-	storageCap: number, -- and one granary
+	carry: { [string]: number }, -- most the player carries of each material the foragers make; see Economy.limit
+	storageCap: number, -- goods one granary holds, all materials together
 	supercolony: Supercolony?, -- latest copy of the shared document
 	output: { [string]: Output }, -- by building uid; every built forager, also with nobody at work. Logic/Production.stored turns it into a live count
 }

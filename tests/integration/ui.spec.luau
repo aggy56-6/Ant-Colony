@@ -479,6 +479,60 @@ return {
 		t.ok(w.has("Windows", "Auto Sell"), "same tab")
 		w.h:assertClean()
 	end,
+	["phones show images instead of live models once they are uploaded, computers never do"] = function(t)
+		local Desktop = roblox.Vector2.new(1920, 1080)
+		for _, case in { { PHONE, true }, { PHONE, false }, { Desktop, true } } do
+			local w = boot({ viewport = case[1] })
+			local Pictures = w.h:shared("Config/Pictures", w.env)
+			for i in Pictures.sheets do
+				Pictures.sheets[i] = if case[2] then 1000 + i else 0
+			end
+			w.Bridge.open:Fire("index")
+			w.h:advance(2)
+			local images, live = 0, 0
+			for _, d in w.gui.Windows:GetDescendants() do
+				if d:IsA("ImageLabel") and d.Image:find("^rbxassetid://100%d$") then
+					images += 1
+					t.eq(d.ImageRectSize.X, Pictures.CELL)
+				elseif d:IsA("ViewportFrame") then
+					live += 1
+				end
+			end
+			if case[2] and case[1] == PHONE then
+				t.ok(images > 10, `{images} images`)
+			else
+				t.eq(images, 0)
+				t.ok(live > 10, `{live} models`)
+			end
+			w.h:assertClean()
+		end
+	end,
+	["every icon, building and queen has its place on a picture sheet"] = function(t)
+		local w = boot()
+		local Pictures = w.h:shared("Config/Pictures", w.env)
+		for i in Pictures.sheets do
+			Pictures.sheets[i] = i
+		end
+		local taken = {}
+		local function check(key)
+			local cell = t.ok(Pictures.find(key), `{key}: run tools/pictures, see docs/PICTURES.md`)
+			local place = `{cell.sheet} {cell.x} {cell.y}`
+			t.ok(not taken[place] or key:find("^queen"), key)
+			t.ok(cell.x + Pictures.CELL <= 1024 and cell.y + Pictures.CELL <= 1024, key)
+			taken[place] = true
+		end
+		for _, name in w.client("UI/Icons").names() do
+			check(`icon:{name}:e63e38`)
+		end
+		for _, def in w.h:shared("Config/Buildings").list do
+			check(`building:{def.id}:0011ff`)
+		end
+		for _, queen in w.h:shared("Config/Queens").list do
+			check(`queen:{queen.color:ToHex()}`)
+		end
+		check("queen:?")
+		t.eq(Pictures.find("nest:Swarm:1:2"), nil)
+	end,
 	["goods in the stores show at the edge with their worth, and nothing there sells them"] = function(t)
 		local w = boot()
 		local function bar()
@@ -500,18 +554,19 @@ return {
 		local Format = w.h:shared("Util/Format", w.env)
 		t.eq(bar():FindFirstChild("Worth", true).Text, `Worth {Format.short(worth)}`)
 		local held = bar():FindFirstChild("Held", true)
-		t.eq(held.Text, "42/4K goods")
-		w.colony:set({ "materials", "crumbs" }, 3998)
-		w.h:advance(0.5)
-		t.eq(held.Text, "Full! 4K")
+		t.eq(held.Text, "42/200")
 		-- a tap on a forager says why nothing comes
 		w.colony:set({ "inventory", "crumb_pile" }, 1)
 		local _, uid = w.h:request(w.player, "Place", "crumb_pile", 28, 4, 0)
 		w.h:serverModule("Services/BuildingService").finishDigging(w.colony)
+		w.colony:set({ "materials", "honey" }, 10)
+		w.colony:set({ "materials", "crumbs" }, 360)
 		w.h:advance(10, 0.5)
+		t.eq(held.Text, "Crumbs full!")
+		t.eq(bar():FindFirstChild("crumbs", true):FindFirstChildOfClass("TextLabel").Text, "FULL")
 		w.client("World/Stores").collect(w.client("Controllers/BuildingRenderer").view(uid))
 		w.h:advance(0.5)
-		t.ok(w.toasts[#w.toasts]:find("stores are full", 1, true), w.toasts[#w.toasts])
+		t.ok(w.toasts[#w.toasts]:find("carry more Crumbs", 1, true), w.toasts[#w.toasts])
 		w.colony:set({ "materials", "crumbs" }, 40)
 		w.h:advance(0.5)
 		table.clear(w.sent)
@@ -691,6 +746,18 @@ return {
 		local ok, uid = w.h:request(w.player, "Place", "granary", 28, 4, 0)
 		t.ok(ok, uid)
 		local building = w.colony.data.buildings[uid]
+		for i = 0, 5 do -- enough piles to carry it all
+			w.colony:set({ "buildings", `9{i}` }, {
+				id = "crumb_pile",
+				x = 60,
+				z = 4,
+				rot = 0,
+				built = true,
+				stored = 0,
+				lastTick = 1e12,
+				worker = false,
+			})
+		end
 		building.work = 0 -- dug at once
 		w.h:serverModule("Bus").modifiers:Fire(w.colony)
 		w.h:advance(60, 1)

@@ -25,6 +25,29 @@ function Economy.held(goods: { [string]: number }): number
 	return total
 end
 
+-- Most a player carries of one material. `carry` is derived.carry. Goods no forager here makes any more, or that an ally
+-- sent, get as much room as the best of the others, so a granary full of them can still be emptied.
+function Economy.limit(carry: { [string]: number }, material: string): number
+	local own = carry[material]
+	if own then
+		return own
+	end
+	local best = Game.CARRY_LOOSE
+	for _, n in carry do
+		best = math.max(best, n)
+	end
+	return best
+end
+
+-- What crafting can use: the goods carried and those in granaries.
+function Economy.owned(data: Types.PlayerState, material: string): number
+	local total = data.materials[material] or 0
+	for _, b in data.buildings do
+		total += if b.goods then b.goods[material] or 0 else 0
+	end
+	return total
+end
+
 -- Its materials, the most precious first.
 function Economy.dearest(goods: { [string]: number }): { string }
 	local ids: { string } = {}

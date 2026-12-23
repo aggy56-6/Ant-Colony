@@ -37,7 +37,8 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Watch the notices. Good: small, see-through, and never wide or blocky for a moment.
 
 **Limits, land, sides and amber** (pull request 4; no need to save the map again)
-- Let a Granary and your stores fill up. Good: a clear notice, nothing is lost, and storage research in the tree raises the limit.
+- Keep collecting from one Crumb Pile without selling. Good: it stops at 360 Crumbs, a notice says so, and the stash card turns orange, then red. A second pile makes it 720.
+- On a phone, after the picture ids are filled in (`docs/PICTURES.md`): icons are sharp everywhere. At night the ground and your avatar are easy to see.
 - War Room > My Land > give up a place. Good: it asks first, the flag goes, and you can take it back only after 5 minutes.
 - Press C on a building that is still being dug. Good: it goes back to your items; after about a minute of digging it asks first.
 - Fight beside another colony. Good: blue discs are yours, gold are allies, red are enemies. Report: if they are too strong or too weak on grass.

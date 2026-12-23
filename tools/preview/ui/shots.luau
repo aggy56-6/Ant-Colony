@@ -195,16 +195,16 @@ local SHOTS = {
 		"hud_stores_near",
 		function() end,
 		function(me)
-			me.materials.crumbs = 6900
+			me.materials.crumbs, me.materials.berry = 1800, 5400
 		end,
 	},
 	{
 		"hud_stores_full",
 		function(w)
-			w.Bridge.toast:Fire("bad", "Your stores are full. Sell your goods at the market!")
+			w.Bridge.toast:Fire("bad", "You can't carry any more. Sell your goods at the market!")
 		end,
 		function(me)
-			me.materials.crumbs, me.derived.goodsCap = 68904, 75000
+			me.materials = table.clone(me.derived.carry)
 			me.buildings["12"].goods.crumbs = 4804
 		end,
 	},
@@ -737,6 +737,10 @@ for _, size in SIZES do
 					h.robux[item.id] = item.robux
 				end
 			end
+		end
+		local sheets = h:shared("Config/Pictures", env).sheets
+		for i in sheets do
+			sheets[i] = i -- as if they were uploaded
 		end
 		State.ready = true
 		local UI = h:find(client .. "Controllers/UIController", env)

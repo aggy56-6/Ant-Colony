@@ -40,7 +40,7 @@ local function tierOpen(tier: number): boolean
 end
 local function affordable(recipe: Types.RecipeDef): boolean
 	for id, need in recipe.materials do
-		if (State.me.materials[id] or 0) < need then
+		if Economy.owned(State.me, id) < need then
 			return false
 		end
 	end
@@ -222,7 +222,7 @@ local function build(ctx: Window.Context)
 		end
 		for id, amount in recipe.materials do
 			need(id, amount, function(key)
-				return State.me.materials[key] or 0
+				return Economy.owned(State.me, key)
 			end, Icons.at("m:" .. id, 30, { Position = UDim2.fromOffset(4, 1) }), Materials.byId[id].name)
 		end
 		for id, amount in recipe.buildings do
@@ -272,10 +272,7 @@ local function build(ctx: Window.Context)
 				make.setEnabled(State.me.sugar >= cost and tierOpen(recipe.tier - 1))
 			else
 				make.setTone("leaf")
-				-- goods for it could never be in the stores together
-				local small = Economy.held(recipe.materials) > State.me.derived.goodsCap
-					and not affordable(recipe)
-				make.setText(if small then "Learn a bigger pantry" else "Make it")
+				make.setText("Make it")
 				make.setEnabled(affordable(recipe))
 			end
 		end)

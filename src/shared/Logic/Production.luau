@@ -41,6 +41,21 @@ function Production.foragers(buildings: Placed): { string }
 	return uids
 end
 
+-- How much of each material the player can carry: every built forager adds some of its own, at work or not.
+function Production.carry(buildings: Placed, mult: number): { [string]: number }
+	local seconds: { [string]: number } = {}
+	for _, b in buildings do
+		local def = Buildings.byId[b.id]
+		if b.built and def and def.material then
+			seconds[def.material] = (seconds[def.material] or 0) + (def.rate or 0) / 10 * Game.CARRY_SECONDS
+		end
+	end
+	for material, n in seconds do
+		seconds[material] = math.floor(n * mult + 1e-6)
+	end
+	return seconds
+end
+
 -- Whether a built aura building reaches another building.
 function Production.inReach(source: Types.Building, target: Types.Building): boolean
 	local aura = Buildings.get(source.id).aura

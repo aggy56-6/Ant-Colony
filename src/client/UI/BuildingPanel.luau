@@ -284,6 +284,14 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					Theme.tones.honey.light
 				)
 			end
+			local carried = Facts.carried(State.me, material.id)
+			line(
+				"stash",
+				if carried.level == "full"
+					then `You carry all the {material.name} you can. Sell some!`
+					else `You carry {carried.text} {material.name}`,
+				if carried.level == "full" then Theme.bad else nil
+			)
 			if mutation then
 				line("speed", `{mutation.name}: {mutation.mult}x output`, Ui.shade(mutation.color, 0.25))
 			end
@@ -426,6 +434,9 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local crew, jobs = Facts.crew(State.me, uid)
 			local key =
 				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}`
+			if def.material then
+				key ..= Facts.carried(State.me, def.material).text
+			end
 			for _, pile in Facts.granary(b) do
 				key ..= `{pile.id}{math.floor(pile.amount)}`
 			end
@@ -439,6 +450,9 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	trove:add(State.observe("me.assign", refresh))
 	trove:add(State.observe("me.digFocus", refresh))
 	trove:add(State.observe("me.derived", refresh))
+	if def.material then
+		trove:add(State.observe("me.materials." .. def.material, refresh))
+	end
 	trove:add(task.spawn(function()
 		while true do
 			task.wait(0.25)

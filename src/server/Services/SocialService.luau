@@ -154,7 +154,7 @@ local function sendMaterials(
 	end
 	local sent = BuildingService.addMaterial(target, material, amount) -- no more than fits; the rest stays here
 	if sent <= 0 then
-		return false, "Their stores are full"
+		return false, `They can't carry more {Materials.byId[material].name}`
 	end
 	BuildingService.addMaterial(colony, material, -sent)
 	local name = Materials.byId[material].name

@@ -196,7 +196,14 @@ return function(h, shared)
 			craftSlots = 1,
 			queenLuck = 1,
 			landMult = 1,
-			goodsCap = 15000,
+			carry = {
+				crumbs = 1800,
+				leaves = 1080,
+				berry = 5400,
+				honeydew = 720,
+				pebbles = 360,
+				honey = 360,
+			},
 			storageCap = 8000,
 			output = {
 				["3"] = { rate = 1.2, cap = 720, crew = 3, jobs = 3 },

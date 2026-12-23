@@ -14,7 +14,7 @@ You can change a price on the website at any time: the game shows whatever Roblo
 | --- | --- | --- | --- |
 | Swift Legs | 19 | Walk half again as fast. | `swift` |
 | Auto Collect | 25 | Haulers empty every forager for you. | `auto_collect` |
-| Auto Sell | 35 | Sells for you above a price you choose, so your stores never fill up. | `auto_sell` |
+| Auto Sell | 35 | Sells for you above a price you choose, so you never run out of room. | `auto_sell` |
 | Custom Colony | 39 | Name your colony and pick any colour and emblem. | `custom_colony` |
 | Night Shift | 39 | Your colony keeps earning for 12 hours while you are away, not 2. | `night_shift` |
 | Bigger Clutches | 49 | +150 worker cap and double workers per chamber. | `double_workers` |

@@ -82,7 +82,7 @@ function Stores.collect(v: View)
 					)
 				end)
 			end
-		elseif not ok and got ~= "Nothing to collect yet" and Facts.stores(State.me).level == "full" then
+		elseif not ok and got ~= "Nothing to collect yet" and Facts.stash(State.me).level ~= "ok" then
 			Bridge.sound:Fire("error")
 			Bridge.toast:Fire("bad", tostring(got))
 		end

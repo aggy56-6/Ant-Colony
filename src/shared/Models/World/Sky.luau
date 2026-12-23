@@ -121,9 +121,9 @@ return {
 	-- While the Night Market is open. Dark and blue, but soldiers and buildings still stand out from the grass.
 	night = sky({
 		clock = 22.4,
-		brightness = 1.7,
-		ambient = rgb(84, 92, 138),
-		outdoor = rgb(94, 108, 166),
+		brightness = 2.3, -- phones draw without soft light, so what is bright enough on a computer is black there
+		ambient = rgb(122, 130, 176),
+		outdoor = rgb(136, 150, 206),
 		density = 0.28,
 		haze = 1.2,
 		glare = 0,
@@ -131,7 +131,7 @@ return {
 		decay = rgb(28, 34, 78),
 		tint = rgb(214, 224, 255),
 		saturation = 0.04,
-		contrast = 0.1,
+		contrast = 0.03,
 		cloud = rgb(74, 86, 134),
 		particles = "fireflies",
 	}),

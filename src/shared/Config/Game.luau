@@ -32,7 +32,7 @@ local Game = {
 		["forage.flat"] = 0, -- extra units per 10 s per staffed forager
 		["forage.cap"] = 1,
 		["storage.cap"] = 8000, -- goods one granary holds, all materials together
-		["goods.cap"] = 4000, -- goods the colony's own stores hold, all materials together
+		["goods.carry"] = 1, -- times what the foragers let the player carry, see CARRY_SECONDS
 		["sell.price"] = 1,
 		["income"] = 1,
 		["workers.cap"] = 150,
@@ -68,6 +68,9 @@ local Game = {
 	} :: { [string]: number },
 
 	FORAGER_CAP_SECONDS = 600, -- a forager stores this much of its own output
+	-- Every forager lets the player carry this much of its catalogue output, so two make room for twice as many.
+	CARRY_SECONDS = 600,
+	CARRY_LOOSE = 100, -- at least this much of goods no forager here makes, such as gifts
 	SELL_BACK = 0.1, -- share of cost returned when a building is sold
 	MAX_DIGGERS_PER_JOB = 3,
 	EXTRA_DIGGER_SPEED = 0.6, -- 2nd digger adds 60%, 3rd adds 36%

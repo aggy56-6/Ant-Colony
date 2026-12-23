@@ -447,16 +447,17 @@ local function run(t, minutes, seed)
 			for id, n in data.inventory do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end
-			local stock = 0
+			local before = stocked[c.id] or {}
 			for id, n in data.materials do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
-				stock += n
+				if not c.wild then
+					-- what a save or a sold forager left above the limit may stay, but nothing comes on top of it
+					local most = math.max(Economy.limit(data.derived.carry, id), before[id] or math.huge)
+					t.ok(n <= most, `{who} carries {n} {id} with room for {most}`)
+				end
 			end
 			if not c.wild then
-				-- what a save held above the limit may stay, but nothing comes on top of it
-				local most = math.max(data.derived.goodsCap, stocked[c.id] or math.huge)
-				t.ok(stock <= most, `{who} holds {stock} goods with room for {most}`)
-				stocked[c.id] = stock
+				stocked[c.id] = table.clone(data.materials)
 				for uid, b in data.buildings do
 					local kept = 0
 					for id, n in b.goods or {} do

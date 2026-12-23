@@ -177,7 +177,7 @@ local function byWorth(colony: Colony): { string }
 	return uids
 end
 
--- Brings everything to the stores by itself. What Auto Sell is about to sell needs no room.
+-- Hands everything to the player by itself. What Auto Sell is about to sell needs no room.
 local function gather(colony: Colony): { [string]: number }
 	local moved: { [string]: number } = {}
 	local uids = byWorth(colony)
@@ -190,7 +190,7 @@ local function gather(colony: Colony): { [string]: number }
 		end
 	end
 	round(function(material)
-		return if MarketService.autoSells(colony, material) then 0 else BuildingService.room(colony)
+		return if MarketService.autoSells(colony, material) then 0 else BuildingService.room(colony, material)
 	end)
 	round(function(material)
 		return if MarketService.autoSells(colony, material) then math.huge else 0
@@ -406,12 +406,21 @@ function ProductionService.Start()
 	Every(Game.MUTATE_SECONDS, mutate)
 
 	local function nothing(colony: Colony, uids: { string }): string
+		local full: { [string]: number } = {}
 		for _, uid in uids do
 			if BuildingService.waiting(colony, uid) > 0 then
-				return BuildingService.FULL
+				local b = colony.data.buildings[uid]
+				for material in b.goods or {} :: { [string]: number } do
+					full[material] = 1
+				end
+				local own = Buildings.get(b.id).material
+				if own then
+					full[own] = 1
+				end
 			end
 		end
-		return "Nothing to collect yet"
+		local list = Economy.dearest(full)
+		return if #list > 0 then BuildingService.fullText(list) else "Nothing to collect yet"
 	end
 	ColonyService.handle("Collect", function(colony, uid)
 		local b = colony.data.buildings[uid]

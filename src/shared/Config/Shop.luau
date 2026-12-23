@@ -48,15 +48,15 @@ local passes: { Pass } = {
 		id = Ids.passes.auto_collect,
 		robux = 25,
 		name = "Auto Collect",
-		desc = "Haulers empty every forager for you.",
-		modifiers = {},
+		desc = "Haulers empty every forager for you, and you carry half as much again.",
+		modifiers = { { stat = "goods.carry", op = "mult", value = 1.5 } },
 	},
 	{
 		key = "auto_sell",
 		id = Ids.passes.auto_sell,
 		robux = 35,
 		name = "Auto Sell",
-		desc = "Sells for you above a price you choose, so your stores never fill up.",
+		desc = "Sells for you above a price you choose, so you never run out of room.",
 		modifiers = {},
 	},
 	{

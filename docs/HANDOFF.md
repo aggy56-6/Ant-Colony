@@ -11,6 +11,7 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 - Merged into `research/mini-war`: pull requests 1, 2 and 3.
 - Pull request 4: research skill tree, giving up land, stashing unfinished buildings, limits on goods, hourly quests and challenges, amber drops, marks for whose soldiers are whose, new leaderboard.
 - Checked by automatic tests and preview pictures. Look, feel and frame rate can only be judged in Studio: `STUDIO_CHECKLIST.md`.
+- Waiting for the owner: upload the picture sheets and send their ids (`PICTURES.md`).
 - Not done: Robux products (`PRODUCTS.md`, every id is still 0), a test on a real phone, a public release.
 
 ## How the owner likes to work
@@ -35,7 +36,7 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 - Players must feel why workers matter: no workers, no goods.
 - Goods are collected and sold by hand, so that Auto Collect and Auto Sell are worth buying.
-- Storage is limited, and storage research is worth buying.
+- Every forager lets you carry a set amount of its goods, so everyone has to sell now and then. Granaries are limited too, and storage research is worth buying.
 - Every building with a range has a square range, shown on hover.
 - Outposts are hard: area attacks, long captures, waves of reinforcements.
 - It is always clear which base and which ants are yours.
@@ -47,5 +48,5 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 ## To watch
 
 - The interface that is always on screen is close to its limit of 3,500 objects.
-- Auto Collect alone holds less than before because storage is limited; both passes together work best. The owner was offered extra storage for its owners and has not answered yet.
+- Auto Collect owners carry half as much again, as the owner agreed. Both passes together still work best.
 - One long random-play test failed once and never again.

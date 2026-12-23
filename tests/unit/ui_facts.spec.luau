@@ -184,6 +184,16 @@ return {
 		t.eq(Facts.fill(3200, 8000), { text = "3.2K/8K", share = 0.4, level = "ok" })
 		t.eq(Facts.fill(6400, 8000).level, "near")
 		t.eq(Facts.fill(9000, 8000), { text = "Full! 9K", share = 1, level = "full" })
+		me.derived.carry, me.materials = { crumbs = 360, berry = 720 }, { crumbs = 100 }
+		t.eq(Facts.stash(me).text, "100/1.08K")
+		me.materials.crumbs = 360
+		t.eq(Facts.stash(me).text, "Crumbs full!")
+		t.eq(Facts.stash(me).level, "near")
+		t.eq(Facts.carried(me, "crumbs").level, "full")
+		me.materials.berry = 720
+		t.eq(Facts.stash(me), { text = "Stash full!", share = 1, level = "full" })
+		me.materials.berry, me.materials.honey = 700, 720
+		t.eq(Facts.stash(me).text, "2 goods full!", "goods from elsewhere count")
 	end,
 
 	["research can join the queue once everything before it is done, running or in line"] = function(t)

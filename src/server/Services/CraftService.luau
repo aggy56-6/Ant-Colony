@@ -41,11 +41,8 @@ local function craft(colony: Colony, id: string): (boolean, any?)
 		return false, "Every workbench is busy"
 	end
 	for material, amount in recipe.materials do
-		if (data.materials[material] or 0) < amount then
-			return false,
-				if Economy.held(recipe.materials) > colony:stat("goods.cap")
-					then "Your stores are too small for this. Learn a bigger pantry!"
-					else `Not enough {Materials.byId[material].name}`
+		if Economy.owned(data, material) < amount then
+			return false, `Not enough {Materials.byId[material].name}. Goods in Granaries count too`
 		end
 	end
 	for building, amount in recipe.buildings do
@@ -57,7 +54,7 @@ local function craft(colony: Colony, id: string): (boolean, any?)
 		return false, "Not enough Sugar"
 	end
 	for material, amount in recipe.materials do
-		BuildingService.addMaterial(colony, material, -amount)
+		BuildingService.useMaterial(colony, material, amount)
 	end
 	for building, amount in recipe.buildings do
 		BuildingService.addItem(colony, building, -amount)

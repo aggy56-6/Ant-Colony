@@ -696,6 +696,15 @@ function Icons.queen(color: Color3, props: Ui.Props, unknown: boolean?): Frame
 		return queenBust(color, hidden)
 	end, { yaw = 18, pitch = 6, zoom = 1.05 }, props)
 end
+-- For tools/pictures.
+function Icons.names(): { string }
+	local names: { string } = {}
+	for name in list do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	return names
+end
 function Icons.has(name: string): boolean
 	return list[name] ~= nil
 end

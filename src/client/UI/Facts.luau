@@ -65,6 +65,10 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 			text = `{Format.short(material.price * def.rate * 6)} Sugar / min`,
 		})
 		table.insert(out, { icon = "worker", text = `Needs {def.jobs or 1} workers` })
+		table.insert(out, {
+			icon = "stash",
+			text = `Carry {Format.short(def.rate / 10 * Game.CARRY_SECONDS)} more {material.name}`,
+		})
 	end
 	if def.majors and def.majors > 0 then
 		table.insert(out, { icon = "worker", text = `Room for {def.majors} majors` })
@@ -295,8 +299,39 @@ function Facts.fill(held: number, cap: number): Fill
 		level = if full then "full" elseif share >= 0.8 then "near" else "ok",
 	}
 end
-function Facts.stores(me: Types.PlayerState): Fill
-	return Facts.fill(Economy.held(me.materials), me.derived.goodsCap)
+-- How much of one material is carried.
+function Facts.carried(me: Types.PlayerState, material: string): Fill
+	return Facts.fill(me.materials[material] or 0, Economy.limit(me.derived.carry, material))
+end
+-- And of everything: "full" once nothing the foragers make has room left, "near" while some goods are at their limit.
+-- `text` names what is full, or counts the goods.
+function Facts.stash(me: Types.PlayerState): Fill
+	local held, most, open = 0, 0, false
+	local full: { string } = {}
+	for _, def in Materials.list do
+		local have = me.materials[def.id] or 0
+		if have > 0 or me.derived.carry[def.id] then
+			local limit = Economy.limit(me.derived.carry, def.id)
+			held += have
+			most += limit
+			if have >= limit then
+				table.insert(full, def.name)
+			else
+				open = true
+			end
+		end
+	end
+	local fill = Facts.fill(held, most)
+	if #full > 0 then
+		fill.level = if open then "near" else "full"
+		fill.text = if not open
+			then "Stash full!"
+			elseif #full == 1 then `{full[1]} full!`
+			else `{#full} goods full!`
+	else
+		fill.level = "ok"
+	end
+	return fill
 end
 
 ---------------------------------------------------------------- research queue
@@ -338,7 +373,7 @@ function Facts.stockValue(me: Types.PlayerState, prices: { [string]: number }): 
 	return total
 end
 
--- What is in the stores and can be sold, the most precious first.
+-- What is carried and can be sold, the most precious first.
 function Facts.goods(me: Types.PlayerState): { Types.MaterialDef }
 	local list = {}
 	for i = #Materials.list, 1, -1 do
