@@ -109,6 +109,8 @@ Cross-server groups. One shared document per group (`Data/GroupStore`) decides e
 
 The server simulates at 10 Hz and sends:
 
+`World/Sides` marks whose soldiers are whose: a disc under each one (blue = the player's own, gold = allies, red = everyone else) and a gem over the player's own. Health bars use the same colours.
+
 - `Units` (reliable): spawn and death buffers. On `Bus.ready`, a new client gets every live unit as spawns.
 - `UnitMoves` (unreliable, 5 Hz): changed units plus a slow rotating refresh, at most `UnitCodec.MAX_MOVES` per packet.
 - `UnitShots` (unreliable): attacker and target ids, for effects only.

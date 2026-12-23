@@ -67,7 +67,7 @@ local function battlefield()
 	h:service("Workspace").CurrentCamera.CFrame = g.CFrame.lookAt(g.Vector3.new(0, 30, 40), g.Vector3.zero)
 	local Codec, Units = h:shared("Net/UnitCodec"), h:shared("Config/Units")
 	local remotes = h:service("ReplicatedStorage").Remotes
-	local c = { h = h, R = R, g = g, Units = Units }
+	local c = { h = h, env = env, R = R, g = g, Units = Units }
 	function c.spawn(nid, id, x, z, slot)
 		remotes.Units:FireClient(
 			p,
@@ -81,6 +81,10 @@ local function battlefield()
 	end
 	function c.kill(nid)
 		remotes.Units:FireClient(p, nil, Codec.encodeDeaths({ nid }))
+	end
+	function c.patch(path, value)
+		remotes.State:FireClient(p, "patch", nil, { { p = path, v = value } })
+		h:advance(0.1)
 	end
 	function c.capture()
 		remotes.State:FireClient(
@@ -249,6 +253,40 @@ return {
 		t.eq(c.lit(), 1)
 		c.h:advance(0.3)
 		t.eq(c.lit(), 0)
+		c.h:assertClean()
+	end,
+	["discs and gems tell a player's own soldiers from allies and enemies"] = function(t)
+		local c = battlefield()
+		local Sides = c.h:find(CLIENT .. "World/Sides", c.env)
+		c.patch({ "plots", "2" }, { owner = "5", color = 3, land = {}, buildings = {} })
+		c.patch({ "plots", "3" }, { owner = "6", color = 4, land = {}, buildings = {} })
+		c.patch({ "allies" }, { ["1001"] = { ["5"] = true }, ["5"] = { ["1001"] = true } })
+		for slot, nid in { [1] = 1, [2] = 2, [3] = 3, [0] = 4, [7] = 5 } do
+			c.spawn(nid, "soldier", nid * 5 - 12, 0, slot)
+		end
+		c.h:advance(1.5)
+		local function shown()
+			local n = { mine = 0, ally = 0, enemy = 0, gems = 0 }
+			for _, d in c.h:service("Workspace").Units:GetChildren() do
+				if d.Name == "Gem" and d.Position.Y < 100 then
+					n.gems += 1
+				elseif d.Name == "Side" and d.Position.Y < 100 then
+					for side, color in Sides.colors do
+						n[side] += if d.Color == color then 1 else 0
+					end
+				end
+			end
+			return `{n.mine} {n.ally} {n.enemy} {n.gems}`
+		end
+		t.eq(shown(), "1 1 3 1")
+		t.eq(c.R.side(2), "ally")
+		c.patch({ "allies" }, {}) -- the alliance ends
+		c.h:advance(0.5)
+		t.eq(shown(), "1 0 4 1")
+		c.kill(1)
+		c.kill(3)
+		c.h:advance(0.2)
+		t.eq(shown(), "0 0 3 0", "the fallen are on nobody's side")
 		c.h:assertClean()
 	end,
 	["the slain wait for the blow, fall in their own time and are gone"] = function(t)
