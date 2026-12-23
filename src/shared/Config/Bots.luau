@@ -1,0 +1,125 @@
+--!strict
+-- Wild colonies: rivals run by the server that move into free plots while a yard is quiet. Times are in seconds.
+-- "Strength" is UnitService.strength: what a colony's barracks can field, about 35 for a lone Guard Ant.
+export type Temper = {
+	id: string,
+	strength: number, -- of the people it is measured against; under 1, so a fair fight is theirs to win
+	land: number, -- territories it wants to hold
+	kinds: { [string]: boolean }, -- what it goes for
+	rest: number, -- multiplies every pause
+	raidGap: number?, -- between raids on players; nil = never
+	courage: number, -- stands and fights unless the enemy is this many times stronger
+	barracks: number, -- it builds at most this many
+}
+export type Bonus = { floor: number, minutes: number }
+
+local Bots = {
+	MAX = 3,
+	FREE_PLOTS = 1, -- always left empty, so whoever joins has a plot at once
+	THINK = 0.5, -- seconds between looks at the yard; each colony decides on every second one
+
+	FIRST_ARRIVAL = { 25, 40 }, -- after the first player settled in
+	ARRIVAL_GAP = { 70, 130 },
+	MOVED_ON = 300, -- a colony whose mound stays occupied this long gives up and leaves
+
+	CAPTURE_HOMES = false, -- true lets them occupy home mounds, with everything that costs
+
+	-- Peace. New colonies (Game.NEW_PLAYER_PROTECTION) and anyone still in the tutorial are left alone altogether.
+	TUTORIAL_MAX_PLAY = 3600, -- a tutorial nobody finishes stops protecting after this much play
+	PEACE_AFTER_JOINING = 180,
+	RAID_GAP = 360, -- per player, whichever colony comes; never two at once
+	RAID_TIME = 170, -- marching included, then they go home
+	RETREAT = 0.35, -- share of the army left when an attack is called off
+	RAID_UPWARD = 0.85, -- only players at least this strong next to the raider are worth its trouble
+
+	EXPAND_ODDS = 1.3, -- how much stronger than a wild garrison it must be to try
+	EXPAND_TIME = 200,
+	REACT = { 1.5, 5 }, -- before it answers an attack
+	REST = { 18, 45 }, -- between plans
+	PATROL = { 50, 110 }, -- standing guard at one place while there is nothing to win
+
+	-- Strength. The first colony is measured against the weakest player here, the others against the average.
+	MIN_REFERENCE = 150, -- what the tutorial leaves you with: a Guard Ant and two Soldier Ants
+	TUNE = { 0.25, 3 }, -- how far soldiers may differ from the catalogue to match the target
+	RETUNE = 0.08, -- smaller changes than this are not worth it
+	UPGRADE = 1.5, -- a target this far above the catalogue strength of its barracks: replace the weakest one
+	DOWNGRADE = 0.4, -- this far below: the strongest goes at once
+	SOLDIER_CAP = 14, -- far below a player's
+
+	-- Building
+	DIG_WORK = { 12, 45 }, -- digger-seconds, whatever the catalogue says; two or three diggers share it
+	DIG_FIRST = 4,
+	DIG_GAPS = {
+		{ count = 7, gap = { 7, 15 } },
+		{ count = 12, gap = { 25, 45 } },
+		{ count = 99, gap = { 60, 120 } },
+	},
+	MAX_BUILDINGS = 26, -- the two it arrives with included
+	MAX_CHUNKS = 24, -- land, of 64
+	ORDER = {
+		"barracks",
+		"forager",
+		"barracks",
+		"forager",
+		"chamber",
+		"decor",
+		"barracks",
+		"forager",
+		"decor",
+	},
+
+	-- What a player gets for beating them, on top of the usual quests. Sugar only: minutes of the player's own income,
+	-- never less than the floor.
+	LAND_BONUS = { floor = 200, minutes = 2 } :: Bonus,
+	MOUND_BONUS = { floor = 1000, minutes = 8 } :: Bonus,
+	BONUS_GAP = 180,
+	BONUS_PER_HOUR = 5,
+
+	tempers = {} :: { Temper },
+	names = {
+		"Amberjaw",
+		"Thornback",
+		"Mudfoot",
+		"Rustleg",
+		"Nettle",
+		"Gravelback",
+		"Duskmarch",
+		"Briar",
+		"Flintmaw",
+		"Mosscap",
+		"Cinderleg",
+		"Hollowroot",
+	},
+}
+local EASY = { TwigCamp = true, PebbleGarrison = true }
+local MEDIUM = { TwigCamp = true, PebbleGarrison = true, DewWell = true }
+local ALL = { TwigCamp = true, PebbleGarrison = true, DewWell = true, FlowerLab = true, StumpFort = true }
+-- In the order they arrive, so a quiet yard starts with a mild one.
+Bots.tempers = {
+	{
+		id = "steady",
+		strength = 0.75,
+		land = 3,
+		kinds = MEDIUM,
+		rest = 1,
+		raidGap = 600,
+		courage = 1.6,
+		barracks = 4,
+	},
+	{ id = "timid", strength = 0.65, land = 2, kinds = EASY, rest = 1.5, courage = 1, barracks = 3 },
+	{
+		id = "bold",
+		strength = 0.9,
+		land = 4,
+		kinds = ALL,
+		rest = 0.6,
+		raidGap = 420,
+		courage = 3,
+		barracks = 4,
+	},
+}
+
+function Bots.colonyName(name: string): string
+	return `Wild {name} Colony`
+end
+return Bots

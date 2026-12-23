@@ -127,6 +127,8 @@ export type Combat = typeof(setmetatable(
 		zoneList: { Zone },
 		turrets: { [string]: Turret },
 		allies: { [string]: { [string]: boolean } },
+		wild: { [string]: boolean }, -- owners run by the server
+		calm: { [string]: boolean }, -- owners that wild ones leave in peace, unless attacked on their own land
 		cells: { [number]: { Unit } },
 		pending: { [number]: { Hit } },
 		widest: number,
@@ -150,6 +152,8 @@ function Combat.new(allies: { [string]: { [string]: boolean } }): Combat
 		zoneList = {},
 		turrets = {},
 		allies = allies,
+		wild = {},
+		calm = {},
 		cells = {},
 		pending = {},
 		widest = 4,
@@ -345,6 +349,13 @@ local function hostile(self: Combat, a: Unit, b: Unit): boolean
 	if a.player and b.player then
 		local mine = self.allies[a.owner]
 		if mine and mine[b.owner] then
+			return false
+		end
+		if self.wild[a.owner] then
+			if self.calm[b.owner] and not (b.goal and b.goal.owner == a.owner) then
+				return false
+			end
+		elseif self.wild[b.owner] and self.calm[a.owner] and not (a.goal and a.goal.owner == b.owner) then
 			return false
 		end
 	end

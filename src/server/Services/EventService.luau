@@ -33,7 +33,7 @@ local bossPaid: { [string]: number } = {} -- damage already reported to the ques
 local outposts: { [string]: Outpost } = {}
 
 local function each(fn: (Colony) -> ())
-	for _, colony in ColonyService.all() do
+	for _, colony in ColonyService.everyone() do
 		fn(colony)
 	end
 end
@@ -263,7 +263,7 @@ end
 
 function EventService.Init()
 	World.set({ "event", "nextAt" }, Clock.now() + Game.EVENT_GAP)
-	Bus.joined:Connect(function(colony: Colony)
+	Bus.settled:Connect(function(colony: Colony)
 		local id = World.root.event.id
 		if id then
 			colony:setSource("event", Events.byId[id].modifiers)

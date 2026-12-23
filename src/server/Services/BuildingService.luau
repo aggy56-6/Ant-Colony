@@ -182,7 +182,9 @@ local function announce(colony: Colony, finished: { string })
 		local b = colony.data.buildings[uid]
 		if b then
 			local def = Buildings.get(b.id)
-			Bus.metric:Fire(colony, "build", 1, if Buildings.isForager(def) then "forager" else def.kind)
+			if not colony.wild then
+				Bus.metric:Fire(colony, "build", 1, if Buildings.isForager(def) then "forager" else def.kind)
+			end
 			Bus.buildingFinished:Fire(colony, uid)
 		end
 	end
@@ -252,7 +254,7 @@ function BuildingService.finishedAway(colony: Colony): { [string]: number }
 	return finishedAway[colony] or {}
 end
 
-local function onJoined(colony: Colony)
+local function onSettled(colony: Colony)
 	local data = colony.data
 	for uid, b in data.buildings do
 		if not Buildings.byId[b.id] then
@@ -278,7 +280,7 @@ local function onJoined(colony: Colony)
 
 	-- Offline digging needs every modifier source in place first.
 	task.defer(function()
-		if ColonyService.get(colony.player) ~= colony then
+		if ColonyService.resident(colony.id) ~= colony then
 			return
 		end
 		local now = Clock.now()
@@ -313,6 +315,46 @@ local function validSpot(
 	return Grid.blocked(Buildings.byId, colony.data.land, colony.data.buildings, def, x, z, rot, uid)
 end
 
+-- Opens the site and returns its uid. Without any work to do it is finished at once.
+local function dig(
+	colony: Colony,
+	def: Types.BuildingDef,
+	x: number,
+	z: number,
+	rot: number,
+	work: number
+): string
+	local data = colony.data
+	local uid = tostring(data.nextUid)
+	colony:set({ "nextUid" }, data.nextUid + 1)
+	local instant = work <= 0
+	withQueue(colony, function()
+		data.buildings[uid] = {
+			id = def.id,
+			x = x,
+			z = z,
+			rot = rot,
+			built = false,
+			stored = 0,
+			lastTick = Clock.now(),
+			worker = false,
+			work = work,
+		}
+		if not instant then
+			table.insert(data.digQueue, uid)
+			colony:touch({ "digQueue" })
+			publish(colony, uid)
+		end
+	end)
+	if instant then
+		finish(colony, uid, Clock.now())
+		announce(colony, { uid })
+	else
+		Bus.buildingsChanged:Fire(colony)
+	end
+	return uid
+end
+
 local function place(colony: Colony, id: string, x: number, z: number, rot: number): (boolean, any?)
 	local data = colony.data
 	local def = Buildings.byId[id]
@@ -330,35 +372,26 @@ local function place(colony: Colony, id: string, x: number, z: number, rot: numb
 		return false, problem
 	end
 	BuildingService.addItem(colony, id, -1)
-	local uid = tostring(data.nextUid)
-	colony:set({ "nextUid" }, data.nextUid + 1)
-	local instant = def.buildTime <= 0
 	local quick = (data.stats.build or 0) + #data.digQueue < Game.QUICK_DIGS
-	withQueue(colony, function()
-		data.buildings[uid] = {
-			id = id,
-			x = x,
-			z = z,
-			rot = rot,
-			built = false,
-			stored = 0,
-			lastTick = Clock.now(),
-			worker = false,
-			work = if quick then math.min(def.buildTime, Game.QUICK_DIG_TIME) else def.buildTime,
-		}
-		if not instant then
-			table.insert(data.digQueue, uid)
-			colony:touch({ "digQueue" })
-			publish(colony, uid)
-		end
-	end)
-	if instant then
-		finish(colony, uid, Clock.now())
-		announce(colony, { uid })
-	else
-		Bus.buildingsChanged:Fire(colony)
+	local work = if quick then math.min(def.buildTime, Game.QUICK_DIG_TIME) else def.buildTime
+	return true, dig(colony, def, x, z, rot, work)
+end
+
+-- A wild colony's buildings cost nothing, but they stand on the same grid and are dug by the same diggers. Returns the
+-- new uid, or nil when it doesn't fit there. `work` is in digger-seconds.
+function BuildingService.digWild(
+	colony: Colony,
+	id: string,
+	x: number,
+	z: number,
+	rot: number,
+	work: number
+): string?
+	local def = Buildings.get(id)
+	if not sites[colony] or validSpot(colony, def, x, z, rot) then
+		return nil
 	end
-	return true, uid
+	return dig(colony, def, x, z, rot, if def.buildTime > 0 then work else 0)
 end
 
 local function remove(colony: Colony, uid: string)
@@ -380,6 +413,14 @@ local function remove(colony: Colony, uid: string)
 	Bus.buildingsChanged:Fire(colony)
 end
 
+BuildingService.remove = remove
+
+function BuildingService.openLand(colony: Colony, cx: number, cz: number)
+	local key = `{cx},{cz}`
+	colony:set({ "land", key }, true)
+	World.set({ "plots", colony.slot, "land", key }, true)
+end
+
 local function handleOwn(name: string, handler: (Colony, string, ...any) -> (boolean, any?))
 	ColonyService.handle(name, function(colony, uid, ...)
 		if not sites[colony] then
@@ -392,8 +433,8 @@ local function handleOwn(name: string, handler: (Colony, string, ...any) -> (boo
 end
 
 function BuildingService.Start()
-	Bus.joined:Connect(onJoined)
-	Bus.leaving:Connect(function(colony: Colony)
+	Bus.settled:Connect(onSettled)
+	Bus.vacating:Connect(function(colony: Colony)
 		local site = sites[colony]
 		if site then
 			local now = Clock.now()
@@ -422,7 +463,7 @@ function BuildingService.Start()
 		if site then
 			announce(colony, advance(colony, site, Clock.now()))
 		end
-	end)
+	end, true)
 
 	ColonyService.handle("Place", place)
 	handleOwn("Move", function(colony, uid, x, z, rot)
@@ -477,9 +518,7 @@ function BuildingService.Start()
 		elseif not colony:spend("sugar", Grid.chunkPrice(land, colony:stat("land.price"))) then
 			return false, "Not enough Sugar"
 		end
-		local key = `{cx},{cz}`
-		colony:set({ "land", key }, true)
-		World.set({ "plots", colony.slot, "land", key }, true)
+		BuildingService.openLand(colony, cx, cz)
 		return true
 	end)
 end
