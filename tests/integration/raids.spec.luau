@@ -235,6 +235,7 @@ return {
 	["wild ants come back for the Picnic: held it pays, empty it is lost"] = function(t)
 		local g = boot({ bots = false })
 		local me, p = g.join(1, STRONG)
+		g.World.set({ "event", "nextAt" }, g.h.epoch + 1e6) -- a boss at the Picnic keeps its garrison away
 		g.own(me, "picnic")
 		g.h:request(p, "SendArmy", "1", "picnic")
 		local Territory = g.h:serverModule("Services/TerritoryService")

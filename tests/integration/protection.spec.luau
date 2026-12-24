@@ -231,8 +231,14 @@ return {
 		g.h:advance(5)
 		t.eq(shots, 0)
 		g.Protection.set(me, 0)
-		g.h:advance(5)
-		t.ok(shots > 0 and g.duels > 0, "fair game afterwards")
+		for _ = 1, 30 do -- until the two armies have found each other
+			g.h:advance(1)
+			if shots > 0 and g.duels > 0 then
+				break
+			end
+		end
+		t.ok(shots > 0, "fair game afterwards")
+		t.ok(g.duels > 0, "and for soldiers")
 		sim.turrets.test = nil
 		g.h:assertClean()
 	end,

@@ -907,6 +907,42 @@ ClassMethods.Player = {
 		return 0
 	end,
 }
+-- h.groups["<user>:<group>"] = true makes a member; h.groupsDown = Roblox doesn't answer. A player's own answer is kept
+-- for the visit, as in the engine.
+ClassMethods.Player.IsInGroupAsync = function(self, group)
+	local h = self._h
+	h:_at(h.time + 0.1, coroutine.running())
+	coroutine.yield()
+	assert(not h.groupsDown, "HTTP 503")
+	local key = self.UserId .. ":" .. group
+	h.groupAnswers = h.groupAnswers or {}
+	if h.groupAnswers[key] == nil then
+		h.groupAnswers[key] = (h.groups or {})[key] == true
+	end
+	return h.groupAnswers[key]
+end
+ClassMethods.GroupService = {
+	GetGroupsAsync = function(self, user)
+		local h = self._h
+		h:_at(h.time + 0.1, coroutine.running())
+		coroutine.yield()
+		assert(not h.groupsDown, "HTTP 503")
+		local list = {}
+		for key in h.groups or {} do
+			local who, group = key:match("^(%d+):(%d+)$")
+			if tonumber(who) == user then
+				table.insert(list, { Id = tonumber(group), Name = "Group " .. group })
+			end
+		end
+		return list
+	end,
+	PromptJoinAsync = function(self, group)
+		local h = self._h
+		h.groups = h.groups or {}
+		h.groups[h:service("Players"):GetPlayers()[1].UserId .. ":" .. group] = true -- the only one here
+		return roblox.Enum.GroupMembershipStatus.Joined
+	end,
+}
 ClassMethods.Player.LoadCharacter = ClassMethods.Player.LoadCharacterAsync
 ClassMethods.Humanoid = {
 	TakeDamage = function(self, n)

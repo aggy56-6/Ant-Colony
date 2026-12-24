@@ -52,6 +52,7 @@ Rebirth.fate = {
 	supercolony = "keep",
 	prestige = "some",
 	member = "keep",
+	groupGift = "keep",
 	kept = "some",
 	protection = "some",
 } :: { [string]: "keep" | "new" | "some" }

@@ -1168,6 +1168,29 @@ local SHOTS = {
 			w.Bridge.daily:Fire(1, { sugar = 1500 })
 		end,
 	},
+	{
+		"group_ask",
+		function(w)
+			w.Bridge.groupGift:Fire(nil)
+		end,
+		function(me)
+			me.derived.giftGroup = 5
+		end,
+	},
+	{
+		"group_first",
+		function(w)
+			w.Bridge.groupGift:Fire({
+				sugar = 48200,
+				first = true,
+				prizes = {
+					{ amber = 75 },
+					{ building = "pebble_mine" },
+					{ boost = "sugar", seconds = 1800 },
+				},
+			})
+		end,
+	},
 	{ "index", screen("index") },
 	{
 		"building_forager",

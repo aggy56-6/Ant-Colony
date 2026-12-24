@@ -19,12 +19,14 @@ local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
+local GroupGift = require(Client.World.GroupGift)
 local Actions = require(UI.Actions)
 local Ascend = require(UI.Ascend)
 local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
 local Chat = require(UI.Chat)
 local Facts = require(UI.Facts)
+local GroupCard = require(UI.GroupCard)
 local Hud = require(UI.Hud)
 local Loot = require(UI.Loot)
 local Model3D = require(UI.Model3D)
@@ -395,6 +397,15 @@ function UIController.Start()
 			end
 		end
 		Popups.rewards(layers.Overlay, "Free gift!", "gift", "All yours. Welcome to the yard!", items)
+	end)
+	Bridge.groupGift:Connect(function(got: any)
+		if got then
+			GroupCard.reward(layers.Overlay, got)
+		else
+			GroupCard.ask(layers.Overlay, function()
+				GroupGift.open(true)
+			end)
+		end
 	end)
 	Bridge.daily:Connect(function(index: number, haul: any, have: number?)
 		local intro = "Thanks for coming by today!"

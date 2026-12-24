@@ -182,6 +182,7 @@ return function(h, shared)
 		protection = 0,
 		prestige = { level = 0, earned = 0, built = 0 },
 		member = { day = 0, was = false },
+		groupGift = { readyAt = 0, count = 0 },
 		kept = {},
 		supercolony = {
 			seq = 0,

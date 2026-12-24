@@ -78,6 +78,12 @@ A counter whose second number is not something to buy up to says it in words (`F
 
 The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is three nests on a canvas. `Config/ResearchLayout` says where each chamber lies and how its tunnel winds; a new instinct needs a place there, and `research_layout.spec` checks that nothing runs through anything else. `Tree/Canvas` is the view: drag, flick, pinch, wheel, stick, soft edges. `Tree/Nest` builds what comes near the view, rests what is out of it and shows the state as light. Nothing on the canvas is ever turned, because `ClipsDescendants` does not cut turned things: tunnels and ants are rows of round pieces, and slanted edges are squares half faded by a gradient (`Tree/Shapes`).
 
+## Members and the group's gift
+
+- **Members** (`Config/Members`, `MemberService`, `UI/Members`): Roblox Plus and the older Premium count the same. 10% more Sugar from sales, 10% more offline storage, 25 Amber a day (claimed on the card on top of Passes, or with the calendar) and a crown by the name. Never better queen odds, soldiers or digging. Studio always says no: `/member on`.
+- **The group's gift** (`Config/GroupGift`, `GroupGiftService`, `World/GroupGift`, `UI/GroupCard`): an ant with a present beside each player's own gate, drawn on their device alone, from the end of the tutorial. Five minutes to the first gift, then half an hour, also while away. The server checks the group, the wait and the avatar's place. Roblox tells no game who liked it, so the card asks for the like and doesn't claim to know.
+- Without `GROUP` the gift uses the group that owns the game, and if a person owns it there is none in the published game. In Studio there always is one: `/gift` makes it ready.
+
 ## The first minutes
 
 **Loading** (`src/first/Loading.client.luau`) uses nothing that has to load. It fills the whole glass (`ScreenInsets.None`), with its words inside the safe area, and stays at least 5.6 s, so its few words can be read; someone who has finished the tutorial may tap it away as soon as the game is ready (`Main.client` sets the player attributes `ClientReady` and `Returning`). When it starts to fade it sets `Entering`; the film stands still on its first picture until then, and the tutorial waits too.

@@ -86,6 +86,7 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 		},
 		prestige = { level = 0, earned = 0, built = 0 },
 		member = { day = 0, was = false },
+		groupGift = { readyAt = 0, count = 0 },
 		kept = {},
 		protection = Game.PROTECTION.SECONDS,
 	}
@@ -119,6 +120,7 @@ local RECORDS = {
 	"daily",
 	"prestige",
 	"member",
+	"groupGift",
 }
 
 -- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it

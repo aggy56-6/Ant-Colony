@@ -170,7 +170,7 @@ return {
 		t.eq(data.settings.walksLater, "a")
 		data.stats.play = 0 -- nothing else to offer meanwhile
 		t.eq(offered(400), nil, "not for a while")
-		t.ok(offered(400), "once more")
+		t.ok(offered(900), "once more") -- news of an event may be in its place for a while
 		press(w, named(w.gui.Guide.Root, "Skip"))
 		h:advance(2)
 		t.eq(data.settings.walksDone, "a")

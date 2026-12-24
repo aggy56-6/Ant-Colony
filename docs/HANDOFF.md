@@ -19,6 +19,7 @@ Pull request 10 brought (details in `ARCHITECTURE.md`):
 - N diggers on one site work N times as fast, without a limit.
 - The yard map drags and zooms like Skills. Move mode shows names, rarities and types.
 - A Passes tab in the shop, cards that suggest a fitting pass now and then, + buttons beside Sugar and Amber, Night Shift doubles offline storage. All passes and five badges have their ids.
+- Benefits for Roblox Plus and Premium members, and a gift beside the gate for members of the Roblox group.
 - Funnels for the first hour and the passes, and what a player last ran into before quitting: `ANALYTICS.md`.
 - A sound file that fails to load is replaced by stand-ins, and Studio's Output names it.
 
@@ -48,6 +49,7 @@ Before that, pull request 7 brought:
 Waiting for the owner:
 - Sound: `effects_more` and the newer music stay silent in the game although their ids are in. Probably a missing permission on Roblox: steps in `AUDIO.md`. `effects_new.ogg` has to be uploaded.
 - Pictures: `sheet_8.png` has to be uploaded again (the copy on Roblox lost its transparency; until then those models are drawn live) and `sheet_12.png` for the first time. The other sheets must not change (`PICTURES.md`).
+- The Roblox group's id for `Config/GroupGift.GROUP`. Until then the gift is hidden in the published game, unless the group owns the game.
 - Create the products and the other 15 badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 

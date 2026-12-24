@@ -296,6 +296,7 @@ export type Profile = {
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
 	prestige: { level: number, earned: number, built: number }, -- stats.earn and stats.build when it was last done; see Logic/Prestige
+	groupGift: { readyAt: number, count: number }, -- the gift beside the gate, see Config/GroupGift; 0 = not started
 	member: { day: number, was: boolean }, -- UTC day of the last gift for subscribers; whether the player was one last time
 	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash
 	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
@@ -421,6 +422,7 @@ export type Derived = {
 	friendBoost: number,
 	researchSlots: number,
 	member: boolean, -- subscribed to Roblox Plus or Premium, see Config/Members
+	giftGroup: number?, -- Roblox group the gift beside the gate is for; 0 = none needed (Studio), nil = no gift
 	admin: boolean?, -- the owner of the game, who may open the console; the server checks again at every request
 	noInvites: boolean?, -- Roblox forbids paid random items where this player lives, so no queen can be invited
 	queenSlots: number,

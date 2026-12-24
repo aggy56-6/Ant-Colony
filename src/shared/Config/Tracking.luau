@@ -246,6 +246,12 @@ local Tracking = {
 		},
 		{ name = "prestige", reached = prestiges(1) },
 		{
+			name = "group gift opened",
+			reached = function(look)
+				return look.me.groupGift.count > 0
+			end,
+		},
+		{
 			name = "member",
 			reached = function(look)
 				return look.me.derived.member
@@ -349,6 +355,7 @@ local Tracking = {
 		EventService = { sku = "bosses", kind = "Gameplay" },
 		BotService = { sku = "wild_colonies", kind = "Gameplay" },
 		DailyService = { sku = "calendar", kind = "TimedReward" },
+		GroupGiftService = { sku = "group_gift", kind = "TimedReward" },
 		MemberService = { sku = "member_gift", kind = "TimedReward" },
 		ProductionService = { sku = "amber_seeps", kind = "TimedReward" },
 		QueenService = { sku = "duplicate_queens", kind = "Gameplay" },
