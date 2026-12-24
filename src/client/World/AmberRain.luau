@@ -40,7 +40,7 @@ local BLINK = 3 -- seconds before one fades
 local HOME = 0.13 -- seconds it takes to fly to the player
 local FLAT = Vector3.new(1, 0, 1)
 local PARK = CFrame.new(0, -500, 0)
-local HONEY, GOLD, DEEP = Kit.rgb(255, 166, 38), Kit.rgb(255, 232, 120), Kit.rgb(196, 92, 12)
+local HONEY, GOLD, DEEP = Kit.rgb(255, 166, 38), Kit.rgb(255, 216, 84), Kit.rgb(196, 92, 12)
 local HOVER = { 2.1, 3, 6 }
 
 type Body = { kind: number, parts: { BasePart }, offsets: { CFrame }, shown: boolean, mark: Mark? }

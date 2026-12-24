@@ -52,9 +52,9 @@ local ends, tokens, streak, shoutedAt, shouted = 0, 0, 0, -100, ""
 local function names(rows: { Types.RainRow }): string
 	local out = {}
 	for i, row in rows do
-		table.insert(out, `{MEDALS[i]} {string.sub(row.name, 1, 10)} {row.tokens}`)
+		table.insert(out, `{i}. {string.sub(row.name, 1, 8)} {row.tokens}`)
 	end
-	return table.concat(out, "    ")
+	return table.concat(out, "   ")
 end
 
 local function build(): Showing
@@ -70,10 +70,11 @@ local function build(): Showing
 		{ Name = "Root", Size = UDim2.fromScale(1 / View.scale, 1 / View.scale), Parent = gui },
 		{ zoom }
 	)
+	local top = View.top + (if View.compact then 84 else 118) -- under the next goal
 	local card = Ui.frame({
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, View.top + 84),
+		Position = UDim2.new(0.5, 0, 0, top),
 		Size = UDim2.fromOffset(WIDE, TALL),
 		BackgroundColor3 = Theme.soilDark,
 		BackgroundTransparency = 0.2,
@@ -140,7 +141,7 @@ local function build(): Showing
 	local shout = Ui.title("", 58, "gold", {
 		Name = "Shout",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, View.top + 84 + TALL + 52),
+		Position = UDim2.new(0.5, 0, 0, top + TALL + 52),
 		Size = UDim2.fromOffset(760, 70),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,

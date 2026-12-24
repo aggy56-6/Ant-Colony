@@ -42,6 +42,18 @@ local function sheltered(me, world, h)
 		end
 	end
 end
+local function raining(_, world, h)
+	world.event = { id = "shower", endsAt = h.epoch + h.time + 40, nextAt = 0 }
+	world.rain = {
+		goal = 1080,
+		total = 842,
+		top = {
+			{ id = "4", name = "Commander_Longshanks", tokens = 1410 },
+			{ id = "1", name = "Maple", tokens = 1284 },
+			{ id = "3", name = "pixelbee", tokens = 975 },
+		},
+	}
+end
 -- A supercolony with every role, run by the player
 local function belong(me, _, h, shared)
 	local Logic = shared("Logic/Supercolony")
@@ -325,6 +337,37 @@ local SHOTS = {
 			me.settings.tutorial, me.stats.play = 100, 1e6
 		end,
 		bar = 164,
+	},
+	{
+		"rain_card", -- the counter of the Amber Rain, just as a new wave begins
+		function(w)
+			local card = w.h:find("StarterPlayer/StarterPlayerScripts/Client/UI/RainCard", w.env)
+			card.show(w.State.world.event.endsAt)
+			w.h:advance(0.5)
+			card.count(1284, 17)
+			w.h:shared("Config/Rain", w.env)
+			w.h:advance(2, 1 / 30)
+			w.env.spawn(function()
+				w.env.genv.task.wait(1.5)
+				card.shout("FINALE! Grab it all!")
+			end)
+		end,
+		raining,
+	},
+	{
+		"rain_result",
+		function(w)
+			w.effect("rainOver", {
+				tokens = 1284,
+				amber = 23,
+				bonus = 5,
+				total = 4210,
+				goal = 1080,
+				top = w.State.world.rain.top,
+			})
+			w.h:advance(4, 1 / 30)
+		end,
+		raining,
 	},
 	{ "hud_protected", function() end, sheltered },
 	{

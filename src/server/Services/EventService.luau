@@ -1,6 +1,6 @@
 --!strict
 -- Yard-wide events: weather and good times that change everyone's stats, bosses at the Picnic, and termite outposts.
--- The market and the Amber Shower (BonusService) read the running event from World themselves. Whatever depends on a stat
+-- The market and the Amber Rain (RainService) read the running event from World themselves. Whatever depends on a stat
 -- settles by itself when setSource changes it: a dig keeps the work done so far and its countdown is written anew.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
