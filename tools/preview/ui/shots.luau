@@ -539,6 +539,22 @@ local SHOTS = {
 	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
 	{ "colony_wild", screen("colony", "stump_1") },
 	{
+		"colony_go", -- on the way to a place
+		screen("colony", "stump_1"),
+		nil,
+		{
+			5,
+			function(w, i)
+				if i == 1 then
+					w.h:fire(find(w.player, "Windows", "GoThere"), "Activated")
+				end
+			end,
+			0.05,
+		},
+	},
+	{ "colony_home", screen("colony", "home_1") }, -- the way back
+	{ "colony_base", screen("colony", "home_2") }, -- somebody else's
+	{
 		"colony_picnic", -- guarded by the match of a late colony
 		screen("colony", "picnic"),
 		function(_, world, _, shared)

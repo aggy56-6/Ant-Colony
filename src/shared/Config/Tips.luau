@@ -485,6 +485,20 @@ Tips.list = {
 			return (me.stats.drop or 0) > 0
 		end,
 	},
+	{
+		id = "visit",
+		code = "B",
+		icon = "flag",
+		text = {
+			mouse = "Pick any place on the yard's map, then Go there",
+			touch = "Pick any place on the yard's map, then Go there",
+			gamepad = "Pick any place on the yard's map, then Go there",
+		},
+		learn = { "Visit" },
+		ready = function(_, seen)
+			return has(seen, "open:colony", 3)
+		end,
+	},
 } :: { Tip }
 
 local function noted(me: Types.PlayerState, setting: string, tip: Tip): boolean

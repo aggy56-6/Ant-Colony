@@ -6,6 +6,7 @@ local Game = {
 
 	MAX_PLAYERS = 6,
 	SPRINT = { times = 2.2, most = 90 }, -- running, compared with walk.speed; studs a second at most
+	TRAVEL = { COOLDOWN = 3, GAP = 12 }, -- "Go there" on the map: seconds between two, studs outside a place's ring
 	TILE = 2, -- studs per tile; building models are shrunk to fit
 	PLOT_TILES = 96,
 	CHUNK_TILES = 12, -- land is bought in 12x12-tile chunks

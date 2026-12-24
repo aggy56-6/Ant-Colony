@@ -151,6 +151,8 @@ A single-player survival fight behind the mound beside the Night Market. The pla
 
 Avatars appear on an invisible pad at their gate (`CharacterService`); the engine places a new character only after `CharacterAdded`, so never move one in that event. The server owns the walking speed (`walk.speed`, sent as the `Walk` attribute); `SprintController` multiplies it by `Game.SPRINT` on the player's own device.
 
+"Go there" on a card of the war map (`UI/Travel`, request `Visit`) takes the avatar to any place, base or termite outpost once the tutorial is over; `Game.TRAVEL` holds the pause and the distance. The client sends only an id. `CharacterService.arrival` picks the spot: outside the ring, on a trail, looking in, the same in every sector; `travel.spec` checks that each is free, so run it after changing the yard. `Bridge.arrived` makes the camera look where the avatar looks. Every teleport refuses while the avatar is anchored, which only a run of Last Ant Standing does.
+
 `SoundController` is the only code that plays anything. The interface asks with `Bridge.sound:Fire(name, pitch?)` and the world with `Bridge.soundAt:Fire(name, position)`; its `CLIPS` table holds every name with its volume and how often it may repeat. A clip may borrow another's `slice` and play it as a few `notes`, like `restock`, which `Hud` rings with the Buy button (that toast has the kind `quiet`, so nothing sounds twice). Fighting near the camera builds up "heat", which starts the battle music. Effects are slices of one uploaded file (`Config/SoundMap`, written by `tools/audio/build.py`); ids live in `Config/SoundIds`, and while one is 0 its sound falls back to a built-in clip or stays silent. Uploading and licence: `docs/AUDIO.md`.
 
 ## Supercolonies

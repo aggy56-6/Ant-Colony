@@ -26,6 +26,7 @@ local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
+local Travel = require(UI.Travel)
 local TrophyHunt = require(UI.TrophyHunt)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -334,6 +335,11 @@ local function map(ctx: Window.Context, focus: string?)
 		local color = if kind then ownerColor(owner) else Theme.tones.berry.face
 		local isHome = kind ~= nil and kind.kind == "Home"
 		local resident = if isHome then State.world.plots[tostring(target.homeSlot)] else nil
+		local travels = (tonumber(me().settings.tutorial) or 0) >= Facts.TUTORIAL_DONE
+		-- a phone has no row to spare for the way there: it takes the picture's place, which the map shows anyway
+		local tight = travels and View.compact
+		local left, right = if tight then 14 else 104, if tight then 164 else 12
+		local icon = if kind then KIND_ICON[kind.kind] else "event"
 		local hero = Ui.frame({
 			Size = UDim2.new(1, 0, 0, 100),
 			BackgroundColor3 = Theme.white,
@@ -342,29 +348,54 @@ local function map(ctx: Window.Context, focus: string?)
 			Ui.corner(16),
 			Ui.stroke(3.5),
 			Ui.gradient(Ui.shade(color, 0.2), Ui.shade(color, -0.15)),
-			Icons.view(if kind then KIND_ICON[kind.kind] else "event", {
-				Position = UDim2.fromOffset(4, 2),
-				Size = UDim2.fromOffset(96, 96),
-				ZIndex = 3,
-			}, 0.06) :: any,
 			Ui.fit(target.name, 30, {
-				Position = UDim2.fromOffset(104, 16),
-				Size = UDim2.new(1, -116, 0, 36),
+				Position = UDim2.fromOffset(left, 16),
+				Size = UDim2.new(1, -left - right, 0, 36),
 				ZIndex = 3,
-			}, 3.5),
+			}, 3.5) :: any,
 			Ui.fit(
 				if resident
 					then resident.ownerName or "Empty plot"
 					else (if kind then kind.difficulty .. " to take" else "Event outpost"),
 				21,
-				{ Position = UDim2.fromOffset(104, 54), Size = UDim2.new(1, -116, 0, 25), ZIndex = 3 },
+				{
+					Position = UDim2.fromOffset(left, 54),
+					Size = UDim2.new(1, -left - right, 0, 25),
+					ZIndex = 3,
+				},
 				2.5
 			),
 		})
+		if not tight then
+			Icons.view(icon, {
+				Position = UDim2.fromOffset(4, 2),
+				Size = UDim2.fromOffset(96, 96),
+				ZIndex = 3,
+				Parent = hero,
+			}, 0.06)
+		end
 		Art.dress(hero, color, sideWidth, 100, { light = Vector2.new(52 / sideWidth, 0.5), rim = 0.35 })
+		local top = 110
+		if travels then
+			local mineToo = resident ~= nil and resident.owner == localId()
+			Ui.button(if mineToo then "Go home" else "Go there", "dew", {
+				Name = "GoThere",
+				AnchorPoint = if tight then Vector2.new(1, 0.5) else Vector2.zero,
+				Position = if tight then UDim2.new(1, -12, 0, 50) else UDim2.fromOffset(14, top),
+				Size = if tight
+					then UDim2.fromOffset(144, View.touch)
+					else UDim2.new(1, -28, 0, View.touch - 6),
+				TextSize = 26,
+				ZIndex = 4,
+				Parent = content,
+			}, function(self)
+				Travel.to(self, target.id, target.name, icon)
+			end)
+			top += if tight then 0 else View.touch
+		end
 		local info = Ui.scroll({
-			Position = UDim2.fromOffset(12, 110),
-			Size = UDim2.new(1, -20, 1, -110 - View.touch * 2 - 34),
+			Position = UDim2.fromOffset(12, top),
+			Size = UDim2.new(1, -20, 1, -top - View.touch * 2 - 34),
 			Parent = content,
 		}, { Ui.list("y", 5), Ui.pad(2, 4, 2, 2) })
 		local order = 0
