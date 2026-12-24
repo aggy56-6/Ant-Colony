@@ -23,6 +23,5 @@ local Prestige = {
 	STASH = { crumb_pile = 2, egg_chamber = 2, sentry_mound = 1, soldier_den = 1 } :: { [string]: number },
 	QUICK_DIGS = 8, -- the first ones of the new life are done in a second
 	SHELTER = 600, -- seconds during which other players can't attack the new base
-	MILESTONE = 5, -- a crown over the base from this level on
 }
 return Prestige

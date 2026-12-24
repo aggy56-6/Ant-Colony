@@ -913,11 +913,9 @@ local prestige: Walk = {
 	steps = {
 		say("what", "prestige", function(l)
 			local more = Prestige.need(l.me.prestige.level) - Prestige.earned(l.me)
-			return (
-				if more > 0
-					then `When you have sold goods for {Format.short(more)} more Sugar, you can prestige. `
-					else "You can prestige now. "
-			) .. "Your mound starts over, but you get better boosts for ever!"
+			return if more > 0
+				then `Sell goods for {Format.short(more)} more Sugar to prestige: a new mound with better boosts for ever!`
+				else "You can prestige now! Your mound starts over, but with better boosts for ever."
 		end),
 		say(
 			"keep",
