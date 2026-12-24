@@ -28,7 +28,8 @@
         "StreamingMinRadius": 256,
         "StreamingTargetRadius": 1024,
         "Gravity": 196.2
-      }
+      },
+      "$attributes": { "Trailer": true }
     },
     "Lighting": {
       "$properties": { "Technology": "ShadowMap" }

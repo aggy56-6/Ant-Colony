@@ -7,3 +7,4 @@ sourcemap.json
 /.out/
 node_modules/
 /.claude/worktrees/
+!/AntColony_Trailer.rbxl
