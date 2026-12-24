@@ -708,7 +708,10 @@ function PlacementController.quick(what: string)
 		scold("Finish the tutorial first")
 		return
 	end
-	if what == "sell" or Digging.precious(b, def, Clock.now()) then
+	if what == "sell" and def.keep then
+		scold("There is only one of these. Stash it instead!")
+		return
+	elseif what == "sell" or Digging.precious(b, def, Clock.now()) then
 		local first = armed
 		if not first or first.uid ~= id or first.what ~= what or os.clock() - first.at > SURE then
 			armed = { uid = id, what = what :: string, at = os.clock() }

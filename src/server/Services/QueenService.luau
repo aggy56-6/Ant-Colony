@@ -8,6 +8,7 @@ local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Queens = require(Shared.Config.Queens)
 local Court = require(Shared.Logic.Court)
+local Economy = require(Shared.Logic.Economy)
 local Pick = require(Shared.Logic.Pick)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
@@ -29,6 +30,7 @@ local function checkPolicy(colony: Colony)
 	local ok, policy = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, colony.player)
 	if ok and ColonyService.get(colony.player) == colony then
 		allowed[colony] = (policy :: any).ArePaidRandomItemsRestricted == false
+		colony:derive("noInvites", if allowed[colony] then nil else true)
 	end
 end
 
@@ -50,6 +52,19 @@ local function apply(colony: Colony)
 	local shown = World.root.plots[colony.slot].queens
 	if table.concat(shown or {}, " ") ~= table.concat(reigning, " ") then
 		World.set({ "plots", colony.slot, "queens" }, if #reigning > 0 then reigning else nil)
+	end
+end
+
+-- The court is a gift for learning about queens, once; also for a colony that learned it when it still had to be bought.
+local function giveCourt(colony: Colony)
+	local data = colony.data
+	if not data.research.done.royal_court or data.claims.queens_court then
+		return
+	end
+	colony:set({ "claims", "queens_court" }, true)
+	if (data.inventory.queens_court or 0) + Economy.placed(data, "queens_court") == 0 then
+		BuildingService.addItem(colony, "queens_court", 1)
+		colony:toast("reward", "A free Queen's Court for you! Build it from your hotbar")
 	end
 end
 
@@ -173,8 +188,10 @@ end
 function QueenService.Start()
 	Bus.joined:Connect(function(colony: Colony)
 		apply(colony)
+		giveCourt(colony)
 		checkPolicy(colony)
 	end)
+	Bus.researchDone:Connect(giveCourt)
 	Bus.leaving:Connect(function(colony: Colony)
 		allowed[colony] = nil
 		applied[colony] = nil

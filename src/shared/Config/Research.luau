@@ -119,7 +119,7 @@ node("Colony", "conquer_1", "Conqueror", "+1 territory cap", 1e6, 20 * MIN, { "t
 node("Colony", "conquer_2", "Overlord", "+1 territory cap", 5e8, 14 * HOUR, { "conquer_1" }, { { "conquer.cap", "add", 1 } })
 node("Colony", "seize_1", "Fast Claims", "Capture 25% faster", 5e6, 45 * MIN, { "conquer_1" }, { { "conquer.speed", "pct", 0.25 } })
 node("Colony", "split_claims", "Split Claims", "Capture 1 more point at once", 5e7, 5 * HOUR, { "seize_1" }, { { "conquer.points", "add", 1 } })
-node("Colony", "royal_court", "Royal Court", "Unlocks the Queen's Court", 500000, 15 * MIN, {}, {}, { "queens_court" })
+node("Colony", "royal_court", "Royal Court", "Get a home for queens, for free!", 25000, 2 * MIN, {}, {}, { "queens_court" })
 node("Colony", "queen_luck_1", "Courtly Manners", "+25% queen luck", 1e6, 30 * MIN, { "royal_court" }, { { "queen.luck", "pct", 0.25 } })
 node("Colony", "queen_luck_2", "Royal Reputation", "+50% queen luck", 5e7, 6 * HOUR, { "queen_luck_1" }, { { "queen.luck", "pct", 0.5 } })
 node("Colony", "queen_slot", "Co-Rulers", "+1 crowned queen", 5e9, 36 * HOUR, { "queen_luck_2" }, { { "queen.slots", "add", 1 } })

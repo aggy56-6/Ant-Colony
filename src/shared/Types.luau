@@ -31,6 +31,7 @@ export type BuildingDef = {
 	buildTime: number, -- seconds of work for one digger
 	size: { number }, -- { width, depth } in tiles at rotation 0
 	limit: number?, -- max owned per colony
+	keep: boolean?, -- given once and never again, so it can be stashed but not sold
 	requires: string?, -- research id
 	-- kind-specific
 	material: string?, -- forager
@@ -375,6 +376,7 @@ export type Derived = {
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
 	friendBoost: number,
 	researchSlots: number,
+	noInvites: boolean?, -- Roblox forbids paid random items where this player lives, so no queen can be invited
 	queenSlots: number,
 	craftSlots: number,
 	queenLuck: number,

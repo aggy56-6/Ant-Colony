@@ -417,26 +417,28 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				end
 			end
 		)
-		Ui.button(
-			named("Sell", "X"),
-			"berry",
-			{ LayoutOrder = 3, Size = wide(3), Parent = holder },
-			function()
-				local price = Facts.payback(def, 1)
-				Popups.confirm(dialogs, {
-					title = "Sell it?",
-					icon = "sell",
-					text = `Sell this {def.name} for {price}? It's gone for good.`,
-					yes = "Sell",
-					tone = "berry",
-					onYes = function()
-						Actions.send(nil, function()
-							Bridge.sound:Fire("sell")
-						end, "SellBuilding", uid)
-					end,
-				})
-			end
-		)
+		if not def.keep then
+			Ui.button(
+				named("Sell", "X"),
+				"berry",
+				{ LayoutOrder = 3, Size = wide(3), Parent = holder },
+				function()
+					local price = Facts.payback(def, 1)
+					Popups.confirm(dialogs, {
+						title = "Sell it?",
+						icon = "sell",
+						text = `Sell this {def.name} for {price}? It's gone for good.`,
+						yes = "Sell",
+						tone = "berry",
+						onYes = function()
+							Actions.send(nil, function()
+								Bridge.sound:Fire("sell")
+							end, "SellBuilding", uid)
+						end,
+					})
+				end
+			)
+		end
 		tick()
 	end
 
