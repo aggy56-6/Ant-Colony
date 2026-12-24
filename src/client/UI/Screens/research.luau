@@ -10,8 +10,8 @@ local Bridge = require(UI.Parent.Bridge)
 local Research = require(Shared.Config.Research)
 local Art = require(UI.Art)
 local Theme = require(UI.Theme)
-local Canvas = require(UI.Tree.Canvas)
 local Card = require(UI.Tree.Card)
+local Controls = require(UI.Tree.Controls)
 local Line = require(UI.Tree.Line)
 local Nest = require(UI.Tree.Nest)
 local Worlds = require(UI.Tree.Worlds)
@@ -21,43 +21,6 @@ local Window = require(UI.Window)
 
 local BLEED = 8 -- the nest reaches this far into the body's padding
 local FRAME = 7 -- thick enough to cover the corners, which are cut off square
-
--- A round button over the tree.
-local function control(
-	parent: Instance,
-	name: string,
-	order: number,
-	world: Worlds.World,
-	press: () -> ()
-): Frame
-	local size = View.touch - 2
-	local _, body = Ui.pressable({
-		Name = name,
-		LayoutOrder = order,
-		Size = UDim2.fromOffset(size, size),
-		Parent = parent,
-	}, press)
-	return Ui.frame({
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.white,
-		Parent = body,
-	}, {
-		Ui.round(),
-		Ui.stroke(3.5),
-		Ui.gradient(world.tone.face:Lerp(world.deep, 0.25), world.tone.lip:Lerp(world.deep, 0.45)),
-		Art.rim(math.floor(size / 2), 3, 0.5) :: any,
-	})
-end
-local function mark(parent: Frame, wide: number, tall: number, round: boolean?): Frame
-	return Ui.frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(wide, tall),
-		BackgroundColor3 = Theme.white,
-		ZIndex = 3,
-		Parent = parent,
-	}, { if round then Ui.round() else Ui.corner(3) })
-end
 
 local function build(ctx: Window.Context)
 	local world = Worlds.list[ctx.tab]
@@ -142,34 +105,9 @@ local function build(ctx: Window.Context)
 		Art.rim(FRAME * 2, 1, 0.5, world.tone.light) :: any,
 	})
 
-	local gap = 8
-	local controls = Ui.frame({
-		Name = "Controls",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -12),
-		Size = UDim2.fromOffset(View.touch - 2, (View.touch - 2) * 3 + gap * 2),
-		ZIndex = 5,
-		Parent = stage,
-	}, { Ui.list("y", gap) })
-	local closer = control(controls, "ZoomIn", 1, world, function()
-		nest.canvas.zoom(Canvas.BUTTON)
-	end)
-	mark(closer, 26, 7)
-	mark(closer, 7, 26)
-	local wider = control(controls, "ZoomOut", 2, world, function()
-		nest.canvas.zoom(1 / Canvas.BUTTON)
-	end)
-	mark(wider, 26, 7)
-	local home = control(controls, "Recenter", 3, world, function()
+	local controls = Controls.new(stage, world.tone, world.deep, nest.canvas, function()
 		nest.home()
 	end)
-	for _, bar in { { 34, 5 }, { 5, 34 } } do
-		mark(home, bar[1], bar[2])
-	end
-	local eye = mark(home, 22, 22, true)
-	eye.ZIndex, eye.BackgroundColor3 = 4, world.tone.lip
-	Ui.stroke(4, Theme.white).Parent = eye
-	mark(home, 8, 8, true).ZIndex = 5
 
 	local line = Line.new(stage, ctx.tab, View.touch + 20, visit)
 	overlays = { card.root, controls, line.strip, line.busy }

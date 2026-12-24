@@ -559,9 +559,21 @@ function Facts.spoils(
 	local owner = plot.owner :: string
 	if plot.wild then
 		local sugar = Facts.prize(me, Bots.MOUND_BONUS) * Raids.richer(plot.level or 1)
+		if (plot.level or 1) >= Raids.level.MOST then
+			return {
+				{ icon = "swarm", text = "Beat it once more: gone for good!" },
+				{
+					icon = "sugar",
+					text = `Wipe it out: {Format.short(math.floor(sugar + Facts.prize(me, Bots.wiped.bonus)))} Sugar`,
+				},
+			}
+		end
 		return {
 			{ icon = "sugar", text = `Beat it: about {Format.short(math.floor(sugar))} Sugar` },
-			{ icon = "swarm", text = "It comes back stronger, and pays more" },
+			{
+				icon = "swarm",
+				text = `Stronger each time. Wipe it out at {Raids.numerals[Raids.level.MOST]}`,
+			},
 		}
 	end
 	if plot.protectedUntil or friend then

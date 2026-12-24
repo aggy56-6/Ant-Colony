@@ -29,6 +29,8 @@ local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Travel = require(UI.Travel)
+local Canvas = require(UI.Tree.Canvas)
+local Controls = require(UI.Tree.Controls)
 local TrophyHunt = require(UI.TrophyHunt)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -43,6 +45,10 @@ local ARMY_COLORS = {
 }
 local MAP_REACH = 725 -- studs from the middle to the edge of the map
 local MAX_PLAN = 10
+local SLACK = 0.62 -- how far the view may go, in sizes of the map from its middle
+local FINGER = 32 -- pixels from the middle of a place at which a tap still means it
+local STEP = 17 -- between two dots of a trail
+local AGAIN = 1 -- seconds in which a map that opens again is the same one: the phone was turned
 local SPECKS = {
 	Color3.fromRGB(255, 252, 236),
 	Color3.fromRGB(96, 168, 62),
@@ -178,55 +184,70 @@ end
 
 ---------------------------------------------------------------- map
 
+local left = { id = "", at = -100 } -- what was selected when the map was last closed, and when
 local function map(ctx: Window.Context, focus: string?)
 	local mine = Facts.slotOf(State.world, localId())
 	local turn = math.pi - (if mine then ((tonumber(mine) :: number) - 1) * math.pi / 3 else 0) -- own plot at the bottom
 	local cos, sin = math.cos(turn), math.sin(turn)
 	local sideWidth = if View.compact then 400 else 380
 	local mapWidth = ctx.width - sideWidth - 14
-	-- all of it on a big screen; phones and tablets fill the width, and scroll once the places would get too small to tap
+	-- all of it on a big screen; on phones and tablets it starts bigger, or the places would be too small to tap
 	local size = if View.compact then math.max(mapWidth, math.min(ctx.height * 2.4, 1250)) else ctx.height
 	local perStud = size / 2 / MAP_REACH
 
-	local function place(position: Vector3): UDim2
+	local function groundAt(position: Vector3): Vector2 -- from the middle of the map
 		local x = position.X * cos - position.Z * sin
 		local y = position.X * sin + position.Z * cos
-		return UDim2.fromOffset(size / 2 + x * perStud, size / 2 + y * perStud)
+		return Vector2.new(x, y) * perStud
+	end
+	local function place(position: Vector3): UDim2
+		local at = groundAt(position)
+		return UDim2.fromOffset(size / 2 + at.X, size / 2 + at.Y)
 	end
 
-	local canvas = Vector2.new(math.max(size, mapWidth), math.max(size, ctx.height))
-	local window = Instance.new("ScrollingFrame")
-	Ui.apply(window, {
-		Name = "Map",
-		Size = UDim2.new(0, mapWidth, 1, 0),
-		CanvasSize = UDim2.fromOffset(canvas.X, canvas.Y),
-		ScrollingDirection = Enum.ScrollingDirection.XY,
-		ScrollBarThickness = 0,
-		BackgroundColor3 = Theme.white,
-		BorderSizePixel = 0,
-		Selectable = false,
-		Parent = ctx.body,
-	}, {
+	-- It lies on a canvas like the skill tree's: (0, 0) is the Picnic, and at zoom 1 everything is as big as built here.
+	local whole = math.min(mapWidth, ctx.height) / size * 0.92 -- the zoom that shows all of it
+	local overlays: { GuiObject } = {}
+	local tapped: (Vector2) -> ()
+	local moved: () -> ()
+	local canvas = Canvas.new({
+		parent = ctx.body,
+		name = "Map",
+		lesson = "yard",
+		width = mapWidth,
+		height = ctx.height,
+		trove = ctx.trove,
+		bounds = { left = -size * SLACK, right = size * SLACK, top = -size * SLACK, bottom = size * SLACK },
+		least = whole,
+		most = if View.compact then 2 else 3,
+		covered = function(at)
+			for _, f in overlays do
+				if Ui.over(f, at) then
+					return true
+				end
+			end
+			return false
+		end,
+		tapped = function(at)
+			tapped(at)
+		end,
+		moved = function()
+			moved()
+		end,
+	})
+	Ui.apply(canvas.view, { BackgroundColor3 = Theme.white, BackgroundTransparency = 0, Parent = ctx.body }, {
 		Ui.corner(16),
-		Ui.stroke(4),
 		Ui.gradient(Color3.fromRGB(150, 204, 92), Color3.fromRGB(104, 168, 66)),
 	})
-	-- Start at the place asked for, or at the player's own mound. In screen pixels, and clamped to 0 until the first layout.
-	local asked = if focus then Facts.target(State.world, focus) else nil
-	local at = if asked then place(asked.position) else UDim2.fromOffset(size / 2, size)
-	local start = Vector2.new(
-		math.clamp(at.X.Offset + (canvas.X - size - mapWidth) / 2, 0, math.max(0, canvas.X - mapWidth)),
-		math.clamp(at.Y.Offset + (canvas.Y - size - ctx.height) / 2, 0, math.max(0, canvas.Y - ctx.height))
-	) * View.scale * View.windowZoom
-	window.CanvasPosition = start
-	ctx.trove:add(task.defer(function()
-		window.CanvasPosition = start
-	end))
+	Ui.frame({ -- thick enough to cover the corners, which are cut off square
+		Size = UDim2.fromOffset(mapWidth, ctx.height),
+		ZIndex = 4,
+		Parent = ctx.body,
+	}, { Ui.corner(14), Ui.stroke(7, Color3.fromRGB(38, 62, 30)) })
 	local yard = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(canvas.X / 2, canvas.Y / 2),
 		Size = UDim2.fromOffset(size, size),
-		Parent = window,
+		Parent = canvas.ground,
 	})
 	-- mown rings and dirt trails
 	for i, reach in { 690, 480, 330, 190 } do
@@ -260,28 +281,30 @@ local function map(ctx: Window.Context, focus: string?)
 	for slot = 1, Game.MAX_PLAYERS do
 		local at = Territories.plotCFrame(slot).Position
 		local spot = place(at)
-		local angle = math.deg((slot - 1) * math.pi / 3 + turn)
-		Ui.frame({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = place(at / 2),
-			Rotation = angle,
-			Size = UDim2.fromOffset(12, at.Magnitude * perStud),
-			BackgroundColor3 = Color3.fromRGB(222, 184, 126),
-			ZIndex = 2,
-			Parent = yard,
-		}, { Ui.round(), Ui.stroke(3, Color3.fromRGB(156, 116, 70)) })
+		-- Dots and discs, because nothing may be turned on a canvas: turned things are not cut off at its edge.
+		local dots = math.floor(at.Magnitude * perStud / STEP)
+		for i = 3, dots - 1 do
+			Ui.frame({
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = place(at * (i / dots)),
+				Size = UDim2.fromOffset(11, 11),
+				BackgroundColor3 = Color3.fromRGB(222, 184, 126),
+				ZIndex = 2,
+				Parent = yard,
+			}, { Ui.round(), Ui.stroke(2.5, Color3.fromRGB(156, 116, 70)) })
+		end
 		local plot = State.world.plots[tostring(slot)]
 		local color = if plot.owner then ownerColor(plot.owner) else Palette.neutral
+		local wide = math.round(212 * perStud)
 		Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = spot,
-			Rotation = angle,
-			Size = UDim2.fromOffset(196 * perStud, 196 * perStud),
+			Size = UDim2.fromOffset(wide, wide),
 			BackgroundColor3 = color:Lerp(Theme.soilLight, 0.45),
 			BackgroundTransparency = if plot.owner then 0.1 else 0.5,
 			ZIndex = 2,
 			Parent = yard,
-		}, { Ui.corner(12), Ui.stroke(4, Ui.shade(color, -0.45)), Art.rim(12, 4, 0.45) :: any })
+		}, { Ui.round(), Ui.stroke(4, Ui.shade(color, -0.45)), Art.rim(wide // 2, 4, 0.45) :: any })
 	end
 	Icons.at("market", 56, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -301,7 +324,14 @@ local function map(ctx: Window.Context, focus: string?)
 	})
 	Art.dress(side, Theme.tones.berry.face, sideWidth, ctx.height, { sign = "•", rim = 0.65 })
 	local content = Ui.frame({ Size = UDim2.fromScale(1, 1), Parent = side })
-	local selected = focus or (if mine then "twig_" .. mine else "picnic")
+	local again = if not focus and os.clock() - left.at < AGAIN then left.id else nil
+	if again and not Facts.target(State.world, again) then
+		again = nil -- an outpost that is gone
+	end
+	local selected = focus or again or (if mine then "twig_" .. mine else "picnic")
+	ctx.trove:add(function()
+		left.id, left.at = selected, os.clock()
+	end)
 	local plan: { string } = {}
 	local sideTrove = ctx.trove:add(Trove.new())
 	local paintNodes: () -> ()
@@ -699,8 +729,16 @@ local function map(ctx: Window.Context, focus: string?)
 		step: TextLabel,
 		prize: Frame?,
 		safe: Frame?,
+		at: Vector2, -- on the ground
+		size: number,
+		scale: UIScale,
 	}
 	local nodes: { [string]: Node } = {}
+	local function choose(id: string)
+		selected = id
+		details()
+		paintNodes()
+	end
 	local function addNode(id: string, position: Vector3, icon: string, nodeSize: number)
 		local button, body = Ui.pressable({
 			Name = id,
@@ -710,9 +748,18 @@ local function map(ctx: Window.Context, focus: string?)
 			ZIndex = 5,
 			Parent = yard,
 		}, function()
-			selected = id
-			details()
-			paintNodes()
+			if not canvas.dragged() then
+				choose(id)
+			end
+		end)
+		local scale = Instance.new("UIScale")
+		scale.Parent = button
+		button.SelectionGained:Connect(function() -- a controller leads the view along
+			local at, x, y, zoom = nodes[id].at, canvas.at()
+			local off = (at - Vector2.new(x, y)):Abs() * zoom + Vector2.one * nodeSize
+			if off.X > mapWidth / 2 or off.Y > ctx.height / 2 then
+				canvas.glide(at.X, at.Y)
+			end
 		end)
 		local stroke = Ui.stroke(4) :: UIStroke
 		local marks = Ui.frame({
@@ -754,8 +801,17 @@ local function map(ctx: Window.Context, focus: string?)
 				Parent = body,
 			})
 			else nil
-		nodes[id] = { id = id, disc = disc, stroke = stroke, marks = marks, step = step, prize = prize }
-		return button
+		nodes[id] = {
+			id = id,
+			disc = disc,
+			stroke = stroke,
+			marks = marks,
+			step = step,
+			prize = prize,
+			at = groundAt(position),
+			size = nodeSize,
+			scale = scale,
+		}
 	end
 	for _, def in Territories.list do
 		if def.kind ~= "Home" or State.world.plots[tostring(def.homeSlot)].owner then
@@ -773,6 +829,126 @@ local function map(ctx: Window.Context, focus: string?)
 	for id, outpost in outposts do
 		addNode(id, Vector3.new(outpost.x, 0, outpost.z), "event", 54)
 	end
+
+	---------------------------------------------------------------- you
+
+	-- Both are as big on the screen at every zoom.
+	local steady: { UIScale } = {}
+	local function keepSize(gui: GuiObject)
+		local scale = Instance.new("UIScale")
+		scale.Parent = gui
+		table.insert(steady, scale)
+	end
+	local homeNode = if mine then nodes["home_" .. mine] else nil
+	local you: Frame? = nil
+	if homeNode then
+		local tone = Theme.tones.honey
+		local sign = Ui.frame({
+			Name = "You",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Size = UDim2.fromOffset(74, 42),
+			ZIndex = 9,
+			Parent = yard,
+		}, {
+			Ui.frame({ -- its point, round because nothing here may be turned
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.fromScale(0.5, 0),
+				Size = UDim2.fromOffset(16, 16),
+				BackgroundColor3 = tone.light,
+			}, { Ui.round(), Ui.stroke(3.5) }),
+			Ui.frame({
+				Position = UDim2.fromOffset(0, 8),
+				Size = UDim2.new(1, 0, 1, -8),
+				BackgroundColor3 = Theme.white,
+				ZIndex = 2,
+			}, {
+				Ui.round(),
+				Ui.stroke(3.5),
+				Ui.gradient(tone.light, tone.face),
+				Ui.fit("YOU", 26, {
+					Position = UDim2.fromOffset(6, 2),
+					Size = UDim2.new(1, -12, 1, -4),
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}, 3),
+			}),
+		})
+		keepSize(sign)
+		you = sign
+	end
+	local dot = Ui.frame({ -- where the avatar stands
+		Name = "Here",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(18, 18),
+		BackgroundColor3 = Theme.tones.dew.face,
+		Visible = false,
+		ZIndex = 8,
+		Parent = yard,
+	}, { Ui.round(), Ui.stroke(4, Theme.white) })
+	keepSize(dot)
+	ctx.tick(function()
+		local character = (Players.LocalPlayer :: Player).Character :: Model?
+		dot.Visible = character ~= nil
+		if character then
+			dot.Position = place(character:GetPivot().Position)
+		end
+	end)
+
+	local zoomed = 0
+	function moved()
+		local _, _, zoom = canvas.at()
+		if zoom == zoomed then
+			return
+		end
+		zoomed = zoom
+		local bigger = 1 / math.sqrt(zoom) -- places grow and shrink half as much as the ground
+		for _, node in nodes do
+			node.scale.Scale = bigger
+		end
+		for _, scale in steady do
+			scale.Scale = 1 / zoom
+		end
+		if you and homeNode then
+			you.Position = UDim2.fromOffset(
+				size / 2 + homeNode.at.X,
+				size / 2 + homeNode.at.Y + homeNode.size / 2 * bigger - 4 / zoom
+			)
+		end
+	end
+	function tapped(at)
+		local _, _, zoom = canvas.at()
+		local best: string?, nearest = nil, FINGER / zoom
+		for id, node in nodes do
+			local gap = (node.at - at).Magnitude
+			if gap < node.size / 2 * node.scale.Scale then
+				return -- on the button itself, which hears of it too
+			elseif gap < nearest then
+				best, nearest = id, gap
+			end
+		end
+		if best and best ~= selected then
+			Bridge.sound:Fire("click")
+			choose(best)
+		end
+	end
+	local function all(): (number, number, number)
+		return 0, 14 / whole, whole -- a little lower, for the sign under the player's own base
+	end
+	if View.compact then -- at the place asked for, or at the player's own mound
+		local asked = if focus or again then Facts.target(State.world, selected) else nil
+		local at = if asked
+			then asked.position
+			elseif mine then Territories.plotCFrame(tonumber(mine) :: number).Position
+			else Vector3.zero
+		local from = groundAt(at)
+		canvas.place(from.X, from.Y, 1)
+	else
+		canvas.place(all())
+	end
+	overlays = {
+		Controls.new(ctx.body, Theme.tones.leaf, Color3.fromRGB(38, 62, 30), canvas, function()
+			canvas.glide(all())
+		end, true),
+	}
 
 	function paintNodes()
 		local worth = TrophyHunt.worth()
@@ -902,9 +1078,10 @@ local function map(ctx: Window.Context, focus: string?)
 		hasTable = hasTable or (b.id == "war_table" and b.built)
 	end
 	if hasTable then
-		Ui.button("Overhead", "dew", {
-			Position = UDim2.fromOffset(12, 12),
-			Size = UDim2.fromOffset(150, View.touch),
+		local overhead = Ui.button("Overhead", "dew", {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 12, 1, -12),
+			Size = UDim2.fromOffset(136, View.touch),
 			TextSize = 23,
 			ZIndex = 5,
 			Parent = ctx.body,
@@ -912,6 +1089,7 @@ local function map(ctx: Window.Context, focus: string?)
 			ctx.close()
 			Bridge.warCamera:Fire(true)
 		end)
+		table.insert(overlays, overhead.root)
 	end
 end
 

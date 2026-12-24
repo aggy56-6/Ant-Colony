@@ -23,7 +23,7 @@ local all: { [string]: Kind } = {
 	tower = {
 		id = "tower",
 		name = "Tower",
-		does = "Hits raiders near your base",
+		does = "Hits enemies near your base",
 		tone = "bark",
 		icon = "shield",
 	},

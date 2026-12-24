@@ -569,6 +569,41 @@ local SHOTS = {
 	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
 	{ "colony_wild", screen("colony", "stump_1") },
 	{
+		"colony_last", -- a wild colony that can be wiped out
+		screen("colony", "home_6"),
+		function(_, world)
+			world.plots["6"].level, world.plots["6"].name = 5, "Wild Hollowroot V"
+		end,
+	},
+	{
+		"colony_whole", -- all of the yard
+		screen("colony", "map"),
+		nil,
+		{
+			2,
+			function(w, i)
+				if i == 1 then
+					w.h:fire(find(w.player, "Windows", "Recenter"), "Activated")
+				end
+			end,
+			1,
+		},
+	},
+	{
+		"colony_near", -- zoomed in
+		screen("colony", "map"),
+		nil,
+		{
+			2,
+			function(w, i)
+				if i <= 2 then
+					w.h:fire(find(w.player, "Windows", "ZoomIn"), "Activated")
+				end
+			end,
+			1,
+		},
+	},
+	{
 		"colony_go", -- on the way to a place
 		screen("colony", "stump_1"),
 		nil,

@@ -62,7 +62,6 @@ local TerritoryService = {}
 local sim = UnitService.sim
 local states: { [string]: State } = {}
 local list: { State } = {}
-local alarms: { [string]: boolean } = {} -- colonies whose own mound raiders are heading for
 local rng = Random.new()
 
 for _, def in Territories.list do
@@ -463,11 +462,6 @@ function TerritoryService.suspend(id: string, suspended: boolean)
 end
 
 ---------------------------------------------------------------- raids, for RaidService
-
--- Calls the resting soldiers of a colony onto its mound for as long as raiders are on their way there.
-function TerritoryService.alarm(id: string, on: boolean)
-	alarms[id] = (if on then true else nil) :: any
-end
 
 -- What a player's colony could field at its best lately, and how much of it flies.
 function TerritoryService.peak(id: string): (number, number)
@@ -941,10 +935,7 @@ local function step(dt: number)
 		update(state, crowds[id] or {}, enemies[id] or 0, armies[id], intruders[id] or 0, dt)
 		local host = if state.def.kind == "Home" then resident(state) else nil
 		if host then
-			UnitService.setRally(
-				host,
-				state.pub.owner ~= nil or state.pub.capturer ~= nil or alarms[host.id] == true
-			)
+			UnitService.setRally(host, state.pub.owner ~= nil or state.pub.capturer ~= nil)
 		end
 	end
 end

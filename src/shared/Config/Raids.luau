@@ -1,6 +1,7 @@
 --!strict
 -- Who attacks players, how often, how hard, and what it costs or brings. Three things: war parties of wild colonies, wild
--- ants that want their land back, and players who beat another player's base. Times are in seconds, strength is
+-- ants that want their land back, and players who beat another player's base. The first two go for land only, never for
+-- a player's own mound. Times are in seconds, strength is
 -- UnitService.strength. Nobody under new-player protection or in the tutorial is part of any of it.
 local Types = require(script.Parent.Parent.Types)
 
@@ -15,12 +16,12 @@ export type Size = {
 
 local Raids = {
 	FIRST = { 40, 90 }, -- after a player's peace ends (Bots.PEACE_AFTER_JOINING, protection, the tutorial)
-	GAP = { 110, 220 }, -- from the start of one to the start of the next
+	GAP = { 235, 465 }, -- from the start of one to the start of the next
 	REST = 40, -- at least this long after one is over
 	-- After a loss: a longer pause, longer still each time, and the next ones are weaker. One win ends that.
-	LOSS_PAUSE = 300,
+	LOSS_PAUSE = 480,
 	LOSS_GROWS = 1.6,
-	LOSS_MOST = 1200,
+	LOSS_MOST = 1500,
 	MERCY = 0.85,
 	MERCY_LEAST = 0.55,
 
@@ -38,14 +39,8 @@ local Raids = {
 	SPEED = 19, -- all of a party march alike, so they arrive together
 	STAY = 170, -- after arriving, then they give up
 	KEEP = 75, -- a party guards what it took for this long
-	MOUND = 0.35, -- how often it goes for the player's own mound when they also hold land
 
-	-- At a mound: no soldier of the player in the ring for LOOT_TIME and the raiders carry off this share of the goods that
-	-- wait in foragers and granaries, at most so many minutes of income. Buildings and what the player carries are safe.
-	LOOT_TIME = 25,
-	LOOT_SHARE = 0.12,
-	LOOT_MINUTES = 4,
-	TURRET_BITE = 0.06, -- a Thorn Tower takes at least this share of a raider's health with each shot
+	TURRET_BITE = 0.06, -- a Thorn Tower takes at least this share of a passing raider's health with each shot
 
 	-- The least a party is made of; Logic/Lineup turns it into any strength.
 	parties = {
@@ -56,7 +51,8 @@ local Raids = {
 
 	-- Wild colonies learn. A mound taken from one, land taken from one and a raid of it beaten all give it points; for
 	-- POINTS of them it goes up a level, which it keeps when it comes back after being driven out. Raids it wins take
-	-- points away again. Only in this yard, for as long as it is open.
+	-- points away again. Only in this yard, for as long as it is open. One of the top level whose mound is taken is wiped
+	-- out: see `wiped` in Config/Bots.
 	level = {
 		MOST = 5,
 		POINTS = 6,

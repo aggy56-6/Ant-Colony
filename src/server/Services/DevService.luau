@@ -129,10 +129,7 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 				-- it is sized by the player's strength, which is looked at every few seconds
 				task.delay(6, function()
 					if not RaidService.now(colony, word == "push") then
-						colony:toast(
-							"info",
-							"Nobody can raid you now: get soldiers, and land or a wild neighbour"
-						)
+						colony:toast("info", "Nobody can raid you now: get soldiers and land")
 					end
 				end)
 				return "Your protection is over. Here they come"

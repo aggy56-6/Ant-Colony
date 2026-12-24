@@ -33,6 +33,7 @@ type Bot = {
 	war: Warlord.State,
 	target: number, -- the strength its soldiers should have
 	homeLostAt: number?,
+	wiped: boolean?, -- its mound fell at the top level: this was its last stand
 }
 type Known = { level: number, points: number }
 
@@ -47,6 +48,8 @@ local nextArrival: number? = nil -- nil while nobody is here to see it
 local manual: number? = nil -- set by /bots
 local lastName = ""
 local known: { [string]: Known } = {} -- what each has learned in this yard, by name
+local gone: { [string]: boolean } = {} -- names of those wiped out
+local closed: { [string]: number } = {} -- their plots -> until when no wild colony moves in
 local returning: string? = nil -- driven out, and next to move in again
 local mounds: { [string]: number } = {} -- wild colony id -> when beating its mound last taught it something
 local beat = 0
@@ -203,20 +206,23 @@ local function repaint()
 	end
 end
 
-local function freshName(): string
+local function freshName(): string?
 	if returning then
 		lastName, returning = returning, nil
 		return lastName
 	end
 	local free = {}
 	for _, name in Bots.names do
-		local used = name == lastName
+		local used = name == lastName or gone[name] == true
 		for _, bot in bots do
 			used = used or bot.name == name
 		end
 		if not used then
 			table.insert(free, name)
 		end
+	end
+	if #free == 0 then
+		return nil
 	end
 	lastName = free[rng:NextInteger(1, #free)]
 	return lastName
@@ -259,7 +265,7 @@ end
 local function choosePlot(): string?
 	local best: string?, bestScore = nil, math.huge
 	for slot = 1, Game.MAX_PLAYERS do
-		if not ColonyService.bySlot(tostring(slot)) then
+		if not ColonyService.bySlot(tostring(slot)) and not closed[tostring(slot)] then
 			local score = math.huge
 			for _, colony in ColonyService.all() do
 				local gap = math.abs(slot - (tonumber(colony.slot) :: number))
@@ -296,14 +302,14 @@ end
 
 local function arrive(): boolean
 	local slot = choosePlot()
-	if not slot then
+	local name = if slot then freshName() else nil
+	if not slot or not name then
 		return false
 	end
 	arrivals += 1
 	local now = Clock.now()
 	local id = "wild_" .. arrivals
 	local temper = chooseTemper()
-	local name = freshName()
 	local level = levelOf(name)
 	local identity = {
 		name = Bots.colonyName(name, level),
@@ -362,6 +368,15 @@ end
 local function populate()
 	makeRoom()
 	local now = Clock.now()
+	local fewer = 0
+	for slot, untilAt in closed do
+		if untilAt <= now then
+			closed[slot] = nil
+		else
+			fewer += 1
+		end
+	end
+	local room = math.min(BotService.room(#Players:GetPlayers()), (manual or Bots.MAX) - fewer)
 	local seen = false
 	for _, colony in ColonyService.all() do
 		seen = seen or colony.ready
@@ -370,7 +385,7 @@ local function populate()
 		nextArrival = nil
 	elseif not nextArrival then
 		nextArrival = now + between(Bots.FIRST_ARRIVAL)
-	elseif now >= nextArrival and #bots < BotService.room(#Players:GetPlayers()) then
+	elseif now >= nextArrival and #bots < room then
 		nextArrival = now + between(Bots.ARRIVAL_GAP)
 		arrive()
 	end
@@ -396,6 +411,27 @@ local function reward(colony: Colony, bonus: Bots.Bonus, from: Colony)
 	colony:toast("reward", `Spoils from {from.displayName}: +{Format.short(sugar)} Sugar`)
 end
 
+-- The end of a colony that had learned everything. The whole yard hears who did it.
+local function wipeOut(bot: Bot, winner: Colony)
+	local colony = bot.colony
+	if ColonyService.resident(colony.id) ~= colony then
+		return -- made room for somebody who joined
+	end
+	local name = Bots.shortName(bot.name, levelOf(bot.name))
+	gone[bot.name], known[bot.name] = true, nil
+	closed[colony.slot] = Clock.now() + Bots.wiped.EMPTY
+	ColonyService.removeWild(colony)
+	local bonus = Bots.wiped.bonus
+	local sugar = math.floor(Economy.packSugar(winner.data, bonus.floor, bonus.minutes / 60))
+	winner:give("sugar", sugar)
+	winner:toast("reward", `You wiped out {name} for good! +{Format.short(sugar)} Sugar`)
+	for _, other in ColonyService.all() do
+		if other ~= winner and not Protection.learning(other.data) then
+			other:toast("good", `{winner.displayName} wiped out {name}! It is gone for good`)
+		end
+	end
+end
+
 -- A flag comes down before the next one goes up, so the loser is remembered in between.
 local function onTerritoryChanged(id: string, owner: string?, old: string?)
 	if old then
@@ -416,7 +452,11 @@ local function onTerritoryChanged(id: string, owner: string?, old: string?)
 		if host.wild then
 			reward(winner, Bots.MOUND_BONUS, host)
 			local now = Clock.now()
-			if now - (mounds[host.id] or -math.huge) >= Bots.BONUS_GAP then
+			local bot = find(host.id)
+			if bot and not bot.wiped and levelOf(bot.name) >= Raids.level.MOST then
+				bot.wiped = true
+				task.defer(wipeOut, bot, winner) -- the capture itself has to end first
+			elseif now - (mounds[host.id] or -math.huge) >= Bots.BONUS_GAP then
 				mounds[host.id] = now
 				BotService.learn(host.id, Raids.level.mound)
 			end
@@ -477,7 +517,11 @@ function BotService.senders(): { Sender }
 	local out: { Sender } = {}
 	for _, bot in bots do
 		local colony = bot.colony
-		if colony.data.derived.soldiers > 0 and not World.root.territories["home_" .. colony.slot].owner then
+		if
+			colony.data.derived.soldiers > 0
+			and not bot.wiped
+			and not World.root.territories["home_" .. colony.slot].owner
+		then
 			local level = levelOf(bot.name)
 			table.insert(out, { colony = colony, name = Bots.shortName(bot.name, level), level = level })
 		end
@@ -495,6 +539,7 @@ end
 -- Fixes the number of wild colonies, as far as plots allow; nil goes back to Config/Bots.
 function BotService.set(count: number?)
 	manual = count
+	table.clear(closed)
 	makeRoom()
 	while count and #bots < BotService.room(#Players:GetPlayers()) and arrive() do
 	end
