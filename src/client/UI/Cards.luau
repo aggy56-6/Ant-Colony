@@ -183,7 +183,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		Size = UDim2.fromOffset(textWidth, if wide then 64 else chipHeight),
 		ZIndex = 2,
 	}, { Ui.list(if wide then "y" else "x", 6) })
-	Art.chip(if chipHeight > 29 then nil else first.icon, first.text, {
+	local pitch = Art.chip(if chipHeight > 29 then nil else first.icon, first.text, {
 		LayoutOrder = 1,
 		Size = UDim2.new(if second and not wide then 0.56 else 1, 0, 0, chipHeight),
 		Parent = chips,
@@ -290,6 +290,10 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 			badge.Visible = text ~= nil
 			badgeText.Text = text or ""
 			badge.BackgroundColor3 = tint or Theme.soil
+		end,
+		-- Swaps the line that sells it for what it would do for this player.
+		setPitch = function(text: string)
+			(pitch:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = text
 		end,
 		setStamp = function(text: string?, toneName: string?, line: string?)
 			stamp.Visible, dim.Visible = text ~= nil, text ~= nil

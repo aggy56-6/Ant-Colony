@@ -38,7 +38,6 @@ local Game = {
 		["sell.price"] = 1,
 		["income"] = 1,
 		["workers.cap"] = 150,
-		["workers.perChamber"] = 0,
 		["workers.mult"] = 1,
 		["workers.bonus"] = 0, -- workers that come from territories; they also raise the cap
 		["majors.chance"] = 0,

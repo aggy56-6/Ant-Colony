@@ -15,12 +15,12 @@ export type Rates = { rate: number, flat: number } -- the forage.* stats
 local Production = {}
 
 -- Workers housed before the cap, and how many of them may become majors.
-function Production.housed(buildings: Placed, perChamber: number, mult: number): (number, number)
+function Production.housed(buildings: Placed, mult: number): (number, number)
 	local workers, majors = 0, 0
 	for _, b in buildings do
 		local def = Buildings.byId[b.id]
 		if b.built and def and def.workers then
-			workers += (def.workers + perChamber) * mult
+			workers += def.workers * mult
 			majors += def.majors or 0
 		end
 	end
@@ -153,6 +153,36 @@ function Production.outputs(
 		out[uid] = Production.output(def, rates, aura, b.mutation, i <= majors and crew > 0, crew)
 	end
 	return out
+end
+
+-- How much more all foragers would bring in with `extra` more workers, as a share of what they do now at normal prices; nil
+-- when nothing comes in yet. Workers go where `outputs` would send them.
+function Production.gain(
+	buildings: Placed,
+	outputs: { [string]: Types.Output },
+	extra: number
+): number?
+	local free: { { each: number, jobs: number } }, now, more = {}, 0, 0
+	for uid, o in outputs do
+		local b = buildings[uid]
+		local def = if b then Buildings.byId[b.id] else nil
+		if def and def.material and def.rate then
+			local each = def.rate * Materials.byId[def.material].price / o.jobs
+			now += each * o.crew
+			if o.crew < o.jobs then
+				table.insert(free, { each = each, jobs = o.jobs - o.crew })
+			end
+		end
+	end
+	table.sort(free, function(a, b)
+		return a.each > b.each
+	end)
+	for _, f in free do
+		local sent = math.min(extra, f.jobs)
+		more += sent * f.each
+		extra -= sent
+	end
+	return if now > 0 then more / now else nil
 end
 
 -- Whole units of each material that lie in foragers and granaries.

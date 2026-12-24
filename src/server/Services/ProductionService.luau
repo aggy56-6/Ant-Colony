@@ -49,8 +49,7 @@ end
 
 local function computeOutputs(colony: Colony): { [string]: Types.Output }
 	local data = colony.data
-	local housed, eligible =
-		Production.housed(data.buildings, colony:stat("workers.perChamber"), colony:stat("workers.mult"))
+	local housed, eligible = Production.housed(data.buildings, colony:stat("workers.mult"))
 	local bonus = colony:stat("workers.bonus")
 	local cap = math.floor(colony:stat("workers.cap") + bonus)
 	local workers = math.min(cap, math.floor(housed + bonus))
@@ -71,6 +70,7 @@ local function computeOutputs(colony: Colony): { [string]: Types.Output }
 	if not colony.wild then -- nobody looks at a wild colony's counters
 		colony:derive("workers", workers)
 		colony:derive("workerCap", cap)
+		colony:derive("workerMult", colony:stat("workers.mult"))
 		colony:derive("jobs", jobs)
 		colony:derive("employed", employed)
 	end

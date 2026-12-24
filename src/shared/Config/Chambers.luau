@@ -2,6 +2,10 @@
 -- Housing. `majors` = how many of the housed workers may grow into majors (Game.MAJOR_BONUS more output at the forager they staff).
 local Types = require(script.Parent.Parent.Types)
 
+-- Most of each kind a colony may have. Without it fifty Mound Houses do what a Mushroom Block does for a tenth of the price.
+local LIMIT = 8
+local SMALL: { [string]: number } = { Common = 12, Uncommon = 12 } -- the first hour needs many of these
+
 -- id, name, rarity, cost, buildTime, workers, majors, w, d, desc
 local rows: { { any } } = {
 	{
@@ -61,20 +65,20 @@ local rows: { { any } } = {
 		"Legendary",
 		2500000,
 		3600,
-		140,
+		180,
 		3,
 		8,
 		8,
 		"One long ramp, a hundred doors.",
 	},
-	{ "acorn_manor", "Acorn Manor", "Mythic", 10000000, 7200, 170, 4, 8, 8, "A hollow acorn with a view." },
+	{ "acorn_manor", "Acorn Manor", "Mythic", 10000000, 7200, 260, 4, 8, 8, "A hollow acorn with a view." },
 	{
 		"mushroom_block",
 		"Mushroom Block",
 		"Mythic",
 		50000000,
 		14400,
-		400,
+		600,
 		5,
 		12,
 		12,
@@ -86,7 +90,7 @@ local rows: { { any } } = {
 		"Secret",
 		1000000000,
 		43200,
-		600,
+		1000,
 		7,
 		14,
 		14,
@@ -98,7 +102,7 @@ local rows: { { any } } = {
 		"Secret",
 		25000000000,
 		86400,
-		750,
+		1400,
 		10,
 		17,
 		12,
@@ -110,7 +114,7 @@ local rows: { { any } } = {
 		"Divine",
 		125000000000,
 		172800,
-		1100,
+		2400,
 		12,
 		16,
 		16,
@@ -130,6 +134,7 @@ for i, r in rows do
 		majors = r[7],
 		size = { r[8], r[9] },
 		desc = r[10],
+		limit = SMALL[r[3]] or LIMIT,
 		kind = "chamber",
 		shop = true,
 		order = i,

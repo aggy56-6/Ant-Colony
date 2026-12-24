@@ -358,6 +358,7 @@ export type SupercolonySummary = {
 export type Derived = {
 	workers: number,
 	workerCap: number,
+	workerMult: number, -- times the workers a chamber houses
 	jobs: number, -- workers wanted by all built foragers together
 	employed: number, -- workers at a forager right now
 	soldiers: number,
@@ -403,6 +404,7 @@ export type Away = {
 	amber: number, -- from Amber Seeps
 	quests: number, -- Amber for hourly quests finished before leaving
 	limit: number?, -- seconds Auto Collect and Auto Sell went on, when they stopped before the return
+	gift: { id: string, count: number }?, -- chambers for a colony whose foragers want more workers than when it was built
 	full: boolean, -- foragers stopped because there was no more room for their goods
 }
 

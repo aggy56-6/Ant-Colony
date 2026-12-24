@@ -285,11 +285,11 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				if crew == 0 then Theme.bad elseif short then Theme.tones.honey.light else nil
 			)
 			if crew == 0 then
-				line("no", "Nobody works here, so it makes nothing!", Theme.bad)
+				line("no", `Makes nothing! Needs {jobs} workers. Build a chamber!`, Theme.bad)
 			elseif short then
 				line(
 					"speed",
-					`Making {Facts.pct(crew / jobs)} speed. It needs more workers!`,
+					`Making {Facts.pct(crew / jobs)} speed. Needs {jobs - crew} more workers. Build a chamber!`,
 					Theme.tones.honey.light
 				)
 			end
