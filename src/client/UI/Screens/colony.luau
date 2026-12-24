@@ -10,7 +10,9 @@ local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
 local Palette = require(Shared.Config.Palette)
+local Queens = require(Shared.Config.Queens)
 local Research = require(Shared.Config.Research)
+local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
 local Digging = require(Shared.Logic.Digging)
 local Lineup = require(Shared.Logic.Lineup)
@@ -1261,6 +1263,159 @@ local function armies(ctx: Window.Context)
 	ctx.observe("me.armies", paint)
 end
 
+---------------------------------------------------------------- spells
+
+-- One card for each crowned queen, with what she casts and the way to aim it.
+local function spells(ctx: Window.Context)
+	local crowned = table.clone(me().queens.equipped)
+	local again = false
+	ctx.observe("me.queens.equipped", function()
+		if again then
+			task.defer(ctx.select, "spells")
+		end
+		again = true
+	end)
+	if #crowned == 0 then
+		local owned = next(me().queens.owned) ~= nil
+		local empty = Art.empty(
+			"plum",
+			"court",
+			"queens",
+			if owned
+				then "Your queens know strong spells. Give one of them the crown!"
+				else "A queen can cast spells on your enemies. Invite one to your colony!",
+			{ Parent = ctx.body }
+		)
+		Ui.button(if owned then "Crown a queen" else "Get a queen", "honey", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 1, 14),
+			Size = UDim2.fromOffset(280, View.touch),
+			TextSize = 26,
+			Parent = empty,
+		}, function()
+			Bridge.open:Fire("queens", if owned then "queens" else "court")
+		end)
+		empty.Position = UDim2.new(0.5, 0, 0.5, -View.touch / 2)
+		return
+	end
+	local width = ctx.width - 16
+	local note = "Aim a spell anywhere in the yard. All your queens share one wait."
+	Ui.body(note, 22, {
+		Position = UDim2.fromOffset(6, 0),
+		Size = UDim2.new(1, -12, 0, 30),
+		TextColor3 = Theme.textDim,
+		Parent = ctx.body,
+	})
+	local listing = Ui.scroll({
+		Position = UDim2.fromOffset(0, 36),
+		Size = UDim2.new(1, 0, 1, -36),
+		Parent = ctx.body,
+	}, { Ui.list("y", 12), Ui.pad(4, 6, 8, 4) })
+	local buttonWidth = if View.compact then 190 else 210
+	local portrait = 168
+	local room = width - portrait - buttonWidth - 48
+	local paints: { () -> () } = {}
+	for i, id in crowned do
+		local queen, spell = Queens.byId[id], Spells.byQueen[id]
+		local words = math.max(56, Ui.room(spell.text, room))
+		local height = math.max(portrait, 52 + 30 + words + 46)
+		local color = spell.color
+		local card = Ui.card({
+			LayoutOrder = i,
+			Size = UDim2.fromOffset(width, height),
+			BackgroundColor3 = Theme.paper:Lerp(Ui.shade(color, -0.4), 0.5),
+			Parent = listing,
+		})
+		Art.dress(card, color, width, height, { sign = "•", rim = 0.6 })
+		Ui.frame({
+			Size = UDim2.new(0, portrait, 1, 0),
+			BackgroundColor3 = Theme.white,
+			Parent = card,
+		}, {
+			Ui.corner(16),
+			Ui.stroke(3.5),
+			Ui.gloss(Ui.shade(color, 0.15), Ui.shade(color, -0.4)),
+			Art.rim(16, 3, 0.4, Ui.shade(color, 0.5)) :: any,
+			Icons.queen(id, {
+				Position = UDim2.fromOffset(4, 4),
+				Size = UDim2.new(1, -8, 1, -8),
+				ZIndex = 2,
+			}, nil, (portrait - 8) / (height - 8)),
+		})
+		local left = portrait + 16
+		Ui.fit(spell.name, 34, {
+			Position = UDim2.fromOffset(left, 8),
+			Size = UDim2.fromOffset(room, 40),
+			TextColor3 = Ui.shade(color, 0.45),
+			Parent = card,
+		}, 3.5)
+		Ui.fit(`{queen.name}, {queen.title}`, 21, {
+			FontFace = Theme.body,
+			Position = UDim2.fromOffset(left, 50),
+			Size = UDim2.fromOffset(room, 26),
+			TextColor3 = Theme.textDim,
+			Parent = card,
+		})
+		Ui.body(spell.text, 24, {
+			Position = UDim2.fromOffset(left, 80),
+			Size = UDim2.fromOffset(room, words),
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Parent = card,
+		})
+		local facts = Ui.frame({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, left, 1, -8),
+			Size = UDim2.fromOffset(room, 34),
+			Parent = card,
+		}, { Ui.list("x", 8) })
+		Art.chip(
+			"clock",
+			`Every {Format.time(Spells.rest(id))}`,
+			{ LayoutOrder = 1, Size = UDim2.fromOffset(142, 32), Parent = facts }
+		)
+		if not View.compact then
+			Art.chip(
+				"soldier",
+				"Grows with your army",
+				{ LayoutOrder = 2, Size = UDim2.fromOffset(235, 32), Parent = facts }
+			)
+		end
+		local bar = Ui.bar(color, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -14, 0.5, -View.touch / 2 - 12),
+			Size = UDim2.fromOffset(buttonWidth, 30),
+			Parent = card,
+		}, 20)
+		local button = Ui.button("Cast!", "leaf", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -14, 0.5, 22),
+			Size = UDim2.fromOffset(buttonWidth, View.touch + 6),
+			TextSize = 30,
+			Parent = card,
+		}, function()
+			Bridge.aim:Fire(id)
+		end)
+		if i == 1 then
+			Guide.mark("castspell", button.root)
+		end
+		table.insert(paints, function()
+			local rest, wait = Spells.rest(id), me().spells.readyAt - Clock.now()
+			bar.set(
+				1 - math.clamp(wait / rest, 0, 1),
+				if wait > 0 then `Ready in {Format.time(math.ceil(wait))}` else "Ready!"
+			)
+			button.setEnabled(wait <= 0)
+		end)
+	end
+	local function paint()
+		for _, fn in paints do
+			fn()
+		end
+	end
+	ctx.observe("me.spells", paint)
+	ctx.tick(paint)
+end
+
 ---------------------------------------------------------------- dig queue
 
 local function digs(ctx: Window.Context)
@@ -1362,6 +1517,7 @@ return {
 		{ id = "map", label = "The Yard", icon = "picnic", tone = "leaf" },
 		{ id = "land", label = "My Land", icon = "flag", tone = "plum" },
 		{ id = "armies", label = "Armies", icon = "soldier", tone = "berry" },
+		{ id = "spells", label = "Spells", icon = "event", tone = "dew" },
 		{ id = "digs", label = "Digs", icon = "shovel", tone = "honey" },
 	},
 	build = function(ctx: Window.Context)
@@ -1369,6 +1525,8 @@ return {
 			armies(ctx)
 		elseif ctx.tab == "land" then
 			land(ctx)
+		elseif ctx.tab == "spells" then
+			spells(ctx)
 		elseif ctx.tab == "digs" then
 			digs(ctx)
 		else

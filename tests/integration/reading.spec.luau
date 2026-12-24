@@ -97,6 +97,7 @@ return {
 		"^all_armies",
 		"^all_land",
 		"^all_digs",
+		"^all_spells",
 		"^all_allies",
 		"^all_settings",
 		"^all_premium",

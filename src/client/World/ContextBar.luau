@@ -19,9 +19,9 @@ export type Action = {
 	mark: string?, -- see Guide.mark
 }
 
-local ABOVE_HOTBAR = 132
+local ABOVE_HOTBAR, LOW = 132, 26
 local ContextBar = {}
-type Entry = { owner: string, text: string, actions: { Action } }
+type Entry = { owner: string, text: string, actions: { Action }, low: boolean? }
 local stack: { Entry } = {} -- a mode entered from the overhead view covers its bar, then gives it back
 local gui: ScreenGui? = nil
 local title: TextLabel? = nil
@@ -88,7 +88,7 @@ local function render()
 	local pill, label = Ui.pill(text, 22, Theme.soilDark, { LayoutOrder = 1 })
 	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -ABOVE_HOTBAR),
+		Position = UDim2.new(0.5, 0, 1, if top.low then -LOW else -ABOVE_HOTBAR),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.new(),
 		Parent = root,
@@ -124,14 +124,15 @@ function ContextBar.hide(owner: string)
 	end
 end
 
-function ContextBar.show(owner: string, text: string, actions: { Action })
+-- `low`: the hotbar is hidden meanwhile, so its place is free.
+function ContextBar.show(owner: string, text: string, actions: { Action }, low: boolean?)
 	for i, entry in stack do
 		if entry.owner == owner then
 			table.remove(stack, i)
 			break
 		end
 	end
-	table.insert(stack, { owner = owner, text = text, actions = actions })
+	table.insert(stack, { owner = owner, text = text, actions = actions, low = low })
 	render()
 end
 return ContextBar

@@ -7,6 +7,7 @@ local Buildings = require(script.Parent.Buildings)
 local Game = require(script.Parent.Game)
 local Queens = require(script.Parent.Queens)
 local Research = require(script.Parent.Research)
+local Spells = require(script.Parent.Spells)
 local Territories = require(script.Parent.Territories)
 local Court = require(script.Parent.Parent.Logic.Court)
 local Economy = require(script.Parent.Parent.Logic.Economy)
@@ -900,6 +901,86 @@ local clan: Walk = {
 	},
 }
 
+---------------------------------------------------------------- spells
+
+local function crowned(l: Look): Types.QueenDef?
+	return Queens.byId[l.me.queens.equipped[1] or ""]
+end
+local spells: Walk = {
+	id = "spells",
+	code = "s",
+	ask = "How do I cast a spell?",
+	why = function(l)
+		local her = crowned(l)
+		return `{if her then her.name else "Your queen"} can cast a spell on your enemies. Want to try it?`
+	end,
+	icon = "queens",
+	fight = true, -- the best moment for one
+	ready = function(l)
+		return crowned(l) ~= nil
+			and l.met >= 10
+			and l.me.derived.soldiers >= Spells.SQUAD
+			and l.me.spells.cast == 0
+			and l.me.spells.readyAt <= l.now
+	end,
+	steps = {
+		{
+			key = "queen",
+			icon = "queens",
+			text = "Only a queen with a crown casts spells. Get one first, then I will show you!",
+			action = "OK!",
+			leave = true,
+			once = true,
+			done = function(l)
+				return crowned(l) ~= nil
+			end,
+		},
+		{
+			key = "rest",
+			icon = "clock",
+			text = "Your spell isn't ready yet. Look at Spells in the Army window later!",
+			action = "OK!",
+			leave = true,
+			once = true,
+			done = function(l)
+				return l.me.spells.readyAt <= l.now
+			end,
+		},
+		{
+			key = "open",
+			icon = "queens",
+			text = "Your queen's spell is in the Army window. Open it!",
+			inside = function(l)
+				local her = crowned(l)
+				return if her
+					then `This is {Spells.byQueen[her.id].name}, the spell of {her.name}. Press Cast!`
+					else "Press Cast!"
+			end,
+			open = "colony",
+			detail = reads("spells"),
+			point = "menu:swarm",
+			press = reads("castspell"),
+			deed = "spellview",
+		},
+		{
+			key = "cast",
+			icon = "queens",
+			text = "Open Army and press Cast to aim again!",
+			inside = "Drag the map or tap to aim the circle. Then press Cast here!",
+			open = "colony",
+			detail = reads("spells"),
+			point = "menu:swarm",
+			press = reads("castspell"),
+			deed = "CastSpell",
+		},
+		say("again", "clock", function(l)
+			local her = crowned(l)
+			local rest = if her then Spells.rest(her.id) else Spells.REST
+			return `Boom! In {Format.time(rest)} you can cast again. It grows with your army!`
+		end, "Great!"),
+	},
+}
+
 -- What helps most stands first: the first one that is ready is offered.
 Walkthroughs.list = {
 	defend,
@@ -908,6 +989,7 @@ Walkthroughs.list = {
 	skills,
 	granary,
 	quests,
+	spells,
 	outpost,
 	prices,
 	land,

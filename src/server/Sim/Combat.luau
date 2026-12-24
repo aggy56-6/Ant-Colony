@@ -907,7 +907,7 @@ function Combat.cover(self: Combat, v: Unit, share: number, seconds: number)
 end
 
 function Combat.rally(self: Combat, v: Unit, seconds: number)
-	local buffs = v.buffs or {}
+	local buffs: { [string]: number } = v.buffs or {} :: any
 	v.buffs = buffs
 	buffs.rally = self.tick + floor(seconds * 10)
 end

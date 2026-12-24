@@ -184,6 +184,34 @@ return {
 		h:assertClean()
 	end,
 
+	["a spell: through the Army window to a real cast, also after turning back once"] = function(t)
+		local w = boot({
+			before = function(colony)
+				rich(colony)
+				colony.data.queens.owned.nettle = 1
+				colony.data.queens.equipped = { "nettle" }
+			end,
+		})
+		local h, data = w.h, w.data
+		w.Bridge.walk:Fire("spells")
+		t.ok(until_(w, 20, function()
+			if w.Guide.aimed == "spell:cast" then
+				return true
+			elseif w.gui:FindFirstChild("Guide") then
+				obey(w)
+			end
+			return false
+		end))
+		w.Bridge.cancel:Fire()
+		h:advance(2)
+		t.ok(w.Guide.aimed, "the way back in")
+		local said = follow(w, t, 90)
+		print("  " .. table.concat(said, "\n  "))
+		t.eq(data.spells.cast, 1)
+		t.ok(data.settings.walksDone:find("s"))
+		h:assertClean()
+	end,
+
 	["every lesson can be asked for at any time and never locks anybody in"] = function(t)
 		local w = boot({
 			before = function(colony)

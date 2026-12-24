@@ -48,18 +48,16 @@ end
 
 -- Players far stronger than somebody leave them their own camp and mound; soldiers can't be sent there either.
 local function tooWeak(colony: Colony, u: Unit): boolean
-	local zone = u.zone
 	local owner = if u.player then ColonyService.byId(u.owner) else nil
 	return owner ~= nil
-		and zone ~= nil
-		and (zone.id == "twig_" .. owner.slot or zone.id == "home_" .. owner.slot)
+		and (u.goal == nil or u.goal.id == "twig_" .. owner.slot or u.goal.id == "home_" .. owner.slot)
 		and TerritoryService.outclasses(colony, owner)
 end
 
 local function prey(cast: Cast, i: number): { Unit }
 	local at, goal = cast.spots[i], cast.goals[i]
 	local found: { Unit } = {}
-	for _, u in sim:prey(cast.colony.id, goal or nil, at.X, at.Z, cast.spell.radius) do
+	for _, u in sim:prey(cast.colony.id, if goal then goal else nil, at.X, at.Z, cast.spell.radius) do
 		if not tooWeak(cast.colony, u) then
 			table.insert(found, u)
 		end
@@ -127,7 +125,7 @@ local function pulse(cast: Cast, part: Spells.Part, n: number)
 			part.seconds or 0,
 			at.X,
 			at.Z,
-			cast.goals[1] or nil
+			if cast.goals[1] then cast.goals[1] :: Zone else nil
 		)
 	end
 	if part.heal or part.act == "shield" or part.act == "rally" then
@@ -214,7 +212,13 @@ local function attacks(colony: Colony, spell: Spells.Spell, spots: { Vector3 }):
 	return rivals and not others and not spell.helps
 end
 
-function SpellService.cast(colony: Colony, queen: string, x: number, z: number, defy: boolean?): (boolean, any?)
+function SpellService.cast(
+	colony: Colony,
+	queen: string,
+	x: number,
+	z: number,
+	defy: boolean?
+): (boolean, any?)
 	local data = colony.data
 	local spell = Spells.byQueen[queen]
 	if HourlyService.learning(colony) then
