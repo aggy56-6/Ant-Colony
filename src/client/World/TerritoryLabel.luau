@@ -53,6 +53,9 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 		return nil
 	end
 	local function nameOf(owner: string?): string
+		if owner == "neutral" then
+			return "The wild"
+		end
 		local plot = plotOf(owner)
 		return if plot then plot.ownerName or "Someone" else "Someone"
 	end

@@ -124,3 +124,9 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - At night: the scenes are still bright. On a phone: 60 frames, the pause button covers nothing.
 - Your own ant is found at a glance; the names over the rivals can be read.
 - Reduced motion: no shake, no zoom, still playable. Pause in the middle, wait a minute, go on.
+
+## Raids
+
+- `/bots 2`, build a barracks, then `/bots raid` and `/bots push`. Good: a small card says who is coming and for what, with a countdown; a red mark bounces over the place and can be found from anywhere; the raiders walk out of the wild mound and arrive about when the countdown ends.
+- Tap "Defend!" and "Go there". Good: the army sets out, the card leaves; you land beside the fight. Report: whether the card or the mark is in the way on a phone, and whether raids feel too many or too hard.
+- Hold the Picnic for ten minutes. Good: wild ants climb out of the ground and fight for it.

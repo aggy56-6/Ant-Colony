@@ -236,9 +236,21 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - **A wild colony is a `Colony` without a player**, not a lighter object. It is in the same maps, so building, digging, hatching, fighting and capturing have no second code path. `ColonyService.addWild` makes it, with `wild = true`, an id like `wild_3`, no session, no client and nothing recorded.
 - **Two registries.** `ColonyService.get`, `all` and `byId` return people only, and stay what economy, social, saving and ranking code uses. `everyone`, `resident(id)` and `bySlot` return whoever lives here, for the yard itself (units, land, armies, digs, events). Likewise `Bus.settled` / `vacating` fire for everyone, `Bus.joined` / `ready` / `leaving` / `left` / `metric` for people. In a new service, use the people's half unless it is about what stands in the yard.
 - `BotService` decides how many there are, whom they leave alone and what beating them pays; `Bots/Builder` what they dig; `Bots/Warlord` where their one army goes (rest, expand, defend, raid). Buildings cost them nothing: they come on a schedule, and `Builder` tunes the soldiers to a share of the players' `UnitService.strength`.
-- **Peace.** `sim.calm` holds players with new-player protection or in the tutorial. Wild soldiers neither target their land nor fight their soldiers, except on wild land those soldiers were sent to. Raids: one at a time per player, with a pause, never on much weaker players, never a home mound (`CAPTURE_HOMES`).
+- **Peace.** `sim.calm` holds players with new-player protection or in the tutorial. Wild soldiers neither target their land nor fight their soldiers, except on wild land those soldiers were sent to. The one army of a wild colony raids only other wild colonies; players get war parties, see below.
+- **They learn** (`Raids.level`). A mound or land taken from one and a raid of it beaten give points, points give levels (I to V, in its name and on its plot): a stronger army, new tricks in big pushes, more Sugar for beating it. Raids it wins take levels away. `BotService` remembers it by name for as long as the server lives, and one that was driven out is the next to move in.
 - **People come first.** `PlayerAdded` makes room before the save has loaded, and `ColonyService` evicts one itself should every plot be taken.
 - On clients the plot has `wild = true` and an owner id that is not a number.
+
+## Raids and spoils
+
+Numbers: `Config/Raids`, and `retake` per kind of land in `Config/Territories`.
+
+- `RaidService` has a clock for every player past the peace: one raid every 2 to 4 minutes, each fourth a big push, two at once only for strong ones, sized as a share of the victim's strength (`Raids.share`). After a loss comes a long pause and weaker raids. Not during a run in the mound; nobody offline is ever raided.
+- **A war party** consists of units with `raider = true`: they march from the mound of a wild colony and are owned by it, but belong to no barracks. Beating a colony's mound stops its parties. With no wild colony free, wild ants (`neutral`) climb out of the ground at the place instead.
+- **At a mound** nothing is captured. With no defender in the ring for `LOOT_TIME` they take a capped share of waiting goods (`BuildingService.rob`). Resting soldiers rally there, and Thorn Towers take a fixed share of a raider's health.
+- **Winning back.** The Picnic and the Stump Forts have a clock each while a player holds them. `TerritoryService.assault` spawns wild ants there, stronger after every attempt that was beaten; alone in the ring they lower the flag (`reclaim`) and the garrison returns.
+- `World.raids` is what clients know. `RaidController` shows a card ("Defend!", "Go there") and a mark over the place; the war map lists it too.
+- `SpoilsService`: beating another player's base brings Sugar for a share of the goods waiting there, capped by the winner's own income, and better sales for a while. Nothing for undefended, much weaker, allied or lately beaten bases, or for the same pair over and over. The loser gets the right to one revenge, which pays more. `Facts.spoils` says so on the map before the attack.
 
 ## The Queen's Court
 

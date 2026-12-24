@@ -1,6 +1,6 @@
 --!strict
 -- Where a wild colony's one army goes. It rests, takes free land, answers attacks on its own and now and then raids
--- someone else's; `Yard` is what BotService has seen of everybody.
+-- another wild colony's; players are raided by war parties (RaidService). `Yard` is what BotService has seen of everybody.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
@@ -129,28 +129,15 @@ local function someone(list: { Types.TerritoryDef }, from: Vector3): Types.Terri
 	return best
 end
 
--- The person or wild colony that would lose this territory, if a raid on it is fair.
-local function victimAt(
-	colony: Colony,
-	def: Types.TerritoryDef,
-	yard: Yard,
-	mine: number,
-	now: number
-): string?
+-- The wild colony that would lose this territory, if it is due.
+local function victimAt(colony: Colony, def: Types.TerritoryDef, yard: Yard, now: number): string?
 	local owner = World.root.territories[def.id].owner
 	if not owner and def.kind == "Home" then
 		local resident = ColonyService.bySlot(tostring(def.homeSlot))
 		owner = if resident then resident.id else nil
 	end
 	local victim = if owner and owner ~= colony.id then ColonyService.resident(owner) else nil
-	if not victim or (yard.raids[victim.id] or 0) > now then
-		return nil
-	elseif victim.wild then
-		return victim.id
-	end
-	local fair = now - victim.joinedAt >= Bots.PEACE_AFTER_JOINING
-		and (yard.strength[victim.id] or 0) >= mine * Bots.RAID_UPWARD
-	return if fair then victim.id else nil
+	return if victim and victim.wild and (yard.raids[victim.id] or 0) <= now then victim.id else nil
 end
 
 local function decide(colony: Colony, temper: Temper, state: State, yard: Yard, now: number)
@@ -176,7 +163,7 @@ local function decide(colony: Colony, temper: Temper, state: State, yard: Yard, 
 			and TerritoryService.canTarget(colony, def.id)
 		then
 			if land.owner or def.kind == "Home" then
-				if mayRaid and victimAt(colony, def, yard, mine, now) then
+				if mayRaid and victimAt(colony, def, yard, now) then
 					table.insert(raids, def)
 				end
 			elseif
@@ -193,7 +180,7 @@ local function decide(colony: Colony, temper: Temper, state: State, yard: Yard, 
 		end
 	end
 	local from = Territories.plotCFrame(tonumber(colony.slot) :: number).Position
-	if held > temper.land then -- a raid brought more than it wants: the farthest place goes back to the wild
+	if held > temper.land + 1 then -- raids brought far more than it wants: the farthest place goes back to the wild
 		table.sort(own, function(a, b)
 			local da = (Territories.byId[a].position - from).Magnitude
 			local db = (Territories.byId[b].position - from).Magnitude
@@ -208,7 +195,7 @@ local function decide(colony: Colony, temper: Temper, state: State, yard: Yard, 
 	local prize = if held <= temper.land then someone(raids, from) else nil
 	local spot = if wantsMore then someone(free, from) else nil
 	if prize and (not spot or rng:NextNumber() < 0.5) then
-		local victim = victimAt(colony, prize, yard, mine, now) :: string
+		local victim = victimAt(colony, prize, yard, now) :: string
 		state.plan, state.target, state.victim = "raid", prize.id, victim
 		state.untilAt = now + Bots.RAID_TIME
 		state.nextRaidAt = now + (temper.raidGap :: number) * rng:NextNumber(0.85, 1.3)

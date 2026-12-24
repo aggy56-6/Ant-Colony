@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
+local Raids = require(Shared.Config.Raids)
 local Units = require(Shared.Config.Units)
 
 export type Zone = {
@@ -76,6 +77,7 @@ export type Unit = {
 	master: Unit?, -- whose sting raised it. Such a unit belongs to no barracks and falls apart at `fadesAt`
 	fadesAt: number,
 	raised: number, -- how many of its own are up now, or about to get up
+	raider: boolean, -- came to attack somebody: from no barracks, and Thorn Towers bite it hard
 	sentX: number, -- last values sent to clients, owned by UnitService
 	sentZ: number,
 	sentHp: number,
@@ -100,6 +102,7 @@ export type Spec = {
 	guard: boolean?,
 	master: Unit?,
 	fadesAt: number?,
+	raider: boolean?,
 }
 export type Turret = {
 	owner: string,
@@ -336,6 +339,7 @@ function Combat.spawn(self: Combat, spec: Spec): Unit
 		master = spec.master,
 		fadesAt = spec.fadesAt or 0,
 		raised = 0,
+		raider = spec.raider == true,
 	}
 	self.units[u.index] = u
 	enter(self.cells, u, cellOf(u.x, u.z))
@@ -985,7 +989,7 @@ local function fireTurret(self: Combat, key: string, turret: Turret)
 					if
 						d < bestD
 						and d <= reach * reach
-						and v.player
+						and (v.player or v.raider)
 						and not v.hidden
 						and not self:friendly(turret.owner, v.owner)
 						and not apart(self, turret.owner, v.owner)
@@ -999,7 +1003,8 @@ local function fireTurret(self: Combat, key: string, turret: Turret)
 	if best then
 		turret.readyAt = self.time + turret.cooldown
 		self.onTurretShot(key, best)
-		hurt(self, best, turret.damage, turret.owner, nil)
+		local bite = if best.raider then best.maxHp * Raids.TURRET_BITE else 0
+		hurt(self, best, max(turret.damage, bite), turret.owner, nil)
 	else
 		turret.readyAt = self.time + 0.5
 	end

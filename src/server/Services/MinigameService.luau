@@ -337,6 +337,11 @@ local function moves(colony: Colony, id: string, from: number, bytes: buffer): (
 	return true, { played = run.played }
 end
 
+-- True while the player is inside any of the games, Last Ant Standing included.
+function MinigameService.playing(colony: Colony): boolean
+	return visits[colony] ~= nil
+end
+
 -- The run a colony is in, if any.
 function MinigameService.peek(colony: Colony): Run?
 	return runs[colony]

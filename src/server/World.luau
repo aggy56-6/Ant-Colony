@@ -14,6 +14,7 @@ local root: Types.WorldState = {
 	event = { endsAt = 0, nextAt = 0 },
 	nightMarket = { open = false, changesAt = 0, items = {} },
 	allies = {},
+	raids = {},
 	leaders = {},
 }
 for slot = 1, Game.MAX_PLAYERS do

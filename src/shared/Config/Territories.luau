@@ -60,6 +60,7 @@ Territories.war = {
 local kinds: { Types.TerritoryKindDef } = {
 	{ kind = "Picnic", name = "The Picnic", workers = 160, income = 0.25, research = 0, captureTime = 150, respawn = 120, difficulty = "Deadly",
 		matches = 0.92, relief = 25,
+		retake = { every = { 360, 600 }, share = 0.4, grows = 0.1, most = 0.9, count = { 6, 14 }, prize = { floor = 1500, minutes = 3 } },
 		defenders = { { unit = "stag_beetle", count = 2 }, { unit = "bullet_ant", count = 4 }, { unit = "venom_adept", count = 4 }, { unit = "bombardier", count = 4 }, { unit = "wasp", count = 2 } },
 		reinforcements = {
 			{ share = 0.4, units = { { unit = "bullet_ant", count = 4 }, { unit = "venom_adept", count = 2 } } },
@@ -68,6 +69,7 @@ local kinds: { Types.TerritoryKindDef } = {
 			{ share = 0.5, units = { { unit = "stag_beetle", count = 2 }, { unit = "bombardier", count = 3 }, { unit = "venom_adept", count = 3 } } },
 		} },
 	{ kind = "StumpFort", name = "Stump Fort", workers = 80, income = 0.2, research = 0, captureTime = 90, respawn = 90, difficulty = "Hard",
+		retake = { every = { 600, 900 }, share = 0.3, grows = 0.05, most = 0.6, count = { 4, 8 }, prize = { floor = 400, minutes = 1.5 } },
 		defenders = { { unit = "bullet_ant", count = 3 }, { unit = "bombardier", count = 2 }, { unit = "spitter", count = 4 }, { unit = "soldier", count = 4 } },
 		reinforcements = {
 			{ share = 0.4, units = { { unit = "bullet_ant", count = 3 }, { unit = "spitter", count = 2 } } },

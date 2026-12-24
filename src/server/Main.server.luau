@@ -31,6 +31,8 @@ local ORDER = {
 	"EventService",
 	"SupercolonyService",
 	"BotService",
+	"RaidService",
+	"SpoilsService",
 	-- presentation and bookkeeping
 	"WorldService",
 	"LeaderboardService",

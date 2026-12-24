@@ -20,6 +20,7 @@ local ColonyService = require(script.Parent.ColonyService)
 local EventService = require(script.Parent.EventService)
 local MinigameService = require(script.Parent.MinigameService)
 local ProtectionService = require(script.Parent.ProtectionService)
+local RaidService = require(script.Parent.RaidService)
 type Colony = ColonyService.Colony
 
 local SUFFIX = { k = 1e3, m = 1e6, b = 1e9, t = 1e12 } :: { [string]: number }
@@ -118,13 +119,22 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 		end,
 	},
 	bots = {
-		help = "/bots add | remove | 0-3 | auto | raid",
+		help = "/bots add | remove | 0-3 | auto | raid | push",
 		run = function(colony, args)
 			local word = args[1]
-			if word == "raid" then
+			if word == "raid" or word == "push" then
 				colony:set({ "settings", "tutorial" }, 100)
 				ProtectionService.set(colony, 0)
-				return "Your protection is over. Wild colonies may come for your land"
+				-- it is sized by the player's strength, which is looked at every few seconds
+				task.delay(6, function()
+					if not RaidService.now(colony, word == "push") then
+						colony:toast(
+							"info",
+							"Nobody can raid you now: get soldiers, and land or a wild neighbour"
+						)
+					end
+				end)
+				return "Your protection is over. Here they come"
 			elseif word == "auto" then
 				BotService.set(nil)
 				return "Wild colonies come and go by themselves"

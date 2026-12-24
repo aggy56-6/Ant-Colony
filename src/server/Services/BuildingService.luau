@@ -183,6 +183,39 @@ function BuildingService.take(colony: Colony, uid: string): number
 	return amount
 end
 
+-- Raiders carry off a share of everything that waits in foragers and granaries. Returns what is gone, by material. What
+-- the player carries and the buildings themselves are never touched.
+function BuildingService.rob(colony: Colony, share: number): { [string]: number }
+	local gone: { [string]: number } = {}
+	local now = Clock.now()
+	for uid, b in colony.data.buildings do
+		local own = Buildings.get(b.id).material
+		if own and b.built then
+			local stored = Production.stored(b, colony.data.derived.output[uid], now)
+			local n = math.floor(stored * share)
+			if n > 0 then
+				b.stored, b.lastTick = stored - n, now
+				gone[own] = (gone[own] or 0) + n
+				colony:touch({ "buildings", uid })
+			end
+		end
+		if b.goods then
+			for material, amount in table.clone(b.goods) do
+				local n = math.floor(amount * share)
+				if n > 0 then
+					b.goods[material] = amount - n
+					gone[material] = (gone[material] or 0) + n
+					colony:touch({ "buildings", uid })
+				end
+			end
+		end
+	end
+	if next(gone) then
+		Bus.goodsChanged:Fire(colony)
+	end
+	return gone
+end
+
 -- Empties a forager or a granary into the player's hands. Everything fits: the limit counts what waits here too.
 -- Returns what came out, by material.
 function BuildingService.harvest(colony: Colony, uid: string): { [string]: number }

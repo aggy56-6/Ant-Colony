@@ -10,6 +10,7 @@ local Bots = require(Shared.Config.Bots)
 local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
 local Palette = require(Shared.Config.Palette)
+local Raids = require(Shared.Config.Raids)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Economy = require(Shared.Logic.Economy)
@@ -26,12 +27,14 @@ local UnitService = require(script.Parent.UnitService)
 type Colony = ColonyService.Colony
 type Bot = {
 	colony: Colony,
+	name: string, -- "Amberjaw"
 	temper: Bots.Temper,
 	builder: Builder.State,
 	war: Warlord.State,
 	target: number, -- the strength its soldiers should have
 	homeLostAt: number?,
 }
+type Known = { level: number, points: number }
 
 local HOUR = 3600
 
@@ -43,6 +46,9 @@ local arrivals = 0
 local nextArrival: number? = nil -- nil while nobody is here to see it
 local manual: number? = nil -- set by /bots
 local lastName = ""
+local known: { [string]: Known } = {} -- what each has learned in this yard, by name
+local returning: string? = nil -- driven out, and next to move in again
+local mounds: { [string]: number } = {} -- wild colony id -> when beating its mound last taught it something
 local beat = 0
 local fliers = false -- whether every player here has something that can shoot them
 local lostBy: { [string]: { owner: string, at: number } } = {} -- territory id -> the wild colony whose flag just fell
@@ -52,6 +58,20 @@ local yard: Warlord.Yard =
 
 local function between(range: { number }): number
 	return rng:NextNumber(range[1], range[2])
+end
+
+local function levelOf(name: string): number
+	local row = known[name]
+	return if row then row.level else 1
+end
+
+local function find(id: string): Bot?
+	for _, bot in bots do
+		if bot.colony.id == id then
+			return bot
+		end
+	end
+	return nil
 end
 
 ---------------------------------------------------------------- people
@@ -134,7 +154,9 @@ local function measure()
 	end
 	local average = math.exp(logs / count)
 	for i, bot in bots do
-		bot.target = (if i == 1 then weakest else average) * bot.temper.strength
+		bot.target = (if i == 1 then weakest else average)
+			* bot.temper.strength
+			* Raids.stronger(levelOf(bot.name))
 	end
 end
 
@@ -182,18 +204,55 @@ local function repaint()
 end
 
 local function freshName(): string
+	if returning then
+		lastName, returning = returning, nil
+		return lastName
+	end
 	local free = {}
 	for _, name in Bots.names do
 		local used = name == lastName
 		for _, bot in bots do
-			used = used or bot.colony.displayName == Bots.colonyName(name)
+			used = used or bot.name == name
 		end
 		if not used then
 			table.insert(free, name)
 		end
 	end
 	lastName = free[rng:NextInteger(1, #free)]
-	return Bots.colonyName(lastName)
+	return lastName
+end
+
+---------------------------------------------------------------- learning
+
+-- Its level shows in its name and on its plot.
+local function wear(bot: Bot)
+	local level, colony = levelOf(bot.name), bot.colony
+	local name = Bots.colonyName(bot.name, level)
+	colony.displayName, colony.data.identity.name = name, name
+	ColonyService.publishIdentity(colony)
+	World.set({ "plots", colony.slot, "level" }, if level > 1 then level else nil)
+end
+
+-- Beaten, it gets points and in the end a level; winning takes both away again. See Config/Raids.
+function BotService.learn(id: string, points: number)
+	local bot = find(id)
+	if not bot then
+		return
+	end
+	local row: Known = known[bot.name] or { level = 1, points = 0 }
+	known[bot.name] = row
+	row.points += points
+	local before = row.level
+	if row.points >= Raids.level.POINTS then
+		row.points = 0
+		row.level = math.min(Raids.level.MOST, row.level + 1)
+	elseif row.points < 0 then
+		row.points = if row.level > 1 then Raids.level.POINTS // 2 else 0
+		row.level = math.max(1, row.level - 1)
+	end
+	if row.level ~= before then
+		wear(bot)
+	end
 end
 
 -- The free plot nearest to a player, where there is something to see and to fight over.
@@ -244,11 +303,18 @@ local function arrive(): boolean
 	local now = Clock.now()
 	local id = "wild_" .. arrivals
 	local temper = chooseTemper()
-	local identity = { name = freshName(), color = freeColor(), emblem = freeOf("emblem", Palette.emblems) }
+	local name = freshName()
+	local level = levelOf(name)
+	local identity = {
+		name = Bots.colonyName(name, level),
+		color = freeColor(),
+		emblem = freeOf("emblem", Palette.emblems),
+	}
 	sim.wild[id] = true
 	local colony = ColonyService.addWild(id, slot, identity)
 	local bot: Bot = {
 		colony = colony,
+		name = name,
 		temper = temper,
 		builder = Builder.new(now),
 		war = Warlord.new(now),
@@ -256,7 +322,13 @@ local function arrive(): boolean
 	}
 	Builder.start(colony, bot.builder)
 	table.insert(bots, bot)
-	tell("info", `{identity.name} moved into an empty plot. No player runs it: its land is yours to take`)
+	wear(bot)
+	tell(
+		"info",
+		if level > 1
+			then `{Bots.shortName(name, level)} is back, and stronger!`
+			else `{identity.name} moved into an empty plot. No player runs it: its land is yours to take`
+	)
 	return true
 end
 
@@ -266,6 +338,7 @@ local function forget(colony: Colony)
 			table.remove(bots, i)
 			sim.wild[colony.id] = nil
 			yard.raids[colony.id] = nil
+			mounds[colony.id] = nil
 			return
 		end
 	end
@@ -305,7 +378,7 @@ end
 
 ---------------------------------------------------------------- bonuses
 
-local function reward(colony: Colony, bonus: Bots.Bonus, from: string)
+local function reward(colony: Colony, bonus: Bots.Bonus, from: Colony)
 	local now = Clock.now()
 	local times = paid[colony.id] or {}
 	while times[1] and now - times[1] >= HOUR do
@@ -316,9 +389,11 @@ local function reward(colony: Colony, bonus: Bots.Bonus, from: string)
 	end
 	table.insert(times, now)
 	paid[colony.id] = times
-	local sugar = Economy.packSugar(colony.data, bonus.floor, bonus.minutes / 60)
+	local bot = find(from.id)
+	local richer = Raids.richer(if bot then levelOf(bot.name) else 1)
+	local sugar = math.floor(Economy.packSugar(colony.data, bonus.floor, bonus.minutes / 60) * richer)
 	colony:give("sugar", sugar)
-	colony:toast("reward", `Spoils from {from}: +{Format.short(sugar)} Sugar`)
+	colony:toast("reward", `Spoils from {from.displayName}: +{Format.short(sugar)} Sugar`)
 end
 
 -- A flag comes down before the next one goes up, so the loser is remembered in between.
@@ -339,12 +414,18 @@ local function onTerritoryChanged(id: string, owner: string?, old: string?)
 	local host = if def.kind == "Home" then ColonyService.bySlot(tostring(def.homeSlot)) else nil
 	if host then
 		if host.wild then
-			reward(winner, Bots.MOUND_BONUS, host.displayName)
+			reward(winner, Bots.MOUND_BONUS, host)
+			local now = Clock.now()
+			if now - (mounds[host.id] or -math.huge) >= Bots.BONUS_GAP then
+				mounds[host.id] = now
+				BotService.learn(host.id, Raids.level.mound)
+			end
 		end
 	elseif lost and Clock.now() - lost.at < Bots.BONUS_GAP then
 		local loser = ColonyService.resident(lost.owner) -- none when it packed up and left the land behind
 		if loser then
-			reward(winner, Bots.LAND_BONUS, loser.displayName)
+			reward(winner, Bots.LAND_BONUS, loser)
+			BotService.learn(loser.id, Raids.level.land)
 		end
 	end
 end
@@ -376,7 +457,8 @@ local function think()
 	for i, bot in table.clone(bots) do
 		if (beat + i) % 2 == 0 then
 			if beaten(bot, now) then
-				tell("good", `{bot.colony.displayName} has given up and left the yard`)
+				tell("good", `{bot.colony.displayName} has given up. It will be back!`)
+				returning = bot.name
 				ColonyService.removeWild(bot.colony)
 				nextArrival = now + between(Bots.ARRIVAL_GAP)
 			else
@@ -387,7 +469,24 @@ local function think()
 	end
 end
 
----------------------------------------------------------------- for /bots
+---------------------------------------------------------------- for RaidService and /bots
+
+-- Wild colonies that could send a war party right now: not one whose own mound is under someone's flag.
+export type Sender = { colony: Colony, name: string, level: number }
+function BotService.senders(): { Sender }
+	local out: { Sender } = {}
+	for _, bot in bots do
+		local colony = bot.colony
+		if colony.data.derived.soldiers > 0 and not World.root.territories["home_" .. colony.slot].owner then
+			local level = levelOf(bot.name)
+			table.insert(out, { colony = colony, name = Bots.shortName(bot.name, level), level = level })
+		end
+	end
+	return out
+end
+
+-- Whether wild ones have to leave this player alone, and whether the player could shoot at fliers.
+BotService.isCalm, BotService.reachesAir = isCalm, reachesAir
 
 function BotService.count(): number
 	return #bots

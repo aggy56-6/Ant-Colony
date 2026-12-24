@@ -112,6 +112,15 @@ export type Wave = {
 	share: number, -- its strength next to the army it is sent against; never less than `units` as they stand
 	units: { Posting }, -- how many come, and the least they are; see Logic/Lineup
 }
+-- Strength next to the garrison of the place, or next to the holder's army where the garrison follows nobody.
+export type Retake = {
+	every: { number }, -- seconds between two attempts, least and most
+	share: number,
+	grows: number, -- added for each attempt that was beaten back
+	most: number,
+	count: { number }, -- soldiers in the first one, and the most there ever are
+	prize: { floor: number, minutes: number }, -- Sugar for beating one back, see Config/Raids
+}
 export type TerritoryKindDef = {
 	kind: TerritoryKind,
 	name: string,
@@ -124,6 +133,7 @@ export type TerritoryKindDef = {
 	relief: number?, -- seconds until one fallen guard is replaced while the fight for the place goes on
 	reinforcements: { Wave }, -- evenly spread over the rise of a flag
 	respawn: number, -- seconds before neutral defenders return when nobody holds it
+	retake: Retake?, -- how the wild garrison tries to win it back from a player
 	difficulty: string,
 }
 
@@ -397,6 +407,8 @@ export type Derived = {
 	drop: AmberDrop?, -- lying on the player's own land right now
 	parted: { [string]: boolean }, -- user ids here who were in one supercolony with the player lately: no trophies
 	protectedUntil: number?, -- see Logic/Protection
+	spoils: number?, -- until when every sale brings more, for beating another player's base
+	revenge: { id: string, name: string, place: string, ends: number }?, -- who beat this player's base, and until when hitting back pays more
 	leftLand: { [string]: number }, -- territory id -> when it can be taken again after giving it up
 	armySlots: number,
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
@@ -456,6 +468,8 @@ export type PublicPlot = {
 	tag: string?, -- supercolony; unique, so equal tags are mates
 	crest: { name: string, color: number, emblem: string }?, -- and what that supercolony looks like
 	protectedUntil: number?, -- a new player lives here; see Logic/Protection
+	level: number?, -- of a wild colony that has learned: 2 and up, see Config/Raids
+	beatenTill: number?, -- this base was beaten lately and has nothing to take until then
 	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },
@@ -472,7 +486,23 @@ export type PublicTerritory = {
 }
 -- Enemy camps during an event; their ids are valid SendArmy targets while they stand
 export type EventOutpost = { name: string, x: number, z: number, radius: number, defenders: number }
-export type LeaderRow = { name: string, sugar: number, kills: number, conquered: number, soldiers: number }
+export type PublicRaid = {
+	place: string, -- territory id
+	victim: string, -- owner id of the player it is against
+	by: string, -- "Amberjaw II"
+	slot: string?, -- plot of the wild colony that sent it; nil = wild ants
+	big: boolean,
+	arrives: number, -- when they get there, or climb out of the ground
+	loot: number?, -- 0..1 at a mound nobody defends: at 1 they make off with goods
+}
+export type LeaderRow = {
+	name: string,
+	sugar: number,
+	kills: number,
+	conquered: number,
+	soldiers: number,
+	power: number?,
+}
 export type WorldState = {
 	plots: { [string]: PublicPlot },
 	territories: { [string]: PublicTerritory },
@@ -481,6 +511,7 @@ export type WorldState = {
 	boss: { unit: string, name: string, hp: number, maxHp: number }?,
 	nightMarket: { open: boolean, changesAt: number, items: { { id: string, amber: number, stock: number } } },
 	allies: { [string]: { [string]: boolean } }, -- symmetric
+	raids: { [string]: PublicRaid }, -- on their way to a player, or there
 	leaders: { [string]: LeaderRow },
 }
 

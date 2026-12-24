@@ -237,6 +237,7 @@ return function(h, shared)
 		plots = {},
 		territories = {},
 		leaders = {},
+		raids = {},
 		allies = { ["1"] = { ["2"] = true }, ["2"] = { ["1"] = true } },
 	}
 	for slot = 1, Game.MAX_PLAYERS do
