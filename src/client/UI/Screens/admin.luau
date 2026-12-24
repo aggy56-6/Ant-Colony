@@ -120,7 +120,7 @@ local function player(ctx: Window.Context)
 			sure = "Your whole colony will be gone when you leave. This can't be undone!",
 		})
 	else
-		table.insert(all, { text = "Go to them", tone = "dew", what = "goto" })
+		table.insert(all, { text = "Go to them", tone = "dew", what = "visit" })
 		table.insert(all, { text = "Bring here", tone = "dew", what = "bring" })
 		table.insert(all, {
 			text = "Kick",

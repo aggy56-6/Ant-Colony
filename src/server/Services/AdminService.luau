@@ -97,7 +97,7 @@ local ACTIONS: { [string]: (owner: Colony, target: Colony, detail: string) -> (b
 		end)
 		return ok, if ok then "Sent to every server" else "Roblox could not send it, try again"
 	end,
-	goto = function(owner, target)
+	visit = function(owner, target)
 		local ok = beside(owner.player, target.player)
 		return ok, if ok then `You are with {target.player.DisplayName}` else "Not possible now"
 	end,

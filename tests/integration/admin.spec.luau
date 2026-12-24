@@ -59,7 +59,7 @@ return {
 		t.ok(ask("say", "1", "Hello all"))
 		t.eq((ask("say", "1", "badword")), false, "filtered")
 		t.ok(ask("sayall", "1", "Hello all"))
-		t.ok(ask("goto", "2"))
+		t.ok(ask("visit", "2"))
 		t.eq((ask("nonsense", "2")), false)
 		t.eq((ask("fresh", "2")), false, "nobody else's colony")
 		t.eq((ask("kick", "1")), false, "not herself")
