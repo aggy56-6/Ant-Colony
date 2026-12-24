@@ -74,11 +74,11 @@ return {
 			return s and s.key
 		end
 		me.buildings = {}
-		me.inventory = { crumb_pile = 2, egg_chamber = 1, sentry_mound = 1 }
+		me.inventory = { crumb_pile = 1, egg_chamber = 1, sentry_mound = 1 }
 		me.shop = { items = { { id = "crumb_pile", stock = 3 }, { id = "seed_cache", stock = 3 } } }
 		me.derived.workers, me.derived.jobs = 0, 0
 		t.eq(step(), "place")
-		me.inventory.crumb_pile = 1
+		me.inventory.crumb_pile = nil
 		me.buildings["3"] = { id = "crumb_pile" }
 		t.eq(step(), "dig")
 		me.buildings["3"].built = true
@@ -123,20 +123,17 @@ return {
 		me.derived.workers = 14
 		local camp = Facts.tutorial(me, world, "1")
 		t.eq({ camp.key, camp.point }, { "learn_conquered", "count:workers" })
-		t.ok(camp.text:find("+10 workers", 1, true), camp.text)
+		t.ok(camp.text:find("10 more workers, and 12 are free", 1, true), camp.text)
 		me.settings.tutorial = camp.lesson
-		t.eq(step(), "place2")
-		t.ok(Facts.tutorial(me, world, "1").text:find("12 workers", 1, true), "who are free")
+		t.eq(step(), "placeNext", "has one to spare")
 		me.inventory = {}
-		me.buildings["7"], me.derived.jobs = { id = "crumb_pile" }, 4
-		t.eq(step(), "buyThird")
+		t.eq(step(), "buyNext")
+		t.ok(Facts.tutorial(me, world, "1").text:find("12 workers", 1, true), "who are free")
 		t.eq(Facts.tutorial(me, world, "1").buy, "seed_cache")
 		me.sugar = 0
 		t.eq(step(), "done", "no Sugar, no shopping")
-		me.sugar, me.derived.workers = 500, 4
-		t.eq(step(), "done", "nobody is free")
-		me.derived.workers, me.inventory.seed_cache = 14, 1
-		t.eq(step(), "placeThird", "bought but still in the stash")
+		me.sugar, me.inventory.seed_cache = 500, 1
+		t.eq(step(), "placeNext", "bought but still in the stash")
 		me.inventory.seed_cache = nil
 		me.buildings["8"] = { id = "seed_cache" }
 		t.eq(step(), "done")
@@ -145,6 +142,20 @@ return {
 		me.settings.tutorial = Facts.TUTORIAL_DONE
 		t.eq(step(), nil)
 		h:assertClean()
+	end,
+	["the rest of the interface comes with the first goals, or with time"] = function(t)
+		local Facts, me = setup()
+		me.stats.play = 200
+		t.eq(Facts.met(me), 9)
+		me.claims.goal_foragers_4 = true
+		t.eq(Facts.met(me), 10)
+		me.claims.goal_learn_1 = true
+		t.eq(Facts.met(me), 11)
+		me.claims = {}
+		me.stats.play = 600
+		t.eq(Facts.met(me), 11)
+		me.stats.play = 3600
+		t.eq(Facts.met(me), Facts.WHOLE, "a colony from before the goals has it all")
 	end,
 	["a save from the old tutorial goes on from wherever it stopped"] = function(t)
 		local Facts, me, world = setup() -- its two chambers stand from the start
@@ -165,7 +176,7 @@ return {
 		me.derived.soldiers, me.stats.capture = 2, 1
 		for read = 0, 90, 10 do
 			me.settings.tutorial = read
-			t.eq(step(), if read < 30 then "learn_conquered" else "place2")
+			t.eq(step(), if read < 30 then "learn_conquered" else "placeNext")
 		end
 	end,
 	["someone who sold their crumb piles is told to buy one"] = function(t)

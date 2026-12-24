@@ -308,12 +308,12 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- a new player meets the interface piece by piece
 	local lesson: Facts.Step? = Facts.tutorial(me(), State.world, mySlot)
 	local later: { { part: number, inst: GuiObject, slide: Vector2?, free: (() -> boolean)? } } = {}
-	-- Keeps something out of sight until the tutorial gets to `part`; 9 = until it is over.
+	-- Keeps something out of sight until the tutorial gets to `part`; from 9 on see Facts.met.
 	local function from(part: number, inst: GuiObject, slide: Vector2?, free: (() -> boolean)?)
 		table.insert(later, { part = part, inst = inst, slide = slide, free = free })
 	end
 	local function reveal(first: boolean?)
-		local part = if lesson then lesson.part else 9
+		local part = if lesson then lesson.part else Facts.met(me())
 		for _, item in later do
 			local show = part >= item.part and (item.free == nil or item.free())
 			if show and not item.inst.Visible and not first and item.slide and part >= item.part then
@@ -393,6 +393,15 @@ function Hud.mount(layer: Instance): Hud
 		{ icon = "allies", text = "Allies", tone = "leaf", screen = "allies" },
 		{ icon = "supercolony", text = "Clan", tone = "plum", screen = "supercolony", small = true },
 	}
+	-- twenty buttons at once would bury the first goal
+	local LATER: { [string]: number } = {
+		research = 10,
+		index = 10,
+		queens = 11,
+		craft = 11,
+		allies = 12,
+		supercolony = 12,
+	}
 	local badges: { [string]: (string?) -> () } = {}
 	for i, menu in menus do
 		local small = menu.small == true
@@ -406,6 +415,9 @@ function Hud.mount(layer: Instance): Hud
 		)
 		badges[menu.screen] = badge
 		Guide.mark("menu:" .. menu.screen, button)
+		if (LATER[menu.screen] or 9) > 9 then
+			from(LATER[menu.screen], button)
+		end
 	end
 	local shopBadge, researchBadge, questBadge = badges.shop, badges.research, badges.quests
 	trove:add(SupercolonyInvites.badge(badges.supercolony))
@@ -712,7 +724,7 @@ function Hud.mount(layer: Instance): Hud
 			TextSize = 28,
 			Parent = right,
 		}, buyLand, Icons.at("shovel", 38))
-		from(9, moreLand.root)
+		from(10, moreLand.root)
 	end
 	local autoSell = Ui.button("Auto Sell", "berry", {
 		LayoutOrder = 1,
@@ -804,7 +816,16 @@ function Hud.mount(layer: Instance): Hud
 		Bridge.toast:Fire(if short then "bad" else "info", words)
 	end)
 	why.Name = "WorkersInfo"
-	Guide.mark("count:workers", why)
+	Guide.mark(
+		"count:workers",
+		why,
+		Ui.frame({ -- what one sees of it
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.new(0, 270, 1, 0),
+			Parent = workerRow,
+		})
+	)
 
 	local gifts = Ui.frame({
 		Name = "Gifts",
@@ -834,7 +855,7 @@ function Hud.mount(layer: Instance): Hud
 	local daily, dailyBadge =
 		menuButton("calendar", "Daily", giftSize, nil, { LayoutOrder = 3, Parent = gifts }, open("daily"))
 	tick(function()
-		daily.Visible = Daily.ready(me(), Clock.now())
+		daily.Visible = Daily.ready(me(), Clock.now()) and Facts.met(me()) >= 10
 		dailyBadge("!")
 	end)
 	local starterLive = Store.live("starter_pack") ~= nil
@@ -1258,20 +1279,20 @@ function Hud.mount(layer: Instance): Hud
 	end)
 
 	from(4, travel, Vector2.new(0, -160))
-	from(9, message)
+	from(10, message)
 	from(9, left, Vector2.new(-360, 0))
-	from(9, ranking.root, Vector2.new(0, -160))
+	from(11, ranking.root, Vector2.new(0, -160))
 	if landTile then
-		from(9, landTile, Vector2.new(0, -160))
+		from(10, landTile, Vector2.new(0, -160))
 	end
-	from(9, chips)
-	from(9, friendRow)
+	from(11, chips)
+	from(12, friendRow)
 	from(5, purseRows[2])
-	from(9, autoSell.root)
-	from(9, autoCollect.root)
+	from(11, autoSell.root)
+	from(11, autoCollect.root)
 	from(9, stash)
-	from(9, mandibles)
-	from(9, swarm)
+	from(10, mandibles)
+	from(11, swarm)
 
 	-- The building card opens on the right, so what lives there steps aside.
 	-- So does it all for the leaderboard on a phone, which opens over the same place.
@@ -1303,7 +1324,7 @@ function Hud.mount(layer: Instance): Hud
 	local stepPart = 0
 	local function follow(first: boolean?)
 		lesson = Facts.tutorial(me(), State.world, mySlot)
-		local part = if lesson then lesson.part else 9
+		local part = if lesson then lesson.part else Facts.met(me())
 		if part ~= stepPart then
 			stepPart = part
 			reveal(first)

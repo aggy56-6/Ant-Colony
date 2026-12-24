@@ -260,8 +260,8 @@ return {
 	["silent during the tutorial, which itself teaches the label on each device"] = function(t)
 		for kind, words in
 			{
-				touch = "Look, workers! Tap the label to collect what they made.",
-				mouse = "Look, workers! Click the label to collect what they made.",
+				touch = "Workers moved in! Tap your Crumb Pile to collect what they made.",
+				mouse = "Workers moved in! Click your Crumb Pile to collect what they made.",
 			}
 		do
 			local w = boot({

@@ -27,7 +27,7 @@ local PANELS = 8 -- forager panels at once, the nearest ones
 local REACH = 12 -- studs from a footprint to the avatar for the collect key
 local RETRY = 1.5
 
-local Stores = {}
+local Stores = { only = nil :: string? } -- during the tutorial: the one building whose label may show
 local labels: { [string]: Labels.Label } = {}
 local staffing: { [string]: string } = {} -- what each panel says about its workers
 local busyUntil: { [string]: number } = {}
@@ -202,7 +202,7 @@ function Stores.update(views: { [string]: View })
 	local count = 0
 	for uid, v in views do
 		local b = State.me.buildings[uid]
-		if not b or v.hidden then
+		if not b or v.hidden or Stores.only and Stores.only ~= uid then
 			drop(uid)
 			continue
 		end

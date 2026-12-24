@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
+local Goals = require(Shared.Config.Goals)
 local Buildings = require(Shared.Config.Buildings)
 local Challenges = require(Shared.Config.Challenges)
 local Hourly = require(Shared.Config.Hourly)
@@ -628,6 +629,24 @@ export type Step = {
 	give: string?, -- kind of building the server hands out, because the player has none and can't afford one
 }
 
+-- How much of the interface somebody has met: 9 right after the tutorial, 12 all of it. The first goals bring the rest,
+-- or time does, for who goes another way.
+Facts.WHOLE = 12
+local MEET: { { goal: string, played: number } } = { -- the goal is claimed, or this many seconds are played
+	{ goal = "foragers_4", played = 360 },
+	{ goal = "learn_1", played = 540 },
+	{ goal = "uncommon", played = 720 },
+}
+function Facts.met(me: Types.PlayerState): number
+	local part = 9
+	for i, by in MEET do
+		if me.claims[Goals.claimKey(by.goal)] or (me.stats.play or 0) >= by.played then
+			part = 9 + i
+		end
+	end
+	return part
+end
+
 -- Where a new player is in their first minutes, worked out from state alone so it can never get stuck or out of order.
 -- Everybody meets the same three things: a forager stands still without workers, a chamber brings them, and barracks
 -- hatch the soldiers who take a camp. Colonies from before that began with chambers and skip what they don't need.
@@ -669,6 +688,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	local pile = (me.inventory.crumb_pile or 0) > 0
 	spare = if pile then "crumb_pile" else spare
 	local earned = (me.stats.earn or 0) > 0
+	local pileName = if ready then Buildings.get(me.buildings[ready].id).name else "forager"
 	local workers = me.derived.workers or 0
 
 	-- None of a kind left: buy the cheapest, or get one when there is none on the shelf to pay for.
@@ -755,10 +775,10 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = 3,
 			icon = "m:crumbs",
 			kind = "forager",
-			text = "Look, workers! Click the label to collect what they made.",
+			text = `Workers moved in! Click your {pileName} to collect what they made.`,
 			on = {
-				touch = "Look, workers! Tap the label to collect what they made.",
-				gamepad = "Look, workers! Walk up and press X to collect.",
+				touch = `Workers moved in! Tap your {pileName} to collect what they made.`,
+				gamepad = `Workers moved in! Walk up to your {pileName} and press X to collect.`,
 			},
 			building = ready,
 		}
@@ -812,7 +832,13 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 					icon = "flag",
 					text = if camp.progress > 0
 						then "The guards are gone! Your soldiers raise your flag."
-						else "Your soldiers are on their way. Run after them and watch!",
+						else "Your soldiers are on their way. Hold Shift and run after them!",
+					on = if camp.progress > 0
+						then nil
+						else {
+							touch = "Your soldiers are on their way. Tap Run and follow the lights!",
+							gamepad = "Your soldiers are on their way. Click the left stick and run after them!",
+						},
 				}
 			end
 		end
@@ -834,15 +860,17 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			action = "Attack!",
 		}
 	elseif read < 30 and (me.stats.capture or 0) > 0 then
+		local sent = Territories.kinds.TwigCamp.workers
+		local idle = math.max(0, workers - (me.derived.jobs or 0))
+		local text = if idle > 0
+			then `Your camp sends {sent} more workers, and {idle} are free! %s Workers.`
+			else `A camp sends you {sent} more workers! %s Workers.`
 		return {
 			key = "learn_conquered",
 			part = 8,
 			icon = "worker",
-			text = `The camp is yours and sends +{Territories.kinds.TwigCamp.workers} workers! Click your Workers.`,
-			on = {
-				touch = `The camp is yours and sends +{Territories.kinds.TwigCamp.workers} workers! Tap your Workers.`,
-				gamepad = `The camp is yours and sends +{Territories.kinds.TwigCamp.workers} workers! Press your Workers.`,
-			},
+			text = text:format("Click"),
+			on = { touch = text:format("Tap"), gamepad = text:format("Press") },
 			lesson = 30,
 			point = "count:workers",
 		}
@@ -854,32 +882,26 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			new = Buildings.get(item.id)
 		end
 	end
-	local idle = if free > 0 then `{free} workers have no job!` else "More goods, more Sugar!"
 	if foragers < 2 and spare then
 		return {
-			key = "place2",
-			part = 8,
-			icon = "m:crumbs",
-			kind = "forager",
-			text = `{idle} Build another forager.`,
-			place = spare,
-		}
-	elseif foragers < 3 and spare then
-		return {
-			key = "placeThird",
+			key = "placeNext",
 			part = 8,
 			icon = "m:seeds",
 			kind = "forager",
-			text = `Now build your {Buildings.get(spare).name}!`,
+			text = if free > 0
+				then `Build your {Buildings.get(spare).name}. The free workers move in!`
+				else `Build your {Buildings.get(spare).name}!`,
 			place = spare,
 		}
-	elseif foragers < 3 and free >= 2 and new then
+	elseif foragers < 2 and new then
 		return {
-			key = "buyThird",
+			key = "buyNext",
 			part = 8,
 			icon = "shop",
 			kind = "forager",
-			text = `Still {free} workers without a job. Buy one more forager!`,
+			text = if free > 0
+				then `{free} workers are free. Buy another forager for them!`
+				else "More foragers, more goods. Buy another one!",
 			inside = `The shop has a page for each kind. Buy a {new.name}!`,
 			open = "shop",
 			tab = "foragers",
@@ -890,7 +912,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 		key = "done",
 		part = 8,
 		icon = "queens",
-		text = "That is how a colony grows. The whole yard is yours to take!",
+		text = "Foragers make goods, chambers house workers, barracks hatch soldiers. Now grow your colony!",
 		action = "Hold to play!",
 		hold = true,
 		lesson = Facts.TUTORIAL_DONE,

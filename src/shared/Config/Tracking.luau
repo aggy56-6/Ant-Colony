@@ -55,9 +55,8 @@ local Tracking = {
 		"camp",
 		"march",
 		"learn_conquered",
-		"place2",
-		"buyThird",
-		"placeThird",
+		"buyNext",
+		"placeNext",
 		"done", -- the last card
 		"finished",
 	},

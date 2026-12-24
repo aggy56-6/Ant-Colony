@@ -138,8 +138,9 @@ local Lesson = {}
 
 function Lesson.mount(layer: Frame, doings: Doings): Lesson
 	local compact = View.compact
-	local width = math.min(if compact then 820 else 880, View.width - 40)
-	local SKIP, ACT = 128, 196
+	local width = math.min(if compact then 730 else 800, View.width - 40)
+	local ACT = 200
+	local FINISH = Vector2.new(430, 100) -- the last button, under the card and all by itself
 	local root = Ui.frame({
 		Name = "Hint",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -206,15 +207,16 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 			Parent = dotRow,
 		}, { Ui.round(), Ui.stroke(3) })
 	end
-	local asked = -math.huge -- it sits beside the button that goes on, so it takes a second press
-	Ui.button("Skip tutorial", "bark", {
+	-- In the corner, far from everything there is to press; and it asks once more.
+	local asked = -math.huge
+	local skip = Ui.button("Skip tutorial", "bark", {
 		Name = "Skip",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 4),
-		Size = UDim2.fromOffset(SKIP, if compact then View.touch else 48),
+		Position = UDim2.fromOffset(12, View.top + 8),
+		Size = UDim2.fromOffset(150, if compact then View.touch else 48),
 		TextSize = 22,
+		Visible = false,
 		ZIndex = 3,
-		Parent = plate,
+		Parent = layer,
 	}, function(button)
 		if os.clock() - asked < SURE then
 			doings.skip()
@@ -235,7 +237,7 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 	action = Ui.button("", "leaf", {
 		Name = "Action",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -SKIP - 24, 0.5, 4),
+		Position = UDim2.new(1, -14, 0.5, 4),
 		Size = UDim2.fromOffset(ACT, if compact then View.touch else 64),
 		TextSize = 34,
 		ZIndex = 3,
@@ -250,7 +252,7 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 	end)
 	Guide.mark("action", action.root)
 
-	------------------------------------------------------------ the three kinds, to choose from or to sum up
+	------------------------------------------------------------ the three kinds, to choose from
 	local TALL = if compact then 190 else 214
 	local WIDE, GAP = math.floor((width - 32) / 3), 16
 	local row = Ui.frame({
@@ -381,7 +383,7 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 				said = text
 				words.Text = text
 			end
-			root.Visible = true
+			root.Visible, skip.root.Visible = true, true
 			if not first then
 				return
 			end
@@ -400,14 +402,23 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 			action.root.Visible = new.action ~= nil
 			action.setText(new.action or "")
 			hold(new.hold == true)
-			words.Size = UDim2.new(1, -98 - SKIP - 28 - (if new.action then ACT + 14 else 0), 1, -24)
+			local own = action.root
+			own.AnchorPoint = Vector2.new(if new.hold then 0.5 else 1, 0.5)
+			own.Position = if new.hold
+				then UDim2.new(0.5, 0, 1, 30 + FINISH.Y / 2)
+				else UDim2.new(1, -14, 0.5, 4)
+			own.Size = if new.hold
+				then UDim2.fromOffset(FINISH.X, FINISH.Y)
+				else UDim2.fromOffset(ACT, if compact then View.touch else 64)
+			words.Size =
+				UDim2.new(1, -98 - 22 - (if new.action and not new.hold then ACT + 14 else 0), 1, -24)
 			for i, dot in dots do
 				dot.BackgroundColor3 = if i < new.part
 					then Theme.tones.leaf.face
 					elseif i == new.part then Theme.tones.honey.light
 					else Theme.soilDark
 			end
-			local three = new.answer ~= nil or new.hold == true
+			local three = new.answer ~= nil
 			row.Visible = three
 			if three then
 				kinds(new)
@@ -415,7 +426,7 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 			bump.kick(2.4)
 		end,
 		hide = function()
-			root.Visible, row.Visible = false, false
+			root.Visible, row.Visible, skip.root.Visible = false, false, false
 			showing = ""
 		end,
 		place = function(spot: Spot, clear: Guide.Box?)
@@ -424,6 +435,7 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 			-- a question stands at the top, so that what it asks about can be seen between it and the answers
 			local y = if row.Visible or spot == "top"
 				then View.top + 40
+				elseif step and step.hold then View.height * 0.46
 				elseif spot == "bottom" then View.height - HEIGHT - 10
 				else low
 			if clear and not row.Visible and spot ~= "bottom" then
@@ -459,6 +471,7 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 		destroy = function()
 			root:Destroy()
 			row:Destroy()
+			skip.root:Destroy()
 		end,
 	}
 end

@@ -72,6 +72,12 @@ local function obey(w)
 		return "hold"
 	elseif w.Guide.aimed then
 		local name = w.Guide.aimed
+		if name == "run" then
+			w.ran = (w.ran or 0) + 1
+			if w.ran % 2 == 0 then
+				return name -- it is a switch
+			end
+		end
 		h:fire(w.Guide.find(name), "Activated")
 		return name
 	elseif now.key == "collect" then
@@ -179,7 +185,16 @@ return {
 		t.eq(sold[1], "sell", "to the market first")
 		t.eq(sold[#sold], "sellAll", "and sold at the merchant")
 		for _, met in
-			{ "still", "placeChamber", "whichArmy", "barracks", "hatch", "camp", "learn_conquered", "place2" }
+			{
+				"still",
+				"placeChamber",
+				"whichArmy",
+				"barracks",
+				"hatch",
+				"camp",
+				"learn_conquered",
+				"buyNext",
+			}
 		do
 			t.ok(reached[met], `meets {met}`)
 		end
@@ -189,16 +204,18 @@ return {
 		t.ok(reached.done < 200, "all of it")
 		t.eq(me.settings.tutorial, 100, "and it stays finished")
 		t.eq(w.colony.data.stats.capture, 1)
+		t.eq(w.camera.CameraType, Enum.CameraType.Custom, "the view is the player's again")
 		t.ok(w.colony.data.derived.soldiers >= 2, "nobody died")
 		h:advance(4)
 		t.eq(w.gui:FindFirstChild("Guide"), nil)
 		t.eq(w.gui:FindFirstChild("BeaconArrow"), nil)
 		t.ok(w.gui.Hud.Root.Hud.Goal.Visible, "a goal takes over")
-		t.ok(w.gui.Hud.Root.Hud.Left.Visible, "with the whole interface")
+		t.ok(w.gui.Hud.Root.Hud.Left.Visible, "with the first menus")
+		t.eq(w.gui.Hud.Root.Hud.Ranking.Visible, false, "the rest comes later")
 		h:assertClean()
 	end,
 
-	["new parts of the interface wait their turn, and skipping shows them all"] = function(t)
+	["new parts of the interface wait their turn, and the rest comes with the first goals"] = function(t)
 		local w = boot()
 		w.h:advance(1)
 		local hud = w.gui.Hud.Root.Hud
@@ -208,15 +225,37 @@ return {
 		t.ok(hud.Wallet.Visible and hud.Hotbar.Visible)
 		w.Bridge.cancel:Fire()
 		w.h:advance(0.4)
-		w.h:fire(t.ok(button(w.gui.Guide.Root.Hint, "Skip tutorial")), "Activated")
+		w.h:fire(t.ok(button(w.gui.Guide.Root, "Skip tutorial")), "Activated")
 		w.h:advance(0.5)
 		t.eq(hud.Left.Visible, false, "asks first")
-		w.h:fire(t.ok(button(w.gui.Guide.Root.Hint, "Really skip?")), "Activated")
+		w.h:fire(t.ok(button(w.gui.Guide.Root, "Really skip?")), "Activated")
 		w.h:advance(1)
-		for _, name in { "Travel", "Left", "Ranking", "MoreLand", "Gifts", "Message", "Goal" } do
+		t.eq(w.gui.Guide.Root:FindFirstChild("Hint"), nil)
+		t.eq(w.gui.Guide.Root:FindFirstChild("Skip"), nil)
+		local function menus()
+			local names = {}
+			for _, name in { "Shop", "Quests", "Research", "Queens", "Allies" } do
+				if button(hud.Left, name).Visible then
+					table.insert(names, name)
+				end
+			end
+			return table.concat(names, " ")
+		end
+		for _, name in { "Travel", "Left", "Gifts", "Goal" } do
 			t.eq(hud[name].Visible, true, name)
 		end
-		t.eq(w.gui.Guide.Root:FindFirstChild("Hint"), nil)
+		for _, name in { "Ranking", "MoreLand", "Message" } do
+			t.eq(hud[name].Visible, false, `{name} waits`)
+		end
+		t.eq(menus(), "Shop Quests")
+		w.colony:set({ "claims", "goal_foragers_4" }, true)
+		w.h:advance(0.6)
+		t.eq(menus(), "Shop Quests Research", "which the next goal is about")
+		t.ok(hud.MoreLand.Visible)
+		w.colony:set({ "stats", "play" }, 720)
+		w.h:advance(0.6)
+		t.eq(menus(), "Shop Quests Research Queens Allies")
+		t.ok(hud.Ranking.Visible and hud.Message.Visible)
 	end,
 
 	["the first digs are quick, the first haul is ready, and only the first"] = function(t)
@@ -236,6 +275,7 @@ return {
 		h:advance(1.3)
 		t.near(pile.stored, 40, 2)
 		t.ok(h:request(w.player, "Collect", uid))
+		w.colony:set({ "inventory", "crumb_pile" }, 1)
 		local second = place("crumb_pile", 34, 2)
 		h:advance(1.3)
 		t.ok(second.built)
@@ -443,7 +483,7 @@ return {
 				local skip = button(guide, "Skip tutorial")
 				local watched = { skip }
 				if target then
-					table.insert(watched, target)
+					table.insert(watched, w.Guide.looks(target))
 					lit[now.key] = true
 				end
 				for _, thing in watched do
@@ -453,7 +493,7 @@ return {
 						x > 0 and y > 0 and x < size.X and y < size.Y,
 						`{now.key}: {thing.Name} is on the screen at {x}, {y}`
 					)
-					if guide.Hint:IsAncestorOf(thing) or guide.Kinds:IsAncestorOf(thing) then
+					if thing == skip or guide.Hint:IsAncestorOf(thing) or guide.Kinds:IsAncestorOf(thing) then
 						continue -- over the dark
 					end
 					for _, dark in guide:GetChildren() do
@@ -485,7 +525,7 @@ return {
 			do
 				t.ok(lit[key], `{key} shows what to press`)
 			end
-			for _, key in { "learn_conquered", "place2", "buyThird", "placeThird", "done" } do
+			for _, key in { "learn_conquered", "buyNext", "placeNext", "done" } do
 				t.ok(lit[key], `{key} shows what to press`)
 			end
 			h:assertClean()
@@ -511,6 +551,28 @@ return {
 		h:fire(w.Guide.find("answer:chamber"), "Activated")
 		h:advance(1.6)
 		t.eq(step(w).key, "placeChamber")
+		h:assertClean()
+	end,
+
+	["the camera looks at the first building closely, and lets go of whoever walks"] = function(t)
+		local w = boot({
+			motion = true,
+			before = function(colony)
+				colony.data.stats.play = 60
+			end,
+		})
+		local h = w.h
+		h:request(w.player, "Place", "crumb_pile", 28, 2, 0)
+		h:advance(4, 1 / 30)
+		t.eq(step(w).key, "still")
+		t.eq(w.camera.CameraType, Enum.CameraType.Scriptable)
+		local humanoid = w.player.Character:FindFirstChildOfClass("Humanoid")
+		humanoid.MoveDirection = roblox.Vector3.new(0, 0, 1)
+		h:advance(0.7, 1 / 30)
+		t.eq(w.camera.CameraType, Enum.CameraType.Custom)
+		humanoid.MoveDirection = roblox.Vector3.zero
+		h:advance(2, 1 / 30)
+		t.eq(w.camera.CameraType, Enum.CameraType.Custom, "and does not take it again")
 		h:assertClean()
 	end,
 
@@ -612,8 +674,8 @@ return {
 		again("learn_conquered")
 		ok("SetSetting", "tutorial", 30)
 		-- land is only held while one is here, so the workers it sent are gone: no talk of free ones
-		t.eq(key(), "place2")
-		ok("Place", "crumb_pile", 36, 2, 0)
+		t.eq(key(), "buyNext")
+		t.ok(Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text:find("2 workers", 1, true))
 		h:assertClean()
 	end,
 
@@ -624,7 +686,7 @@ return {
 			h:advance(1.1)
 			return (h:request(w.player, "TutorialGive", kind))
 		end
-		t.eq(ask("forager"), false, "has two")
+		t.eq(ask("forager"), false, "has one")
 		w.colony:set({ "inventory", "crumb_pile" }, nil)
 		h:advance(0.3)
 		t.eq(step(w).key, "buyForager")

@@ -17,7 +17,7 @@ local Game = {
 	START_AMBER = 0,
 	-- No chamber stands at the start: the first forager is idle until the player has built one, which is how the
 	-- tutorial shows what workers are for.
-	START_INVENTORY = { crumb_pile = 2, egg_chamber = 1, sentry_mound = 1 },
+	START_INVENTORY = { crumb_pile = 1, egg_chamber = 1, sentry_mound = 1 },
 	-- The first minutes: nobody waits for their first few digs, and the first workers have a haul ready at once.
 	QUICK_DIGS = 5,
 	QUICK_DIG_TIME = 1,

@@ -12,10 +12,19 @@ local View = require(script.Parent.View)
 local Guide = { aimed = nil :: string? } -- what the arrow is on
 local GOLD = Color3.fromRGB(255, 226, 90)
 local marked: { [string]: GuiObject } = {}
+local drawn: { [GuiObject]: GuiObject } = setmetatable({}, { __mode = "k" }) :: any
+local SLIM = 48 -- a line of text this low gets a tight ring, and the arrow beside it, off its neighbours
 
 -- Gives a button a name the tutorial can point at. The newest one with a name counts.
-function Guide.mark(name: string, target: GuiObject)
+-- `looks`: what to put the light and the ring on, when the area to press is larger than what one sees.
+function Guide.mark(name: string, target: GuiObject, looks: GuiObject?)
 	marked[name] = target
+	drawn[target] = looks or target
+end
+
+-- The part of it one sees.
+function Guide.looks(target: GuiObject): GuiObject
+	return drawn[target] or target
 end
 
 -- The marked thing, if the player can see it right now.
@@ -39,7 +48,8 @@ end
 -- hardly any of it can be seen.
 export type Box = { x: number, y: number, w: number, h: number }
 function Guide.box(layer: Frame, target: GuiObject): Box?
-	local at, size = target.AbsolutePosition, target.AbsoluteSize
+	local seen = Guide.looks(target)
+	local at, size = seen.AbsolutePosition, seen.AbsoluteSize
 	local left, top, right, bottom = at.X, at.Y, at.X + size.X, at.Y + size.Y
 	local list = target:FindFirstAncestorWhichIsA("ScrollingFrame") :: any
 	if list then
@@ -269,7 +279,8 @@ function Guide.pointer(layer: Frame, small: boolean?): Pointer
 				return
 			end
 			local beat = if Motion.still() then 0 else math.sin(t * 6)
-			local grow = 10 + 4 * beat
+			local slim = box.h < SLIM
+			local grow = if slim then 5 + beat else 10 + 4 * beat
 			ring.Position = UDim2.fromOffset(box.x - grow, box.y - grow)
 			ring.Size = UDim2.fromOffset(box.w + grow * 2, box.h + grow * 2)
 			rim.Transparency = 0.15 + 0.15 * beat
@@ -281,7 +292,7 @@ function Guide.pointer(layer: Frame, small: boolean?): Pointer
 					< View.height * 0.42 -- near the top there is only room underneath
 				then { below, above }
 				else { above, below }
-			table.insert(ways, { sign = "►", x = box.x - gap, y = middle.y })
+			table.insert(ways, if slim then 1 else 3, { sign = "►", x = box.x - gap, y = middle.y })
 			table.insert(ways, { sign = "◄", x = box.x + box.w + gap, y = middle.y })
 			local way = ways[1]
 			local half = 48 * scale
@@ -306,8 +317,8 @@ function Guide.pointer(layer: Frame, small: boolean?): Pointer
 end
 
 -- A word in big moving letters that pops up over the game and is gone again. Never in the way of a tap.
--- `low`: under the middle, when there is something to read above it.
-function Guide.cheer(layer: Frame, text: string, big: boolean?, low: boolean?)
+-- `height`: how far down the screen, where it covers nothing one has to read.
+function Guide.cheer(layer: Frame, text: string, big: boolean?, height: number?)
 	local old = layer:FindFirstChild("Cheer")
 	if old then
 		old:Destroy()
@@ -316,7 +327,7 @@ function Guide.cheer(layer: Frame, text: string, big: boolean?, low: boolean?)
 		Name = "Cheer",
 		ZIndex = 5,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, if low then 0.52 else 0.36),
+		Position = UDim2.fromScale(0.5, height or 0.36),
 		Size = UDim2.new(0.8, 0, 0, if big then 130 else 100),
 		Parent = layer,
 	})

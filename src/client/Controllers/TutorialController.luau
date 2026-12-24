@@ -23,8 +23,10 @@ local Motion = require(Client.UI.Motion)
 local Ui = require(Client.UI.Ui)
 local View = require(Client.UI.View)
 local Beacon = require(Client.World.Beacon)
+local Closeup = require(Client.World.Closeup)
 local Cutscene = require(Client.World.Cutscene)
 local Pointer = require(Client.World.Pointer)
+local Stores = require(Client.World.Stores)
 local BuildingRenderer = require(script.Parent.BuildingRenderer)
 
 local THINK = 0.1 -- seconds between looks at the state
@@ -49,10 +51,9 @@ local CHEERS: { [string]: string } = {
 	hatch = "To arms!",
 	camp = "Charge!",
 	march = "Camp captured!",
-	place2 = "More goods!",
-	placeThird = "Great colony!",
+	placeNext = "Great colony!",
 }
-local BIG = { sell = true, march = true, placeThird = true }
+local BIG = { sell = true, march = true, placeNext = true }
 
 local TutorialController = {}
 
@@ -87,6 +88,8 @@ local function guide(slot: string)
 	screen.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 	local arrow = Guide.pointer(layer)
 	local beacon = Beacon(Workspace)
+	local closeup = Closeup()
+	local running = false
 
 	local mode: string? = nil
 	local step: Facts.Step? = nil
@@ -146,6 +149,9 @@ local function guide(slot: string)
 		Bridge.mode:Connect(function(value: string?)
 			mode = value
 		end),
+		Bridge.sprinting:Connect(function(on)
+			running = on
+		end),
 		Bridge.did:Connect(function(name: string)
 			if step and step.point == "count:" .. name then
 				learn(step)
@@ -176,9 +182,20 @@ local function guide(slot: string)
 		if old.open then
 			Bridge.open:Fire(nil) -- done in that window
 		end
+		if new and (new.place or new.building) and not atHome() then
+			-- walking back teaches nothing the second time
+			Actions.send(nil, function()
+				Bridge.sound:Fire("travel")
+			end, "Teleport", "home")
+		end
 		local word = CHEERS[old.key]
 		if word and new and new.part >= old.part and not (old.key == "place" and new.key == "dig") then
-			Guide.cheer(layer, word, BIG[old.key], new.answer ~= nil or new.hold)
+			Guide.cheer(
+				layer,
+				word,
+				BIG[old.key],
+				if new.building then 0.14 elseif new.answer then 0.52 elseif new.hold then 0.26 else nil
+			)
 			Shake.add(if BIG[old.key] then 0.5 else 0.25)
 			Bridge.sound:Fire(if BIG[old.key] then "purchase" else "reward")
 		end
@@ -207,7 +224,12 @@ local function guide(slot: string)
 			if not v then
 				return home()
 			end
-			return nil, { at = v.cframe.Position, height = v.height + LABEL - 1.5, radius = v.half + 1.5 }
+			return nil,
+				{
+					at = v.cframe.Position,
+					height = v.height + (if v.def.material then LABEL - 1.5 else 1),
+					radius = v.half + 1.5,
+				}
 		elseif s.key == "sell" then
 			-- to the market first, and there the merchant's own button
 			return if Guide.find("sellAll") then "sellAll" else "sell", nil
@@ -219,7 +241,8 @@ local function guide(slot: string)
 		elseif s.point then
 			return s.point, nil
 		elseif s.key == "march" then
-			return nil, { at = camp.position, height = 16, radius = camp.radius }
+			return if Pointer.kind() == "touch" and not running then "run" else nil,
+				{ at = camp.position, height = 16, radius = camp.radius }
 		end
 		return nil, nil
 	end
@@ -233,7 +256,8 @@ local function guide(slot: string)
 		end
 		local at = v.cframe.Position
 		local far = (at - camera.CFrame.Position).Magnitude
-		local label = LABEL * (if Pointer.kind() == "touch" then math.max(1, far / FAR) else 1)
+		local label = (if v.def.material then LABEL else 2)
+			* (if Pointer.kind() == "touch" then math.max(1, far / FAR) else 1)
 		local side = camera.CFrame.RightVector * math.max(v.half + 1, label * 0.72)
 		local left, right, top, bottom = math.huge, -math.huge, math.huge, -math.huge
 		for _, up in { 0, v.height + label } do
@@ -267,10 +291,10 @@ local function guide(slot: string)
 	-- What to leave bright, how dark the rest is, and whether the dark takes presses.
 	local function lighting(s: Facts.Step): (Guide.Box?, number, boolean)
 		local strict = since < PATIENCE
-		if over == "dialog" or mode then
+		if over == "dialog" or mode or s.key == "march" then
 			return nil, 0, false -- a question has its own shade, and building needs the whole view
 		elseif s.answer or s.hold then
-			return if s.building then sight(s.building) else nil, DARK, strict
+			return if s.building then sight(s.building) else nil, if s.building then DUSK else DARK, strict
 		end
 		local button = if bright then Guide.find(bright) else nil
 		if button then
@@ -280,9 +304,10 @@ local function guide(slot: string)
 				return nil, 0, false
 			end
 			local own = bright == "action"
+			local pad = if box.h < 48 then 6 else PAD
 			return if own and lesson
 				then lesson.box()
-				else { x = box.x - PAD, y = box.y - PAD, w = box.w + PAD * 2, h = box.h + PAD * 2 },
+				else { x = box.x - pad, y = box.y - pad, w = box.w + pad * 2, h = box.h + pad * 2 },
 				if own then DUSK else DARK,
 				strict and not own
 		end
@@ -321,6 +346,27 @@ local function guide(slot: string)
 				button, place = nil, nil -- something else has the floor
 			end
 			bright, shown = button, place
+			local v = if now.building
+					and not over
+					and not mode
+					and atHome()
+				then BuildingRenderer.view(now.building)
+				else nil
+			closeup.aim(if v
+				then {
+					key = now.key,
+					at = v.cframe.Position,
+					tall = v.height + (if v.def.material then LABEL else 2),
+					slope = if v.def.material then 0.45 else 0.8, -- without a label others may stand before it
+					-- between the question and its answers, or over the card
+					centre = if now.answer then 0.53 else 0.4,
+					share = if now.answer then 0.26 else 0.38,
+				}
+				else nil)
+			Stores.only = if v then v.uid else nil
+			if over or mode then
+				closeup.drop()
+			end
 			arrow.aim(button)
 			beacon.aim(if over then nil else place)
 			local card = lesson :: Lesson.Lesson
@@ -337,7 +383,11 @@ local function guide(slot: string)
 						else nil
 				)
 				local spot: Lesson.Spot = if over then "bottom" elseif mode then "top" else "low"
-				card.place(spot, if mode or button == "action" then nil else light.hole())
+				local clear = if mode or button == "action" then nil else light.hole()
+				if clear and now.point then -- a line of text at the side, with the arrow before it
+					clear = { x = clear.x - 130, y = clear.y, w = clear.w + 130, h = clear.h }
+				end
+				card.place(spot, clear)
 			end
 			if Pointer.kind() == "gamepad" and not GuiService.SelectedObject and not mode then
 				local pick = if now.answer then "answer:forager" elseif now.hold then "action" else button
@@ -350,6 +400,7 @@ local function guide(slot: string)
 		if step then
 			light.aim(lighting(step))
 		end
+		closeup.step(dt)
 		light.step(dt)
 		arrow.step(t, if lesson and lesson.root.Visible and bright ~= "action" then lesson.box() else nil)
 		beacon.step(t)
@@ -357,6 +408,8 @@ local function guide(slot: string)
 	for _, connection in connections do
 		connection:Disconnect()
 	end
+	closeup.drop()
+	Stores.only = nil
 	beacon.destroy()
 	arrow.aim(nil)
 	if lesson then

@@ -1987,6 +1987,7 @@ function Harness:settle(player)
 	local data = self:serverModule("Services/ColonyService").get(player).data
 	data.settings.tutorial = 100
 	data.stats.build, data.stats.collect = 10, 1
+	data.stats.play = math.max(data.stats.play or 0, 3600) -- has met the whole interface
 end
 function Harness:leave(player)
 	if player._props.Parent == nil then

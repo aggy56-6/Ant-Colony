@@ -255,7 +255,7 @@ while h.time - started < 200 do
 		h:advance(0.6, 1 / 30)
 		shot("done_holding")
 		h:advance(0.7, 1 / 30)
-	elseif aimed then
+	elseif aimed and now.key ~= "march" then
 		press(Guide.find(aimed))
 	elseif now.key == "collect" then
 		h:fire(p.PlayerGui:FindFirstChild("Collect", true), "Activated")
