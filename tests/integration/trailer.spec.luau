@@ -74,6 +74,7 @@ return {
 		local Shots = shots(h, p)
 		local all = table.clone(Shots.takes)
 		table.move(Shots.openings, 1, #Shots.openings, #all + 1, all)
+		table.move(Shots.more, 1, #Shots.more, #all + 1, all)
 		for _, take in all do
 			local first, last = 0, take.keys[#take.keys].t
 			local before, speed = nil, nil
@@ -93,5 +94,27 @@ return {
 		end
 		local take = Shots.takes[#Shots.takes]
 		t.eq((Shots.view(take, 1, 2.6).Position - Shots.view(take, 1, 3).Position).Magnitude, 0)
+	end,
+
+	["the recorded runs of the Ant Games go well"] = function(t)
+		local h, p = boot(true, true)
+		local env = h:env("client", p)
+		local Games = h:find("StarterPlayer/StarterPlayerScripts/Client/World/Trailer/Games", env)
+		for id, run in Games.runs do
+			local Logic = h:shared("Logic/Games/" .. id, env)
+			local s, wins = Logic.new(run.seed), 0
+			for tick = 1, #run.presses do
+				Logic.step(s, tonumber(string.sub(run.presses, tick, tick)), function(what)
+					t.ok(
+						what ~= "wet" or tick < run.from or tick > run.from + 48,
+						"she stays dry in the take"
+					)
+					wins += if tick >= run.from and (what == "sugar" or what == "catch" or what == "gem")
+						then 1
+						else 0
+				end)
+			end
+			t.ok(wins > 0, id .. " wins something in the take")
+		end
 	end,
 }

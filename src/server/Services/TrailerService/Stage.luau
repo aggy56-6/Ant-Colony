@@ -7,7 +7,9 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Services = script.Parent.Parent
 local Server = Services.Parent
+local Bots = require(Shared.Config.Bots)
 local Buildings = require(Shared.Config.Buildings)
+local Research = require(Shared.Config.Research)
 local Shop = require(Shared.Config.Shop)
 local Territories = require(Shared.Config.Territories)
 local Types = require(Shared.Types)
@@ -23,7 +25,7 @@ local BuildingService = require(Services.BuildingService)
 local ColonyService = require(Services.ColonyService)
 local EventService = require(Services.EventService)
 local TerritoryService = require(Services.TerritoryService)
-local TrialService = require(Services.TrialService)
+local ProtectionService = require(Services.ProtectionService)
 local UnitService = require(Services.UnitService)
 type Colony = ColonyService.Colony
 type Unit = Combat.Unit
@@ -199,6 +201,34 @@ local function harvest(at: number, x: number, z: number): Cue
 	}
 end
 
+local function fill(colony: Colony)
+	for uid, b in colony.data.buildings do
+		if b.built and Buildings.get(b.id).material then
+			b.stored = 400
+			colony:touch({ "buildings", uid })
+		end
+	end
+end
+
+-- Daylight, whatever was filmed before.
+local function day()
+	EventService.finish()
+	if World.root.nightMarket.open then
+		night(false)
+		Workspace:SetAttribute("FilmRate", FAST)
+		task.wait(10)
+		Workspace:SetAttribute("FilmRate", 1)
+	end
+end
+
+-- Puts the avatar on its mark, in the plot's own frame.
+local function stand(colony: Colony, at: CFrame)
+	local character = colony.player and colony.player.Character
+	if character then
+		character:PivotTo(plot(colony) * at)
+	end
+end
+
 local scenes: { [string]: Scene } = {
 	crumb = { length = 2.5 },
 	crumb_reveal = { length = 2.5 },
@@ -226,23 +256,37 @@ local scenes: { [string]: Scene } = {
 	},
 	grow = {
 		length = 4,
-		before = function(colony)
-			for uid, b in colony.data.buildings do
-				if b.built and Buildings.get(b.id).material then
-					b.stored = 400
-					colony:touch({ "buildings", uid })
-				end
-			end
-		end,
+		before = fill,
 		cues = { harvest(0.5, -56, -48), harvest(1.1, -56, -26), harvest(1.7, -56, -4), harvest(2.4, 8, 12) },
 	},
-	research = { length = 1.5 },
-	queen = {
-		length = 2.1,
-		lead = 3.6, -- the reveal spins for 3.4 seconds and stops for half a second
+	tree_colony = { length = 2.5 },
+	tree_swarm = { length = 2.5 },
+	storm = { length = 8.4, setup = day }, -- with the time its clouds take
+	-- the games run behind the plain frame until their best moment comes
+	race = { length = 12, setup = day },
+	catch = { length = 9.5, setup = day },
+	dash = { length = 10.5, setup = day },
+	arena = { length = 3.4, setup = day },
+	collect = {
+		length = 2.6,
+		setup = day,
 		before = function(colony)
-			colony:effect("queenRoll", { id = "tempest", duplicate = false, amber = 0 })
+			fill(colony)
+			stand(colony, CFrame.new(-38, 4, -84) * CFrame.Angles(0, math.pi, 0))
 		end,
+		lead = 1.5, -- the labels come a moment later
+	},
+	send = {
+		length = 2,
+		setup = function(colony)
+			day()
+			muster({ colony })
+		end,
+		before = function(colony)
+			stand(colony, CFrame.new(0, 4, -96))
+			line(colony, plot(colony) * CFrame.new(0, 0, -112), 6, 5, "stump_" .. colony.slot)
+		end,
+		lead = 1,
 	},
 	march = { length = 1.3 },
 	clash = {
@@ -290,7 +334,7 @@ local scenes: { [string]: Scene } = {
 		},
 	},
 	market = {
-		length = 3,
+		length = 4.2,
 		lead = 2.4, -- the moth lands 4.6 seconds after the market opens
 		before = function()
 			night(true)
@@ -359,8 +403,14 @@ local function prepare(colony: Colony)
 		return
 	end
 	ready[colony] = true
-	BotService.set(0) -- wild colonies think for themselves; the rivals here only do as they are told
-	TrialService.set(false) -- no notice about the minigame over the picture
+	BotService.set(0); -- wild colonies think for themselves; the rivals here only do as they are told
+	(Bots :: any).PEACE_AFTER_JOINING = math.huge -- nobody is raided in the middle of a take
+	ProtectionService.set(colony, 0) -- the rivals must be able to fight
+	for _, def in Research.list do -- some of the skills are learned, the rest is still to come
+		if def.cost <= 3e5 then
+			colony:set({ "research", "done", def.id }, true)
+		end
+	end
 	colony.displayName = "Sunny Mound" -- nobody's name is in the film
 	colony:set({ "identity", "name" }, "Sunny Mound")
 	ColonyService.publishIdentity(colony)
@@ -387,7 +437,7 @@ local function prepare(colony: Colony)
 			{
 				{ stat = "soldiers.cap", op = "add", value = 60 },
 				{ stat = "diggers", op = "add", value = 90 },
-				{ stat = "workers.cap", op = "add", value = 300 },
+				{ stat = "workers.cap", op = "add", value = 40000 },
 				{ stat = "conquer.cap", op = "add", value = 10 },
 			} :: { Types.Modifier }
 		)
@@ -418,6 +468,7 @@ function Stage.film(name: string)
 	end
 	local rate = math.clamp(tonumber(Workspace:GetAttribute("TrailerRate")) or 1, 0.05, 1)
 	Workspace:SetAttribute("TrailerScene", nil)
+	World.set({ "event", "nextAt" }, Clock.now() + 3600) -- only the events a scene asks for
 	if scene.setup then
 		scene.setup(mine)
 	end

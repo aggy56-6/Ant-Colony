@@ -17,16 +17,23 @@ local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local CameraController = require(Client.Controllers.CameraController)
+local Calm = require(Client.Calm)
 local Facts = require(Client.UI.Facts)
 local View = require(Client.UI.View)
 local Sides = require(Client.World.Sides)
 local Acts = require(script.Acts)
 local Shots = require(script.Shots)
+local Veil = require(script.Veil)
 
 local SLATE = 0.5 -- seconds of plain colour before and after a take, for finding it in the recording
 local SLATE_COLOR = Color3.fromRGB(255, 0, 255)
 local SLOWEST = 1 / 15 -- a hitch slows the film instead of cutting a piece out of it
 local STEP = "Trailer"
+local VEILED = 0.32 -- seconds something takes to cover the lens, or to leave it
+local PATIENCE = 40 -- seconds a scene may take to get ready
+-- What stays off the screen even in the player's own view
+local NEVER =
+	{ Windows = true, Overlay = true, Notice = true, Cutscene = true, Chat = true } :: { [string]: boolean }
 local WIDE = 16 / 9
 local TALL = 0.82 -- of the lens: a tall picture is narrow, and shows more above and below
 
@@ -77,7 +84,7 @@ local function frameLayer(layer: Instance, zoom: number)
 end
 
 -- Takes everything off the screen that is not the yard: menus, labels, Roblox's own buttons and the avatar.
-local function clearStage(trove: Trove.Trove): ({ [string]: number }?) -> ()
+local function clearStage(trove: Trove.Trove): ({ [string]: number }?, boolean) -> ()
 	local player = Players.LocalPlayer :: Player
 	local gui = player:WaitForChild("PlayerGui")
 	local hidden: { [LayerCollector]: boolean } = {}
@@ -104,21 +111,37 @@ local function clearStage(trove: Trove.Trove): ({ [string]: number }?) -> ()
 		end
 	end)
 	-- every frame: labels come and go with the distance, and the avatar resets itself. `keep` are layers the take shows
-	return function(keep: { [string]: number }?)
+	-- `play` is the player's own view: everything but what is in NEVER
+	return function(keep: { [string]: number }?, play: boolean)
 		for _, child in gui:GetChildren() do
 			if child:IsA("LayerCollector") and child.Name ~= STEP then
-				local on = keep ~= nil and keep[child.Name] ~= nil
-				if child.Enabled and not on then
-					hidden[child] = true
+				local on = if play
+					then not NEVER[child.Name] and not hidden[child]
+					else keep ~= nil and keep[child.Name] ~= nil
+				if not play then
+					if child.Enabled and not on then
+						hidden[child] = true
+					end
+					child.Enabled = on
+				elseif not on and child.Enabled then
+					hidden[child], child.Enabled = true, false
 				end
-				child.Enabled = on
-				if keep and on then
+				if keep and on and keep[child.Name] then
 					frameLayer(child, keep[child.Name])
 				end
 			end
 		end
+		-- farms that glow when they are full tell a player something, and a film nothing
+		local glow = Workspace:FindFirstChild("FullGlow")
+		for _, pillar in if glow and not play then glow:GetChildren() else {} do
+			(pillar :: BasePart).LocalTransparencyModifier = 1
+			local lamp = pillar:FindFirstChildOfClass("PointLight")
+			if lamp then
+				lamp.Enabled = false
+			end
+		end
 		local character = player.Character
-		if character then
+		if character and not play then
 			for _, part in character:GetDescendants() do
 				if part:IsA("BasePart") then
 					part.LocalTransparencyModifier = 1
@@ -146,7 +169,19 @@ function Trailer.play(scene: string)
 	local trove = Trove.new()
 	local camera = Workspace.CurrentCamera :: Camera
 	local wasFov = camera.FieldOfView
-	Bridge.cinema:Fire(true)
+	local playing = only ~= nil and Acts[only.scene] ~= nil and Acts[only.scene].play == true
+	if playing then
+		Calm.away = true -- no tips and no lessons; everything else is as a player sees it
+	else
+		Bridge.cinema:Fire(true)
+	end
+	trove:add(function()
+		if playing then
+			Calm.away = false
+		else
+			Bridge.cinema:Fire(false)
+		end
+	end)
 	CameraController.hold(true)
 	local clear = clearStage(trove)
 	-- whose soldiers are whose shows in their colours; the discs and gems would lie over the picture
@@ -171,6 +206,7 @@ function Trailer.play(scene: string)
 	slate.Size = UDim2.fromScale(1, 1)
 	slate.BorderSizePixel = 0
 	slate.BackgroundColor3 = SLATE_COLOR
+	slate.ZIndex = 10
 	slate.Parent = screen
 	screen.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 
@@ -196,18 +232,32 @@ function Trailer.play(scene: string)
 	local act: Acts.Act? = nil
 	local props, played = Trove.new(), 0
 	local moveOn: ((number) -> ())? = nil
+	local ready: (() -> boolean)? = nil
+	-- built now as well; an opening one and a closing one
+	local veils: { [string]: (number, boolean) -> () } = {}
+	for _, take in if only then { only } else Shots.takes do
+		for _, kind in { take.enter or "", take.leave or "" } do
+			if kind ~= "" and not veils[kind] then
+				veils[kind] = Veil.new(trove, kind :: Veil.Kind, color)
+			end
+		end
+	end
+	local lead = SLATE + (if only and Acts[only.scene] then Acts[only.scene].lead or 0 else 0)
+	local patience = PATIENCE
 	trove:add(function()
 		props:clean()
 	end)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Last.Value, function(dt: number)
-		if waited < SLATE then
+		if waited < lead then
 			waited += math.min(dt, SLOWEST) -- a scene may take a moment to build
+		elseif ready and patience > 0 and not ready() then
+			patience -= math.min(dt, SLOWEST)
 		elseif t < to then
 			t = math.min(to, t + math.min(dt, SLOWEST) * rate)
 		else
 			after += dt
 		end
-		slate.Visible = waited < SLATE or t >= to
+		slate.Visible = waited < lead or (ready ~= nil and patience > 0 and not ready()) or t >= to
 		local take = if only then only else Shots.at(t)
 		local since = if only then t else t - take.start :: number
 		if take ~= shown then
@@ -216,12 +266,15 @@ function Trailer.play(scene: string)
 				crowd.Parent = if owner == take then folder else nil :: any
 			end
 			props:clean()
-			act, played, moveOn = Acts[take.scene], 0, nil
+			act, played, moveOn, ready = Acts[take.scene], 0, nil, nil
 			if act and act.start then
-				moveOn = act.start(props, plot, screen)
+				moveOn, ready = act.start(props, plot, screen, color)
 			end
 		end
-		clear(if act and not tall and since < (act.hide or math.huge) then act.layers else nil)
+		clear(
+			if act and (not tall or act.tall) and since < (act.hide or math.huge) then act.layers else nil,
+			act ~= nil and act.play == true and not tall
+		)
 		local view, fov = Shots.view(take, slot, since)
 		local function aim()
 			camera.CameraType = Enum.CameraType.Scriptable -- a spawning avatar takes it back
@@ -234,9 +287,22 @@ function Trailer.play(scene: string)
 		end
 		if moveOn then
 			moveOn(since)
+			if act and act.camera then
+				view, fov = camera.CFrame, camera.FieldOfView
+			end
 			aim() -- the fight brings a camera of its own
 		end
-		while act and waited >= SLATE and act.cues[played + 1] and since >= act.cues[played + 1].at do
+		local long = take.keys[#take.keys].t
+		for kind, lay in veils do
+			local share, rising = 0, false
+			if take.enter == kind and since < VEILED then
+				share = 1 - since / VEILED
+			elseif take.leave == kind and long - since < VEILED then
+				share, rising = 1 - (long - since) / VEILED, true
+			end
+			lay(share, rising)
+		end
+		while act and waited >= lead and act.cues[played + 1] and since >= act.cues[played + 1].at do
 			played += 1
 			act.cues[played].run()
 		end
@@ -249,7 +315,6 @@ function Trailer.play(scene: string)
 	camera.FieldOfView = wasFov
 	camera.CameraType = Enum.CameraType.Custom
 	CameraController.hold(false)
-	Bridge.cinema:Fire(false)
 	filming = false
 end
 

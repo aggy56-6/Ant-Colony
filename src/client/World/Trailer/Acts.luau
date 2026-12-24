@@ -9,12 +9,23 @@ local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
 local ContextBar = require(Client.World.ContextBar)
 local Pointer = require(Client.World.Pointer)
+local Stores = require(Client.World.Stores)
 local Fight = require(script.Parent.Fight)
+local Games = require(script.Parent.Games)
+local Play = require(script.Parent.Play)
+local Storm = require(script.Parent.Storm)
+local Tree = require(script.Parent.Tree)
+local Shots = require(script.Parent.Shots)
 
 export type Act = {
 	layers: { [string]: number }, -- interface layers left on, and how much larger than life
 	hide: number?, -- when they go
-	start: ((Trove.Trove, CFrame, Instance) -> (number) -> ())?, -- (trove, plot, screen); returns the cursor's step
+	-- (trove, plot, screen, colony colour); returns its step, and whether the take may begin
+	start: ((Trove.Trove, CFrame, Instance, Color3) -> ((number) -> (), (() -> boolean)?))?,
+	lead: number?, -- seconds behind the plain frame before the take
+	camera: boolean?, -- brings a camera of its own; else the one in Shots is used
+	play: boolean?, -- as the player sees it: avatar, buttons, labels
+	tall: boolean?, -- its layers can stand upright in a tall picture
 	cues: { { at: number, run: () -> () } },
 }
 
@@ -53,10 +64,39 @@ local function take(id: string): () -> ()
 		Bridge.place:Fire(id)
 	end
 end
-local function open(name: string?, tab: string?): () -> ()
-	return function()
-		Bridge.open:Fire(name, tab)
-	end
+local function tall(): boolean
+	return Workspace:GetAttribute("TrailerTall") == true
+end
+local function tree(branch: string, from: string, to: string): Act
+	return {
+		layers = { TrailerTree = 1 },
+		tall = true,
+		lead = 1.2, -- the nest grows out of the ground first
+		start = function(trove)
+			return Tree.start(trove, branch, from, to, tall())
+		end,
+		cues = {},
+	}
+end
+local function minigame(id: string): Act
+	return {
+		layers = { MiniGame = 1 },
+		camera = true,
+		start = function(trove)
+			return Games.start(trove, id, tall())
+		end,
+		cues = {},
+	}
+end
+local function fight(trove: Trove.Trove): (number) -> ()
+	return Fight.start(
+		trove,
+		"tempest",
+		{ bolas_spider = 3, moon_roller = 2, stag_beetle = 3, hornet = 4, soldier = 2 }
+	)
+end
+local function collect()
+	Stores.collectNearest()
 end
 
 local acts: { [string]: Act } = {
@@ -125,44 +165,47 @@ local acts: { [string]: Act } = {
 			{ at = 1.85, run = click },
 		},
 	},
-	research = {
-		layers = { Windows = 1.12 },
-		start = function(trove)
-			trove:add(open(nil))
-			return function() end
-		end,
-		cues = {
-			{ at = 0, run = open("research", "Foraging") },
-			{ at = 0.5, run = open("research", "Swarm") },
-			{ at = 1, run = open("research", "Colony") },
-		},
-	},
-	queen = {
-		layers = { Overlay = 1.35 },
-		start = function(trove, _, screen)
-			-- only the reveal: the welcome window or a tip may be open below it
-			local layer = (screen.Parent :: Instance):FindFirstChild("Overlay")
-			local root = layer and layer:FindFirstChild("Root")
-			for _, child in if root then root:GetChildren() else {} do
-				if child:IsA("GuiObject") and child.ZIndex ~= 40 and child.Visible then
-					child.Visible = false
-					trove:add(function()
-						child.Visible = true
-					end)
-				end
-			end
-			return function() end
-		end,
-		cues = {},
-	},
 	trial = {
 		layers = { Trial = 0.95 },
 		start = function(trove)
-			return Fight.start(
-				trove,
-				"tempest",
-				{ bolas_spider = 3, moon_roller = 2, stag_beetle = 3, hornet = 4, soldier = 2 }
-			)
+			return fight(trove)
+		end,
+		cues = {},
+	},
+	arena = { -- the same fight through the game's own camera
+		layers = { Trial = 0.95 },
+		camera = true,
+		start = fight,
+		cues = {},
+	},
+	storm = {
+		layers = {},
+		lead = 5, -- the clouds need so long to gather
+		start = function(trove, _, screen, color)
+			return Storm.start(trove, Shots.MEADOW, color, screen)
+		end,
+		cues = {},
+	},
+	tree_colony = tree("Colony", "crowd_1", "royal_court"),
+	tree_swarm = tree("Swarm", "bite_1", "swarm_1"),
+	race = minigame("ant_race"),
+	catch = minigame("leaf_catch"),
+	dash = minigame("tunnel_dash"),
+	collect = {
+		layers = { Hud = 1 },
+		play = true,
+		camera = true,
+		start = function(trove, plot)
+			return Play.start(trove, plot, { V(-38, 0, -84), V(-38, 0, 10), V(-30, 0, 30) })
+		end,
+		cues = { { at = 0.35, run = collect }, { at = 1.1, run = collect }, { at = 1.8, run = collect } },
+	},
+	send = {
+		layers = { Hud = 1 },
+		play = true,
+		camera = true,
+		start = function(trove, plot)
+			return Play.start(trove, plot, { V(0, 0, -96), V(0, 0, -300) })
 		end,
 		cues = {},
 	},

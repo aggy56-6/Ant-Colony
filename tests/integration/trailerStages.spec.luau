@@ -76,11 +76,33 @@ return {
 		film("build", function()
 			return built() >= 20
 		end)
-		film("research", function()
-			return p.PlayerGui.Windows.Enabled
+		for _, scene in { "tree_colony", "tree_swarm" } do
+			film(scene, function()
+				local gui = p.PlayerGui:FindFirstChild("TrailerTree")
+				return gui and gui.Enabled and gui:FindFirstChild("Window2", true) ~= nil
+			end)
+		end
+		film("storm", function()
+			local storm = yard:FindFirstChild("Storm")
+			return storm and #storm:GetDescendants() > 200
 		end)
-		film("queen", function()
-			return p.PlayerGui.Overlay.Enabled
+		for scene, id in { race = "ant_race", catch = "leaf_catch", dash = "tunnel_dash" } do
+			local rules = h:shared("Logic/Games/" .. id, h:env("client", p))
+			local step = rules.step
+			film(scene, function()
+				local slate = p.PlayerGui.Trailer:FindFirstChildWhichIsA("Frame")
+				return yard:FindFirstChild("MiniGame") and p.PlayerGui.MiniGame.Enabled and not slate.Visible
+			end)
+			t.eq(rules.step, step, id .. " has its rules back")
+		end
+		film("collect", function()
+			return p.PlayerGui.Hud.Enabled
+		end)
+		film("send", function()
+			return p.PlayerGui.Hud.Enabled
+		end)
+		film("arena", function()
+			return yard:FindFirstChild("Trial") and p.PlayerGui.Trial.Enabled
 		end)
 		film("clash", function()
 			return World.root.territories["stump_" .. colony.slot].contested

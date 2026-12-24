@@ -4,7 +4,7 @@
 # Needs Studio open on the copy (Workspace attribute Trailer = true) with Rojo connected, and ffmpeg.
 param(
 	[string]$Out,
-	[string[]]$Scenes = @('crumb', 'build', 'grow', 'research', 'queen', 'march', 'clash', 'flag', 'market', 'trial', 'boss', 'empire'),
+	[string[]]$Scenes = @('crumb', 'build', 'grow', 'collect', 'tree_colony', 'storm', 'tree_swarm', 'send', 'march', 'clash', 'flag', 'market', 'race', 'catch', 'dash', 'arena', 'trial', 'boss', 'empire'),
 	[double]$Rate = 0.25,
 	[string]$Quality = 'Level21',
 	[long]$Place = 105332462357544
@@ -37,7 +37,7 @@ foreach ($scene in $Scenes) {
 	$calls += Lua "local w = workspace w:SetAttribute('TrailerRate', $speed) w:SetAttribute('TrailerTall', $tall) w:SetAttribute('TrailerHold', true) w:SetAttribute('TrailerStage', '$s') local t = os.clock() while not w:GetAttribute('TrailerReady') and os.clock() - t < 110 do task.wait(0.1) end return 'FILM $s staged ' .. tostring(w:GetAttribute('TrailerReady')) .. string.format(' in %.0f s', os.clock() - t)" 'Server'
 	$calls += Record $true
 	$calls += Lua "workspace:SetAttribute('TrailerHold', nil) return 'go'" 'Server'
-	$calls += Lua "local w, n, t = workspace, 0, os.clock() while w:GetAttribute('TrailerStage') and os.clock() - t < 60 do game:GetService('RunService').RenderStepped:Wait() n += 1 end return string.format('FILM $s %.0f fps live, %.0f fps in the film, %.0f s', n / (os.clock() - t), n / (os.clock() - t) / $speed, os.clock() - t)"
+	$calls += Lua "local w, n, t = workspace, 0, os.clock() while w:GetAttribute('TrailerStage') and os.clock() - t < 100 do game:GetService('RunService').RenderStepped:Wait() n += 1 end return string.format('FILM $s %.0f fps live, %.0f fps in the film, %.0f s', n / (os.clock() - t), n / (os.clock() - t) / $speed, os.clock() - t)"
 	$calls += Record $false
 }
 try { $log = Send $calls 'film' }

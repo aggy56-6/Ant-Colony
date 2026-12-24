@@ -9,11 +9,14 @@ export type Key = { t: number, at: Vector3, look: Vector3, fov: number, roll: nu
 export type Walk = { looks: { string }, count: number, speed: number, from: CFrame } -- a column walking along -Z
 export type Take = {
 	scene: string,
-	frame: "plot" | "yard" | "market" | "arena",
+	frame: "plot" | "yard" | "market" | "arena" | "meadow",
 	start: number?, -- seconds into the film, set below
 	keys: { Key },
 	settle: boolean?, -- comes to rest on its last key
 	walk: Walk?,
+	enter: string?, -- a Veil the take comes out of
+	leave: string?, -- and one it ends behind
+	whip: { enter: number?, leave: number? }?, -- degrees the camera is thrown round, out of the last take and into the next
 	tall: number?, -- how much of the lens a tall picture uses
 }
 
@@ -25,6 +28,17 @@ Shots.ARENA = CFrame.new(6000, 0, 6000) -- as in Trial/View
 local TRAIL = Angles(0, math.rad(-30), 0)
 local function trail(x: number, y: number, distance: number): Vector3
 	return TRAIL * V(x, y, -distance)
+end
+Shots.MEADOW = TRAIL * CFrame.new(0, 0, -190) -- open grass, with the Picnic far behind it at +Z
+local WHIP = 0.26 -- seconds
+-- A camera of its own: only the length counts.
+local function own(scene: string, length: number): Take
+	local at, look = V(0, 60, 0), V(0, 0, -40)
+	return {
+		scene = scene,
+		frame = "plot",
+		keys = { { t = 0, at = at, look = look, fov = 60 }, { t = length, at = at, look = look, fov = 60 } },
+	}
 end
 
 local CRUMB: Walk = {
@@ -41,12 +55,16 @@ local takes: { Take } = {
 		keys = {
 			{ t = 0, at = trail(1.6, 1.3, 185), look = trail(0, 3, 172), fov = 58 },
 			{ t = 1.2, at = trail(2.2, 1.9, 190.5), look = trail(0, 3.8, 176), fov = 60 },
-			{ t = 2.5, at = trail(3.4, 3.6, 198), look = trail(-0.5, 7, 178), fov = 64 },
+			{ t = 2.1, at = trail(2.4, 3.2, 195.5), look = trail(0, 2.8, 187.5), fov = 60 },
+			{ t = 2.5, at = trail(0, 2.7, 191.6), look = trail(0, 2.6, 188), fov = 60 }, -- into the crumb it carries
 		},
+		leave = "crumb",
 	},
 	{
 		scene = "build",
 		frame = "plot",
+		enter = "crumb",
+		leave = "dirt",
 		settle = true,
 		keys = {
 			{ t = 0, at = V(0, 5.5, -76), look = V(-10, 1, -52), fov = 72 },
@@ -59,6 +77,8 @@ local takes: { Take } = {
 	{
 		scene = "grow",
 		frame = "plot",
+		enter = "dirt",
+		whip = { leave = 80 },
 		keys = {
 			{ t = 0, at = V(-26, 4, -84), look = V(-36, 6, -50), fov = 62, roll = 0 },
 			{ t = 1, at = V(-38, 3.6, -48), look = V(-36, 6, -14), fov = 66, roll = 8 },
@@ -67,21 +87,15 @@ local takes: { Take } = {
 			{ t = 4, at = V(28, 7, 38), look = V(50, 7, 14), fov = 62, roll = 6 },
 		},
 	},
-	{ -- the Instinct Tree fills the screen here once the menus are staged
-		scene = "research",
-		frame = "plot",
+	{ -- the queen comes with a thunderstorm
+		scene = "storm",
+		frame = "meadow",
 		keys = {
-			{ t = 0, at = V(-6, 88, -10), look = V(-6, 0, -4), fov = 60 },
-			{ t = 1.5, at = V(10, 66, 2), look = V(10, 0, 8), fov = 56 },
-		},
-	},
-	{ -- stands in for the Queen's Court
-		scene = "queen",
-		frame = "plot",
-		settle = true,
-		keys = {
-			{ t = 0, at = V(18, 11, 44), look = V(0, 15, 120), fov = 54 },
-			{ t = 2.1, at = V(7, 9, 66), look = V(0, 14, 120), fov = 48 },
+			{ t = 0, at = V(-7, 2.4, -20), look = V(0, 5, 0), fov = 60 },
+			{ t = 1.05, at = V(-3, 2.2, -16), look = V(0, 5.4, 0), fov = 54 },
+			{ t = 1.35, at = V(-1, 2.3, -18.5), look = V(0, 6.5, 0), fov = 62 },
+			{ t = 2.3, at = V(4, 2, -17), look = V(0, 7.5, 0), fov = 60 },
+			{ t = 3.4, at = V(7.5, 1.8, -18), look = V(0, 8, 0), fov = 58 },
 		},
 	},
 	{
@@ -101,6 +115,7 @@ local takes: { Take } = {
 	{
 		scene = "clash",
 		frame = "plot",
+		whip = { enter = 80 },
 		keys = {
 			{ t = 0, at = V(-26, 5, -452), look = V(-14, 5, -470), fov = 76, roll = 5 },
 			{ t = 0.4, at = V(-23, 5, -447), look = V(0, 5, -467), fov = 72, roll = 0 },
@@ -111,6 +126,7 @@ local takes: { Take } = {
 	{
 		scene = "flag",
 		frame = "plot",
+		leave = "cloth",
 		settle = true,
 		keys = {
 			{ t = 0, at = V(24, 5, -448), look = V(0, 20, -465), fov = 70 },
@@ -120,12 +136,16 @@ local takes: { Take } = {
 	{
 		scene = "market",
 		frame = "market",
+		enter = "cloth",
 		settle = true,
 		keys = {
 			{ t = 0, at = V(20, 88, -140), look = V(56, 16, 0), fov = 66 },
 			{ t = 0.9, at = V(36, 44, -112), look = V(82, 14, -8), fov = 66 },
 			{ t = 1.9, at = V(66, 15, -78), look = V(99, 12, -12), fov = 62 },
-			{ t = 3, at = V(84, 9, -58), look = V(101, 12, -12), fov = 58 }, -- the mound of the minigame is on the left
+			{ t = 3, at = V(84, 9, -58), look = V(101, 12, -12), fov = 58 }, -- the mound of the Ant Games is on the left
+			{ t = 3.6, at = V(110, 25, -61), look = V(131.5, 9, -50.8), fov = 62 },
+			{ t = 3.95, at = V(130.6, 22, -51.4), look = V(131.7, 0, -50.6), fov = 64 },
+			{ t = 4.2, at = V(131.6, 10, -50.8), look = V(131.7, 0, -50.6), fov = 64 }, -- down its shaft
 		},
 	},
 	{ -- "Last Ant Standing": the new queen and her swarm
@@ -141,6 +161,7 @@ local takes: { Take } = {
 	{
 		scene = "boss",
 		frame = "yard",
+		leave = "dust",
 		keys = {
 			{ t = 0, at = V(9, 1.7, 36), look = V(0, 13, 0), fov = 70 },
 			{ t = 1.6, at = V(7, 1.9, 27), look = V(0, 19, 0), fov = 78 },
@@ -151,6 +172,7 @@ local takes: { Take } = {
 	},
 	{
 		scene = "empire",
+		enter = "dust",
 		tall = 1,
 		frame = "yard",
 		settle = true,
@@ -194,6 +216,18 @@ local openings: { Take } = {
 	},
 }
 Shots.openings = openings
+-- Only filmed by themselves: they need the plain frame before a take to get ready.
+local more: { Take } = {
+	own("tree_colony", 1.26),
+	own("tree_swarm", 1.26),
+	own("race", 1.6),
+	own("catch", 1.6),
+	own("dash", 1.6),
+	own("arena", 2.6),
+	own("collect", 2.6),
+	own("send", 2),
+}
+Shots.more = more
 
 -- Cubic through the keys whose speed follows their times, so uneven keys do not make the camera lurch.
 local function along(keys: { Key }, i: number, u: number, settle: boolean, read: (Key) -> any): any
@@ -221,7 +255,7 @@ function Shots.at(t: number): Take
 end
 
 function Shots.first(scene: string): Take?
-	for _, list in { takes, openings } do
+	for _, list in { takes, openings, more } do
 		for _, take in list do
 			if take.scene == scene then
 				return take
@@ -236,6 +270,7 @@ function Shots.frame(take: Take, slot: number): CFrame
 		then Territories.plotCFrame(slot)
 		elseif take.frame == "market" then Territories.MARKET
 		elseif take.frame == "arena" then Shots.ARENA
+		elseif take.frame == "meadow" then Shots.MEADOW
 		else CFrame.new()
 end
 
@@ -272,7 +307,17 @@ function Shots.view(take: Take, slot: number, t: number): (CFrame, number)
 	local roll = read(function(k)
 		return k.roll or 0
 	end)
-	return Shots.frame(take, slot) * CFrame.lookAt(at, look) * Angles(0, 0, math.rad(roll)), fov
+	local thrown, whip = 0, take.whip
+	if whip then
+		local come, go = math.clamp(1 - t / WHIP, 0, 1), math.clamp(1 - (keys[last].t - t) / WHIP, 0, 1)
+		thrown = (whip.leave or 0) * go * go - (whip.enter or 0) * come * come
+	end
+	return Shots.frame(take, slot) * CFrame.lookAt(at, look) * Angles(0, math.rad(thrown), 0) * Angles(
+		0,
+		0,
+		math.rad(roll)
+	),
+		fov
 end
 
 return Shots
