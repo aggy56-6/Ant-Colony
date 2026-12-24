@@ -124,9 +124,9 @@ return {
 		t.eq(c.data.derived.workers, 2 * 4 + 7 * 9)
 		local world = h:serverModule("World").root.plots["1"].buildings
 		t.ok(world[uids[6]].built, "mirrored for everyone")
-		-- a lone job gets three diggers: 15 s of work at 1.96x
+		-- a lone job gets all five diggers: 15 s of work in 3
 		t.ok(h:request(p, "Place", "nursery", 36, 4, 0))
-		h:advance(7)
+		h:advance(2.5)
 		t.eq(#c.data.digQueue, 1)
 		h:advance(1)
 		t.eq(#c.data.digQueue, 0)
@@ -342,6 +342,7 @@ return {
 		h:settle(p)
 		c:set({ "inventory", "clay_flats" }, 1) -- 300 s of work
 		local _, uid = h:request(p, "Place", "clay_flats", 26, 2, 0)
+		c.data.buildings[uid].work = 800 -- long enough for five diggers
 		h:request(p, "Place", "crumb_pile", 38, 2, 0)
 		c.data.sugar = 1e6
 		t.ok(h:request(p, "StartResearch", "crowd_1")) -- 120 s
@@ -397,7 +398,7 @@ return {
 		-- a hop to another yard costs nobody anything
 		c2:set({ "inventory" }, { clay_flats = 1 })
 		local _, flats = h2:request(p2, "Place", "clay_flats", 26, 14, 0)
-		h2:advance(100)
+		h2:advance(20)
 		local left = c2.data.buildings[flats].doneAt - (h2.epoch + h2.time)
 		local h3, _, c3 = rejoin(h2, p2, 5)
 		t.near(c3.data.buildings[flats].doneAt - (h3.epoch + h3.time), left - 7, 1.5)

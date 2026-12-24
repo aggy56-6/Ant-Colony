@@ -367,7 +367,11 @@ return {
 	end),
 	film("all_questions", function()
 		return {
-			{ "Sell it?", "Sell this Golden Honeypot Vault for 999.9Qa Sugar? It's gone for good.", "Sell" },
+			{
+				"Sell it?",
+				"Sell this Golden Honeypot Vault for 999.9Qa Sugar? It's gone for good.",
+				"Sell for 999.9Qa",
+			},
 			{
 				"Stash it?",
 				"It isn't finished yet. Digging starts over the next time you place it.",

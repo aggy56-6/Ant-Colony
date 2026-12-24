@@ -52,7 +52,7 @@ function Facts.chamber(me: Types.PlayerState, def: Types.BuildingDef): string
 		local learn = Facts.raises(me, "workers.cap")
 		return if learn
 			then `+{Format.short(more)} workers. No room! Learn {learn.name}`
-			else `+{Format.short(more)} workers, but your colony is full`
+			else `+{Format.short(more)} workers. No room left!`
 	end
 	local gain = Production.gain(me.buildings, derived.output, math.min(more, room)) or 0
 	return `+{Format.short(more)} workers: {if gain < 0.01 then "a bit" else Facts.pct(gain)} more goods`

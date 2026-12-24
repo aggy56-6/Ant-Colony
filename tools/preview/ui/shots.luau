@@ -1057,7 +1057,7 @@ local SHOTS = {
 		function(w)
 			w.Bridge.selected:Fire("4")
 			w.h:advance(1)
-			w.h:fire(find(w.player, "Building", "Sell"), "Activated")
+			w.h:fire(find(w.player, "Building", "SellBuilding"), "Activated")
 		end,
 	},
 	{

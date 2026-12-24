@@ -187,13 +187,6 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 	local roomy = power ~= nil and View.compact -- on a phone its sentence takes the place of one chip, or it would be tiny
 	if roomy then
 		table.remove(facts, 1)
-		if facts[1].icon == "mandibles" and def.squad and def.unit then -- how many hatch goes in front of the comparison
-			local squad = def.squad
-			facts[1] = {
-				icon = "soldier",
-				text = `x{squad}: {facts[1].text}`,
-			}
-		end
 	end
 	if wide and facts[1].icon == "craft" and #facts > 1 then -- the description beside it already says so
 		table.remove(facts, 1)
@@ -258,6 +251,26 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 				Parent = chips,
 			})
 		end
+	end
+
+	local troop: Frame? = nil
+	if roomy then -- no line is left for how many hatch there
+		troop = Ui.frame({
+			Name = "Squad",
+			Position = UDim2.fromOffset(PAD + 5, PAD + wellHeight - 36),
+			Size = UDim2.fromOffset(72, 31),
+			BackgroundColor3 = Theme.ink,
+			BackgroundTransparency = 0.25,
+			ZIndex = 4,
+			Parent = overlay,
+		}, {
+			Ui.round(),
+			Icons.at("soldier", 29, { Position = UDim2.fromOffset(3, 1) }) :: any,
+			Ui.fit(`x{def.squad or 1}`, 21, {
+				Position = UDim2.fromOffset(34, 3),
+				Size = UDim2.new(1, -40, 1, -6),
+			}, 2),
+		})
 	end
 
 	local pattern = Ui.frame(
@@ -343,6 +356,9 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		setStamp = function(text: string?, toneName: string?, line: string?)
 			stamp.Visible, dim.Visible = text ~= nil, text ~= nil
 			lock.Visible, under.Visible = line ~= nil, line ~= nil
+			if troop then
+				troop.Visible = text == nil -- the stamp lies over it
+			end
 			-- the line under it must not lie over the name
 			local middle = PAD + wellHeight * (if wide then 0.76 else 0.7)
 			if line and def.jobs and not wide then
