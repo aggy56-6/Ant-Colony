@@ -101,9 +101,12 @@ local function billboards()
 					/ 2
 					/ math.tan(math.rad(camera.FieldOfView) / 2)
 					/ (
-						if gui.DistanceUpperLimit > 0
-							then math.min(spot.Z, gui.DistanceUpperLimit)
-							else spot.Z
+						math.max(
+							gui.DistanceLowerLimit,
+							if gui.DistanceUpperLimit > 0
+								then math.min(spot.Z, gui.DistanceUpperLimit)
+								else spot.Z
+						)
 					)
 				local w = gui.Size.X.Scale * stud + gui.Size.X.Offset
 				local t = gui.Size.Y.Scale * stud + gui.Size.Y.Offset
@@ -112,7 +115,8 @@ local function billboards()
 				local box = new("Frame")
 				box.BackgroundTransparency = 1
 				box.AnchorPoint = V2.new(0.5, 0.5)
-				box.Position, box.Size = UD2.fromOffset(spot.X, spot.Y), UD2.fromOffset(w, t)
+				box.Position, box.Size =
+					UD2.fromOffset(spot.X, spot.Y - gui.SizeOffset.Y * t), UD2.fromOffset(w, t)
 				box.Parent = screen
 				for _, child in gui:GetChildren() do
 					child.Parent = box

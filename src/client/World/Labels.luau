@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Cards = require(Client.UI.Cards)
 local Icons = require(Client.UI.Icons)
+local Motion = require(Client.UI.Motion)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -18,21 +19,30 @@ export type Label = {
 	gui: BillboardGui,
 	anchor: BasePart,
 	last: string,
-	set: (text: string, fraction: number, full: boolean) -> (),
+	set: (text: string, fraction: number, level: Level) -> (),
 	destroy: () -> (),
 }
+export type Level = "ok" | "near" | "full" -- how full it is, as in Facts.fill
+export type Dot = Label & { show: (icon: string, level: Level) -> () }
 export type Forager = Label & {
 	key: (name: string?) -> (),
 	crew: (here: number, wanted: number) -> (),
 }
 
--- A panel is a button. Under a finger it is a quarter bigger, and stops shrinking this many studs away, where it is
--- about 75 x 37 pixels on a phone.
+-- A label shrinks with distance like what it belongs to, but only between these two distances (studs): right in front of
+-- the camera it would fill the screen, and far away nobody could read it. Under a finger a panel is a quarter bigger, about
+-- 75 x 37 pixels on a phone at its smallest.
+local NEAR, FAR = 24, 45
 local FINGER, FINGER_FAR = 1.25, 36
+local PANEL_WIDE, PANEL_TALL, GRANARY_TALL = 8, 4, 2.9 -- studs
+local DIG_WIDE, DIG_TALL = 9, 1.9
+-- A round picture is the same size from everywhere: pixels on a screen 900 high, and never less than this
+local DOT, DOT_LEAST = { ok = 34, near = 44, full = 54 }, 24
+local COME, GO = 0.18, 0.14 -- seconds to grow and to shrink away
 
 local Labels = {}
 
-local function billboard(at: Vector3, size: UDim2, reach: number): (BillboardGui, BasePart)
+local function billboard(at: Vector3, size: UDim2): (BillboardGui, BasePart)
 	local anchor = Instance.new("Part")
 	anchor.Name = "LabelAnchor"
 	anchor.Anchored = true
@@ -44,9 +54,11 @@ local function billboard(at: Vector3, size: UDim2, reach: number): (BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Adornee = anchor
 	gui.Size = size
+	gui.SizeOffset = Vector2.new(0, 0.5) -- stands on its place, so it doesn't sink into the roof when it stays large
+	gui.DistanceLowerLimit = NEAR
+	gui.DistanceUpperLimit = FAR
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
-	gui.MaxDistance = reach
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ResetOnSpawn = false
 	-- PlayerGui, because buttons in a BillboardGui only take clicks from there; and directly in it, because a folder
@@ -55,7 +67,13 @@ local function billboard(at: Vector3, size: UDim2, reach: number): (BillboardGui
 	return gui, anchor
 end
 
-local function finish(kind: string, gui: BillboardGui, anchor: BasePart, set: any): Label
+-- `whole` = everything in the billboard. It grows out of its middle and shrinks back into it.
+local function finish(kind: string, gui: BillboardGui, anchor: BasePart, whole: GuiObject, set: any): Label
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.5
+	scale.Parent = whole
+	whole.AnchorPoint, whole.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	Ui.tween(scale, COME, { Scale = 1 }, Enum.EasingStyle.Back)
 	return {
 		kind = kind,
 		gui = gui,
@@ -63,15 +81,102 @@ local function finish(kind: string, gui: BillboardGui, anchor: BasePart, set: an
 		last = "",
 		set = set,
 		destroy = function()
-			gui:Destroy()
-			anchor:Destroy()
+			gui.Name = "Leaving"
+			Ui.tween(scale, GO, { Scale = 0 })
+			task.delay(GO, function()
+				gui:Destroy()
+				anchor:Destroy()
+			end)
 		end,
 	}
 end
 
+-- What the labels of a kind take up on this screen, in pixels, seen from `distance`: width, height, and of the dot.
+function Labels.size(kind: string, distance: number, camera: Camera, level: Level): (number, number, number)
+	local high = camera.ViewportSize.Y
+	local touch = Pointer.kind() == "touch" and kind ~= "dig"
+	local stud = high
+		/ 2
+		/ math.tan(math.rad(camera.FieldOfView) / 2)
+		/ math.clamp(distance, NEAR, if touch then FINGER_FAR else FAR)
+		* (if touch then FINGER else 1)
+	local dot = math.round(DOT[level] * math.clamp(high / 900, DOT_LEAST / DOT.ok, 1.4))
+	if kind == "dig" then
+		return DIG_WIDE * stud, DIG_TALL * stud, dot
+	end
+	return PANEL_WIDE * stud, (if kind == "granary" then GRANARY_TALL else PANEL_TALL) * stud, dot
+end
+
+-- A round picture for whatever is too far away or too crowded for more. Nearly full it is warm and hops, full it is
+-- large and says so. A tap does the same as on the panel.
+function Labels.dot(at: Vector3, onTap: () -> ()): Dot
+	local gui, anchor = billboard(at, UDim2.fromOffset(DOT.ok, DOT.ok))
+	gui.Name = "BuildingDot"
+	gui.Active = true
+	local button = Instance.new("TextButton")
+	button.Name = "Collect"
+	button.Text = ""
+	button.AutoButtonColor, button.Selectable = false, false
+	button.BackgroundTransparency = 1
+	button.Size = UDim2.fromScale(1, 1)
+	button.Activated:Connect(onTap)
+	button.Parent = gui
+	local label = finish("dot", gui, anchor, button, function() end) :: any
+	label.show = function(icon: string, level: Level)
+		local key = `{icon}|{level}`
+		if label.last == key then
+			return
+		end
+		label.last = key
+		for _, child in button:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		local _, _, size = Labels.size("forager", FAR, Workspace.CurrentCamera :: Camera, level)
+		gui.Size = UDim2.fromOffset(size, size)
+		local tone = Theme.tones[if level == "full" then "berry" else "honey"]
+		local disc = Ui.frame({
+			Name = "Disc",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.88, 0.88),
+			BackgroundColor3 = if level == "ok" then Theme.soilDark else tone.face,
+			BackgroundTransparency = if level == "ok" then 0.35 else 0,
+			Parent = button,
+		}, {
+			Ui.round(),
+			if level == "ok" then Ui.stroke(1.5, Theme.white, 0.5) else Ui.stroke(3, Theme.tones.honey.light),
+			Icons.view(icon, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, if level == "full" then 0.4 else 0.5),
+				Size = UDim2.fromScale(0.86, 0.86),
+				ZIndex = 2,
+			}),
+		})
+		if level == "full" then
+			Ui.fit("FULL", 16, {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.fromScale(0.5, 1.02),
+				Size = UDim2.fromScale(1.1, 0.4),
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 3,
+				Parent = disc,
+			}, 2.5)
+		end
+		if level ~= "ok" then
+			Motion.bob(
+				disc,
+				size * (if level == "full" then 0.09 else 0.06),
+				if level == "full" then 0.9 else 1.6
+			)
+		end
+	end
+	return label
+end
+
 function Labels.dig(at: Vector3): Label
-	local gui, anchor = billboard(at, UDim2.fromScale(9, 1.9), 220)
-	-- scale-sized so the bar shrinks with distance like the site it belongs to
+	local gui, anchor = billboard(at, UDim2.fromScale(DIG_WIDE, DIG_TALL))
 	local fill = Ui.frame(
 		{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.tones.honey.face },
 		{ Ui.round() }
@@ -82,13 +187,12 @@ function Labels.dig(at: Vector3): Label
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 3,
 	}, 2)
-	Ui.frame({
+	local bar = Ui.frame({
 		Size = UDim2.fromScale(0.96, 0.8),
-		Position = UDim2.fromScale(0.02, 0.1),
 		BackgroundColor3 = Theme.soilDark,
 		Parent = gui,
 	}, { Ui.round(), Ui.stroke(2), fill, text })
-	return finish("dig", gui, anchor, function(value: string, fraction: number, _full: boolean)
+	return finish("dig", gui, anchor, bar, function(value: string, fraction: number, _level: Level)
 		fill.Size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
 		fill.Visible = fraction > 0.04
 		text.Text = value
@@ -100,11 +204,10 @@ end
 function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): Forager
 	local material = def.material
 	local color = if material then Materials.byId[material].color else Theme.tones.honey.face
-	local PANEL, TALL = 2.9, 4
-	local tall = if material then TALL else PANEL
+	local tall = if material then PANEL_TALL else GRANARY_TALL
 	local touch = Pointer.kind() == "touch"
 	local grow = if touch then FINGER else 1
-	local gui, anchor = billboard(at, UDim2.fromScale(8 * grow, tall * grow), 130)
+	local gui, anchor = billboard(at, UDim2.fromScale(PANEL_WIDE * grow, tall * grow))
 	if touch then
 		gui.DistanceUpperLimit = FINGER_FAR
 	end
@@ -112,7 +215,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 	gui.Active = true
 	local button, whole =
 		Ui.pressable({ Size = UDim2.fromScale(1, 1), Parent = gui, Selectable = false }, onTap, "")
-	local body = Ui.frame({ Name = "Upper", Size = UDim2.fromScale(1, PANEL / tall), Parent = whole })
+	local body = Ui.frame({ Name = "Upper", Size = UDim2.fromScale(1, GRANARY_TALL / tall), Parent = whole })
 	-- words only: a 3D ant on every panel would cost as much as the panel itself
 	local staff = Ui.fit("", 60, {
 		Name = "Crew",
@@ -165,7 +268,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		BackgroundColor3 = Theme.soilDark,
 		Parent = body,
 	}, { Ui.round(), rim, fill, text })
-	Icons.view(if material then "m:" .. material else "stash", {
+	local picture = Icons.view(if material then "m:" .. material else "stash", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0, 0.66),
 		Size = UDim2.fromScale(0.22, 0.64),
@@ -189,11 +292,21 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		ZIndex = 7,
 		Parent = body,
 	}, { Ui.corner(8), Ui.stroke(2.5), letter })
+	local warm = false -- worth a trip: its goods hop until they are fetched
+	local up = -1
+	Motion.add(picture, function(t)
+		local hop = if warm then math.abs(math.sin(t * 4)) * 0.16 else 0
+		if hop ~= up then
+			up = hop
+			picture.Position = UDim2.fromScale(0, 0.66 - hop)
+		end
+	end)
 	local label = finish(
 		if material then "forager" else "granary",
 		gui,
 		anchor,
-		function(value: string, fraction: number, full: boolean)
+		button,
+		function(value: string, fraction: number, level: Level)
 			local before = fill.Size.X.Scale
 			local size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
 			if before - size.X.Scale > 0.05 then
@@ -202,9 +315,10 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 				fill.Size = size
 			end
 			fill.Visible = fraction > 0.02
-			fill.BackgroundColor3 = if full then Theme.tones.berry.face else color
-			rim.Color = if full then Theme.tones.honey.light else Theme.ink
+			fill.BackgroundColor3 = if level == "ok" then color else Theme.level[level]
+			rim.Color = if level == "ok" then Theme.ink else Theme.tones.honey.light
 			text.Text = value
+			warm = level ~= "ok"
 		end
 	) :: any
 	-- The key that collects from here, or nil.
@@ -227,7 +341,7 @@ end
 
 -- "+120" drifting up from a collected forager.
 function Labels.gain(at: Vector3, amount: number, color: Color3)
-	local gui, anchor = billboard(at, UDim2.fromScale(7, 2.6), 200)
+	local gui, anchor = billboard(at, UDim2.fromScale(7, 2.6))
 	Ui.fit("+" .. Format.short(amount), 64, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,

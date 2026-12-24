@@ -405,6 +405,7 @@ function Facts.raises(me: Types.PlayerState, stat: string): Types.ResearchDef?
 	return found
 end
 
+Facts.NEAR = 0.8 -- the share from which on something counts as nearly full
 -- How full something with a limit is: its text, the share for a bar, and whether it is worth a warning.
 export type Fill = { text: string, share: number, level: "ok" | "near" | "full" }
 function Facts.fill(held: number, cap: number): Fill
@@ -415,7 +416,7 @@ function Facts.fill(held: number, cap: number): Fill
 			then `Full! {Format.short(math.floor(held))}`
 			else `{Format.short(math.floor(held))}/{Format.short(cap)}`,
 		share = math.min(1, share),
-		level = if full then "full" elseif share >= 0.8 then "near" else "ok",
+		level = if full then "full" elseif share >= Facts.NEAR then "near" else "ok",
 	}
 end
 -- How much of one material is carried.

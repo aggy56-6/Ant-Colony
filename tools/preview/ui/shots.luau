@@ -382,11 +382,11 @@ local SHOTS = {
 			gui.DisplayOrder = 50
 			for i, s in
 				{
-					{ "crumb_pile", "36/720", 0.1, false, "E", { 2, 2 } },
-					{ "leaf_station", "Full: sell Leaf Cuts", 1, true, nil, { 1, 3 } },
-					{ "honey_pot", "Full! 4.2K", 1, true, nil, { 4, 4 } },
-					{ "elder_root", "Not working", 0, false, nil, { 0, 7 } },
-					{ "granary", "3.2K", 0.4, false, "E" },
+					{ "crumb_pile", "36/720", 0.1, "ok", "E", { 2, 2 } },
+					{ "leaf_station", "Full: sell Leaf Cuts", 1, "full", nil, { 1, 3 } },
+					{ "honey_pot", "3.6K/4.2K", 0.86, "near", nil, { 4, 4 } },
+					{ "elder_root", "Not working", 0, "ok", nil, { 0, 7 } },
+					{ "granary", "3.2K", 0.4, "ok", "E" },
 				}
 			do
 				local def = byId[s[1]] or byId.seed_mill
