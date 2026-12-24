@@ -202,7 +202,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		jobs = Ui.frame({
 			Name = "Jobs",
 			Position = UDim2.fromOffset(PAD + 4, PAD + wellHeight - 31),
-			Size = UDim2.fromOffset(if View.compact then 112 else 98, 27),
+			Size = UDim2.fromOffset(if View.compact then 128 else 108, 27),
 			BackgroundColor3 = Theme.ink,
 			BackgroundTransparency = 0.25,
 			ZIndex = 4,

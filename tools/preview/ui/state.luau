@@ -189,6 +189,7 @@ return function(h, shared)
 		derived = {
 			workers = 38,
 			workerCap = 65,
+			workerMult = 1,
 			jobs = 45,
 			employed = 38,
 			soldiers = 11,
