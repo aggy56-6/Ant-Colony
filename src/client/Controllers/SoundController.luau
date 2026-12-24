@@ -70,8 +70,6 @@ local CLIPS: { [string]: Clip } = {
 	weather = { volume = 0.5, gap = 3 },
 	raid = { volume = 0.65, stand = "alarm", gap = 4 },
 	evolve = { volume = 0.5, stand = "mutate", gap = 4 },
-	announce = { volume = 0.6, stand = "festive", gap = 3 },
-	warn = { volume = 0.65, stand = "alarm", gap = 3 },
 	festive = { volume = 0.5, stand = "weather", gap = 3 },
 	-- lessons and Amber
 	step = { volume = 0.5, stand = "reward" },

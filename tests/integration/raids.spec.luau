@@ -118,6 +118,21 @@ return {
 		g.h:assertClean()
 	end,
 
+	["an attack waits for a walkthrough, but not for ever"] = function(t)
+		local g = boot({ bots = false })
+		local me = g.join(1, STRONG)
+		me.joinedAt -= 1000
+		g.own(me, "dew_1")
+		me.data.settings.walk = "a1"
+		local waited = 0
+		while not g.raid() and waited < 500 do
+			g.h:advance(2)
+			waited += 2
+		end
+		t.ok(waited >= 300 and waited < 450, `{waited} s`)
+		g.h:assertClean()
+	end,
+
 	["land nobody defends is lost, can be won back, and a pause follows"] = function(t)
 		local g = boot()
 		local me, p = g.join(1, STRONG)

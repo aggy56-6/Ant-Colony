@@ -1096,7 +1096,9 @@ function Hud.mount(layer: Instance): Hud
 		nil,
 		Icons.view("swarm", nil, nil, colonyColor()),
 		nil,
-		open("colony", "map")
+		function()
+			Bridge.open:Fire("colony", Guide.wanted("colony") or "map") -- a lesson has a place in mind
+		end
 	)
 
 	Guide.mark("menu:stash", stash)

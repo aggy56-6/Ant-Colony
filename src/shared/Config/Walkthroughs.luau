@@ -408,7 +408,9 @@ local queen: Walk = {
 			icon = "queens",
 			text = "Her home is ready! Open Queens.",
 			inside = function(l)
-				return if l.me.queens.freeRollUsed then "Invite a queen!" else "Your first queen is free. Invite her!"
+				return if l.me.queens.freeRollUsed
+					then "Invite a queen!"
+					else "Your first queen is free. Invite her!"
 			end,
 			open = "queens",
 			detail = reads("court"),

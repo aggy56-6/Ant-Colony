@@ -46,7 +46,7 @@ function Calm.covered(big: boolean?): boolean
 			end
 		end
 	end
-	for _, name in if big then {} else { "Notice", "EventNews", "Raid" } do
+	for _, name in (if big then {} else { "Notice", "EventNews", "Raid" }) :: { string } do
 		if gui and gui:FindFirstChild(name) then
 			return true
 		end

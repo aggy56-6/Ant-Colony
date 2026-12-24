@@ -218,7 +218,7 @@ return {
 	["no lesson is a dead end, for the richest and for the poorest"] = function(t)
 		local function wealthy(colony, h)
 			local data = colony.data
-			data.sugar, data.amber = 1e12, 1e4
+			data.sugar, data.amber, data.protection = 1e12, 1e4, 0
 			for _, def in h:shared("Config/Research").list do
 				data.research.done[def.id] = true
 			end
@@ -269,22 +269,18 @@ return {
 					if walk.id == "outpost" then
 						local at = w.h:shared("Config/Territories").byId["pebble_" .. w.colony.slot].position
 						w.player.Character:PivotTo(roblox.CFrame.new(at.X, 4, at.Z))
+						if (card(w) or ""):find("^Run with") then -- they win
+							local place = "pebble_" .. w.colony.slot
+							w.h:serverModule("World").set({ "territories", place, "owner" }, w.colony.id)
+						end
 					end
 					text = card(w) or text
-					if card(w) then
+					if w.gui:FindFirstChild("Guide") then
 						obey(w)
 					end
 					local now = w.data.settings.walk or ""
 					return now == "" or now:sub(-1) == "-"
 				end)
-				if not over then
-					for _, d in w.gui.Overlay.Root:GetDescendants() do
-						if d:IsA("TextLabel") then
-							print(d.Text)
-						end
-					end
-					print(w.Guide.aimed)
-				end
 				t.ok(over, `{name} {walk.id}: stuck at "{text}"`)
 				w.Bridge.open:Fire(nil)
 				w.Bridge.cancel:Fire()
