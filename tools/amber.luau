@@ -22,7 +22,7 @@ local LATER = { "FlowerLab", "DewWell", "PebbleGarrison", "StumpFort" }
 local FIRST_HOUR_OF_LAND = 0.4 -- the share of the script a colony manages on its first day
 local BOSS_AMBER = 22 -- 15 to 60 for each boss; one shows up in about three hours of four
 -- Last Ant Standing: how often somebody who is there while the mound is open goes in, and with what skill
-local TRIAL = { share = 0.75, skill = "average" }
+local TRIAL = { share = 0.6, skill = "average" }
 local PLAYERS = {
 	{ name = "casual, 1 h a day", visits = { { 18.2, 19.2 } } },
 	{ name = "active, 4 h a day", visits = { { 9.1, 10.6 }, { 17.2, 19.7 } } },
@@ -63,7 +63,7 @@ for _, who in PLAYERS do
 	end
 	local start, seen, stage, bosses, lastVisit = nil, nil, 0, 0, -1
 	local soldiers = 0
-	local trialDice, trialOpening, trialDay, trialToday = dice(SEED), 0, 0, 0
+	local trialDice, trialReady, trialDay, trialToday = dice(SEED), 0, 0, 0
 	Bot.play({
 		fresh = true,
 		seed = SEED,
@@ -147,9 +147,8 @@ for _, who in PLAYERS do
 				claim("hourly bonus", "ClaimHourlyBonus")
 				claim("challenges", "ClaimChallenges")
 				local T = h:shared("Config/Trial")
-				local opening, open = T.opening(now)
-				if ARMY > 0 and open and opening ~= trialOpening then
-					trialOpening = opening
+				if ARMY > 0 and now >= trialReady then
+					trialReady = now + h:shared("Config/Minigames").byId.last_ant.cooldown
 					if trialDice() < TRIAL.share then
 						local entry = Contender.entry(h, Contender.ARMIES[ARMY])
 						local skill, seed = Contender.skill(TRIAL.skill), math.floor(trialDice() * 1e6)

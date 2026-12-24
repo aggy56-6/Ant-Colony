@@ -1059,7 +1059,7 @@ local function result(tier, index, spins)
 		end)
 		w.h:advance(1.5)
 		if spins then
-			w.h:fire(w.player.PlayerGui.Overlay:FindFirstChild("Spin", true), "Activated")
+			w.h:fire(w.player.PlayerGui.Overlay:FindFirstChild("SpinWheel", true), "Activated")
 			w.h:advance(spins, 1 / 20)
 		end
 	end

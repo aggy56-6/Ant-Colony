@@ -49,7 +49,8 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 **Launch patch** (pull request 5; the map does not have to be saved again for it)
 
 - [ ] Tutorial and menus in a small and a big window: no sentence is cut off
-- [ ] Last Ant Standing: type `/trial` to open the mound at once; otherwise it opens by the clock every 40 minutes. The boxer ant jumps out, the notice teleports, a run with keyboard, thumbstick and controller, the queen always visible, the Amber arrives, no second run
+- [ ] Ant Games: go to the mound, press Play; `/games` makes all of them ready. The menu, each game with keyboard, thumbstick and controller, the wheel turning (round, its letters upright at the top, ticking), the prize in the Stash, "Ready in" afterwards, also after rejoining
+- [ ] Last Ant Standing from that menu, once without a queen: Nettle and three ants help, the queen is always visible, the Amber arrives
 - [ ] The Buy button's chime after a restock is pleasant; the quest bar folds and unfolds
 - [ ] Trophies tab with two supercolonies in one yard; ending an alliance with and without telling
 - [ ] War map with two supercolonies in one yard (two test clients). A rival's place says "Up to 4 trophies if defended": take it while their army stands there and trophies come, take it empty and none do

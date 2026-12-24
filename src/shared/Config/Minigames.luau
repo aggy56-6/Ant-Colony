@@ -93,8 +93,8 @@ local Minigames = {
 		},
 	} :: { Game },
 
-	-- One wheel for each tier, eight slices each. Amounts are measured so that somebody who plays whenever a game is
-	-- ready earns about a third more than without; see `lune run tools/wheel`.
+	-- One wheel for each tier, eight slices each. Three games ready about every 25 minutes are seven spins an hour at
+	-- most, so a middling player gets some 20 minutes of income an hour out of the Sugar here.
 	wheels = {
 		{
 			{ kind = "sugar", chance = 26, minutes = 3, least = 150 },
