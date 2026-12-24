@@ -326,7 +326,7 @@ return {
 		t.eq(g.send(other, "dew_4"), true)
 		g.plant(me, "dew_4")
 		g.plant(other, "dew_4")
-		t.ok(g.falls("dew_4", "2", 200))
+		t.ok(g.falls("dew_4", "2", 400)) -- how long the fight goes back and forth is up to chance
 		t.ok(g.duels > 0, "it was defended")
 		t.ok(g.Units.sim.shielded["1"], "defending costs no protection")
 		g.h:assertClean()

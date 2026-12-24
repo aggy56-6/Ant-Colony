@@ -58,6 +58,7 @@ local function craft(colony: Colony, id: string): (boolean, any?)
 	end
 	for building, amount in recipe.buildings do
 		BuildingService.addItem(colony, building, -amount)
+		BuildingService.countKept(colony, building)
 	end
 	colony:set({ "crafting", slot }, {
 		recipe = id,

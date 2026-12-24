@@ -13,6 +13,7 @@ local Court = require(script.Parent.Parent.Logic.Court)
 local Economy = require(script.Parent.Parent.Logic.Economy)
 local Grid = require(script.Parent.Parent.Logic.Grid)
 local Lineup = require(script.Parent.Parent.Logic.Lineup)
+local Prestige = require(script.Parent.Parent.Logic.Prestige)
 local Format = require(script.Parent.Parent.Util.Format)
 
 -- What a lesson looks at. `id` is the player's as an owner of land; `met` how much of the interface is there (Facts.met).
@@ -981,6 +982,41 @@ local spells: Walk = {
 	},
 }
 
+---------------------------------------------------------------- prestige
+
+local prestige: Walk = {
+	id = "prestige",
+	code = "p",
+	ask = "What is Prestige?",
+	why = "You earned so much Sugar that you can prestige. Want to know what that is?",
+	icon = "prestige",
+	ready = function(l)
+		return l.met >= 12 and l.me.prestige.level == 0 and Prestige.ready(l.me)
+	end,
+	steps = {
+		say("what", "prestige", function(l)
+			local more = Prestige.need(l.me.prestige.level) - Prestige.earned(l.me)
+			return if more > 0
+				then `Sell goods for {Format.short(more)} more Sugar to prestige: a new mound with better boosts for ever!`
+				else "You can prestige now! Your mound starts over, but with better boosts for ever."
+		end),
+		say(
+			"keep",
+			"stash",
+			"You keep your skills, queens, Amber and gifts. Sugar, land and normal buildings start over."
+		),
+		{
+			key = "look",
+			icon = "prestige",
+			text = "Look at it here. Nothing happens yet!",
+			inside = "Here you see what stays and what goes. It is your choice, and there is no hurry!",
+			open = "prestige",
+			point = "chip:prestige",
+			action = "Got it!",
+		},
+	},
+}
+
 -- What helps most stands first: the first one that is ready is offered.
 Walkthroughs.list = {
 	defend,
@@ -995,6 +1031,7 @@ Walkthroughs.list = {
 	land,
 	diggers,
 	shield,
+	prestige,
 	games,
 	night,
 	craft,

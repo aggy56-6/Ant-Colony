@@ -180,6 +180,8 @@ return function(h, shared)
 			toadstool = true,
 		},
 		protection = 0,
+		prestige = { level = 0, earned = 0, built = 0 },
+		kept = {},
 		supercolony = {
 			seq = 0,
 			outbox = {},

@@ -225,6 +225,13 @@ local function fresh(part)
 		end
 	end
 end
+-- So far on the way to the prestige after `level`
+local function rising(share, level)
+	return function(me, _, _, shared)
+		me.prestige.level = level
+		me.stats.earn = shared("Logic/Prestige").need(level) * share
+	end
+end
 -- The real layout happens in the browser, after this; what an arrow points at needs its place already now.
 local function locate(w, target)
 	arrange(w.h, w.player)
@@ -951,6 +958,17 @@ local SHOTS = {
 	},
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
+	{ "prestige", screen("prestige"), rising(0.62, 0) },
+	{ "prestige_chip", function() end, rising(1.2, 0) },
+	{ "prestige_ready", screen("prestige"), rising(1.2, 12) },
+	{
+		"prestige_done",
+		function(w)
+			w.effect("prestige", { from = 0, level = 1 })
+			w.h:advance(3, 1 / 30)
+		end,
+		rising(0, 1),
+	},
 	{ "allies", screen("allies") },
 	{
 		"allies_break",

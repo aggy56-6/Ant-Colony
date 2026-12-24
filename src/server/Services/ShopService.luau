@@ -195,6 +195,9 @@ function ShopService.fillShelves(colony: Colony)
 	autoBuy(colony)
 end
 
+-- For a colony that has just begun again.
+ShopService.newShelves = restock
+
 function ShopService.Start()
 	ColonyService.handle("TutorialGive", function(colony: Colony, kind: string)
 		local data = colony.data

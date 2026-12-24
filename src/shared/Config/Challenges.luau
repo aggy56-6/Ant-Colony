@@ -52,6 +52,9 @@ local Challenges = {
 		held = function(me: Types.PlayerState): number
 			return me.derived.conquered
 		end,
+		land = function(me: Types.PlayerState): number -- a prestige gives it back
+			return math.max(0, count(me.land) - #Game.START_CHUNKS)
+		end,
 	} :: { [string]: (Types.PlayerState) -> number },
 	-- Counted from Bus.feat, one name for both.
 	counted = { "kill", "capture" },
@@ -68,9 +71,7 @@ local list: { Challenge } = {
 	{ id = "workers", name = "Full House", text = "House %s workers", icon = "worker", tone = "honey",
 		steps = { 40, 120, 300, 600, 1000 }, have = best("workers") },
 	{ id = "land", name = "Room to Grow", text = "Buy %s patches of land", icon = "shovel", tone = "bark",
-		steps = { 2, 8, 16, 28, 45 }, have = function(me)
-			return math.max(0, count(me.land) - #Game.START_CHUNKS)
-		end },
+		steps = { 2, 8, 16, 28, 45 }, have = best("land") },
 	{ id = "index", name = "Collector", text = "Find %s kinds of buildings", icon = "book", tone = "dew",
 		steps = { 12, 25, 40, 60, 80 }, have = function(me)
 			return count(me.index)

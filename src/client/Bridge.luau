@@ -32,7 +32,7 @@ return {
 	did = Signal.new() :: Signal.Signal<string, any?>,
 	daily = Signal.new() :: Signal.Signal<number, any, number?>, -- a daily reward was claimed: which day, what came out, how many of a star one has
 	gift = Signal.new() :: Signal.Signal<any>, -- the welcome gift was opened; what was in it
-	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies" "games"
+	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies" "games" "prestige"
 	game = Signal.new() :: Signal.Signal<string>, -- play this one of the Ant Games, standing at the mound
 	walk = Signal.new() :: Signal.Signal<string>, -- "Show me!": start this lesson from Config/Walkthroughs
 	offer = Signal.new() :: Signal.Signal<string>, -- Roblox's purchase prompt is about to open for this product or pass key

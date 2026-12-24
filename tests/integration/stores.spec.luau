@@ -16,6 +16,7 @@ local WAR = {
 	"DevService",
 	"AdminService",
 	"TrialService", -- it copies the army
+	"SpellService", -- it strikes soldiers
 }
 local function boot(options)
 	local h = Harness.new(options)

@@ -258,6 +258,15 @@ local function vacate(colony: Colony)
 	World.set({ "plots", colony.slot }, { land = {}, buildings = {} })
 end
 
+-- Lets a player's colony begin again where it is: everything in the yard that knows it lets go of it, `change` rewrites its
+-- data, and it settles in anew. `change` must not yield.
+function ColonyService.startOver(colony: Colony, change: () -> ())
+	Bus.vacating:Fire(colony)
+	World.set({ "plots", colony.slot, "buildings" }, {})
+	change()
+	settle(colony)
+end
+
 -- Nobody receives a wild colony's own state, so its writes are applied and forgotten.
 local function mute(root: any): Patch.Writer
 	return {

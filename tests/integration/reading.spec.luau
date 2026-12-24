@@ -15,6 +15,7 @@ local OFTEN = { -- shown to everybody, or full of their own words
 	"^trial_",
 	"^supercolony",
 	"^premium",
+	"^prestige",
 	"^settings",
 	"^popup",
 	"^offline_rich",

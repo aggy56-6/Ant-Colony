@@ -160,7 +160,7 @@ function QuestService.Start()
 			colony:give("amber", tier.amber)
 		end
 		if tier.building then
-			BuildingService.addItem(colony, tier.building, 1)
+			BuildingService.addItem(colony, tier.building, 1, true)
 		end
 		return true, tier
 	end)

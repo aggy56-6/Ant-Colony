@@ -17,6 +17,7 @@ local Pictures = {
 		86774177879431, -- called one barracks on Roblox
 		87337526615618,
 		90383401584713, -- called two icons on Roblox
+		0, -- the prestige icon, not uploaded yet
 	} :: { number },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows

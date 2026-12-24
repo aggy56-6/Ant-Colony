@@ -71,13 +71,14 @@ local function run(t, minutes, seed)
 		owned[id][item] = if total ~= 0 then total else nil
 	end
 	local addItem = BuildingService.addItem
-	BuildingService.addItem = function(colony, item, n)
-		addItem(colony, item, n)
+	BuildingService.addItem = function(colony, item, n, gift)
+		addItem(colony, item, n, gift)
 		if not moving then
 			expect(colony.id, item, n)
 		end
 	end
 
+	local census
 	local function request(i, name, ...)
 		local player = seats[i].player
 		local args = table.pack(...)
@@ -92,13 +93,15 @@ local function run(t, minutes, seed)
 				accepted += 1
 				if selling then
 					expect(colony.id, selling.id, -1)
+				elseif name == "Prestige" then
+					owned[colony.id] = census(colony.data)
 				end
 			end
 		end)
 		moving = false
 	end
 
-	local function census(data)
+	function census(data)
 		local out = {}
 		for id, n in data.inventory do
 			out[id] = (out[id] or 0) + n
@@ -139,7 +142,14 @@ local function run(t, minutes, seed)
 	end
 
 	local trialRuns, gameRuns = {}, {} -- [seat] = run id
+	local Prestige = h:shared("Logic/Prestige")
 	local actions = {
+		Prestige = function(i, data)
+			if chance(0.05) then
+				data.stats.earn = data.prestige.earned + Prestige.need(data.prestige.level)
+			end
+			request(i, "Prestige")
+		end,
 		Place = function(i, data)
 			local id = anyKey(data.inventory) or "crumb_pile"
 			if chance(0.5) then

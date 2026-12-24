@@ -346,6 +346,23 @@ icon("colony", { yaw = 20, pitch = 14 }, function(m, color)
 	rod(m, V(0, 0.6, 0), V(0, 2, 0), 0.16, WOOD)
 	box(m, CF(0.5, 1.6, 0), V(0.95, 0.65, 0.12), color)
 end)
+icon("prestige", { yaw = 18, pitch = 12 }, function(m) -- a star rising out of the mound
+	Kit.stack(m, CF(0, -1.5, 0), 1.2, 3.2, 1.3, 5, { color = rgb(170, 104, 58) })
+	egg(m, CF(0, -1.2, -1.35), V(0.8, 0.8, 0.5), BLACK)
+	for i = 0, 4 do
+		local a = i / 5 * 2 * pi
+		for step, d in { 0.95, 0.72, 0.46, 0.22 } do -- arms that run out in a point
+			local from, to = (step - 1) * 0.33, step * 0.33
+			rod(
+				m,
+				V(math.sin(a) * from, 0.75 + math.cos(a) * from, 0),
+				V(math.sin(a) * to, 0.75 + math.cos(a) * to, 0),
+				d,
+				GOLD
+			)
+		end
+	end
+end)
 icon("sell", { yaw = 20, pitch = 14 }, function(m) -- sack of sugar
 	egg(m, CF(0, -0.35, 0), V(2.5, 2.3, 2.2), rgb(222, 168, 100))
 	Kit.cylinder(m, CF(0, 0.75, 0), 0.24, 1.25, { color = RED })

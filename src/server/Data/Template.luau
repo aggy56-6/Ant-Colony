@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Challenges = require(Shared.Config.Challenges)
 local Game = require(Shared.Config.Game)
+local Prestige = require(Shared.Logic.Prestige)
 local Protection = require(Shared.Logic.Protection)
 local Queens = require(Shared.Config.Queens)
 
@@ -83,6 +84,8 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 			extra = 0,
 			places = {},
 		},
+		prestige = { level = 0, earned = 0, built = 0 },
+		kept = {},
 		protection = Game.PROTECTION.SECONDS,
 	}
 end
@@ -113,6 +116,7 @@ local RECORDS = {
 	"identity",
 	"supercolony",
 	"daily",
+	"prestige",
 }
 
 -- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it
@@ -130,6 +134,7 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 		saved.version = v + 1
 	end
 	local challenged, sheltered = saved.challenges ~= nil, saved.protection ~= nil
+	local counted = saved.kept ~= nil
 	local introduced = saved.queens ~= nil and saved.queens.met ~= nil
 	for key, value in fresh :: any do
 		if saved[key] == nil then
@@ -149,6 +154,9 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 			saved.queens.met[id] = true
 			saved.queens.owned[id] = math.min(copies, Queens.LEVELS)
 		end
+	end
+	if not counted then
+		saved.kept = Prestige.fromOldSave(saved)
 	end
 	if not challenged then
 		saved.challenges.best = Challenges.fromOldSave(saved)

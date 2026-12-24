@@ -27,6 +27,7 @@ local COMMANDS = {
 	land = true,
 	learn = true,
 	rush = true,
+	prestige = true,
 	shield = true,
 	games = true,
 	bots = true,

@@ -19,6 +19,7 @@ local Shop = require(Shared.Config.Shop)
 local Spells = require(Shared.Config.Spells)
 local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Economy = require(Shared.Logic.Economy)
+local Prestige = require(Shared.Logic.Prestige)
 local Protection = require(Shared.Logic.Protection)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
@@ -558,6 +559,7 @@ function Hud.mount(layer: Instance): Hud
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
 	local gamesChip: { button: TextButton, label: TextLabel }? = nil -- only there while one of the Ant Games is ready
 	local spellChip: { button: TextButton, label: TextLabel }? = nil -- only when a queen's spell is ready, or nearly
+	local prestigeChip: { button: TextButton, label: TextLabel }? = nil -- only there once it is not far off
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
 	for i, boost in Shop.boosts do
 		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
@@ -627,6 +629,21 @@ function Hud.mount(layer: Instance): Hud
 		if spellChip then
 			spellChip.label.Text = if rest > 0 then Format.time(math.ceil(rest)) else "Spell!"
 		end
+		local rising = Prestige.near(me()) or Walkthroughs.current(me()) == Walkthroughs.byId.prestige
+		if rising and not prestigeChip then
+			local button, label = chip(3, "prestige", open("prestige"))
+			button.Name = "Prestige"
+			Guide.mark("chip:prestige", button)
+			prestigeChip = { button = button, label = label }
+		elseif prestigeChip and not rising then
+			prestigeChip.button:Destroy()
+			prestigeChip = nil
+		end
+		if prestigeChip then
+			local ready = Prestige.ready(me())
+			prestigeChip.label.Text = if ready then "Prestige!" else Facts.pct(Prestige.share(me()))
+			prestigeChip.label.TextColor3 = if ready then Color3.fromRGB(255, 222, 110) else Theme.white
+		end
 		local safe = me().derived.protectedUntil
 		if safe and not shieldChip then
 			local button, label = chip(0, "shield", aboutProtection)
@@ -640,7 +657,8 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = known and (not compact or not (gamesChip or spellChip or safe) or event.id ~= nil)
+		eventChip.Visible = known
+			and (not compact or not (gamesChip or spellChip or prestigeChip or safe) or event.id ~= nil)
 		if spellChip and compact then
 			local others = 0
 			for _, c in chips:GetChildren() :: { any } do
