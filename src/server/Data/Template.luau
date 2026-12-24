@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Challenges = require(Shared.Config.Challenges)
 local Game = require(Shared.Config.Game)
+local Queens = require(Shared.Config.Queens)
 
 local Template = {}
 
@@ -39,7 +40,7 @@ function Template.new(now: number): Types.Profile
 		land = land,
 		digQueue = {},
 		research = { done = {}, active = {}, queue = {} },
-		queens = { owned = {}, equipped = {}, rolls = 0, freeRollUsed = false },
+		queens = { owned = {}, met = {}, equipped = {}, rolls = 0, freeRollUsed = false },
 		crafting = {},
 		quests = { day = 0, slots = {}, completed = 0, tierClaimed = 0 },
 		hourly = { hour = 0, slots = {}, bonus = false, captured = {}, duels = 0 },
@@ -108,6 +109,7 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 		saved.version = v + 1
 	end
 	local challenged = saved.challenges ~= nil
+	local introduced = saved.queens ~= nil and saved.queens.met ~= nil
 	for key, value in fresh :: any do
 		if saved[key] == nil then
 			saved[key] = value
@@ -118,6 +120,13 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 			if saved[key][field] == nil then
 				saved[key][field] = value
 			end
+		end
+	end
+	if not introduced then
+		-- Copies used to pile up without a use. They become levels, as far as those go.
+		for id, copies in saved.queens.owned do
+			saved.queens.met[id] = true
+			saved.queens.owned[id] = math.min(copies, Queens.LEVELS)
 		end
 	end
 	if not challenged then

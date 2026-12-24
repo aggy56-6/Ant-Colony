@@ -91,7 +91,7 @@ local list: { Challenge } = {
 		steps = { 1, 5, 15, 40, 100 }, have = stat("boss") },
 	{ id = "queens", name = "Royal Guests", text = "Hatch %s different queens", one = "Hatch a queen", icon = "queens", tone = "plum",
 		steps = { 1, 3, 6, 10, 15 }, have = function(me)
-			return count(me.queens.owned)
+			return count(me.queens.met)
 		end },
 	{ id = "quests", name = "Quest Master", text = "Finish %s daily or hourly quests", icon = "quests", tone = "leaf",
 		steps = { 5, 30, 100, 300, 800 }, have = function(me)

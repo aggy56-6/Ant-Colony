@@ -80,7 +80,7 @@ local function stocked(me, world, h, shared_)
 		me.research.done[def.id] = true
 	end
 	for _, queen in shared_("Config/Queens").list do
-		me.queens.owned[queen.id] = 88
+		me.queens.owned[queen.id], me.queens.met[queen.id] = 5, true
 	end
 end
 
@@ -260,7 +260,13 @@ return {
 				old:Destroy()
 			end
 		end
-		w.env.spawn(Reveal.play, layer, { id = queen.id, duplicate = queen.rarity == "Common", amber = 88 })
+		w.env.spawn(Reveal.play, layer, {
+			id = queen.id,
+			duplicate = true,
+			level = 5,
+			amber = shared(w, "Logic/Court").refund(queen, 125),
+			full = queen.rarity == "Common",
+		})
 		for _, shade in layer:GetChildren() do
 			if shade:IsA("TextButton") then
 				w.h:fire(shade, "Activated")

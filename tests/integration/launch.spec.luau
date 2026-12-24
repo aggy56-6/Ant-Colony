@@ -498,7 +498,7 @@ return {
 			c:set({ "research", "done", def.id }, true)
 		end
 		for _, q in h:shared("Config/Queens").list do
-			c:set({ "queens", "owned", q.id }, 1)
+			c:set({ "queens", "met", q.id }, true)
 		end
 		for name, value in
 			{

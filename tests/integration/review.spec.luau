@@ -181,7 +181,7 @@ return {
 		h:leave(p)
 		h:advance(1)
 		local old = record(h, 1)
-		old.data.queens = { owned = { breeze = 1 } }
+		old.data.queens = { owned = { breeze = 1, clove = 12 } }
 		old.data.quests = { day = 0, slots = {} }
 		old.data.research = { done = { bite_1 = true } }
 		old.data.shop = { items = { { id = "retired_thing", stock = 2 } } }
@@ -189,6 +189,8 @@ return {
 		write(h, 1, old)
 		p, c = join(h, 1)
 		t.eq(c.data.queens.owned.breeze, 1)
+		t.eq(c.data.queens.owned.clove, 5, "copies become levels")
+		t.eq(c.data.queens.met, { breeze = true, clove = true })
 		t.eq(c.data.queens.equipped, {})
 		t.eq(c.data.queens.freeRollUsed, false)
 		t.eq(c.data.quests.completed, 0)
@@ -304,13 +306,13 @@ return {
 		end
 		h:request(p, "EquipQueen", "obsidian", true)
 		h:advance(30)
-		t.eq(#soldiers(h, "1"), 28)
+		t.eq(#soldiers(h, "1"), 32)
 		h:request(p, "EquipQueen", "obsidian", false)
 		t.eq(#soldiers(h, "1"), 20)
 		t.eq(c.data.derived.soldierCap, 20)
 
 		h:request(p, "EquipQueen", "mirage", true)
-		t.eq(c.data.derived.conquerCap, 11)
+		t.eq(c.data.derived.conquerCap, 12)
 		for i = 1, 6 do
 			World.set({ "territories", "twig_" .. i, "owner" }, "1")
 			World.set({ "territories", "pebble_" .. i, "owner" }, "1")

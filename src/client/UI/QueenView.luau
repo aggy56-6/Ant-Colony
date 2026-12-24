@@ -3,8 +3,10 @@
 -- hundred parts a step, so a screen shows a few at most; everywhere else Icons.queen is enough.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Queens = require(ReplicatedStorage.Shared.Models.Queens)
+local Config = require(ReplicatedStorage.Shared.Config.Queens)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
+local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 
 export type Doing = "enter" | "crowned" | "own"
@@ -43,5 +45,26 @@ function QueenView.new(id: string, props: Ui.Props, aspect: number, first: Doing
 			doing, since = (rig :: any)[what], nil
 		end,
 	}
+end
+
+-- Her level as a row of dots, `size` high. Returns the row and a function that lights the first so many.
+function QueenView.dots(size: number, props: Ui.Props): (Frame, (number) -> ())
+	local dots: { Frame } = {}
+	for i = 1, Config.LEVELS do
+		dots[i] = Ui.frame({
+			LayoutOrder = i,
+			Size = UDim2.fromOffset(size, size),
+			BackgroundColor3 = Theme.soilDark,
+		}, { Ui.round(), Ui.stroke(2.5) })
+	end
+	local row =
+		Ui.frame({ Name = "Level", Size = UDim2.fromOffset(Config.LEVELS * (size + 5) - 5, size) }, dots)
+	Ui.list("x", 5).Parent = row
+	return Ui.apply(row, props),
+		function(level: number)
+			for i, dot in dots do
+				dot.BackgroundColor3 = if i <= level then Theme.tones.honey.light else Theme.soilDark
+			end
+		end
 end
 return QueenView

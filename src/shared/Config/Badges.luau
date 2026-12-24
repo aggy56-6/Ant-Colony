@@ -87,7 +87,7 @@ local list: { Badge } = {
 		name = "Royal Visit",
 		desc = "Welcome your first queen to the court.",
 		earned = function(me)
-			return next(me.queens.owned) ~= nil
+			return next(me.queens.met) ~= nil
 		end,
 	},
 	{
@@ -156,7 +156,7 @@ local list: { Badge } = {
 		name = "Royal Family",
 		desc = "Welcome ten different queens.",
 		earned = function(me)
-			return count(me.queens.owned) >= 10
+			return count(me.queens.met) >= 10
 		end,
 	},
 	{

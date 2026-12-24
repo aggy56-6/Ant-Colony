@@ -234,10 +234,11 @@ return {
 			t.ok(not e.boss or Units.byId[e.boss])
 		end
 		local total = 0
-		for _, q in Queens.list do
-			total += q.weight
+		for rarity, percent in Queens.chance do
+			total += percent
+			t.ok(#Queens.byRarity[rarity] > 0, rarity)
 		end
-		t.near(total, 100, 1.5, "queen odds should total about 100%")
+		t.near(total, 100, 1e-6, "queen odds total 100%")
 		for _, s in Game.START_BUILDINGS do
 			t.eq(Grid.blocked(Buildings.byId, land, {}, Buildings.get(s.id), s.x, s.z, s.rot), nil)
 		end

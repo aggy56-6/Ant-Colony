@@ -4,7 +4,6 @@ local Digging = h:shared("Logic/Digging")
 local Production = h:shared("Logic/Production")
 local Economy = h:shared("Logic/Economy")
 local Buildings = h:shared("Config/Buildings")
-local Queens = h:shared("Config/Queens")
 local Game = h:shared("Config/Game")
 local Template = h:serverModule("Data/Template")
 
@@ -182,16 +181,5 @@ return {
 			return n
 		end
 		t.ok(epics(3) > epics(1) * 1.2)
-	end,
-	["queen chances add up and follow luck"] = function(t)
-		for _, luck in { 1, 1.75 } do
-			local sum = 0
-			for _, q in Queens.list do
-				sum += Economy.queenChance(q, luck)
-			end
-			t.eq(sum, 1)
-		end
-		local titan = Queens.byId.primordia
-		t.ok(Economy.queenChance(titan, 2) > Economy.queenChance(titan, 1))
 	end,
 }
