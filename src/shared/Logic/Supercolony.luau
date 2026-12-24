@@ -152,7 +152,13 @@ local function add(doc: Doc, uid: string, info: Info, now: number)
 end
 
 local function remember(doc: Doc, uid: string, now: number, banned: number?)
-	doc.left[uid] = { seq = Logic.received(doc, uid), at = now, banned = banned }
+	local old = doc.left[uid]
+	doc.left[uid] = {
+		seq = Logic.received(doc, uid),
+		at = now,
+		banned = banned,
+		mate = if doc.members[uid] or (old and old.mate) then true else nil,
+	}
 	while Logic.count(doc.left) > MAX_LEFT do
 		local oldest: string? = nil
 		for id, row in doc.left do
@@ -370,15 +376,119 @@ function Logic.deliver(
 	return fresh
 end
 
--- How many trophies a member can still take from one rival today.
-function Logic.trophiesLeft(mine: Types.SupercolonyMembership, rival: string, now: number): number
-	local taken = if mine.day == now // 86400 then mine.victims[rival] or 0 else 0
-	return math.max(0, Config.VICTIM_CAP - taken)
+---------------------------------------------------------------- winning trophies
+
+type Membership = Types.SupercolonyMembership
+
+-- What was taken from this rival's purse and has not come back yet.
+local function taken(mine: Membership, rival: string, now: number): number
+	local days = math.max(0, now // 86400 - mine.day)
+	return math.max(0, (mine.victims[rival] or 0) - days * Config.VICTIM_REFILL)
 end
 
--- And with land and bosses together.
-function Logic.extraLeft(mine: Types.SupercolonyMembership, now: number): number
-	return math.max(0, Config.EXTRA_CAP - (if mine.day == now // 86400 then mine.extra else 0))
+-- How many trophies a member can still win today, whatever the way.
+function Logic.dayLeft(mine: Membership, now: number): number
+	return math.max(0, Config.DAY_CAP - (if mine.day == now // 86400 then mine.won else 0))
+end
+
+-- From one rival.
+function Logic.trophiesLeft(mine: Membership, rival: string, now: number): number
+	return math.min(math.max(0, Config.VICTIM_CAP - taken(mine, rival, now)), Logic.dayLeft(mine, now))
+end
+
+-- With land and bosses together.
+function Logic.extraLeft(mine: Membership, now: number): number
+	local extra = if mine.day == now // 86400 then mine.extra else 0
+	return math.min(math.max(0, Config.EXTRA_CAP - extra), Logic.dayLeft(mine, now))
+end
+
+function Logic.placePaid(mine: Membership, place: string, now: number): boolean
+	return mine.day == now // 86400 and mine.places[place] == true
+end
+
+-- What capturing a kind of land pays at best.
+function Logic.landPay(kind: string): number
+	for _, way in Config.ways do
+		if way.id == "land" and way.pays then
+			return way.pays[kind] or 0
+		end
+	end
+	return 0
+end
+
+function Logic.bossPay(unit: string): number
+	for _, way in Config.ways do
+		if way.id == "bosses" and way.pays then
+			return way.pays[unit] or 0
+		end
+	end
+	return 0
+end
+
+-- Whether these two were in this group together until lately. Members would otherwise step out to be beaten for trophies.
+function Logic.parted(doc: Doc, uid: string, now: number): boolean
+	local gone = doc.left[uid]
+	return gone ~= nil and gone.mate == true and now - gone.at < Config.PARTED
+end
+
+-- The three below add to the member's counts and return how many trophies were won.
+local function win(mine: Membership, amount: number, rival: string?, extra: boolean, now: number): number
+	local day = now // 86400
+	if mine.day ~= day then
+		local victims: { [string]: number } = {}
+		for id in mine.victims do
+			local n = taken(mine, id, now)
+			victims[id] = if n > 0 then n else nil
+		end
+		mine.victims, mine.won, mine.extra, mine.places, mine.day = victims, 0, 0, {}, day
+	end
+	amount = math.min(amount, Logic.dayLeft(mine, now))
+	if rival then
+		amount = math.min(amount, Logic.trophiesLeft(mine, rival, now))
+	end
+	if extra then
+		amount = math.min(amount, Logic.extraLeft(mine, now))
+	end
+	if amount <= 0 then
+		return 0
+	end
+	mine.won += amount
+	if rival then
+		mine.victims[rival] = (mine.victims[rival] or 0) + amount
+	end
+	if extra then
+		mine.extra += amount
+	end
+	return amount
+end
+
+function Logic.winSoldier(mine: Membership, rival: string, now: number): number
+	return win(mine, 1, rival, false, now)
+end
+
+function Logic.winBoss(mine: Membership, unit: string, now: number): number
+	return win(mine, Logic.bossPay(unit), nil, true, now)
+end
+
+-- `rival` held the place and lost `fallen` soldiers over it; without one it was the garrison's. Land that nobody fought
+-- for was a gift or an oversight, so it pays no more than soldiers fell.
+function Logic.winLand(
+	mine: Membership,
+	place: string,
+	kind: string,
+	rival: string?,
+	fallen: number,
+	now: number
+): number
+	if Logic.placePaid(mine, place, now) then
+		return 0
+	end
+	local pay = Logic.landPay(kind)
+	local won = win(mine, if rival then math.min(pay, fallen) else pay, rival, true, now)
+	if won > 0 then
+		mine.places[place] = true
+	end
+	return won
 end
 
 function Logic.summary(doc: Doc): Types.SupercolonySummary

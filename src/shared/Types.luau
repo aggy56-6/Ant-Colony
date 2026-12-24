@@ -286,9 +286,11 @@ export type SupercolonyMembership = {
 	seq: number, -- last batch number handed out
 	outbox: { SupercolonyBatch }, -- not confirmed in the shared document yet
 	chestWeek: number, -- last weekly chest opened
-	day: number, -- `victims` counts this day's trophies by rival user id
-	victims: { [string]: number },
-	extra: number, -- and this day's trophies from land and bosses
+	day: number, -- the UTC day of the counts below; Logic/Supercolony brings them up to date
+	victims: { [string]: number }, -- rival user id -> trophies taken from their purse; some come back every day
+	won: number, -- this day's trophies
+	extra: number, -- and those of them from land and bosses
+	places: { [string]: boolean }, -- territory ids that paid this day
 }
 -- Once sealed a batch never changes, and its number makes sure the shared document counts it once.
 export type SupercolonyBatch = {
@@ -326,7 +328,8 @@ export type Supercolony = {
 	trophies: number,
 	members: { [string]: SupercolonyMember },
 	requests: { [string]: { name: string, strength: number, seq: number, at: number } },
-	left: { [string]: { seq: number, at: number, banned: number? } }, -- former members; empty on clients
+	-- Former members, or people who took a request back; `mate` tells them apart. Empty on clients
+	left: { [string]: { seq: number, at: number, banned: number?, mate: boolean? } },
 	research: { [string]: number }, -- perk id -> level
 	week: { id: number, progress: { [string]: number } },
 }
@@ -357,6 +360,7 @@ export type Derived = {
 	conquered: number,
 	conquerCap: number,
 	drop: AmberDrop?, -- lying on the player's own land right now
+	parted: { [string]: boolean }, -- user ids here who were in one supercolony with the player lately: no trophies
 	leftLand: { [string]: number }, -- territory id -> when it can be taken again after giving it up
 	armySlots: number,
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
@@ -410,6 +414,7 @@ export type PublicTerritory = {
 	contested: boolean,
 	protectedUntil: number?,
 	defenders: number, -- hostile units left inside
+	bare: boolean?, -- held until a moment ago: free, and its garrison is not back yet
 	guards: { Posting }?, -- a garrison that follows the strongest colony (`matches`): what it is made of now
 }
 -- Enemy camps during an event; their ids are valid SendArmy targets while they stand
