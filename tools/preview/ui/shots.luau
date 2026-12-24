@@ -467,19 +467,14 @@ local SHOTS = {
 				color = rgb(226, 72, 60),
 				mine = true,
 			})
-			sign(
-				0.86,
-				0.42,
-				110,
-				{
-					id = 2,
-					name = "Birch",
-					username = "birch99",
-					color = rgb(70, 140, 235),
-					mine = false,
-					safe = true,
-				}
-			)
+			sign(0.86, 0.42, 110, {
+				id = 2,
+				name = "Birch",
+				username = "birch99",
+				color = rgb(70, 140, 235),
+				mine = false,
+				safe = true,
+			})
 			gui.Parent = w.player.PlayerGui
 		end,
 	},
