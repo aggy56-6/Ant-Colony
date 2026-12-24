@@ -1138,7 +1138,7 @@ end
 local function digs(ctx: Window.Context)
 	local _, _, crew = Art.section("", Theme.tones.honey.face, { Parent = ctx.body })
 	ctx.observe("me.derived", function(derived: any)
-		crew.Text = `{derived.diggersBusy} of {derived.diggers} diggers at work`
+		crew.Text = Facts.diggers(derived)
 	end)
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 42),

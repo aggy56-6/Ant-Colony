@@ -95,6 +95,21 @@ function Economy.placed(data: Types.Profile, id: string): number
 	return n
 end
 
+-- Sugar for the next `count` copies.
+function Economy.price(data: Types.Profile, def: Types.BuildingDef, count: number?): number
+	local n, dearer = count or 1, def.dearer
+	if not dearer then
+		return def.cost * n
+	end
+	local each = def.cost * dearer ^ (Economy.placed(data, def.id) + (data.inventory[def.id] or 0))
+	local total = 0
+	for _ = 1, n do
+		total += each
+		each *= dearer
+	end
+	return total
+end
+
 -- Copies a colony may still get before the building's limit, counting its inventory.
 function Economy.room(data: Types.Profile, def: Types.BuildingDef): number
 	if not def.limit then

@@ -480,6 +480,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			Parent = root,
 		})
 		panel = shade
+		Ui.floor(shade) -- the fight's own buttons lie under it
 		Ui.title("Pick an upgrade!", 56, "gold", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 0.53, -height / 2 - 14),

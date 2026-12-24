@@ -8,6 +8,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Challenges = require(Shared.Config.Challenges)
 local Hourly = require(Shared.Config.Hourly)
 local Materials = require(Shared.Config.Materials)
+local Queens = require(Shared.Config.Queens)
 local Quests = require(Shared.Config.Quests)
 local Research = require(Shared.Config.Research)
 local Territories = require(Shared.Config.Territories)
@@ -327,6 +328,48 @@ function Facts.workforce(me: Types.PlayerState): (string, boolean, string)
 		if have > wanted
 			then `Every job is filled. Free workers: {have - wanted}. Build more foragers!`
 			else "Every job is filled. New foragers will need more workers!"
+end
+
+-- The Diggers counter. Not "9/11": beside counters that show how many there are of how many can be, that reads as two
+-- more to buy.
+function Facts.diggers(derived: { [string]: any }): string
+	return `Diggers: {derived.diggers}, {math.max(0, derived.diggers - derived.diggersBusy)} free`
+end
+
+-- Where to get more of what this building gives, once there are as many of it as may be.
+function Facts.others(me: Types.PlayerState, def: Types.BuildingDef): string?
+	local modifier = if def.modifiers then def.modifiers[1] else nil
+	if not modifier then
+		return nil
+	end
+	local function gives(modifiers: { Types.Modifier }?): boolean
+		for _, m in modifiers or {} :: { Types.Modifier } do
+			if m.stat == modifier.stat and m.value > 0 then
+				return true
+			end
+		end
+		return false
+	end
+	local ways: { string } = {}
+	for _, node in Research.list do
+		if gives(node.modifiers) and not me.research.done[node.id] then
+			table.insert(ways, `learn {node.name}`)
+			break
+		end
+	end
+	for _, other in Buildings.list do
+		if gives(other.modifiers) and (other.shop or other.amber) and Economy.room(me, other) > 0 then
+			table.insert(ways, `{if other.amber then "find" else "buy"} the {other.name}`)
+			break
+		end
+	end
+	for _, queen in Queens.list do
+		if gives(queen.modifiers) and not me.queens.owned[queen.id] then
+			table.insert(ways, `invite {queen.name}`)
+			break
+		end
+	end
+	return if #ways > 0 then `For more, {table.concat(ways, " or ")}!` else nil
 end
 
 -- What waits in a granary, the most first, with its total.

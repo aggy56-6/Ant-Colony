@@ -210,6 +210,7 @@ function Popups.dialog(
 		body,
 		footer,
 	})
+	Ui.floor(dialog)
 	Art.dress(dialog, tone.face, width, tall, { corner = 24, sign = "•", rim = 0.45 })
 	Art.studs(dialog, tone.face, 17, 1)
 	Motion.arrive(dialog, Vector2.new(0, -70))

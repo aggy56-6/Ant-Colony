@@ -151,7 +151,7 @@ end
 local function buy(def: Types.BuildingDef, button: Ui.Button, bought: (number) -> ())
 	local count = 1
 	if bulk then
-		local money = if def.cost > 0 then State.me.sugar // def.cost else BULK
+		local money = if def.dearer then 1 elseif def.cost > 0 then State.me.sugar // def.cost else BULK
 		count = math.clamp(math.min(money, stockOf(def.id) or 1, Economy.room(State.me, def)), 1, BULK)
 	end
 	Actions.send(button, function()
@@ -164,8 +164,11 @@ local function buy(def: Types.BuildingDef, button: Ui.Button, bought: (number) -
 	end, "BuyItem", def.id, count)
 end
 
+local function cost(def: Types.BuildingDef): number
+	return Economy.price(State.me, def)
+end
 local function price(def: Types.BuildingDef): string
-	return if def.cost == 0 then "Free" else Format.short(def.cost)
+	return if def.cost == 0 then "Free" else Format.short(cost(def))
 end
 
 ---------------------------------------------------------------- the banner
@@ -189,16 +192,16 @@ local function pick(kind: string): Pick?
 				later = def
 			end
 		elseif (stockOf(def.id) or 0) > 0 and Economy.room(me, def) > 0 then
-			if def.cost <= me.sugar then
-				if not top or def.cost > top.cost then
+			if cost(def) <= me.sugar then
+				if not top or cost(def) > cost(top) then
 					top = def
 				end
-			elseif not goal or def.cost < goal.cost then
+			elseif not goal or cost(def) < cost(goal) then
 				goal = def
 			end
 		end
 	end
-	if goal and (not top or goal.cost <= me.sugar * GOAL_REACH) then
+	if goal and (not top or cost(goal) <= me.sugar * GOAL_REACH) then
 		return { def = goal, why = "goal" }
 	elseif top then
 		return { def = top, why = "best" }
@@ -348,8 +351,9 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	return function()
 		local stock = stockOf(def.id) or 0
 		note.Text = if stock == 1 then "Only 1 here!" else `{stock} on the shelf`
+		button.setText(price(def))
 		if choice.why == "goal" then
-			bar.set(State.me.sugar / def.cost, `{Format.short(State.me.sugar)} / {price(def)}`)
+			bar.set(State.me.sugar / cost(def), `{Format.short(State.me.sugar)} / {price(def)}`)
 			button.setTone("berry")
 		end
 	end
@@ -454,6 +458,9 @@ local function department(ctx: Window.Context)
 			if locked then
 				Bridge.open:Fire("research", requires)
 				return
+			elseif Economy.room(State.me, def) == 0 then
+				Bridge.toast:Fire("info", Facts.others(State.me, def) or "")
+				return
 			end
 			buy(def, button, function(count)
 				card.cheer("+" .. count)
@@ -503,7 +510,7 @@ local function department(ctx: Window.Context)
 			if locked then
 				card.setStamp("RESEARCH NEEDED", "dew", Research.byId[requires :: string].name)
 			elseif full then
-				card.setStamp("NO ROOM FOR MORE", "stone")
+				card.setStamp(if def.limit == 1 then "YOU HAVE IT" else `YOU HAVE ALL {def.limit}`, "leaf")
 			elseif stock == 0 then
 				card.setStamp("SOLD OUT", "berry")
 			elseif not stock then
@@ -511,13 +518,16 @@ local function department(ctx: Window.Context)
 			else
 				card.setStamp(nil)
 			end
-			coin.Visible = not locked
-			buyButton.setText(if locked then "Learn it" else price(def))
-			buyButton.setEnabled(locked or (stock ~= nil and stock > 0 and not full))
-			if locked then
+			local others = if full then Facts.others(me, def) else nil -- more of the same, some other way
+			coin.Visible = not locked and not full
+			buyButton.setText(
+				if locked then "Learn it" elseif others then "Get more" elseif full then "Yours" else price(def)
+			)
+			buyButton.setEnabled(locked or others ~= nil or (stock ~= nil and stock > 0 and not full))
+			if locked or others then
 				buyButton.setTone("dew")
 			else
-				buyButton.setTone(if me.sugar >= def.cost then "leaf" else "berry")
+				buyButton.setTone(if me.sugar >= cost(def) then "leaf" else "berry")
 			end
 			if robux then
 				robux.setEnabled(not locked and not full) -- sold out does not matter to it

@@ -24,6 +24,7 @@ export type BuildingDef = {
 	rarity: Rarity,
 	order: number, -- sort key inside its kind
 	cost: number, -- sugar; 0 when not sold for sugar
+	dearer: number?, -- every further copy costs this many times the one before; see Economy.price
 	amber: number?, -- amber price (Night Market or amber-priced specials)
 	robux: number?, -- suggested Robux price; needs a product id in Config/Passes to be sold
 	shop: boolean, -- can appear in the rotating shop

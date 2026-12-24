@@ -232,12 +232,7 @@ function Canvas.new(o: Options): Canvas
 
 	---------------------------------------------------------------- hands
 	local function inside(at: Vector2): boolean
-		local from, size = view.AbsolutePosition, view.AbsoluteSize
-		return at.X >= from.X
-			and at.Y >= from.Y
-			and at.X <= from.X + size.X
-			and at.Y <= from.Y + size.Y
-			and not o.covered(at)
+		return Ui.over(view, at) and not o.covered(at)
 	end
 	local function middle(): (Vector2, number, number) -- of all fingers, how far apart, how many
 		local sum, n = Vector2.zero, 0

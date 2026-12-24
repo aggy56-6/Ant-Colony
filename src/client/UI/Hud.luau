@@ -773,16 +773,18 @@ function Hud.mount(layer: Instance): Hud
 		})
 		if value ~= "workers" then
 			observe("me.derived", function(derived: any)
-				label.Text = `{name}: {derived[value]}/{derived[cap]}`
+				label.Text = if value == "diggers"
+					then Facts.diggers(derived)
+					else `{name}: {derived[value]}/{derived[cap]}`
 			end)
 		end
 		from(if value == "conquered" then 7 elseif value == "workers" then 8 else 5, row)
-		Guide.mark("count:" .. (if value == "diggersBusy" then "diggers" else value), row)
+		Guide.mark("count:" .. value, row)
 		return row, label
 	end
 	-- the tutorial explains each of these when it first matters
 	counter(3, "flag", "Conquered", Color3.fromRGB(255, 122, 104), "conquered", "conquerCap")
-	counter(4, "shovel", "Diggers", Color3.fromRGB(255, 218, 84), "diggersBusy", "diggers")
+	counter(4, "shovel", "Diggers", Color3.fromRGB(255, 218, 84), "diggers", "diggers")
 	counter(5, "soldier", "Soldiers", Color3.fromRGB(150, 226, 92), "soldiers", "soldierCap")
 	local calm = Color3.fromRGB(120, 208, 250)
 	local workerRow, workerLabel = counter(6, "worker", "Workers", calm, "workers", "workerCap")

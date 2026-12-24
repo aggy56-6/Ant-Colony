@@ -1081,128 +1081,139 @@ local function wanted(name)
 	return filter == ""
 end
 
-local shots, seen = {}, {}
-for _, size in SIZES do
-	for _, shot in SHOTS do
-		if not wanted(shot[1]) or filter == "" and shot[1]:find("^all_") and not bare then
-			continue
-		end
-		local h = Harness.new({ motion = true, viewport = roblox.Vector2.new(size[1], size[2]) })
-		local player = h:join("Maple", 1)
-		local Net = h:shared("Net")
-		h:env("server").spawn(function()
-			Net.handle("Ready", function()
-				return true
-			end)
+-- Boots the interface for one shot. `frame(w)` moves it on and says whether there was another one.
+local function stage(shot, size)
+	local h = Harness.new({ motion = true, viewport = roblox.Vector2.new(size[1], size[2]) })
+	local player = h:join("Maple", 1)
+	local Net = h:shared("Net")
+	h:env("server").spawn(function()
+		Net.handle("Ready", function()
+			return true
 		end)
-		local env = h:env("client", player)
-		h:service("UserInputService")._props.TouchEnabled = size[3]
-		h:service("UserInputService")._props.KeyboardEnabled = not size[3]
-		local client = "StarterPlayer/StarterPlayerScripts/Client/"
-		local State = h:find(client .. "State", env)
-		State.me, State.world = fake(h, function(path)
+	end)
+	local env = h:env("client", player)
+	h:service("UserInputService")._props.TouchEnabled = size[3]
+	h:service("UserInputService")._props.KeyboardEnabled = not size[3]
+	local client = "StarterPlayer/StarterPlayerScripts/Client/"
+	local State = h:find(client .. "State", env)
+	State.me, State.world = fake(h, function(path)
+		return h:shared(path, env)
+	end)
+	if shot[3] then
+		shot[3](State.me, State.world, h, function(path)
 			return h:shared(path, env)
 		end)
-		if shot[3] then
-			shot[3](State.me, State.world, h, function(path)
-				return h:shared(path, env)
-			end)
-		end
-		if
-			shot[1]:find("^premium_")
-			or shot[1]:find("live")
-			or shot[1] == "film"
-			or shot[1]:find("robux")
-		then
-			local Shop = h:shared("Config/Shop", env)
-			h.robux = {}
-			for n, list in { Shop.passes, Shop.products } do
-				for i, item in list do
-					item.id = n * 1000 + i
-					h.robux[item.id] = item.robux
-				end
+	end
+	if shot[1]:find("^premium_") or shot[1]:find("live") or shot[1] == "film" or shot[1]:find("robux") then
+		local Shop = h:shared("Config/Shop", env)
+		h.robux = {}
+		for n, list in { Shop.passes, Shop.products } do
+			for i, item in list do
+				item.id = n * 1000 + i
+				h.robux[item.id] = item.robux
 			end
-		end
-		local sheets = h:shared("Config/Pictures", env).sheets
-		for i in sheets do
-			sheets[i] = i -- as if they were uploaded
-		end
-		State.ready = true
-		local UI = h:find(client .. "Controllers/UIController", env)
-		env.spawn(UI.Init)
-		env.spawn(UI.Start)
-		h:advance(0.5)
-		local w = {
-			h = h,
-			player = player,
-			env = env,
-			scroll = function(layer, y)
-				local list = player.PlayerGui[layer]:FindFirstChildWhichIsA("ScrollingFrame", true)
-				list.CanvasPosition = roblox.Vector2.new(0, y)
-			end,
-			State = State,
-			renderer = function()
-				return h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/BuildingRenderer", env)
-			end,
-			placement = function()
-				return h:find(
-					"StarterPlayer/StarterPlayerScripts/Client/Controllers/PlacementController",
-					env
-				)
-			end,
-			tutorial = function()
-				return h:find(client .. "Controllers/TutorialController", env)
-			end,
-			tips = function()
-				return h:find(client .. "Controllers/TipsController", env)
-			end,
-			guide = function()
-				return h:find(client .. "UI/Guide", env)
-			end,
-			Bridge = h:find(client .. "Bridge", env),
-			effect = function(name, data)
-				env.spawn(function()
-					h:shared("Net")
-				end)
-				Net.fire(player, "Effect", name, data)
-			end,
-		}
-		local fine, why = pcall(shot[2], w)
-		if not fine then
-			print(`{shot[1]}: {why}`)
-			continue
-		end
-		h:advance(if shot[4] then 0.02 else 3, 1 / 30)
-		for _, e in h.errors do
-			print(`{shot[1]}: {e}`)
-		end
-		local film = shot[4]
-		local frames = if film then film[1] else 1
-		for i = 1, if type(frames) == "function" then frames(w) else frames do
-			if film then
-				film[2](w, i)
-				h:advance(film[3] or 1 / 30, if film[3] then 0.05 else 1 / 60)
-			end
-			local guis = {}
-			for _, gui in player.PlayerGui:GetChildren() do
-				if not gui:IsA("BillboardGui") then -- those belong in the world
-					local tree = visit(gui, bare)
-					local text = if bare then size[1] .. serde.encode("json", tree) else ""
-					if not bare or not seen[text] then -- the interface behind a window is checked once
-						seen[text] = true
-						table.insert(guis, tree)
-					end
-				end
-			end
-			local name = if film
-				then string.format("%s%03d_%d", shot[1], i, size[1])
-				else `{shot[1]}_{size[1]}`
-			table.insert(
-				shots,
-				{ name = name, width = size[1], height = size[2], touch = size[3], guis = guis }
-			)
 		end
 	end
+	local sheets = h:shared("Config/Pictures", env).sheets
+	for i in sheets do
+		sheets[i] = i -- as if they were uploaded
+	end
+	State.ready = true
+	local UI = h:find(client .. "Controllers/UIController", env)
+	env.spawn(UI.Init)
+	env.spawn(UI.Start)
+	h:advance(0.5)
+	local w = {
+		h = h,
+		player = player,
+		env = env,
+		scroll = function(layer, y)
+			local list = player.PlayerGui[layer]:FindFirstChildWhichIsA("ScrollingFrame", true)
+			list.CanvasPosition = roblox.Vector2.new(0, y)
+		end,
+		State = State,
+		renderer = function()
+			return h:find(client .. "Controllers/BuildingRenderer", env)
+		end,
+		placement = function()
+			return h:find(client .. "Controllers/PlacementController", env)
+		end,
+		tutorial = function()
+			return h:find(client .. "Controllers/TutorialController", env)
+		end,
+		tips = function()
+			return h:find(client .. "Controllers/TipsController", env)
+		end,
+		guide = function()
+			return h:find(client .. "UI/Guide", env)
+		end,
+		Bridge = h:find(client .. "Bridge", env),
+		effect = function(name, data)
+			env.spawn(function()
+				h:shared("Net")
+			end)
+			Net.fire(player, "Effect", name, data)
+		end,
+	}
+	shot[2](w)
+	local film = shot[4]
+	h:advance(if film then 0.02 else 3, 1 / 30)
+	local count = if film then film[1] else 1
+	local frames, at = if type(count) == "function" then count(w) else count, 0
+	function w.frame()
+		at += 1
+		if film and at <= frames then
+			film[2](w, at)
+			h:advance(film[3] or 1 / 30, if film[3] then 0.05 else 1 / 60)
+		end
+		return at <= frames
+	end
+	return w
 end
-fs.writeFile(out, serde.encode("json", shots))
-print(`{#shots} shots`)
+
+local function export()
+	local shots, seen = {}, {}
+	for _, size in SIZES do
+		for _, shot in SHOTS do
+			if not wanted(shot[1]) or filter == "" and shot[1]:find("^all_") and not bare then
+				continue
+			end
+			local fine, w = pcall(stage, shot, size)
+			if not fine then
+				print(`{shot[1]}: {w}`)
+				continue
+			end
+			local i = 0
+			while w.frame() do
+				i += 1
+				local guis = {}
+				for _, gui in w.player.PlayerGui:GetChildren() do
+					if not gui:IsA("BillboardGui") then -- those belong in the world
+						local tree = visit(gui, bare)
+						local text = if bare then size[1] .. serde.encode("json", tree) else ""
+						if not bare or not seen[text] then -- the interface behind a window is checked once
+							seen[text] = true
+							table.insert(guis, tree)
+						end
+					end
+				end
+				local name = if shot[4]
+					then string.format("%s%03d_%d", shot[1], i, size[1])
+					else `{shot[1]}_{size[1]}`
+				table.insert(
+					shots,
+					{ name = name, width = size[1], height = size[2], touch = size[3], guis = guis }
+				)
+			end
+			for _, e in w.h.errors do
+				print(`{shot[1]}: {e}`)
+			end
+		end
+	end
+	fs.writeFile(out, serde.encode("json", shots))
+	print(`{#shots} shots`)
+end
+if out and out:find("%.json$") then
+	export()
+end
+return { list = SHOTS, stage = stage } -- for tests/integration/reading.spec

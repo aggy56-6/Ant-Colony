@@ -112,14 +112,13 @@ local function build(ctx: Window.Context)
 		start = start,
 		covered = function(at)
 			for _, f in overlays do
-				if f.Visible then
-					local from, size = f.AbsolutePosition, f.AbsoluteSize
-					if
-						at.X >= from.X
-						and at.Y >= from.Y
-						and at.X <= from.X + size.X
-						and at.Y <= from.Y + size.Y
-					then
+				if not f.Visible or not Ui.over(f, at) then
+					continue
+				elseif f.BackgroundTransparency < 1 then
+					return true
+				end
+				for _, child in f:GetChildren() do -- the gaps between these are the tree's
+					if child:IsA("GuiObject") and Ui.over(child :: GuiObject, at) then
 						return true
 					end
 				end

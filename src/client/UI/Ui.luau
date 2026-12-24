@@ -184,6 +184,27 @@ function Ui.glow(thickness: number, flow: string?): Instance
 	return s
 end
 
+---------------------------------------------------------------- pointers
+
+-- Is this point of the screen, as input reports it, on that?
+function Ui.over(gui: GuiObject, at: Vector2 | Vector3): boolean
+	local from, size = gui.AbsolutePosition, gui.AbsoluteSize
+	return at.X >= from.X and at.Y >= from.Y and at.X <= from.X + size.X and at.Y <= from.Y + size.Y
+end
+-- Keeps clicks on the empty parts of a panel from whatever lies under it. `Active` does that for the world only: a
+-- button beneath an active Frame still hears the click, and only another button takes it away.
+function Ui.floor(panel: GuiObject)
+	local floor = Instance.new("TextButton")
+	floor.Name = "Floor"
+	floor.Text = ""
+	floor.AutoButtonColor = false
+	floor.Selectable = false
+	floor.BackgroundTransparency = 1
+	floor.Size = UDim2.fromScale(1, 1)
+	floor.ZIndex = 0
+	floor.Parent = panel
+end
+
 ---------------------------------------------------------------- buttons
 
 export type Button = {
