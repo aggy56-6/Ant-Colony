@@ -17,7 +17,14 @@ function dist(set, n) {
   go(1); go(-1); return d;
 }
 window.draw = name => {
-  const spec = icons[name], scene = new T.Scene(), subject = spec.make();
+  const spec = icons[name];
+  if (spec.question) {
+    const c = cv(512), g = c.getContext("2d"); g.fillStyle = BG[spec.bg]; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = g.fillStyle = "#000"; g.lineWidth = 62; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.arc(256, 172, 78, Math.PI * 1.02, Math.PI * 2.2); g.bezierCurveTo(300, 252, 256, 254, 256, 312); g.stroke();
+    g.beginPath(); g.arc(256, 402, 39, 0, 7); g.fill(); return c.toDataURL("image/png");
+  }
+  const scene = new T.Scene(), subject = spec.make();
   scene.add(subject); subject.updateMatrixWorld(true);
   const b = new T.Box3().setFromObject(subject), c = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() / 2;
   const cam = new T.OrthographicCamera(-r, r, r, -r, 0.1, r * 20);
@@ -34,6 +41,9 @@ window.draw = name => {
   // Smallest circle round the subject, then the camera is set so that circle fills the safe area.
   let px = read(fit), pts = []; for (let y = 0; y < fit; y++) for (let x = 0; x < fit; x++) if (px[(y * fit + x) * 4 + 3] > 127) pts.push([x + 0.5, y + 0.5]);
   let cx = fit / 2, cy = fit / 2, far = 0; for (let i = 0, k = 0.5; i < 4000; i++, k *= 0.998) { let f = pts[0]; far = 0; for (const p of pts) { const q = Math.hypot(p[0] - cx, p[1] - cy); if (q > far) { far = q; f = p; } } cx += (f[0] - cx) * k * 0.1; cy += (f[1] - cy) * k * 0.1; }
+  // Wide or low subjects would hang at one side of that circle: move halfway to the middle of their outline.
+  const ys = pts.map(q => q[1]), xs = pts.map(q => q[0]), mid = v => (v.reduce((a, b) => Math.min(a, b)) + v.reduce((a, b) => Math.max(a, b))) / 2;
+  cx += (mid(xs) - cx) * 0.6; cy += (mid(ys) - cy) * 0.6; far = Math.max(...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy)));
   const line = spec.line ?? 8, safe = (spec.radius ?? 219) - line, u = 2 * r / fit, half = (far + 1) * u * 256 / safe, ox = (cx - fit / 2) * u, oy = -(cy - fit / 2) * u;
   Object.assign(cam, { left: ox - half, right: ox + half, top: oy + half, bottom: oy - half }); cam.updateProjectionMatrix();
   F.setSize(N, N); F.render(scene, cam); const id = read(N); paint(false); R.setSize(N, N); R.render(scene, cam); const col = cv(), cx2 = col.getContext("2d"); cx2.drawImage(R.domElement, 0, 0);
@@ -56,6 +66,8 @@ window.draw = name => {
   if (spec.bg === "veryhard") { g.save(); g.beginPath(); g.arc(N / 2, N / 2, 227 * K, 0, 7); g.clip(); }
   g.globalAlpha = 0.2; g.filter = `blur(${5 * K}px)`; g.drawImage(put(sh), 7 * K, 10 * K); g.filter = "none"; g.globalAlpha = 1;
   if (spec.bg === "veryhard") g.restore();
+  if (spec.halo) { const h = cv(), k = h.getContext("2d"); k.drawImage(put(sh), 0, 0); k.globalCompositeOperation = "source-in"; k.fillStyle = spec.halo; k.fillRect(0, 0, N, N);
+    g.save(); g.beginPath(); g.arc(N / 2, N / 2, 227 * K, 0, 7); g.clip(); g.filter = `blur(${11 * K}px)`; g.drawImage(h, 0, 0); g.drawImage(h, 0, 0); g.restore(); }
   g.drawImage(col, 0, 0); g.drawImage(put(ov), 0, 0);
   const small = cv(512), s = small.getContext("2d"); s.imageSmoothingQuality = "high"; s.drawImage(done, 0, 0, 512, 512);
   return small.toDataURL("image/png");
