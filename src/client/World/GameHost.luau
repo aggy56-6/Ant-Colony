@@ -11,7 +11,6 @@ local Minigames = require(Shared.Config.Minigames)
 local Mound = require(Shared.Models.World.Mound)
 local Trial = require(Shared.Models.Trial)
 local Clock = require(Shared.Util.Clock)
-local Bridge = require(Client.Bridge)
 local Pace = require(Client.Pace)
 local State = require(Client.State)
 local Motion = require(Client.UI.Motion)
@@ -61,7 +60,7 @@ function GameHost.new(mound: Model): Stage
 		play = function(t, yaw, greeting)
 			local spot, state, since = hostAt(t, yaw or 0, greeting)
 			rig.at = ground * spot
-			Trial.pose(rig, state, since, 0)
+			Trial.pose(rig, state :: Trial.State, since, 0)
 		end,
 	}
 end
@@ -82,7 +81,7 @@ function GameHost.open(mound: Model)
 	prompt:SetAttribute("Screen", "games")
 	prompt.Enabled = true
 	local board = mound:FindFirstChild("Sign")
-	local title = board and board:FindFirstChildWhichIsA("TextLabel", true)
+	local title = board and (board:FindFirstChildWhichIsA("TextLabel", true) :: any) :: TextLabel?
 	if title then
 		title.Text = Minigames.NAME
 	end

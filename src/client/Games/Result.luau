@@ -132,7 +132,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		)
 		line("You won:", 26, 164, 30, "Won")
 		local tall = size - 200
-		local shown = if #given > 0 then given else { slice }
+		local shown: any = if #given > 0 then given else { slice }
 		local each = math.min(230, math.floor((wide - 10 * (#shown - 1)) / #shown))
 		local placed: string? = nil
 		for i, one in shown do
@@ -188,7 +188,8 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 				elseif not given then -- it is kept, and paid when the next game begins or at the next visit
 					Bridge.toast:Fire("info", "Slow connection. Your prize will still come!")
 				end
-				reveal(given or { slice })
+				local answer: any = given
+				reveal(answer or { slice })
 			end)
 		end)
 	end)

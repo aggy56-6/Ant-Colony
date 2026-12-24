@@ -49,9 +49,9 @@ local SCENES: { [string]: Draw } = {
 	leaf_catch = function(m, mine)
 		Kit.cylinder(m, C(0, -0.4, 0), 0.8, 9, { color = GREEN })
 		ant(m, mine, C(0, 1.1, 0) * A(0, 0.5, 0), 1.5)
-		leaf(m, C(0, 5.1, -0.4) * A(0.4, 0.5, 0.25), 4.2, rgb(120, 214, 70))
-		leaf(m, C(-3.2, 7, 0.6) * A(0.9, -0.4, 0.5), 2.6, GOLD)
-		leaf(m, C(3, 7.6, 0.4) * A(-0.7, 0.9, 0.6), 2.8, rgb(255, 130, 50))
+		leaf(m, C(0, 5.1, -0.4) * A(0.7, 0.5, 0.25), 5.4, rgb(120, 214, 70))
+		leaf(m, C(-3.2, 7, 0.6) * A(1.1, -0.4, 0.5), 3.8, GOLD)
+		leaf(m, C(3, 7.6, 0.4) * A(1, 0.6, -0.5), 4, rgb(255, 130, 50))
 	end,
 	tunnel_dash = function(m, mine)
 		for i = 0, 11 do -- the mouth of the tunnel

@@ -65,6 +65,17 @@ function Wheel.describe(slice: Types.WheelSlice): (() -> GuiObject, string, Colo
 		if amber then Theme.tones.honey.face else Theme.tones.leaf.face
 end
 
+-- The same in the few letters a slice has room for. The picture says the rest.
+local function brief(slice: Types.WheelSlice): string
+	local id = slice.id or ""
+	if slice.kind == "building" then
+		return Buildings.get(id).name
+	elseif slice.kind == "boost" then
+		return `x2 {slice.amount // 60} min`
+	end
+	return "+" .. Format.short(slice.amount)
+end
+
 -- The disc, seen from straight above. A sector is two right-angled wedges with their points in the middle.
 local function disc(colors: { Color3 }): Model
 	local m = Kit.model("Wheel")
@@ -76,7 +87,7 @@ local function disc(colors: { Color3 }): Model
 		local out = Vector3.new(math.sin(a), math.cos(a), 0)
 		local along = Vector3.new(math.cos(a), -math.sin(a), 0)
 		for side = -1, 1, 2 do
-			local up, back = -out, -along * side
+			local up, back = out * -1, along * -side
 			Kit.wedge(
 				m,
 				CFrame.fromMatrix(out * (long / 2) + along * (side * wide / 2), up:Cross(back), up, back),
@@ -106,12 +117,13 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 	})
 	-- the lens that shows a disc of radius 10 from edge to edge
 	local far = 10.4 / math.tan(math.rad(Model3D.fov / 2))
-	Model3D.view(disc(colors), { eye = CFrame.lookAt(Vector3.new(0, 0, -far), Vector3.zero) }, {
+	Model3D.view(disc(colors), { eye = CFrame.lookAt(Vector3.new(0, 0, far), Vector3.zero) }, {
 		Size = UDim2.fromScale(1, 1),
 		Parent = face,
 	})
 	for i, slice in slices do
-		local picture, text = Wheel.describe(slice)
+		local picture = Wheel.describe(slice)
+		local words = slice.kind == "building"
 		local spoke = Ui.frame({
 			Name = "Slice" .. i,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -130,11 +142,12 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 			ZIndex = 2,
 			Parent = spoke,
 		})
-		Ui.fit(text, 21, {
+		Ui.fit(brief(slice), if words then 20 else 27, {
 			Name = "What",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.185),
-			Size = UDim2.new(0.86, 0, 0, 25),
+			Position = UDim2.new(0.5, 0, 0.18, 0),
+			Size = UDim2.new(if words then 0.8 else 0.84, 0, 0, 42),
+			TextWrapped = words,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 3,
 			Parent = spoke,
@@ -142,7 +155,7 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		Ui.fit(`{slice.chance}%`, 19, {
 			Name = "Chance",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0.185, 24),
+			Position = UDim2.new(0.5, 0, 0.18, 41),
 			Size = UDim2.new(0.5, 0, 0, 22),
 			TextColor3 = Theme.spark,
 			TextXAlignment = Enum.TextXAlignment.Center,

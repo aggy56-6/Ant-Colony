@@ -599,7 +599,7 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = known and (not compact or not (on or safe) or event.id ~= nil)
+		eventChip.Visible = known and (not compact or not (gamesChip or safe) or event.id ~= nil)
 	end)
 
 	local purseRows: { Frame } = {}

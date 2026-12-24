@@ -771,7 +771,7 @@ local SHOTS = {
 		},
 	},
 	{
-		"trial_notice",
+		"games_notice",
 		function(w)
 			local notice =
 				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/NoticeController", w.env)
@@ -779,7 +779,7 @@ local SHOTS = {
 		end,
 		function(me, world, h)
 			boosted(me, world, h)
-			world.trial = { opening = 1, open = true, changesAt = h.epoch + h.time + 455 }
+			me.minigames.ready = {}
 		end,
 	},
 	{ "live_research", live("research") },
@@ -1034,6 +1034,36 @@ end
 local function door(w)
 	w.h:find("StarterPlayer/StarterPlayerScripts/Client/Trial/Door", w.env).open(function() end)
 end
+-- What a run was worth. `spins`: the wheel has been turned, to slice `index`.
+local function result(tier, index, spins)
+	return function(w)
+		local client = "StarterPlayer/StarterPlayerScripts/Client/"
+		w.env.spawn(function()
+			local me = w.h:find(client .. "State", w.env).me
+			local layer = w.player.PlayerGui.Overlay.Root
+			local dice = 0
+			local slices = w.h:shared("Logic/Wheel", w.env).slices(me, math.max(1, tier), 40, function()
+				dice = (dice + 0.37) % 1
+				return dice
+			end)
+			w.h:find(client .. "Games/Result", w.env).show(layer, {
+				game = "leaf_catch",
+				score = if tier == 0 then 0 else tier * 95,
+				tier = tier,
+				record = tier == 5,
+				unused = false,
+				spin = if tier > 0
+					then { game = "leaf_catch", tier = tier, slices = slices, index = index }
+					else nil,
+			}, function() end)
+		end)
+		w.h:advance(1.5)
+		if spins then
+			w.h:fire(w.player.PlayerGui.Overlay:FindFirstChild("Spin", true), "Activated")
+			w.h:advance(spins, 1 / 20)
+		end
+	end
+end
 local OUTCOME = {
 	score = 3120,
 	wave = 8,
@@ -1065,18 +1095,16 @@ for _, shot in
 			view.paused()
 		end) },
 		{ "trial_door", door },
+		{ "games_menu", screen("games") },
+		{ "games_wheel", result(4, 6) },
+		{ "games_turning", result(3, 5, 1.5) },
+		{ "games_won", result(5, 2, 12) },
+		{ "games_none", result(0, 1) },
 		{
-			"trial_locked",
+			"trial_lent",
 			door,
 			function(me)
 				me.queens.owned, me.queens.equipped = {}, {}
-			end,
-		},
-		{
-			"trial_used",
-			door,
-			function(me)
-				me.trial.opening = 1
 			end,
 		},
 		{ "trial_result", trial(function(view)

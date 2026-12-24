@@ -34,7 +34,7 @@ local STEERING = {
 	[Enum.KeyCode.DPadDown] = true,
 	[Enum.KeyCode.DPadLeft] = true,
 	[Enum.KeyCode.DPadRight] = true,
-} :: { [Enum.KeyCode]: boolean }
+} :: { [any]: boolean }
 
 type Game = { start: (run: Host.Run, host: Host.Host) -> Host.Playing }
 type Session = {
