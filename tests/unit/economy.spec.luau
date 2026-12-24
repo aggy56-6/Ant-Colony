@@ -3,6 +3,7 @@ local h = Harness.new()
 local Digging = h:shared("Logic/Digging")
 local Production = h:shared("Logic/Production")
 local Economy = h:shared("Logic/Economy")
+local Stock = h:shared("Logic/Stock")
 local Buildings = h:shared("Config/Buildings")
 local Game = h:shared("Config/Game")
 local Template = h:serverModule("Data/Template")
@@ -121,6 +122,7 @@ return {
 	end,
 	["shop: Commons always, no locked or maxed items, luck helps"] = function(t)
 		local data = Template.new(0)
+		data.derived = { output = {}, incomeMult = 1 }
 		data.inventory.digger_den = Buildings.get("digger_den").limit
 		local seed = 0
 		local function random()
@@ -131,7 +133,7 @@ return {
 			local n = 0
 			for _ = 1, 150 do
 				local seen = {}
-				for _, item in Economy.rollShop(data, luck, 12, random) do
+				for _, item in Stock.restock(data, luck, 12, 1, random).items do
 					local def = Buildings.get(item.id)
 					t.ok(not seen[item.id], "duplicate row")
 					seen[item.id] = true
