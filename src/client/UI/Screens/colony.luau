@@ -155,7 +155,7 @@ local function marchOn(targets: { string }, march: (boolean?) -> ())
 			Bridge.ask:Fire({
 				title = "End your protection?",
 				icon = "shield",
-				text = "This attacks another player. They can all attack you from then on, for good.",
+				text = "This attacks another player, so your protection ends for good. Then everyone can attack you too.",
 				yes = "Attack!",
 				tone = "berry",
 				onYes = function()

@@ -31,6 +31,17 @@ end
 local function boosted(me, _, h)
 	me.boosts = { sugar = h.epoch + 700, dig = h.epoch + 3000 }
 end
+-- New here, like the neighbour on plot 3
+local function sheltered(me, world, h)
+	me.derived.protectedUntil = h.epoch + h.time + 1890
+	for _, slot in { "1", "3" } do
+		local safe = me.derived.protectedUntil + (tonumber(slot) - 1) * 400
+		world.plots[slot].protectedUntil = safe
+		for _, kind in { "home_", "twig_", "pebble_" } do
+			world.territories[kind .. slot].protectedUntil = safe
+		end
+	end
+end
 -- A supercolony with every role, run by the player
 local function belong(me, _, h, shared)
 	local Logic = shared("Logic/Supercolony")
@@ -296,6 +307,28 @@ local SHOTS = {
 		end,
 	},
 	{ "hud", function() end },
+	{ "hud_protected", function() end, sheltered },
+	{
+		"hud_protected_card",
+		function(w)
+			w.h:fire(find(w.player, "Hud", "Protection"), "Activated")
+		end,
+		sheltered,
+	},
+	{ "colony_protected", screen("colony", "home_3"), sheltered },
+	{
+		"colony_protected_attack", -- asks before it ends the player's own protection
+		function(w)
+			w.Bridge.open:Fire("colony", "twig_2")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Send Army 1"), "Activated")
+		end,
+		function(me, world, h)
+			sheltered(me, world, h)
+			world.allies = {}
+			me.armies["1"].name, me.armies["1"].target = "Army 1", nil
+		end,
+	},
 	{
 		"hud_stores_near",
 		function() end,
@@ -438,7 +471,14 @@ local SHOTS = {
 				0.86,
 				0.42,
 				110,
-				{ id = 2, name = "Birch", username = "birch99", color = rgb(70, 140, 235), mine = false }
+				{
+					id = 2,
+					name = "Birch",
+					username = "birch99",
+					color = rgb(70, 140, 235),
+					mine = false,
+					safe = true,
+				}
 			)
 			gui.Parent = w.player.PlayerGui
 		end,

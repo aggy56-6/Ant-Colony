@@ -474,4 +474,57 @@ return {
 		t.eq(g.send(weak, "home_" .. strong.slot), true, "and the weak may try their luck")
 		g.h:assertClean()
 	end,
+
+	["on screen: a badge while it lasts, a question before an attack, two before giving it up"] = function(t)
+		local g = boot()
+		local other = g.join(2, "old")
+		local me, p = g.join(1, "new")
+		g.h:runScripts("client", p)
+		g.h:advance(2)
+		local gui = p.PlayerGui
+		local Bridge = g.h:find("StarterPlayer/StarterPlayerScripts/Client/Bridge", g.h:env("client", p))
+		local function button(layer, text)
+			for _, d in gui[layer]:GetDescendants() do
+				if d.Name == text and d:IsA("TextButton") then
+					return d
+				elseif d:IsA("TextLabel") and d.Text == text then
+					local b = d:FindFirstAncestorWhichIsA("TextButton")
+					if b then
+						return b
+					end
+				end
+			end
+			return nil
+		end
+		local function press(layer, text)
+			g.h:fire(button(layer, text) or error("no button " .. text, 2), "Activated")
+			g.h:advance(1)
+		end
+		local badge = button("Hud", "Protection")
+		t.ok(badge)
+		local shown = false
+		for _, d in badge:GetDescendants() do
+			shown = shown or (d:IsA("TextLabel") and d.Text:find("^%d%d min$") ~= nil)
+		end
+		t.ok(shown, "minutes left")
+		press("Hud", "Protection")
+		press("Overlay", "Cancel")
+		press("Hud", "Protection")
+		press("Overlay", "Give it up")
+		t.ok(g.Units.sim.shielded["1"], "one tap too many costs nothing")
+		press("Overlay", "Cancel")
+
+		Bridge.open:Fire("colony", "home_" .. other.slot)
+		g.h:advance(1)
+		press("Windows", "Send Army 1")
+		t.ok(g.Units.sim.shielded["1"], "asked first")
+		press("Overlay", "Cancel")
+		t.eq(me.data.armies["1"].target, nil)
+		press("Windows", "Send Army 1")
+		press("Overlay", "Attack!")
+		t.eq(me.data.armies["1"].target, "home_" .. other.slot)
+		t.eq(me.data.protection, 0)
+		t.eq(button("Hud", "Protection"), nil, "the badge goes")
+		g.h:assertClean()
+	end,
 }

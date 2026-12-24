@@ -68,6 +68,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 
 **Two players**
 14. Test tab > Clients and Servers > *2 players* > Start. Good: each sees the other's buildings and soldiers. Try an alliance, then an attack.
+- New-player protection, with 2 players: type `/shield 10` on one and `/shield off` on the other. Good: the first has a shield with minutes above the Amber, a small shield on the face over the base and see-through domes over the camp and garrison; the other is told "New here: safe for ..." when attacking there; both armies at one wild camp ignore each other. Attack the other from the protected one. Good: it asks first, then shield and domes go. Report: domes that are too bright.
 
 **Phone and controller**
 15. Test > Device > pick a phone, then Play. Good: the thumbstick works in the empty space beside the left buttons, the jump button is not covered, and nothing sits under the notch.
