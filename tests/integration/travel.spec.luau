@@ -125,7 +125,7 @@ return {
 			local h, p, colony = boot()
 			h.services.GuiService.ReducedMotionEnabled = still
 			h:runScripts("client", p)
-			h:advance(10) -- past the opening film
+			h:advance(20) -- past the loading screen and the opening film
 			local env = h:env("client", p)
 			local function client(path)
 				return h:find("StarterPlayer/StarterPlayerScripts/Client/" .. path, env)
