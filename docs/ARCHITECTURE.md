@@ -101,6 +101,8 @@ Conveniences are taught after the tutorial, each once, when they help. `Config/T
 
 The shop restocks every `Game.SHOP_RESTOCK` seconds of the wall clock, so at the same moment for everyone; `ShopService` tells the yard about that and about the Night Market.
 
+`Logic/Stock` decides what comes, with the numbers in `Config/Rarity`. The player's tier (`shop.tier`, best forager owned or easily earned, never goes back) shifts the weights; every rarity up to the next tier is promised within `sure` restocks (`shop.since` counts them); a wish (`shop.wish`) has a count of its own. Counts are saved and move only with a restock the player is there for, so rejoining gains nothing. The shop shows both on one line. `lune run tools/stock` prints the waits.
+
 A tile is 2 studs and a plot 96 x 96 of them, sold in chunks of 12 x 12. Building models are drawn at 3 studs per tile and shrunk by `Models/Buildings`. Saves from before (version 1) are converted in `Data/Template`.
 
 Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`), where one tap empties it all. Only the Auto Collect pass collects by itself; it also gives its owner room for half as much again. The reach of a building is a square (`Grid.distance`).
@@ -142,7 +144,7 @@ Every forager has `jobs` (2 for the first Commons, 15 and more from Epic on, 78 
 
 While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/World/Sky`); an event at night only adds its rain, embers or lightning. `World/Keepers` moves the four shopkeepers and flies the moth in and out. The yard's `Models/World/Market` gives them named, hinged pieces; an older saved yard still opens, but its keepers stand still.
 
-- **Stock.** `Shop.nightMarket.shelves`: each night draws a fixed number from every shelf (one great hunter, two hunters, one helper, mound upgrades, a curio), so there is something to want at every stage. The stock is the yard's, first come, first served. Prices: `lune run tools/amber`.
+- **Stock.** `Shop.nightMarket.shelves`: each night draws a fixed number from every shelf (one great hunter, two hunters, one helper, mound upgrades, a curio), so there is something to want at every stage. A row missed `wait` nights in a row goes first (counted per server). The stock is the yard's, first come, first served. Prices: `lune run tools/amber`.
 - **Powers.** Its ants can each do one thing nobody else can. Numbers and the sentence on the card are in `Units.powers`; `Sim/Combat` acts on `kind`. Web and raising work little or not at all on bosses (`BOSS_TIER`).
 - A raised enemy really died, so kills, garrisons and barracks see nothing new. What gets up is a second unit with a `master`: it fills no barracks and no soldier cap, is never saved, and leaves when its time is up or its owner goes.
 - A `champion` (Peacock Spider) has at least `share` times the health and damage of its colony's best other soldier, so a daily reward is strong at any stage. Champions are left out when the best is looked for, so two never lift each other. They keep their place at the cap like supports.
