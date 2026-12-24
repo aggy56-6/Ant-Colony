@@ -37,7 +37,7 @@ Not finished:
 
 - Sends short lists while playing. Everything on a list ships in one pull request; new requests join the open one.
 - Likes several agents at once to save time, and pictures of what changed.
-- Has limited usage: keep simulations and repeated full test runs to a minimum, and commit often.
+- Simulations and full test runs are fine. Commit often.
 - Merges pull requests personally. Finish one only when all agents are done and every test passes.
 - After a merge: GitHub Desktop, Fetch origin, Pull origin, with Rojo connected. Say clearly when the map command from `STUDIO_SETUP.md` is needed.
 - Wants plain, short explanations. No hourly scheduled tasks.
