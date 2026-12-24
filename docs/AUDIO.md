@@ -2,7 +2,7 @@
 
 The first eight were uploaded on 22 December 2026 and their ids are in `src/shared/Config/SoundIds.luau`.
 
-**Eleven new files are waiting to be uploaded** (24 December 2026): `effects_more.ogg` and the ten `music_` files whose id is still 0. Until then the older sounds and tunes play in their place, so nothing is broken or silent. Roblox limits how many sounds an account may upload a month; an account without a verified ID may have to spread them over two months. `effects_more`, `music_amber` and the four games' tunes first.
+The eleven newer ones (`effects_more` and ten `music_` files) followed on 24 December 2026.
 
 The game's music, ambience and effects go in `assets/audio`. Roblox only plays audio that has been uploaded to it, so each needs uploading once. While an id is 0 the game uses a few of Roblox's own built-in clips, and there is no music.
 
