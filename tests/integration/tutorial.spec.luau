@@ -285,8 +285,9 @@ return {
 		place("crumb_pile", 46, 2)
 		h:advance(1.3)
 		local sixth = place("crumb_pile", 34, 12)
-		h:advance(2)
-		t.eq(sixth.built, false, "from here on digging takes its time")
+		h:advance(0.5)
+		t.ok(sixth.work > 5, "from here on digging takes its time: the catalogue's, shared by five diggers")
+		t.eq(sixth.built, false)
 	end,
 
 	["the welcome gift comes once, and goals pay in order and once"] = function(t)
