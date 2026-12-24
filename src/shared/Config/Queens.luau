@@ -10,15 +10,15 @@ local Queens = {
 	byRarity = {} :: { [string]: { Types.QueenDef } },
 	-- Percent of a guest of each rarity before luck, shared by its queens. Luck multiplies every one past Common.
 	chance = {
-		Common = 41,
+		Common = 42,
 		Uncommon = 29,
 		Rare = 18,
-		Epic = 7.5,
-		Legendary = 3,
-		Mythic = 1,
-		Secret = 0.32,
-		Divine = 0.12,
-		Titan = 0.06,
+		Epic = 7.3,
+		Legendary = 2.6,
+		Mythic = 0.7,
+		Secret = 0.28,
+		Divine = 0.1,
+		Titan = 0.02,
 	} :: { [string]: number },
 	-- Royal Favour: every `every`th invite brings at least this rarity, and somebody new if there is one. Each number is
 	-- a multiple of the one before, so counting invites is all there is to remember.
@@ -96,7 +96,7 @@ queen("clove", "Clove", "Harvest Queen", "Common", { 200, 160, 80 }, { { "forage
 queen("nettle", "Nettle", "Young Queen", "Common", { 130, 180, 90 }, { { "unit.damage", "pct", 0.1 }, { "unit.hp", "pct", 0.1 } })
 queen("cobble", "Cobble", "Shellwright", "Uncommon", { 140, 140, 155 }, { { "unit.hp:heavy", "pct", 0.3 }, { "storage.cap", "pct", 0.25 } })
 queen("bristle", "Bristle", "Drill Queen", "Uncommon", { 190, 110, 70 }, { { "unit.damage:infantry", "pct", 0.2 }, { "unit.hp:infantry", "pct", 0.2 } })
-queen("fern", "Fern", "Watcher", "Uncommon", { 80, 160, 100 }, { { "unit.range", "pct", 0.15 }, { "unit.damage", "pct", 0.1 } })
+queen("fern", "Fern", "Watcher", "Uncommon", { 80, 160, 100 }, { { "unit.range", "pct", 0.2 } })
 queen("sorrel", "Sorrel", "Elder Queen", "Uncommon", { 170, 90, 80 }, { { "diggers", "add", 3 }, { "build.speed", "pct", 0.15 } })
 queen("marigold", "Marigold", "Stateswoman", "Rare", { 255, 175, 50 }, { { "income", "pct", 0.18 }, { "workers.cap", "add", 100 }, { "quest.slots", "add", 1 } })
 queen("ember", "Ember", "Kiln Queen", "Rare", { 240, 100, 50 }, { { "unit.damage:artillery", "pct", 0.35 }, { "unit.hp:artillery", "pct", 0.35 } })

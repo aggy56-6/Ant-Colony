@@ -301,7 +301,7 @@ return {
 		local Territory = h:serverModule("Services/TerritoryService")
 		local World = h:serverModule("World")
 		c.data.queens.owned = { obsidian = 1, mirage = 1 }
-		for i = 0, 14 do
+		for i = 0, 16 do
 			build(h, c, "soldier_den", 16 + (i % 5) * 6, (i // 5) * 6)
 		end
 		h:request(p, "EquipQueen", "obsidian", true)

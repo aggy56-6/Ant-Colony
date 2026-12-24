@@ -195,6 +195,16 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - **People come first.** `PlayerAdded` makes room before the save has loaded, and `ColonyService` evicts one itself should every plot be taken.
 - On clients the plot has `wild = true` and an owner id that is not a number.
 
+## The Queen's Court
+
+Numbers: `Config/Queens`. Rules: `Logic/Court`, read by both sides. Amber can be bought, so an invite is a paid random item: the chances on screen come from `Court.chances`, the same table the server draws from, with luck and Royal Favour in it. Never change one without the other; where Roblox forbids paid random items `QueenService` refuses.
+
+- **Royal Favour.** Every 10th invite is Epic or better, every 30th Legendary, every 90th Mythic, every 180th Secret, every 360th Divine, every 720th the Titan. Each number is a multiple of the one before, so `queens.rolls` is the only counter. On such an invite queens the player doesn't own come first within their rarity.
+- **A queen who comes again** waits in `queens.pending` until `AnswerQueen` keeps or refunds her, also over a lost connection. Inviting the next one keeps her. A refund is a share of the Amber that invite cost. With every level reached it is paid at once.
+- **Levels.** `queens.owned[id]` is the number of copies kept and her level, 1 to 5. `Court.modifiers` and `Court.words` give boosts and text for a level; there is no text to write by hand. Counts of slots don't grow.
+- **Selling** takes one copy, for less than a refund. The last copy steps down first. `queens.met` remembers everybody who ever came: goals, challenges and badges count that, the crown and Last Ant Standing want `owned`.
+- `lune run tools/queens` prints the days until the first queen of each rarity. Run it after changing chances, refunds or what Amber pays.
+
 ## Performance
 
 - **What nobody sees does not move.** `World/Sight` answers "is this ball in view?"; soldiers, walkers, animated buildings and flags ask it before they are posed. A walker out of view is parked far away, because it walks on and its old picture must not stay behind. Things that move ask with room for their shadow. In the interface `Motion.add` effects rest while they are hidden, switched off or scrolled away: any write makes Roblox draw that whole ScreenGui again.

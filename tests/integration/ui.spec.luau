@@ -461,7 +461,12 @@ return {
 		t.eq(w.State.me.materials.crumbs, 40, "nothing is sold from afar")
 		t.ok(w.panel(), "the merchant's window")
 		w.press("Windows", "Close")
-		Net.fire(w.player, "Effect", "queenRoll", { id = "clove", duplicate = false, amber = 0 })
+		Net.fire(
+			w.player,
+			"Effect",
+			"queenRoll",
+			{ id = "clove", duplicate = false, level = 1, amber = 0, full = false }
+		)
 		w.h:advance(6)
 		t.ok(w.has("Overlay", "Clove"), "queen shown")
 		w.press("Overlay", "Lovely!")

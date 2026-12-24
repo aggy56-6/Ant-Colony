@@ -12,6 +12,7 @@ local function boot(options)
 			"BotService",
 			"WorldService",
 			"LeaderboardService",
+			"TrialService", -- it copies the army
 			"DevService",
 		}
 	do

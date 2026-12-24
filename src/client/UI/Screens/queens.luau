@@ -22,7 +22,7 @@ local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
 
--- Small chances need more digits: 0.06% must not read as 0%.
+-- Small chances need more digits: 0.02% must not read as 0%.
 local function chanceText(chance: number): string
 	local p = chance * 100
 	return if p == 0
