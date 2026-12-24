@@ -74,7 +74,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 A counter whose second number is not something to buy up to says it in words (`Facts.diggers`, `Facts.workforce`: "11, 2 free").
 
-The Instinct Tree (`Screens/research`, `UI/Tree`) is three nests on a canvas. `Config/ResearchLayout` says where each chamber lies and how its tunnel winds; a new instinct needs a place there, and `research_layout.spec` checks that nothing runs through anything else. `Tree/Canvas` is the view: drag, flick, pinch, wheel, stick, soft edges. `Tree/Nest` builds what comes near the view, rests what is out of it and shows the state as light. Nothing on the canvas is ever turned, because `ClipsDescendants` does not cut turned things: tunnels and ants are rows of round pieces, and slanted edges are squares half faded by a gradient (`Tree/Shapes`).
+The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is three nests on a canvas. `Config/ResearchLayout` says where each chamber lies and how its tunnel winds; a new instinct needs a place there, and `research_layout.spec` checks that nothing runs through anything else. `Tree/Canvas` is the view: drag, flick, pinch, wheel, stick, soft edges. `Tree/Nest` builds what comes near the view, rests what is out of it and shows the state as light. Nothing on the canvas is ever turned, because `ClipsDescendants` does not cut turned things: tunnels and ants are rows of round pieces, and slanted edges are squares half faded by a gradient (`Tree/Shapes`).
 
 ## The first minutes
 
@@ -86,12 +86,23 @@ The Instinct Tree (`Screens/research`, `UI/Tree`) is three nests on a canvas. `C
 
 - `Facts.tutorial` works out the current step from saved state alone, so it survives leaving halfway and can never be out of order. What was answered or pressed moves the `tutorial` setting up (10, 20, 30; 100 = over). Saves from the older tutorial skip what they don't need. Who has none of a kind and can't buy one gets it (`TutorialGive`).
 - `Facts.kinds` has the name, colour, picture and role of foragers, chambers and barracks: on the card, on the answers to the two questions, and in the shop.
-- `Controllers/TutorialController` decides what is lit: `Guide.light` darkens everything around one marked button (`Guide.mark`) or one building. Around a button the dark takes the presses that miss; around a building it lets them through, since one has to walk. It lifts when there is nothing to show, during a dialog or placing, and stops taking presses after 25 s on one step. A gamepad's selection goes to the target. `World/Beacon` shows the way in the yard.
+- `client/Escort` leads through a course, the tutorial's (`TutorialController`) or a walkthrough's (`WalkController`), and decides what is lit: `Guide.light` darkens everything around one marked button (`Guide.mark`) or one building. Around a button the dark takes the presses that miss; around a building it lets them through, since one has to walk. It lifts when there is nothing to show, during a dialog or placing, and stops taking presses after 25 s on one step. A gamepad's selection goes to the target. `World/Beacon` shows the way in the yard.
 - `World/Closeup` takes the camera to the building a step is about and gives it back as soon as the player walks. Only that building shows its label (`Stores.only`). When the next thing to do is at home, the player is brought there.
 - `UI/Lesson` is the card. It moves out of the way of what is lit. Skip sits alone in the corner and asks a second time; the last button wants to be held (or pressed three times).
 - `Hud` keeps everything hidden until its part (`from(part, instance)`), offers and the shop included. Right after the tutorial only the first menus are there; `Facts.met` (first goals claimed, or minutes played) brings the rest in three groups. During the tutorial only bad news makes a toast. After the tutorial `Config/Goals` always has one next thing to do, paid by `GoalService`. Its panel in `Hud` folds into a pill (setting `goalSmall`); a finished goal always unfolds itself to be claimed.
 
 The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with the first staffed forager), and the Soldier Den in `Shop.welcomeGift`, without which the first battle is lost. `tests/integration/tutorial.spec.luau` plays it with a player who only does what is lit; `tools/preview/ui/walk.sh <dir> [WxH[t]]` turns that into a picture and the exact words for each step. `FunnelService` reports to Roblox's onboarding funnel, `Tracking.tutorial` each card; never renumber either: a changed funnel gets a new name. Most specs start with workers; `Harness.new({ fresh = true })` starts like a new player.
+
+## Walkthroughs
+
+`Config/Walkthroughs` holds short lessons ("How do I get a queen?"), each with the moment to offer it (`ready`), one line saying why, and steps that say what they wait for in the saved state. So a lesson can be left and taken up again, and a part already done is skipped.
+
+- `WalkController` offers one at a time at a quiet moment (`client/Calm`), at least `GAP` apart. The invitation starts by itself after ten seconds. "Later" brings it back once. Only `urgent` ones (land under attack) skip the queue, and only `fight` ones go on during a battle.
+- A step with `wait` shows its card for a few seconds and the lesson goes on when it is done; one with `leave` ends it for now, and it is offered again when `ready` says so. Nothing is marked as seen by that.
+- Saved in three settings: `walk` (the letter of the one that is on and its last step done by reading), `walksDone`, `walksLater`. Letters are never reused.
+- Settings > Help starts any of them (`Bridge.walk`), and so does pressing a goal with a `walk`. In this mode the dark lets presses through after eight seconds, and "Stop" is always there.
+- To point at something new: `Guide.mark` it. `Guide.wish` tells a window what to show when its button is pressed; `Guide.item` puts a building first on the hotbar.
+- **The first queen.** `royal_court` is cheap and quick on purpose, and `QueenService.giveCourt` gives the Queen's Court once (`claims.queens_court`), also to old saves without one. It is `keep`: never sold, only stashed, and dug before everything else. Where Roblox forbids paid random items (`derived.noInvites`) the lesson is not offered.
 
 ## Tips
 

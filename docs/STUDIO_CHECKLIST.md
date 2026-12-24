@@ -33,7 +33,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Place something. Good: every building stands on a tile in its rarity colour. Report: if the outlines are too strong or too weak.
 - Tap a building being dug and press "All diggers here", then again. Good: all diggers go there, then spread out.
 - Queue three researches. Good: the next starts by itself and is paid only then; "Waiting for Sugar" shows when you can't afford it.
-- Drag, flick and zoom the Instinct Tree with the mouse, on a phone (one finger, two fingers) and with a controller (right stick, triggers). Good: it glides like a map, never opens a chamber by accident, a tap always does, and the yard behind it stays still. Report: anything sticking out over the window's edge, gaps in the pointed chambers, or a hitch while dragging.
+- Drag, flick and zoom the skill tree (Skills) with the mouse, on a phone (one finger, two fingers) and with a controller (right stick, triggers). Good: it glides like a map, never opens a chamber by accident, a tap always does, and the yard behind it stays still. Report: anything sticking out over the window's edge, gaps in the pointed chambers, or a hitch while dragging.
 - Wait for the Night Market. Good: it gets dark, the moth spirals down, the sign counts down from 20 minutes; when it ends the moth flies off and day returns. Report: if the night is too dark or too bright, with a screenshot of your mound.
 - Watch the notices. Good: small, see-through, and never wide or blocky for a moment.
 
@@ -110,3 +110,10 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
 - On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
 - Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".
+
+## Walkthroughs
+
+- With 25K Sugar, wait a quiet minute: the queen invitation comes, starts by itself and leads to a crowned queen, on a phone, with a mouse and with a controller.
+- "Later", "Stop", Settings > Help, and leaving the game in the middle and coming back.
+- Let a wild colony attack your land: the invitation to defend comes during the fight and does not block walking or the camera.
+- The bigger arrow and card never cover what they point at.

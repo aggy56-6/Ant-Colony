@@ -456,10 +456,11 @@ function Lesson.mount(
 				local left = (View.width - width) / 2
 				local mine = { x = left, y = y - over, w = width, h = HEIGHT + over + 10 }
 				local beside = left + width + 16 - clear.x
-				if Guide.overlaps(mine, clear) and beside > 0 and beside <= left - 6 then
+				local under = spot == "low" and clear.y >= y + HEIGHT - 10 -- on the hotbar: the arrow needs the room between
+				if not under and Guide.overlaps(mine, clear) and beside > 0 and beside <= left - 6 then
 					x = beside
-				elseif Guide.overlaps(mine, clear) then
-					local above = clear.y - HEIGHT - 120
+				elseif under or Guide.overlaps(mine, clear) then
+					local above = clear.y - HEIGHT - 150
 					y = if spot == "low" and above > View.top + 20
 						then above
 						elseif spot == "low" then View.top + 16 + over
