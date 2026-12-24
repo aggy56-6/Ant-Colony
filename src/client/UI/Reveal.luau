@@ -170,8 +170,9 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 				if asked then `Kept: level {roll.level}, {words}` elseif roll.full then words else "",
 				20,
 				{
-					Position = UDim2.fromOffset(20, 388),
-					Size = UDim2.new(1, -40, 0, 26),
+					Position = UDim2.fromOffset(20, 385),
+					Size = UDim2.new(1, -40, 0, 44),
+					TextWrapped = true,
 					TextXAlignment = Enum.TextXAlignment.Center,
 				},
 				3
