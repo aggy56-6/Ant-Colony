@@ -252,6 +252,22 @@ local function tip(deeds, mark)
 		end
 	end
 end
+-- The card that suggests a pass
+local function offer(key)
+	return function(w)
+		local Cards = w.h:shared("Config/PassCards", w.env)
+		Cards.PLAYED, Cards.FIRST, Cards.EARLY, Cards.CALM, Cards.SHOW = 0, 0, 0, 0, 60
+		for _, card in Cards.list do
+			card.ready = function()
+				return card.pass == key
+			end
+		end
+		local controller = w.offers()
+		w.env.spawn(controller.Init)
+		w.env.spawn(controller.Start)
+		w.h:advance(3, 1 / 30)
+	end
+end
 -- Nobody fights, and of all tips only this one is new
 local function only(id)
 	return function(me, world, _, shared)
@@ -765,6 +781,8 @@ local SHOTS = {
 		tip({}, "menu:research"),
 		only("line"),
 	},
+	{ "live_offer", offer("auto_collect"), only("") },
+	{ "live_offer_long", offer("double_speed"), only("") },
 	{ "premium", screen("premium") },
 	{ "premium_deals", live("premium", "deals") },
 	{
@@ -1264,6 +1282,9 @@ local function stage(shot, size, still)
 		end,
 		tutorial = function()
 			return h:find(client .. "Controllers/TutorialController", env)
+		end,
+		offers = function()
+			return h:find(client .. "Controllers/PassController", env)
 		end,
 		tips = function()
 			return h:find(client .. "Controllers/TipsController", env)

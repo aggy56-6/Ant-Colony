@@ -15,7 +15,9 @@ local Window = require(script.Parent.Window)
 local PASS_TONE = { "leaf", "berry", "dew", "plum", "honey" }
 local PRIZED = 100 -- Robux from which a pass gets the golden frame
 
-local Passes = {}
+local Passes = {
+	open = false, -- is the tab on the screen?
+}
 Passes.icon = {
 	auto_collect = "m:crumbs",
 	auto_sell = "sell",
@@ -32,6 +34,10 @@ Passes.icon = {
 
 -- The tab's content. `ctx.detail` { pass = key } brings that one into view.
 function Passes.build(ctx: Window.Context)
+	Passes.open = true
+	ctx.trove:add(function()
+		Passes.open = false
+	end)
 	local wanted: string? = if type(ctx.detail) == "table" then ctx.detail.pass else nil
 	local list = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 20), Ui.pad(16, 6, 16, 7) })
 	local PASS = if View.compact then 212 else 180

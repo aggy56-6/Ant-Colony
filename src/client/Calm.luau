@@ -10,6 +10,7 @@ local Facts = require(Client.UI.Facts)
 
 local Calm = {
 	guided = false, -- a walkthrough has the floor
+	offering = false, -- a card about a pass is up, where tips would be
 	away = false, -- a film or a minigame is on
 }
 local mode: string?, selected: string? = nil, nil

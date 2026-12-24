@@ -87,7 +87,9 @@ function ColonyService.handle(name: string, handler: (Colony, ...any) -> (boolea
 		if not colony then
 			return false, "Still loading"
 		end
-		return handler(colony, ...)
+		local ok, answer = handler(colony, ...)
+		Bus.asked:Fire(colony, name, ok, answer)
+		return ok, answer
 	end)
 end
 

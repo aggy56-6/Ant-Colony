@@ -99,7 +99,11 @@ end
 ---------------------------------------------------------------- when
 
 local function busy(): boolean
-	return Calm.guided or not Calm.quiet() or SoundController.fighting() or CameraController.isOverhead()
+	return Calm.guided
+		or Calm.offering
+		or not Calm.quiet()
+		or SoundController.fighting()
+		or CameraController.isOverhead()
 end
 
 ---------------------------------------------------------------- where
@@ -277,7 +281,11 @@ end
 
 -- Free for the news of the challenge, which appears where the tips do.
 function TipsController.clear(): boolean
-	return showing == nil and not Calm.guided and not Calm.learning() and not Calm.covered()
+	return showing == nil
+		and not Calm.offering
+		and not Calm.guided
+		and not Calm.learning()
+		and not Calm.covered()
 end
 
 function TipsController.Init()

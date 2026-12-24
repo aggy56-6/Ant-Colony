@@ -34,6 +34,7 @@ return {
 	eventStarted = Signal.new() :: Signal.Signal<string>,
 	eventEnded = Signal.new() :: Signal.Signal<string>,
 
+	asked = Signal.new() :: Signal.Signal<Colony, string, boolean, any>, -- (colony, request, accepted?, what was answered), after every request
 	giftOpened = Signal.new() :: Signal.Signal<Colony>, -- the one-time welcome gift
 	armySent = Signal.new() :: Signal.Signal<Colony>,
 	-- players only: (colony, "sugar" | "amber", amount, negative when spent, the service it came through or a reason)
