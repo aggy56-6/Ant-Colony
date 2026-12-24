@@ -110,3 +110,10 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
 - On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
 - Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".
+
+## The small games (Ant Race, Leaf Catch, Tunnel Dash)
+
+- Each with keyboard, finger and gamepad: a tap answers at once, holding makes the race jump longer, the basket follows a sliding finger (and a held mouse button) without trembling, no yard key opens a window.
+- At night: the scenes are still bright. On a phone: 60 frames, the pause button covers nothing.
+- Your own ant is found at a glance; the names over the rivals can be read.
+- Reduced motion: no shake, no zoom, still playable. Pause in the middle, wait a minute, go on.

@@ -61,7 +61,7 @@ local Minigames = {
 		{
 			id = "ant_race",
 			name = "Ant Race",
-			what = "Steer your ant and be first at the finish!",
+			what = "Jump over the stones and win the race!",
 			tone = "dew",
 			cooldown = 20 * MINUTE,
 			seconds = Races.seconds,
@@ -72,7 +72,7 @@ local Minigames = {
 		{
 			id = "leaf_catch",
 			name = "Leaf Catch",
-			what = "Catch the falling leaves!",
+			what = "Catch what falls, but not the rain!",
 			tone = "leaf",
 			cooldown = 25 * MINUTE,
 			seconds = Leaves.seconds,
@@ -83,7 +83,7 @@ local Minigames = {
 		{
 			id = "tunnel_dash",
 			name = "Tunnel Dash",
-			what = "Run through the tunnel and don't bump!",
+			what = "Dig down fast! A mole is behind you!",
 			tone = "honey",
 			cooldown = 30 * MINUTE,
 			seconds = Tunnels.seconds,

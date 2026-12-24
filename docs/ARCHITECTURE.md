@@ -280,3 +280,12 @@ Numbers: `Config/Queens`. Rules: `Logic/Court`, read by both sides. Amber can be
 ## Verified how
 
 Type-checked against the Roblox API, unit- and integration-tested headlessly, models rendered with three.js. **Not yet run in Roblox Studio**: physics, real rendering, input feel, performance and DataStores need a Studio pass.
+
+## The small games
+
+Ant Race, Leaf Catch and Tunnel Dash, one-thumb games of about a minute at the ant mound. Who may play when, and what it earns: `Config/Minigames`.
+
+- **Rules.** `Logic/Games/<id>`, numbers in `Config/Games/<id>`. Pure like `Logic/Trial` but in whole numbers only (a stud is 1000), so device and server cannot disagree and nothing needs correcting. Bytes: 1 left, 2 right, 4 the button.
+- **Drawing.** `client/Games/<id>` builds a scene from `Models/Games`; `client/Games/Stage` does the rest for all three: ticks, controls, countdown and picture of what to do, score, banners, light, shake. All of it lives far from the yard and is gone after `stop`.
+- **Trying them.** `lune run tools/games [runs] [id]` for scores by skill (scripted players in `tests/support/gamers`), `tools/preview/ui/games.sh` for pictures.
+- **A fourth one** needs those four files, a row in `Config/Minigames` and a scripted player.
