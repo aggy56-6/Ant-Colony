@@ -119,6 +119,21 @@ return {
 			t.ok(def.material == nil or (def.jobs or 0) > 0, def.id .. " wants nobody")
 		end
 	end,
+	["a rarer chamber houses more, also for its size, and there is a limit to the small ones"] = function(t)
+		local workers, rarity, dense, least = 0, "Common", 0, 0
+		for _, def in Buildings.list do
+			if def.kind == "chamber" then
+				local each = def.workers / (def.size[1] * def.size[2])
+				if def.rarity ~= rarity then
+					rarity, dense = def.rarity, least
+				end
+				t.ok(def.workers > workers, def.id .. " houses fewer")
+				t.ok(each > dense, def.id .. " is no better for its size")
+				t.ok(def.limit, def.id .. " has no limit")
+				workers, least = def.workers, math.max(least, each)
+			end
+		end
+	end,
 	["shop: Commons always, no locked or maxed items, luck helps"] = function(t)
 		local data = Template.new(0)
 		data.inventory.digger_den = Buildings.get("digger_den").limit

@@ -92,7 +92,7 @@ end
 local WORDS: { [string]: { string } } = {
 	["forage.rate"] = { "", "forage speed" },
 	["income"] = { "", "sale income" },
-	["workers.cap"] = { "", "worker cap" },
+	["workers.mult"] = { "", "workers in chambers" },
 	["soldiers.cap"] = { "", "soldier cap" },
 	["storage.cap"] = { "", "granary room" },
 	["diggers"] = { "", "diggers" },
@@ -110,7 +110,7 @@ local WORDS: { [string]: { string } } = {
 	["unit.speed"] = { "unit ", "speed" },
 }
 
--- Her boosts at a level in words, for example "+18% sale income, +100 worker cap, +1 daily quest".
+-- Her boosts at a level in words, for example "+18% sale income, +10% workers in chambers, +1 daily quest".
 function Court.words(queen: Def, level: number): string
 	local groups: { { amount: string, names: { string }, of: string } } = {}
 	for _, m in Court.modifiers(queen, level) do

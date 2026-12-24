@@ -16,6 +16,7 @@ local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Economy = require(Shared.Logic.Economy)
 local Lineup = require(Shared.Logic.Lineup)
+local Production = require(Shared.Logic.Production)
 local Format = require(Shared.Util.Format)
 
 export type Fact = { icon: string, text: string }

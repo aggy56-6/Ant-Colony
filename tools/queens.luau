@@ -13,8 +13,8 @@ local SPENT = 2 / 3 -- of the Amber goes to queens
 local REFUNDED = 0.5 -- of the guests who are here already
 -- Free Amber a day from tools/amber; the days on which the two luck researches are done
 local KINDS = {
-	{ name = "active, 4 h a day", amber = 370, luck = { 7, 21 } },
-	{ name = "casual, 1 h a day", amber = 150, luck = { 21, 60 } },
+	{ name = "active, 4 h a day", amber = 450, luck = { 7, 21 } },
+	{ name = "casual, 1 h a day", amber = 180, luck = { 21, 60 } },
 }
 local LAST = 3000 -- days
 

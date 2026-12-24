@@ -101,6 +101,7 @@ return {
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
 		-- "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
 		-- "queenRoll" QueenService.Roll, "allyRequest" { from = user id, name }, "purchase" product key,
+		-- "drip" { uid, amber } from an Amber Seep
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
 		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers

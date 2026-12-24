@@ -214,9 +214,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 	end
 	-- Who works here: calm when every job is filled, orange when some are free, red when nobody came.
 	label.crew = function(here: number, wanted: number)
-		staff.Text = if here < wanted
-			then `Needs {wanted - here} more workers`
-			else `{here}/{wanted} workers`
+		staff.Text = if here < wanted then `Needs {wanted - here} more workers` else `{here}/{wanted} workers`
 		staff.TextColor3 = if here >= wanted then Theme.white else Theme.tones.honey.light
 		staff.BackgroundColor3 = if here == 0
 			then Theme.tones.berry.face

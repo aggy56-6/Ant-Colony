@@ -157,11 +157,7 @@ end
 
 -- How much more all foragers would bring in with `extra` more workers, as a share of what they do now at normal prices; nil
 -- when nothing comes in yet. Workers go where `outputs` would send them.
-function Production.gain(
-	buildings: Placed,
-	outputs: { [string]: Types.Output },
-	extra: number
-): number?
+function Production.gain(buildings: Placed, outputs: { [string]: Types.Output }, extra: number): number?
 	local free: { { each: number, jobs: number } }, now, more = {}, 0, 0
 	for uid, o in outputs do
 		local b = buildings[uid]

@@ -4,7 +4,7 @@ local Types = require(script.Parent.Parent.Types)
 
 -- Most of each kind a colony may have. Without it fifty Mound Houses do what a Mushroom Block does for a tenth of the price.
 local LIMIT = 8
-local SMALL: { [string]: number } = { Common = 12, Uncommon = 12 } -- the first hour needs many of these
+local SMALL: { [string]: number } = { Common = 16, Uncommon = 16 } -- the first hour needs many of these
 
 -- id, name, rarity, cost, buildTime, workers, majors, w, d, desc
 local rows: { { any } } = {

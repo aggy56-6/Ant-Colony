@@ -299,7 +299,7 @@ return function(h, shared)
 			{ id = "vampire_roost", amber = 900, stock = 0 },
 			{ id = "drummer_hall", amber = 50, stock = 2 },
 			{ id = "thinking_moss", amber = 125, stock = 2 },
-			{ id = "amber_seep", amber = 220, stock = 1 },
+			{ id = "amber_seep", amber = 150, stock = 1 },
 			{ id = "snail_shell", amber = 25, stock = 3 },
 		},
 	}

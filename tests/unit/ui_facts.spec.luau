@@ -235,8 +235,9 @@ return {
 		t.eq(Facts.others(me, shared("Config/Buildings").get("granary")), nil, "nothing else to say")
 	end,
 	["the Workers counter says whether hands are missing, and what helps"] = function(t)
-		local Facts, me = setup()
+		local Facts, me, _, h, env = setup()
 		me.derived.workers, me.derived.jobs, me.derived.employed = 8, 0, 0
+		me.derived.workerCap, me.derived.workerMult = 150, 1
 		local text, short = Facts.workforce(me)
 		t.eq(text, "Workers: 8, 8 free")
 		t.eq(short, false)
@@ -249,7 +250,15 @@ return {
 		text, short, words = Facts.workforce(me)
 		t.eq(text, "Workers: 8, 4 needed")
 		t.ok(short)
-		t.ok(words:find("chambers", 1, true), words)
+		t.ok(words:find("need 4 more workers. Build a chamber!", 1, true), words)
+		me.buildings = { ["3"] = { id = "berry_patch", built = true } }
+		me.derived.output = { ["3"] = { rate = 1, cap = 9, crew = 8, jobs = 12 } }
+		local nook = h:shared("Config/Buildings", env).get("larva_nook")
+		t.eq(Facts.chamber(me, nook), "+6 workers: 50% more goods", "four of the six find a job")
+		me.derived.workerCap = 8
+		t.eq(Facts.chamber(me, nook), "No room! Learn Cosier Chambers")
+		text, short, words = Facts.workforce(me)
+		t.ok(words:find("Learn Cosier Chambers", 1, true), words)
 	end,
 
 	["crews, granary stock and what a chamber is good for"] = function(t)

@@ -8,6 +8,7 @@ local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Buildings = require(Shared.Config.Buildings)
 local Mutations = require(Shared.Config.Mutations)
+local Rarity = require(Shared.Config.Rarity)
 local Economy = require(Shared.Logic.Economy)
 local Production = require(Shared.Logic.Production)
 local Pick = require(Shared.Logic.Pick)
@@ -242,7 +243,8 @@ local function haul(colony: Colony)
 	settle(colony)
 end
 
-local function drip(colony: Colony): number
+-- `most`: what a seep gives at once, for the time away.
+local function drip(colony: Colony, most: number?): number
 	local now = Clock.now()
 	local seep = Game.AMBER_SEEP
 	local total = 0
@@ -252,7 +254,9 @@ local function drip(colony: Colony): number
 			if cycles > 0 then
 				b.lastTick += cycles * seep.seconds
 				colony:touch({ "buildings", uid })
-				total += cycles * seep.amber
+				local amber = math.min(cycles * seep.amber, most or math.huge)
+				total += amber
+				colony:effect("drip", { uid = uid, amber = amber })
 			end
 		end
 	end
@@ -345,6 +349,42 @@ local function sellAway(colony: Colony, outputs: { [string]: Types.Output }): nu
 	return if cut then stop - data.lastSeen else nil
 end
 
+-- Foragers want more workers than they used to. A colony from before gets chambers for them, once: the smallest one that
+-- will do, or several of the best that suits its best forager.
+local function housingGift(colony: Colony): { id: string, count: number }?
+	local data = colony.data
+	if data.claims.housing then
+		return nil
+	end
+	colony:set({ "claims", "housing" }, true)
+	local missing = math.min(data.derived.jobs, data.derived.workerCap) - data.derived.workers
+	local rank = 0
+	for _, uid in Production.foragers(data.buildings) do
+		local rarity = Buildings.get(data.buildings[uid].id).rarity
+		rank = math.max(rank, table.find(Rarity.order, rarity) :: number)
+	end
+	local fit: Types.BuildingDef? = nil
+	for _, def in Buildings.list do -- the smallest first
+		if
+			def.workers
+			and (table.find(Rarity.order, def.rarity) :: number) <= rank
+			and Economy.room(data, def) > 0
+			and (not fit or (fit.workers :: number) * data.derived.workerMult < missing)
+		then
+			fit = def
+		end
+	end
+	if missing <= 0 or not fit then
+		return nil
+	end
+	local count = math.min(
+		math.ceil(missing / ((fit.workers :: number) * data.derived.workerMult)),
+		Economy.room(data, fit)
+	)
+	BuildingService.addItem(colony, fit.id, count)
+	return { id = fit.id, count = count }
+end
+
 -- The offline catch-up. Everything that happened while away is credited in one step from timestamps. Foragers worked
 -- until the colony's limit was reached, which counts offline.room times for this.
 local function onOpen(colony: Colony)
@@ -369,7 +409,8 @@ local function onOpen(colony: Colony)
 	updateReach(colony)
 	haul(colony)
 	summary.sugar = data.sugar - sugar
-	summary.amber = drip(colony)
+	summary.amber = drip(colony, Game.AMBER_SEEP.pool)
+	summary.gift = housingGift(colony)
 
 	summary.goods = Production.waiting(data.buildings, outputs, now)
 	for material, amount in data.materials do -- what Auto Collect brought
@@ -384,7 +425,7 @@ local function onOpen(colony: Colony)
 		end
 	end
 	-- State, not a message: a client that is slow to start, or that turns the phone, finds it all the same.
-	if summary.seconds >= Game.AWAY_GREET then
+	if summary.seconds >= Game.AWAY_GREET or summary.gift then
 		colony:derive("away", summary)
 	end
 end

@@ -21,6 +21,7 @@ export type Card = {
 	root: Frame,
 	footer: Frame, -- holds the action buttons, View.touch high
 	setBadge: (string?, Color3?) -> (), -- top right, e.g. stock
+	setPitch: (string) -> (), -- the line that sells it, made for this player
 	setStamp: (string?, string?, string?) -> (), -- why it cannot be had: words, tone, and a line underneath
 	cheer: (string) -> (), -- jumps and spins, with a word flying up
 }

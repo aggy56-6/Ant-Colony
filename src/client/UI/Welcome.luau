@@ -94,7 +94,10 @@ local function advice(summary: Summary): Note?
 	elseif summary.full then
 		return { icon = "stash", text = "No room was left. Sell your goods before you leave!" }
 	elseif me.derived.employed < me.derived.jobs then
-		return { icon = "worker", text = "Some jobs are empty. More chambers, more goods while you are away!" }
+		return {
+			icon = "worker",
+			text = `You need {me.derived.jobs - me.derived.employed} more workers. Build a chamber for more goods!`,
+		}
 	end
 	return nil
 end
@@ -129,6 +132,13 @@ function Welcome.notes(summary: Summary, nothing: boolean): { Note }
 			text = if starting == 1
 				then "1 more building was waiting and starts digging now"
 				else `{starting} more buildings were waiting and start digging now`,
+		})
+	end
+	local gift = summary.gift
+	if gift then
+		table.insert(notes, 1, {
+			icon = "gift",
+			text = "New: foragers need more workers! Here are homes for them. Build them from your Stash!",
 		})
 	end
 	local tip = advice(summary)
@@ -178,6 +188,15 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 			)
 			tile(Icons.view("m:" .. id, nil, 0.08), "+" .. Format.short(goods[id]), Materials.byId[id].color)
 		end
+	end
+	local gift = summary.gift
+	if gift then
+		local def = Buildings.get(gift.id)
+		tile(
+			Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.15 }),
+			`Gift: {gift.count}x {def.name}`,
+			Cards.tint(def.rarity)
+		)
 	end
 	local built = 0
 	for _, def in Buildings.list do

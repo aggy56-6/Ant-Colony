@@ -62,8 +62,8 @@ special({ id = "war_table", name = "War Table", rarity = "Legendary", cost = 100
 	requires = "war_table", desc = "See the yard from above and queue conquests." })
 special({ id = "thinking_moss", name = "Thinking Moss", rarity = "Epic", cost = 0, amber = 125, buildTime = 900, size = { 5, 5 }, limit = 6,
 	desc = "Research runs 6% faster.", modifiers = { { stat = "research.speed", op = "pct", value = 0.06 } } })
-special({ id = "amber_seep", name = "Amber Seep", rarity = "Legendary", cost = 0, amber = 220, buildTime = 3600, size = { 7, 7 }, limit = 5, tag = "amber",
-	desc = "Drips 4 Amber every 30 minutes." })
+special({ id = "amber_seep", name = "Amber Seep", rarity = "Legendary", cost = 0, amber = 150, buildTime = 900, size = { 7, 7 }, limit = 2, tag = "amber",
+	desc = "Gives you 5 Amber every 30 minutes. Fills up to 30 while you are away." })
 special({ id = "swap_post", name = "Swap Post", rarity = "Rare", cost = 0, amber = 180, buildTime = 600, size = { 6, 6 }, limit = 1, tag = "trade",
 	desc = "Send materials to an ally by moth courier." })
 special({ id = "mutation_pool", name = "Mutation Pool", rarity = "Mythic", cost = 25000000, buildTime = 21600, size = { 8, 8 }, limit = 2, tag = "mutate",
@@ -79,7 +79,7 @@ special({ id = "rainbow_falls", name = "Rainbow Falls", rarity = "Mythic", cost 
 	desc = "All your foragers, everywhere, work 20% faster.", modifiers = { { stat = "forage.rate", op = "pct", value = 0.2 } } })
 -- upgraded foragers, made in the Tinker Burrow. They keep the crew of what they are made of
 special({ id = "golden_vault", name = "Golden Honeypot Vault", rarity = "Legendary", cost = 0, buildTime = 3600, size = { 8, 8 }, shop = false,
-	desc = "Triple the honey.", material = "honey", rate = 18, jobs = 30 })
+	desc = "Triple the honey.", material = "honey", rate = 18, jobs = 29 })
 special({ id = "royal_vat", name = "Imperial Jelly Vat", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 8 }, shop = false,
 	desc = "Twice the jelly.", material = "jelly", rate = 24, jobs = 70 })
 special({ id = "grand_archive", name = "Grand Spore Archive", rarity = "Mythic", cost = 0, buildTime = 9000, size = { 9, 9 }, shop = false,
