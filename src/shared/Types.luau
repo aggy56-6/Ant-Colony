@@ -468,8 +468,14 @@ export type PublicRaid = {
 	arrives: number, -- when they get there, or climb out of the ground
 	loot: number?, -- 0..1 at a mound nobody defends: at 1 they make off with goods
 }
-export type LeaderRow =
-	{ name: string, sugar: number, kills: number, conquered: number, soldiers: number, power: number? }
+export type LeaderRow = {
+	name: string,
+	sugar: number,
+	kills: number,
+	conquered: number,
+	soldiers: number,
+	power: number?,
+}
 export type WorldState = {
 	plots: { [string]: PublicPlot },
 	territories: { [string]: PublicTerritory },

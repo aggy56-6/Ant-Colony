@@ -7,6 +7,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
 local Rarity = require(Shared.Config.Rarity)
 local Pick = require(script.Parent.Pick)
+local Production = require(script.Parent.Production)
 
 local Economy = {}
 
@@ -73,6 +74,15 @@ function Economy.hourly(data: Types.PlayerState, prices: { [string]: number }): 
 		end
 	end
 	return total * data.derived.incomeMult
+end
+
+-- What all goods waiting in foragers and granaries would sell for at normal prices, by this colony's own bonuses.
+function Economy.waitingWorth(data: Types.PlayerState, now: number): number
+	local total = 0
+	for material, n in Production.waiting(data.buildings, data.derived.output, now) do
+		total += Economy.saleValue(material, n, 1, data.derived.incomeMult)
+	end
+	return total
 end
 
 -- Sugar in a Robux pack: a share of what this colony earns at normal prices, so it stays useful, but never below its floor.

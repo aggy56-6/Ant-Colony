@@ -1,13 +1,15 @@
 --!strict
 -- Wild colonies: rivals run by the server that move into free plots while a yard is quiet. Times are in seconds.
 -- "Strength" is UnitService.strength: what a colony's barracks can field, about 35 for a lone Guard Ant.
+local Raids = require(script.Parent.Raids)
+
 export type Temper = {
 	id: string,
 	strength: number, -- of the people it is measured against; under 1, so a fair fight is theirs to win
 	land: number, -- territories it wants to hold
 	kinds: { [string]: boolean }, -- what it goes for
 	rest: number, -- multiplies every pause
-	raidGap: number?, -- between raids on players; nil = never
+	raidGap: number?, -- between raids on other wild colonies; nil = never. Those on players: Config/Raids
 	courage: number, -- stands and fights unless the enemy is this many times stronger
 	barracks: number, -- it builds at most this many
 }
@@ -26,10 +28,9 @@ local Bots = {
 
 	-- Peace. New colonies (Game.PROTECTION) and anyone still in the tutorial are left alone altogether.
 	PEACE_AFTER_JOINING = 180,
-	RAID_GAP = 360, -- per player, whichever colony comes; never two at once
+	RAID_GAP = 360, -- before another wild colony raids the same wild one again; never two at once
 	RAID_TIME = 210, -- marching included, then they go home
 	RETREAT = 0.35, -- share of the army left when an attack is called off
-	RAID_UPWARD = 0.85, -- only players at least this strong next to the raider are worth its trouble
 
 	EXPAND_ODDS = 1.1, -- how strong it must be next to a wild garrison and its waves (Logic/Lineup.worth) to try
 	EXPAND_TIME = 280,
@@ -118,7 +119,12 @@ Bots.tempers = {
 	},
 }
 
-function Bots.colonyName(name: string): string
-	return `Wild {name} Colony`
+-- "Wild Amberjaw Colony", and "Wild Amberjaw II" once it has learned something.
+function Bots.colonyName(name: string, level: number): string
+	return if level > 1 then `Wild {Bots.shortName(name, level)}` else `Wild {name} Colony`
+end
+
+function Bots.shortName(name: string, level: number): string
+	return if level > 1 then `{name} {Raids.numerals[level]}` else name
 end
 return Bots

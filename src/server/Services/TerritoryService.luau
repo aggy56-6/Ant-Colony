@@ -466,7 +466,7 @@ end
 
 -- Calls the resting soldiers of a colony onto its mound for as long as raiders are on their way there.
 function TerritoryService.alarm(id: string, on: boolean)
-	alarms[id] = if on then true else nil
+	alarms[id] = (if on then true else nil) :: any
 end
 
 -- What a player's colony could field at its best lately, and how much of it flies.
