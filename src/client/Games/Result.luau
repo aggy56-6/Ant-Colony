@@ -1,0 +1,201 @@
+--!strict
+-- What a run of one of the Ant Games was worth: the score, the stars, and the wheel they turn.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Client = script.Parent.Parent
+local UI = Client.UI
+local Types = require(Shared.Types)
+local Minigames = require(Shared.Config.Minigames)
+local Net = require(Shared.Net)
+local Format = require(Shared.Util.Format)
+local Bridge = require(Client.Bridge)
+local Art = require(UI.Art)
+local Motion = require(UI.Motion)
+local Popups = require(UI.Popups)
+local Theme = require(UI.Theme)
+local Ui = require(UI.Ui)
+local View = require(UI.View)
+local Wheel = require(UI.Wheel)
+
+-- MinigameService.Outcome
+export type Outcome = {
+	game: string,
+	score: number,
+	tier: number,
+	record: boolean,
+	unused: boolean,
+	spin: Types.WheelSpin?,
+}
+local PRAISE = { "Nice try!", "Good job!", "Great!", "Wow!", "AMAZING!" }
+local STARS = 5
+local Result = {}
+
+local function stars(parent: Instance, tier: number, width: number, y: number)
+	local size = math.min(52, math.floor(width / STARS) - 4)
+	for i = 1, STARS do
+		local star = Ui.label("★", size, {
+			Name = "Star" .. i,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, (i - (STARS + 1) / 2) * (size + 4), 0, y + size / 2),
+			Size = UDim2.fromOffset(size + 8, size + 8),
+			TextColor3 = if i <= tier then Theme.tones.honey.light else Theme.soilLight,
+			TextTruncate = Enum.TextTruncate.None,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = parent,
+		}, 3.5)
+		if i <= tier then
+			Motion.arrive(star, Vector2.new(0, -60), i * 0.12)
+		end
+	end
+end
+
+-- `leave` is called when the player has seen enough, with a building to put down at once if they want to.
+function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()): () -> ()
+	local game, spin = Minigames.byId[outcome.game], outcome.spin
+	local size = math.min(392, View.height - View.touch - 62 - 34 - 56)
+	local wide = 330 -- of the words beside the wheel
+	local body, footer, close = Popups.dialog(
+		layer,
+		if outcome.record and outcome.score > 0
+			then "New record!"
+			else (PRAISE[outcome.tier] or "Out already?"),
+		"trial",
+		if spin then size + 6 else 200,
+		nil,
+		{ width = if spin then size + wide + 96 else 560 }
+	)
+	local side = Ui.frame({
+		Name = "Side",
+		Position = if spin then UDim2.fromOffset(size + 30, 0) else UDim2.new(),
+		Size = if spin then UDim2.new(1, -size - 30, 1, 0) else UDim2.fromScale(1, 1),
+		Parent = body,
+	})
+	local function line(text: string, letters: number, y: number, tall: number, name: string): TextLabel
+		return Ui.label(text, letters, {
+			Name = name,
+			Position = UDim2.fromOffset(0, y),
+			Size = UDim2.new(1, 0, 0, tall),
+			TextWrapped = true,
+			TextTruncate = Enum.TextTruncate.None,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = side,
+		}, 2.5)
+	end
+	line(game.name, 26, 4, 32, "Game")
+	local score = Ui.title(Format.commas(outcome.score), 64, if outcome.record then "gold" else "silver", {
+		Position = UDim2.fromOffset(0, 34),
+		Size = UDim2.new(1, 0, 0, 66),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = side,
+	}, 5)
+	Motion.roll(score, 0, outcome.score, 0.9, function(value)
+		score.Text = Format.commas(math.floor(value + 0.5))
+	end)
+	stars(side, outcome.tier, wide, 106)
+
+	local buttonSize = UDim2.fromOffset(230, View.touch)
+	local function button(text: string, tone: string, order: number, run: (Ui.Button) -> ()): Ui.Button
+		return Ui.button(text, tone, {
+			Name = if tone == "leaf" then "Glint" else "Button",
+			LayoutOrder = order,
+			Size = buttonSize,
+			Parent = footer,
+		}, run)
+	end
+	if not spin then
+		line("Collect some points to earn a spin!", 24, 164, 32, "Hint")
+		Popups.selectOnGamepad(button("Okay", "leaf", 1, function()
+			leave()
+		end))
+		return close
+	end
+
+	local hint = line(
+		if outcome.tier < STARS
+			then "More stars, better prizes. You earned a spin!"
+			else "All the stars! This is the best wheel there is!",
+		24,
+		176,
+		64,
+		"Hint"
+	)
+	local wheel = Wheel.new(spin.slices, size, { Position = UDim2.fromOffset(6, 6), Parent = body })
+	local slice = spin.slices[spin.index]
+
+	-- What came out: usually the slice itself, or Sugar for something there was no room for.
+	local function reveal(given: { Types.WheelSlice })
+		hint:Destroy()
+		Ui.clear(footer)
+		Ui.apply(
+			Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) :: any,
+			{ Parent = footer }
+		)
+		line("You won:", 26, 164, 30, "Won")
+		local tall = size - 200
+		local shown: any = if #given > 0 then given else { slice }
+		local each = math.min(230, math.floor((wide - 10 * (#shown - 1)) / #shown))
+		local placed: string? = nil
+		for i, one in shown do
+			local picture, text, color = Wheel.describe(one)
+			local tile = Art.tile(picture(), text, color, each, tall, {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, (i - (#shown + 1) / 2) * (each + 10), 0, 198),
+				Parent = side,
+			})
+			Motion.arrive(tile, Vector2.new(0, 60))
+			Motion.burst(tile, Theme.spark, 24)
+			Motion.twinkle(tile, 5)
+			if one.kind == "building" then
+				placed = one.id
+			end
+		end
+		Bridge.sound:Fire(if slice.chance <= 6 then "queen" else "reward")
+		if placed then
+			button("Keep in Stash", "bark", 1, function()
+				leave()
+			end)
+			Popups.selectOnGamepad(button("Place it!", "leaf", 2, function()
+				leave(placed)
+			end))
+		else
+			Popups.selectOnGamepad(button("Yay!", "leaf", 1, function()
+				leave()
+			end))
+		end
+	end
+
+	local go: Ui.Button
+	go = button("SPIN!", "leaf", 1, function()
+		go.setEnabled(false)
+		local given: { Types.WheelSlice }? = nil
+		local refused = false
+		task.spawn(function()
+			local ok, answer = Net.request("SpinWheel")
+			if ok then
+				given = answer :: any
+			else
+				refused = true
+			end
+		end)
+		wheel.spin(spin.index, function()
+			task.spawn(function()
+				local from = os.clock()
+				while not given and not refused and os.clock() - from < 8 do
+					task.wait(0.05)
+				end
+				if not body.Parent then
+					return
+				elseif not given then -- it is kept, and paid when the next game begins or at the next visit
+					Bridge.toast:Fire("info", "Slow connection. Your prize will still come!")
+				end
+				local answer: any = given
+				reveal(answer or { slice })
+			end)
+		end)
+	end)
+	go.root.Name = "Spin"
+	Popups.selectOnGamepad(go)
+	return close
+end
+
+return Result

@@ -35,7 +35,7 @@ local Ranking = require(script.Parent.Ranking)
 local SupercolonyInvites = require(script.Parent.SupercolonyInvites)
 local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.Theme)
-local TrialNotice = require(script.Parent.TrialNotice)
+local GamesNotice = require(script.Parent.GamesNotice)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
@@ -529,7 +529,7 @@ function Hud.mount(layer: Instance): Hud
 	local nightChip, nightLabel = chip(2, "night", open("nightMarket"))
 	-- New-player protection: only there while it lasts
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
-	local trialChip: { button: TextButton, label: TextLabel }? = nil -- only there while one can go in
+	local gamesChip: { button: TextButton, label: TextLabel }? = nil -- only there while one of the Ant Games is ready
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
 	for i, boost in Shop.boosts do
 		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
@@ -572,21 +572,19 @@ function Hud.mount(layer: Instance): Hud
 		local known = Facts.met(me()) >= 11 -- weather and night can wait
 		nightChip.Visible = night.open and known
 		nightLabel.Text = Format.time(night.changesAt - Clock.now())
-		local trial = State.world.trial
-		local on = trial.open and me().trial.opening ~= trial.opening -- there is one run each time
-		on = on and known
-		if on and not trialChip then
+		local games = if Facts.met(me()) >= 10 then GamesNotice.ready() else 0
+		if games > 0 and not gamesChip then
 			local button, label = chip(3, "trial", function()
-				TrialNotice.travel()
+				GamesNotice.travel()
 			end)
-			button.Name = "Trial"
-			trialChip = { button = button, label = label }
-		elseif trialChip and not on then
-			trialChip.button:Destroy()
-			trialChip = nil
+			button.Name = "Games"
+			gamesChip = { button = button, label = label }
+		elseif gamesChip and games == 0 then
+			gamesChip.button:Destroy()
+			gamesChip = nil
 		end
-		if trialChip then
-			trialChip.label.Text = Format.time(trial.changesAt - Clock.now())
+		if gamesChip then
+			gamesChip.label.Text = `{games} ready`
 		end
 		local safe = me().derived.protectedUntil
 		if safe and not shieldChip then
@@ -601,7 +599,7 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = known and (not compact or not (on or safe) or event.id ~= nil)
+		eventChip.Visible = known and (not compact or not (gamesChip or safe) or event.id ~= nil)
 	end)
 
 	local purseRows: { Frame } = {}

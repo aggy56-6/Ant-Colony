@@ -138,7 +138,7 @@ local function run(t, minutes, seed)
 		table.insert(QUEENS, q.id)
 	end
 
-	local trialRuns = {} -- [seat] = run id
+	local trialRuns, gameRuns = {}, {} -- [seat] = run id
 	local actions = {
 		Place = function(i, data)
 			local id = anyKey(data.inventory) or "crumb_pile"
@@ -290,8 +290,8 @@ local function run(t, minutes, seed)
 			if body and chance(0.7) then
 				body:PivotTo(body:GetPivot().Rotation + Territories.MOUND.Position)
 			end
-			if not World.root.trial.open and chance(0.3) then
-				h:serverModule("Services/TrialService").set(true)
+			if chance(0.3) then
+				h:serverModule("Services/MinigameService").rest(Colonies.get(seats[i].player))
 			end
 			local player = seats[i].player
 			if chance(0.5) then
@@ -328,6 +328,44 @@ local function run(t, minutes, seed)
 			if chance(0.3) then
 				request(i, "TrialStop", trialRuns[i] or "1")
 			end
+		end,
+		GameStart = function(i)
+			local player = seats[i].player
+			local body = player.Character
+			if body and chance(0.7) then
+				body:PivotTo(body:GetPivot().Rotation + Territories.MOUND.Position)
+			end
+			calls += 1
+			local id = pick({ "ant_race", "leaf_catch", "tunnel_dash", "last_ant", "nope" })
+			h:_spawn(function()
+				h.callingPlayer = player
+				local ok, started = remotes.GameStart:InvokeServer(id)
+				if ok then
+					accepted += 1
+					gameRuns[i] = started.id
+				end
+			end)
+		end,
+		GameMoves = function(i)
+			local run = h:serverModule("Services/MinigameService").peek(Colonies.get(seats[i].player))
+			local bytes = buffer.create(rng:NextInteger(0, 120))
+			for n = 0, buffer.len(bytes) - 1 do
+				buffer.writeu8(
+					bytes,
+					n,
+					if chance(0.002) then rng:NextInteger(0, 255) else rng:NextInteger(0, 7)
+				)
+			end
+			local from = if run and chance(0.9) then run.played else rng:NextInteger(0, 500)
+			request(i, "GameMoves", gameRuns[i] or "1", from, bytes)
+		end,
+		GameStop = function(i)
+			if chance(0.3) then
+				request(i, "GameStop", gameRuns[i] or "1")
+			end
+		end,
+		SpinWheel = function(i)
+			request(i, "SpinWheel")
 		end,
 		RedeemCode = function(i)
 			request(i, "RedeemCode", pick({ "FIRSTDIG", "sugarrush", "nope" }))
@@ -520,6 +558,10 @@ local function run(t, minutes, seed)
 			t.ok(
 				data.trial.today <= h:shared("Config/Trial").PER_DAY,
 				who .. " was paid too much for the fights"
+			)
+			t.ok(
+				data.minigames.today <= h:shared("Config/Minigames").AMBER_PER_DAY,
+				who .. " won too much Amber on the wheel"
 			)
 			t.ok(data.sugar >= 0 and data.amber >= 0, who .. " is in debt")
 			for id, copies in data.queens.owned do

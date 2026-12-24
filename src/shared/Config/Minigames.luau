@@ -10,7 +10,6 @@ export type Game = {
 	id: string,
 	name: string,
 	what: string, -- one plain line: what the player does
-	icon: string,
 	tone: string,
 	cooldown: number, -- seconds from the first tick of a run to the next run, also while away
 	seconds: number, -- the longest a run lasts
@@ -44,7 +43,7 @@ local Minigames = {
 	SILENCE = 20, -- seconds without a message that end a run
 	PAUSE = 180, -- seconds a run may stand still
 
-	AMBER_PER_DAY = 60, -- most Amber from the wheel in one UTC day; after that its Amber slices hold Sugar
+	AMBER_PER_DAY = 40, -- most Amber from the wheel in one UTC day; after that its Amber slices hold Sugar
 	OWNED = 3, -- buildings of a rarity that make it one the colony "has"
 
 	games = {
@@ -52,7 +51,6 @@ local Minigames = {
 			id = "last_ant",
 			name = Trial.NAME,
 			what = "Fight off waves of bugs with your ants!",
-			icon = "trial",
 			tone = "berry",
 			cooldown = 35 * MINUTE,
 			seconds = Trial.LONGEST / Trial.TICKS,
@@ -64,7 +62,6 @@ local Minigames = {
 			id = "ant_race",
 			name = "Ant Race",
 			what = "Steer your ant and be first at the finish!",
-			icon = "run",
 			tone = "dew",
 			cooldown = 20 * MINUTE,
 			seconds = Races.seconds,
@@ -76,7 +73,6 @@ local Minigames = {
 			id = "leaf_catch",
 			name = "Leaf Catch",
 			what = "Catch the falling leaves!",
-			icon = "leaf",
 			tone = "leaf",
 			cooldown = 25 * MINUTE,
 			seconds = Leaves.seconds,
@@ -88,7 +84,6 @@ local Minigames = {
 			id = "tunnel_dash",
 			name = "Tunnel Dash",
 			what = "Run through the tunnel and don't bump!",
-			icon = "shovel",
 			tone = "honey",
 			cooldown = 30 * MINUTE,
 			seconds = Tunnels.seconds,
@@ -158,9 +153,9 @@ for _, game in Minigames.games do
 	Minigames.byId[game.id] = game
 end
 
--- Which of the five wheels a score earns. Everybody who plays spins at least the first.
+-- Which of the five wheels a score earns; 0 for none, below the first threshold.
 function Minigames.tier(game: Game, score: number): number
-	local tier = 1
+	local tier = 0
 	for i, from in game.tiers do
 		if score >= from then
 			tier = i
