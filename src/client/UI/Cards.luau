@@ -7,6 +7,7 @@ local State = require(Client.State)
 local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Types = require(Shared.Types)
+local Format = require(Shared.Util.Format)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
@@ -36,6 +37,7 @@ local TINT =
 	{ Common = Color3.fromRGB(150, 172, 222), Secret = Color3.fromRGB(92, 84, 128) } :: { [string]: Color3 }
 local GAP = 14
 local PAD = 9
+local ROW = 32 -- a line of facts and the gap under it
 
 local Cards = { gap = GAP }
 
@@ -59,6 +61,26 @@ function Cards.layout(width: number): (Instance, number)
 	return Ui.grid(UDim2.fromOffset(cell, Cards.height()), GAP), cell
 end
 
+-- A second line on a buy button for what cannot be paid yet: how much is missing. Nil takes it away.
+function Cards.short(button: Ui.Button): (number?) -> ()
+	local row = button.label.Parent :: Frame
+	local line = Ui.fit("", 17, {
+		Name = "Short",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -1),
+		Size = UDim2.new(1, -8, 0, if View.compact then 25 else 18),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Visible = false,
+		ZIndex = 5,
+		Parent = button.face,
+	}, 2)
+	return function(missing: number?)
+		line.Visible = missing ~= nil
+		line.Text = if missing then `Need {Format.short(math.ceil(missing))} more` else ""
+		row.Size = UDim2.new(1, 0, 1, if missing then -line.Size.Y.Offset + 3 else 0)
+	end
+end
+
 -- `wide` puts the picture beside the words, for the finds that deserve more room.
 function Cards.building(def: Types.BuildingDef, order: number, width: number, wide: boolean?): Card
 	local color = Cards.tint(def.rarity)
@@ -75,6 +97,10 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 	local chipRoom = if wide then width * 0.54 - 68 else width - PAD * 2 - 40
 	local chipHeight = math.clamp(Ui.room(sentence, chipRoom, "body") + 7, 29, if wide then 64 else 90)
 	wellHeight -= if wide then 0 else chipHeight - 29
+	-- A forager says on a line of its own who has to work there: that is part of its price.
+	if def.jobs and not wide then
+		wellHeight -= ROW
+	end
 	local textX = if wide then PAD + wellWidth + 12 else PAD + 2
 	local textY = if wide then PAD + 4 else PAD + wellHeight + 5
 	local textWidth = width - textX - PAD
@@ -182,38 +208,67 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 			textX,
 			if roomy then textY + 122 elseif wide then textY + 40 + descHeight + 4 else textY + 32
 		),
-		Size = UDim2.fromOffset(textWidth, if wide then 64 else chipHeight),
+		Size = UDim2.fromOffset(textWidth, if wide then 64 elseif def.jobs then 29 + ROW else chipHeight),
 		ZIndex = 2,
-	}, { Ui.list(if wide then "y" else "x", 6) })
-	local pitch = Art.chip(if chipHeight > 29 then nil else first.icon, first.text, {
-		LayoutOrder = 1,
-		Size = UDim2.new(if second and not wide then 0.56 else 1, 0, 0, chipHeight),
-		Parent = chips,
-	})
-	if second then
-		Art.chip(if wide then second.icon else nil, second.text, {
-			LayoutOrder = 2,
-			Size = UDim2.new(if wide then 1 else 0.44, if wide then 0 else -6, 0, 29),
+	}, { Ui.list(if wide or def.jobs then "y" else "x", if def.jobs then ROW - 29 else 6) })
+	local pitch: Frame
+	if def.jobs then
+		Art.chip("worker", `Needs {def.jobs} worker{if def.jobs == 1 then "" else "s"}`, {
+			Name = "Jobs",
+			LayoutOrder = 1,
+			Size = UDim2.new(1, 0, 0, 29),
 			Parent = chips,
 		})
+		local earns = Format.short(Facts.earns(def))
+		if View.compact then -- two halves would be too small to read there; the goods are a picture at the end
+			pitch = Art.chip("sugar", `{earns} Sugar/min`, { LayoutOrder = 2, Parent = chips })
+			Icons.at(first.icon, 27, {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -4, 0, 1),
+				Parent = pitch,
+			});
+			(pitch:FindFirstChildOfClass("TextLabel") :: TextLabel).Size -= UDim2.fromOffset(28, 0)
+		else
+			local both = Ui.frame(
+				{ LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 29), Parent = chips },
+				{ Ui.list("x", 5) }
+			)
+			local half = UDim2.new(0.5, -3, 1, 0)
+			local rate = `{Format.short(def.rate or 0)}/10s`
+			pitch = Art.chip(first.icon, rate, { LayoutOrder = 1, Size = half, Parent = both })
+			Art.chip("sugar", `{earns}/min`, { LayoutOrder = 2, Size = half, Parent = both })
+		end
+	else
+		pitch = Art.chip(if chipHeight > 29 then nil else first.icon, first.text, {
+			LayoutOrder = 1,
+			Size = UDim2.new(if second and not wide then 0.56 else 1, 0, 0, chipHeight),
+			Parent = chips,
+		})
+		if second then
+			Art.chip(if wide then second.icon else nil, second.text, {
+				LayoutOrder = 2,
+				Size = UDim2.new(if wide then 1 else 0.44, if wide then 0 else -6, 0, 29),
+				Parent = chips,
+			})
+		end
 	end
 
-	local jobs: Frame? = nil
-	if def.jobs then -- who has to work there is part of the price
-		jobs = Ui.frame({
-			Name = "Jobs",
-			Position = UDim2.fromOffset(PAD + 4, PAD + wellHeight - 31),
-			Size = UDim2.fromOffset(if View.compact then 128 else 108, 27),
+	local troop: Frame? = nil
+	if roomy then -- no line is left for how many hatch there
+		troop = Ui.frame({
+			Name = "Squad",
+			Position = UDim2.fromOffset(PAD + 5, PAD + wellHeight - 36),
+			Size = UDim2.fromOffset(72, 31),
 			BackgroundColor3 = Theme.ink,
 			BackgroundTransparency = 0.25,
 			ZIndex = 4,
 			Parent = overlay,
 		}, {
 			Ui.round(),
-			Icons.at("worker", 27, { Position = UDim2.fromOffset(2, 0) }) :: any,
-			Ui.fit(`Needs {def.jobs}`, 18, {
-				Position = UDim2.fromOffset(30, 2),
-				Size = UDim2.new(1, -36, 1, -4),
+			Icons.at("soldier", 29, { Position = UDim2.fromOffset(3, 1) }) :: any,
+			Ui.fit(`x{def.squad or 1}`, 21, {
+				Position = UDim2.fromOffset(34, 3),
+				Size = UDim2.new(1, -40, 1, -6),
 			}, 2),
 		})
 	end
@@ -301,9 +356,15 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		setStamp = function(text: string?, toneName: string?, line: string?)
 			stamp.Visible, dim.Visible = text ~= nil, text ~= nil
 			lock.Visible, under.Visible = line ~= nil, line ~= nil
-			if jobs then
-				jobs.Visible = text == nil -- the stamp lies over it
+			if troop then
+				troop.Visible = text == nil -- the stamp lies over it
 			end
+			-- the line under it must not lie over the name
+			local middle = PAD + wellHeight * (if wide then 0.76 else 0.7)
+			if line and def.jobs and not wide then
+				middle = PAD + wellHeight - 46
+			end
+			stamp.Position = UDim2.new(0, 0, 0, middle)
 			if text then
 				local tone = Theme.tones[toneName or "stone"]
 				stampText.Text, under.Text = text, line or ""

@@ -225,7 +225,7 @@ local function buildingsTab(ctx: Window.Context)
 				Bridge.toast:Fire("reward", `Sold {what} for {Facts.payback(def, count)}`)
 			end
 		end
-		local one = Ui.button("", "leaf", {
+		local one = Ui.button("", "honey", {
 			Name = "SellOne",
 			LayoutOrder = 1,
 			TextSize = 24,
@@ -243,10 +243,10 @@ local function buildingsTab(ctx: Window.Context)
 				Actions.send(button, sold(1), "SellBuilding", uid)
 			end
 		end)
-		local all = Ui.button("", "honey", {
+		local all = Ui.button("", "bark", {
 			Name = "SellAll",
 			LayoutOrder = 2,
-			Size = UDim2.new(0.42, -6, 1, 0),
+			Size = UDim2.new(0.36, -6, 1, 0),
 			TextSize = 22,
 			Parent = card.footer,
 		}, function(button)
@@ -255,17 +255,27 @@ local function buildingsTab(ctx: Window.Context)
 				Actions.send(button, sold(count), "SellItem", def.id, count)
 			end
 		end)
+		-- A coin beside the words, and gold instead of the shop's green: this pays, it doesn't cost.
+		local coin = Icons.at(if select(2, Economy.sellBack(def)) > 0 then "amber" else "sugar", 32, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 5, 0.5, 0),
+			ZIndex = 5,
+			Parent = one.face,
+		})
+		coin.Name = "Coin"
+		one.label.Position = UDim2.fromOffset(38, 4)
+		one.label.Size = UDim2.new(1, -44, 1, -8)
 		card.root.Parent = grid
 		paint = function()
 			local have = stashed(def.id)
 			local badge = if have > 0 then `x{have}` else `{standing(def.id)} placed`
 			card.setBadge(badge, Theme.tones[if have > 0 then "dew" else "bark"].lip)
 			all.root.Visible = have > 1
-			one.root.Size = UDim2.fromScale(if have > 1 then 0.58 else 1, 1)
-			one.setText(if armed == "one" then "Sure?" else Facts.payback(def, 1))
-			one.setTone(if armed == "one" then "berry" else "leaf")
-			all.setText(if armed == "all" then "Sure?" else `All {have}`)
-			all.setTone(if armed == "all" then "berry" else "honey")
+			one.root.Size = UDim2.fromScale(if have > 1 then 0.64 else 1, 1)
+			one.setText(if armed == "one" then "Sure? Sell it" else `Sell for {Facts.payback(def, 1, true)}`)
+			one.setTone(if armed == "one" then "berry" else "honey")
+			all.setText(if armed == "all" then "Sure?" else `Sell all {have}`)
+			all.setTone(if armed == "all" then "berry" else "bark")
 		end
 		return { card = card, paint = paint }
 	end

@@ -48,6 +48,7 @@ export type Screen = {
 	height: number?,
 	tabOf: ((any) -> string?)?, -- the tab that shows a detail
 	bare: boolean?, -- covers the whole wall itself, so there is no point in decorating it
+	spends: string?, -- the currency paid with here; its counter is the big one
 	build: (Context) -> (),
 }
 export type Window = {
@@ -66,24 +67,25 @@ local DIM = 0.75 -- the game stays easy to see around the window
 local LEAVE = 0.18 -- seconds to drop out of sight
 local TAB_TONES = { "honey", "dew", "berry", "plum", "leaf", "bark" }
 
-local function walletPill(icon: string, color: Color3): (Frame, TextLabel)
-	local label = Ui.label("0", 24, {
+local function walletPill(icon: string, color: Color3, big: boolean): (Frame, TextLabel)
+	local label = Ui.label("0", if big then 38 else 24, {
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 40),
+		Size = UDim2.fromOffset(0, if big then 54 else 40),
 		TextColor3 = color,
 		TextTruncate = Enum.TextTruncate.None,
 		LayoutOrder = 2,
-	}, 2.5)
+	}, if big then 3.5 else 2.5)
 	local pill = Ui.frame({
+		Name = "Wallet",
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 42),
+		Size = UDim2.fromOffset(0, if big then 56 else 42),
 		BackgroundColor3 = Theme.soilDark,
 	}, {
 		Ui.round(),
-		Ui.stroke(3),
+		if big then Ui.stroke(4, color) else Ui.stroke(3),
 		Ui.pad(0, 16, 0, 8),
 		Ui.list("x", 6),
-		Icons.at(icon, 36, { LayoutOrder = 1 }),
+		Icons.at(icon, if big then 52 else 36, { LayoutOrder = 1 }),
 		label,
 	})
 	return pill, label
@@ -238,7 +240,11 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		Parent = panel,
 	}, { Ui.list("x", 12, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
 	for _, currency in { "amber", "sugar" } do
-		local pill, label = walletPill(currency, if currency == "amber" then Theme.amber else Theme.sugar)
+		local pill, label = walletPill(
+			currency,
+			if currency == "amber" then Theme.amber else Theme.sugar,
+			screen.spends == currency
+		)
 		pill.Parent = wallet
 		local shown: number? = nil
 		frameTrove:add(State.observe("me." .. currency, function(value: number)

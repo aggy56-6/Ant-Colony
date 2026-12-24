@@ -17,6 +17,7 @@ local Research = require(Shared.Config.Research)
 local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
+local Digging = require(Shared.Logic.Digging)
 local Economy = require(Shared.Logic.Economy)
 local Lineup = require(Shared.Logic.Lineup)
 local Production = require(Shared.Logic.Production)
@@ -50,7 +51,9 @@ function Facts.chamber(me: Types.PlayerState, def: Types.BuildingDef): string
 		return `+{Format.short(more)} workers for new foragers`
 	elseif room <= 0 then
 		local learn = Facts.raises(me, "workers.cap")
-		return if learn then `No room! Learn {learn.name}` else "Your colony is full of workers"
+		return if learn
+			then `+{Format.short(more)} workers. No room! Learn {learn.name}`
+			else `+{Format.short(more)} workers. No room left!`
 	end
 	local gain = Production.gain(me.buildings, derived.output, math.min(more, room)) or 0
 	return `+{Format.short(more)} workers: {if gain < 0.01 then "a bit" else Facts.pct(gain)} more goods`
@@ -113,14 +116,18 @@ function Facts.power(def: Types.BuildingDef): string?
 	return if power then `{power.name}: {power.text}` else nil
 end
 
+-- Sugar a minute from a forager with all its workers, at the usual price.
+function Facts.earns(def: Types.BuildingDef): number
+	return if def.material and def.rate then Materials.byId[def.material].price * def.rate * 6 else 0
+end
+
 -- Everything worth knowing about a building, for its details panel.
 function Facts.building(def: Types.BuildingDef): { Fact }
 	local out: { Fact } = { Facts.headline(def) }
 	if def.material and def.rate then
-		local material = Materials.byId[def.material]
 		table.insert(out, {
 			icon = "sugar",
-			text = `{Format.short(material.price * def.rate * 6)} Sugar / min`,
+			text = `{Format.short(Facts.earns(def))} Sugar / min`,
 		})
 		table.insert(out, { icon = "worker", text = `Needs {def.jobs or 1} workers` })
 		table.insert(out, {
@@ -363,6 +370,19 @@ end
 -- more to buy.
 function Facts.diggers(derived: { [string]: any }): string
 	return `Diggers: {derived.diggers}, {math.max(0, derived.diggers - derived.diggersBusy)} free`
+end
+
+-- The countdown of a site: the work left. It runs as many times faster than a clock as there are diggers on it.
+function Facts.digLeft(b: Types.Building, now: number): string?
+	return if b.doneAt then Format.time(Digging.left(b, now)) else nil
+end
+
+-- What the diggers on one site mean, for its card.
+function Facts.digSpeed(count: number, all: boolean): string
+	if count <= 1 then
+		return "1 digger works here. Send more to go faster!"
+	end
+	return `{if all then "All " else ""}{count} diggers work here: {count} times as fast`
 end
 
 -- Where to get more of what this building gives, once there are as many of it as may be.
@@ -713,8 +733,12 @@ function Facts.stashed(def: Types.BuildingDef, b: Types.Building?): string
 end
 
 -- What the merchant pays for `count` of a building.
-function Facts.payback(def: Types.BuildingDef, count: number): string
+-- `bare`: the number alone, for beside a picture of the coin.
+function Facts.payback(def: Types.BuildingDef, count: number, bare: boolean?): string
 	local sugar, amber = Economy.sellBack(def)
+	if bare then
+		return Format.short((if amber > 0 then amber else sugar) * count)
+	end
 	return if amber > 0 then `{Format.short(amber * count)} Amber` else `{Format.short(sugar * count)} Sugar`
 end
 Facts.TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over or skipped

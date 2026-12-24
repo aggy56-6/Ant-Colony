@@ -1,5 +1,7 @@
 --!strict
 -- How diggers share the dig queue. Everyone takes one job in queue order; spare diggers then double up from the front.
+-- Work is counted in digger-seconds: each digger does one a second (more with build.speed), so five on a site take five
+-- off the countdown every second.
 local Types = require(script.Parent.Parent.Types)
 local Game = require(script.Parent.Parent.Config.Game)
 local Digging = {}
@@ -15,26 +17,25 @@ function Digging.allocate(jobs: number, diggers: number, focus: number?): { numb
 		out[focus] = diggers
 		return out
 	end
-	local left = diggers
-	for _ = 1, Game.MAX_DIGGERS_PER_JOB do
-		for i = 1, jobs do
-			if left <= 0 then
-				return out
-			end
-			out[i] += 1
-			left -= 1
-		end
+	for i = 1, jobs do
+		out[i] = diggers // jobs + (if i <= diggers % jobs then 1 else 0)
+	end
+	return out
+end
+
+-- Diggers on every site of a colony, by uid, worked out like the server does it. Sites that wait have 0.
+function Digging.crews(me: Types.PlayerState): { [string]: number }
+	local out: { [string]: number } = {}
+	local focus = if me.digFocus then table.find(me.digQueue, me.digFocus) else nil
+	for i, count in Digging.allocate(#me.digQueue, me.derived.diggers, focus) do
+		out[me.digQueue[i]] = count
 	end
 	return out
 end
 
 -- Work per second done by `count` diggers on one job.
 function Digging.speed(count: number, buildSpeed: number): number
-	local total = 0
-	for i = 1, count do
-		total += math.max(Game.EXTRA_DIGGER_SPEED ^ (i - 1), Game.CROWD_DIGGER_SPEED)
-	end
-	return total * buildSpeed
+	return count * buildSpeed
 end
 
 -- Work left at `now` on a building that was given diggers at `lastTick`; one that waits for them keeps what it had.
