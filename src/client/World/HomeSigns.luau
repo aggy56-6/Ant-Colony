@@ -23,6 +23,7 @@ export type Who = {
 	mine: boolean,
 	safe: boolean?,
 	prestige: number?,
+	member: boolean?,
 }
 type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: BillboardGui, anchor: BasePart }
 
@@ -131,6 +132,16 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			}, 3),
 		})
 	end
+	if who.member then -- subscribes to Roblox Plus or Premium
+		Icons.view("queens", {
+			Name = "Crown",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.22, 0.14),
+			Size = UDim2.fromScale(0.3, 0.3),
+			ZIndex = 6,
+			Parent = parent,
+		})
+	end
 	if who.safe then -- a new player other players can't attack yet
 		Icons.view("shield", {
 			Name = "Safe",
@@ -198,7 +209,8 @@ local function sync()
 		local player = Players:GetPlayerByUserId(id :: any)
 		local name = plot.ownerName or (player and player.DisplayName) or "Someone"
 		local username = if player then player.Name else nil
-		local key = `{id}\0{name}\0{username}\0{plot.color}\0{plot.protectedUntil ~= nil}\0{plot.prestige}`
+		local key =
+			`{id}\0{name}\0{username}\0{plot.color}\0{plot.protectedUntil ~= nil}\0{plot.prestige}\0{plot.member}`
 		if not signs[slot] or signs[slot].key ~= key then
 			remove(slot)
 			put(slot, key, {
@@ -209,6 +221,7 @@ local function sync()
 				mine = plot.owner == tostring(me.UserId),
 				safe = plot.protectedUntil ~= nil,
 				prestige = plot.prestige,
+				member = plot.member,
 			})
 		end
 	end

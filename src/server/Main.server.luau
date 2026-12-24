@@ -5,6 +5,7 @@ local ORDER = {
 	"ColonyService",
 	"CharacterService",
 	-- economy
+	"MemberService", -- first, so that the time away is worked out with its benefits
 	"BuildingService",
 	"IndexService",
 	"MarketService",

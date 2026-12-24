@@ -296,6 +296,7 @@ export type Profile = {
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
 	prestige: { level: number, earned: number, built: number }, -- stats.earn and stats.build when it was last done; see Logic/Prestige
+	member: { day: number, was: boolean }, -- UTC day of the last gift for subscribers; whether the player was one last time
 	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash
 	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
 }
@@ -419,6 +420,7 @@ export type Derived = {
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
 	friendBoost: number,
 	researchSlots: number,
+	member: boolean, -- subscribed to Roblox Plus or Premium, see Config/Members
 	admin: boolean?, -- the owner of the game, who may open the console; the server checks again at every request
 	noInvites: boolean?, -- Roblox forbids paid random items where this player lives, so no queen can be invited
 	queenSlots: number,
@@ -479,6 +481,7 @@ export type PublicPlot = {
 	level: number?, -- of a wild colony that has learned: 2 and up, see Config/Raids
 	beatenTill: number?, -- this base was beaten lately and has nothing to take until then
 	prestige: number?, -- how often its owner started over
+	member: boolean?, -- its owner subscribes to Roblox Plus or Premium
 	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },

@@ -20,6 +20,7 @@ local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
 local EventService = require(script.Parent.EventService)
 local MinigameService = require(script.Parent.MinigameService)
+local MemberService = require(script.Parent.MemberService)
 local PrestigeService = require(script.Parent.PrestigeService)
 local ProtectionService = require(script.Parent.ProtectionService)
 local RaidService = require(script.Parent.RaidService)
@@ -147,6 +148,16 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 			end
 			BotService.set(math.clamp(math.floor(n), 0, Game.MAX_PLAYERS))
 			return `{BotService.count()} wild colonies here`
+		end,
+	},
+	member = {
+		help = "/member on, /member off",
+		run = function(colony, args)
+			if args[1] ~= "on" and args[1] ~= "off" then
+				return "Try /member on"
+			end
+			MemberService.pretend(colony, args[1] == "on")
+			return `Member benefits {args[1]}`
 		end,
 	},
 	prestige = {

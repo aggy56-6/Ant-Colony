@@ -85,6 +85,7 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 			places = {},
 		},
 		prestige = { level = 0, earned = 0, built = 0 },
+		member = { day = 0, was = false },
 		kept = {},
 		protection = Game.PROTECTION.SECONDS,
 	}
@@ -117,6 +118,7 @@ local RECORDS = {
 	"supercolony",
 	"daily",
 	"prestige",
+	"member",
 }
 
 -- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it

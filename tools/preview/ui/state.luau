@@ -181,6 +181,7 @@ return function(h, shared)
 		},
 		protection = 0,
 		prestige = { level = 0, earned = 0, built = 0 },
+		member = { day = 0, was = false },
 		kept = {},
 		supercolony = {
 			seq = 0,
@@ -210,6 +211,7 @@ return function(h, shared)
 			armySlots = 3,
 			incomeMult = 1.62,
 			friendBoost = 0.1,
+			member = false,
 			researchSlots = 1,
 			queenSlots = 1,
 			craftSlots = 1,

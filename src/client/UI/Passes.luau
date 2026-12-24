@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shop = require(ReplicatedStorage.Shared.Config.Shop)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
+local Members = require(script.Parent.Members)
 local Motion = require(script.Parent.Motion)
 local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.Theme)
@@ -43,6 +44,7 @@ function Passes.build(ctx: Window.Context)
 	local PASS = if View.compact then 212 else 180
 	local LEFT = if View.compact then 140 else 174 -- where the words begin
 	local width = math.floor((ctx.width - 26 - 14) / 2)
+	Members.build(ctx, list, 0)
 	Art.section("Yours forever", Theme.tones.honey.face, { LayoutOrder = 1, Parent = list })
 	local grid = Ui.frame({
 		LayoutOrder = 2,
@@ -76,7 +78,7 @@ function Passes.build(ctx: Window.Context)
 		if pass.key == wanted then
 			card.Name = "Wanted"
 			Motion.sweep(card, 20)
-			list.CanvasPosition = Vector2.new(0, (i - 1) // 2 * (PASS + 14)) -- Roblox stops at the end by itself
+			list.CanvasPosition = Vector2.new(0, Members.height() + 20 + (i - 1) // 2 * (PASS + 14)) -- Roblox stops at the end by itself
 		end
 		Ui.fit(pass.name, 37, {
 			Position = UDim2.fromOffset(LEFT, 12),

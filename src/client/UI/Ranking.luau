@@ -22,6 +22,7 @@ export type Row = {
 	name: string,
 	color: number,
 	wild: boolean,
+	member: boolean,
 	mine: boolean,
 	sugar: number,
 	soldiers: number,
@@ -62,6 +63,7 @@ function Ranking.rows(me: Types.PlayerState, world: Types.WorldState, localId: s
 					else ((plot.name or "Colony"):gsub("^Wild ", ""):gsub(" Colony$", "")),
 				color = plot.color or 0,
 				wild = wild,
+				member = plot.member == true,
 				mine = id == localId,
 				sugar = if id == localId then math.floor(me.sugar) elseif leader then leader.sugar else 0,
 				soldiers = if leader then leader.soldiers or 0 else 0,
@@ -216,6 +218,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		name: TextLabel,
 		numbers: { TextLabel },
 		look: string,
+		crown: Instance?, -- only for subscribers
 	}
 	local lines: { Line } = {} -- one per place, reused: the order changes all the time
 	local function lineAt(i: number): Line
@@ -301,7 +304,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			for j, value in values do
 				write(line.numbers[j], value)
 			end
-			local look = `{row.id} {row.color} {row.mine}`
+			local look = `{row.id} {row.color} {row.mine} {row.member}`
 			if look ~= line.look then
 				line.look = look
 				local color = Palette.colony[row.color] or Palette.neutral
@@ -317,6 +320,19 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 					elseif row.mine then Theme.white
 					else Theme.sugar
 				line.face.BackgroundColor3 = color
+				if line.crown and not row.member then
+					line.crown:Destroy()
+					line.crown = nil
+				elseif row.member and not line.crown then
+					line.crown = Icons.view("queens", {
+						Name = "Crown",
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.new(0, 32 + FACE, 0, 7),
+						Size = UDim2.fromOffset(22, 22),
+						ZIndex = 4,
+						Parent = line.root,
+					})
+				end
 				line.face.Image = if row.wild
 					then ""
 					else `rbxthumb://type=AvatarHeadShot&id={row.id}&w=48&h=48`

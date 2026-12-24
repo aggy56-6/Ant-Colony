@@ -1188,6 +1188,9 @@ ClassMethods.MarketplaceService = {
 	PromptGamePassPurchase = function(self, player, id)
 		table.insert(self._h.prompts, { player = player, pass = id })
 	end,
+	PromptRobloxSubscriptionPurchase = function(self, player)
+		table.insert(self._h.prompts, { player = player, subscription = true })
+	end,
 	PromptProductPurchase = function(self, player, id)
 		table.insert(self._h.prompts, { player = player, product = id })
 	end,

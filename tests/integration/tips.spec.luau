@@ -324,7 +324,7 @@ return {
 		me.stats.hourly = 1
 		seen.played = 2000
 		me.hourly.slots = { {} }
-		me.settings.tipsShown = "bcrst"
+		me.settings.tipsShown = "bcrstC"
 		t.eq(Tips.pick("mouse", me, seen).id, "codes")
 		me.codes.HELLO = true
 		t.eq(Tips.pick("mouse", me, seen), nil)

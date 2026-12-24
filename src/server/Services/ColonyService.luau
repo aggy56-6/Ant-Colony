@@ -192,6 +192,7 @@ local function noDerived(): Types.Derived
 		armySlots = 1,
 		incomeMult = 1,
 		friendBoost = 0,
+		member = false,
 		researchSlots = 1,
 		queenSlots = 1,
 		craftSlots = 1,

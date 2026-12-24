@@ -245,6 +245,12 @@ local Tracking = {
 			end,
 		},
 		{ name = "prestige", reached = prestiges(1) },
+		{
+			name = "member",
+			reached = function(look)
+				return look.me.derived.member
+			end,
+		},
 	} :: { Step },
 
 	events = {
@@ -343,6 +349,7 @@ local Tracking = {
 		EventService = { sku = "bosses", kind = "Gameplay" },
 		BotService = { sku = "wild_colonies", kind = "Gameplay" },
 		DailyService = { sku = "calendar", kind = "TimedReward" },
+		MemberService = { sku = "member_gift", kind = "TimedReward" },
 		ProductionService = { sku = "amber_seeps", kind = "TimedReward" },
 		QueenService = { sku = "duplicate_queens", kind = "Gameplay" },
 		queen_sold = { sku = "sold_queens", kind = "Shop" },

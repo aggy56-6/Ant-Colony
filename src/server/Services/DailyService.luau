@@ -7,6 +7,7 @@ local Clock = require(Shared.Util.Clock)
 local World = require(script.Parent.Parent.World)
 local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
+local MemberService = require(script.Parent.MemberService)
 
 local DailyService = {}
 function DailyService.Start()
@@ -30,6 +31,10 @@ function DailyService.Start()
 		local building = if instead then nil else day.building
 		if building then
 			BuildingService.addItem(colony, building, 1, true)
+		end
+		local extra = MemberService.gift(colony) -- so that no subscriber has to remember it
+		if extra > 0 then
+			colony:toast("reward", `Member gift: +{extra} Amber`)
 		end
 		local have = if day.star then Daily.set(day, data) else nil
 		return true, { index = index, sugar = sugar, amber = amber, building = building, have = have }

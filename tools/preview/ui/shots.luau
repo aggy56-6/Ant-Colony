@@ -956,6 +956,13 @@ local SHOTS = {
 	{ "soon_amber", screen("premium", "amber") },
 	{ "live_shop_passes", live("shop", "passes") },
 	{
+		"live_shop_member", -- the subscriber's card with today's gift
+		live("shop", "passes"),
+		function(me)
+			me.derived.member = true
+		end,
+	},
+	{
 		"live_shop_pass_found",
 		live("shop", { pass = "double_sugar" }),
 		function(me)
