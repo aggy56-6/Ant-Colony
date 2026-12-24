@@ -6,6 +6,8 @@ local Harness = require("../harness")
 local WAR = {
 	"UnitService",
 	"ProtectionService", -- it needs the units
+	"RaidService",
+	"SpoilsService",
 	"TerritoryService",
 	"ArmyService",
 	"EventService",

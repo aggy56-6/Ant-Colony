@@ -144,4 +144,4 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - "Later", "Stop", Settings > Help, and leaving the game in the middle and coming back.
 - Let a wild colony attack your land: the invitation to defend comes during the fight and does not block walking or the camera.
 - The bigger arrow and card never cover what they point at.
-- Economy: stand by an Amber Seep for its drip: "+5" rises from it with sparks, and its card counts down. An old save is welcomed with a gift of chambers. A chamber's card in the shop says how much more goods it means for you, and it fits on a phone.
+- Economy: stand by an Amber Seep for its drip: "+10" rises from it with sparks, and its card counts down. An old save is welcomed with a gift of chambers. A chamber's card in the shop says how much more goods it means for you, and it fits on a phone.

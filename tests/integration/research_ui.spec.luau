@@ -10,6 +10,8 @@ local MOUSE, MOVE, WHEEL, TOUCH =
 	Enum.UserInputType.MouseWheel,
 	Enum.UserInputType.Touch
 
+local TABS = { Foraging = "Goods", Swarm = "Army" } -- a branch and what its tab says
+
 local function boot(options)
 	local h = Harness.new(options)
 	h:runScripts("server")
@@ -48,7 +50,10 @@ local function boot(options)
 	end
 	function w.press(text)
 		for _, d in w.windows:GetDescendants() do
-			if (d:IsA("TextLabel") and d.Text == text) or (d:IsA("TextButton") and d.Name == text) then
+			if
+				(d:IsA("TextLabel") and d.Text == (TABS[text] or text))
+				or (d:IsA("TextButton") and d.Name == text)
+			then
 				local button = if d:IsA("TextButton") then d else d:FindFirstAncestorWhichIsA("TextButton")
 				h:fire(button, "Activated")
 				h:advance(0.5, 1 / 30)

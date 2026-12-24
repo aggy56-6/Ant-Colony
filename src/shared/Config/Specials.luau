@@ -63,7 +63,7 @@ special({ id = "war_table", name = "War Table", rarity = "Legendary", cost = 100
 special({ id = "thinking_moss", name = "Thinking Moss", rarity = "Epic", cost = 0, amber = 125, buildTime = 900, size = { 5, 5 }, limit = 6,
 	desc = "Research runs 6% faster.", modifiers = { { stat = "research.speed", op = "pct", value = 0.06 } } })
 special({ id = "amber_seep", name = "Amber Seep", rarity = "Legendary", cost = 0, amber = 150, buildTime = 900, size = { 7, 7 }, limit = 2, tag = "amber",
-	desc = "Gives you 5 Amber every 30 minutes. Fills up to 20 while you are away." })
+	desc = "Gives you 10 Amber every 30 minutes. Fills up to 40 while you are away." })
 special({ id = "swap_post", name = "Swap Post", rarity = "Rare", cost = 0, amber = 180, buildTime = 600, size = { 6, 6 }, limit = 1, tag = "trade",
 	desc = "Send materials to an ally by moth courier." })
 special({ id = "mutation_pool", name = "Mutation Pool", rarity = "Mythic", cost = 25000000, buildTime = 21600, size = { 8, 8 }, limit = 2, tag = "mutate",

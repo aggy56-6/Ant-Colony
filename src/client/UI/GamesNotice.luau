@@ -86,20 +86,15 @@ function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 		}, 2.5),
 		prize,
 	})
-	-- the host looks out over the edge, and nods
+	-- the host looks out over the edge
 	local size = tall + 22
-	local head = Icons.view("trial", {
+	Icons.view("trial", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0, tall / 2 + 2, 1, -2),
 		Size = UDim2.fromOffset(size, size),
 		ZIndex = 4,
 		Parent = plate,
 	}, 0.08)
-	Motion.add(head, function(t)
-		local nod = math.max(0, math.sin(t * 2.2)) ^ 4
-		head.Position = UDim2.new(0, tall / 2 + 2, 1, -2 - 7 * nod)
-		head.Rotation = 5 * math.sin(t * 2.2)
-	end)
 	local spring = Motion.spring(root, 1, 2.8, 0.5, function(value)
 		pop.Scale = math.max(0.02, value)
 	end)

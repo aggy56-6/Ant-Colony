@@ -164,7 +164,13 @@ return {
 			end
 		end
 		local nothing = function() end
-		local card = client(w, "UI/Lesson").mount(layer, { act = nothing, answer = nothing, skip = nothing })
+		local card = client(w, "UI/Lesson").mount(
+			layer,
+			{ act = nothing, answer = nothing, skip = nothing },
+			{ "Skip tutorial", "Really skip?" },
+			4,
+			false
+		)
 		card.show(step, "touch")
 		card.place("low")
 	end, function(me)

@@ -25,7 +25,7 @@ export type Prize = {
 	least: number?, -- sugar: at least this much
 	amount: number?, -- amber
 	key: string?, -- boost
-	step: number?, -- building: rarities above (or below) the best the colony has a few of
+	step: number?, -- building: tiers above (or below) the player's own, see Logic/Wheel.rank
 }
 
 local MINUTE = 60
@@ -95,46 +95,48 @@ local Minigames = {
 
 	-- One wheel for each tier, eight slices each. Three games ready about every 25 minutes are seven spins an hour at
 	-- most, so a middling player gets some 20 minutes of income an hour out of the Sugar here.
+	-- Buildings go by the player's own tier: usually that one or the one below, never lower, and on every wheel one rare
+	-- prize from the tier above.
 	wheels = {
 		{
 			{ kind = "sugar", chance = 26, minutes = 3, least = 150 },
-			{ kind = "building", chance = 12, step = -2 },
+			{ kind = "building", chance = 12, step = -1 },
 			{ kind = "sugar", chance = 18, minutes = 5, least = 250 },
 			{ kind = "amber", chance = 12, amount = 2 },
 			{ kind = "goods", chance = 14, minutes = 6 },
 			{ kind = "boost", chance = 11, key = "speed", minutes = 3 },
 			{ kind = "sugar", chance = 5, minutes = 10, least = 500 },
-			{ kind = "building", chance = 2, step = -1 },
+			{ kind = "building", chance = 2, step = 1 },
 		},
 		{
-			{ kind = "sugar", chance = 24, minutes = 4, least = 250 },
-			{ kind = "building", chance = 14, step = -2 },
+			{ kind = "sugar", chance = 26, minutes = 4, least = 250 },
+			{ kind = "building", chance = 14, step = -1 },
 			{ kind = "sugar", chance = 17, minutes = 7, least = 400 },
 			{ kind = "amber", chance = 12, amount = 3 },
 			{ kind = "goods", chance = 13, minutes = 8 },
 			{ kind = "boost", chance = 10, key = "speed", minutes = 4 },
 			{ kind = "sugar", chance = 5, minutes = 14, least = 800 },
-			{ kind = "building", chance = 5, step = -1 },
+			{ kind = "building", chance = 3, step = 1 },
 		},
 		{
-			{ kind = "sugar", chance = 22, minutes = 6, least = 400 },
-			{ kind = "building", chance = 16, step = -1 },
+			{ kind = "sugar", chance = 24, minutes = 6, least = 400 },
+			{ kind = "building", chance = 16, step = 0 },
 			{ kind = "sugar", chance = 16, minutes = 10, least = 600 },
 			{ kind = "amber", chance = 12, amount = 5 },
 			{ kind = "goods", chance = 12, minutes = 10 },
 			{ kind = "boost", chance = 11, key = "sugar", minutes = 4 },
 			{ kind = "sugar", chance = 5, minutes = 20, least = 1500 },
-			{ kind = "building", chance = 6, step = 0 },
+			{ kind = "building", chance = 4, step = 1 },
 		},
 		{
-			{ kind = "sugar", chance = 20, minutes = 8, least = 600 },
+			{ kind = "sugar", chance = 18, minutes = 8, least = 600 },
 			{ kind = "building", chance = 18, step = -1 },
 			{ kind = "sugar", chance = 15, minutes = 13, least = 1000 },
 			{ kind = "amber", chance = 13, amount = 8 },
 			{ kind = "boost", chance = 11, key = "speed", minutes = 6 },
 			{ kind = "building", chance = 12, step = 0 },
 			{ kind = "boost", chance = 7, key = "sugar", minutes = 6 },
-			{ kind = "building", chance = 4, step = 1 },
+			{ kind = "building", chance = 6, step = 1 },
 		},
 		{
 			{ kind = "sugar", chance = 18, minutes = 12, least = 1000 },

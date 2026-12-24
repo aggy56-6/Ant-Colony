@@ -8,6 +8,8 @@ local function boot(options)
 			"TrialService", -- it copies the army
 			"UnitService",
 			"ProtectionService", -- it needs the units
+			"RaidService",
+			"SpoilsService",
 			"TerritoryService",
 			"ArmyService",
 			"EventService",
@@ -995,9 +997,9 @@ return {
 		h:settle(p)
 
 		local h2, _, c2 = rejoin(h, p, 3600)
-		t.eq(c2.data.amber, 10)
+		t.eq(c2.data.amber, 20)
 		local summary = t.ok(c2.data.derived.away)
-		t.eq(summary.amber, 10)
+		t.eq(summary.amber, 20)
 		t.eq(summary.goods.crumbs + c2.data.materials.crumbs, 720, "with what was carried already")
 		t.ok(summary.full, "no room for more")
 		t.eq(summary.limit, nil, "nothing was cut off")

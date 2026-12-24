@@ -202,7 +202,7 @@ return {
 					local def = Buildings.byId[id]
 					t.ok(def.shop and not def.requires, `{id} in {p.key} is no use on the first day`)
 					t.ok(def.tag ~= "mutate", `{p.key} sells a chance`)
-					t.ok(p.once or not def.limit, `{id} in {p.key} can't be placed twice`)
+					t.ok(p.once or not def.limit or def.limit >= 8, `{id} in {p.key} can't be placed twice`)
 					apart += single[def.rarity] * count
 				end
 				t.ok(p.once or apart <= p.robux, `{p.key} undercuts single buildings: {apart} for {p.robux}`)

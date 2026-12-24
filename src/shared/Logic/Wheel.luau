@@ -8,6 +8,7 @@ local Minigames = require(Shared.Config.Minigames)
 local Rarity = require(Shared.Config.Rarity)
 local Economy = require(script.Parent.Economy)
 local Pick = require(script.Parent.Pick)
+local Stock = require(script.Parent.Stock)
 
 local LOWEST = 2 -- Uncommon: a Common building is no prize
 local Wheel = {}
@@ -21,8 +22,10 @@ local function neat(n: number): number
 	return math.floor(n / unit) * unit
 end
 
--- The best rarity of which the colony has a few buildings, as a place in Rarity.order.
-function Wheel.rank(data: Types.Profile): number
+-- How far the colony is, as a place in Rarity.order: the best rarity of which it has a few buildings, or the shop's tier
+-- if that is higher.
+function Wheel.rank(data: Types.PlayerState): number
+	local least = math.max(LOWEST, Stock.tier(data))
 	local counts: { [number]: number } = {}
 	local function add(id: string, n: number)
 		local def = Buildings.byId[id]
@@ -38,23 +41,24 @@ function Wheel.rank(data: Types.Profile): number
 		add(id, n)
 	end
 	local above = 0
-	for rank = #Rarity.order, LOWEST, -1 do
+	for rank = #Rarity.order, least, -1 do
 		above += counts[rank] or 0
 		if above >= Minigames.OWNED then
 			return rank
 		end
 	end
-	return LOWEST
+	return least
 end
 
--- A building of about that rarity the player may have and has room for, or the next one below.
+-- A building of rarity `rank` that the player may have and has room for, or the next one below, down to `least`.
 local function building(
 	data: Types.Profile,
 	rank: number,
+	least: number,
 	taken: { [string]: boolean },
 	random: () -> number
 ): string?
-	for r = math.clamp(rank, LOWEST, #Rarity.order), LOWEST, -1 do
+	for r = math.clamp(rank, LOWEST, #Rarity.order), math.max(least, LOWEST), -1 do
 		local pool: { string } = {}
 		for _, def in Buildings.list do
 			if
@@ -123,7 +127,7 @@ function Wheel.slices(
 			local amount = neat(rate * (prize.minutes :: number))
 			slice = { kind = "goods", chance = prize.chance, amount = amount, id = material }
 		elseif prize.kind == "building" then
-			local id = building(data, rank + (prize.step :: number), taken, random)
+			local id = building(data, rank + (prize.step :: number), rank - 1, taken, random)
 			if id then
 				taken[id] = true
 				slice = { kind = "building", chance = prize.chance, amount = 1, id = id }

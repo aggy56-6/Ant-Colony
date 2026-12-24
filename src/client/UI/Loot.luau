@@ -184,7 +184,7 @@ function Loot.tile(cell: Cell, width: number, height: number, props: Ui.Props?):
 		})
 		Kinds.tag(
 			cell.def,
-			width * 0.7,
+			width * 0.95,
 			{ Position = UDim2.fromOffset(-5, 17), ZIndex = 6, Parent = tile },
 			true
 		)

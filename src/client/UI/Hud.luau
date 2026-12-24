@@ -265,7 +265,6 @@ function Hud.mount(layer: Instance): Hud
 				Bridge.open:Fire(screen, Guide.wanted(screen))
 			end
 		end)
-		Art.bricks(own.face, tall / 5, wide + extra - 4, tall + (if extra > 0 then 6 else 0) - 12, 0.7)
 		Guide.mark(screen and (if screen == "shop" then "buy" else screen) or place, own.root)
 		return own
 	end
@@ -984,7 +983,7 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- hotbar
 	local slotSize = if compact then 88 else 96
 	local itemSlots = if compact then 3 else 6
-	local KIND = 14 -- a building's tile is this much taller, for the band that says what sort of building it is
+	local KIND = if compact then 24 else 14 -- a building's tile is this much taller, for the band that says what sort of building it is
 	local hotbar = Ui.frame({
 		Name = "Hotbar",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -1027,7 +1026,6 @@ function Hud.mount(layer: Instance): Hud
 			lamp(if labelTop then 0.56 else 0.44),
 			shelf(17, labelTop),
 		})
-		Art.bricks(plate, slotSize / 5, slotSize, tall)
 		Ui.apply(picture, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, if labelTop then 0.48 else 0.44),

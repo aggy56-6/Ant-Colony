@@ -25,6 +25,12 @@ local function boot(options)
 	if not options.slow then
 		colony.data.settings.tipsShown = "d" -- the harness runs at 20 frames a second, which counts as a slow device
 	end
+	-- the walkthroughs, which come before tips, have been seen
+	local Walks, seen = h:shared("Config/Walkthroughs"), ""
+	for _, walk in Walks.list do
+		seen ..= walk.code
+	end
+	colony.data.settings[Walks.DONE] = seen
 	if options.before then
 		options.before(colony)
 	end
@@ -260,8 +266,8 @@ return {
 	["silent during the tutorial, which itself teaches the label on each device"] = function(t)
 		for kind, words in
 			{
-				touch = "Workers moved in! Tap your Crumb Pile to collect what they made.",
-				mouse = "Workers moved in! Click your Crumb Pile to collect what they made.",
+				touch = "Your workers made something! Tap your Crumb Pile.",
+				mouse = "Your workers made something! Click your Crumb Pile.",
 			}
 		do
 			local w = boot({

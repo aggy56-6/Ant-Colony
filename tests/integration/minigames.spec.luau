@@ -260,6 +260,29 @@ return {
 			end
 		end
 		t.eq(w.Wheel.rank(data), 4)
+
+		-- a Mythic player: Legendary, Mythic, and one Secret on every wheel
+		n = 0
+		for _, def in Buildings.list do
+			if def.shop and def.rarity == "Mythic" and n < 3 then
+				n += 1
+				w.colony:set({ "inventory", def.id }, 1)
+			end
+		end
+		local order = w.h:shared("Config/Rarity").order
+		for tier = 1, 5 do
+			for _ = 1, 40 do
+				local rare = 0
+				for _, slice in w.Wheel.slices(data, tier, 40, math.random) do
+					if slice.kind == "building" then
+						local rank = table.find(order, Buildings.get(slice.id).rarity)
+						t.ok(rank >= 5 and rank <= 7, slice.id)
+						rare += if rank == 7 then 1 else 0
+					end
+				end
+				t.eq(rare, 1, "one from the tier above on wheel " .. tier)
+			end
+		end
 	end,
 
 	["A visit from the menu to the prize"] = function(t)

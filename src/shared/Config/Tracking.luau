@@ -163,6 +163,7 @@ local Tracking = {
 		"colony",
 		"craft",
 		"daily",
+		"games",
 		"index",
 		"inventory",
 		"nightMarket",

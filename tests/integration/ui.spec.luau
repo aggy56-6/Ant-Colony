@@ -884,7 +884,9 @@ return {
 			w.h:advance(2)
 			local images, live = 0, 0
 			for _, d in w.gui.Windows:GetDescendants() do
-				if d:IsA("ImageLabel") and d.Image:find("^rbxassetid://100%d$") then
+				if d:FindFirstAncestor("Kind") then
+					continue -- tiny ones are images everywhere
+				elseif d:IsA("ImageLabel") and d.Image:find("^rbxassetid://100%d$") then
 					images += 1
 					t.eq(d.ImageRectSize.X, Pictures.CELL)
 				elseif d:IsA("ViewportFrame") then
@@ -1041,7 +1043,8 @@ return {
 			table.insert(seen, `{name}/{tab}`)
 		end)
 		w.open("colony", "armies")
-		w.press("Hud", "Army")
+		w.h:fire(w.button("Hud", "Army", w.gui.Hud.Root.Hud.Hotbar), "Activated")
+		w.h:advance(0.3)
 		w.h:input(roblox.Enum.KeyCode.Three, "Begin")
 		w.h:advance(0.3)
 		t.eq(seen, { "colony/armies", "colony/map", "colony/map" })
