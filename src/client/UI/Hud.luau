@@ -569,10 +569,12 @@ function Hud.mount(layer: Instance): Hud
 		eventLabel.Text = Format.time((if event.id then event.endsAt else event.nextAt) - Clock.now())
 		eventLabel.TextColor3 = if event.id then Color3.fromRGB(255, 222, 110) else Theme.white
 		local night = State.world.nightMarket
-		nightChip.Visible = night.open
+		local known = Facts.met(me()) >= 11 -- weather and night can wait
+		nightChip.Visible = night.open and known
 		nightLabel.Text = Format.time(night.changesAt - Clock.now())
 		local trial = State.world.trial
 		local on = trial.open and me().trial.opening ~= trial.opening -- there is one run each time
+		on = on and known
 		if on and not trialChip then
 			local button, label = chip(3, "trial", function()
 				TrialNotice.travel()
@@ -599,7 +601,7 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = not compact or not (on or safe) or event.id ~= nil
+		eventChip.Visible = known and (not compact or not (on or safe) or event.id ~= nil)
 	end)
 
 	local purseRows: { Frame } = {}
@@ -1328,7 +1330,7 @@ function Hud.mount(layer: Instance): Hud
 	if landTile then
 		from(10, landTile, Vector2.new(0, -160))
 	end
-	from(11, chips)
+	from(9, chips) -- for new-player protection; the other ones wait, see above
 	from(12, friendRow)
 	from(5, purseRows[2])
 	from(11, autoSell.root)
