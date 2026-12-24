@@ -1,5 +1,5 @@
 --!strict
--- Everything sold for Robux. Anything whose id is still 0 has no product on Roblox yet and only says "Coming soon".
+-- What is sold for Robux again and again; the passes are in the Shop, see UI/Passes. Anything whose id is still 0 has no product on Roblox yet and only says "Coming soon".
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
@@ -21,19 +21,6 @@ local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
 
-local PASS_ICON = {
-	auto_collect = "m:crumbs",
-	auto_sell = "sell",
-	double_workers = "worker",
-	custom_colony = "flag",
-	fast_dig = "shovel",
-	fast_mind = "research",
-	double_sugar = "sugar",
-	double_speed = "m:seeds",
-	extra_queen = "queens",
-	night_shift = "night",
-	swift = "speed",
-} :: { [string]: string }
 local SKIP_ICON = {
 	finish_dig = "shovel",
 	finish_research = "research",
@@ -48,8 +35,7 @@ local PACK_PLACE = {
 	mega_pack = "hoard",
 } :: { [string]: string }
 
-local PASS_TONE = { "leaf", "berry", "dew", "plum", "honey" }
-local PRIZED = 100 -- Robux from which a pass gets the golden frame
+local TONES = { "leaf", "berry", "dew", "plum", "honey" }
 local BOOST_TONE = { sugar = "leaf", speed = "honey", dig = "dew" } :: { [string]: string }
 local BOOST_PLACE = { sugar = "hoard", speed = "meadow", dig = "tunnel" } :: { [string]: string }
 
@@ -272,7 +258,7 @@ local function boosts(ctx: Window.Context, list: Instance)
 		local card = Art.banner({
 			width = each,
 			height = HEIGHT,
-			tone = PASS_TONE[(i + 2) % #PASS_TONE + 1],
+			tone = TONES[(i + 2) % #TONES + 1],
 			lightAt = Vector2.new(0.2, 0.32),
 			order = i,
 		})
@@ -473,65 +459,6 @@ local function packs(ctx: Window.Context, currency: string)
 	end
 end
 
-local function passes(ctx: Window.Context, list: Instance)
-	local PASS = if View.compact then 212 else 180
-	local LEFT = if View.compact then 140 else 174 -- where the words begin
-	local width = math.floor((ctx.width - 26 - 14) / 2)
-	Art.section("Yours forever", Theme.tones.honey.face, { LayoutOrder = 1, Parent = list })
-	local grid = Ui.frame({
-		LayoutOrder = 2,
-		Size = UDim2.new(1, 0, 0, math.ceil(#Shop.passes / 2) * (PASS + 14)),
-		Parent = list,
-	}, { Ui.grid(UDim2.fromOffset(width, PASS), 14) })
-	for i, pass in Shop.passes do
-		local prized = pass.robux >= PRIZED
-		-- Two columns: shifting every other row keeps neighbours in different colours.
-		local card = Art.banner({
-			width = width,
-			height = PASS,
-			tone = PASS_TONE[(i - 1 + (i - 1) // 2) % #PASS_TONE + 1],
-			lightAt = Vector2.new(0.19, 0.5),
-			flow = if prized then "gold" else nil,
-			order = i,
-		})
-		card.Parent = grid
-		if prized then
-			Motion.twinkle(card, 3)
-		end
-		hero(PASS_ICON[pass.key] or "gift", card, {
-			Position = UDim2.fromOffset(8, 12),
-			Size = UDim2.fromOffset(LEFT - 18, 156),
-		}, 4)
-		Ui.fit(pass.name, 37, {
-			Position = UDim2.fromOffset(LEFT, 12),
-			Size = UDim2.new(1, -LEFT - 16, 0, 40),
-			ZIndex = 4,
-			Parent = card,
-		}, 4)
-		Ui.fit(pass.desc, 22, {
-			TextWrapped = true,
-			TextYAlignment = Enum.TextYAlignment.Top,
-			Position = UDim2.fromOffset(LEFT, 54),
-			Size = UDim2.new(1, -LEFT - 16, 0, if View.compact then 62 else 52),
-			ZIndex = 4,
-			Parent = card,
-		}, 2.5)
-		local button = Store.passButton(pass, {
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -14, 1, -12),
-			Size = UDim2.new(1, -LEFT - 14, 0, View.touch),
-			ZIndex = 5,
-			Parent = card,
-		})
-		ctx.observe("me.passes", function(owned: any)
-			if owned[pass.key] then
-				button.setText("Yours!")
-				button.setEnabled(false)
-			end
-		end)
-	end
-end
-
 local function build(ctx: Window.Context)
 	if ctx.tab == "sugar" or ctx.tab == "amber" then
 		packs(ctx, ctx.tab)
@@ -540,8 +467,6 @@ local function build(ctx: Window.Context)
 	local list = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 20), Ui.pad(16, 6, 16, 7) })
 	if ctx.tab == "boosts" then
 		boosts(ctx, list)
-	elseif ctx.tab == "passes" then
-		passes(ctx, list)
 	else
 		deals(ctx, list)
 	end
@@ -556,7 +481,6 @@ return {
 		{ id = "boosts", tone = "leaf", sign = "+", label = "Boosts", icon = "speed" },
 		{ id = "sugar", tone = "dew", sign = "•", label = "Sugar", icon = "sugar" },
 		{ id = "amber", tone = "honey", sign = "o", label = "Amber", icon = "amber" },
-		{ id = "passes", tone = "berry", sign = "x", label = "Passes", icon = "queens" },
 	},
 	build = build,
 } :: Window.Screen

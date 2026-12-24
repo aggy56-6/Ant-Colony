@@ -46,7 +46,7 @@ local passes: { Pass } = {
 	{
 		key = "auto_collect",
 		id = Ids.passes.auto_collect,
-		robux = 25,
+		robux = 49,
 		name = "Auto Collect",
 		desc = "Haulers empty every forager for you, and there is room for half as many goods again.",
 		modifiers = { { stat = "goods.carry", op = "mult", value = 1.5 } },
@@ -54,7 +54,7 @@ local passes: { Pass } = {
 	{
 		key = "auto_sell",
 		id = Ids.passes.auto_sell,
-		robux = 35,
+		robux = 49,
 		name = "Auto Sell",
 		desc = "Sells for you above a price you choose, so you never run out of room.",
 		modifiers = {},
@@ -62,7 +62,7 @@ local passes: { Pass } = {
 	{
 		key = "custom_colony",
 		id = Ids.passes.custom_colony,
-		robux = 39,
+		robux = 25,
 		name = "Custom Colony",
 		desc = "Give your colony a name of your own, on its flag for everyone to see.",
 		modifiers = {},
@@ -72,16 +72,16 @@ local passes: { Pass } = {
 		id = Ids.passes.night_shift,
 		robux = 39,
 		name = "Night Shift",
-		desc = "Twice the room for goods while you are away. Auto Collect with Auto Sell runs 12 hours, not 2.",
-		modifiers = {
+		desc = "Twice the offline storage: your ants gather twice as much while you are away.",
+		modifiers = { -- both limits on what is earned while away: room, and time for whoever has both Auto passes
 			{ stat = "offline.room", op = "mult", value = 2 },
-			{ stat = "offline.minutes", op = "add", value = 600 },
+			{ stat = "offline.minutes", op = "mult", value = 2 },
 		},
 	},
 	{
 		key = "double_workers",
 		id = Ids.passes.double_workers,
-		robux = 49,
+		robux = 59,
 		name = "Bigger Clutches",
 		desc = "Twice as many workers in every chamber, and room for them all.",
 		modifiers = {
@@ -93,7 +93,7 @@ local passes: { Pass } = {
 	{
 		key = "fast_dig",
 		id = Ids.passes.fast_dig,
-		robux = 59,
+		robux = 79,
 		name = "Fast Diggers",
 		desc = "Build twice as fast, forever.",
 		modifiers = { { stat = "build.speed", op = "mult", value = 2 } },
@@ -101,7 +101,7 @@ local passes: { Pass } = {
 	{
 		key = "fast_mind",
 		id = Ids.passes.fast_mind,
-		robux = 69,
+		robux = 79,
 		name = "Quick Minds",
 		desc = "Research twice as fast, forever.",
 		modifiers = { { stat = "research.speed", op = "mult", value = 2 } },
@@ -109,7 +109,7 @@ local passes: { Pass } = {
 	{
 		key = "double_speed",
 		id = Ids.passes.double_speed,
-		robux = 129,
+		robux = 149,
 		name = "Busy Foragers",
 		desc = "Every forager works twice as fast, forever.",
 		modifiers = { { stat = "forage.rate", op = "mult", value = 2 } },

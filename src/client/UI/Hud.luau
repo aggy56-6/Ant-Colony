@@ -34,9 +34,11 @@ local Kinds = require(script.Parent.Kinds)
 local Market = require(script.Parent.Market)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
+local Plus = require(script.Parent.Plus)
 local Ranking = require(script.Parent.Ranking)
 local SupercolonyInvites = require(script.Parent.SupercolonyInvites)
 local Store = require(script.Parent.Store)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local GamesNotice = require(script.Parent.GamesNotice)
 local Ui = require(script.Parent.Ui)
@@ -502,7 +504,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Wallet",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, MARGIN, 1, -8),
-		Size = UDim2.fromOffset(420, if compact then 246 else 208),
+		Size = UDim2.fromOffset(420, if compact then 268 else 208),
 		Parent = root,
 	}, { Ui.list("y", if compact then 2 else 6, { VerticalAlignment = Enum.VerticalAlignment.Bottom }) })
 
@@ -637,7 +639,7 @@ function Hud.mount(layer: Instance): Hud
 		}, 3.5)
 		purseRows[order] = Ui.frame({
 			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, size * 1.25),
+			Size = UDim2.new(1, 0, 0, if compact then size + 20 else size * 1.25), -- a phone's need room to press the +
 			Parent = purse,
 		}, {
 			Icons.view(icon, { Size = UDim2.fromOffset(size * 1.35, size * 1.3) }, 0.1) :: GuiObject,
@@ -651,6 +653,25 @@ function Hud.mount(layer: Instance): Hud
 	observe("me.amber", function(value: number)
 		amberLabel.Text = Format.commas(value)
 	end)
+	-- The + right behind each number. It moves in steps, so a rolling counter does not make it tremble.
+	local pluses: { Frame } = {}
+	for i, label in { amberLabel, sugarLabel } do
+		local row = label.Parent :: Frame
+		local size = if compact then 34 else 32
+		local plus = Plus.button(
+			if i == 1 then "amber" else "sugar",
+			size,
+			Vector2.new(if compact then View.touch else 44, if compact then View.touch else row.Size.Y.Offset),
+			{ AnchorPoint = Vector2.new(0, 0.5), ZIndex = 3, Parent = row }
+		)
+		local function follow()
+			local wide = TextFit.width(label.Text, label.TextSize)
+			plus.Position = UDim2.new(0, label.Position.X.Offset + math.ceil((wide + 14) / 14) * 14, 0.5, 0)
+		end
+		label:GetPropertyChangedSignal("Text"):Connect(follow)
+		follow()
+		pluses[i] = plus
+	end
 	Motion.flow(sugarLabel, "leaf", 4)
 	Motion.flow(amberLabel, "amber", 4)
 	sugarLabel.TextColor3, amberLabel.TextColor3 = Theme.white, Theme.white
@@ -810,7 +831,7 @@ function Hud.mount(layer: Instance): Hud
 		if me().passes.auto_collect then
 			Bridge.toast:Fire("good", "Haulers are emptying your foragers")
 		else
-			Bridge.open:Fire("premium", "passes")
+			Bridge.open:Fire("shop", { pass = "auto_collect" })
 		end
 	end)
 	local function paintAuto()
@@ -1379,6 +1400,8 @@ function Hud.mount(layer: Instance): Hud
 	from(9, chips) -- for new-player protection; the other ones wait, see above
 	from(12, friendRow)
 	from(5, purseRows[2])
+	from(10, pluses[1])
+	from(10, pluses[2])
 	from(11, autoSell.root)
 	from(11, autoCollect.root)
 	from(9, stash)

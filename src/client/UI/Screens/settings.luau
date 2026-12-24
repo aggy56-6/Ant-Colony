@@ -190,7 +190,7 @@ local function identity(ctx: Window.Context)
 			Size = UDim2.fromOffset(172, View.touch),
 			Parent = line,
 		}, function()
-			Bridge.open:Fire("premium", "passes")
+			Bridge.open:Fire("shop", { pass = "custom_colony" })
 		end)
 	end
 	input:GetPropertyChangedSignal("Text"):Connect(function()

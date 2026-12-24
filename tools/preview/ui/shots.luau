@@ -782,7 +782,16 @@ local SHOTS = {
 	{ "premium_boosts", live("premium", "boosts"), boosted },
 	{ "premium_sugar", live("premium", "sugar") },
 	{ "premium_amber", live("premium", "amber") },
-	{ "premium_passes", live("premium", "passes") },
+	{ "soon_sugar", screen("premium", "sugar") }, -- before the products have ids
+	{ "soon_amber", screen("premium", "amber") },
+	{ "live_shop_passes", live("shop", "passes") },
+	{
+		"live_shop_pass_found",
+		live("shop", { pass = "double_sugar" }),
+		function(me)
+			me.passes.swift = true
+		end,
+	},
 	{ "shop_robux", live("shop", "barracks") },
 	{ "live_hud", function() end, boosted },
 	{

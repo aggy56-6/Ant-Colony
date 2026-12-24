@@ -97,7 +97,7 @@ local function autoTab(ctx: Window.Context)
 			ZIndex = 5,
 			Parent = card,
 		}, function()
-			Bridge.open:Fire("premium", "passes")
+			Bridge.open:Fire("shop", { pass = "auto_sell" })
 		end)
 		return
 	end
