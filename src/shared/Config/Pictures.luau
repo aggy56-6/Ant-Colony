@@ -14,9 +14,9 @@ local Pictures = {
 		85335851758294,
 		113477837649360,
 		72155066742106, -- called sheet_9 on Roblox
-		0, -- the Moon Roller's barracks, waiting to be uploaded
+		86774177879431, -- called one barracks on Roblox
 		87337526615618,
-		0, -- newer icons, waiting to be uploaded
+		90383401584713, -- called two icons on Roblox
 	} :: { number },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows

@@ -22,7 +22,7 @@ Pull request 5, the launch patch, brought:
 All 511 tests passed. **Nothing of it has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`, "Launch patch".
 
 Waiting for the owner:
-- Upload picture sheets 9 (one barracks) and 11 (two icons) and send the ids; put them in `Config/Pictures`. Until then those are drawn live (`PICTURES.md`). Uploaded sheets must not change: new pictures start a new sheet.
+- All eleven picture sheets are uploaded and must not change: new pictures start sheet 12 (`PICTURES.md`).
 - Create passes, products and badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 
