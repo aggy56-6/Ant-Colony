@@ -680,7 +680,7 @@ local function run(t, minutes, seed)
 		owned[seats[i].id] = census(c.data)
 		endow(c)
 		if i % 2 == 1 then -- fair game for wild colonies
-			c.data.settings.tutorial, c.data.protectedUntil = 100, 0
+			c.data.settings.tutorial, c.data.protection = 100, 0
 		end
 		h:request(seats[i].player, "Ready")
 	end

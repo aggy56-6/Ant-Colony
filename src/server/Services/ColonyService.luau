@@ -279,7 +279,7 @@ function ColonyService.addWild(
 	assert(not slots[slot] and not residents[id], "that plot or id is taken")
 	local data = Template.new(Clock.now()) :: any
 	data.identity = identity
-	data.protectedUntil = 0
+	data.protection = 0
 	data.derived = noDerived()
 	local colony =
 		newColony({ player = nil, id = id, displayName = identity.name }, slot, nil, data, mute(data))

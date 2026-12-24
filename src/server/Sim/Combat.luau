@@ -147,6 +147,7 @@ export type Combat = typeof(setmetatable(
 		allies: { [string]: { [string]: boolean } },
 		wild: { [string]: boolean }, -- owners run by the server
 		calm: { [string]: boolean }, -- owners that wild ones leave in peace, unless attacked on their own land
+		shielded: { [string]: boolean }, -- new players: they and other players leave each other alone
 		cells: { [number]: { Unit } },
 		pending: { [number]: { Hit } },
 		widest: number,
@@ -175,6 +176,7 @@ function Combat.new(allies: { [string]: { [string]: boolean } }): Combat
 		allies = allies,
 		wild = {},
 		calm = {},
+		shielded = {},
 		cells = {},
 		pending = {},
 		widest = 4,
@@ -384,6 +386,24 @@ function Combat.friendly(self: Combat, a: string, b: string): boolean
 	return a == b or (mine ~= nil and mine[b] == true)
 end
 
+-- Whether new-player protection stands between two owners. Wild colonies have rules of their own.
+local function apart(self: Combat, a: string, b: string): boolean
+	local shielded = self.shielded
+	return (shielded[a] or shielded[b]) == true and a ~= b and not self.wild[a] and not self.wild[b]
+end
+
+-- The exception: land out in the yard that a new player holds is open to everyone, so its garrison and those sent to
+-- take it do fight. Otherwise protected soldiers could block it.
+local function besieged(self: Combat, holder: Unit, other: Unit): boolean
+	local goal = holder.goal
+	return goal ~= nil
+		and goal == other.goal
+		and goal.owner == holder.owner
+		and not goal.safeFor
+		and self.shielded[holder.owner] == true
+		and not self.shielded[other.owner]
+end
+
 -- The owner whose protected zone this unit is sheltered by, if any.
 local function shelter(u: Unit): string?
 	local zone = if u.guard then u.goal else u.zone
@@ -400,6 +420,9 @@ local function hostile(self: Combat, a: Unit, b: Unit): boolean
 	if a.player and b.player then
 		local mine = self.allies[a.owner]
 		if mine and mine[b.owner] then
+			return false
+		end
+		if apart(self, a.owner, b.owner) and not besieged(self, a, b) and not besieged(self, b, a) then
 			return false
 		end
 		if self.wild[a.owner] then
@@ -524,6 +547,11 @@ local function around(self: Combat, x: number, z: number, radius: number): { Uni
 	return found
 end
 
+-- Whom medics, drummers and moths serve. Not from under protection: nobody could stop them helping in someone's war.
+local function serves(self: Combat, a: string, b: string): boolean
+	return a == b or (not self.shielded[a] and self:friendly(a, b))
+end
+
 -- The most hurt friend in reach; nil when everyone is healthy.
 local function patient(self: Combat, u: Unit, radius: number): Unit?
 	local x, z = u.x, u.z
@@ -539,7 +567,7 @@ local function patient(self: Combat, u: Unit, radius: number): Unit?
 						v ~= u
 						and v.hp < v.maxHp * worst
 						and dx * dx + dz * dz <= radius * radius
-						and self:friendly(u.owner, v.owner)
+						and serves(self, u.owner, v.owner)
 					then
 						best, worst = v, v.hp / v.maxHp
 					end
@@ -754,7 +782,7 @@ local function spreadAura(self: Combat, u: Unit, id: string, radius: number)
 			if cell then
 				for _, v in cell do
 					local dx, dz = v.x - x, v.z - z
-					if dx * dx + dz * dz <= radius * radius and self:friendly(u.owner, v.owner) then
+					if dx * dx + dz * dz <= radius * radius and serves(self, u.owner, v.owner) then
 						local buffs = v.buffs
 						if buffs then
 							buffs[id] = untilTick
@@ -773,7 +801,7 @@ local function eclipse(self: Combat, u: Unit, power: Types.Power)
 	u.powerAt = self.time + power.every :: number
 	table.insert(self.shots, { from = u.nid, to = u.nid })
 	for _, v in around(self, u.x, u.z, power.radius :: number) do
-		if self:friendly(u.owner, v.owner) then
+		if serves(self, u.owner, v.owner) then
 			v.shield = power.share :: number * v.maxHp
 			v.shieldTill = self.time + power.seconds :: number
 		end
@@ -960,6 +988,7 @@ local function fireTurret(self: Combat, key: string, turret: Turret)
 						and v.player
 						and not v.hidden
 						and not self:friendly(turret.owner, v.owner)
+						and not apart(self, turret.owner, v.owner)
 					then
 						best, bestD = v, d
 					end

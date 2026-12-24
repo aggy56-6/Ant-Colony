@@ -174,7 +174,7 @@ return function(h, shared)
 			honeypot_vault = true,
 			toadstool = true,
 		},
-		protectedUntil = now + 300,
+		protection = 0,
 		supercolony = {
 			seq = 0,
 			outbox = {},

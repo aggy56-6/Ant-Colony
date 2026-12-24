@@ -125,7 +125,7 @@ return {
 		s = text("twig_3", { progress = 0, contested = false, defenders = 2 })
 		t.eq(s.holder, "Very easy, 2 guarding")
 		s = text("twig_1", { progress = 0, contested = false, defenders = 0, protectedUntil = 165 })
-		t.eq(s.gives, "Sheltered for 1:05")
+		t.eq(s.gives, "New here: safe for 2 min")
 		t.eq(
 			text("home_4", { progress = 0, contested = false, defenders = 0 }),
 			nil,

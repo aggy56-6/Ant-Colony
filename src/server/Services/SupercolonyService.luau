@@ -13,6 +13,7 @@ local Types = require(Shared.Types)
 local Config = require(Shared.Config.Supercolony)
 local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
+local Protection = require(Shared.Logic.Protection)
 local Logic = require(Shared.Logic.Supercolony)
 local Patch = require(Shared.Net.Patch)
 local Clock = require(Shared.Util.Clock)
@@ -774,7 +775,7 @@ end
 
 local function award(colony: Colony, win: (Types.SupercolonyMembership, number) -> number)
 	local batch = batchOf(colony)
-	if batch then
+	if batch and not Protection.on(colony.data) then
 		local won = win(mineOf(colony), Clock.now())
 		if won > 0 then
 			batch.trophies += won
@@ -785,7 +786,7 @@ end
 
 local function scoreKill(killer: Colony, ownerId: string)
 	local victim = ColonyService.byId(ownerId)
-	if not victim or killer == victim then
+	if not victim or killer == victim or Protection.on(victim.data) then
 		return
 	end
 	local theirs = mineOf(victim).id
@@ -803,6 +804,7 @@ local function scoreLand(colony: Colony, place: string, from: string?, fallen: n
 		local group = mineOf(rival).id
 		if
 			(group and group == mineOf(colony).id)
+			or Protection.on(rival.data)
 			or World.areAllies(colony.id, rival.id)
 			or parted(colony, rival)
 		then

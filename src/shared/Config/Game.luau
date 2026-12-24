@@ -94,7 +94,17 @@ local Game = {
 	CAPTURE_CREW_BONUS = 0.05, -- extra capture speed per unit after the first
 	CAPTURE_CREW_MAX = 1.5,
 	GIVE_UP_PAUSE = 300, -- seconds before a colony can retake land it gave up; longer than any garrison needs to return
-	NEW_PLAYER_PROTECTION = 1800, -- seconds the front outpost cannot be attacked by other players
+	-- New players and everyone else leave each other alone for a while; see ProtectionService.
+	PROTECTION = {
+		SECONDS = 3000, -- of play after the tutorial; time away does not count
+		TUTORIAL_MAX_PLAY = 3600, -- a tutorial nobody finishes stops holding the clock after this much play
+		WARN = 300, -- seconds before the end at which they are told
+		-- Kept for the newcomer next to whose plot it lies. All other land stays open to everyone.
+		KINDS = { Home = true, TwigCamp = true, PebbleGarrison = true } :: { [string]: boolean },
+	},
+	-- Protection or not, nobody this many times stronger can take the front camp a player holds.
+	BULLY = 10,
+	BULLY_FLOOR = 150, -- a weaker colony than this counts as this strong: what the tutorial leaves you with
 	HOME_TRIBUTE = 0.15, -- share of sale income a home's occupier skims; the owner loses nothing else
 	FRIEND_BOOST = 0.1, -- per friend in the server
 	FRIEND_BOOST_MAX = 0.3,

@@ -24,6 +24,7 @@ local ORDER = {
 	"TrialService",
 	-- war
 	"UnitService",
+	"ProtectionService",
 	"TerritoryService",
 	"ArmyService",
 	"EventService",

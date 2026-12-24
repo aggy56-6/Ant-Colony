@@ -188,6 +188,17 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - Wild colonies judge a place by `TerritoryService.worth`, the war room by `Facts.odds`; both are `Lineup.worth`.
 - `lune run tools/war [seeds] [stage] [place]` fights real sieges at thirteen stages of the game. Run it after changing units, barracks, unit research or these numbers. Aim: the strongest colony takes the Picnic with a mixed army in 5 to 10 minutes and several armies' worth of losses; one kind of soldier rarely manages (only Emperor Moths do).
 
+## New-player protection
+`ProtectionService` runs it, `Logic/Protection` answers questions about it on both sides, numbers are in `Game.PROTECTION`.
+
+- **Time.** `data.protection` is seconds of play left (0 = never again). It goes down only while the player is here and past the tutorial; `TUTORIAL_MAX_PLAY` keeps anyone from hiding in the tutorial. `protectedUntil` (derived, plot, territory) is the moment it ends, 0 while the tutorial holds the clock.
+- **Apart, both ways.** `sim.shielded`: soldiers and turrets of a protected colony and of other players ignore each other everywhere. Wild colonies, garrisons and bosses fight as usual (wild ones have `calm`).
+- **Kept land.** `KINDS` next to the plot (home, Twig Camp, Pebble Garrison) can't be targeted or captured by others. The camp goes back to a newcomer; a garrison somebody already holds stays theirs until it is wild again.
+- **No blocking.** On all other land protected soldiers are onlookers as soon as other players are there: they count for nothing in the circle. What a newcomer holds out there can be taken, and is the one place where they do fight. Their medics and drummers don't serve other colonies.
+- **Ending it.** Marching on another player's land is refused unless `SendArmy`/`QueueConquest` say `true`, which the map sends after a question. That, or the badge in the HUD, ends it for good. The server never ends it as a side effect.
+- **No gain.** Neither trophies nor hourly duels from or by a protected colony.
+- **Afterwards.** Nobody over `BULLY` times stronger can take the front camp a player holds; everything else is open.
+
 ## Bot colonies
 
 "Wild" colonies fill free plots while a yard is quiet: three for one or two players, then one fewer per player, always leaving a plot empty. Numbers: `Config/Bots`.
@@ -195,7 +206,7 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - **A wild colony is a `Colony` without a player**, not a lighter object. It is in the same maps, so building, digging, hatching, fighting and capturing have no second code path. `ColonyService.addWild` makes it, with `wild = true`, an id like `wild_3`, no session, no client and nothing recorded.
 - **Two registries.** `ColonyService.get`, `all` and `byId` return people only, and stay what economy, social, saving and ranking code uses. `everyone`, `resident(id)` and `bySlot` return whoever lives here, for the yard itself (units, land, armies, digs, events). Likewise `Bus.settled` / `vacating` fire for everyone, `Bus.joined` / `ready` / `leaving` / `left` / `metric` for people. In a new service, use the people's half unless it is about what stands in the yard.
 - `BotService` decides how many there are, whom they leave alone and what beating them pays; `Bots/Builder` what they dig; `Bots/Warlord` where their one army goes (rest, expand, defend, raid). Buildings cost them nothing: they come on a schedule, and `Builder` tunes the soldiers to a share of the players' `UnitService.strength`.
-- **Peace.** `sim.calm` holds players under protection or in the tutorial. Wild soldiers neither target their land nor fight their soldiers, except on wild land those soldiers were sent to. Raids: one at a time per player, with a pause, never on much weaker players, never a home mound (`CAPTURE_HOMES`).
+- **Peace.** `sim.calm` holds players with new-player protection or in the tutorial. Wild soldiers neither target their land nor fight their soldiers, except on wild land those soldiers were sent to. Raids: one at a time per player, with a pause, never on much weaker players, never a home mound (`CAPTURE_HOMES`).
 - **People come first.** `PlayerAdded` makes room before the save has loaded, and `ColonyService` evicts one itself should every plot be taken.
 - On clients the plot has `wild = true` and an owner id that is not a number.
 
@@ -224,7 +235,7 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 | Capturing wild land | Clear the garrison, then hold the circle: 20 s (camp) to 150 s (Picnic), up to 1.5x faster with more soldiers. Waves of reinforcements, as heavy as the attacking army, arrive at even steps of the flag and stop it while they stand in the circle (`Config/Territories`) | Owner |
 | Area damage | Spitters splash a little, bombardiers a lot; both guard outposts so that swarms of cheap soldiers melt | Owner |
 | Capturing a held territory | The old flag is lowered and the new owner's flag raised | Owner |
-| New-player protection | Only the front outpost (Twig Camp) of that plot, for a set time | Owner |
+| New-player protection | 50 minutes of play after the tutorial, both ways: home, front camp and nearest garrison are kept for the newcomer. See "New-player protection" | Owner asked for it; design ours |
 | Territories after leaving | Released | Owner |
 | Army control | Pick a territory, "Send Army 1". Barracks are assigned to armies | Owner |
 | Giving up territories | From the war room (My Land, weakest first, or a place's card). `TerritoryService.giveUp` calls that colony's armies home and bars it from the place for `Game.GIVE_UP_PAUSE`, also across a rejoin; anyone else may take it at once, but a friend of whoever gave it up gets no "capture" metric until its garrison has been back. `derived.leftLand` tells the client | Owner's request; details by default |

@@ -29,8 +29,7 @@ local function boot(count, veterans, seed)
 		g.colonies[i] = g.Colonies.get(g.players[i])
 		h:request(g.players[i], "Ready")
 		if veterans then
-			g.colonies[i].data.protectedUntil = 0
-			g.World.set({ "territories", "twig_" .. i, "protectedUntil" }, h.epoch) -- lapses on the next step
+			g.colonies[i].data.protection = 0
 		end
 	end
 	h:advance(0.3)
@@ -423,7 +422,7 @@ return {
 		g.h:advance(15)
 		local ok, why = g.h:request(g.players[2], "SendArmy", "1", "twig_1")
 		t.eq(ok, false)
-		t.ok(why:find("shelters"))
+		t.eq(why, "New here: safe for now", "the tutorial holds the clock")
 		-- standing on it anyway changes nothing
 		local zone = g.Units.sim.zones.twig_1
 		for _, u in g.Units.sim.units do
@@ -435,8 +434,10 @@ return {
 		t.eq(g.territory("twig_1").owner, nil)
 		t.eq(g.territory("twig_1").progress, 0)
 		t.eq(g.territory("twig_1").defenders, 2)
-		g.World.set({ "territories", "twig_1", "protectedUntil" }, g.h.epoch)
-		g.h:advance(1)
+		for i = 1, 2 do
+			g.colonies[i].data.protection = 0
+		end
+		g.h:advance(1.1)
 		t.eq(g.h:request(g.players[2], "SendArmy", "1", "twig_1"), true)
 		g.h:advance(40)
 		t.eq(g.territory("twig_1").owner, "2")

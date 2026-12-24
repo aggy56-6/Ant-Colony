@@ -13,6 +13,7 @@ local function boot()
 		h:advance(1)
 		local env = h:env("client", p)
 		local w = { player = p, colony = Colonies.get(p) }
+		w.colony.data.protection = 0 -- new players win no trophies
 		local Bridge = h:find("StarterPlayer/StarterPlayerScripts/Client/Bridge", env)
 		function w.open(tab)
 			Bridge.open:Fire("supercolony", tab)

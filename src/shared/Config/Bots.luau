@@ -24,8 +24,7 @@ local Bots = {
 
 	CAPTURE_HOMES = false, -- true lets them occupy home mounds, with everything that costs
 
-	-- Peace. New colonies (Game.NEW_PLAYER_PROTECTION) and anyone still in the tutorial are left alone altogether.
-	TUTORIAL_MAX_PLAY = 3600, -- a tutorial nobody finishes stops protecting after this much play
+	-- Peace. New colonies (Game.PROTECTION) and anyone still in the tutorial are left alone altogether.
 	PEACE_AFTER_JOINING = 180,
 	RAID_GAP = 360, -- per player, whichever colony comes; never two at once
 	RAID_TIME = 210, -- marching included, then they go home

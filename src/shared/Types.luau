@@ -263,7 +263,7 @@ export type Profile = {
 	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
-	protectedUntil: number, -- front outpost protection for new colonies
+	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
 }
 
 -- Last Ant Standing: the best run ever, the last opening of the mound with a run in it and what came of that run, and
@@ -361,6 +361,7 @@ export type Derived = {
 	conquerCap: number,
 	drop: AmberDrop?, -- lying on the player's own land right now
 	parted: { [string]: boolean }, -- user ids here who were in one supercolony with the player lately: no trophies
+	protectedUntil: number?, -- see Logic/Protection
 	leftLand: { [string]: number }, -- territory id -> when it can be taken again after giving it up
 	armySlots: number,
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
@@ -419,6 +420,7 @@ export type PublicPlot = {
 	emblem: string?,
 	tag: string?, -- supercolony; unique, so equal tags are mates
 	crest: { name: string, color: number, emblem: string }?, -- and what that supercolony looks like
+	protectedUntil: number?, -- a new player lives here; see Logic/Protection
 	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },
@@ -428,7 +430,7 @@ export type PublicTerritory = {
 	capturer: string?, -- owner id currently filling the bar
 	progress: number, -- 0..1
 	contested: boolean,
-	protectedUntil: number?,
+	protectedUntil: number?, -- kept for the new player it belongs to; see Logic/Protection
 	defenders: number, -- hostile units left inside
 	bare: boolean?, -- held until a moment ago: free, and its garrison is not back yet
 	guards: { Posting }?, -- a garrison that follows the strongest colony (`matches`): what it is made of now

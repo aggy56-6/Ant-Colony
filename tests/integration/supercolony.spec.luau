@@ -34,6 +34,7 @@ local function join(h, id, rich)
 	local p = h:join("P" .. id, id)
 	h:advance(1)
 	local c = h:serverModule("Services/ColonyService").get(p)
+	c.data.protection = 0 -- new players win no trophies
 	if rich then
 		c:give("amber", 1000)
 		c:give("sugar", 1e9)
