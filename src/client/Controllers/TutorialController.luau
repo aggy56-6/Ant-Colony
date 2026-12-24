@@ -51,7 +51,7 @@ local CHEERS: { [string]: string } = {
 	place2 = "More goods!",
 	placeThird = "Great colony!",
 }
-local BIG = { digChamber = true, sell = true, march = true, placeThird = true }
+local BIG = { sell = true, march = true, placeThird = true }
 
 local TutorialController = {}
 
@@ -177,7 +177,7 @@ local function guide(slot: string)
 		end
 		local word = CHEERS[old.key]
 		if word and new and new.part >= old.part and not (old.key == "place" and new.key == "dig") then
-			Guide.cheer(layer, word, BIG[old.key])
+			Guide.cheer(layer, word, BIG[old.key], new.answer ~= nil or new.hold)
 			Shake.add(if BIG[old.key] then 0.5 else 0.25)
 			Bridge.sound:Fire(if BIG[old.key] then "purchase" else "reward")
 		end
@@ -323,7 +323,15 @@ local function guide(slot: string)
 			if over == "dialog" then
 				card.hide()
 			else
-				card.show(now, Pointer.kind(), over == "window")
+				card.show(
+					now,
+					Pointer.kind(),
+					if over == "window"
+						then "inside"
+						elseif mode == "place" then "placing"
+						elseif (now.place or now.building) and not atHome() then "away"
+						else nil
+				)
 				local spot: Lesson.Spot = if over then "bottom" elseif mode then "top" else "low"
 				card.place(spot, if mode or button == "action" then nil else light.hole())
 			end

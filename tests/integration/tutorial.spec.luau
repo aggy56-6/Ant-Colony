@@ -209,6 +209,9 @@ return {
 		w.Bridge.cancel:Fire()
 		w.h:advance(0.4)
 		w.h:fire(t.ok(button(w.gui.Guide.Root.Hint, "Skip tutorial")), "Activated")
+		w.h:advance(0.5)
+		t.eq(hud.Left.Visible, false, "asks first")
+		w.h:fire(t.ok(button(w.gui.Guide.Root.Hint, "Really skip?")), "Activated")
 		w.h:advance(1)
 		for _, name in { "Travel", "Left", "Ranking", "MoreLand", "Gifts", "Message", "Goal" } do
 			t.eq(hud[name].Visible, true, name)

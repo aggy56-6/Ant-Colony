@@ -306,7 +306,8 @@ function Guide.pointer(layer: Frame, small: boolean?): Pointer
 end
 
 -- A word in big moving letters that pops up over the game and is gone again. Never in the way of a tap.
-function Guide.cheer(layer: Frame, text: string, big: boolean?)
+-- `low`: under the middle, when there is something to read above it.
+function Guide.cheer(layer: Frame, text: string, big: boolean?, low: boolean?)
 	local old = layer:FindFirstChild("Cheer")
 	if old then
 		old:Destroy()
@@ -315,7 +316,7 @@ function Guide.cheer(layer: Frame, text: string, big: boolean?)
 		Name = "Cheer",
 		ZIndex = 5,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.36),
+		Position = UDim2.fromScale(0.5, if low then 0.52 else 0.36),
 		Size = UDim2.new(0.8, 0, 0, if big then 130 else 100),
 		Parent = layer,
 	})

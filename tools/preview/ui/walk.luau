@@ -97,7 +97,14 @@ local function billboards()
 			local at = gui.Adornee.Position
 			local spot, seen = camera:WorldToScreenPoint(at)
 			if seen and spot.Z > 0 and (gui.MaxDistance == 0 or spot.Z < gui.MaxDistance) then
-				local stud = high / 2 / math.tan(math.rad(camera.FieldOfView) / 2) / spot.Z
+				local stud = high
+					/ 2
+					/ math.tan(math.rad(camera.FieldOfView) / 2)
+					/ (
+						if gui.DistanceUpperLimit > 0
+							then math.min(spot.Z, gui.DistanceUpperLimit)
+							else spot.Z
+					)
 				local w = gui.Size.X.Scale * stud + gui.Size.X.Offset
 				local t = gui.Size.Y.Scale * stud + gui.Size.Y.Offset
 				local screen = new("ScreenGui")
@@ -256,9 +263,9 @@ while h.time - started < 200 do
 		-- running there: the avatar follows its army
 		local camp = h:shared("Config/Territories", env).byId["twig_" .. slot]
 		local body = p.Character:GetPivot()
-		if (body.Position - camp.position).Magnitude > 60 then
+		if (body.Position - camp.position).Magnitude > 25 then
 			local to = camp.position + V3.new(0, 3, 0)
-			local from = body.Position + (to - body.Position).Unit * 42
+			local from = body.Position + (to - body.Position).Unit * 30
 			local cf = roblox.CFrame.lookAt(from, V3.new(to.X, from.Y, to.Z))
 			p.Character:PivotTo(cf)
 			local head = from + V3.new(0, 2, 0)

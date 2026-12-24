@@ -160,7 +160,8 @@ local sun = {
 }
 -- The player's mound, and the ground with grass along it.
 for _, p in { { 0, 430 }, { 34, 330 }, { 72, 230 }, { 104, 130 } } do
-	frame(layer, 1180, HORIZON - p[1] + 60, p[2], 150).ZIndex = 2
+	local hill = frame(layer, 1180, HORIZON - p[1] + 60, p[2] * 1.4, 150)
+	hill.BackgroundColor3, hill.ZIndex = Color3.fromRGB(92, 40, 40), 2
 end
 frame(layer, WIDTH / 2, HORIZON + 1000, 8000, 2000, 0, false).ZIndex = 3
 local blades: { { f: Frame, lean: number, phase: number } } = {}

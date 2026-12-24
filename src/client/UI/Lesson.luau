@@ -24,11 +24,21 @@ local HEIGHT = 108
 local HOLD = 1.1 -- seconds
 local TAPS = 3 -- presses that count as a hold, for whoever can't hold
 local HELD = "Keep holding!"
+local SURE = 3 -- seconds for the second press on Skip
+local AWAY = "First go back to your mound!"
+local PLACING: { [string]: string } = {
+	mouse = "Click a free spot on your land to build it!",
+	touch = "Drag it where you like, then tap Place!",
+	gamepad = "Look at a free spot on your land and press A!",
+}
 
 export type Spot = "low" | "top" | "bottom" -- over the hotbar, under the top buttons, at the very bottom
+-- What the player is busy with, which changes the words: the window the step is about, putting the building down, or being
+-- somewhere else than home.
+export type Situation = "inside" | "placing" | "away"
 export type Lesson = {
 	root: Frame,
-	show: (step: Facts.Step, device: string, inside: boolean) -> (),
+	show: (step: Facts.Step, device: string, situation: Situation?) -> (),
 	hide: () -> (),
 	place: (Spot, Guide.Box?) -> (), -- where the card goes, and what it must not lie on
 	box: () -> Guide.Box,
@@ -128,7 +138,7 @@ local Lesson = {}
 
 function Lesson.mount(layer: Frame, doings: Doings): Lesson
 	local compact = View.compact
-	local width = math.min(if compact then 860 else 900, View.width - 40)
+	local width = math.min(if compact then 820 else 880, View.width - 40)
 	local SKIP, ACT = 128, 196
 	local root = Ui.frame({
 		Name = "Hint",
@@ -175,6 +185,7 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 		Name = "Tag",
 		Position = UDim2.fromOffset(92, -19),
 		Size = UDim2.fromOffset(330, 33),
+		BackgroundColor3 = Theme.tones.honey.face,
 		ZIndex = 4,
 		Parent = root,
 	}, { Ui.round(), Ui.stroke(3.5), tagText })
@@ -195,6 +206,7 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 			Parent = dotRow,
 		}, { Ui.round(), Ui.stroke(3) })
 	end
+	local asked = -math.huge -- it sits beside the button that goes on, so it takes a second press
 	Ui.button("Skip tutorial", "bark", {
 		Name = "Skip",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -203,7 +215,21 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 		TextSize = 22,
 		ZIndex = 3,
 		Parent = plate,
-	}, doings.skip)
+	}, function(button)
+		if os.clock() - asked < SURE then
+			doings.skip()
+			return
+		end
+		asked = os.clock()
+		button.setText("Really skip?")
+		button.setTone("berry")
+		task.delay(SURE, function()
+			if button.root.Parent then
+				button.setText("Skip tutorial")
+				button.setTone("bark")
+			end
+		end)
+	end)
 	local step: Facts.Step? = nil
 	local action: Ui.Button
 	action = Ui.button("", "leaf", {
@@ -319,12 +345,17 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 
 	------------------------------------------------------------ where the card is
 	local at = View.height + HEIGHT * 2 -- comes in from below
+	local aside, goalX = 0, 0 -- pixels to the left of the middle
 	local function lie()
-		root.Position = UDim2.new(0.5, 0, 0, at)
+		root.Position = UDim2.new(0.5, -aside, 0, at)
 	end
 	lie()
 	local slide = Motion.spring(root, at, 2, 0.85, function(value)
 		at = value
+		lie()
+	end)
+	local shift = Motion.spring(root, 0, 2, 0.85, function(value)
+		aside = value
 		lie()
 	end)
 	local bump = Motion.spring(root, 1, 3, 0.35, function(value)
@@ -335,10 +366,17 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 	local showing, said = "", ""
 	return {
 		root = root,
-		show = function(new: Facts.Step, device: string, inside: boolean)
+		show = function(new: Facts.Step, device: string, situation: Situation?)
 			local first = showing ~= new.key
 			step = new
-			local text = if inside and new.inside then new.inside else (new.on and new.on[device]) or new.text
+			local text = (new.on and new.on[device]) or new.text
+			if situation == "inside" and new.inside then
+				text = new.inside
+			elseif situation == "placing" then
+				text = PLACING[device]
+			elseif situation == "away" then
+				text = AWAY
+			end
 			if first or said ~= text then -- a wrong answer keeps its explanation
 				said = text
 				words.Text = text
@@ -382,15 +420,20 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 		end,
 		place = function(spot: Spot, clear: Guide.Box?)
 			local low = View.height - HOTBAR - HEIGHT - 26
-			local y = if row.Visible
-				then View.height - TALL - HEIGHT - 44
-				elseif spot == "top" then View.top + 40
+			local x = 0
+			-- a question stands at the top, so that what it asks about can be seen between it and the answers
+			local y = if row.Visible or spot == "top"
+				then View.top + 40
 				elseif spot == "bottom" then View.height - HEIGHT - 10
 				else low
 			if clear and not row.Visible and spot ~= "bottom" then
-				-- over what it would cover, with room for the arrow; else to the other end
-				local mine = { x = (View.width - width) / 2, y = y - 24, w = width, h = HEIGHT + 34 }
-				if Guide.overlaps(mine, clear) then
+				-- beside what it would cover, or over it with room for the arrow; else to the other end
+				local left = (View.width - width) / 2
+				local mine = { x = left, y = y - 24, w = width, h = HEIGHT + 34 }
+				local beside = left + width + 16 - clear.x
+				if Guide.overlaps(mine, clear) and beside > 0 and beside <= left - 6 then
+					x = beside
+				elseif Guide.overlaps(mine, clear) then
 					local above = clear.y - HEIGHT - 120
 					y = if spot == "low" and above > View.top + 20
 						then above
@@ -398,13 +441,17 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 						else low
 				end
 			end
+			if math.abs(x - goalX) > 1 then
+				goalX = x
+				shift.to(x)
+			end
 			if math.abs(y - goal) > 1 then
 				goal = y
 				slide.to(y)
 			end
 		end,
 		box = function(): Guide.Box
-			return { x = (View.width - width) / 2, y = at - 22, w = width, h = HEIGHT + 26 }
+			return { x = (View.width - width) / 2 - aside, y = at - 22, w = width, h = HEIGHT + 26 }
 		end,
 		shake = function()
 			bump.kick(3)

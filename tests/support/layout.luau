@@ -40,9 +40,13 @@ local function sizeOf(inst, w, h, scale)
 			across = math.max(across, #inst.Text * inst.TextSize * 0.55 * k)
 		else
 			local total = 0
+			local list = childOf(inst, "UIListLayout")
+			local stacked = list ~= nil and list.FillDirection.Name == "Vertical"
 			for _, c in inst._children do
 				if c._info.isa.GuiObject and c.Visible then
-					total += (sizeOf(c, w, h, k))
+					local wide, tall = sizeOf(c, w, h, k)
+					total = if stacked then math.max(total, wide) else total + wide
+					down = if auto == "XY" and stacked then down + tall + list.Padding.Offset * k else down
 				end
 			end
 			across = math.max(across, total)

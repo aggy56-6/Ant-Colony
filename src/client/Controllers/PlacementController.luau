@@ -42,6 +42,7 @@ local OUTLINE_EVERY = 0.15 -- seconds between looks at which buildings are near 
 local SIGN_EVERY = 0.25
 local REACH_EVERY = 0.1 -- seconds between looks at what the mouse is over
 local TILES = Game.PLOT_TILES
+local GATE = Vector3.new(0, 0, 16 - Game.PLOT_TILES * Game.TILE / 2) -- just inside it, in the frame of the plot
 
 type Spot = { id: string, x: number, z: number, rot: number }
 type Pending = Spot & { marker: Model }
@@ -73,6 +74,10 @@ local function scold(reason: string)
 		lastScold = os.clock()
 		Bridge.toast:Fire("bad", reason)
 	end
+end
+
+local function learning(): boolean
+	return (tonumber(State.me.settings.tutorial) or 0) < 100
 end
 
 local function feet(): Vector3?
@@ -269,6 +274,9 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		local size = camera.ViewportSize
 		local ground = Pointer.ground(camera:ViewportPointToRay(size.X / 2, size.Y / 2))
 		local start = if ground then plot:PointToObjectSpace(ground) else Vector3.new(0, 0, -Grid.HALF / 2)
+		if learning() then
+			start = GATE -- a beginner's first buildings stand where they can be seen and tapped from the gate
+		end
 		set(Grid.tileAt(def, rot, start))
 		local nx, nz = Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, x, z, rot)
 		if not nx or not nz then
@@ -314,8 +322,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			end
 		end)
 		-- one building at a time while learning: the tutorial has something to say after each
-		local learning = (tonumber(State.me.settings.tutorial) or 0) < 100
-		if learning or (State.me.inventory[def.id] or 0) - pendingCount(def.id) <= 0 then
+		if learning() or (State.me.inventory[def.id] or 0) - pendingCount(def.id) <= 0 then
 			exit()
 		else
 			recheck()
@@ -453,7 +460,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		{ text = "Rotate", key = "R", pad = "X", tone = "honey", run = s.rotate :: any },
 		{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = exit },
 	}
-	if (tonumber(State.me.settings.tutorial) or 0) >= 100 then -- one thing at a time while learning
+	if not learning() then -- one thing at a time while learning
 		table.insert(
 			actions,
 			3,
