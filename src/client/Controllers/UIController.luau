@@ -21,6 +21,7 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
+local Chat = require(UI.Chat)
 local Facts = require(UI.Facts)
 local Hud = require(UI.Hud)
 local Loot = require(UI.Loot)
@@ -312,18 +313,7 @@ function UIController.Start()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) -- the hotbar takes its place and its number keys
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- it would lie over the gifts and counters
 	end)
-	task.spawn(function()
-		-- The chat window opens over the left column. Closed to begin with; its own top bar button brings it back.
-		for _ = 1, 10 do
-			local ok = pcall(function()
-				StarterGui:SetCore("ChatActive", false)
-			end)
-			if ok then
-				break
-			end
-			task.wait(0.5) -- Roblox registers it a moment after the game starts
-		end
-	end)
+	task.spawn(Chat.close)
 	GuiService.AutoSelectGuiEnabled = false
 	-- What a gamepad has focused: a thick moving rim instead of the thin default box.
 	local ring = Ui.frame(

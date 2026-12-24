@@ -110,3 +110,10 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
 - On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
 - Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".
+
+## Labels, glow and chat
+
+- Walk through a full base, turn the camera and zoom: labels keep a steady size, never lie over each other, don't blink. From the edge of the plot and from the War Table there are round pictures; a tap on one collects.
+- A forager over 80% has a soft gold pillar of light, a full one a stronger orange one, by day and by night; it goes right after collecting. If it is too strong or too weak: `LOOKS` in `World/Glow`.
+- Open Roblox's chat on a computer: the menus move under it, smaller. On a phone they leave until it is closed. Buy starts right of Roblox's round buttons. The chat must not cover Buy or the goal (`UI/Chat` guesses its size until Roblox tells it).
+- With the chat open, open the Shop: the chat hides and comes back afterwards, also with a half-written message.

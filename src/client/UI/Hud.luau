@@ -24,6 +24,7 @@ local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
+local Chat = require(script.Parent.Chat)
 local Facts = require(script.Parent.Facts)
 local Guide = require(script.Parent.Guide)
 local Goods = require(script.Parent.Goods)
@@ -227,7 +228,9 @@ function Hud.mount(layer: Instance): Hud
 
 	---------------------------------------------------------------- travel
 	local tall = if compact then 74 else 72
-	local wide = if compact then 176 else 230
+	-- Roblox's own round buttons stand at the left of its bar; on a phone ours are in the same line and stay clear of them.
+	local taken = GuiService.TopbarInset.Min.X / View.scale + 8
+	local wide = if compact then math.clamp((View.width / 2 - taken - 29) * 2 / 3, 130, 176) else 230
 	local travel = Ui.frame({
 		Name = "Travel",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -382,6 +385,27 @@ function Hud.mount(layer: Instance): Hud
 		Size = UDim2.fromOffset(blockWidth, tile * 3 + gap * 2 + (if compact then 0 else gap + smallTile)),
 		Parent = root,
 	}, if compact then { block } else { block, slim })
+	-- While Roblox's chat is open the column waits under it, as large as there is room. A phone has none, so there the
+	-- menus are back once the chat is closed.
+	local leftScale = Instance.new("UIScale")
+	leftScale.Parent = left
+	local leftTop = left.Position.Y.Offset
+	local leftRoom = View.height - 8 - (if compact then 246 else 270) -- above the wallet and the goods
+	local under = 0 -- how far down the chat reached when the column was last put somewhere
+	tick(function()
+		Chat.look(Motion.menu)
+		local chat = Chat.bottom() or 0
+		if math.abs(chat - under) < 1 then
+			return
+		end
+		under = chat
+		local top = if chat > 0 then math.max(leftTop, chat + 14) else leftTop
+		local share = if chat > 0 then math.min(1, (leftRoom - 14 - top) / left.Size.Y.Offset) else 1
+		local fits = share >= 0.45
+		leftScale.Scale = if fits then share else 1
+		left.Position =
+			UDim2.fromOffset(if fits then MARGIN else -blockWidth - 60, if fits then top else leftTop)
+	end)
 	local ranking = Ranking.mount(trove)
 	ranking.root.Parent = root
 	local menus: { { icon: string, text: string, tone: string, screen: string, small: boolean? } } = {
@@ -1373,7 +1397,7 @@ function Hud.mount(layer: Instance): Hud
 		hotbar.Visible = not selected or not compact
 		local part = if lesson then lesson.part else Facts.met(me())
 		roomy = not crowded or not compact
-		message.Visible = roomy and part >= 10
+		message.Visible = roomy and part >= 10 and not (compact and Chat.bottom()) -- the chat reaches into it
 		ranking.root.Visible = (not selected or not compact) and part >= 11
 		gifts.Visible = not crowded and lesson == nil
 		if not compact then

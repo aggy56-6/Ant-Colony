@@ -292,6 +292,40 @@ local SHOTS = {
 		end,
 	},
 	{ "hud", function() end },
+	{
+		"hud_chat", -- a grey box where Roblox's chat window opens, and its round buttons in the bar
+		function(w)
+			local new, size = w.env.genv.Instance.new, w.h:service("Workspace").CurrentCamera.ViewportSize
+			w.h:service("StarterGui"):SetCore("ChatActive", true)
+			local config = new("ChatWindowConfiguration")
+			config.WidthScale = 1
+			config._props.AbsoluteSize = roblox.Vector2.new(0, 0) -- Roblox has not told it yet
+			config.Parent = w.h:service("TextChatService")
+			w.h:advance(1, 1 / 30)
+			local gui = new("ScreenGui")
+			gui.DisplayOrder = 90
+			local wide = math.min(size.X * 0.4, 475) * config.WidthScale
+			for _, b in
+				{
+					{ 8, 58, wide, math.min(size.Y * 0.25, 275) + 44 },
+					{ 12, 7, 44, 44 },
+					{ 64, 7, 96, 44 },
+				}
+			do
+				local box = new("Frame")
+				box.BackgroundColor3 = roblox.Color3.fromRGB(25, 27, 29)
+				box.BackgroundTransparency = 0.3
+				box.Position = roblox.UDim2.fromOffset(b[1], b[2])
+				box.Size = roblox.UDim2.fromOffset(b[3], b[4])
+				box.Parent = gui
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+		function(me)
+			me.settings.tutorial, me.stats.play = 100, 1e6
+		end,
+		bar = 164,
+	},
 	{ "hud_protected", function() end, sheltered },
 	{
 		"hud_protected_card",
@@ -1116,6 +1150,9 @@ local function stage(shot, size, still)
 	local env = h:env("client", player)
 	h:service("UserInputService")._props.TouchEnabled = size[3]
 	h:service("UserInputService")._props.KeyboardEnabled = not size[3]
+	if shot.bar then -- how far Roblox's own buttons reach into its bar
+		h:service("GuiService")._props.TopbarInset = roblox.Rect.new(shot.bar, 0, size[1], 58)
+	end
 	local client = "StarterPlayer/StarterPlayerScripts/Client/"
 	local State = h:find(client .. "State", env)
 	State.me, State.world = fake(h, function(path)
