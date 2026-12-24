@@ -146,6 +146,7 @@ local Tracking = {
 		offered = "OfferShown", -- the next three have the price as value; fields: product, stage, device
 		bought = "OfferBought",
 		refused = "OfferClosed",
+		prestige = "Prestiged", -- value: the level reached; fields: hours of play (as the save counts them), device
 	},
 
 	-- What the client may say the player has open or is busy with. "tutorial_<step>" is allowed too. A screen that is not
@@ -169,6 +170,7 @@ local Tracking = {
 		"inventory",
 		"nightMarket",
 		"premium",
+		"prestige",
 		"queens",
 		"quests",
 		"research",

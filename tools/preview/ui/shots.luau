@@ -854,6 +854,7 @@ local SHOTS = {
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "prestige", screen("prestige"), rising(0.62, 0) },
+	{ "prestige_chip", function() end, rising(1.2, 0) },
 	{ "prestige_ready", screen("prestige"), rising(1.2, 12) },
 	{
 		"prestige_done",

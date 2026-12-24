@@ -9,6 +9,7 @@ local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
 local Rebirth = require(Server.Data.Rebirth)
+local ChallengeService = require(script.Parent.ChallengeService)
 local ColonyService = require(script.Parent.ColonyService)
 local MinigameService = require(script.Parent.MinigameService)
 local MonetizationService = require(script.Parent.MonetizationService)
@@ -32,6 +33,7 @@ function PrestigeService.perform(colony: Colony, free: boolean?): (boolean, any?
 	elseif not MonetizationService.isSettled(colony) then
 		return false, "Still loading"
 	end
+	ChallengeService.look(colony) -- how far it came counts, although it is gone in a moment
 	MinigameService.settlePrize(colony) -- it is worth what the colony earns now
 	local from = colony.data.prestige.level
 	ColonyService.startOver(colony, function()

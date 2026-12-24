@@ -106,6 +106,16 @@ The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with 
 - To point at something new: `Guide.mark` it. `Guide.wish` tells a window what to show when its button is pressed; `Guide.item` puts a building first on the hotbar.
 - **The first queen.** `royal_court` is cheap and quick on purpose, and `QueenService.giveCourt` gives the Queen's Court once (`claims.queens_court`), also to old saves without one. It is `keep`: never sold, only stashed, and dug before everything else. Where Roblox forbids paid random items (`derived.noInvites`) the lesson is not offered.
 
+## Prestige
+
+A player who sold enough goods since the last time may start over for lasting boosts. `Config/Prestige` has the numbers, `Logic/Prestige` the rules for both sides, `lune run tools/prestige` plays through several (first one after about 10 h of play, then about as long each time).
+
+- `Data/Rebirth.fate` decides for every field of the save: "keep", "new" or "some". A new saved field needs a line there; `prestige.spec` fails without.
+- `PrestigeService.perform` does it: `ColonyService.startOver` fires `vacating`, rewrites the data without a pause and settles the colony in again, so everything in the yard cleans up as if the player had left. Then it is saved at once. A service that keeps something of its own per colony from `joined` to `leaving` must cope with buildings, goods and land being gone in between.
+- What stays in the Stash: buildings nobody can buy for Sugar or craft (`Prestige.always`), and as many of the others as `data.kept` counts. **Whatever hands out a building for Robux or as a reward passes `gift = true` to `BuildingService.addItem`.** Older saves get their count from `Prestige.fromOldSave`: gifts exactly, and one building for each purchase, the dearest first.
+- Boosts are the modifier source "prestige". Queen luck goes through `queen.luck`, so the odds on the screen stay the real ones; luck only pushes out Commons, so even without end a Titan queen stays under 0.05% an invite.
+- The window opens from a chip over the wallet that is there from a quarter of the way on. Studio: `/prestige`.
+
 ## Tips
 
 Conveniences are taught after the tutorial, each once, when they help. `Config/Tips` has the words for each device, the trigger (`ready`) and what counts as having learned it (`learn`, `done`); `Controllers/TipsController` waits for a quiet moment (no window, card, mode, film or fight) and shows one `UI/TipCard`, at least `Tips.GAP` apart. `Bridge.did` tells it what the player did by themselves: every request sent through `Actions.send`, and small things such as `"label"` or `"key:home"`. A new shortcut fires it too. The save holds two settings, `tipsDone` and `tipsShown`, one letter per tip (a to z, then A to Z), so a letter is never reused. Settings > Tips lists all of them.

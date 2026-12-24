@@ -39,6 +39,7 @@ Someone who skips the tutorial stops in its funnel at that card, so check Tutori
 | TutorialSkipped | seconds after joining | at which card, device |
 | OfferShown, OfferBought, OfferClosed | Robux | product, how far, device |
 | LeftWhileLoading | seconds waited | |
+| Prestiged | the level reached | hours played in all, device |
 
 **Where do people quit?** SessionEnd, count, broken down by Custom Field 1. "tutorial_dig" is a card, "research" an open window, "at home" just walking, "idle" two minutes without a touch, "loading" never got in. Filter on Custom Field 3 = "2 1 to 5 min" to see only those who left early: that list is your to-do list.
 
@@ -50,4 +51,4 @@ Sugar and Amber, in and out, with where from ("sales", "bosses", "sold_queens", 
 - Amber balance near zero with few sales: free Amber is too rare to teach people what it is for.
 
 ## For whoever changes the code
-Names are in `src/shared/Config/Tracking.luau`. After the release only add steps at the end; to change a funnel, give it a new name. Roblox takes at most 10 funnels (7 used) and 100 event names (7 used).
+Names are in `src/shared/Config/Tracking.luau`. After the release only add steps at the end; to change a funnel, give it a new name. Roblox takes at most 10 funnels (7 used) and 100 event names (8 used).

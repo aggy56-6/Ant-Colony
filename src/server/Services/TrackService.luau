@@ -345,6 +345,18 @@ function TrackService.Init()
 		end
 	end)
 	Bus.leaving:Connect(onLeaving)
+	Bus.metric:Connect(function(colony: Colony, metric: string)
+		local visit = visits[colony]
+		if metric == "prestige" and visit then
+			local hours = (colony.data.stats.play or 0) // 3600
+			event(
+				colony.player,
+				Tracking.events.prestige,
+				colony.data.prestige.level,
+				fields(tostring(math.min(500, hours // 5 * 5)), visit.device)
+			)
+		end
+	end)
 	Bus.wallet:Connect(onWallet)
 	Bus.purchased:Connect(function(colony: Colony, key: string, robux: number)
 		offer(colony, Tracking.events.bought, key, robux)
