@@ -16,8 +16,8 @@ local MOST = 10 -- pillars at once
 local LAMPS = 5 -- of them that also light up the ground
 local RISE = 34 -- studs above the building
 local LOOKS = {
-	near = { color = Color3.fromRGB(255, 190, 70), from = 0.86, to = 0.72, seconds = 1.7, lamp = 0.9 },
-	full = { color = Color3.fromRGB(255, 120, 40), from = 0.72, to = 0.45, seconds = 0.9, lamp = 1.8 },
+	near = { color = Color3.fromRGB(255, 190, 70), from = 0.8, to = 0.6, seconds = 1.7, lamp = 0.9 },
+	full = { color = Color3.fromRGB(255, 120, 40), from = 0.62, to = 0.3, seconds = 0.9, lamp = 1.8 },
 }
 
 local Glow = {}

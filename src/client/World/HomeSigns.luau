@@ -25,6 +25,8 @@ local LEARNING = 200 -- studs within which your own sign stays away during the t
 local INSIDE, GATE = 118, 150 -- studs from the middle of the base: hidden also at the gate, where it would hang over the buildings; full size
 -- Low from the gate, where little sky fits on the screen; high from afar, where buildings and hedges are in the way.
 local LOW, HIGH, LOW_AT, HIGH_AT = 3, 62, 135, 420
+-- Looking down on it from the War Table your own sign would lie over the buildings and what they have to say.
+local ABOVE, ABOVE_NEAR = 90, 520 -- height of the camera, and its distance from the base
 local SIDE, DOWN, SMALL = 50, 11, 0.7 -- on phones it stands this far left and lower when near: the goal bar fills the middle
 
 local HomeSigns = {}
@@ -202,6 +204,9 @@ local function step()
 		local height, share = HomeSigns.pose(distance)
 		local shown = share > 0.05 and not cinema and (sign.mine or distance < REACH)
 		if learning and sign.mine and distance < LEARNING then
+			shown = false
+		end
+		if sign.mine and eye.Y > ABOVE and distance < ABOVE_NEAR then
 			shown = false
 		end
 		if sign.gui.Enabled ~= shown then

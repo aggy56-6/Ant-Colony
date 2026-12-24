@@ -23,7 +23,7 @@ export type Label = {
 	destroy: () -> (),
 }
 export type Level = "ok" | "near" | "full" -- how full it is, as in Facts.fill
-export type Dot = Label & { show: (icon: string, level: Level) -> () }
+export type Dot = Label & { show: (icon: string, level: Level, size: number) -> () }
 export type Forager = Label & {
 	key: (name: string?) -> (),
 	crew: (here: number, wanted: number) -> (),
@@ -38,6 +38,7 @@ local PANEL_WIDE, PANEL_TALL, GRANARY_TALL = 8, 4, 2.9 -- studs
 local DIG_WIDE, DIG_TALL = 9, 1.9
 -- A round picture is the same size from everywhere: pixels on a screen 900 high, and never less than this
 local DOT, DOT_LEAST = { ok = 34, near = 44, full = 54 }, 24
+local DOT_FAR, DOT_SHARE = 220, 0.65 -- beyond so many studs it gets a little smaller, down to this share
 local COME, GO = 0.18, 0.14 -- seconds to grow and to shrink away
 
 local Labels = {}
@@ -100,7 +101,8 @@ function Labels.size(kind: string, distance: number, camera: Camera, level: Leve
 		/ math.tan(math.rad(camera.FieldOfView) / 2)
 		/ math.clamp(distance, NEAR, if touch then FINGER_FAR else FAR)
 		* (if touch then FINGER else 1)
-	local dot = math.round(DOT[level] * math.clamp(high / 900, DOT_LEAST / DOT.ok, 1.4))
+	local share = math.floor(math.clamp(DOT_FAR / distance, DOT_SHARE, 1) * 10 + 0.5) / 10 -- in steps, to rest between
+	local dot = math.round(DOT[level] * math.clamp(high / 900, DOT_LEAST / DOT.ok, 1.4) * share)
 	if kind == "dig" then
 		return DIG_WIDE * stud, DIG_TALL * stud, dot
 	end
@@ -122,7 +124,10 @@ function Labels.dot(at: Vector3, onTap: () -> ()): Dot
 	button.Activated:Connect(onTap)
 	button.Parent = gui
 	local label = finish("dot", gui, anchor, button, function() end) :: any
-	label.show = function(icon: string, level: Level)
+	label.show = function(icon: string, level: Level, size: number)
+		if gui.Size.X.Offset ~= size then
+			gui.Size = UDim2.fromOffset(size, size)
+		end
 		local key = `{icon}|{level}`
 		if label.last == key then
 			return
@@ -133,8 +138,6 @@ function Labels.dot(at: Vector3, onTap: () -> ()): Dot
 				child:Destroy()
 			end
 		end
-		local _, _, size = Labels.size("forager", FAR, Workspace.CurrentCamera :: Camera, level)
-		gui.Size = UDim2.fromOffset(size, size)
 		local tone = Theme.tones[if level == "full" then "berry" else "honey"]
 		local disc = Ui.frame({
 			Name = "Disc",
@@ -147,7 +150,7 @@ function Labels.dot(at: Vector3, onTap: () -> ()): Dot
 		}, {
 			Ui.round(),
 			if level == "ok" then Ui.stroke(1.5, Theme.white, 0.5) else Ui.stroke(3, Theme.tones.honey.light),
-			Icons.view(icon, {
+			Icons.flat(icon, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, if level == "full" then 0.4 else 0.5),
 				Size = UDim2.fromScale(0.86, 0.86),
@@ -268,7 +271,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		BackgroundColor3 = Theme.soilDark,
 		Parent = body,
 	}, { Ui.round(), rim, fill, text })
-	local picture = Icons.view(if material then "m:" .. material else "stash", {
+	local picture = Icons.flat(if material then "m:" .. material else "stash", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0, 0.66),
 		Size = UDim2.fromScale(0.22, 0.64),

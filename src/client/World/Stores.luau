@@ -311,6 +311,7 @@ function Stores.update(views: { [string]: View })
 	Glow.show(glowing)
 
 	local items: { Crowding.Item } = {}
+	local dots: { [string]: number } = {}
 	for uid, s in said do
 		local reach = if above then ABOVE_SHOW elseif s.level == "ok" then DOTS_SHOW else FULL_SHOW
 		local p = camera.CFrame:PointToObjectSpace(top(s.view))
@@ -321,6 +322,7 @@ function Stores.update(views: { [string]: View })
 			continue
 		end
 		local wide, tall, dot = Labels.size(s.kind, s.distance, camera, s.level)
+		dots[uid] = dot
 		local old = labels[uid]
 		table.insert(items, {
 			key = uid,
@@ -349,7 +351,7 @@ function Stores.update(views: { [string]: View })
 	for uid, form in plan do
 		local s = said[uid]
 		if form == "dot" then
-			(want(uid, s.view, "dot") :: Labels.Dot).show(s.icon, s.level)
+			(want(uid, s.view, "dot") :: Labels.Dot).show(s.icon, s.level, dots[uid])
 		else
 			local label = want(uid, s.view, s.kind)
 			if s.view.built and s.view.def.material then

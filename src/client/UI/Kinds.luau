@@ -95,7 +95,12 @@ function Kinds.tag(def: Types.BuildingDef, room: number, props: Ui.Props?, bare:
 		}, 2),
 	})
 	if pictured then
-		Icons.at(kind.icon, tall, { Position = UDim2.fromOffset(1, 0), ZIndex = 2, Parent = band })
+		Icons.flat(kind.icon, {
+			Position = UDim2.fromOffset(1, 0),
+			Size = UDim2.fromOffset(tall, tall),
+			ZIndex = 2,
+			Parent = band,
+		})
 	end
 	return Ui.apply(band, props)
 end
