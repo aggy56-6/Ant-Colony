@@ -12,6 +12,7 @@ export type Goal = {
 	icon: string,
 	open: string, -- screen that helps with it, or "land" to buy some
 	tab: string?,
+	walk: string?, -- the lesson that shows how, see Config/Walkthroughs
 	need: number,
 	amber: number,
 	side: boolean?, -- takes others or a lot of Amber, so it never holds up the goals after it
@@ -50,7 +51,7 @@ local startLand = #Game.START_CHUNKS
 local list: { Goal } = {
 	{
 		id = "foragers_4",
-		text = "Run 4 foragers",
+		text = "Build 4 foragers",
 		icon = "m:seeds",
 		open = "shop",
 		tab = "foragers",
@@ -60,9 +61,10 @@ local list: { Goal } = {
 	},
 	{
 		id = "learn_1",
-		text = "Learn an instinct",
+		text = "Learn a skill",
 		icon = "research",
 		open = "research",
+		walk = "skills",
 		need = 1,
 		amber = 5,
 		have = stat("research"),
@@ -79,7 +81,7 @@ local list: { Goal } = {
 	},
 	{
 		id = "soldiers_5",
-		text = "Raise 5 soldiers",
+		text = "Get 5 soldiers",
 		icon = "soldier",
 		open = "shop",
 		tab = "barracks",
@@ -90,10 +92,24 @@ local list: { Goal } = {
 		end,
 	},
 	{
+		id = "queen_1",
+		text = "Get your first queen",
+		icon = "queens",
+		open = "queens",
+		walk = "queen",
+		need = 1,
+		amber = 25,
+		have = function(me)
+			-- where Roblox allows no invitations nobody may be stuck on this
+			return if me.derived.noInvites then 1 else count(me.queens.met)
+		end,
+	},
+	{
 		id = "capture_3",
-		text = "Capture 3 outposts",
+		text = "Take 3 places in the yard",
 		icon = "flag",
 		open = "colony",
+		walk = "outpost",
 		need = 3,
 		amber = 10,
 		have = stat("capture"),
@@ -103,6 +119,7 @@ local list: { Goal } = {
 		text = "Finish a daily quest",
 		icon = "quests",
 		open = "quests",
+		walk = "quests",
 		need = 1,
 		amber = 10,
 		have = function(me)
@@ -111,9 +128,10 @@ local list: { Goal } = {
 	},
 	{
 		id = "land_1",
-		text = "Dig into new land",
+		text = "Buy more land",
 		icon = "shovel",
 		open = "land",
+		walk = "land",
 		need = 1,
 		amber = 10,
 		have = function(me)
@@ -132,10 +150,11 @@ local list: { Goal } = {
 	},
 	{
 		id = "clan",
-		text = "Join a Supercolony",
+		text = "Join a clan",
 		side = true,
 		icon = "supercolony",
 		open = "supercolony",
+		walk = "clan",
 		need = 1,
 		amber = 30,
 		have = function(me)
@@ -144,10 +163,11 @@ local list: { Goal } = {
 	},
 	{
 		id = "tinker",
-		text = "Dig a Tinker Burrow",
+		text = "Build a workshop",
 		icon = "craft",
 		open = "shop",
 		tab = "special",
+		walk = "craft",
 		need = 1,
 		amber = 25,
 		have = function(me)
@@ -171,23 +191,12 @@ local list: { Goal } = {
 	},
 	{
 		id = "boss",
-		text = "Land a blow on a boss",
+		text = "Hit a giant boss",
 		icon = "event",
 		open = "colony",
 		need = 1,
 		amber = 30,
 		have = stat("bossDamage"),
-	},
-	{
-		id = "queen_1",
-		text = "Hatch your first Queen",
-		icon = "queens",
-		open = "queens",
-		need = 1,
-		amber = 25,
-		have = function(me)
-			return count(me.queens.owned)
-		end,
 	},
 	{
 		id = "legendary",

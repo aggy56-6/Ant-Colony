@@ -13,6 +13,8 @@ local function boot()
 		h:advance(1)
 		local env = h:env("client", p)
 		local w = { player = p, colony = Colonies.get(p) }
+		w.colony.data.protection = 0 -- new players win no trophies
+		w.colony:set({ "settings", "tutorial" }, 100) -- until it is over good news is held back
 		local Bridge = h:find("StarterPlayer/StarterPlayerScripts/Client/Bridge", env)
 		function w.open(tab)
 			Bridge.open:Fire("supercolony", tab)
@@ -53,7 +55,7 @@ return {
 		local h, seat = boot()
 		local ada, bo = seat("Ada", 101), seat("Bo", 102)
 		ada.open("members")
-		t.ok(ada.shows("Find a supercolony"))
+		t.ok(ada.shows("Find a clan"))
 		ada.colony:give("amber", 600)
 		ada.colony:give("sugar", 1e6)
 		ada.colony:set({ "buildings", "900" }, {
@@ -137,14 +139,14 @@ return {
 			return table.concat(out, "|")
 		end
 		ada.open("trophies")
-		t.ok(ada.shows("Find a supercolony"))
+		t.ok(ada.shows("Find a clan"))
 		found(ada, "OAK", "acorn")
 		h:advance(1)
 		ada.open("home")
 		ada.press("0 trophies  >")
 		t.ok(ada.shows("Beat rival soldiers"), "the counter leads there")
 		t.ok(ada.shows("No rivals in this yard right now"))
-		t.ok(ada.shows("40 left today"), "and land still pays")
+		t.ok(ada.shows("12 left today"), "and land still pays")
 		t.ok(ada.shows("No boss right now"))
 
 		found(bo, "BEE", "crown")
@@ -159,7 +161,7 @@ return {
 			Bus.unitKilled:Fire(ada.colony, "102")
 		end
 		h:advance(0.5)
-		t.ok(ada.shows("43 left today"))
+		t.ok(ada.shows("8 left today"))
 		t.ok(ada.shows("+7 of yours on the way"))
 		t.ok(not toasts():find("troph"), "waits for more")
 		h:advance(2)
@@ -169,24 +171,46 @@ return {
 		end
 		h:advance(6)
 		t.ok(not toasts():find("troph"), "not again so soon")
-		t.ok(ada.shows("All 50 won today"))
+		t.ok(ada.shows("All won for today"))
 		h:advance(15)
-		t.ok(toasts():find("+43 trophies for [OAK]!", 1, true), toasts())
+		t.ok(toasts():find("+8 trophies for [OAK]!", 1, true), toasts())
 		t.ok(toasts():find("That's all from Bo today", 1, true))
 
 		-- a new day, and the button opens their mound on the war map
 		h:advance(86400, 60)
 		ada.open("members")
 		ada.open("trophies")
-		t.ok(ada.shows("50 left today"))
+		t.ok(ada.shows("3 left today"), "some come back every day")
 		ada.press("Attack")
 		h:advance(0.5)
-		t.ok(ada.shows("1 trophy per soldier, 50 left today"))
+		t.ok(ada.shows("1 trophy per soldier, 3 left today"))
 		local node = ada.player.PlayerGui.Windows:FindFirstChild("home_" .. bo.colony.slot, true)
 		t.eq(node:FindFirstChild("Prize", true).Visible, true)
 		World.set({ "allies" }, { ["101"] = { ["102"] = true }, ["102"] = { ["101"] = true } })
 		h:advance(0.6)
 		t.eq(node:FindFirstChild("Prize", true).Visible, false, "allies don't fight")
+		World.set({ "allies" }, {})
+
+		-- what a place would bring
+		local Hunt =
+			h:find("StarterPlayer/StarterPlayerScripts/Client/UI/TrophyHunt", h:env("client", ada.player))
+		local function land(id)
+			return { Hunt.land(id) }
+		end
+		h:advance(0.6)
+		t.eq(land("stump_4"), { 4, false }, "wild")
+		t.eq(land("home_" .. bo.colony.slot), { 2, true }, "only if Bo defends it")
+		World.set({ "territories", "stump_4", "owner" }, "102")
+		World.set({ "territories", "dew_4", "bare" }, true)
+		h:advance(0.6)
+		t.eq(land("stump_4"), { 3, true }, "no more than Bo still has to give")
+		t.eq(land("dew_4"), { 0, false }, "just left behind")
+		ada.colony:derive("parted", { ["102"] = true })
+		h:advance(0.6)
+		t.eq(land("stump_4"), { 0, false })
+		t.eq(Hunt.worth(), {})
+		ada.open("trophies")
+		t.ok(ada.shows("Lately in your group"))
 		h:assertClean()
 	end,
 }

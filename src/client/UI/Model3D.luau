@@ -23,6 +23,7 @@ export type Options = {
 	eye: CFrame?, -- fixed camera, for backdrops; nothing is measured
 	spin: number?, -- turns a per second around the line of sight
 	corner: number?, -- round the picture itself
+	flat: boolean?, -- the image on a computer too: for tiny ones, where a model shows nothing more but costs a lot
 	figure: boolean?, -- somebody standing: framed by the outline, feet at the bottom
 }
 
@@ -272,7 +273,7 @@ function Model3D.preload()
 end
 
 local function picture(key: string, options: Options?, props: Ui.Props?): Frame?
-	local cell = if View.compact or View.jump > 0 then Pictures.find(key) else nil
+	local cell = if View.compact or View.jump > 0 or options and options.flat then Pictures.find(key) else nil
 	if not cell or failed[cell.sheet] or options and (options.eye or options.spin) then
 		return nil
 	end

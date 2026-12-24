@@ -26,11 +26,7 @@ local function join(h, name, id)
 		table.insert(c.news, text)
 		toast(self, kind, text)
 	end
-	local effect = c.effect
-	c.effect = function(self, name, payload)
-		c.welcome = if name == "offline" then payload else c.welcome
-		effect(self, name, payload)
-	end
+	c.welcome = c.data.derived.away
 	h:request(p, "Ready")
 	h:advance(0.1)
 	c:set({ "settings", "tutorial" }, 100)
@@ -224,6 +220,9 @@ return {
 		local _, rival = join(h, "B", 2)
 		local Bus = h:serverModule("Bus")
 		local best = c.data.challenges.best
+		Bus.unitKilled:Fire(c, rival.id)
+		t.eq(best.kill or 0, 0, "soldiers of a protected newcomer don't count")
+		c.data.protection, rival.data.protection = 0, 0
 		local function take(who, id)
 			Bus.territoryChanged:Fire(id, who.id, nil)
 			Bus.metric:Fire(who, "capture", 1, "TwigCamp")
@@ -372,6 +371,7 @@ return {
 
 	["amber drops: on free ground of their own, taken from nearby, capped each day"] = function(t)
 		local h = boot({ epoch = 1.8e9 // DAY * DAY + 600 })
+		h:shared("Config/Game").EVENT_CHANCE = 0 -- a shower would put them elsewhere
 		local p, c = join(h, "A", 1)
 		local other = join(h, "B", 2)
 		local Bonus = h:shared("Config/Bonus")
@@ -429,6 +429,7 @@ return {
 
 	["amber drops fade when nobody comes, and wait for the end of the tutorial"] = function(t)
 		local h = boot()
+		h:shared("Config/Game").EVENT_CHANCE = 0
 		local p, c = join(h, "A", 1)
 		local _, novice = join(h, "B", 2)
 		novice:set({ "settings", "tutorial" }, 40)

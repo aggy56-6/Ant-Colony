@@ -18,9 +18,12 @@ local ORDER = {
 	"UIController",
 	"TutorialController",
 	"TrackController",
+	"WalkController",
 	"TipsController",
 	"NoticeController",
+	"RaidController",
 	"TrialController",
+	"GameController",
 }
 
 local loaded: { any } = {}
@@ -47,4 +50,5 @@ end
 local Trailer = require(Client.World.Trailer)
 Trailer.Start() -- does nothing outside the place the trailer is filmed in
 local player = Players.LocalPlayer :: Player
+player:SetAttribute("Returning", (tonumber(State.me.settings.tutorial) or 0) >= 100) -- may leave the loading screen early
 player:SetAttribute("ClientReady", true) -- ends the loading screen

@@ -57,7 +57,7 @@ local function movedIn()
 	for slot, plot in State.world.plots do
 		table.insert(
 			list,
-			`{slot}\0{plot.owner}\0{plot.ownerName}\0{plot.name}\0{plot.color}\0{plot.emblem}\0{plot.wild}`
+			`{slot}\0{plot.owner}\0{plot.ownerName}\0{plot.name}\0{plot.color}\0{plot.emblem}\0{plot.wild}\0{plot.level}`
 		)
 	end
 	table.sort(list)

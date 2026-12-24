@@ -5,12 +5,12 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 **Open it**
 1. Follow `docs/STUDIO_SETUP.md` up to the map command. Good: no errors, and the yard stands in Workspace > World.
 2. Turn on Game Settings > Security > *Enable Studio Access to API Services*. Saves need both.
-3. Press Play. Good: the loading screen fades into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound), it ends behind your avatar without a jump, and Output has no red lines. Press Play again and skip it halfway. To see it again after that, type `/fresh` in the chat and rejoin.
+3. Press Play. Good: the loading screen stays about five seconds and can be read (Forage, Sell, Grow, Conquer), then melts into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound). The film ends behind your avatar without a jump, the bars leave and the first card comes up; Output has no red lines. Press Play again and skip it halfway: the bars close and open again at your mound, never a hard cut. To see it again after that, type `/fresh` in the chat and rejoin.
 
 **First five minutes**
-   After your first haul a slim strip at the edge shows your goods and what they are worth. It sells nothing: the Sell button at the top takes you to the market, where the window opens on arrival. The tutorial stops four times to explain a counter at the bottom right (Diggers, Soldiers, Conquered, Workers); each waits for "Got it!".
+   After your first haul a slim strip at the edge shows your goods and what they are worth. It sells nothing: the Sell button at the top takes you to the market, where the window opens on arrival. The tutorial darkens everything but the thing to press, and asks two questions with three cards to choose from.
    Your avatar's face, "YOUR BASE" and your name should stand over your base, seen from the gate and from the far side of the yard, and disappear once you walk into the middle of it. (In a local two-player test the made-up players have no picture, only their initial.)
-4. Do only what the arrow shows, with the sound off. Good: the tutorial takes about a minute and you never wonder "now what?". Report: every moment you did, and the words on the card at the time.
+4. Do only what is lit, with the sound off. Good: the hole in the dark sits exactly on the button, also beside a phone's notch and while a window slides in, with no bright lines between the dark plates; a press on the dark does nothing; around a building you can still walk. Your first forager stands still until the Egg Chamber is up, then ants start to work. With a controller A always presses what is lit, and holding A fills the last button. Skip asks "Really skip?". The tutorial takes three to four minutes and you never wonder "now what?". Report: every moment you did, and the words on the card at the time.
 5. Stand by a forager. Good: its panel shows its name and a bar filling from left to right; nothing is taken by walking past; E (or a tap) empties it and the goods fly to you.
    Walk to the edge of your land. Good: a "Buy Land" sign with a price stands there; More Land at the right shows every patch for sale.
    Place, turn and move a building. Good: your other buildings have a thin outline in their rarity's colour, gone when you stop;
@@ -18,8 +18,9 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 6. Hold Shift while walking. Good: you speed up at once and the view widens a little. On a phone: the Run button sits left of the jump button and does not touch it. Then reset the avatar (Esc > Reset). Good: you come back at your own gate, and the labels over buildings and flags are still there afterwards. Report: any that vanish.
 7. Click every kind of button once and listen. Good: each makes a sound, music plays, and it changes when a boss arrives. Report: silent ones, red "Failed to load sound" lines (then add the game under the sound's Permissions on create.roblox.com), and any that are too loud or get annoying.
 8. Walk to the Market Log, the Picnic and another plot. Good: no flickering ground, no holes, stalls answer to E.
+   Open the Swarm map, pick a far place and press Go there; then somebody's base, then your own (Go home). Good: a short dark moment with the place's name, then you stand on solid ground just outside it, with the camera behind you looking at it, and nothing pops in late. Once more from the War Table's overhead view, on a phone and with a controller. Report: a camera that looks the wrong way, or falling through the ground.
 9. Send Army 1 to the Twig Camp. Good: soldiers walk smoothly, the ring fills, one more guard climbs out of the ground and stops it until your army beats it, and your flag goes up. Later, at a Dew Well or Stump Fort: bombardiers hit whole groups, and three waves come with a warning and a horn.
-10. Stop, press Play again. Good: your colony is as you left it, with a welcome-back summary.
+10. Stop, press Play again. Good: your colony is as you left it, and if you were away a minute or more, a "Welcome back!" window.
 
 **Late game.** Type `/dev` in the chat (its button is at the top left) for the Studio cheats, such as `/sugar 5m`, `/land`, `/learn`.
 11. `/item war_table`, place it, and use Overhead in the War Room. Good: you can pan, zoom and click flags. Q brings you back.
@@ -32,7 +33,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Place something. Good: every building stands on a tile in its rarity colour. Report: if the outlines are too strong or too weak.
 - Tap a building being dug and press "All diggers here", then again. Good: all diggers go there, then spread out.
 - Queue three researches. Good: the next starts by itself and is paid only then; "Waiting for Sugar" shows when you can't afford it.
-- Drag, flick and zoom the Instinct Tree with the mouse, on a phone (one finger, two fingers) and with a controller (right stick, triggers). Good: it glides like a map, never opens a chamber by accident, a tap always does, and the yard behind it stays still. Report: anything sticking out over the window's edge, gaps in the pointed chambers, or a hitch while dragging.
+- Drag, flick and zoom the skill tree (Skills) with the mouse, on a phone (one finger, two fingers) and with a controller (right stick, triggers). Good: it glides like a map, never opens a chamber by accident, a tap always does, and the yard behind it stays still. Report: anything sticking out over the window's edge, gaps in the pointed chambers, or a hitch while dragging.
 - Wait for the Night Market. Good: it gets dark, the moth spirals down, the sign counts down from 20 minutes; when it ends the moth flies off and day returns. Report: if the night is too dark or too bright, with a screenshot of your mound.
 - Watch the notices. Good: small, see-through, and never wide or blocky for a moment.
 
@@ -48,14 +49,21 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 **Launch patch** (pull request 5; the map does not have to be saved again for it)
 
 - [ ] Tutorial and menus in a small and a big window: no sentence is cut off
-- [ ] Last Ant Standing: type `/trial` to open the mound at once; otherwise it opens by the clock every 40 minutes. The boxer ant jumps out, the notice teleports, a run with keyboard, thumbstick and controller, the queen always visible, the Amber arrives, no second run
+- [ ] Ant Games: go to the mound, press Play; `/games` makes all of them ready. The menu, each game with keyboard, thumbstick and controller, the wheel turning (round, its letters upright at the top, ticking), the prize in the Stash, "Ready in" afterwards, also after rejoining
+- [ ] Last Ant Standing from that menu, once without a queen: Nettle and three ants help, the queen is always visible, the Amber arrives
 - [ ] The Buy button's chime after a restock is pleasant; the quest bar folds and unfolds
 - [ ] Trophies tab with two supercolonies in one yard; ending an alliance with and without telling
+- [ ] War map with two supercolonies in one yard (two test clients). A rival's place says "Up to 4 trophies if defended": take it while their army stands there and trophies come, take it empty and none do
 - `/sugar 5m`, `/learn`, place strong barracks, then open War Room > The Picnic. Good: its guards are bigger species than before, elite ones dark red, and the card compares your power with theirs. Send everything: it is a long, close fight, and guards never change in the middle of it.
 - Send a strong army to a Twig Camp. Good: two heavy helpers climb out of the ground with a horn and a shake. Report: if it is too easy or no fun.
 - `/amber 9000`, wait for the Night Market or use `/item bolas_den`, `ambush_log`, `vampire_roost`, `jewel_spire`, `acid_crypt`, `eclipse_hall`. Good: you can see each power in a fight (webs, a hidden bug, healing, risen enemies, acid, a shield). Report: any you can't make out.
 - Queue four buildings, leave for a minute and come back. Good: only those with diggers went on, and the window says how many start now. Rejoin at once. Good: the window opens then too.
 - Open Queens, tap several, roll one, crown one. Good: each moves in her own way, and the crowned one stands at your Queen's Court, also for a second player. Report: FPS beside her.
+
+**Queens** (Royal Favour, levels, selling)
+- `/amber 9000`, then invite queens until one comes again. Good: the reveal asks "Keep her" or "Refund", also with a controller (A never invites a second one behind it). Leave at that question and rejoin. Good: a "!" on Queens, and the question waits in the Invite tab.
+- Look at the bars of Royal Favour. Good: "Epic in 3" counts down with every invite, and on the last one the chances below show only Epic and better.
+- My Queens: keep a copy, crown her, sell one. Good: the dots and her boosts go up and down, a rare or last one asks first, and the crowned one leaves her court when the last copy is sold.
 
 **Tips**
 - On a phone, tap the label over a forager, also one some way off. Good: it empties at once, no card opens, and the label is easy to hit. Report: labels that cover each other.
@@ -67,6 +75,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 
 **Two players**
 14. Test tab > Clients and Servers > *2 players* > Start. Good: each sees the other's buildings and soldiers. Try an alliance, then an attack.
+- New-player protection, with 2 players: type `/shield 10` on one and `/shield off` on the other. Good: the first has a shield with minutes above the Amber, a small shield on the face over the base and see-through domes over the camp and garrison; the other is told "New here: safe for ..." when attacking there; both armies at one wild camp ignore each other. Attack the other from the protected one. Good: it asks first, then shield and domes go. Report: domes that are too bright.
 
 **Phone and controller**
 15. Test > Device > pick a phone, then Play. Good: the thumbstick works in the empty space beside the left buttons, the jump button is not covered, and nothing sits under the notch.
@@ -89,3 +98,55 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Round pills and toasts should hug their text; text should not be tiny or cut off, also on a 4K screen.
 - You may bump into the invisible corners of round things: their collision shape is a box.
 - Glowing parts and water: report anything that shines too much or shows through things it should be behind.
+
+## Coming back
+
+- Play until foragers run, leave for two minutes or more, come back. Good: "Welcome back!" opens once the loading screen is gone, also in the middle of the tutorial.
+- Press Claim. Good: the goods are in your hands, every forager and granary is empty, and one visit to the market sells everything.
+- Let a forager fill up, collect it and do not sell. Good: its label says "Full: sell Crumbs" and it starts again right after the sale.
+
+## Clicks and text (after the screens fixes)
+
+- Instinct Tree with a mouse: click and drag on empty ground, on tunnels and on chambers. The window stays open and the ground follows. Then flick, wheel, pinch, both sticks. Let go of a drag outside the window: it stays open. A click beside the window closes it.
+- The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
+- On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
+- Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".
+
+## Good times and the shop's promises
+
+- `/event digging`, `lucky`, `helpers`, `sugar`, `shower`. Good: each has its own light and its own things in the air (brown clods, green and gold sparks, seeds, white sugar, falling amber), and the day looks normal afterwards.
+- During the shower: glowing amber lands a short run away, on open ground, up to 15 times. Report any that can't be reached.
+- Shop: tap "Wish" on something that is not there. The line under the clock names it and counts down; tapping the line goes to its tab.
+
+## The small games (Ant Race, Leaf Catch, Tunnel Dash)
+
+- Each with keyboard, finger and gamepad: a tap answers at once, holding makes the race jump longer, the basket follows a sliding finger (and a held mouse button) without trembling, no yard key opens a window.
+- At night: the scenes are still bright. On a phone: 60 frames, the pause button covers nothing.
+- Your own ant is found at a glance; the names over the rivals can be read.
+- Reduced motion: no shake, no zoom, still playable. Pause in the middle, wait a minute, go on.
+
+## Raids
+
+- `/bots 2`, build a barracks, then `/bots raid` and `/bots push`. Good: a small card says who is coming and for what, with a countdown; a red mark bounces over the place and can be found from anywhere; the raiders walk out of the wild mound and arrive about when the countdown ends.
+- Tap "Defend!" and "Go there". Good: the army sets out, the card leaves; you land beside the fight. Report: whether the card or the mark is in the way on a phone, and whether raids feel too many or too hard.
+- Hold the Picnic for ten minutes. Good: wild ants climb out of the ground and fight for it.
+
+## Labels, glow and chat
+
+- Walk through a full base, turn the camera and zoom: labels keep a steady size, never lie over each other, don't blink. From the edge of the plot and from the War Table there are round pictures; a tap on one collects.
+- A forager over 80% has a soft gold pillar of light, a full one a stronger orange one, by day and by night; it goes right after collecting. If it is too strong or too weak: `LOOKS` in `World/Glow`.
+- Open Roblox's chat on a computer: the menus move under it, smaller. On a phone they leave until it is closed. Buy starts right of Roblox's round buttons. The chat must not cover Buy or the goal (`UI/Chat` guesses its size until Roblox tells it).
+- With the chat open, open the Shop: the chat hides and comes back afterwards, also with a half-written message.
+
+## Owner console and new sounds
+
+- Settings > Owner console: give yourself Sugar, start an Amber Shower, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
+- After uploading (`AUDIO.md`): each Ant Game, the events and a boss have their own tune, which starts and stops with them. Report a tune that jumps where it loops, or is too loud: the volumes are in `SoundController`.
+
+## Walkthroughs
+
+- With 25K Sugar, wait a quiet minute: the queen invitation comes, starts by itself and leads to a crowned queen, on a phone, with a mouse and with a controller.
+- "Later", "Stop", Settings > Help, and leaving the game in the middle and coming back.
+- Let a wild colony attack your land: the invitation to defend comes during the fight and does not block walking or the camera.
+- The bigger arrow and card never cover what they point at.
+- Economy: stand by an Amber Seep for its drip: "+10" rises from it with sparks, and its card counts down. An old save is welcomed with a gift of chambers. A chamber's card in the shop says how much more goods it means for you, and it fits on a phone.

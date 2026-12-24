@@ -13,6 +13,7 @@ local Types = require(Shared.Types)
 local Config = require(Shared.Config.Supercolony)
 local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
+local Protection = require(Shared.Logic.Protection)
 local Logic = require(Shared.Logic.Supercolony)
 local Patch = require(Shared.Net.Patch)
 local Clock = require(Shared.Util.Clock)
@@ -30,7 +31,7 @@ type Parcel = { batches: { Batch }, info: Logic.Info }
 
 local BUSY = "The scent trails are blocked. Try again in a moment"
 local WAIT = "One thing at a time"
-local NOT_IN = "You are not in a supercolony"
+local NOT_IN = "You are not in a clan"
 local TICK = 5
 local CLOSE_SECONDS = 27
 
@@ -143,7 +144,7 @@ local function expel(colony: Colony, doc: Doc?)
 	setPerks(colony, {})
 	setTag(colony, nil)
 	SocialService.endMateship(colony, mates)
-	colony:toast("info", if doc then `You are no longer part of {doc.name}` else "Your supercolony is gone")
+	colony:toast("info", if doc then `You are no longer part of {doc.name}` else "Your clan is gone")
 end
 
 -- Brings one colony in line with the document.
@@ -176,6 +177,7 @@ local function settle(colony: Colony, doc: Doc)
 end
 
 local adopt: (Doc) -> ()
+local markParted: () -> ()
 
 local function refresh(id: string)
 	local ok, doc = GroupStore.load(id)
@@ -224,16 +226,17 @@ function adopt(doc: Doc)
 		}
 	end
 	release(doc.id)
+	markParted()
 end
 
 ---------------------------------------------------------------- transactions
 
 -- Yields. Runs one rule from Logic on the shared document and applies the outcome here and elsewhere.
 local function change(id: string, rule: (Doc) -> (boolean, any?)): (boolean, any?)
-	local ok: boolean, result: any = false, "That supercolony is gone"
+	local ok: boolean, result: any = false, "That clan is gone"
 	local ran, doc = GroupStore.change(id, function(old: Doc?)
 		if not old or old.disbanded then
-			ok, result = false, "That supercolony is gone"
+			ok, result = false, "That clan is gone"
 			return false
 		end
 		ok, result = rule(old)
@@ -483,6 +486,7 @@ local function restore(colony: Colony)
 		elseif mine.id or mine.request then
 			refresh(mine.id or mine.request :: string)
 		end
+		markParted() -- also for someone without a group, who may have left one
 		return true
 	end)
 end
@@ -490,7 +494,7 @@ end
 local function free(colony: Colony): (boolean, string?)
 	local mine = mineOf(colony)
 	if mine.id then
-		return false, "Leave your supercolony first"
+		return false, "Leave your clan first"
 	elseif mine.request then
 		return false, "Take back your request first"
 	elseif mine.op then
@@ -580,7 +584,7 @@ local function join(colony: Colony, id: string): (boolean, any?)
 	if not answered then
 		return false, BUSY
 	elseif not doc then
-		return false, "That supercolony is gone"
+		return false, "That clan is gone"
 	end
 	local now = Clock.now()
 	local allowed, reason = Logic.join(doc, colony.id, infoOf(colony), now, now, by)
@@ -652,7 +656,7 @@ local function invite(colony: Colony, targetId: string): (boolean, any?)
 	elseif not target or target == colony then
 		return false, "They are not in this yard"
 	elseif mineOf(target).id then
-		return false, "They already belong to a supercolony"
+		return false, "They already belong to a clan"
 	end
 	local doc = group.doc
 	local theirs = invites[targetId] or {}
@@ -743,95 +747,86 @@ local function countMetric(colony: Colony, metric: string, amount: number)
 	end
 end
 
--- Starts the day's counts anew when there is a new day. Returns the time.
-local function today(mine: Types.SupercolonyMembership): number
+-- Whether one of the two left the other's group lately.
+local function parted(a: Colony, b: Colony): boolean
 	local now = Clock.now()
-	if mine.day ~= now // 86400 then
-		mine.day = now // 86400
-		mine.victims, mine.extra = {}, 0
+	local ours, theirs = groups[mineOf(a).id or ""], groups[mineOf(b).id or ""]
+	return (ours ~= nil and Logic.parted(ours.doc, b.id, now))
+		or (theirs ~= nil and Logic.parted(theirs.doc, a.id, now))
+end
+
+-- Tells everyone here who is worth nothing to them for that reason; only the server knows former members.
+function markParted()
+	for _, colony in ColonyService.all() do
+		local out: { [string]: boolean } = {}
+		local same = true
+		local old = colony.data.derived.parted
+		for _, other in ColonyService.all() do
+			if other ~= colony and parted(colony, other) then
+				out[other.id] = true
+				same = same and old[other.id] == true
+			end
+		end
+		if not same or Logic.count(out) ~= Logic.count(old) then
+			colony:derive("parted", out)
+		end
 	end
-	return now
+end
+
+local function award(colony: Colony, win: (Types.SupercolonyMembership, number) -> number)
+	local batch = batchOf(colony)
+	if batch and not Protection.on(colony.data) then
+		local won = win(mineOf(colony), Clock.now())
+		if won > 0 then
+			batch.trophies += won
+			colony:touch({ "supercolony" })
+		end
+	end
 end
 
 local function scoreKill(killer: Colony, ownerId: string)
 	local victim = ColonyService.byId(ownerId)
-	if not victim or killer == victim then
+	if not victim or killer == victim or Protection.on(victim.data) then
 		return
 	end
-	local mine, theirs = mineOf(killer), mineOf(victim)
-	local batch = batchOf(killer)
-	if not batch or not theirs.id or theirs.id == mine.id then
-		return
-	end
-	local now = today(mine)
-	if Logic.trophiesLeft(mine, victim.id, now) > 0 then
-		mine.victims[victim.id] = (mine.victims[victim.id] or 0) + 1
-		batch.trophies += 1
-		killer:touch({ "supercolony" })
+	local theirs = mineOf(victim).id
+	if theirs and theirs ~= mineOf(killer).id and not parted(killer, victim) then
+		award(killer, function(mine, now)
+			return Logic.winSoldier(mine, victim.id, now)
+		end)
 	end
 end
 
--- Whether this colony is on the player's side: itself, an ally or a member of the same supercolony, whose `tag` it had.
-local function friendly(colony: Colony, other: string, tag: string?): boolean
-	return other == colony.id
-		or World.areAllies(colony.id, other)
-		or (tag ~= nil and tag == World.root.plots[colony.slot].tag)
-end
-
-local lastPlace: { [string]: string } = {} -- user id -> the territory they captured last
-local lost: { [string]: { by: string, tag: string?, at: number } } = {} -- territory id -> who held it before
-
-local function landChanged(id: string, owner: string?, old: string?)
-	if old then
-		local tag: string? = nil
-		for _, plot in World.root.plots do
-			if plot.owner == old then
-				tag = plot.tag
-			end
-		end
-		lost[id] = { by = old, tag = tag, at = Clock.now() }
-	end
-	if owner and ColonyService.byId(owner) then
-		lastPlace[owner] = id
-	end
-end
-
--- Friends could pass land around for ever, so what one of them held or lives on pays the others nothing.
-local function conquered(colony: Colony): boolean
-	local id = lastPlace[colony.id]
-	local before, def = lost[id], Territories.byId[id]
-	if
-		before
-		and before.by ~= colony.id
-		and Clock.now() - before.at < Config.HANDOVER
-		and friendly(colony, before.by, before.tag)
-	then
-		return false
-	elseif def.kind == "Home" then
-		local plot = World.root.plots[tostring(def.homeSlot)]
-		return plot.owner ~= nil and not friendly(colony, plot.owner, plot.tag)
-	end
-	return true
-end
-
--- Feats and not metrics: they leave out what could be repeated for nothing, such as the same place twice an hour.
-local function scoreFeat(colony: Colony, metric: string, _: number, arg: string?)
-	for _, way in Config.ways do
-		local pay = if way.metric == metric and way.pays and arg then way.pays[arg] else nil
-		if not pay or (metric == "capture" and not conquered(colony)) then
-			continue
-		end
-		local batch = batchOf(colony)
-		if not batch then
+-- Land from a garrison or a wild colony pays in full. From a player it comes out of the same purse as their soldiers.
+local function scoreLand(colony: Colony, place: string, from: string?, fallen: number)
+	local rival = if from then ColonyService.byId(from) else nil
+	if rival then
+		local group = mineOf(rival).id
+		if
+			(group and group == mineOf(colony).id)
+			or Protection.on(rival.data)
+			or World.areAllies(colony.id, rival.id)
+			or parted(colony, rival)
+		then
 			return
 		end
-		local mine = mineOf(colony)
-		pay = math.min(pay, Logic.extraLeft(mine, today(mine)))
-		if pay > 0 then
-			mine.extra += pay
-			batch.trophies += pay
-			colony:touch({ "supercolony" })
-		end
+	end
+	award(colony, function(mine, now)
+		local kind = Territories.byId[place].kind
+		return Logic.winLand(mine, place, kind, if rival then rival.id else nil, fallen, now)
+	end)
+end
+
+-- Beaten soldiers and captures count for the weekly quests only as far as they can't be repeated for ever.
+local REPEATABLE = { kill = true, capture = true }
+
+local function onFeat(colony: Colony, metric: string, amount: number, arg: string?)
+	if REPEATABLE[metric] then
+		countMetric(colony, metric, amount)
+	elseif metric == "boss" and arg then
+		award(colony, function(mine, now)
+			return Logic.winBoss(mine, arg, now)
+		end)
 	end
 end
 
@@ -903,7 +898,6 @@ function SupercolonyService.Init()
 		end
 		invites[colony.id] = nil
 		perksOf[colony] = nil
-		lastPlace[colony.id] = nil
 	end)
 	Bus.left:Connect(function(colony: Colony, saved: boolean)
 		local mine = mineOf(colony)
@@ -916,10 +910,14 @@ function SupercolonyService.Init()
 		end
 		departing -= 1
 	end)
-	Bus.metric:Connect(countMetric)
+	Bus.metric:Connect(function(colony: Colony, metric: string, amount: number)
+		if not REPEATABLE[metric] then
+			countMetric(colony, metric, amount)
+		end
+	end)
 	Bus.unitKilled:Connect(scoreKill)
-	Bus.territoryChanged:Connect(landChanged)
-	Bus.feat:Connect(scoreFeat)
+	Bus.conquered:Connect(scoreLand)
+	Bus.feat:Connect(onFeat)
 end
 
 function SupercolonyService.Start()

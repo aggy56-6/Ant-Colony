@@ -31,7 +31,7 @@ local function setup(options)
 		return p.PlayerGui:FindFirstChild("TrialDoor")
 	end
 	w.enter = function()
-		env.spawn(w.Controller.enter)
+		w.Bridge.game:Fire("last_ant")
 		h:advance(0.5, 1 / 30)
 		w.press("Glint", w.door())
 		h:advance(1, 1 / 30)
@@ -64,32 +64,22 @@ local function setup(options)
 end
 
 return {
-	["The door: closed, without a queen, choosing one, and used up"] = function(t)
+	["The door: a queen that is lent, and choosing one's own"] = function(t)
 		local w = setup()
-		local function headline()
-			w.h:advance(1, 1 / 30)
-			return w.door():FindFirstChild("Headline", true).Text
-		end
-		w.Service.set(false)
-		w.h:advance(1)
-		w.env.spawn(w.Controller.enter)
-		t.eq(headline(), "The mound is closed")
 		w.colony:set({ "queens", "owned" }, {})
-		w.Service.set(true)
-		t.eq(headline(), "You need a queen to enter")
-		local opened
-		w.Bridge.open:Connect(function(name)
-			opened = name
-		end)
-		w.press("Queens", w.door())
+		w.h:advance(1)
+		w.Bridge.game:Fire("last_ant")
 		w.h:advance(0.5)
-		t.eq(opened, "queens")
+		t.ok(w.door():FindFirstChild("Lent", true))
+		w.press("Back", w.door())
+		w.h:advance(0.5)
 		t.eq(w.door(), nil)
 		w.colony:set({ "queens", "owned" }, { nettle = 1, tempest = 1 })
 		w.colony:set({ "queens", "equipped" }, { "nettle" })
 		w.h:advance(1)
-		w.env.spawn(w.Controller.enter)
+		w.Bridge.game:Fire("last_ant")
 		w.h:advance(0.5)
+		t.eq(w.door():FindFirstChild("Lent", true), nil)
 		t.eq(w.door():FindFirstChild("Ability", true).Text, "Sting Burst") -- the crowned one before a rarer one
 		w.press("tempest", w.door())
 		w.h:advance(0.2)
@@ -102,7 +92,6 @@ return {
 
 	["In, a fight with choices, the end, and out"] = function(t)
 		local w = setup()
-		w.Service.set(true)
 		w.h:advance(1)
 		local camera = w.h:service("Workspace").CurrentCamera
 		local seen = camera.CFrame
@@ -135,22 +124,19 @@ return {
 		t.eq(w.p.Character.HumanoidRootPart.Anchored, false)
 		t.near((camera.CFrame.Position - seen.Position).Magnitude, 0, 0.1)
 		t.eq(w.Controller.playing(), false)
-		w.env.spawn(w.Controller.enter)
-		w.h:advance(1)
-		t.ok(string.find(w.door():FindFirstChild("Headline", true).Text, "You reached wave", 1, true))
+		t.ok(w.colony.data.minigames.ready.last_ant > w.h.epoch + w.h.time, "it rests now")
 		w.h:assertClean()
 	end,
 
 	["Pause, and leaving in the middle; leaving at once costs nothing"] = function(t)
 		local w = setup()
-		w.Service.set(true)
 		w.enter()
 		w.press("Pause")
 		w.h:advance(0.5, 1 / 30)
 		w.press("Leave")
 		w.h:advance(2, 1 / 30)
 		t.eq(w.gui(), nil)
-		t.eq(w.colony.data.trial.opening, 0)
+		t.eq(w.colony.data.minigames.ready.last_ant, nil)
 		w.enter()
 		w.h:advance(4, 1 / 30)
 		w.press("Pause")
@@ -170,7 +156,6 @@ return {
 
 	["A device that calculates differently is corrected and plays on"] = function(t)
 		local w = setup()
-		w.Service.set(true)
 		w.steer("good")
 		w.enter()
 		w.h:advance(4, 1 / 30)
@@ -196,7 +181,6 @@ return {
 
 	["A reset in the middle ends in the result, and the yard comes back"] = function(t)
 		local w = setup({ viewport = roblox.Vector2.new(812, 375) })
-		w.Service.set(true)
 		w.steer("good")
 		w.enter()
 		w.h:advance(6, 1 / 30)
@@ -212,7 +196,6 @@ return {
 
 	["The yard's keys and notices keep quiet during a run"] = function(t)
 		local w = setup()
-		w.Service.set(true)
 		w.enter()
 		local opened = {}
 		w.Bridge.open:Connect(function(name)

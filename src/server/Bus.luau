@@ -20,10 +20,16 @@ return {
 
 	itemGained = Signal.new() :: Signal.Signal<Colony, string>, -- (colony, buildingId) entered the stash
 	buildingsChanged = Signal.new() :: Signal.Signal<Colony>, -- any building placed, moved, finished or removed
+	goodsChanged = Signal.new() :: Signal.Signal<Colony>, -- goods left the colony or came from outside: there is other room for more
 	buildingFinished = Signal.new() :: Signal.Signal<Colony, string>, -- (colony, uid)
 	buildingRemoved = Signal.new() :: Signal.Signal<Colony, string>,
 	researchDone = Signal.new() :: Signal.Signal<Colony, string>, -- (colony, researchId)
 	territoryChanged = Signal.new() :: Signal.Signal<string, string?, string?>, -- (territoryId, newOwnerId, oldOwnerId)
+	-- (player's colony, territoryId, who held it, how many of their soldiers fell there), just before the "capture" metric.
+	-- No holder = its garrison was beaten. Not fired for land that lay open: given up, or left behind by someone who went.
+	conquered = Signal.new() :: Signal.Signal<Colony, string, string?, number>,
+	protection = Signal.new() :: Signal.Signal<Colony>, -- a new player's protection began, ended or started counting down
+	sheltered = Signal.new() :: Signal.Signal<string>, -- (territoryId) from now on it is kept for a new player
 	unitKilled = Signal.new() :: Signal.Signal<Colony, string>, -- (killing player's colony, owner of the dead unit)
 	eventStarted = Signal.new() :: Signal.Signal<string>,
 	eventEnded = Signal.new() :: Signal.Signal<string>,
@@ -37,7 +43,7 @@ return {
 	-- Counters for quests, stats and analytics, players only: (colony, metric, amount, arg)
 	--   collect(material) build(kind) kill(unit) capture(territoryKind) hold(territoryKind, seconds) earn buy(id)
 	--   research(id) play(seconds) allied(seconds) bossDamage roll(queenId) craft(id) donate
-	--   spend (Sugar: shop, land, instincts) boss(unit, defeated) drop (amber drop picked up) hourly (quest claimed) trial (run ended)
+	--   spend (Sugar: shop, land, instincts) boss(unit, defeated) drop (amber drop picked up) hourly (quest claimed) trial (run ended) game(id, run ended) wheel(kind of prize)
 	metric = Signal.new() :: Signal.Signal<Colony, string, number, string?>,
 	-- The same counters without what could be repeated for ever: a place counts once an hour, soldiers of other players
 	-- up to a limit, and "build" not at all. For hourly quests and challenges; HourlyService fires it.

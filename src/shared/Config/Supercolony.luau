@@ -19,8 +19,7 @@ export type Way = {
 	icon: string,
 	title: string,
 	facts: { Fact },
-	metric: string?, -- a feat (Bus.feat) that pays by its argument, all of these within EXTRA_CAP a day
-	pays: { [string]: number }?,
+	pays: { [string]: number }?, -- by kind of land or boss, all of these within EXTRA_CAP a day
 }
 export type Quest = { id: string, metric: string, target: number, xp: number, text: string } -- metric as in Bus.metric
 
@@ -41,11 +40,15 @@ local Supercolony = {
 		{ trophies = 10000, members = 30 },
 		{ trophies = 100000, members = 50 },
 	},
-	VICTIM_CAP = 50, -- trophies a member can take from one rival per day, so farming a friend doesn't pay
-	-- Trophies a member can win a day with everything else together. Less than one rival gives, so that rivals stay the best
-	-- way, but enough that a yard without any still leads somewhere.
-	EXTRA_CAP = 40,
-	HANDOVER = 3600, -- seconds for which land lost by an ally or a member pays the player's friends nothing
+	-- Two friends could beat each other's soldiers and trade land every day, while an honest war meets new faces. So every
+	-- rival is a purse: full for a stranger, and slow to fill up again. Soldiers and land come out of the same one.
+	VICTIM_CAP = 15, -- trophies in a full purse
+	VICTIM_REFILL = 3, -- that come back each day
+	DAY_CAP = 20, -- trophies a member can win a day in all, whatever the number of rivals
+	-- Of those with land and bosses. Less than a rival gives, so that rivals stay the best way, but enough that a yard
+	-- without any still leads somewhere.
+	EXTRA_CAP = 12,
+	PARTED = 7 * 86400, -- seconds for which former members and their old group are worth nothing to each other
 	DONATE_MAX = 1e15,
 
 	CHEST_XP = 5000,
@@ -74,11 +77,11 @@ local LAND = {
 	DewWell = 3,
 	FlowerLab = 4,
 	StumpFort = 4,
-	Picnic = 15,
+	Picnic = 8,
 }
 local BOSSES = { boss_mantis = 5, boss_wasp_queen = 7, boss_termite_king = 10 }
 
--- The best way first. A row with a `metric` is all that another way needs.
+-- The best way first.
 Supercolony.ways = {
 	{
 		id = "rivals", -- counted by SupercolonyService.scoreKill
@@ -86,27 +89,30 @@ Supercolony.ways = {
 		title = "Beat rival soldiers",
 		facts = {
 			{ icon = "trophy", text = "1 trophy for each soldier" },
-			{ icon = "supercolony", text = "Rivals are in other supercolonies" },
-			{ icon = "clock", text = `Up to {Supercolony.VICTIM_CAP} a day from each rival` },
+			{ icon = "supercolony", text = "Rivals are in other clans" },
+			{
+				icon = "clock",
+				text = `{Supercolony.VICTIM_CAP} from each, then {Supercolony.VICTIM_REFILL} a day`,
+			},
+			{ icon = "trophy", text = `Everything together: up to {Supercolony.DAY_CAP} a day` },
 		},
 	},
 	{
 		id = "land",
 		icon = "flag",
 		title = "Capture land",
-		metric = "capture",
 		pays = LAND,
 		facts = {
 			{ icon = "twig", text = `{LAND.TwigCamp} for a Twig Camp, {LAND.DewWell} for a Dew Well` },
 			{ icon = "picnic", text = `{LAND.Picnic} for the Picnic` },
-			{ icon = "clock", text = "Each place pays once an hour" },
+			{ icon = "shield", text = "From a rival: only if they defend it" },
+			{ icon = "clock", text = "Each place pays once a day" },
 		},
 	},
 	{
 		id = "bosses",
 		icon = "event",
 		title = "Help beat a boss",
-		metric = "boss",
 		pays = BOSSES,
 		facts = {
 			{
@@ -122,7 +128,7 @@ Supercolony.ways = {
 Supercolony.perks = {
 	{ id = "stores", name = "Common Stores", desc = "+5% Sugar from every sale", icon = "sugar", stat = "income", op = "pct", step = 0.05,
 		costs = { 2.5e5, 1e7, 5e8, 5e10 } },
-	{ id = "nurseries", name = "Joint Nurseries", desc = "+40 worker cap", icon = "worker", stat = "workers.cap", op = "add", step = 40,
+	{ id = "nurseries", name = "Joint Nurseries", desc = "+3% workers in chambers", icon = "worker", stat = "workers.mult", op = "pct", step = 0.03,
 		costs = { 5e5, 2e7, 1e9, 1e11 } },
 	{ id = "digging", name = "Dig Parties", desc = "Building goes 5% faster", icon = "shovel", stat = "build.speed", op = "pct", step = 0.05,
 		costs = { 1e5, 5e6, 2.5e8, 1e10 } },

@@ -1,8 +1,12 @@
--- How much the player carries and the granaries hold: nothing goes above a limit, and nothing is ever lost at one.
+-- One limit for each kind of goods, for all a colony has of it: nothing is made above it, everything fits into the
+-- player's hands in one round, and nothing is ever lost.
 local Harness = require("../harness")
 
 local WAR = {
 	"UnitService",
+	"ProtectionService", -- it needs the units
+	"RaidService",
+	"SpoilsService",
 	"TerritoryService",
 	"ArmyService",
 	"EventService",
@@ -10,6 +14,7 @@ local WAR = {
 	"WorldService",
 	"LeaderboardService",
 	"DevService",
+	"AdminService",
 	"TrialService", -- it copies the army
 }
 local function boot(options)
@@ -60,6 +65,13 @@ local function sum(goods)
 	end
 	return n
 end
+-- Whole units of one kind, wherever they lie.
+local function all(h, colony, id)
+	local data = colony.data
+	local waiting = h:shared("Logic/Production")
+		.waiting(data.buildings, data.derived.output, h.epoch + h.time)
+	return (data.materials[id] or 0) + (waiting[id] or 0)
+end
 -- Everything there is: in the stores, in granaries and in foragers.
 local function everything(h, colony)
 	local Production = h:shared("Logic/Production")
@@ -69,13 +81,13 @@ local function everything(h, colony)
 	end
 	return n
 end
-local FULL = "You can't carry any more. Sell your goods at the market!"
-local CRUMBS = "You can't carry more Crumbs. Sell some at the market!"
+local FULL = "No room for any more goods. Sell them at the market!"
+local CRUMBS = "No room for more Crumbs. Sell them at the market!"
 -- What the player reads about that. Quests and challenges have notices of their own.
 local function listen(h, p)
 	local heard = {}
 	h:find("ReplicatedStorage/Shared/Net", h:env("client", p)).on("Toast", function(_, text)
-		if text:find("^You can't carry") then
+		if text:find("^No room for") then
 			table.insert(heard, text)
 		end
 	end)
@@ -84,7 +96,7 @@ local function listen(h, p)
 end
 
 return {
-	["every forager lets the player carry a set amount of its goods"] = function(t)
+	["every forager makes room for a set amount of its goods, wherever they lie"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
 		local function limits()
@@ -92,31 +104,78 @@ return {
 		end
 		t.eq(limits(), {})
 		local first = build(h, p, c, "crumb_pile", 28, 2)
-		t.eq(limits(), { crumbs = 360 }, "ten minutes of work")
+		t.eq(limits(), { crumbs = 720 }, "twenty minutes of work")
 		build(h, p, c, "crumb_pile", 34, 2)
 		build(h, p, c, "leaf_station", 40, 2)
-		t.eq(limits(), { crumbs = 720, leaves = 360 }, "two carry twice as much")
+		t.eq(limits(), { crumbs = 1440, leaves = 720 }, "two make room for twice as many")
 		-- however long it goes on, and however often one collects
-		for _ = 1, 60 do
+		for i = 1, 60 do
 			h:advance(60, 5)
-			h:request(p, "CollectAll")
-			t.ok((c.data.materials.crumbs or 0) <= 720 and (c.data.materials.leaves or 0) <= 360)
+			if i % 7 == 0 then
+				h:request(p, if i % 2 == 0 then "CollectAll" else "Collect", first)
+			end
+			t.ok(all(h, c, "crumbs") <= 1440 and all(h, c, "leaves") <= 720)
 		end
-		t.eq(c.data.materials, { crumbs = 720, leaves = 360 })
-		-- the client agrees
+		h:advance(1)
+		h:request(p, "CollectAll")
+		t.eq(c.data.materials, { crumbs = 1440, leaves = 720 }, "to the last one")
+		for uid, o in c.data.derived.output do
+			t.eq(o.cap, 0, "nobody makes any more")
+			t.ok(c.data.buildings[uid].stored < 1)
+		end
+		local refused, why = h:request(p, "Collect", first)
+		t.eq({ refused, why }, { false, CRUMBS })
+		-- the pass changes nothing about that
 		c.data.passes.auto_collect = true
 		h:advance(600, 10)
-		t.eq(c.data.materials, { crumbs = 720, leaves = 360 }, "nor with the pass")
+		t.eq(c.data.materials, { crumbs = 1440, leaves = 720 })
 		c.data.passes.auto_collect = nil
 		t.ok(h:request(p, "Sell", "crumbs"))
-		t.ok(h:request(p, "Collect", first))
-		t.eq(c.data.materials.crumbs, 360, "room again after selling")
+		h:advance(100, 1)
+		local ok, got = h:request(p, "Collect", first)
+		t.ok(ok)
+		t.near(got.crumbs, 60, 1, "work goes on the moment they are sold")
 		t.ok(h:request(p, "Sell"))
 		t.ok(h:request(p, "SellBuilding", first))
-		t.eq(limits(), { crumbs = 360, leaves = 360 }, "and less with one pile less")
+		t.eq(limits(), { crumbs = 720, leaves = 720 }, "and less room with one pile less")
 		h:assertClean()
 	end,
-	["collecting takes what fits, says so once, and leaves the rest where it is"] = function(t)
+	["foragers of one kind stop together, whatever their speed"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		c:setSource("test", { { stat = "workers.bonus", op = "add", value = 100 } })
+		local uids = {}
+		for i = 1, 5 do
+			uids[i] = build(h, p, c, "crumb_pile", 18 + i * 6, 2)
+			h:advance(7)
+		end
+		c:set({ "buildings", uids[2], "mutation" }, "gilded")
+		h:serverModule("Bus").buildingsChanged:Fire(c)
+		h:advance(100, 1)
+		h:request(p, "Collect", uids[3])
+		h:advance(50, 1)
+		local Production = h:shared("Logic/Production")
+		local function left(uid)
+			local o = c.data.derived.output[uid]
+			return (o.cap - Production.stored(c.data.buildings[uid], o, h.epoch + h.time)) / o.rate
+		end
+		for i = 2, 5 do
+			t.near(left(uids[i]), left(uids[1]), 2.5, "seconds to go")
+		end
+		-- and nothing is written while nothing changes
+		local writes = 0
+		local touch = c.touch
+		c.touch = function(...)
+			writes += 1
+			return touch(...)
+		end
+		h:advance(60, 1)
+		t.eq(writes, 0)
+		h:advance(3600, 10)
+		t.eq(all(h, c, "crumbs"), 3600)
+		h:assertClean()
+	end,
+	["collecting takes everything, and says once when no more will be made"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
 		local heard = listen(h, p)
@@ -128,25 +187,22 @@ return {
 		end
 		c:set({ "materials" }, {})
 		local before = c.data.stats.collect or 0
-		goods({ crumbs = 1000, leaves = 100, honey = 50 })
+		goods({ crumbs = 1000, leaves = 100, honey = 50 }) -- more than there is room for, as in an older save
 		local ok, got = h:request(p, "Collect", granary)
 		t.ok(ok)
-		t.eq(got, { crumbs = 360, leaves = 100, honey = 50 })
-		t.eq(c.data.buildings[granary].goods, { crumbs = 640 })
-		t.eq(c.data.stats.collect - before, 510, "only what came counts for quests")
+		t.eq(got, { crumbs = 1000, leaves = 100, honey = 50 })
+		t.eq(c.data.buildings[granary].goods, nil)
+		t.eq(c.data.stats.collect - before, 1150)
 		h:advance(0.5)
 		t.eq(heard, { CRUMBS })
-		local refused, why = h:request(p, "Collect", granary)
-		t.eq(refused, false)
-		t.eq(why, CRUMBS)
-		goods({ leaves = 500, honey = 500 })
+		goods({ leaves = 700, honey = 700 })
 		t.ok(h:request(p, "Collect", granary))
 		h:advance(0.5)
 		t.eq(heard, { CRUMBS, FULL }, "once more when nothing has room")
 		h:advance(20, 1)
 		t.eq(#heard, 2, "not all the time")
 		t.ok(h:request(p, "Sell"))
-		goods({ crumbs = 400 })
+		goods({ crumbs = 800 })
 		t.ok(h:request(p, "Collect", granary))
 		h:advance(0.5)
 		t.eq(#heard, 3, "again once some were sold")
@@ -162,10 +218,10 @@ return {
 		c2.data.passes.auto_collect = true
 		h2:advance(100, 1)
 		t.eq(sum(c2.data.materials), 90005)
-		t.near(everything(h2, c2), 90005 + 60, 2, "the rest waits in the pile")
+		t.eq(all(h2, c2, "crumbs"), 90000, "the pile stands still")
 		t.ok(h2:request(p2, "Sell", "crumbs"))
-		h2:advance(11, 1)
-		t.ok(c2.data.materials.crumbs > 60, "and comes when there is room")
+		h2:advance(110, 1)
+		t.ok(c2.data.materials.crumbs > 55, "and works when there is room")
 		h2:assertClean()
 	end,
 	["research and the Auto Collect pass make room for more, and the client is told"] = function(t)
@@ -175,17 +231,17 @@ return {
 		local function told()
 			return { c.data.derived.carry.crumbs, c.data.derived.storageCap }
 		end
-		t.eq(told(), { 360, 8000 })
+		t.eq(told(), { 720, 8000 })
 		learn(h, c, "pantry_1", "granary_2")
-		t.eq(told(), { 540, 30000 })
-		learn(h, c, "pantry_2", "pantry_3", "granary_3")
-		t.eq(told(), { 1440, 200000 })
+		t.eq(told(), { 900, 37500 })
+		learn(h, c, "pantry_2", "pantry_3", "crates_1", "crates_2", "granary_3")
+		t.eq(told(), { 720 * 3.25, 200000 * 3.25 })
 		for _, pass in h:shared("Config/Shop").passes do
 			if pass.key == "auto_collect" then
 				c:setSource("passes", pass.modifiers)
 			end
 		end
-		t.eq(told(), { 2160, 200000 }, "half as much again")
+		t.eq(told(), { 720 * 3.25 * 1.5, 200000 * 3.25 * 1.5 }, "half as much again")
 		-- every description says the right number
 		local Research, Format = h:shared("Config/Research"), h:shared("Util/Format")
 		local cap = h:shared("Config/Game").BASE["storage.cap"]
@@ -193,81 +249,50 @@ return {
 			cap += Research.byId[id].modifiers[1].value
 			t.ok(Research.byId[id].desc:find(Format.commas(cap), 1, true), id)
 		end
-		for _, id in { "pantry_1", "pantry_2", "pantry_3" } do
+		for _, id in { "pantry_1", "pantry_2", "pantry_3", "crates_1", "crates_2", "offline_1", "offline_2" } do
 			local def = Research.byId[id]
 			t.ok(def.desc:find(`{def.modifiers[1].value * 100}%`, 1, true), id)
 		end
 		h:assertClean()
 	end,
-	["granaries fill up together, then the foragers do, and not a crumb is lost"] = function(t)
+	["a granary makes room for what is made in its reach, and one tap empties it all"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
 		c:setSource("test", { { stat = "workers.bonus", op = "add", value = 100 } })
-		local granaries = { build(h, p, c, "granary", 24, 0), build(h, p, c, "granary", 40, 0) }
 		local foragers = {}
-		for i, id in { "crumb_pile", "clay_pit", "leaf_station", "seed_mill", "crumb_pile", "clay_pit" } do
-			foragers[i] = build(h, p, c, id, 22 + i * 6 - (if i > 5 then 30 else 0), if i > 5 then 14 else 9)
+		for i, id in { "crumb_pile", "clay_pit", "leaf_station", "seed_mill" } do
+			foragers[i] = build(h, p, c, id, 22 + i * 6, 9)
 		end
-		h:advance(10, 1)
-		for _, g in granaries do
-			c:set({ "buildings", g, "goods" }, { berry = 7900 })
-		end
-		local rate = 0
-		for _, o in c.data.derived.output do
-			rate += o.rate
-		end
-		local start = everything(h, c)
+		local far = build(h, p, c, "crumb_pile", 60, 28)
+		local limits = c.data.derived.carry
+		t.eq(limits, { crumbs = 1440, clay = 720, leaves = 720, antbread = 720 })
+		local granary = build(h, p, c, "granary", 36, 0)
+		t.eq(limits, { crumbs = 3440, clay = 2720, leaves = 2720, antbread = 2720 }, "8,000 more in all")
 		h:advance(100, 1)
-		t.near(everything(h, c), start + rate * 100, 2, "while they fill")
-		for _, g in granaries do
-			t.eq(sum(c.data.buildings[g].goods), 8000, "to the brim, all goods together")
+		local made = c.data.buildings[granary].goods
+		t.near(made.clay, 60, 7)
+		t.eq(c.data.buildings[granary].goods.crumbs, made.crumbs)
+		h:advance(9000, 10)
+		for id, most in limits do
+			t.eq(all(h, c, id), most, id)
 		end
-		local shares = {}
-		for _, g in granaries do
-			for id, n in c.data.buildings[g].goods do
-				shares[id] = (shares[id] or 0) + n
-			end
-		end
-		for _, id in { "crumbs", "clay", "leaves", "antbread" } do
-			t.ok((shares[id] or 0) > 10, `{id} got its share: {shares[id]}`)
-		end
-		h:advance(900, 5)
-		for _, uid in foragers do
-			local stored = h:shared("Logic/Production")
-				.stored(c.data.buildings[uid], c.data.derived.output[uid], h.epoch + h.time)
-			t.near(stored, c.data.derived.output[uid].cap, 0.01, "then its own basket")
-		end
-		-- emptied by hand, round after round
-		local all, brought = math.floor(everything(h, c)), 0
-		for _ = 1, 60 do
-			local ok, got = h:request(p, "CollectAll")
-			brought += if ok then sum(got) else 0
-			for id, n in c.data.materials do
-				t.ok(n <= h:shared("Logic/Economy").limit(c.data.derived.carry, id), `{n} {id}`)
-			end
-			c:set({ "materials" }, {})
-			h:advance(0.5)
-		end
-		t.ok(brought >= all - #foragers, `{brought} of {all}`)
-		h:assertClean()
-	end,
-	["a building with goods in it goes only if there is room for them"] = function(t)
-		local h = boot()
-		local p, c = join(h, "A", 1)
-		local granary = build(h, p, c, "granary", 28, 2)
-		build(h, p, c, "crumb_pile", 56, 26) -- out of reach
-		c:set({ "buildings", granary, "goods" }, { crumbs = 600 })
-		for _, name in { "PickUp", "SellBuilding" } do
-			local ok, why = h:request(p, name, granary)
-			t.eq(ok, false, name)
-			t.ok(why:find("no room"), why)
-		end
-		t.eq(sum(c.data.buildings[granary].goods), 600, "untouched")
-		t.ok(h:request(p, "Move", granary, 30, 2, 0), "moving takes them along")
-		t.ok(h:request(p, "Collect", granary))
+		h:request(p, "Collect", far)
+		local ok, got = h:request(p, "Collect", granary)
+		t.ok(ok)
+		t.eq(sum(c.data.materials), 3440 + 2720 * 3, "two taps, and it is all there")
+		t.eq(got.clay, 2720)
+		-- gone, it leaves everything it held and less room
 		t.ok(h:request(p, "Sell"))
+		h:advance(60, 5)
 		t.ok(h:request(p, "PickUp", granary))
-		t.eq(c.data.materials.crumbs, 240)
+		t.ok(c.data.materials.clay > 20, "nothing is lost with it")
+		t.eq(limits.clay, 720)
+		-- two share the load
+		local two = { build(h, p, c, "granary", 24, 0), build(h, p, c, "granary", 40, 0) }
+		t.eq(sum(limits), 1440 + 720 * 3 + 16000)
+		h:advance(300, 5)
+		local a, b = sum(c.data.buildings[two[1]].goods), sum(c.data.buildings[two[2]].goods)
+		t.ok(a > 100 and b > 100, `{a} and {b}`)
 		h:assertClean()
 	end,
 	["an ally gets what fits and the sender keeps the rest"] = function(t)
@@ -282,68 +307,15 @@ return {
 		cb:set({ "materials" }, { crumbs = 100 })
 		local ok, sent = h:request(a, "SendMaterials", "2", "crumbs", 2000)
 		t.ok(ok)
-		t.eq(sent, 260)
-		t.eq(ca.data.materials.crumbs, 2740)
-		t.eq(cb.data.materials, { crumbs = 360 })
+		t.eq(sent, 620)
+		t.eq(ca.data.materials.crumbs, 2380)
+		t.eq(cb.data.materials, { crumbs = 720 })
 		h:advance(5)
 		local again, why = h:request(a, "SendMaterials", "2", "crumbs", 1)
 		t.eq(again, false)
-		t.eq(why, "They can't carry more Crumbs")
-		t.eq(ca.data.materials.crumbs, 2740)
+		t.eq(why, "They have no room for more Crumbs")
+		t.eq(ca.data.materials.crumbs, 2380)
 		h:assertClean()
-	end,
-	["time away: stores, then granaries, then baskets, and what Auto Sell takes needs no room"] = function(t)
-		-- 8 hours away, 2 of them worked
-		local function away(passes, research)
-			local h = boot()
-			local p, c = join(h, "A", 1)
-			c:setSource("test", { { stat = "workers.bonus", op = "add", value = 100 } })
-			build(h, p, c, "granary", 36, 0)
-			for i = 1, 5 do
-				build(h, p, c, if i % 2 == 0 then "crumb_pile" else "leaf_station", 18 + i * 6, 9)
-			end
-			for _, id in passes do
-				c.data.passes[id] = true
-			end
-			for _, id in research do
-				c.data.research.done[id] = true
-			end
-			c.data.settings.autoSellAt = if table.find(passes, "auto_sell") then 0.7 else 0
-			h:advance(11, 1)
-			c:set({ "materials" }, {})
-			local sugar = c.data.sugar
-			h:leave(p)
-			h:advance(1)
-			local h2 = boot({ stores = h.stores, epoch = h.epoch + h.time + 8 * 3600, jobId = "job-2" })
-			h2:serverModule("Bus").joined:Connect(function(colony)
-				colony:setSource("test", { { stat = "workers.bonus", op = "add", value = 100 } })
-			end)
-			local _, c2 = join(h2, "A", 1)
-			h2:assertClean()
-			local made, baskets = 0, 0
-			for _, o in c2.data.derived.output do
-				made += o.rate * 7200
-				baskets += o.cap
-			end
-			local carried, room = sum(c2.data.materials), sum(c2.data.derived.carry)
-			return everything(h2, c2), made, baskets, carried, c2.data.sugar - sugar, room
-		end
-		local got, made, baskets = away({}, {})
-		t.near(got, 8000 + baskets, 60, "a granary and the baskets")
-		local bigger = away({}, { "crates_1", "granary_2" })
-		t.ok(bigger > got * 1.5, `research shows: {bigger} after {got}`)
-		t.near(bigger, made, 90, "everything that was made")
-		local held, earned, room
-		got, made, baskets, held, earned, room = away({ "auto_collect" }, {})
-		-- (one basket stays partly empty: most of what its forager made was brought)
-		t.ok(
-			got > room + 8000 + baskets * 0.8 and got <= room + 8000 + baskets + 60,
-			"what the player carries comes on top"
-		)
-		t.eq(held, room)
-		got, made, baskets, held, earned = away({ "auto_collect", "auto_sell" }, {})
-		t.ok(got < 60, "nothing waits")
-		t.ok(earned > made * 3 * 0.99, `{made} goods sold for {earned}`)
 	end,
 	["both passes together keep the stores empty, also when something else fills them"] = function(t)
 		local h = boot()
@@ -388,12 +360,49 @@ return {
 		t.eq(c.data.materials, {})
 		t.eq(c.data.buildings[granaries[1]].goods.crumbs, 5)
 		t.eq(everything(h, c), 5 + 10)
-		-- no recipe asks for more than granaries can hold
+		h:assertClean()
+	end,
+	["every recipe fits into a colony of its time"] = function(t)
+		local h = boot()
+		local Production = h:shared("Logic/Production")
+		local Research, Buildings = h:shared("Config/Research"), h:shared("Config/Buildings")
+		-- learned by then, and foragers of each material it wants, beside eight others, with two granaries in the middle
+		local learned = {
+			{ "crates_1", "pantry_1" },
+			{ "crates_1", "pantry_1", "crates_2", "pantry_2", "granary_2" },
+			{ "crates_1", "pantry_1", "crates_2", "pantry_2", "granary_2", "pantry_3", "granary_3" },
+		}
 		for _, recipe in h:shared("Config/Recipes").list do
-			for id, n in recipe.materials do
-				t.ok(n <= 200000, `{recipe.id}: {id}`)
+			local mult, storage = 1, 8000
+			for _, id in learned[recipe.tier] do
+				local m = Research.byId[id].modifiers[1]
+				if m.stat == "storage.cap" then
+					storage += m.value
+				else
+					mult += m.value
+				end
+			end
+			local buildings, n = {}, 0
+			local function add(id)
+				n += 1
+				buildings[tostring(n)] = { id = id, x = 30, z = 30, rot = 0, built = true }
+			end
+			add("granary")
+			add("granary")
+			for _, id in { "honeypot_vault", "scent_lab", "crystal_grotto", "mud_kiln" } do
+				add(id)
+				add(id)
+			end
+			for _, def in Buildings.list do
+				if def.material and recipe.materials[def.material] then
+					add(def.id)
+					add(def.id)
+				end
+			end
+			local limits = Production.carry(buildings, mult, storage)
+			for id, need in recipe.materials do
+				t.ok(limits[id] >= need, `{recipe.id}: {need} {id}, room for {limits[id]}`)
 			end
 		end
-		h:assertClean()
 	end,
 }

@@ -1,16 +1,21 @@
 --!strict
--- The queen roll: a spinning strip of candidates that slows onto the queen the server picked.
+-- The queen roll: a spinning strip of candidates that slows onto the queen the server picked. One who is here already
+-- asks "keep or refund?"; the question also waits in the Queens screen, so nothing is lost by leaving.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local Queens = require(Shared.Config.Queens)
 local Rarity = require(Shared.Config.Rarity)
+local Court = require(Shared.Logic.Court)
 local Trove = require(Shared.Util.Trove)
+local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
+local Popups = require(script.Parent.Popups)
 local QueenView = require(script.Parent.QueenView)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -23,7 +28,13 @@ local STRIP = 26 -- cells rolled past
 local LAND = 23 -- the cell that wins
 local SECONDS = 3.4
 
-export type Roll = { id: string, duplicate: boolean, amber: number }
+export type Roll = { id: string, duplicate: boolean, level: number, amber: number, full: boolean } -- see QueenService
+local current: Instance? = nil
+-- Whether a reveal is on: the Queens screen behind it must not give away who comes.
+function Reveal.busy(): boolean
+	return if current and current.Parent then true else false
+end
+
 -- Plays over everything and returns a function that ends it at once.
 function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	local trove = Trove.new()
@@ -39,7 +50,13 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	shade.BackgroundTransparency = 0.2
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.ZIndex = 40
+	shade.SelectionImageObject = Ui.frame() -- no rim around the whole screen
 	shade.Parent = layer
+	current = shade
+	local selected = GuiService.SelectedObject
+	if selected then
+		GuiService.SelectedObject = shade -- or A would press "Invite" again behind it
+	end
 
 	local width = math.min(View.width - 60, CELL * 6)
 	local strip = Ui.frame({ Size = UDim2.fromOffset(CELL * STRIP, CELL + 40) })
@@ -90,6 +107,9 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		if not closed then
 			closed = true
 			trove:clean()
+			if selected and selected.Parent then
+				GuiService.SelectedObject = selected
+			end
 		end
 	end
 	local function result()
@@ -97,6 +117,8 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		pointer:Destroy()
 		Bridge.sound:Fire("queen")
 		local pop = Instance.new("UIScale")
+		local asked = roll.duplicate and not roll.full
+		local words = Court.words(queen, roll.level)
 		local grand = (table.find(Rarity.order, queen.rarity) or 1) >= 4
 		Motion.halo(shade, if grand then 1250 else 950, Ui.shade(color, 0.35))
 		-- she makes her entrance over the card, head and wings free to reach past its edge
@@ -110,7 +132,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			Name = "Result",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(470, 500),
+			Size = UDim2.fromOffset(470, 520),
 			BackgroundColor3 = Theme.white,
 			Parent = shade,
 		}, {
@@ -131,11 +153,30 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 				Size = UDim2.new(1, -40, 0, 38),
 				TextXAlignment = Enum.TextXAlignment.Center,
 			}, 3.5),
-			Ui.fit(if roll.duplicate then `Already yours: +{roll.amber} Amber` else queen.desc, 24, {
-				Position = UDim2.fromOffset(20, 358),
-				Size = UDim2.new(1, -40, 0, 30),
-				TextXAlignment = Enum.TextXAlignment.Center,
-			}, 3),
+			Ui.fit(
+				if roll.full
+					then `She has every level: +{roll.amber} Amber`
+					elseif roll.duplicate then "She is here already. Keep her or take Amber?"
+					else words,
+				24,
+				{
+					Position = UDim2.fromOffset(20, 356),
+					Size = UDim2.new(1, -40, 0, 30),
+					TextXAlignment = Enum.TextXAlignment.Center,
+				},
+				3
+			),
+			Ui.fit(
+				if asked then `Kept: level {roll.level}, {words}` elseif roll.full then words else "",
+				20,
+				{
+					Position = UDim2.fromOffset(20, 385),
+					Size = UDim2.new(1, -40, 0, 44),
+					TextWrapped = true,
+					TextXAlignment = Enum.TextXAlignment.Center,
+				},
+				3
+			),
 		})
 		Ui.title(string.upper(queen.rarity), 42, if grand then "rainbow" else "silver", {
 			Position = UDim2.fromOffset(20, 10),
@@ -143,16 +184,49 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = card,
 		}, 4.5)
-		Art.dress(card, color, 470, 500, { corner = 28, light = Vector2.new(0.5, 0.36), rim = 0.3 })
+		Art.dress(card, color, 470, 520, { corner = 28, light = Vector2.new(0.5, 0.36), rim = 0.3 })
 		Motion.drift(card, 28, 5, 0.25)
-		Ui.button("Lovely!", "leaf", {
-			Name = "Glint",
+		local row = Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -18),
-			Size = UDim2.fromOffset(260, View.touch),
-			TextSize = 29,
+			Size = UDim2.new(1, -40, 0, View.touch),
+			ZIndex = 4,
 			Parent = card,
-		}, close)
+		}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+		if asked then
+			local function answer(button: Ui.Button, keep: boolean)
+				Actions.send(button, function()
+					Bridge.sound:Fire("reward")
+					close()
+				end, "AnswerQueen", keep)
+			end
+			local size = UDim2.fromOffset(206, View.touch)
+			local keep = Ui.button(
+				"Keep her",
+				"leaf",
+				{ LayoutOrder = 1, Size = size, TextSize = 27, Parent = row },
+				function(button)
+					answer(button, true)
+				end
+			)
+			Ui.button(
+				`Refund {roll.amber}`,
+				"honey",
+				{ LayoutOrder = 2, Size = size, TextSize = 27, Parent = row },
+				function(button)
+					answer(button, false)
+				end,
+				Icons.at("amber", 34)
+			)
+			Popups.selectOnGamepad(keep)
+		else
+			Popups.selectOnGamepad(Ui.button("Lovely!", "leaf", {
+				Name = "Glint",
+				Size = UDim2.fromOffset(260, View.touch),
+				TextSize = 29,
+				Parent = row,
+			}, close))
+		end
 		local poke = Instance.new("TextButton") -- she answers a tap with her own little habit
 		poke.Name = "Poke"
 		poke.Text = ""

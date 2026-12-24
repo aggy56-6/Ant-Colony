@@ -14,6 +14,7 @@ local Research = require(Shared.Config.Research)
 local Territories = require(Shared.Config.Territories)
 local Digging = require(Shared.Logic.Digging)
 local Lineup = require(Shared.Logic.Lineup)
+local Protection = require(Shared.Logic.Protection)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -22,10 +23,12 @@ local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
+local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
+local Travel = require(UI.Travel)
 local TrophyHunt = require(UI.TrophyHunt)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -93,17 +96,19 @@ local function researchFor(unlock: string): string
 	end
 	return ""
 end
+-- The enemies on their way to this place, if it is the player who has to stop them.
+local function raidOn(id: string): Types.PublicRaid?
+	for _, raid in State.world.raids do
+		if raid.place == id and raid.victim == localId() then
+			return raid
+		end
+	end
+	return nil
+end
 local AUTO_CONQUER = researchFor("feature:auto_conquer")
 
 local function squad(key: string): number
-	local n = 0
-	for uid, b in me().buildings do
-		local def = Buildings.byId[b.id]
-		if def.unit and b.built and (me().assign[uid] or "1") == key then
-			n += def.squad or 1
-		end
-	end
-	return n
+	return Facts.squad(me(), key)
 end
 
 local function bonusText(kind: Types.TerritoryKindDef): string
@@ -142,6 +147,29 @@ local function giveUp(id: string)
 			end, "GiveUpTerritory", id)
 		end,
 	})
+end
+
+-- Marches on, but asks first when that is an attack which ends the player's own protection. `march` gets true if so.
+local function marchOn(targets: { string }, march: (boolean?) -> ())
+	local safe = me().derived.protectedUntil
+	for _, id in targets do
+		local land = State.world.territories[id]
+		-- a place kept for another new player is refused either way
+		if safe and land and not land.protectedUntil and Protection.isAttack(State.world, localId(), id) then
+			Bridge.ask:Fire({
+				title = "End your protection?",
+				icon = "shield",
+				text = "This attacks another player, so your protection ends for good. Then everyone can attack you too.",
+				yes = "Attack!",
+				tone = "berry",
+				onYes = function()
+					march(true)
+				end,
+			})
+			return
+		end
+	end
+	march()
 end
 
 local function full(): boolean
@@ -301,23 +329,28 @@ local function map(ctx: Window.Context, focus: string?)
 				Parent = holder,
 			}, function(self)
 				if #plan > 0 then
-					Actions.send(self, function()
-						plan = {}
-						Bridge.sound:Fire("horn")
-						paintNodes()
-					end, "QueueConquest", key, plan)
+					marchOn(plan, function(defy)
+						Actions.send(self, function()
+							plan = {}
+							Bridge.sound:Fire("horn")
+							paintNodes()
+						end, "QueueConquest", key, plan, defy)
+					end)
 				elseif here then
 					Actions.send(self, nil, "SendArmy", key)
 				else
 					if squad(key) == 0 then
 						Bridge.toast:Fire("info", "That army has no soldiers yet. Build a barracks!")
 					end
-					Actions.send(self, function()
-						Bridge.sound:Fire("horn")
-					end, "SendArmy", key, target.id)
+					marchOn({ target.id }, function(defy)
+						Actions.send(self, function()
+							Bridge.sound:Fire("horn")
+						end, "SendArmy", key, target.id, defy)
+					end)
 				end
 			end)
 			button.setEnabled(open)
+			Guide.mark("send:" .. key, button.root)
 		end
 	end
 
@@ -334,6 +367,11 @@ local function map(ctx: Window.Context, focus: string?)
 		local color = if kind then ownerColor(owner) else Theme.tones.berry.face
 		local isHome = kind ~= nil and kind.kind == "Home"
 		local resident = if isHome then State.world.plots[tostring(target.homeSlot)] else nil
+		local travels = (tonumber(me().settings.tutorial) or 0) >= Facts.TUTORIAL_DONE
+		-- a phone has no row to spare for the way there: it takes the picture's place, which the map shows anyway
+		local tight = travels and View.compact
+		local left, right = if tight then 14 else 104, if tight then 164 else 12
+		local icon = if kind then KIND_ICON[kind.kind] else "event"
 		local hero = Ui.frame({
 			Size = UDim2.new(1, 0, 0, 100),
 			BackgroundColor3 = Theme.white,
@@ -342,29 +380,54 @@ local function map(ctx: Window.Context, focus: string?)
 			Ui.corner(16),
 			Ui.stroke(3.5),
 			Ui.gradient(Ui.shade(color, 0.2), Ui.shade(color, -0.15)),
-			Icons.view(if kind then KIND_ICON[kind.kind] else "event", {
-				Position = UDim2.fromOffset(4, 2),
-				Size = UDim2.fromOffset(96, 96),
-				ZIndex = 3,
-			}, 0.06) :: any,
 			Ui.fit(target.name, 30, {
-				Position = UDim2.fromOffset(104, 16),
-				Size = UDim2.new(1, -116, 0, 36),
+				Position = UDim2.fromOffset(left, 16),
+				Size = UDim2.new(1, -left - right, 0, 36),
 				ZIndex = 3,
-			}, 3.5),
+			}, 3.5) :: any,
 			Ui.fit(
 				if resident
 					then resident.ownerName or "Empty plot"
 					else (if kind then kind.difficulty .. " to take" else "Event outpost"),
 				21,
-				{ Position = UDim2.fromOffset(104, 54), Size = UDim2.new(1, -116, 0, 25), ZIndex = 3 },
+				{
+					Position = UDim2.fromOffset(left, 54),
+					Size = UDim2.new(1, -left - right, 0, 25),
+					ZIndex = 3,
+				},
 				2.5
 			),
 		})
+		if not tight then
+			Icons.view(icon, {
+				Position = UDim2.fromOffset(4, 2),
+				Size = UDim2.fromOffset(96, 96),
+				ZIndex = 3,
+				Parent = hero,
+			}, 0.06)
+		end
 		Art.dress(hero, color, sideWidth, 100, { light = Vector2.new(52 / sideWidth, 0.5), rim = 0.35 })
+		local top = 110
+		if travels then
+			local mineToo = resident ~= nil and resident.owner == localId()
+			Ui.button(if mineToo then "Go home" else "Go there", "dew", {
+				Name = "GoThere",
+				AnchorPoint = if tight then Vector2.new(1, 0.5) else Vector2.zero,
+				Position = if tight then UDim2.new(1, -12, 0, 50) else UDim2.fromOffset(14, top),
+				Size = if tight
+					then UDim2.fromOffset(144, View.touch)
+					else UDim2.new(1, -28, 0, View.touch - 6),
+				TextSize = 26,
+				ZIndex = 4,
+				Parent = content,
+			}, function(self)
+				Travel.to(self, target.id, target.name, icon)
+			end)
+			top += if tight then 0 else View.touch
+		end
 		local info = Ui.scroll({
-			Position = UDim2.fromOffset(12, 110),
-			Size = UDim2.new(1, -20, 1, -110 - View.touch * 2 - 34),
+			Position = UDim2.fromOffset(12, top),
+			Size = UDim2.new(1, -20, 1, -top - View.touch * 2 - 34),
 			Parent = content,
 		}, { Ui.list("y", 5), Ui.pad(2, 4, 2, 2) })
 		local order = 0
@@ -446,10 +509,10 @@ local function map(ctx: Window.Context, focus: string?)
 			end
 			local protection, pause = note(89), note(-1)
 			local function protect()
-				local remaining = (territory.protectedUntil or 0) - Clock.now()
-				protection.Visible = remaining > 0
-				protection.Text = `Sheltered for {Format.time(remaining)}`
-				remaining = (me().derived.leftLand[target.id] or 0) - Clock.now()
+				local safe = territory.protectedUntil
+				protection.Visible = safe ~= nil
+				protection.Text = if safe then Protection.sign(safe, Clock.now()) else ""
+				local remaining = (me().derived.leftLand[target.id] or 0) - Clock.now()
 				pause.Visible = remaining > 0
 				pause.Text = `You gave this up. Back in {Format.time(remaining)}`
 			end
@@ -522,8 +585,26 @@ local function map(ctx: Window.Context, focus: string?)
 				end
 				local size = if least == most then `{most}` else `{least} to {most}`
 				line("swarm", `Then {waves} {if waves == 1 then "wave" else "waves"} of {size} come to help`)
-				line("swarm", "The stronger your army, the stronger they are")
+				line("swarm", "Their strength follows your army's")
 			end
+		end
+		local raid = raidOn(target.id)
+		if raid then
+			local label = line("swarm", "", Theme.bad)
+			label.LayoutOrder = 0
+			local function count()
+				local left = raid.arrives - Clock.now()
+				label.Text = `{raid.by}: {if left > 0
+					then "here in " .. Format.time(math.ceil(left))
+					else "attacking now!"}`
+			end
+			count()
+			sideTrove:add(task.spawn(function()
+				while true do
+					task.wait(0.5)
+					count()
+				end
+			end))
 		end
 		if target.defenders > 0 then
 			local count = line("shield", `{target.defenders} defending now`)
@@ -534,6 +615,21 @@ local function map(ctx: Window.Context, focus: string?)
 				end))
 			end
 		end
+		if resident and resident.owner and resident.owner ~= localId() then
+			local own = Facts.slotOf(State.world, localId())
+			local tag = if own then State.world.plots[own].tag else nil
+			local allies = State.world.allies[localId()]
+			local friend = (allies ~= nil and allies[resident.owner] == true)
+				or (tag ~= nil and tag == resident.tag)
+			for _, fact in Facts.spoils(me(), State.world, resident, friend) do
+				line(fact.icon, fact.text)
+			end
+		end
+		local retake = if kind then kind.retake else nil
+		if retake and owner == localId() then
+			line("swarm", "Wild ants will come to win it back!")
+			line("sugar", `Beat them: about {Format.short(Facts.prize(me(), retake.prize))} Sugar`)
+		end
 		local prize = if resident and resident.owner then TrophyHunt.worth()[resident.owner] else nil
 		if resident and prize then
 			local count = line("trophy", "")
@@ -542,9 +638,13 @@ local function map(ctx: Window.Context, focus: string?)
 					`1 trophy per soldier, {TrophyHunt.worth()[resident.owner :: string] or 0} left today`
 			end))
 		end
-		local reward = TrophyHunt.land(target.id)
+		local reward, defended = TrophyHunt.land(target.id)
 		if reward > 0 then
-			line("trophy", `Capture: {reward} {if reward == 1 then "trophy" else "trophies"}`)
+			local many = if reward == 1 then "trophy" else "trophies"
+			line(
+				"trophy",
+				if defended then `Up to {reward} {many} if defended` else `Capture: {reward} {many}`
+			)
 		end
 		if isHome and not (resident and resident.owner) then
 			line("home", "Nobody lives here yet")
@@ -591,7 +691,15 @@ local function map(ctx: Window.Context, focus: string?)
 
 	---------------------------------------------------------------- nodes
 
-	type Node = { id: string, disc: Frame, stroke: UIStroke, marks: Frame, step: TextLabel, prize: Frame? }
+	type Node = {
+		id: string,
+		disc: Frame,
+		stroke: UIStroke,
+		marks: Frame,
+		step: TextLabel,
+		prize: Frame?,
+		safe: Frame?,
+	}
 	local nodes: { [string]: Node } = {}
 	local function addNode(id: string, position: Vector3, icon: string, nodeSize: number)
 		local button, body = Ui.pressable({
@@ -679,11 +787,25 @@ local function map(ctx: Window.Context, focus: string?)
 			node.disc.BackgroundColor3 = if owner or not def then color else Theme.paperDim
 			node.stroke.Color = if id == selected
 				then Theme.white
+				elseif raidOn(id) then Theme.bad
 				elseif territory and territory.capturer then ownerColor(territory.capturer)
 				else Theme.ink
 			node.stroke.Thickness = if id == selected then 6 else 3.5
 			if node.prize then
 				node.prize.Visible = worth[residentOf(id) or ""] ~= nil
+			end
+			local safe = territory ~= nil and territory.protectedUntil ~= nil
+			if safe and not node.safe then
+				node.safe = Icons.at("shield", 30, {
+					Name = "Safe",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.08, 0.1),
+					ZIndex = 7,
+					Parent = node.disc.Parent,
+				})
+			elseif node.safe and not safe then
+				node.safe:Destroy()
+				node.safe = nil
 			end
 			local at = table.find(plan, id)
 			node.step.Text = if at then tostring(at) else ""
@@ -714,7 +836,10 @@ local function map(ctx: Window.Context, focus: string?)
 		for id in nodes do
 			local t = State.world.territories[id]
 			if t then
-				table.insert(parts, `{id}{t.owner}/{t.capturer}`)
+				table.insert(
+					parts,
+					`{id}{t.owner}/{t.capturer}/{t.protectedUntil ~= nil}/{raidOn(id) ~= nil}`
+				)
 			end
 		end
 		for id in TrophyHunt.worth() do
@@ -727,7 +852,7 @@ local function map(ctx: Window.Context, focus: string?)
 		local t = State.world.territories[selected]
 		local prize = TrophyHunt.worth()[residentOf(selected) or ""] ~= nil
 		return if t
-			then `{t.owner}/{(t.defenders or 0) > 0}/{full()}/{me().derived.leftLand[selected] ~= nil}/{prize}/{TrophyHunt.land(
+			then `{t.owner}/{(t.defenders or 0) > 0}/{full()}/{raidOn(selected) ~= nil}/{me().derived.leftLand[selected] ~= nil}/{prize}/{TrophyHunt.land(
 				selected
 			)}`
 			else ""
@@ -738,8 +863,9 @@ local function map(ctx: Window.Context, focus: string?)
 			"world.territories",
 			"world.plots",
 			"world.allies",
+			"world.raids",
 			"me.supercolony",
-			"me.hourly.captured",
+			"me.derived.parted",
 			"me.derived.conquered",
 			"me.derived.conquerCap",
 			"me.derived.leftLand",
@@ -977,6 +1103,8 @@ local function armies(ctx: Window.Context)
 			TextSize = 26,
 			Parent = card,
 		})
+		name.TextScaled = true
+		Ui.apply(Instance.new("UITextSizeConstraint"), { MaxTextSize = 26, Parent = name })
 		local border = name:FindFirstChildOfClass("UIStroke") :: UIStroke
 		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 		border.Color = Theme.ink
@@ -1138,7 +1266,7 @@ end
 local function digs(ctx: Window.Context)
 	local _, _, crew = Art.section("", Theme.tones.honey.face, { Parent = ctx.body })
 	ctx.observe("me.derived", function(derived: any)
-		crew.Text = `{derived.diggersBusy} of {derived.diggers} diggers at work`
+		crew.Text = Facts.diggers(derived)
 	end)
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 42),
@@ -1226,7 +1354,7 @@ local function digs(ctx: Window.Context)
 end
 
 return {
-	title = "War Room",
+	title = "Army",
 	icon = "swarm",
 	width = 1280,
 	height = 780,

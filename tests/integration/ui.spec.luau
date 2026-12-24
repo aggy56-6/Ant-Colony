@@ -93,6 +93,13 @@ local function boot(options)
 	return w
 end
 
+-- As if the player had just come back with this to be told.
+local function welcome(w, summary)
+	summary.goods = summary.goods or {}
+	w.client("Controllers/UIController").welcome(summary)
+	w.h:advance(0.4)
+end
+
 local function screens(w)
 	local out = {}
 	for _, module in w.h:service("StarterPlayer").StarterPlayerScripts.Client.UI.Screens:GetChildren() do
@@ -193,7 +200,10 @@ return {
 		local w = boot({ motion = true })
 		local Motion = w.client("UI/Motion")
 		w.h:advance(1)
-		local count, before = Motion.count(), #w.gui:GetDescendants()
+		local function parts() -- a message of the game's own may come in meanwhile
+			return #w.gui:GetDescendants() - #w.gui.Overlay.Root.Toasts:GetDescendants()
+		end
+		local count, before = Motion.count(), parts()
 		for _ = 1, 3 do
 			local shop = w.button("Hud", "Shop")
 			w.h:fire(shop, "MouseEnter")
@@ -211,7 +221,7 @@ return {
 		end
 		w.h:advance(1)
 		t.eq(Motion.count(), count)
-		t.eq(#w.gui:GetDescendants(), before)
+		t.eq(parts(), before)
 		w.h:assertClean()
 	end,
 	["Robux: a building of your choice, real prices, and a running boost on the HUD"] = function(t)
@@ -450,10 +460,11 @@ return {
 		local Net = w.h:shared("Net")
 		w.colony:set({ "materials", "crumbs" }, 40)
 		w.h:advance(0.3)
-		Net.fire(w.player, "Effect", "offline", { seconds = 5400, goods = { crumbs = 1200 }, amber = 2 })
+		welcome(w, { seconds = 5400, goods = { crumbs = 1200 }, amber = 2 })
 		w.h:advance(0.5)
 		t.ok(w.has("Overlay", "Welcome back!"), "offline popup")
 		t.ok(w.has("Overlay", "+1.2K"), "amount")
+		w.press("Overlay", "Claim!")
 		w.press("Overlay", "Go and sell!")
 		w.h:advance(0.5)
 		t.ok(not w.has("Overlay", "Welcome back!"), "closed")
@@ -461,25 +472,97 @@ return {
 		t.eq(w.State.me.materials.crumbs, 40, "nothing is sold from afar")
 		t.ok(w.panel(), "the merchant's window")
 		w.press("Windows", "Close")
-		Net.fire(w.player, "Effect", "queenRoll", { id = "clove", duplicate = false, amber = 0 })
+		Net.fire(
+			w.player,
+			"Effect",
+			"queenRoll",
+			{ id = "clove", duplicate = false, level = 1, amber = 0, full = false }
+		)
 		w.h:advance(6)
 		t.ok(w.has("Overlay", "Clove"), "queen shown")
 		w.press("Overlay", "Lovely!")
 		w.h:assertClean()
 	end,
 
+	["a queen who comes again: keep or refund in her reveal or in the court, also with a controller"] = function(
+		t
+	)
+		local w = boot()
+		local Gui = w.h:service("GuiService")
+		local queens = w.colony.data.queens
+		local function comes(duplicate)
+			w.colony:set({ "queens" }, {
+				owned = { clove = 1 },
+				met = { clove = true },
+				equipped = {},
+				rolls = 9,
+				freeRollUsed = true,
+				pending = if duplicate then { id = "clove", refund = 62 } else nil,
+			})
+			queens = w.colony.data.queens
+			w.h:shared("Net").fire(
+				w.player,
+				"Effect",
+				"queenRoll",
+				{ id = "clove", duplicate = duplicate, level = 2, amber = 62, full = false }
+			)
+		end
+		w.open("queens")
+		w.h.lastInputType = roblox.Enum.UserInputType.Gamepad1
+		local invite = w.gui.Windows:FindFirstChild("Glint", true)
+		Gui.SelectedObject = invite
+		comes(true)
+		w.h:advance(1)
+		t.ok(Gui.SelectedObject ~= invite, "A must not invite another one behind the reveal")
+		t.ok(not w.has("Windows", "came again"), "the court gives nothing away")
+		w.h:advance(5)
+		t.ok(Gui.SelectedObject:IsDescendantOf(w.gui.Overlay))
+		w.press("Overlay", "Keep her")
+		w.h:advance(0.5)
+		t.eq(queens.owned.clove, 2)
+		t.eq(queens.pending, nil)
+		t.ok(not w.has("Overlay", "Clove"), "closed")
+		t.ok(Gui.SelectedObject == invite, "back where it was")
+		-- the same question without the reveal, as after a lost connection
+		w.colony:set({ "queens", "pending" }, { id = "clove", refund = 62 })
+		w.h:advance(0.6)
+		t.ok(w.has("Windows", "Clove came again"))
+		w.press("Windows", "Refund 62")
+		t.eq(w.colony.data.amber, 62)
+		t.eq(queens.owned.clove, 2)
+		t.ok(not w.has("Windows", "came again"))
+		t.ok(w.has("Windows", "Invite: 125"))
+		w.h:assertClean()
+	end,
+
+	["queens are sold in their menu: a rare or last one asks first"] = function(t)
+		local w = boot()
+		w.colony:set({ "queens", "owned" }, { clove = 2, umbra = 1 })
+		w.colony:set({ "queens", "met" }, { clove = true, umbra = true })
+		w.open("queens", "queens")
+		w.press("Windows", "Sell 20")
+		t.eq(w.colony.data.queens.owned.clove, 1, "a spare one goes at once")
+		t.eq(w.colony.data.amber, 20)
+		w.press("Windows", "Sell 20")
+		t.eq(w.colony.data.queens.owned.clove, 1)
+		t.ok(w.has("Overlay", "Sell Clove?"))
+		w.press("Overlay", "Sell")
+		t.eq(w.colony.data.queens.owned.clove, nil)
+		w.h:advance(0.3)
+		t.ok(w.has("Windows", "Not here now"))
+		w.press("Windows", "Sell 40")
+		w.press("Overlay", "Cancel")
+		t.eq(w.colony.data.queens.owned.umbra, 1)
+		w.h:assertClean()
+	end,
+
 	["the welcome window: every kind of news, on a turned phone, with a controller"] = function(t)
 		local w = boot()
-		local Net = w.h:shared("Net")
 		local Gui = w.h:service("GuiService")
-		local function welcome(summary)
-			Net.fire(w.player, "Effect", "offline", summary)
-			w.h:advance(0.4)
-		end
 		w.colony:set({ "materials" }, {})
 		w.colony:set({ "daily" }, { day = 1e9, claimed = 1 })
 		w.h:advance(0.3)
-		welcome({
+		welcome(w, {
 			seconds = 5,
 			goods = {},
 			built = {},
@@ -492,7 +575,7 @@ return {
 		t.ok(w.has("Overlay", "Good to see you again, Maple"), "even after a moment")
 		t.ok(w.has("Overlay", "Foragers keep working while you are away"), "how to earn more")
 		w.press("Overlay", "Great!")
-		welcome({
+		welcome(w, {
 			seconds = 40000,
 			sugar = 5000,
 			built = { mud_kiln = 1, nursery = 2 },
@@ -524,7 +607,7 @@ return {
 		-- the daily reward is a press away
 		w.colony:set({ "daily" }, { day = 0, claimed = 1 })
 		w.h:advance(0.3)
-		welcome({ seconds = 90 })
+		welcome(w, { seconds = 90 })
 		t.ok(w.has("Overlay", "Today's daily reward: Peacock Stage, number 1 of 3!"), "worth opening")
 		w.press("Overlay", "Get Peacock Stage!")
 		w.h:advance(0.3)
@@ -532,19 +615,19 @@ return {
 		-- an ordinary day names the next star
 		w.colony:set({ "daily" }, { day = 0, claimed = 2 })
 		w.h:advance(0.3)
-		welcome({ seconds = 90 })
+		welcome(w, { seconds = 90 })
 		t.ok(w.has("Overlay", "Tomorrow: Rainbow Falls, number 1 of 3!"), "and what is next")
 		w.press("Overlay", "Daily reward")
 		w.open(nil)
 		-- with the set complete it is Amber
 		w.colony:set({ "inventory", "rainbow_falls" }, 3)
 		w.h:advance(0.3)
-		welcome({ seconds = 90 })
+		welcome(w, { seconds = 90 })
 		t.ok(w.has("Overlay", "Tomorrow: +80 Amber! You have all 3 of the Rainbow Falls"))
 		w.press("Overlay", "Later")
 		w.colony:set({ "daily" }, { day = 0, claimed = 3 })
 		w.h:advance(0.3)
-		welcome({ seconds = 90 })
+		welcome(w, { seconds = 90 })
 		w.press("Overlay", "Get 80 Amber!")
 		w.h:assertClean()
 	end,
@@ -722,7 +805,6 @@ return {
 		w.h:advance(0.5)
 		local hud = w.gui.Hud.Root.Hud
 		t.eq(hud.Goal.Visible, false)
-		t.ok(hud.Hint.Visible)
 		w.colony:set({ "settings", "tutorial" }, 100)
 		w.h:advance(0.5)
 		t.ok(hud.Goal.Visible)
@@ -802,7 +884,9 @@ return {
 			w.h:advance(2)
 			local images, live = 0, 0
 			for _, d in w.gui.Windows:GetDescendants() do
-				if d:IsA("ImageLabel") and d.Image:find("^rbxassetid://100%d$") then
+				if d:FindFirstAncestor("Kind") then
+					continue -- tiny ones are images everywhere
+				elseif d:IsA("ImageLabel") and d.Image:find("^rbxassetid://100%d$") then
 					images += 1
 					t.eq(d.ImageRectSize.X, Pictures.CELL)
 				elseif d:IsA("ViewportFrame") then
@@ -877,13 +961,15 @@ return {
 		local _, uid = w.h:request(w.player, "Place", "crumb_pile", 28, 4, 0)
 		w.h:serverModule("Services/BuildingService").finishDigging(w.colony)
 		w.colony:set({ "materials", "honey" }, 10)
-		w.colony:set({ "materials", "crumbs" }, 360)
+		w.colony:set({ "materials", "crumbs" }, 720)
 		w.h:advance(10, 0.5)
 		t.eq(held.Text, "Crumbs full!")
 		t.eq(bar():FindFirstChild("crumbs", true):FindFirstChildOfClass("TextLabel").Text, "FULL")
-		w.client("World/Stores").collect(w.client("Controllers/BuildingRenderer").view(uid))
-		w.h:advance(0.5)
-		t.ok(w.toasts[#w.toasts]:find("carry more Crumbs", 1, true), w.toasts[#w.toasts])
+		for _ = 1, 2 do -- the first tap brings what was made before the crumbs above were put there
+			w.client("World/Stores").collect(w.client("Controllers/BuildingRenderer").view(uid))
+			w.h:advance(2)
+		end
+		t.ok(w.toasts[#w.toasts]:find("No room for more Crumbs", 1, true), w.toasts[#w.toasts])
 		w.colony:set({ "materials", "crumbs" }, 40)
 		w.h:advance(0.5)
 		table.clear(w.sent)
@@ -957,7 +1043,8 @@ return {
 			table.insert(seen, `{name}/{tab}`)
 		end)
 		w.open("colony", "armies")
-		w.press("Hud", "Swarm")
+		w.h:fire(w.button("Hud", "Army", w.gui.Hud.Root.Hud.Hotbar), "Activated")
+		w.h:advance(0.3)
 		w.h:input(roblox.Enum.KeyCode.Three, "Begin")
 		w.h:advance(0.3)
 		t.eq(seen, { "colony/armies", "colony/map", "colony/map" })
@@ -986,9 +1073,9 @@ return {
 		w.Bridge.selected:Fire("50")
 		staff(0)
 		t.ok(w.has("Hud", "0/4 workers"))
-		t.ok(w.has("Hud", "Nobody works here"))
+		t.ok(w.has("Hud", "Needs 4 workers. Build a chamber!"))
 		staff(2)
-		t.ok(w.has("Hud", "Making 50% speed"))
+		t.ok(w.has("Hud", "Needs 2 more workers. Build a chamber!"))
 		staff(4)
 		t.ok(not w.has("Hud", "Get Chambers"), "nothing to fix")
 		staff(1)
@@ -1086,7 +1173,7 @@ return {
 			roblox.CFrame.lookAt(at + roblox.Vector3.new(0, 60, 0.01), at)
 		w.h:advance(0.5)
 		local panel = w.gui:FindFirstChild("GranaryPanel")
-		t.eq(t.ok(panel, "a panel over it"):FindFirstChild("Count", true).Text, "1.23K/8K")
+		t.eq(t.ok(panel, "a panel over it"):FindFirstChild("Count", true).Text, "1.23K")
 		t.eq(panel:FindFirstChild("Crew", true).Visible, false, "nobody works there")
 		w.Bridge.selected:Fire(uid)
 		w.h:advance(0.3)

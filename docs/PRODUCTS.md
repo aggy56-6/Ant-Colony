@@ -15,11 +15,11 @@ You can change a price on the website at any time: the game shows whatever Roblo
 | Name | Now | Advice | What it does | Why | Key |
 | --- | --- | --- | --- | --- | --- |
 | Swift Legs | 19 | 19 | Walk half again as fast. | A small first pass; keep it in reach | `swift` |
-| Auto Collect | 25 | **49** | Haulers empty every forager for you, and you carry half as much again. | The most wanted comfort in this kind of game; others ask 49 to 299 | `auto_collect` |
+| Auto Collect | 25 | **49** | Haulers empty every forager for you, and there is room for half as many goods again. | The most wanted comfort in this kind of game; others ask 49 to 299 | `auto_collect` |
 | Auto Sell | 35 | **49** | Sells for you above a price you choose, so you never run out of room. | Pairs with Auto Collect; others ask 99 | `auto_sell` |
 | Custom Colony | 39 | **25** | Give your colony a name of your own, on its flag for everyone to see. | Only the name needs the pass; colour and emblem are free for all | `custom_colony` |
-| Night Shift | 39 | 39 | Your colony works for 12 hours while you are away, not 2. Best with Granaries. | Fair; it needs Granaries to pay off | `night_shift` |
-| Bigger Clutches | 49 | **59** | +300 worker cap and double workers per chamber. | Similar passes cost 69 | `double_workers` |
+| Night Shift | 39 | 39 | Twice the room for goods made while you are away. Auto Collect with Auto Sell goes on for 12 hours, not 2. | Fair; useful to everyone, most with Granaries or both Auto passes | `night_shift` |
+| Bigger Clutches | 49 | **59** | Twice as many workers in every chamber, and room for them all. | Similar passes cost 69 | `double_workers` |
 | Fast Diggers | 59 | **79** | Build twice as fast, forever. | Similar passes cost 179; a one-hour boost is 15 | `fast_dig` |
 | Quick Minds | 69 | **79** | Research twice as fast, forever. | Similar passes cost 199 | `fast_mind` |
 | Busy Foragers | 129 | **149** | Every forager works twice as fast, forever. | As strong as Double Sugar, so the same price | `double_speed` |

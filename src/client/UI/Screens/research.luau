@@ -112,14 +112,13 @@ local function build(ctx: Window.Context)
 		start = start,
 		covered = function(at)
 			for _, f in overlays do
-				if f.Visible then
-					local from, size = f.AbsolutePosition, f.AbsoluteSize
-					if
-						at.X >= from.X
-						and at.Y >= from.Y
-						and at.X <= from.X + size.X
-						and at.Y <= from.Y + size.Y
-					then
+				if not f.Visible or not Ui.over(f, at) then
+					continue
+				elseif f.BackgroundTransparency < 1 then
+					return true
+				end
+				for _, child in f:GetChildren() do -- the gaps between these are the tree's
+					if child:IsA("GuiObject") and Ui.over(child :: GuiObject, at) then
 						return true
 					end
 				end
@@ -192,10 +191,10 @@ local function build(ctx: Window.Context)
 	end)
 end
 
-local function tab(id: string, icon: string, tone: string): Window.Tab
+local function tab(id: string, label: string, icon: string, tone: string): Window.Tab
 	return {
 		id = id,
-		label = id,
+		label = label,
 		icon = icon,
 		tone = tone,
 		note = {
@@ -209,15 +208,15 @@ local function tab(id: string, icon: string, tone: string): Window.Tab
 end
 
 return {
-	title = "Instinct Tree",
+	title = "Skills",
 	icon = "research",
 	width = 1340,
 	height = 800,
 	bare = true,
 	tabs = {
-		tab("Foraging", "m:leaves", "leaf"),
-		tab("Swarm", "soldier", "berry"),
-		tab("Colony", "home", "honey"),
+		tab("Foraging", "Goods", "m:leaves", "leaf"),
+		tab("Swarm", "Army", "soldier", "berry"),
+		tab("Colony", "Colony", "home", "honey"),
 	},
 	tabOf = function(detail)
 		local def = Research.byId[detail]

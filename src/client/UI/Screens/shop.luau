@@ -10,6 +10,7 @@ local Game = require(Shared.Config.Game)
 local Rarity = require(Shared.Config.Rarity)
 local Research = require(Shared.Config.Research)
 local Economy = require(Shared.Logic.Economy)
+local Stock = require(Shared.Logic.Stock)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -19,6 +20,7 @@ local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
+local Kinds = require(UI.Kinds)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Store = require(UI.Store)
@@ -151,7 +153,7 @@ end
 local function buy(def: Types.BuildingDef, button: Ui.Button, bought: (number) -> ())
 	local count = 1
 	if bulk then
-		local money = if def.cost > 0 then State.me.sugar // def.cost else BULK
+		local money = if def.dearer then 1 elseif def.cost > 0 then State.me.sugar // def.cost else BULK
 		count = math.clamp(math.min(money, stockOf(def.id) or 1, Economy.room(State.me, def)), 1, BULK)
 	end
 	Actions.send(button, function()
@@ -164,8 +166,11 @@ local function buy(def: Types.BuildingDef, button: Ui.Button, bought: (number) -
 	end, "BuyItem", def.id, count)
 end
 
+local function cost(def: Types.BuildingDef): number
+	return Economy.price(State.me, def)
+end
 local function price(def: Types.BuildingDef): string
-	return if def.cost == 0 then "Free" else Format.short(def.cost)
+	return if def.cost == 0 then "Free" else Format.short(cost(def))
 end
 
 ---------------------------------------------------------------- the banner
@@ -189,16 +194,16 @@ local function pick(kind: string): Pick?
 				later = def
 			end
 		elseif (stockOf(def.id) or 0) > 0 and Economy.room(me, def) > 0 then
-			if def.cost <= me.sugar then
-				if not top or def.cost > top.cost then
+			if cost(def) <= me.sugar then
+				if not top or cost(def) > cost(top) then
 					top = def
 				end
-			elseif not goal or def.cost < goal.cost then
+			elseif not goal or cost(def) < cost(goal) then
 				goal = def
 			end
 		end
 	end
-	if goal and (not top or goal.cost <= me.sugar * GOAL_REACH) then
+	if goal and (not top or cost(goal) <= me.sugar * GOAL_REACH) then
 		return { def = goal, why = "goal" }
 	elseif top then
 		return { def = top, why = "best" }
@@ -217,7 +222,7 @@ local WORDS = {
 local function banner(ctx: Window.Context, choice: Pick, width: number, parent: Instance): () -> ()
 	local def = choice.def
 	local words = WORDS[choice.why]
-	local HERO, SIDE = 252, 272
+	local HERO, SIDE = if View.compact then 210 else 252, if View.compact then 250 else 272
 	local BUTTON = if View.compact then View.touch else View.touch + 8
 	local card = Art.banner({
 		width = width,
@@ -246,6 +251,7 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 		turn.kick(420)
 	end)
 	Motion.twinkle(card, 4)
+	Kinds.tag(def, HERO, { Position = UDim2.fromOffset(9, 9), ZIndex = 5, Parent = card })
 	local textWidth = width - HERO - SIDE - 34
 	Art.ribbon(words[1], TONE[ctx.tab], 236, {
 		Position = UDim2.fromOffset(HERO + 10, -13),
@@ -258,24 +264,35 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 		Parent = card,
 	}, 5)
 	local facts = Facts.building(def)
+	if def.workers then
+		facts[1] = { icon = "worker", text = Facts.chamber(State.me, def) }
+	end
 	local row = Ui.frame({
 		Position = UDim2.fromOffset(HERO, 76),
 		Size = UDim2.fromOffset(textWidth, 84),
 		ZIndex = 4,
 		Parent = card,
 	})
-	local columns = if #facts > 1 then 2 else 1
+	-- Two by two; on a phone half the width is too narrow, so there they stand under each other on as many lines as needed.
+	local columns = if #facts > 1 and not View.compact then 2 else 1
+	local w, down = math.floor((textWidth - 8 * (columns - 1)) / columns), 0
 	for i = 1, math.min(4, #facts) do
-		local w = math.floor((textWidth - 8 * (columns - 1)) / columns)
+		local tall = math.max(34, Ui.room(facts[i].text, w - 38, "body") + 6)
+		if down + tall > 84 then
+			break
+		end
 		Art.chip(facts[i].icon, facts[i].text, {
-			Position = UDim2.fromOffset((i - 1) % columns * (w + 8), (i - 1) // columns * 39),
-			Size = UDim2.fromOffset(w, 34),
+			Position = UDim2.fromOffset((i - 1) % columns * (w + 8), down),
+			Size = UDim2.fromOffset(w, tall),
 			Parent = row,
 		})
+		if i % columns == 0 then
+			down += tall + 5
+		end
 	end
 
 	card.Parent = parent
-	if #facts <= 2 then
+	if #facts <= columns and down <= 41 then
 		Ui.fit(def.desc, 23, {
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Position = UDim2.fromOffset(0, 41),
@@ -348,11 +365,114 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	return function()
 		local stock = stockOf(def.id) or 0
 		note.Text = if stock == 1 then "Only 1 here!" else `{stock} on the shelf`
+		button.setText(price(def))
 		if choice.why == "goal" then
-			bar.set(State.me.sugar / def.cost, `{Format.short(State.me.sugar)} / {price(def)}`)
+			bar.set(State.me.sugar / cost(def), `{Format.short(State.me.sugar)} / {price(def)}`)
 			button.setTone("berry")
 		end
 	end
+end
+
+---------------------------------------------------------------- promises
+
+local function tabOf(def: Types.BuildingDef): string
+	for tab, kind in KIND do
+		if kind == def.kind then
+			return tab
+		end
+	end
+	return "special"
+end
+
+-- The best thing on the shelves of this rarity or a better one.
+local function onShelf(rank: number): Types.BuildingDef?
+	local best: Types.BuildingDef?, top = nil, rank - 1
+	for _, item in State.me.shop.items do
+		local def = Buildings.byId[item.id]
+		local place = if def then table.find(Rarity.order, def.rarity) :: number else 0
+		if item.stock > 0 and place > top then
+			best, top = def, place
+		end
+	end
+	return best
+end
+
+-- One line under the delivery clock: when the next great find is sure to come, and the wish.
+local function promises(ctx: Window.Context, height: number, parent: Instance)
+	local row = Ui.frame({ LayoutOrder = -2, Size = UDim2.new(1, 0, 0, height), Parent = parent })
+	local GAP = 10
+	local function half(x: number, icon: string, onPress: () -> ()): (Frame, TextLabel)
+		local _, body = Ui.pressable({
+			Position = UDim2.new(x, if x > 0 then GAP / 2 else 0, 0, 0),
+			Size = UDim2.new(0.5, -GAP / 2, 1, 0),
+			Parent = row,
+		}, onPress)
+		local label = Ui.fit("", 23, {
+			Position = UDim2.fromOffset(46, 3),
+			Size = UDim2.new(1, -56, 1, -6),
+			ZIndex = 3,
+		}, 2.5)
+		local pill = Ui.frame({
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.soil,
+			Parent = body,
+		}, {
+			Ui.corner(14),
+			Ui.stroke(3),
+			Icons.at(icon, 38, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0) }) :: any,
+			label,
+		})
+		return pill, label
+	end
+
+	local here: Types.BuildingDef? = nil
+	local rarity: string? = nil
+	local promise, promiseText = half(0, "gift", function()
+		if here then
+			ctx.select(tabOf(here))
+		elseif rarity then
+			Bridge.toast:Fire(
+				"info",
+				`One {rarity} building or better is sure to come. The time runs while you play.`
+			)
+		end
+	end)
+	local wishPill, wishText = half(0.5, "queens", function()
+		local wish = if State.me.shop.wish then Buildings.byId[State.me.shop.wish] else nil
+		if wish then
+			ctx.select(tabOf(wish))
+		else
+			Bridge.toast:Fire("info", "Tap Wish on any building. The shop will bring it soon!")
+		end
+	end)
+	ctx.tick(function()
+		local me, now = State.me, Clock.now()
+		-- The next tier, or the player's own when nothing of that can be had yet.
+		local rank, due = me.shop.tier + 1, nil :: number?
+		while rank > 1 and not due do
+			due = if Rarity.order[rank] then Stock.due(me, Rarity.order[rank]) else nil
+			rank -= if due then 0 else 1
+		end
+		rarity = if due then Rarity.order[rank] else nil
+		promise.Visible = rarity ~= nil
+		if rarity and due then
+			here = onShelf(rank)
+			promise.BackgroundColor3 = Ui.shade(Cards.tint(if here then here.rarity else rarity), -0.45)
+			promiseText.Text = if here
+				then `{here.rarity} is here now!`
+				else `{rarity} for sure in {Format.time(Stock.wait(me, due, now))}`
+		end
+		local wish = if me.shop.wish then Buildings.byId[me.shop.wish] else nil
+		local wishDue = Stock.wishDue(me)
+		if wish and (stockOf(wish.id) or 0) > 0 then
+			wishText.Text = `{wish.name} is here now!`
+		elseif wish and wishDue then
+			wishText.Text = `Wish: {wish.name} in {Format.time(Stock.wait(me, wishDue, now))}`
+		else
+			wishText.Text = "Make a wish!"
+		end
+		wishPill.BackgroundColor3 = if wish then Ui.shade(Cards.tint(wish.rarity), -0.45) else Theme.soil
+	end)
 end
 
 ---------------------------------------------------------------- the shelves
@@ -415,12 +535,30 @@ local function department(ctx: Window.Context)
 		Parent = ctx.body,
 	}, { Ui.list("y", 8), Ui.pad(16, 6, 16, 6) })
 	local width = ctx.width - 24
+	local promised = 0
+	if not Facts.tutorial(State.me, State.world, nil) then -- one thing at a time for beginners
+		promised = (if View.compact then 60 else 44) + 8
+		promises(ctx, promised - 8, list)
+	end
+	local about = Facts.kind(kind)
+	if about then
+		Art.chip(about.icon, about.role, {
+			Name = "Role",
+			LayoutOrder = -1,
+			Size = UDim2.new(1, 0, 0, 34),
+			BackgroundColor3 = Theme.tones[about.tone].lip,
+			Parent = list,
+		})
+	end
 	local top = Ui.frame({ LayoutOrder = 0, Size = UDim2.new(1, 0, 0, BANNER), Parent = list })
 	local shown = ""
 	local refresh: () -> () = function() end
 	local function feature()
 		local choice = pick(kind)
 		local key = if choice then choice.def.id .. choice.why else ""
+		if choice and choice.def.workers then
+			key ..= Facts.chamber(State.me, choice.def)
+		end
 		if key ~= shown then
 			shown = key
 			Ui.clear(top)
@@ -453,6 +591,19 @@ local function department(ctx: Window.Context)
 		}, function(button)
 			if locked then
 				Bridge.open:Fire("research", requires)
+				return
+			elseif Economy.room(State.me, def) == 0 then
+				Bridge.toast:Fire("info", Facts.others(State.me, def) or "")
+				return
+			elseif (stockOf(def.id) or 0) == 0 then
+				local wished = State.me.shop.wish == def.id
+				Actions.send(button, function()
+					Bridge.sound:Fire("place")
+					Bridge.toast:Fire(
+						"good",
+						if wished then "No wish any more" else `The shop will bring {def.name} soon!`
+					)
+				end, "WishItem", if wished then nil else def.id)
 				return
 			end
 			buy(def, button, function(count)
@@ -494,16 +645,22 @@ local function department(ctx: Window.Context)
 			local me = State.me
 			local stock = stockOf(def.id)
 			local full = Economy.room(me, def) == 0
+			local absent = (stock or 0) == 0
+			local wished = absent and me.shop.wish == def.id
 			locked = requires ~= nil and not Economy.unlocked(me, def)
 			card.root.LayoutOrder = sortKey(def)
+			-- The button of what is not there says "Wish", so its price moves up here.
+			local wishable = absent and Stock.wishable(me, def)
 			card.setBadge(
-				if stock and stock > 0 and not full then "x" .. stock else nil,
-				Theme.tones.leaf.lip
+				if wishable then price(def) elseif stock and stock > 0 and not full then "x" .. stock else nil,
+				if wishable then Theme.soil else Theme.tones.leaf.lip
 			)
 			if locked then
 				card.setStamp("RESEARCH NEEDED", "dew", Research.byId[requires :: string].name)
 			elseif full then
-				card.setStamp("NO ROOM FOR MORE", "stone")
+				card.setStamp(if def.limit == 1 then "YOU HAVE IT" else `YOU HAVE ALL {def.limit}`, "leaf")
+			elseif wished then
+				card.setStamp("YOUR WISH IS COMING", "plum")
 			elseif stock == 0 then
 				card.setStamp("SOLD OUT", "berry")
 			elseif not stock then
@@ -511,13 +668,27 @@ local function department(ctx: Window.Context)
 			else
 				card.setStamp(nil)
 			end
-			coin.Visible = not locked
-			buyButton.setText(if locked then "Learn it" else price(def))
-			buyButton.setEnabled(locked or (stock ~= nil and stock > 0 and not full))
-			if locked then
+			if def.workers then
+				card.setPitch(Facts.chamber(me, def))
+			end
+			local others = if full then Facts.others(me, def) else nil -- more of the same, some other way
+			coin.Visible = not locked and not full and not wishable
+			buyButton.setText(
+				if locked
+					then "Learn it"
+					elseif others then "Get more"
+					elseif full then "Yours"
+					elseif wished then "Wished"
+					elseif wishable then "Wish"
+					else price(def)
+			)
+			buyButton.setEnabled(locked or others ~= nil or wishable or not absent and not full)
+			if locked or others then
 				buyButton.setTone("dew")
+			elseif wishable then
+				buyButton.setTone(if wished then "stone" else "plum")
 			else
-				buyButton.setTone(if me.sugar >= def.cost then "leaf" else "berry")
+				buyButton.setTone(if me.sugar >= cost(def) then "leaf" else "berry")
 			end
 			if robux then
 				robux.setEnabled(not locked and not full) -- sold out does not matter to it
@@ -528,7 +699,7 @@ local function department(ctx: Window.Context)
 		end
 	end
 
-	local filled = BANNER -- pixels of the list spoken for so far
+	local filled = BANNER + promised + (if about then 42 else 0) -- pixels of the list spoken for so far
 	for rank, rarity in Rarity.order do
 		local defs: { Types.BuildingDef } = {}
 		for _, def in Buildings.list do

@@ -105,6 +105,31 @@ function Lineup.wave(kind: Kind, number: number, army: number, air: number): { P
 	return Lineup.build(wave.units, army * wave.share, air)
 end
 
+-- A war party made of `base`, taken as many times over as `most` soldiers and its strength allow. `extras` = one each of
+-- these, if there is room.
+function Lineup.party(
+	base: { Posting },
+	most: number,
+	strength: number,
+	air: number,
+	extras: { string }
+): { Posting }
+	local plain, heads = Lineup.strength(base), Lineup.count(base)
+	local times = math.clamp(math.floor(math.min((most - #extras) / heads, strength / plain)), 1, most)
+	local list: { Posting } = {}
+	for _, p in base do
+		table.insert(list, { unit = p.unit, count = p.count * times })
+	end
+	for _, unit in extras do
+		local with = table.clone(list)
+		table.insert(with, { unit = unit, count = 1 })
+		if Lineup.strength(with) <= strength then
+			list = with
+		end
+	end
+	return Lineup.build(list, strength, air)
+end
+
 -- What an army of this strength has to get through to take a place, garrison and waves. Fights in a row add up like
 -- the sides of a right angle: an army that beats 3 and then 4 is about as good as one that beats 5 at once.
 function Lineup.worth(kind: Kind, guards: { Posting }, army: number): number

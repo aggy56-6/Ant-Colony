@@ -1,5 +1,6 @@
 --!strict
--- Studio-only chat commands for trying late-game content quickly. Type /dev in the chat for the list.
+-- Commands for trying late-game content quickly. As chat commands they exist in Studio only: type /dev for the list.
+-- In the real game the owner reaches them through AdminService, which checks who is asking.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
@@ -11,7 +12,6 @@ local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
 local Grid = require(Shared.Logic.Grid)
 local Clock = require(Shared.Util.Clock)
-local World = require(script.Parent.Parent.World)
 local Template = require(script.Parent.Parent.Data.Template)
 local Bus = require(script.Parent.Parent.Bus)
 local BonusService = require(script.Parent.BonusService)
@@ -19,7 +19,9 @@ local BotService = require(script.Parent.BotService)
 local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
 local EventService = require(script.Parent.EventService)
-local TrialService = require(script.Parent.TrialService)
+local MinigameService = require(script.Parent.MinigameService)
+local ProtectionService = require(script.Parent.ProtectionService)
+local RaidService = require(script.Parent.RaidService)
 type Colony = ColonyService.Colony
 
 local SUFFIX = { k = 1e3, m = 1e6, b = 1e9, t = 1e12 } :: { [string]: number }
@@ -75,7 +77,7 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 		help = "/fresh (start over at the next join)",
 		run = function(colony)
 			restarting[colony] = true
-			return "Stop and press Play again to start as a new player"
+			return "Leave and join again to start as a new player"
 		end,
 	},
 	land = {
@@ -118,14 +120,22 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 		end,
 	},
 	bots = {
-		help = "/bots add | remove | 0-3 | auto | raid",
+		help = "/bots add | remove | 0-3 | auto | raid | push",
 		run = function(colony, args)
 			local word = args[1]
-			if word == "raid" then
-				colony.data.protectedUntil = 0
+			if word == "raid" or word == "push" then
 				colony:set({ "settings", "tutorial" }, 100)
-				World.set({ "territories", "twig_" .. colony.slot, "protectedUntil" }, Clock.now()) -- lapses at once
-				return "Your protection is over. Wild colonies may come for your land"
+				ProtectionService.set(colony, 0)
+				-- it is sized by the player's strength, which is looked at every few seconds
+				task.delay(6, function()
+					if not RaidService.now(colony, word == "push") then
+						colony:toast(
+							"info",
+							"Nobody can raid you now: get soldiers, and land or a wild neighbour"
+						)
+					end
+				end)
+				return "Your protection is over. Here they come"
 			elseif word == "auto" then
 				BotService.set(nil)
 				return "Wild colonies come and go by themselves"
@@ -141,11 +151,25 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 			return `{BotService.count()} wild colonies here`
 		end,
 	},
-	trial = {
-		help = "/trial (opens or closes the ant mound)",
-		run = function()
-			TrialService.set(not World.root.trial.open)
-			return if World.root.trial.open then "The mound is open" else "The mound is closed"
+	shield = {
+		help = "/shield 10 | off (minutes of new-player protection)",
+		run = function(colony, args)
+			local minutes = if args[1] == "off" then 0 else tonumber(args[1])
+			if not minutes then
+				return "Try /shield 10"
+			end
+			minutes = math.clamp(minutes, 0, 600)
+			ProtectionService.set(colony, minutes * 60)
+			return if minutes > 0
+				then `Protected for {minutes} minutes of play`
+				else "Your protection is over"
+		end,
+	},
+	games = {
+		help = "/games (every game at the ant mound is ready again)",
+		run = function(colony)
+			MinigameService.rest(colony)
+			return "All games are ready"
 		end,
 	},
 	event = {
@@ -170,6 +194,12 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 
 local DevService = {}
 
+-- Runs a command on a colony; its answer, or nil when there is no such command. Whoever calls this has checked the right to.
+function DevService.perform(colony: Colony, name: string, args: { string }): string?
+	local command = COMMANDS[name]
+	return if command then command.run(colony, args) else nil
+end
+
 function DevService.run(player: Player, text: string)
 	local colony = ColonyService.get(player)
 	local words = string.split(string.lower(text), " ")
@@ -190,6 +220,16 @@ function DevService.run(player: Player, text: string)
 end
 
 function DevService.Start()
+	Bus.leaving:Connect(function(colony: Colony)
+		rushing[colony] = nil
+		if restarting[colony] then
+			restarting[colony] = nil
+			local data: { [string]: any } = colony.data :: any
+			for key, value in Template.new(Clock.now()) :: any do
+				data[key] = value
+			end
+		end
+	end)
 	if not RunService:IsStudio() then
 		return
 	end
@@ -209,15 +249,5 @@ function DevService.Start()
 		end)
 		command.Parent = TextChatService
 	end
-	Bus.leaving:Connect(function(colony: Colony)
-		rushing[colony] = nil
-		if restarting[colony] then
-			restarting[colony] = nil
-			local data: { [string]: any } = colony.data :: any
-			for key, value in Template.new(Clock.now()) :: any do
-				data[key] = value
-			end
-		end
-	end)
 end
 return DevService

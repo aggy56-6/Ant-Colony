@@ -11,12 +11,13 @@ return {
 	hammer = Signal.new() :: Signal.Signal<boolean>, -- hammer mode: tapping a building selects it for editing
 	cancel = Signal.new() :: Signal.Signal<>, -- leave any world mode
 	warCamera = Signal.new() :: Signal.Signal<boolean>, -- overhead view (War Table)
+	arrived = Signal.new() :: Signal.Signal<>, -- the avatar was put somewhere: look where it looks
 	sprint = Signal.new() :: Signal.Signal<>, -- run button: start or stop running
 
 	-- World tells the UI
 	sprinting = Signal.new() :: Signal.Signal<boolean>,
 	cinema = Signal.new() :: Signal.Signal<boolean>, -- a film is on: the interface is out of the way
-	play = Signal.new() :: Signal.Signal<boolean>, -- a run of Last Ant Standing: the yard's interface is hidden meanwhile
+	play = Signal.new() :: Signal.Signal<boolean>, -- one of the Ant Games has begun: the yard's interface is hidden meanwhile
 	aside = Signal.new() :: Signal.Signal<string, string>, -- a toast that came during one, (kind, text)
 	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | nil, detail (e.g. building id)
 	selected = Signal.new() :: Signal.Signal<string?>, -- own building uid tapped, nil = deselected
@@ -30,9 +31,12 @@ return {
 	did = Signal.new() :: Signal.Signal<string, any?>,
 	daily = Signal.new() :: Signal.Signal<number, any, number?>, -- a daily reward was claimed: which day, what came out, how many of a star one has
 	gift = Signal.new() :: Signal.Signal<any>, -- the welcome gift was opened; what was in it
-	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies"
+	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies" "games"
+	game = Signal.new() :: Signal.Signal<string>, -- play this one of the Ant Games, standing at the mound
+	walk = Signal.new() :: Signal.Signal<string>, -- "Show me!": start this lesson from Config/Walkthroughs
 	offer = Signal.new() :: Signal.Signal<string>, -- Roblox's purchase prompt is about to open for this product or pass key
 	toast = Signal.new() :: Signal.Signal<string, string>, -- (kind, text), same kinds as the Toast remote, and "trophy"
+	tune = Signal.new() :: Signal.Signal<string?>, -- the music of the game being played: "race" for music_race; nil = the yard's again
 	sound = Signal.new() :: Signal.Signal<string, number?>, -- a name from SoundController's list, and its pitch
 	soundAt = Signal.new() :: Signal.Signal<string, Vector3>, -- the same, somewhere in the world
 }

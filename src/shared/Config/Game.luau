@@ -6,6 +6,7 @@ local Game = {
 
 	MAX_PLAYERS = 6,
 	SPRINT = { times = 2.2, most = 90 }, -- running, compared with walk.speed; studs a second at most
+	TRAVEL = { COOLDOWN = 3, GAP = 12 }, -- "Go there" on the map: seconds between two, studs outside a place's ring
 	TILE = 2, -- studs per tile; building models are shrunk to fit
 	PLOT_TILES = 96,
 	CHUNK_TILES = 12, -- land is bought in 12x12-tile chunks
@@ -15,13 +16,15 @@ local Game = {
 
 	START_SUGAR = 500,
 	START_AMBER = 0,
-	START_INVENTORY = { crumb_pile = 2, sentry_mound = 1 },
-	-- The first minute: nobody waits for their first few digs, and the first forager opens full of food.
-	QUICK_DIGS = 4,
+	-- No chamber stands at the start: the first forager is idle until the player has built one, which is how the
+	-- tutorial shows what workers are for.
+	START_INVENTORY = { crumb_pile = 1, egg_chamber = 1, sentry_mound = 1 },
+	-- The first minutes: nobody waits for their first few digs, and the first workers have a haul ready at once.
+	QUICK_DIGS = 5,
 	QUICK_DIG_TIME = 1,
 	FIRST_HAUL = 40,
 	STASH_ASK = 60, -- digger-seconds of work on an unfinished building above which stashing it asks first
-	START_BUILDINGS = { -- already built; tile coordinates of the min corner
+	START_BUILDINGS = { -- what a wild colony arrives with, already built; tile coordinates of the min corner
 		{ id = "egg_chamber", x = 39, z = 15, rot = 0 },
 		{ id = "egg_chamber", x = 51, z = 15, rot = 0 },
 	},
@@ -30,13 +33,11 @@ local Game = {
 	BASE = {
 		["forage.rate"] = 1,
 		["forage.flat"] = 0, -- extra units per 10 s per staffed forager
-		["forage.cap"] = 1,
-		["storage.cap"] = 8000, -- goods one granary holds, all materials together
-		["goods.carry"] = 1, -- times what the foragers let the player carry, see CARRY_SECONDS
+		["storage.cap"] = 8000, -- goods one granary makes room for, shared by the foragers in its reach
+		["goods.carry"] = 1, -- times all the room for goods, see CARRY_SECONDS
 		["sell.price"] = 1,
 		["income"] = 1,
 		["workers.cap"] = 150,
-		["workers.perChamber"] = 0,
 		["workers.mult"] = 1,
 		["workers.bonus"] = 0, -- workers that come from territories; they also raise the cap
 		["majors.chance"] = 0,
@@ -54,11 +55,13 @@ local Game = {
 		["craft.speed"] = 1,
 		["shop.luck"] = 1,
 		["shop.slots"] = 12, -- finds on the shelves, plus every Common item, which never leaves the rotation
+		["shop.steps"] = 1, -- how far each restock brings the promises of Logic/Stock closer
 		["queen.luck"] = 1,
 		["queen.slots"] = 1,
 		["quest.slots"] = 5,
 		["amber.gain"] = 1,
-		["offline.minutes"] = 120,
+		["offline.minutes"] = 120, -- how long Auto Collect and Auto Sell go on together while away
+		["offline.room"] = 1, -- times the room for goods, for those made while away
 		["walk.speed"] = 20,
 		["ally.slots"] = 1,
 		["unit.damage"] = 1, -- also "unit.damage:<class>"; same for hp, range, speed
@@ -67,9 +70,10 @@ local Game = {
 		["unit.speed"] = 1,
 	} :: { [string]: number },
 
-	FORAGER_CAP_SECONDS = 600, -- a forager stores this much of its own output
-	-- Every forager lets the player carry this much of its catalogue output, so two make room for twice as many.
-	CARRY_SECONDS = 600,
+	-- A colony has room for this much of every forager's catalogue output, so two make room for twice as many. It covers
+	-- what is carried and what waits in foragers and granaries together: one round always empties everything.
+	CARRY_SECONDS = 1200,
+	AWAY_GREET = 60, -- seconds away from which a returning player is welcomed back
 	CARRY_LOOSE = 100, -- at least this much of goods no forager here makes, such as gifts
 	SELL_BACK = 0.1, -- share of cost returned when a building is sold
 	MAX_DIGGERS_PER_JOB = 3,
@@ -82,8 +86,9 @@ local Game = {
 	MARKET_STEP = 0.22, -- largest price change per interval
 	SHOP_RESTOCK = 300, -- seconds; the clock is the same for everyone everywhere
 
-	EVENT_GAP = 900, -- seconds between event rolls
-	EVENT_CHANCE = 0.6,
+	-- Together with the lengths in Config/Events: something every 18 minutes or so, and a boss every 70.
+	EVENT_GAP = 420, -- seconds between event rolls
+	EVENT_CHANCE = 0.8,
 	NIGHT_MARKET_OPEN = 1200,
 	NIGHT_MARKET_CLOSED = 2400,
 
@@ -93,7 +98,17 @@ local Game = {
 	CAPTURE_CREW_BONUS = 0.05, -- extra capture speed per unit after the first
 	CAPTURE_CREW_MAX = 1.5,
 	GIVE_UP_PAUSE = 300, -- seconds before a colony can retake land it gave up; longer than any garrison needs to return
-	NEW_PLAYER_PROTECTION = 1800, -- seconds the front outpost cannot be attacked by other players
+	-- New players and everyone else leave each other alone for a while; see ProtectionService.
+	PROTECTION = {
+		SECONDS = 3000, -- of play after the tutorial; time away does not count
+		TUTORIAL_MAX_PLAY = 3600, -- a tutorial nobody finishes stops holding the clock after this much play
+		WARN = 300, -- seconds before the end at which they are told
+		-- Kept for the newcomer next to whose plot it lies. All other land stays open to everyone.
+		KINDS = { Home = true, TwigCamp = true, PebbleGarrison = true } :: { [string]: boolean },
+	},
+	-- Protection or not, nobody this many times stronger can take the front camp a player holds.
+	BULLY = 10,
+	BULLY_FLOOR = 150, -- a weaker colony than this counts as this strong: what the tutorial leaves you with
 	HOME_TRIBUTE = 0.15, -- share of sale income a home's occupier skims; the owner loses nothing else
 	FRIEND_BOOST = 0.1, -- per friend in the server
 	FRIEND_BOOST_MAX = 0.3,
@@ -104,7 +119,9 @@ local Game = {
 
 	HAUL_SECONDS = 10, -- how often granaries, auto collect and auto sell run
 	MAJOR_BONUS = 0.5, -- extra output of a forager staffed by a major
-	AMBER_SEEP = { amber = 4, seconds = 1800 },
+	-- Drips while its owner plays; while they are away its pool fills up to `pool` and then waits for them. Dripping day and
+	-- night, five seeps would bring in twice as much as everything else a player can do.
+	AMBER_SEEP = { amber = 10, seconds = 1800, pool = 40 },
 	MUTATE_SECONDS = 60, -- each Mutation Pool rolls this often
 
 	AUTOSAVE_SECONDS = 120,

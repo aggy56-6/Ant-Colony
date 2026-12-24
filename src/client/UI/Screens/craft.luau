@@ -262,7 +262,7 @@ local function build(ctx: Window.Context)
 				make.setEnabled(false)
 				make.setText(
 					if State.me.research.done.tinkering
-						then "Build a Tinker Burrow"
+						then "Build a Tinker Burrow to craft"
 						else `Learn {Research.byId.tinkering.name}`
 				)
 			elseif not tierOpen(recipe.tier) then
@@ -272,7 +272,16 @@ local function build(ctx: Window.Context)
 				make.setEnabled(State.me.sugar >= cost and tierOpen(recipe.tier - 1))
 			else
 				make.setTone("leaf")
-				make.setText("Make it")
+				local short: string? = nil -- a material the colony has no room for enough of
+				for id, need in recipe.materials do
+					if
+						Economy.limit(State.me.derived.carry, id) < need
+						and Economy.owned(State.me, id) < need
+					then
+						short = Materials.byId[id].name
+					end
+				end
+				make.setText(if short then `Needs room for more {short}` else "Make it")
 				make.setEnabled(affordable(recipe))
 			end
 		end)
@@ -283,7 +292,17 @@ local function build(ctx: Window.Context)
 		end
 	end
 	local dirty = true
-	for _, path in { "me.materials", "me.inventory", "me.claims", "me.buildings", "me.research", "me.sugar" } do
+	for _, path in
+		{
+			"me.materials",
+			"me.inventory",
+			"me.claims",
+			"me.buildings",
+			"me.research",
+			"me.sugar",
+			"me.derived.carry",
+		}
+	do
 		ctx.observe(path, function()
 			dirty = true
 		end)
@@ -296,4 +315,4 @@ local function build(ctx: Window.Context)
 	end)
 end
 
-return { title = "Tinker Burrow", icon = "craft", width = 1140, build = build } :: Window.Screen
+return { title = "Craft", icon = "craft", width = 1140, build = build } :: Window.Screen

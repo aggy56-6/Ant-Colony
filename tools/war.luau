@@ -80,6 +80,21 @@ local COLONIES = {
 		all(MID, LATE, END),
 		{ "thorn" },
 	},
+	{
+		"end, night market with peacocks",
+		{
+			acid_crypt = 4,
+			peacock_stage = 3,
+			vampire_roost = 2,
+			eclipse_hall = 2,
+			ambush_log = 1,
+			banner_court = 1,
+			tarantula_burrow = 2,
+			moth_citadel = 2,
+		},
+		all(MID, LATE, END),
+		{ "thorn" },
+	},
 	{ "end, wasps", { jewel_spire = 12 }, all(MID, LATE, END), { "thorn" } },
 	{ "end, tarantulas", { tarantula_burrow = 18 }, all(MID, LATE, END), { "thorn" } },
 	{ "end, moths", { moth_citadel = 18 }, all(MID, LATE, END), { "thorn" } },
@@ -105,7 +120,7 @@ local function siege(colony, place, seed)
 	local me = h:serverModule("Services/ColonyService").get(p)
 	local Units, Bus = h:serverModule("Services/UnitService"), h:serverModule("Bus")
 	local root = h:serverModule("World").root
-	me.data.protectedUntil = 0
+	me.data.protection = 0
 	h:request(p, "Ready")
 	local mods = {}
 	for _, id in colony[3] or {} do

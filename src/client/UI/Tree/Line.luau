@@ -36,6 +36,7 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 		ZIndex = 5,
 		Parent = parent,
 	}, { Ui.corner(16), Ui.stroke(3, Theme.tones.dew.lip) })
+	Ui.floor(strip)
 	local inLine = Ui.frame({
 		Position = UDim2.fromOffset(HEADING + 14, 4),
 		Size = UDim2.new(1, -HEADING - 18, 1, -8),

@@ -736,6 +736,17 @@ function Icons.view(name: string, props: Ui.Props?, outline: number?, tint: Colo
 		return m
 	end, options, props)
 end
+-- For the tiny ones: the uploaded image on every device, see Model3D.Options.
+function Icons.flat(name: string, props: Ui.Props?): Frame
+	local entry = list[name] or error("no icon " .. name)
+	local options = table.clone(entry.options)
+	options.flat = true
+	return Model3D.lazy(`icon:{name}:{RED:ToHex()}`, function()
+		local m = Kit.model(name)
+		entry.build(m, RED)
+		return m
+	end, options, props)
+end
 -- The bare model, for use in the yard itself.
 function Icons.model(name: string): Model
 	local entry = list[name] or error("no icon " .. name)

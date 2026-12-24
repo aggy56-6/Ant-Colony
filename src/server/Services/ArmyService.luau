@@ -10,9 +10,11 @@ local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
 local Research = require(Shared.Config.Research)
 local Territories = require(Shared.Config.Territories)
+local Protection = require(Shared.Logic.Protection)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
+local ProtectionService = require(script.Parent.ProtectionService)
 local TerritoryService = require(script.Parent.TerritoryService)
 local UnitService = require(script.Parent.UnitService)
 type Colony = ColonyService.Colony
@@ -30,13 +32,14 @@ local function isOutpost(id: string): boolean
 	return outposts ~= nil and outposts[id] ~= nil
 end
 
-local function check(colony: Colony, id: string): (boolean, string?)
+-- `defy` = also where the colony could only go by giving up its new-player protection.
+local function check(colony: Colony, id: string, defy: boolean?): (boolean, string?)
 	if isOutpost(id) then
 		return true
 	elseif id == "home_" .. colony.slot then
 		return false, "That's your own mound"
 	elseif Territories.byId[id] then
-		return TerritoryService.canTarget(colony, id)
+		return TerritoryService.canTarget(colony, id, defy)
 	end
 	return false, "No such place"
 end
@@ -87,16 +90,26 @@ local function dropInvalid()
 end
 ArmyService.dropInvalid = dropInvalid
 
+-- Ends the colony's protection if it is about to attack another player; they were asked before.
+local function declare(colony: Colony, targets: { string })
+	for _, id in targets do
+		if UnitService.sim.shielded[colony.id] and Protection.isAttack(World.root, colony.id, id) then
+			ProtectionService.giveUp(colony)
+		end
+	end
+end
+
 -- Marches an army to a target, or home for nil.
-function ArmyService.send(colony: Colony, key: string, target: string?): (boolean, string?)
+function ArmyService.send(colony: Colony, key: string, target: string?, defy: boolean?): (boolean, string?)
 	if not armyFor(colony, key) then
 		return false, "You don't have that army"
 	elseif target == nil or target == "home_" .. colony.slot then
 		setTarget(colony, key, nil)
 		return true
 	end
-	local ok, reason = check(colony, target)
+	local ok, reason = check(colony, target, defy)
 	if ok then
+		declare(colony, { target })
 		setTarget(colony, key, target)
 	end
 	return ok, reason
@@ -119,7 +132,6 @@ function ArmyService.Init()
 		for key in colony.data.armies do
 			setTarget(colony, key, nil) -- saved orders refer to another day's yard
 		end
-		dropInvalid() -- someone may be marching on a camp that just became protected
 	end)
 	Bus.modifiers:Connect(openSlots)
 	Bus.vacating:Connect(function(colony: Colony)
@@ -129,6 +141,9 @@ function ArmyService.Init()
 		-- its mound stops being a target only once the slot is free
 		task.defer(dropInvalid)
 	end)
+	Bus.sheltered:Connect(function()
+		dropInvalid() -- whoever was on the way there
+	end)
 	Bus.territoryChanged:Connect(function(id: string, newOwner: string?)
 		local colony = newOwner and ColonyService.resident(newOwner)
 		if colony then
@@ -137,9 +152,10 @@ function ArmyService.Init()
 					advance(colony, key, id)
 				end
 			end
-		elseif not newOwner then
-			dropInvalid() -- soldiers still there would raise the flag their colony just gave up
 		end
+		-- soldiers still there would raise the flag their colony just gave up, or belong to a protected colony that was
+		-- after wild land which is somebody's now
+		dropInvalid()
 	end)
 	Bus.buildingRemoved:Connect(function(colony: Colony, uid: string)
 		if colony.data.assign[uid] then
@@ -147,23 +163,23 @@ function ArmyService.Init()
 		end
 	end)
 
-	ColonyService.handle("SendArmy", function(colony, key: string, target: string?)
-		local ok, reason = ArmyService.send(colony, key, target)
+	ColonyService.handle("SendArmy", function(colony, key: string, target: string?, defy: boolean?)
+		local ok, reason = ArmyService.send(colony, key, target, defy)
 		if ok and colony.data.armies[key].target then
 			Bus.armySent:Fire(colony)
 		end
 		return ok, reason
 	end)
 
-	ColonyService.handle("QueueConquest", function(colony, key: string, targets: { string })
+	ColonyService.handle("QueueConquest", function(colony, key: string, targets: { string }, defy: boolean?)
 		if not colony:has(researchFor["feature:auto_conquer"]) then
-			return false, "Research Instinctive Conquest first"
+			return false, "Learn Instinctive Conquest in Skills first"
 		elseif not armyFor(colony, key) then
 			return false, "You don't have that army"
 		end
 		local seen: { [string]: boolean } = {}
 		for _, id in targets do
-			local ok, reason = check(colony, id)
+			local ok, reason = check(colony, id, defy)
 			if not ok then
 				return false, reason
 			elseif seen[id] then
@@ -171,6 +187,7 @@ function ArmyService.Init()
 			end
 			seen[id] = true
 		end
+		declare(colony, targets)
 		colony.data.armies[key].queue = table.clone(targets)
 		advance(colony, key, nil)
 		return true

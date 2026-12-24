@@ -8,6 +8,7 @@ local State = require(Client.State)
 local Palette = require(Shared.Config.Palette)
 local Settings = require(Shared.Config.Settings)
 local Tips = require(Shared.Config.Tips)
+local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Icons = require(UI.Icons)
@@ -92,6 +93,18 @@ local function general(ctx: Window.Context)
 		end)
 		ctx.observe("me.settings", function()
 			toggle.set(current(key))
+		end)
+	end
+	if State.me.derived.admin then
+		order += 1
+		Ui.button("Owner console", "berry", {
+			Name = "Owner",
+			LayoutOrder = order,
+			Size = UDim2.new(1, -8, 0, View.touch + 6),
+			TextSize = 28,
+			Parent = listing,
+		}, function()
+			Bridge.open:Fire("admin")
 		end)
 	end
 	volume("music", "plum", "music", "Music", "Cheerful little tunes")
@@ -335,18 +348,51 @@ local function tips(ctx: Window.Context)
 	paint()
 end
 
+-- "How do I ...?": every walkthrough, to start at any time.
+local function help(ctx: Window.Context)
+	Ui.fit("What do you want to know?", 28, { Size = UDim2.new(1, 0, 0, 36), Parent = ctx.body }, 3)
+	local gap, tall = 10, View.touch + 16
+	local wide = math.floor((ctx.width - 24 - gap) / 2)
+	local listing = Ui.scroll({
+		Position = UDim2.fromOffset(0, 44),
+		Size = UDim2.new(1, 0, 1, -44),
+		Parent = ctx.body,
+	}, { Ui.grid(UDim2.fromOffset(wide, tall), gap), Ui.pad(4, 6, 8, 4) })
+	for i, walk in Walkthroughs.list do
+		local _, body = Ui.pressable({ Name = walk.id, LayoutOrder = i, Parent = listing }, function()
+			Bridge.walk:Fire(walk.id)
+		end)
+		Ui.frame(
+			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.paper, Parent = body },
+			{
+				Ui.corner(16),
+				Ui.stroke(3.5, Theme.tones.honey.face),
+				Icons.at(walk.icon, tall - 18, { Position = UDim2.fromOffset(10, 9) }),
+				Ui.fit(walk.ask, 25, {
+					Position = UDim2.fromOffset(tall + 6, 8),
+					Size = UDim2.new(1, -tall - 18, 1, -16),
+					TextWrapped = true,
+				}, 2.5),
+			} :: { any }
+		)
+	end
+end
+
 return {
 	title = "Settings",
 	icon = "settings",
 	width = 1080,
 	tabs = {
 		{ id = "general", label = "General", icon = "settings", tone = "dew", sign = "+" },
+		{ id = "help", label = "Help", icon = "quests", tone = "berry", sign = "?" },
 		{ id = "colony", label = "My Flag", icon = "flag", tone = "leaf", sign = "•" },
 		{ id = "tips", label = "Tips", icon = "book", tone = "honey", sign = "?" },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "colony" then
 			identity(ctx)
+		elseif ctx.tab == "help" then
+			help(ctx)
 		elseif ctx.tab == "tips" then
 			tips(ctx)
 		else

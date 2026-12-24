@@ -37,31 +37,31 @@ end
 local Tracking = {
 	-- The tutorial, step by step: `key` in UI/Facts, counted when the player is shown it. Its own funnel, so that the
 	-- onboarding funnel stays as it is.
-	TUTORIAL = "Tutorial",
+	TUTORIAL = "FirstMinutes", -- "Tutorial" was the one from before workers had to move in
 	tutorial = {
 		"arrived", -- the save is loaded
 		"game_ready", -- the loading screen is over
 		"place",
 		"dig",
+		"still", -- which building brings workers?
+		"placeChamber",
+		"digChamber",
 		"collect",
 		"sell",
 		"gift",
+		"whichArmy", -- which building hatches soldiers?
 		"barracks",
-		"learn_diggers",
-		"place2",
 		"hatch",
-		"learn_soldiers",
 		"camp",
 		"march",
 		"learn_conquered",
-		"learn_workers",
-		"chamber",
-		"placeChamber",
+		"buyNext",
+		"placeNext",
 		"done", -- the last card
 		"finished",
 	},
 	-- Detours of a step above
-	alias = { buyForager = "place", buyBarracks = "barracks" } :: { [string]: string },
+	alias = { buyForager = "place", chamber = "placeChamber", buyBarracks = "barracks", give = "arrived" } :: { [string]: string },
 
 	-- Once in a colony's life each, in this order; TrackService looks every few seconds.
 	funnels = {
@@ -111,7 +111,7 @@ local Tracking = {
 			{
 				name = "first_queen",
 				reached = function(look)
-					return has(look.me.queens.owned)
+					return has(look.me.queens.met)
 				end,
 			},
 			{
@@ -151,6 +151,7 @@ local Tracking = {
 	-- What the client may say the player has open or is busy with. "tutorial_<step>" is allowed too. A screen that is not
 	-- listed is not counted; a test compares this with UI/Screens.
 	doing = {
+		"admin",
 		"film",
 		"idle", -- no input for a while
 		"walking",
@@ -163,6 +164,7 @@ local Tracking = {
 		"colony",
 		"craft",
 		"daily",
+		"games",
 		"index",
 		"inventory",
 		"nightMarket",
@@ -211,6 +213,7 @@ local Tracking = {
 		HourlyService = { sku = "hourly_quests", kind = "Gameplay" },
 		ChallengeService = { sku = "challenges", kind = "Gameplay" },
 		GoalService = { sku = "goals", kind = "Gameplay" },
+		MinigameService = { sku = "prize_wheel", kind = "Gameplay" },
 		TrialService = { sku = "last_ant_standing", kind = "Gameplay" },
 		BonusService = { sku = "amber_drops", kind = "Gameplay" },
 		EventService = { sku = "bosses", kind = "Gameplay" },
@@ -218,6 +221,7 @@ local Tracking = {
 		DailyService = { sku = "calendar", kind = "TimedReward" },
 		ProductionService = { sku = "amber_seeps", kind = "TimedReward" },
 		QueenService = { sku = "duplicate_queens", kind = "Gameplay" },
+		queen_sold = { sku = "sold_queens", kind = "Shop" },
 		ShopService = { sku = "codes", kind = "Gameplay" },
 		BuildingService = { sku = "sold_buildings", kind = "Shop" },
 		SupercolonyService = { sku = "supercolony", kind = "Gameplay" },

@@ -24,6 +24,7 @@ for seed = 1, tonumber(process.args[1]) or 3 do
 		`\nseed {seed}\n  clock  played  sugar    income/s  workers  staffed  land  digs  goods/s  best forager`
 	)
 	local log = Bot.play({
+		fresh = true,
 		seed = seed,
 		hours = 24,
 		visits = VISITS,

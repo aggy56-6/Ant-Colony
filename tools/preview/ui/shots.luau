@@ -31,6 +31,17 @@ end
 local function boosted(me, _, h)
 	me.boosts = { sugar = h.epoch + 700, dig = h.epoch + 3000 }
 end
+-- New here, like the neighbour on plot 3
+local function sheltered(me, world, h)
+	me.derived.protectedUntil = h.epoch + h.time + 1890
+	for _, slot in { "1", "3" } do
+		local safe = me.derived.protectedUntil + (tonumber(slot) - 1) * 400
+		world.plots[slot].protectedUntil = safe
+		for _, kind in { "home_", "twig_", "pebble_" } do
+			world.territories[kind .. slot].protectedUntil = safe
+		end
+	end
+end
 -- A supercolony with every role, run by the player
 local function belong(me, _, h, shared)
 	local Logic = shared("Logic/Supercolony")
@@ -45,7 +56,7 @@ local function belong(me, _, h, shared)
 		{ name = "Maple", strength = 940, seq = 0 },
 		now
 	)
-	for i, name in { "Rowan_22", "pixelbee", "KoalaKing", "a_very_long_display_name", "Fern" } do
+	for i, name in { "Rowan_22", "pixelbee", "KoalaKing", "Commander_Longshanks", "Fern" } do
 		Logic.join(doc, tostring(i + 1), { name = name, strength = 100 * i, seq = 0 }, now + i, now + i)
 		doc.members[tostring(i + 1)].trophies = 420 - i * 60
 		doc.members[tostring(i + 1)].donated = 10 ^ (i + 2) * 3
@@ -68,7 +79,7 @@ local function facing(count)
 	return function(me, world, h, shared)
 		belong(me, world, h, shared)
 		world.allies = {}
-		world.plots["4"].owner, world.plots["4"].ownerName = "4", "a_very_long_display_name"
+		world.plots["4"].owner, world.plots["4"].ownerName = "4", "Commander_Longshanks"
 		world.plots["4"].name, world.plots["4"].color, world.plots["4"].emblem = "Fourth", 3, "leaf"
 		world.leaders["4"] = table.clone(world.leaders["3"])
 		me.supercolony.day = (h.epoch + h.time) // 86400
@@ -83,7 +94,8 @@ local function facing(count)
 			world.plots[c[1]].tag = c[2]
 			world.plots[c[1]].crest = { name = c[3], color = c[4], emblem = c[5] }
 		end
-		me.supercolony.victims, me.supercolony.extra = { ["3"] = 7, ["2"] = 50 }, 12
+		me.supercolony.victims = { ["3"] = 7, ["2"] = 15 }
+		me.supercolony.won, me.supercolony.extra = 9, 4
 		if count == 1 then
 			world.boss = { unit = "boss_mantis", name = "The Old Mantis", hp = 7000, maxHp = 10000 }
 		elseif count == 4 then
@@ -217,21 +229,6 @@ local function touch(w)
 	return w.h:service("UserInputService").TouchEnabled
 end
 
--- `aimed`: there is a button the arrow points at
-local function guided(film, aimed)
-	return function(w)
-		if film then
-			w.State.me.stats = {}
-		end
-		w.env.spawn(w.tutorial().Start)
-		w.h:advance(film or 0.5, 1 / 30)
-		if aimed then
-			local Guide = w.guide()
-			locate(w, Guide.find(Guide.aimed))
-		end
-	end
-end
-
 -- A tip comes up after what the player did (`deeds`). `mark` = the button it points at, if this device has it
 local function tip(deeds, mark)
 	return function(w)
@@ -296,6 +293,62 @@ local SHOTS = {
 	},
 	{ "hud", function() end },
 	{
+		"hud_chat", -- a grey box where Roblox's chat window opens, and its round buttons in the bar
+		function(w)
+			local new, size = w.env.genv.Instance.new, w.h:service("Workspace").CurrentCamera.ViewportSize
+			w.h:service("StarterGui"):SetCore("ChatActive", true)
+			local config = new("ChatWindowConfiguration")
+			config.WidthScale = 1
+			config._props.AbsoluteSize = roblox.Vector2.new(0, 0) -- Roblox has not told it yet
+			config.Parent = w.h:service("TextChatService")
+			w.h:advance(1, 1 / 30)
+			local gui = new("ScreenGui")
+			gui.DisplayOrder = 90
+			local wide = math.min(size.X * 0.4, 475) * config.WidthScale
+			for _, b in
+				{
+					{ 8, 58, wide, math.min(size.Y * 0.25, 275) + 44 },
+					{ 12, 7, 44, 44 },
+					{ 64, 7, 96, 44 },
+				}
+			do
+				local box = new("Frame")
+				box.BackgroundColor3 = roblox.Color3.fromRGB(25, 27, 29)
+				box.BackgroundTransparency = 0.3
+				box.Position = roblox.UDim2.fromOffset(b[1], b[2])
+				box.Size = roblox.UDim2.fromOffset(b[3], b[4])
+				box.Parent = gui
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+		function(me)
+			me.settings.tutorial, me.stats.play = 100, 1e6
+		end,
+		bar = 164,
+	},
+	{ "hud_protected", function() end, sheltered },
+	{
+		"hud_protected_card",
+		function(w)
+			w.h:fire(find(w.player, "Hud", "Protection"), "Activated")
+		end,
+		sheltered,
+	},
+	{ "colony_protected", screen("colony", "home_3"), sheltered },
+	{
+		"colony_protected_attack", -- asks before it ends the player's own protection
+		function(w)
+			w.Bridge.open:Fire("colony", "twig_2")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Send Army 1"), "Activated")
+		end,
+		function(me, world, h)
+			sheltered(me, world, h)
+			world.allies = {}
+			me.armies["1"].name, me.armies["1"].target = "Army 1", nil
+		end,
+	},
+	{
 		"hud_stores_near",
 		function() end,
 		function(me)
@@ -305,7 +358,7 @@ local SHOTS = {
 	{
 		"hud_stores_full",
 		function(w)
-			w.Bridge.toast:Fire("bad", "You can't carry any more. Sell your goods at the market!")
+			w.Bridge.toast:Fire("bad", "No room for any more goods. Sell them at the market!")
 		end,
 		function(me)
 			me.materials = table.clone(me.derived.carry)
@@ -354,19 +407,6 @@ local SHOTS = {
 		end,
 	},
 	{
-		"lesson", -- the tutorial explains a counter
-		function(w)
-			w.env.spawn(w.tutorial().Start)
-			w.h:advance(0.5, 1 / 30)
-			locate(w, w.guide().find("count:conquered"))
-		end,
-		function(me)
-			me.settings = { tutorial = 20 }
-			me.claims = { welcome = true }
-			me.stats = { earn = 100, capture = 1, play = 60 }
-		end,
-	},
-	{
 		"foragers", -- the panels over foragers in their states, drawn flat
 		function(w)
 			local Labels = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/Labels", w.env)
@@ -376,11 +416,11 @@ local SHOTS = {
 			gui.DisplayOrder = 50
 			for i, s in
 				{
-					{ "crumb_pile", "36/360", 0.1, false, "E", { 2, 2 } },
-					{ "leaf_station", "212/360", 0.59, false, nil, { 1, 3 } },
-					{ "honey_pot", "Full! 4.2K", 1, true, nil, { 4, 4 } },
-					{ "elder_root", "Not working", 0, false, nil, { 0, 7 } },
-					{ "granary", "3.2K/8K", 0.4, false, "E" },
+					{ "crumb_pile", "36/720", 0.1, "ok", "E", { 2, 2 } },
+					{ "leaf_station", "Full: sell Leaf Cuts", 1, "full", nil, { 1, 3 } },
+					{ "honey_pot", "3.6K/4.2K", 0.86, "near", nil, { 4, 4 } },
+					{ "elder_root", "Not working", 0, "ok", nil, { 0, 7 } },
+					{ "granary", "3.2K", 0.4, "ok", "E" },
 				}
 			do
 				local def = byId[s[1]] or byId.seed_mill
@@ -433,12 +473,14 @@ local SHOTS = {
 				color = rgb(226, 72, 60),
 				mine = true,
 			})
-			sign(
-				0.86,
-				0.42,
-				110,
-				{ id = 2, name = "Birch", username = "birch99", color = rgb(70, 140, 235), mine = false }
-			)
+			sign(0.86, 0.42, 110, {
+				id = 2,
+				name = "Birch",
+				username = "birch99",
+				color = rgb(70, 140, 235),
+				mine = false,
+				safe = true,
+			})
 			gui.Parent = w.player.PlayerGui
 		end,
 	},
@@ -465,27 +507,7 @@ local SHOTS = {
 			world.nightMarket.open = false
 		end,
 	},
-	{ "tutorial_film", guided(4), fresh(1) },
-	{ "tutorial_place", guided(), fresh(1) },
-	{
-		"tutorial_collect",
-		guided(),
-		function(me, world)
-			fresh(3)(me, world)
-			me.materials = {}
-		end,
-	},
-	{ "tutorial_sell", guided(nil, true), fresh(3) },
-	{
-		"tutorial_sellall",
-		function(w)
-			guided()(w)
-			w.Bridge.open:Fire("sell")
-		end,
-		fresh(3),
-	},
-	{ "tutorial_gift", guided(nil, true), fresh(4) },
-	{ "tutorial_camp", guided(nil, true), fresh(7) },
+	-- the tutorial itself: walk.sh
 	{ "goal_open", function() end, goal("soldiers_5", false, 0.6) },
 	{ "goal_long", function() end, goal("legendary", false, 0) },
 	{ "goal_small", function() end, goal("soldiers_5", true, 0.6) },
@@ -503,6 +525,14 @@ local SHOTS = {
 	},
 	{ "shop", screen("shop") },
 	{ "shop_barracks", screen("shop", "barracks") },
+	{
+		"shop_wish",
+		function(w)
+			w.Bridge.open:Fire("shop", "foragers")
+			w.h:advance(0.5)
+			w.scroll("Windows", 1330)
+		end,
+	},
 	{
 		"shop_scrolled",
 		function(w)
@@ -538,6 +568,22 @@ local SHOTS = {
 	{ "colony_map", screen("colony", "pebble_1") },
 	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
 	{ "colony_wild", screen("colony", "stump_1") },
+	{
+		"colony_go", -- on the way to a place
+		screen("colony", "stump_1"),
+		nil,
+		{
+			5,
+			function(w, i)
+				if i == 1 then
+					w.h:fire(find(w.player, "Windows", "GoThere"), "Activated")
+				end
+			end,
+			0.05,
+		},
+	},
+	{ "colony_home", screen("colony", "home_1") }, -- the way back
+	{ "colony_base", screen("colony", "home_2") }, -- somebody else's
 	{
 		"colony_picnic", -- guarded by the match of a late colony
 		screen("colony", "picnic"),
@@ -655,8 +701,22 @@ local SHOTS = {
 	{
 		"queens_reveal",
 		function(w)
-			w.effect("queenRoll", { id = "aurora", duplicate = false, amber = 0 })
+			w.effect("queenRoll", { id = "aurora", duplicate = false, level = 1, amber = 0, full = false })
 			w.h:advance(5)
+		end,
+	},
+	{
+		"queens_again",
+		function(w)
+			w.effect("queenRoll", { id = "marigold", duplicate = true, level = 2, amber = 62, full = false })
+			w.h:advance(5)
+		end,
+	},
+	{
+		"queens_waiting",
+		screen("queens"),
+		function(me)
+			me.queens.pending = { id = "marigold", refund = 62 }
 		end,
 	},
 	{ "craft", screen("craft") },
@@ -753,7 +813,7 @@ local SHOTS = {
 		},
 	},
 	{
-		"trial_notice",
+		"games_notice",
 		function(w)
 			local notice =
 				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/NoticeController", w.env)
@@ -761,7 +821,27 @@ local SHOTS = {
 		end,
 		function(me, world, h)
 			boosted(me, world, h)
-			world.trial = { opening = 1, open = true, changesAt = h.epoch + h.time + 455 }
+			me.minigames.ready, me.stats.play = {}, 4000
+		end,
+	},
+	{
+		"raid_card",
+		function(w)
+			local raid =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/RaidController", w.env)
+			w.env.spawn(raid.Start)
+		end,
+		function(_, world, h)
+			world.raids = {
+				["1"] = {
+					place = "dew_1",
+					victim = "1",
+					by = "Amberjaw II",
+					slot = "2",
+					big = true,
+					arrives = h.epoch + h.time + 41,
+				},
+			}
 		end,
 	},
 	{ "live_research", live("research") },
@@ -953,7 +1033,7 @@ local SHOTS = {
 	{
 		"offline_rich",
 		function(w)
-			w.effect("offline", {
+			w.welcome({
 				seconds = 31000,
 				goods = { berry = 5200, honeydew = 1800, crumbs = 900 },
 				sugar = 48000,
@@ -969,7 +1049,7 @@ local SHOTS = {
 	{
 		"offline_one",
 		function(w)
-			w.effect("offline", { seconds = 1900, built = { mud_kiln = 1 }, starting = 1 })
+			w.welcome({ seconds = 1900, built = { mud_kiln = 1 }, starting = 1 })
 		end,
 		function(me)
 			me.materials = {}
@@ -979,7 +1059,7 @@ local SHOTS = {
 	{
 		"offline_nothing",
 		function(w)
-			w.effect("offline", { seconds = 40 })
+			w.welcome({ seconds = 40 })
 		end,
 		function(me)
 			me.materials = {}
@@ -1016,6 +1096,36 @@ end
 local function door(w)
 	w.h:find("StarterPlayer/StarterPlayerScripts/Client/Trial/Door", w.env).open(function() end)
 end
+-- What a run was worth. `spins`: the wheel has been turned, to slice `index`.
+local function result(tier, index, spins)
+	return function(w)
+		local client = "StarterPlayer/StarterPlayerScripts/Client/"
+		w.env.spawn(function()
+			local me = w.h:find(client .. "State", w.env).me
+			local layer = w.player.PlayerGui.Overlay.Root
+			local dice = 0
+			local slices = w.h:shared("Logic/Wheel", w.env).slices(me, math.max(1, tier), 40, function()
+				dice = (dice + 0.37) % 1
+				return dice
+			end)
+			w.h:find(client .. "Games/Result", w.env).show(layer, {
+				game = "leaf_catch",
+				score = if tier == 0 then 0 else tier * 95,
+				tier = tier,
+				record = tier == 5,
+				unused = false,
+				spin = if tier > 0
+					then { game = "leaf_catch", tier = tier, slices = slices, index = index }
+					else nil,
+			}, function() end)
+		end)
+		w.h:advance(1.5)
+		if spins then
+			w.h:fire(w.player.PlayerGui.Overlay:FindFirstChild("SpinWheel", true), "Activated")
+			w.h:advance(spins, 1 / 20)
+		end
+	end
+end
 local OUTCOME = {
 	score = 3120,
 	wave = 8,
@@ -1047,18 +1157,16 @@ for _, shot in
 			view.paused()
 		end) },
 		{ "trial_door", door },
+		{ "games_menu", screen("games") },
+		{ "games_wheel", result(4, 6) },
+		{ "games_turning", result(3, 5, 1.5) },
+		{ "games_won", result(5, 2, 12) },
+		{ "games_none", result(0, 1) },
 		{
-			"trial_locked",
+			"trial_lent",
 			door,
 			function(me)
 				me.queens.owned, me.queens.equipped = {}, {}
-			end,
-		},
-		{
-			"trial_used",
-			door,
-			function(me)
-				me.trial.opening = 1
 			end,
 		},
 		{ "trial_result", trial(function(view)
@@ -1081,128 +1189,150 @@ local function wanted(name)
 	return filter == ""
 end
 
-local shots, seen = {}, {}
-for _, size in SIZES do
-	for _, shot in SHOTS do
-		if not wanted(shot[1]) or filter == "" and shot[1]:find("^all_") and not bare then
-			continue
-		end
-		local h = Harness.new({ motion = true, viewport = roblox.Vector2.new(size[1], size[2]) })
-		local player = h:join("Maple", 1)
-		local Net = h:shared("Net")
-		h:env("server").spawn(function()
-			Net.handle("Ready", function()
-				return true
-			end)
+-- Boots the interface for one shot. `w.frame()` moves it on and says whether there was another one. `still`: without
+-- idle motion, which takes a third of the time and leaves every word in the same place.
+local function stage(shot, size, still)
+	local h = Harness.new({
+		motion = not still or shot.moving == true,
+		viewport = roblox.Vector2.new(size[1], size[2]),
+	})
+	local player = h:join("Maple", 1)
+	local Net = h:shared("Net")
+	h:env("server").spawn(function()
+		Net.handle("Ready", function()
+			return true
 		end)
-		local env = h:env("client", player)
-		h:service("UserInputService")._props.TouchEnabled = size[3]
-		h:service("UserInputService")._props.KeyboardEnabled = not size[3]
-		local client = "StarterPlayer/StarterPlayerScripts/Client/"
-		local State = h:find(client .. "State", env)
-		State.me, State.world = fake(h, function(path)
+	end)
+	local env = h:env("client", player)
+	h:service("UserInputService")._props.TouchEnabled = size[3]
+	h:service("UserInputService")._props.KeyboardEnabled = not size[3]
+	if shot.bar then -- how far Roblox's own buttons reach into its bar
+		h:service("GuiService")._props.TopbarInset = roblox.Rect.new(shot.bar, 0, size[1], 58)
+	end
+	local client = "StarterPlayer/StarterPlayerScripts/Client/"
+	local State = h:find(client .. "State", env)
+	State.me, State.world = fake(h, function(path)
+		return h:shared(path, env)
+	end)
+	if shot[3] then
+		shot[3](State.me, State.world, h, function(path)
 			return h:shared(path, env)
 		end)
-		if shot[3] then
-			shot[3](State.me, State.world, h, function(path)
-				return h:shared(path, env)
-			end)
-		end
-		if
-			shot[1]:find("^premium_")
-			or shot[1]:find("live")
-			or shot[1] == "film"
-			or shot[1]:find("robux")
-		then
-			local Shop = h:shared("Config/Shop", env)
-			h.robux = {}
-			for n, list in { Shop.passes, Shop.products } do
-				for i, item in list do
-					item.id = n * 1000 + i
-					h.robux[item.id] = item.robux
-				end
+	end
+	if shot[1]:find("^premium_") or shot[1]:find("live") or shot[1] == "film" or shot[1]:find("robux") then
+		local Shop = h:shared("Config/Shop", env)
+		h.robux = {}
+		for n, list in { Shop.passes, Shop.products } do
+			for i, item in list do
+				item.id = n * 1000 + i
+				h.robux[item.id] = item.robux
 			end
-		end
-		local sheets = h:shared("Config/Pictures", env).sheets
-		for i in sheets do
-			sheets[i] = i -- as if they were uploaded
-		end
-		State.ready = true
-		local UI = h:find(client .. "Controllers/UIController", env)
-		env.spawn(UI.Init)
-		env.spawn(UI.Start)
-		h:advance(0.5)
-		local w = {
-			h = h,
-			player = player,
-			env = env,
-			scroll = function(layer, y)
-				local list = player.PlayerGui[layer]:FindFirstChildWhichIsA("ScrollingFrame", true)
-				list.CanvasPosition = roblox.Vector2.new(0, y)
-			end,
-			State = State,
-			renderer = function()
-				return h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/BuildingRenderer", env)
-			end,
-			placement = function()
-				return h:find(
-					"StarterPlayer/StarterPlayerScripts/Client/Controllers/PlacementController",
-					env
-				)
-			end,
-			tutorial = function()
-				return h:find(client .. "Controllers/TutorialController", env)
-			end,
-			tips = function()
-				return h:find(client .. "Controllers/TipsController", env)
-			end,
-			guide = function()
-				return h:find(client .. "UI/Guide", env)
-			end,
-			Bridge = h:find(client .. "Bridge", env),
-			effect = function(name, data)
-				env.spawn(function()
-					h:shared("Net")
-				end)
-				Net.fire(player, "Effect", name, data)
-			end,
-		}
-		local fine, why = pcall(shot[2], w)
-		if not fine then
-			print(`{shot[1]}: {why}`)
-			continue
-		end
-		h:advance(if shot[4] then 0.02 else 3, 1 / 30)
-		for _, e in h.errors do
-			print(`{shot[1]}: {e}`)
-		end
-		local film = shot[4]
-		local frames = if film then film[1] else 1
-		for i = 1, if type(frames) == "function" then frames(w) else frames do
-			if film then
-				film[2](w, i)
-				h:advance(film[3] or 1 / 30, if film[3] then 0.05 else 1 / 60)
-			end
-			local guis = {}
-			for _, gui in player.PlayerGui:GetChildren() do
-				if not gui:IsA("BillboardGui") then -- those belong in the world
-					local tree = visit(gui, bare)
-					local text = if bare then size[1] .. serde.encode("json", tree) else ""
-					if not bare or not seen[text] then -- the interface behind a window is checked once
-						seen[text] = true
-						table.insert(guis, tree)
-					end
-				end
-			end
-			local name = if film
-				then string.format("%s%03d_%d", shot[1], i, size[1])
-				else `{shot[1]}_{size[1]}`
-			table.insert(
-				shots,
-				{ name = name, width = size[1], height = size[2], touch = size[3], guis = guis }
-			)
 		end
 	end
+	local sheets = h:shared("Config/Pictures", env).sheets
+	for i in sheets do
+		sheets[i] = i -- as if they were uploaded
+	end
+	State.ready = true
+	local UI = h:find(client .. "Controllers/UIController", env)
+	env.spawn(UI.Init)
+	env.spawn(UI.Start)
+	h:advance(0.5)
+	local w = {
+		h = h,
+		player = player,
+		env = env,
+		scroll = function(layer, y)
+			local list = player.PlayerGui[layer]:FindFirstChildWhichIsA("ScrollingFrame", true)
+			list.CanvasPosition = roblox.Vector2.new(0, y)
+		end,
+		State = State,
+		renderer = function()
+			return h:find(client .. "Controllers/BuildingRenderer", env)
+		end,
+		placement = function()
+			return h:find(client .. "Controllers/PlacementController", env)
+		end,
+		tutorial = function()
+			return h:find(client .. "Controllers/TutorialController", env)
+		end,
+		tips = function()
+			return h:find(client .. "Controllers/TipsController", env)
+		end,
+		guide = function()
+			return h:find(client .. "UI/Guide", env)
+		end,
+		Bridge = h:find(client .. "Bridge", env),
+		welcome = function(summary)
+			summary.goods = summary.goods or {}
+			h:find(client .. "Controllers/UIController", env).welcome(summary)
+		end,
+		effect = function(name, data)
+			env.spawn(function()
+				h:shared("Net")
+			end)
+			Net.fire(player, "Effect", name, data)
+		end,
+	}
+	shot[2](w)
+	local film = shot[4]
+	h:advance(if film then 0.02 else 3, 1 / 30)
+	local count = if film then film[1] else 1
+	local frames, at = if type(count) == "function" then count(w) else count, 0
+	function w.frame()
+		at += 1
+		if film and at <= frames then
+			film[2](w, at)
+			h:advance(film[3] or 1 / 30, if film[3] then 0.05 else 1 / 60)
+		end
+		return at <= frames
+	end
+	return w
 end
-fs.writeFile(out, serde.encode("json", shots))
-print(`{#shots} shots`)
+
+local function export()
+	local shots, seen = {}, {}
+	for _, size in SIZES do
+		for _, shot in SHOTS do
+			if not wanted(shot[1]) or filter == "" and shot[1]:find("^all_") and not bare then
+				continue
+			end
+			local fine, w = pcall(stage, shot, size)
+			if not fine then
+				print(`{shot[1]}: {w}`)
+				continue
+			end
+			local i = 0
+			while w.frame() do
+				i += 1
+				local guis = {}
+				for _, gui in w.player.PlayerGui:GetChildren() do
+					if not gui:IsA("BillboardGui") then -- those belong in the world
+						local tree = visit(gui, bare)
+						local text = if bare then size[1] .. serde.encode("json", tree) else ""
+						if not bare or not seen[text] then -- the interface behind a window is checked once
+							seen[text] = true
+							table.insert(guis, tree)
+						end
+					end
+				end
+				local name = if shot[4]
+					then string.format("%s%03d_%d", shot[1], i, size[1])
+					else `{shot[1]}_{size[1]}`
+				table.insert(
+					shots,
+					{ name = name, width = size[1], height = size[2], touch = size[3], guis = guis }
+				)
+			end
+			for _, e in w.h.errors do
+				print(`{shot[1]}: {e}`)
+			end
+		end
+	end
+	fs.writeFile(out, serde.encode("json", shots))
+	print(`{#shots} shots`)
+end
+if out and out:find("%.json$") then
+	export()
+end
+return { list = SHOTS, stage = stage } -- for tests/integration/reading.spec

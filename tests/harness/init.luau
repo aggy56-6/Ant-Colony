@@ -994,12 +994,19 @@ ClassMethods.Workspace = {
 		return {}
 	end,
 }
+local function project(camera, point)
+	local size, p = camera.ViewportSize, camera.CFrame:PointToObjectSpace(point)
+	local depth = -p.Z
+	local k = size.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2) / math.max(0.01, math.abs(depth))
+	local x, y = size.X / 2 + p.X * k, size.Y / 2 - p.Y * k
+	return roblox.Vector3.new(x, y, depth), depth > 0 and x >= 0 and y >= 0 and x <= size.X and y <= size.Y
+end
 ClassMethods.Camera = {
-	WorldToViewportPoint = function(_, p)
-		return roblox.Vector3.new(960, 540, 10), true
+	WorldToViewportPoint = function(self, p)
+		return project(self, p)
 	end,
-	WorldToScreenPoint = function(_, p)
-		return roblox.Vector3.new(960, 540, 10), true
+	WorldToScreenPoint = function(self, p) -- there is no top bar here to leave out
+		return project(self, p)
 	end,
 	ViewportPointToRay = function(self, x, y)
 		local cf = self.CFrame
@@ -1297,6 +1304,16 @@ ClassMethods.ContextActionService = {
 			end
 		end
 	end,
+}
+ClassMethods.StarterGui = {
+	SetCore = function(self, name, value)
+		self._core = self._core or {}
+		self._core[name] = value
+	end,
+	GetCore = function(self, name)
+		return self._core and self._core[name]
+	end,
+	SetCoreGuiEnabled = function() end,
 }
 ClassMethods.GuiService = {
 	GetGuiInset = function()
@@ -1625,6 +1642,8 @@ function Harness:env(role, player)
 				end
 			elseif k == "PlaceId" or k == "GameId" or k == "CreatorId" or k == "PrivateServerOwnerId" then
 				return h.game._props[k] or 0
+			elseif k == "CreatorType" then
+				return h.game._props.CreatorType or roblox.Enum.CreatorType.User
 			elseif k == "JobId" then
 				return h.jobId
 			end
@@ -1981,6 +2000,7 @@ function Harness:settle(player)
 	local data = self:serverModule("Services/ColonyService").get(player).data
 	data.settings.tutorial = 100
 	data.stats.build, data.stats.collect = 10, 1
+	data.stats.play = math.max(data.stats.play or 0, 3600) -- has met the whole interface
 end
 function Harness:leave(player)
 	if player._props.Parent == nil then
@@ -2085,7 +2105,19 @@ function Harness.new(options)
 		mount(h, "src/shared", h.services.ReplicatedStorage, "Shared")
 		mount(h, "src/server", h.services.ServerScriptService, "Server")
 		mount(h, "src/client", starter, "Client")
-		mount(h, "src/first", h:service("ReplicatedFirst"), "First")
+		if options.loading or options.fresh then -- the loading screen takes five seconds; most specs do without
+			mount(h, "src/first", h:service("ReplicatedFirst"), "First")
+		end
+	end
+	-- Most specs want a colony with workers from the first second; `fresh` starts one the way a new player gets it.
+	if options.project ~= false and not options.fresh then
+		local Template = h:serverModule("Data/Template")
+		local new = Template.new
+		Template.new = function(now)
+			local profile = new(now, true)
+			profile.inventory.crumb_pile = 2
+			return profile
+		end
 	end
 	if options.bots == false then
 		-- for tests of an empty yard; the plots stay free
@@ -2093,6 +2125,9 @@ function Harness.new(options)
 	end
 	-- Idle animation is thousands of property writes a second; only previews and the motion test ask for it.
 	h:service("GuiService")._props.ReducedMotionEnabled = not options.motion
+	-- what Roblox's own buttons leave of its bar; a preview may put some at the left
+	h:service("GuiService")._props.TopbarInset =
+		roblox.Rect.new(0, 0, (options.viewport or roblox.Vector2.new(1920, 1080)).X, 58)
 	return h
 end
 

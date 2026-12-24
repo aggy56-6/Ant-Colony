@@ -282,10 +282,11 @@ function Trial.queen(id: string, colour: Color3): Rig
 	return rig
 end
 
--- About as big as one another, so that fourteen find room around her; the strong ones still stand out.
-function Trial.soldier(id: string, colour: Color3): Rig
+-- About as big as one another, so that fourteen find room around her; the strong ones still stand out. `size` is for the
+-- other games, where an ant has the stage to itself.
+function Trial.soldier(id: string, colour: Color3, size: number?): Rig
 	local def = Units.byId[id]
-	local scale = 0.72 + 0.22 * math.min(1, def.scale / 2)
+	local scale = size or 0.72 + 0.22 * math.min(1, def.scale / 2)
 	local body = Ants.build(Ants.keyFor(def), colour, scale, 3)
 	local fly = def.class == "flying"
 	local way: Ants.Way = Ants.falls.way(fly, false, born)

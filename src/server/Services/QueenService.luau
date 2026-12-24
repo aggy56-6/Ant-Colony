@@ -7,6 +7,7 @@ local Server = script.Parent.Parent
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Queens = require(Shared.Config.Queens)
+local Court = require(Shared.Logic.Court)
 local Economy = require(Shared.Logic.Economy)
 local Pick = require(Shared.Logic.Pick)
 local Bus = require(Server.Bus)
@@ -14,6 +15,10 @@ local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
 type Colony = ColonyService.Colony
+
+-- What the reveal shows. `level` is the one she has, or gets when she is kept; `amber` what a refund brings; `full` = she
+-- had every level, so that was paid at once.
+export type Roll = { id: string, duplicate: boolean, level: number, amber: number, full: boolean }
 
 local QueenService = {}
 local random = Random.new()
@@ -25,6 +30,7 @@ local function checkPolicy(colony: Colony)
 	local ok, policy = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, colony.player)
 	if ok and ColonyService.get(colony.player) == colony then
 		allowed[colony] = (policy :: any).ArePaidRandomItemsRestricted == false
+		colony:derive("noInvites", if allowed[colony] then nil else true)
 	end
 end
 
@@ -37,7 +43,7 @@ local function apply(colony: Colony)
 		local def = Queens.byId[id]
 		if def and i <= slots then
 			table.insert(reigning, id)
-			for _, m in def.modifiers do
+			for _, m in Court.modifiers(def, colony.data.queens.owned[id] or 1) do
 				table.insert(list, m)
 			end
 		end
@@ -47,6 +53,41 @@ local function apply(colony: Colony)
 	if table.concat(shown or {}, " ") ~= table.concat(reigning, " ") then
 		World.set({ "plots", colony.slot, "queens" }, if #reigning > 0 then reigning else nil)
 	end
+end
+
+-- The court is a gift for learning about queens, once; also for a colony that learned it when it still had to be bought.
+local function giveCourt(colony: Colony)
+	local data = colony.data
+	if not data.research.done.royal_court or data.claims.queens_court then
+		return
+	end
+	colony:set({ "claims", "queens_court" }, true)
+	if (data.inventory.queens_court or 0) + Economy.placed(data, "queens_court") == 0 then
+		BuildingService.addItem(colony, "queens_court", 1)
+		colony:toast("reward", "A free Queen's Court for you! Build it from your hotbar")
+	end
+end
+
+-- Settles the guest who is waiting for an answer.
+local function answer(colony: Colony, keep: boolean): (boolean, any?)
+	local queens = colony.data.queens
+	local guest = queens.pending
+	if not guest then
+		return false, "Nobody is waiting"
+	end
+	queens.pending = nil
+	if keep then
+		queens.owned[guest.id] = math.min((queens.owned[guest.id] or 0) + 1, Queens.LEVELS)
+	end
+	colony:touch({ "queens" })
+	if keep then
+		if table.find(queens.equipped, guest.id) then
+			apply(colony)
+		end
+	else
+		colony:give("amber", guest.refund)
+	end
+	return true
 end
 
 local function rollQueen(colony: Colony): (boolean, any?)
@@ -59,23 +100,40 @@ local function rollQueen(colony: Colony): (boolean, any?)
 	elseif not allowed[colony] then
 		return false, "Queen visits aren't available in your region"
 	end
-	if not queens.freeRollUsed then
-		queens.freeRollUsed = true
-	elseif not colony:spend("amber", Game.QUEEN_ROLL_COST) then
+	local cost = if queens.freeRollUsed then Game.QUEEN_ROLL_COST else 0
+	if not colony:spend("amber", cost) then
 		return false, "Not enough Amber"
 	end
-	local luck = colony:stat("queen.luck")
+	queens.freeRollUsed = true
+	if queens.pending then
+		answer(colony, true) -- who gets no answer stays: she can still be sold, a refund can't be undone
+	end
+	local chances = Court.chances(queens.rolls, colony:stat("queen.luck"), queens.owned)
 	local queen = Pick.weighted(Queens.list, function(q)
-		return Economy.queenWeight(q, luck)
+		return chances[q.id]
 	end, random:NextNumber()) :: Types.QueenDef
-	local owned = queens.owned[queen.id] or 0
-	local amber = if owned > 0 then Queens.duplicateAmber[queen.rarity] else 0
-	queens.owned[queen.id] = owned + 1
+	local copies = queens.owned[queen.id] or 0
+	local refund = if copies > 0 then Court.refund(queen, cost) else 0
+	local full = copies >= Queens.LEVELS
 	queens.rolls += 1
+	queens.met[queen.id] = true
+	if copies == 0 then
+		queens.owned[queen.id] = 1
+	elseif not full then
+		queens.pending = { id = queen.id, refund = refund }
+	end
 	colony:touch({ "queens" })
-	colony:give("amber", amber)
+	if full then
+		colony:give("amber", refund)
+	end
 	Bus.metric:Fire(colony, "roll", 1, queen.id)
-	local result = { id = queen.id, duplicate = owned > 0, amber = amber }
+	local result: Roll = {
+		id = queen.id,
+		duplicate = copies > 0,
+		level = math.min(copies + 1, Queens.LEVELS),
+		amber = refund,
+		full = full,
+	}
 	colony:effect("queenRoll", result)
 	return true, result
 end
@@ -103,11 +161,37 @@ local function equip(colony: Colony, id: string, on: boolean): (boolean, any?)
 	return true
 end
 
+local function sell(colony: Colony, id: string): (boolean, any?)
+	local queens = colony.data.queens
+	local queen, copies = Queens.byId[id], queens.owned[id]
+	if not queen or not copies then
+		return false, "She isn't at your court"
+	end
+	local crowned = table.find(queens.equipped, id)
+	if copies > 1 then
+		queens.owned[id] = copies - 1
+	else
+		if crowned then
+			table.remove(queens.equipped, crowned)
+		end
+		queens.owned[id] = nil
+	end
+	colony:touch({ "queens" })
+	if crowned then
+		apply(colony)
+	end
+	local price = Queens.sell[queen.rarity]
+	colony:give("amber", price, "queen_sold")
+	return true, price
+end
+
 function QueenService.Start()
 	Bus.joined:Connect(function(colony: Colony)
 		apply(colony)
+		giveCourt(colony)
 		checkPolicy(colony)
 	end)
+	Bus.researchDone:Connect(giveCourt)
 	Bus.leaving:Connect(function(colony: Colony)
 		allowed[colony] = nil
 		applied[colony] = nil
@@ -121,6 +205,8 @@ function QueenService.Start()
 		end
 	end)
 	ColonyService.handle("RollQueen", rollQueen)
+	ColonyService.handle("AnswerQueen", answer)
 	ColonyService.handle("EquipQueen", equip)
+	ColonyService.handle("SellQueen", sell)
 end
 return QueenService

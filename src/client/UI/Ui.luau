@@ -126,7 +126,8 @@ function Ui.grid(cell: UDim2, gap: number): Instance
 end
 
 -- One line of text, cut with "..." when it does not fit. `outline` adds a dark rim for text over the world or colour.
-function Ui.label(text: string, size: number, props: Props?, outline: number?): TextLabel
+function Ui.label(text: string, wanted: number, props: Props?, outline: number?): TextLabel
+	local size = math.max(wanted, View.least)
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
 	l.BorderSizePixel = 0
@@ -147,7 +148,8 @@ function Ui.label(text: string, size: number, props: Props?, outline: number?): 
 	return apply(l, props)
 end
 -- Text that shrinks to fit its box, for labels whose length varies a lot.
-function Ui.fit(text: string, max: number, props: Props?, outline: number?): TextLabel
+function Ui.fit(text: string, wanted: number, props: Props?, outline: number?): TextLabel
+	local max = math.max(wanted, View.least)
 	local l = Ui.label(text, max, nil, outline)
 	l.TextScaled = true -- also wraps; never switch TextWrapped off, Roblox would end the scaling with it
 	l.TextTruncate = Enum.TextTruncate.None
@@ -156,7 +158,8 @@ function Ui.fit(text: string, max: number, props: Props?, outline: number?): Tex
 	return l
 end
 -- Body copy on as many lines as its box holds; like `fit` it shrinks rather than losing a line.
-function Ui.body(text: string, size: number, props: Props?): TextLabel
+function Ui.body(text: string, wanted: number, props: Props?): TextLabel
+	local size = math.max(wanted, View.least)
 	local l = Ui.label(text, size, nil)
 	l.FontFace = Theme.body
 	l.TextWrapped = true
@@ -168,6 +171,16 @@ function Ui.body(text: string, size: number, props: Props?): TextLabel
 		TextFit.watch(l, size)
 	end
 	return l
+end
+
+-- How high a box this wide has to be for the text at the smallest size that can still be read here. 0 on a computer,
+-- where the letters are big enough to shrink: `math.max(usual height, Ui.room(...))`.
+function Ui.room(text: string, width: number, face: TextFit.Face?): number
+	if not View.compact then
+		return 0
+	end
+	local size = View.least
+	return math.ceil(TextFit.lines(text, size, width * TextFit.WIDE, face) * size / TextFit.TALL)
 end
 
 -- Outlined text filled with a moving gradient, for titles and prizes. `flow` names one of Motion's colour loops.
@@ -182,6 +195,27 @@ function Ui.glow(thickness: number, flow: string?): Instance
 	local s = Ui.stroke(thickness, Theme.white)
 	Motion.flow(s, flow or "rainbow", 2.4, 30)
 	return s
+end
+
+---------------------------------------------------------------- pointers
+
+-- Is this point of the screen, as input reports it, on that?
+function Ui.over(gui: GuiObject, at: Vector2 | Vector3): boolean
+	local from, size = gui.AbsolutePosition, gui.AbsoluteSize
+	return at.X >= from.X and at.Y >= from.Y and at.X <= from.X + size.X and at.Y <= from.Y + size.Y
+end
+-- Keeps clicks on the empty parts of a panel from whatever lies under it. `Active` does that for the world only: a
+-- button beneath an active Frame still hears the click, and only another button takes it away.
+function Ui.floor(panel: GuiObject)
+	local floor = Instance.new("TextButton")
+	floor.Name = "Floor"
+	floor.Text = ""
+	floor.AutoButtonColor = false
+	floor.Selectable = false
+	floor.BackgroundTransparency = 1
+	floor.Size = UDim2.fromScale(1, 1)
+	floor.ZIndex = 0
+	floor.Parent = panel
 end
 
 ---------------------------------------------------------------- buttons
@@ -385,8 +419,8 @@ function Ui.button(
 		)
 	else
 		label = Ui.fit(text, size, {
-			Position = UDim2.fromOffset(10, 4),
-			Size = UDim2.new(1, -20, 1, -8),
+			Position = UDim2.fromOffset(if View.compact then 5 else 10, 4),
+			Size = UDim2.new(1, if View.compact then -10 else -20, 1, -8),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 			Parent = face,

@@ -29,8 +29,7 @@ local function boot(count, veterans, seed)
 		g.colonies[i] = g.Colonies.get(g.players[i])
 		h:request(g.players[i], "Ready")
 		if veterans then
-			g.colonies[i].data.protectedUntil = 0
-			g.World.set({ "territories", "twig_" .. i, "protectedUntil" }, h.epoch) -- lapses on the next step
+			g.colonies[i].data.protection = 0
 		end
 	end
 	h:advance(0.3)
@@ -423,7 +422,7 @@ return {
 		g.h:advance(15)
 		local ok, why = g.h:request(g.players[2], "SendArmy", "1", "twig_1")
 		t.eq(ok, false)
-		t.ok(why:find("shelters"))
+		t.eq(why, "New here: safe for now", "the tutorial holds the clock")
 		-- standing on it anyway changes nothing
 		local zone = g.Units.sim.zones.twig_1
 		for _, u in g.Units.sim.units do
@@ -435,8 +434,10 @@ return {
 		t.eq(g.territory("twig_1").owner, nil)
 		t.eq(g.territory("twig_1").progress, 0)
 		t.eq(g.territory("twig_1").defenders, 2)
-		g.World.set({ "territories", "twig_1", "protectedUntil" }, g.h.epoch)
-		g.h:advance(1)
+		for i = 1, 2 do
+			g.colonies[i].data.protection = 0
+		end
+		g.h:advance(1.1)
 		t.eq(g.h:request(g.players[2], "SendArmy", "1", "twig_1"), true)
 		g.h:advance(40)
 		t.eq(g.territory("twig_1").owner, "2")
@@ -855,6 +856,83 @@ return {
 		g.h:advance(40)
 		t.eq(g.territory("twig_1").owner, nil)
 		t.eq(g.metrics["1:capture:TwigCamp"], 1)
+		g.h:assertClean()
+	end,
+	["land counts as conquered when somebody fought for it, and says how many soldiers its holder lost"] = function(
+		t
+	)
+		local g = lords(2)
+		local won = {}
+		g.Bus.conquered:Connect(function(colony, id, from, fallen)
+			table.insert(won, { by = colony.id, id = id, from = from, fallen = fallen })
+		end)
+		g.ask(1, "SendArmy", "1", "twig_1")
+		t.ok(g.falls("twig_1", "1", 90))
+		t.eq(
+			{ #won, won[1].by, won[1].id, won[1].from, won[1].fallen },
+			{ 1, "1", "twig_1", nil, 0 },
+			"its garrison"
+		)
+
+		-- the holder's army is there and fights
+		g.colonies[2]:setSource("test", {
+			{ stat = "unit.hp", op = "mult", value = 6 },
+			{ stat = "unit.damage", op = "mult", value = 6 },
+		})
+		g.ask(2, "SendArmy", "1", "twig_1")
+		t.ok(g.falls("twig_1", "2", 120))
+		t.eq({ #won, won[2].by, won[2].from }, { 2, "2", "1" })
+		t.ok(won[2].fallen >= 3, won[2].fallen)
+
+		-- handed back: the army goes home, the first one walks in
+		g.ask(1, "SendArmy", "1", nil)
+		g.ask(2, "SendArmy", "1", nil)
+		g.h:advance(40)
+		g.ask(1, "SendArmy", "1", "twig_1")
+		t.ok(g.falls("twig_1", "1", 120))
+		t.eq({ #won, won[3].by, won[3].from, won[3].fallen }, { 3, "1", "2", 0 }, "nobody defended it")
+
+		-- given up and picked up before the garrison is back
+		t.ok(g.ask(1, "GiveUpTerritory", "twig_1"))
+		t.eq(g.territory("twig_1").bare, true)
+		t.ok(g.ask(2, "SendArmy", "1", "twig_1"))
+		for _ = 1, 80 do -- somebody stands by, so the garrison stays away
+			g.Territory.release("twig_1")
+			g.h:advance(0.5)
+			if (g.territory("twig_1").progress or 0) > 0 then
+				break
+			end
+		end
+		t.ok(g.falls("twig_1", "2", 40))
+		t.eq(#won, 3, "nobody lost it")
+		t.eq(g.territory("twig_1").bare, nil)
+		t.ok(g.ask(2, "GiveUpTerritory", "twig_1"))
+		g.h:advance(g.h:shared("Config/Territories").kinds.TwigCamp.respawn + 5, 0.1)
+		t.eq(g.territory("twig_1").bare, nil, "wild again")
+		g.h:assertClean()
+	end,
+	["surrendering a place that is fought over keeps what the attacker fought for"] = function(t)
+		local g = lords(2)
+		local won
+		g.Bus.conquered:Connect(function(colony, id, from, fallen)
+			won = { colony.id, id, from, fallen > 0 }
+		end)
+		g.ask(1, "SendArmy", "1", "twig_1")
+		t.ok(g.falls("twig_1", "1", 90))
+		g.colonies[2]:setSource("test", {
+			{ stat = "unit.hp", op = "mult", value = 6 },
+			{ stat = "unit.damage", op = "mult", value = 6 },
+		})
+		g.ask(2, "SendArmy", "1", "twig_1")
+		for _ = 1, 120 do
+			if g.territory("twig_1").capturer == "2" then
+				break
+			end
+			g.h:advance(0.5)
+		end
+		t.ok(g.ask(1, "GiveUpTerritory", "twig_1"))
+		t.ok(g.falls("twig_1", "2", 60))
+		t.eq(won, { "2", "twig_1", "1", true })
 		g.h:assertClean()
 	end,
 	["an occupied mound can be given back"] = function(t)

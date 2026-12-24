@@ -21,6 +21,7 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
+local Chat = require(UI.Chat)
 local Facts = require(UI.Facts)
 local Hud = require(UI.Hud)
 local Loot = require(UI.Loot)
@@ -50,8 +51,9 @@ local window: Window.Window? = nil
 local openName: string? = nil
 local panel: (() -> ())? = nil
 local panelUid: string? = nil
-local playing = false -- Last Ant Standing has the screen
+local playing = false -- one of the Ant Games has the screen
 local away: Welcome.Summary? = nil -- being shown, so that turning the phone meanwhile does not lose it
+local greeted = false -- once for each visit
 
 local function newGui(name: string, order: number)
 	local gui = Instance.new("ScreenGui")
@@ -144,6 +146,23 @@ local function welcome(summary: Welcome.Summary)
 	end)
 end
 
+-- What happened while the player was away is part of the state, so it cannot come before anybody listens. Behind the
+-- loading screen nobody would see it.
+local function greet()
+	local summary = State.me.derived.away
+	if not summary or greeted then
+		return
+	end
+	greeted = true
+	local gui = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	while gui:FindFirstChild("Loading") do
+		task.wait(0.2)
+	end
+	welcome(summary)
+end
+
+UIController.welcome = welcome -- for the previews and tests
+
 local function build()
 	local reopen, tab = openName, if window then window.tab() else nil
 	if window then
@@ -170,16 +189,18 @@ end
 
 ---------------------------------------------------------------- effects the interface answers
 
+-- During the tutorial only what went wrong is said here: the card has the floor.
 local function toast(kind: string, text: string)
 	if playing then
 		Bridge.aside:Fire(kind, text)
-	elseif toasts then
+	elseif
+		toasts and (kind == "bad" or (tonumber(State.me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE)
+	then
 		toasts.show(kind, text)
 	end
 end
 
 local handlers: { [string]: (any) -> () } = {
-	offline = welcome,
 	queenRoll = function(roll)
 		Reveal.play(layers.Overlay, roll)
 	end,
@@ -292,18 +313,7 @@ function UIController.Start()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false) -- the hotbar takes its place and its number keys
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- it would lie over the gifts and counters
 	end)
-	task.spawn(function()
-		-- The chat window opens over the left column. Closed to begin with; its own top bar button brings it back.
-		for _ = 1, 10 do
-			local ok = pcall(function()
-				StarterGui:SetCore("ChatActive", false)
-			end)
-			if ok then
-				break
-			end
-			task.wait(0.5) -- Roblox registers it a moment after the game starts
-		end
-	end)
+	task.spawn(Chat.close)
 	GuiService.AutoSelectGuiEnabled = false
 	-- What a gamepad has focused: a thick moving rim instead of the thin default box.
 	local ring = Ui.frame(
@@ -317,6 +327,7 @@ function UIController.Start()
 		Motion.plain = value == true
 	end)
 	build()
+	State.observe("me.derived.away", greet)
 	TrophyHunt.watch()
 	-- Rebuild once a resize settles, not on every frame of a drag.
 	local ticket = 0

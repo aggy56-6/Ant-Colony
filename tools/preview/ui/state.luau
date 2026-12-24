@@ -80,8 +80,9 @@ return function(h, shared)
 		},
 		queens = {
 			owned = { clove = 2, breeze = 1, marigold = 1, umbra = 1 },
+			met = { clove = true, breeze = true, marigold = true, umbra = true, fern = true },
 			equipped = { "marigold" },
-			rolls = 5,
+			rolls = 87,
 			freeRollUsed = true,
 		},
 		crafting = { ["1"] = { recipe = "elder_marker", doneAt = now + 640 } },
@@ -117,6 +118,10 @@ return function(h, shared)
 		bonus = { day = now // 86400, drops = 7, land = true },
 		shop = {
 			restockAt = now + 187,
+			tier = 4,
+			since = { Legendary = 3, Mythic = 2 },
+			wish = "crystal_grotto",
+			wishSince = 0,
 			items = {
 				{ id = "crumb_pile", stock = 8 },
 				{ id = "seed_cache", stock = 6 },
@@ -174,11 +179,21 @@ return function(h, shared)
 			honeypot_vault = true,
 			toadstool = true,
 		},
-		protectedUntil = now + 300,
-		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {}, extra = 0 },
+		protection = 0,
+		supercolony = {
+			seq = 0,
+			outbox = {},
+			chestWeek = 0,
+			day = 0,
+			victims = {},
+			won = 0,
+			extra = 0,
+			places = {},
+		},
 		derived = {
 			workers = 38,
 			workerCap = 65,
+			workerMult = 1,
 			jobs = 45,
 			employed = 38,
 			soldiers = 11,
@@ -188,6 +203,7 @@ return function(h, shared)
 			diggersBusy = 2,
 			conquered = 3,
 			conquerCap = 7,
+			parted = {},
 			leftLand = {},
 			armySlots = 3,
 			incomeMult = 1.62,
@@ -222,6 +238,7 @@ return function(h, shared)
 		plots = {},
 		territories = {},
 		leaders = {},
+		raids = {},
 		allies = { ["1"] = { ["2"] = true }, ["2"] = { ["1"] = true } },
 	}
 	for slot = 1, Game.MAX_PLAYERS do
@@ -288,16 +305,12 @@ return function(h, shared)
 			{ id = "vampire_roost", amber = 900, stock = 0 },
 			{ id = "drummer_hall", amber = 50, stock = 2 },
 			{ id = "thinking_moss", amber = 125, stock = 2 },
-			{ id = "amber_seep", amber = 220, stock = 1 },
+			{ id = "amber_seep", amber = 150, stock = 1 },
 			{ id = "snail_shell", amber = 25, stock = 3 },
 		},
 	}
-	world.trial = {
-		opening = 1,
-		open = true,
-		changesAt = now + 312,
-		best = { name = "KoalaKing", score = 7420, wave = 13 },
-	}
-	me.trial = { score = 3120, wave = 8, opening = 0, lastWave = 8, lastAmber = 24, day = 0, today = 24 }
+	me.trial = { score = 3120, wave = 8, lastWave = 8, lastAmber = 24, day = 0, today = 24 }
+	me.minigames =
+		{ ready = { ant_race = now + 750 }, best = { ant_race = 412, leaf_catch = 95 }, day = 0, today = 0 }
 	return me, world
 end
