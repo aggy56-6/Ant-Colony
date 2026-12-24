@@ -13,6 +13,7 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Facts = require(Client.UI.Facts)
 local Motion = require(Client.UI.Motion)
+local Passes = require(Client.UI.Passes)
 local View = require(Client.UI.View)
 
 local LOOK = 1 -- seconds
@@ -41,7 +42,10 @@ local function doing(): string
 	end
 	local open = if Motion.menu then screen else nil
 	local slot = Facts.slotOf(State.world, tostring((Players.LocalPlayer :: Player).UserId))
-	local step = if open == "premium" then nil else Facts.tutorial(State.me, State.world, slot)
+	if open == "shop" and Passes.open then
+		open = "passes"
+	end
+	local step = if open and Tracking.SHOPS[open] then nil else Facts.tutorial(State.me, State.world, slot)
 	if step then
 		return "tutorial_" .. step.key
 	elseif os.clock() - inputAt > IDLE then
@@ -68,6 +72,9 @@ function TrackController.Init()
 	end)
 	Bridge.offer:Connect(function(key: string)
 		Net.request("Track", "offer", key)
+	end)
+	Bridge.track:Connect(function(kind: string, value: string)
+		Net.request("Track", kind, value)
 	end)
 	local function active()
 		inputAt = os.clock()

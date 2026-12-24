@@ -1417,7 +1417,12 @@ end
 -- Read up front: Lune's file API yields to its own scheduler, which would stall a game thread mid-require.
 local sources = {}
 local function source(path)
-	sources[path] = sources[path] or fs.readFile(path)
+	if not sources[path] then
+		sources[path] = fs.readFile(path)
+		if path:find("ProductIds") or path:find("BadgeIds") then
+			sources[path] = sources[path]:gsub("= %d+,", "= 0,") -- this Roblox sells nothing until a test says so
+		end
+	end
 	return path
 end
 

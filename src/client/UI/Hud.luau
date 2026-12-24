@@ -37,9 +37,11 @@ local Kinds = require(script.Parent.Kinds)
 local Market = require(script.Parent.Market)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
+local Plus = require(script.Parent.Plus)
 local Ranking = require(script.Parent.Ranking)
 local SupercolonyInvites = require(script.Parent.SupercolonyInvites)
 local Store = require(script.Parent.Store)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local GamesNotice = require(script.Parent.GamesNotice)
 local Ui = require(script.Parent.Ui)
@@ -507,7 +509,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Wallet",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, MARGIN, 1, -8),
-		Size = UDim2.fromOffset(420, if compact then 246 else 208),
+		Size = UDim2.fromOffset(420, if compact then 268 else 208),
 		Parent = root,
 	}, { Ui.list("y", if compact then 2 else 6, { VerticalAlignment = Enum.VerticalAlignment.Bottom }) })
 
@@ -564,11 +566,6 @@ function Hud.mount(layer: Instance): Hud
 	local spellChip: { button: TextButton, label: TextLabel }? = nil -- only when a queen's spell is ready, or nearly
 	local prestigeChip: { button: TextButton, label: TextLabel }? = nil -- only there once it is not far off
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
-	for i, boost in Shop.boosts do
-		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
-		label.TextColor3 = Color3.fromRGB(255, 240, 130)
-		boostChips[boost.key] = { button = button, label = label }
-	end
 	local function aboutProtection()
 		Bridge.ask:Fire({
 			title = "You're protected",
@@ -591,8 +588,18 @@ function Hud.mount(layer: Instance): Hud
 		})
 	end
 	tick(function()
-		for key, c in boostChips do
-			local endsAt = me().boosts[key]
+		for i, boost in Shop.boosts do
+			local endsAt = me().boosts[boost.key]
+			local c = boostChips[boost.key]
+			if not c then
+				if not endsAt then
+					continue -- not even built before the first one
+				end
+				local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
+				label.TextColor3 = Color3.fromRGB(255, 240, 130)
+				c = { button = button, label = label }
+				boostChips[boost.key] = c
+			end
 			local tip: any = root:FindFirstChild("Hint")
 			local hinting = compact and tip and tip.Visible -- no room for both
 			c.button.Visible = endsAt ~= nil and not hinting
@@ -680,7 +687,7 @@ function Hud.mount(layer: Instance): Hud
 		}, 3.5)
 		purseRows[order] = Ui.frame({
 			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, size * 1.25),
+			Size = UDim2.new(1, 0, 0, if compact then size + 20 else size * 1.25), -- a phone's need room to press the +
 			Parent = purse,
 		}, {
 			Icons.view(icon, { Size = UDim2.fromOffset(size * 1.35, size * 1.3) }, 0.1) :: GuiObject,
@@ -693,6 +700,30 @@ function Hud.mount(layer: Instance): Hud
 	local sugarLabel = purseRow(3, "sugar", if compact then 42 else 50, Theme.sugar)
 	observe("me.amber", function(value: number)
 		amberLabel.Text = Format.commas(value)
+	end)
+	-- The + right behind each number, built once the tutorial is some minutes back. It moves in steps, so a rolling
+	-- counter does not make it tremble.
+	local offered = false
+	tick(function()
+		if offered or Facts.met(me()) < 10 or not Plus.wanted(me()) then
+			return
+		end
+		offered = true
+		for currency, label in { amber = amberLabel, sugar = sugarLabel } :: { [string]: TextLabel } do
+			local row = label.Parent :: Frame
+			local hit = if compact then Vector2.one * View.touch else Vector2.new(44, row.Size.Y.Offset)
+			local plus = Plus.button(currency :: any, if compact then 34 else 32, hit, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Parent = row,
+			})
+			local function follow()
+				local wide = TextFit.width(label.Text, label.TextSize)
+				local x = label.Position.X.Offset + math.ceil((wide + 14) / 14) * 14
+				plus.Position = UDim2.new(0, x + 17, 0.5, 0)
+			end
+			label:GetPropertyChangedSignal("Text"):Connect(follow)
+			follow()
+		end
 	end)
 	Motion.flow(sugarLabel, "leaf", 4)
 	Motion.flow(amberLabel, "amber", 4)
@@ -853,7 +884,7 @@ function Hud.mount(layer: Instance): Hud
 		if me().passes.auto_collect then
 			Bridge.toast:Fire("good", "Haulers are emptying your foragers")
 		else
-			Bridge.open:Fire("premium", "passes")
+			Bridge.open:Fire("shop", { pass = "auto_collect" })
 		end
 	end)
 	local function paintAuto()

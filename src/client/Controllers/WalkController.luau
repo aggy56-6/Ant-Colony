@@ -70,6 +70,9 @@ local function begin(walk: Walk, from: number?)
 		asleep = nil
 	end
 	keep()
+	if last == 0 then
+		Bridge.track:Fire("walk", `{walk.id} started 0`)
+	end
 end
 -- It is over for now, and the next one has to wait its turn.
 local function rest(walk: Walk)
@@ -89,11 +92,13 @@ local function sleep(walk: Walk)
 	keep()
 end
 local function finish(walk: Walk)
+	Bridge.track:Fire("walk", `{walk.id} finished {#walk.steps}`)
 	note(Walkthroughs.DONE, walk)
 	rest(walk)
 end
 -- "Later" works once: whoever says it twice knows where Help is.
 local function putOff(walk: Walk)
+	Bridge.track:Fire("walk", `{walk.id} put_off {if on == walk then last else 0}`)
 	note(
 		if notes[Walkthroughs.PUT_OFF]:find(walk.code, 1, true)
 			then Walkthroughs.DONE
@@ -344,6 +349,7 @@ local function think()
 		local new = pick(l)
 		if new then
 			Bridge.sound:Fire("invite")
+			Bridge.track:Fire("walk", `{new.id} offered 0`)
 			run(new, "invite")
 		end
 	end

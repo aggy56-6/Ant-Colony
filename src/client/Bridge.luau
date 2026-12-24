@@ -36,6 +36,7 @@ return {
 	game = Signal.new() :: Signal.Signal<string>, -- play this one of the Ant Games, standing at the mound
 	walk = Signal.new() :: Signal.Signal<string>, -- "Show me!": start this lesson from Config/Walkthroughs
 	offer = Signal.new() :: Signal.Signal<string>, -- Roblox's purchase prompt is about to open for this product or pass key
+	track = Signal.new() :: Signal.Signal<string, string>, -- for analytics: "card" or "walk" and what happened, see TrackService
 	toast = Signal.new() :: Signal.Signal<string, string>, -- (kind, text), same kinds as the Toast remote, and "trophy"
 	tune = Signal.new() :: Signal.Signal<string?>, -- the music of the game being played: "race" for music_race; nil = the yard's again
 	sound = Signal.new() :: Signal.Signal<string, number?>, -- a name from SoundController's list, and its pitch

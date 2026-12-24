@@ -81,7 +81,7 @@ return {
 		for about in facts:gmatch('return lesson%([^"]-"[^"]*", "(%w+)"') do
 			t.ok(table.find(known, "learn_" .. about), `lesson {about} is missing in Tracking.tutorial`)
 		end
-		local funnels = 3 -- onboarding, the tutorial and the shop
+		local funnels = 4 -- onboarding, the tutorial, the shop and the cards that suggest a pass
 		for _ in Tracking.funnels do
 			funnels += 1
 		end

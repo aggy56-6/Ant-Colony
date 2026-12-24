@@ -23,6 +23,7 @@ local Icons = require(UI.Icons)
 local Kinds = require(UI.Kinds)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
+local Passes = require(UI.Passes)
 local Store = require(UI.Store)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -46,6 +47,7 @@ local TONE: { [string]: string } = {
 	barracks = "berry",
 	special = "plum",
 	decor = "dew",
+	passes = "berry",
 	codes = "bark",
 }
 local PLACE: { [string]: string } = {
@@ -778,6 +780,8 @@ end
 local function build(ctx: Window.Context)
 	if ctx.tab == "codes" then
 		codes(ctx)
+	elseif ctx.tab == "passes" then
+		Passes.build(ctx)
 	else
 		department(ctx)
 	end
@@ -793,7 +797,11 @@ return {
 		{ id = "barracks", tone = TONE.barracks, sign = "x", label = "Barracks", icon = "soldier" },
 		{ id = "special", tone = TONE.special, sign = "*", label = "Special", icon = "queens" },
 		{ id = "decor", tone = TONE.decor, sign = "+", label = "Decor", icon = "m:leaves" },
+		{ id = "passes", tone = TONE.passes, sign = "x", label = "Passes", icon = "robux" },
 		{ id = "codes", tone = TONE.codes, sign = "?", label = "Codes", icon = "gift" },
 	},
+	tabOf = function(detail) -- { pass = key } shows that pass
+		return if type(detail) == "table" and detail.pass then "passes" else nil
+	end,
 	build = build,
 } :: Window.Screen

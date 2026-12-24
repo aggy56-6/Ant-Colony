@@ -75,6 +75,15 @@ function LaunchCheck.report(): { string }
 	for _, product in Shop.products do
 		item("product", product, priceOf(product.id, Enum.InfoType.Product), product.robux)
 	end
+	for _, currency in { "sugar", "amber" } do -- the + beside both counters leads to these
+		local live = false
+		for _, product in Shop.products do
+			live = live or (product.group == currency and product.id ~= 0)
+		end
+		if not live then
+			say("LATER", `the + beside {currency} shows only "Coming soon": create one of its packs`)
+		end
+	end
 	for _, badge in Badges do
 		item("badge", badge, function()
 			BadgeService:GetBadgeInfoAsync(badge.id :: any)
