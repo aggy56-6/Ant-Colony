@@ -176,6 +176,7 @@ local function noDerived(): Types.Derived
 		workers = 0,
 		employed = 0,
 		workerCap = 0,
+		workerMult = 1,
 		jobs = 0,
 		soldiers = 0,
 		soldierCap = 0,

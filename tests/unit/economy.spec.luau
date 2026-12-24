@@ -120,6 +120,23 @@ return {
 			t.ok(def.material == nil or (def.jobs or 0) > 0, def.id .. " wants nobody")
 		end
 	end,
+	["a rarer chamber houses more, also for its size, and there is a limit to each"] = function(t)
+		local workers, dense = 0, {}
+		for _, def in Buildings.list do
+			if def.kind == "chamber" then
+				t.ok(def.workers > workers and def.limit, def.id)
+				workers = def.workers
+				dense[def.rarity] = math.max(dense[def.rarity] or 0, workers / (def.size[1] * def.size[2]))
+			end
+		end
+		local least = 0
+		for _, rarity in h:shared("Config/Rarity").order do
+			if dense[rarity] then
+				t.ok(dense[rarity] > least, rarity .. " chambers are no better for their size")
+				least = dense[rarity]
+			end
+		end
+	end,
 	["shop: Commons always, no locked or maxed items, luck helps"] = function(t)
 		local data = Template.new(0)
 		data.derived = { output = {}, incomeMult = 1 }

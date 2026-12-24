@@ -61,6 +61,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 - Challenges (`Config/Challenges`, `ChallengeService`): tracks of five steps, paid once each. `challenges.best` only ever rises, so losing something takes no step away.
 - Drops and the first capture of the day (`Config/Bonus`, `BonusService`): the server picks a drop's time, tile and amount, and wants the avatar beside it. `derived.drop` shows it to its owner, `World/AmberDrop` draws it.
 - Ant Games and Last Ant Standing: see their sections below.
+- Amber Seep: `Game.AMBER_SEEP`. It drips while its owner plays (`drip` effect) and fills up to `pool` while they are away; two at most. About 160 Amber a day each for an active player (4 h) and 60 for a casual one (1 h), so it pays for itself in 1 to 3 days.
 - These count `Bus.feat`, not `Bus.metric`: feats leave out whatever could be repeated for nothing. A place counts once an hour, soldiers of players up to `Hourly.DUELS` an hour, goods collected for time away not at all. Placing a stashed building again fires no "build" metric.
 - `lune run tools/amber [days] [seed] [army]` measures Amber a day by source for a casual and an active player. Run it after changing any reward.
 
@@ -139,7 +140,9 @@ Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab 
 
 ## Workers
 
-Every forager has `jobs` (2 for the first Commons, 15 and more from Epic on, 78 for the Titan) and makes `crew / jobs` of its full rate, so nothing without workers. `Production.outputs` fills the jobs that bring in most per worker first. `derived.output` has every built forager; the crew is mirrored in `World.plots[slot].buildings[uid].crew`, so everyone sees how busy a place is. The curve is steep so that housing and its cap (chambers, the Crowd research, land, queens) stay worth buying, but every forager brings in more per worker than the one before it (`tests/unit/economy.spec`), so an upgrade never hurts. After changing `jobs` or what chambers house, run `tools/pacing`: "staffed" should be close to "workers". `FocusDig` sends all diggers to one site; `QueueResearch` lines up research that starts, and is paid, when a slot is free.
+Every forager has `jobs` (2 for the first Commons, 29 to 56 for Epics, 740 for the Titan) and makes `crew / jobs` of its full rate, so nothing without workers. `Production.outputs` fills the jobs that bring in most per worker first. `derived.output` has every built forager; the crew is mirrored in `World.plots[slot].buildings[uid].crew`, so everyone sees how busy a place is. The curve is steep so that one needs chambers of about the rarity of one's foragers: rarer chambers house far more for their size, each kind has a `limit`, and land, queens and research add little by themselves (land up to 80 a place; queens, Bunk Beds and the supercolony a share of what chambers house, `workers.mult`). The cap (`workers.cap`, the Crowd research) should lie above what a colony of its time wants. Every forager brings in more per worker than the one before it (`tests/unit/economy.spec`), so an upgrade never hurts.
+
+A colony from before these numbers gets fitting chambers once (`housingGift`, `claims.housing`), shown in the welcome window. `Facts.chamber` tells what a chamber would do for this player's goods (`Production.gain`); the shop, the counter, the labels and the building's card all say how many workers are missing and to build a chamber. After changing `jobs` or what chambers house, run `tools/pacing`: "staffed" should be close to "workers". `FocusDig` sends all diggers to one site; `QueueResearch` lines up research that starts, and is paid, when a slot is free.
 
 ## Away and back
 

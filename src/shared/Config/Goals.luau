@@ -100,7 +100,8 @@ local list: { Goal } = {
 		need = 1,
 		amber = 25,
 		have = function(me)
-			return count(me.queens.met)
+			-- where Roblox allows no invitations nobody may be stuck on this
+			return if me.derived.noInvites then 1 else count(me.queens.met)
 		end,
 	},
 	{

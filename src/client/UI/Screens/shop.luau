@@ -264,6 +264,9 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 		Parent = card,
 	}, 5)
 	local facts = Facts.building(def)
+	if def.workers then
+		facts[1] = { icon = "worker", text = Facts.chamber(State.me, def) }
+	end
 	local row = Ui.frame({
 		Position = UDim2.fromOffset(HERO, 76),
 		Size = UDim2.fromOffset(textWidth, 84),
@@ -553,6 +556,9 @@ local function department(ctx: Window.Context)
 	local function feature()
 		local choice = pick(kind)
 		local key = if choice then choice.def.id .. choice.why else ""
+		if choice and choice.def.workers then
+			key ..= Facts.chamber(State.me, choice.def)
+		end
 		if key ~= shown then
 			shown = key
 			Ui.clear(top)
@@ -661,6 +667,9 @@ local function department(ctx: Window.Context)
 				card.setStamp("NOT ON THE SHELF", "stone")
 			else
 				card.setStamp(nil)
+			end
+			if def.workers then
+				card.setPitch(Facts.chamber(me, def))
 			end
 			local others = if full then Facts.others(me, def) else nil -- more of the same, some other way
 			coin.Visible = not locked and not full and not wishable

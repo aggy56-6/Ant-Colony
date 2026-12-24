@@ -18,6 +18,7 @@ local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Economy = require(Shared.Logic.Economy)
 local Lineup = require(Shared.Logic.Lineup)
+local Production = require(Shared.Logic.Production)
 local Format = require(Shared.Util.Format)
 
 export type Fact = { icon: string, text: string }
@@ -34,6 +35,24 @@ local PILE = Buildings.get("crumb_pile")
 function Facts.fills(workers: number): string
 	local piles = workers // (PILE.jobs or 1)
 	return if piles < 1 then "" else `, fills {piles} {PILE.name}{if piles > 1 then "s" else ""}`
+end
+
+-- The same for a player who has foragers already: what this chamber would do for them, right now.
+function Facts.chamber(me: Types.PlayerState, def: Types.BuildingDef): string
+	local derived = me.derived
+	local more = math.floor((def.workers or 0) * derived.workerMult)
+	local room = derived.workerCap - derived.workers
+	local needed = derived.jobs - derived.employed
+	if derived.employed == 0 then
+		return Facts.headline(def).text
+	elseif needed <= 0 then
+		return `+{Format.short(more)} workers for new foragers`
+	elseif room <= 0 then
+		local learn = Facts.raises(me, "workers.cap")
+		return if learn then `No room! Learn {learn.name}` else "Your colony is full of workers"
+	end
+	local gain = Production.gain(me.buildings, derived.output, math.min(more, room)) or 0
+	return `+{Format.short(more)} workers: {if gain < 0.01 then "a bit" else Facts.pct(gain)} more goods`
 end
 
 -- The one line that sells a building: what it makes, houses or hatches.
@@ -322,9 +341,12 @@ function Facts.workforce(me: Types.PlayerState): (string, boolean, string)
 	local have, wanted = me.derived.workers, me.derived.jobs
 	local own = `Workers: {Format.short(have)}`
 	if wanted > have then
+		local learn = if have >= me.derived.workerCap then Facts.raises(me, "workers.cap") else nil
 		return `{own}, {Format.short(wanted - have)} needed`,
 			true,
-			`Your foragers want {wanted} workers, but you have {have}. Build chambers to make goods faster!`
+			if learn
+				then `You have no room for more workers. Learn {learn.name}, then build a chamber!`
+				else `Your foragers need {wanted - have} more workers. Build a chamber! It is a home for workers.`
 	end
 	return `{own}, {Format.short(have - wanted)} free`,
 		false,

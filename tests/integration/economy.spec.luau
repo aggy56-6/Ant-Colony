@@ -353,7 +353,7 @@ return {
 		t.eq(c2.data.research.done.crowd_1, nil)
 		h2:advance(35, 1)
 		t.eq(c2.data.research.done.crowd_1, true)
-		t.eq(c2.data.derived.workerCap, 200)
+		t.eq(c2.data.derived.workerCap, 350)
 		local h3, _, c3 = rejoin(h2, p2, 3600)
 		t.ok(c3.data.buildings[uid].built)
 		t.eq(#c3.data.digQueue, 0)
@@ -513,14 +513,20 @@ return {
 		local vat, vault = put("jelly_vat", 24, 0), put("golden_vault", 34, 0)
 		b[vat].lastTick, b[vault].lastTick = h.epoch + h.time, h.epoch + h.time
 		c:set({ "materials" }, { honey = 5 })
+		c:set({ "claims" }, {})
 		local h2, p2, c2 = rejoin(h, p, 60)
 		local out = c2.data.derived.output
-		t.eq({ out[vat].crew, out[vat].jobs }, { 8, 22 }, "the best one gets everybody there is")
+		t.eq({ out[vat].crew, out[vat].jobs }, { 8, 70 }, "the best one gets everybody there is")
 		t.ok(out[vat].rate > 0)
-		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 15 })
+		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 29 })
 		t.ok(c2.data.buildings[vault].stored >= 50, "what was made is still there")
 		t.eq(c2.data.materials.honey, 5)
 		t.ok(h2:request(p2, "Collect", vault))
+		t.eq(c2.data.derived.away.gift, { id = "spiral_mound", count = 1 }, "homes for the workers it lacks")
+		t.eq(c2.data.inventory.spiral_mound, 1)
+		h2:settle(p2)
+		local _, _, c3 = rejoin(h2, p2, 60)
+		t.eq(c3.data.derived.away.gift, nil, "only once")
 		h:assertClean()
 		h2:assertClean()
 	end,
@@ -585,7 +591,7 @@ return {
 		pass(Shop, "double_workers").id, pass(Shop, "double_sugar").id = 33, 77
 		h.passes["1:33"] = true
 		local p, c = join(h, "A", 1)
-		t.eq(c.data.derived.workerCap, 450)
+		t.eq(c.data.derived.workerCap, 900)
 		t.eq(c.data.derived.workers, 16, "doubled chambers")
 		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 77, true)
 		h:advance(5)
@@ -989,9 +995,9 @@ return {
 		h:settle(p)
 
 		local h2, _, c2 = rejoin(h, p, 3600)
-		t.eq(c2.data.amber, 8)
+		t.eq(c2.data.amber, 10)
 		local summary = t.ok(c2.data.derived.away)
-		t.eq(summary.amber, 8)
+		t.eq(summary.amber, 10)
 		t.eq(summary.goods.crumbs + c2.data.materials.crumbs, 720, "with what was carried already")
 		t.ok(summary.full, "no room for more")
 		t.eq(summary.limit, nil, "nothing was cut off")

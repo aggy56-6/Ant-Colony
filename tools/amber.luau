@@ -23,6 +23,7 @@ local FIRST_HOUR_OF_LAND = 0.4 -- the share of the script a colony manages on it
 local BOSS_AMBER = 22 -- 15 to 60 for each boss; one shows up in about three hours of four
 -- Last Ant Standing: how often somebody who is there while the mound is open goes in, and with what skill
 local TRIAL = { share = 0.6, skill = "average" }
+local SEEPS = { count = 2, from = 2 } -- bought after this day
 local PLAYERS = {
 	{ name = "casual, 1 h a day", visits = { { 18.2, 19.2 } } },
 	{ name = "active, 4 h a day", visits = { { 9.1, 10.6 }, { 17.2, 19.7 } } },
@@ -39,6 +40,7 @@ local ORDER = {
 	"amber drops",
 	"first land",
 	"last ant",
+	"amber seeps",
 }
 
 local function dice(seed)
@@ -63,6 +65,7 @@ for _, who in PLAYERS do
 	end
 	local start, seen, stage, bosses, lastVisit = nil, nil, 0, 0, -1
 	local soldiers = 0
+	local dripped = 0
 	local trialDice, trialReady, trialDay, trialToday = dice(SEED), 0, 0, 0
 	Bot.play({
 		fresh = true,
@@ -79,6 +82,17 @@ for _, who in PLAYERS do
 			if played < lastVisit or seen ~= colony then
 				seen, stage, bosses = colony, 0, 0
 				soldiers = 0
+			end
+			if day > SEEPS.from then
+				local seep = h:shared("Config/Game").AMBER_SEEP
+				if played < dripped then -- a new visit: what the time away has filled
+					dripped = 0
+					note("amber seeps", day, SEEPS.count * seep.pool)
+				end
+				while played - dripped >= seep.seconds do
+					dripped += seep.seconds
+					note("amber seeps", day, SEEPS.count * seep.amber)
+				end
 			end
 			lastVisit = played
 			if soldiers == 0 then

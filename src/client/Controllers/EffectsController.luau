@@ -21,6 +21,8 @@ local State = require(Client.State)
 local Movers = require(Client.Effects.Movers)
 local Particles = require(Client.Effects.Particles)
 local Shake = require(Client.Effects.Shake)
+local Theme = require(Client.UI.Theme)
+local Labels = require(Client.World.Labels)
 local UnitRenderer = require(script.Parent.UnitRenderer)
 
 local EffectsController = {}
@@ -320,6 +322,15 @@ local function onEffect(name: string, payload: any)
 		thornShots(payload)
 	elseif name == "sale" then
 		sale(payload)
+	elseif name == "drip" then -- an Amber Seep paid
+		local slot = mySlot()
+		local b = State.me.buildings[payload.uid]
+		local at = slot and b and buildingAt(slot, b)
+		if at and inView(at, 420) then
+			Labels.gain(at + Vector3.new(0, 7, 0), payload.amber, Theme.amber)
+			Particles.burst("spark", at + Vector3.new(0, 4, 0), GOLD, 26, 2)
+			Bridge.sound:Fire("collect")
+		end
 	elseif name == "mutation" then
 		local slot = mySlot()
 		local b = State.me.buildings[payload.uid]

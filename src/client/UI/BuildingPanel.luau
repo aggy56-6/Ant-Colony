@@ -8,6 +8,7 @@ local Pointer = require(Client.World.Pointer)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
+local Game = require(Shared.Config.Game)
 local Mutations = require(Shared.Config.Mutations)
 local Digging = require(Shared.Logic.Digging)
 local Production = require(Shared.Logic.Production)
@@ -294,11 +295,11 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				if crew == 0 then Theme.bad elseif short then Theme.tones.honey.light else nil
 			)
 			if crew == 0 then
-				line("no", "Nobody works here, so it makes nothing!", Theme.bad)
+				line("no", `Makes nothing! Needs {jobs} workers. Build a chamber!`, Theme.bad)
 			elseif short then
 				line(
 					"speed",
-					`Making {Facts.pct(crew / jobs)} speed. It needs more workers!`,
+					`Making {Facts.pct(crew / jobs)} speed. Needs {jobs - crew} more workers. Build a chamber!`,
 					Theme.tones.honey.light
 				)
 			end
@@ -365,6 +366,21 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			end
 			if power then
 				line("night", power, Theme.tones.honey.light, 62)
+			elseif def.tag == "amber" then
+				line("amber", def.desc)
+				local clock = line("clock", "")
+				local function count()
+					local seep = State.me.buildings[uid] or b
+					local left = seep.lastTick + Game.AMBER_SEEP.seconds - Clock.now()
+					clock.Text =
+						`+{Game.AMBER_SEEP.amber} Amber in {Format.time(math.max(1, math.ceil(left)))}`
+				end
+				count()
+				task.spawn(function()
+					while task.wait(1) and clock.Parent do
+						count()
+					end
+				end)
 			elseif def.kind == "special" then
 				line("flag", def.desc)
 			end
