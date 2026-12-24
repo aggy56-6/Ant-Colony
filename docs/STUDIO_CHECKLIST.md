@@ -58,6 +58,11 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - Queue four buildings, leave for a minute and come back. Good: only those with diggers went on, and the window says how many start now. Rejoin at once. Good: the window opens then too.
 - Open Queens, tap several, roll one, crown one. Good: each moves in her own way, and the crowned one stands at your Queen's Court, also for a second player. Report: FPS beside her.
 
+**Queens** (Royal Favour, levels, selling)
+- `/amber 9000`, then invite queens until one comes again. Good: the reveal asks "Keep her" or "Refund", also with a controller (A never invites a second one behind it). Leave at that question and rejoin. Good: a "!" on Queens, and the question waits in the Invite tab.
+- Look at the bars of Royal Favour. Good: "Epic in 3" counts down with every invite, and on the last one the chances below show only Epic and better.
+- My Queens: keep a copy, crown her, sell one. Good: the dots and her boosts go up and down, a rare or last one asks first, and the crowned one leaves her court when the last copy is sold.
+
 **Tips**
 - On a phone, tap the label over a forager, also one some way off. Good: it empties at once, no card opens, and the label is easy to hit. Report: labels that cover each other.
 - After the tutorial, open a forager's card three times and close it. Good: a small tip comes up after a few seconds with an arrow over a forager; it goes away with a tap, by itself, or with a cheer once you do it. Settings > Tips lists all of them for your device.

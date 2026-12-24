@@ -147,9 +147,7 @@ export type QueenDef = {
 	name: string,
 	title: string,
 	rarity: Rarity,
-	weight: number, -- drop weight, percent
-	desc: string,
-	modifiers: { Modifier },
+	modifiers: { Modifier }, -- at her first level, see Logic/Court
 	color: Color3,
 }
 
@@ -232,7 +230,16 @@ export type Profile = {
 	digQueue: { string }, -- uids in priority order
 	digFocus: string?, -- the building every digger works on
 	research: { done: { [string]: boolean }, active: { [string]: number }, queue: { string } }, -- active: id -> doneAt
-	queens: { owned: { [string]: number }, equipped: { string }, rolls: number, freeRollUsed: boolean },
+	-- owned: copies kept, which are her level; met: everyone who ever came, sold ones too; pending: a guest who is here
+	-- already, waiting for "keep" or "refund", with the Amber that would come back
+	queens: {
+		owned: { [string]: number },
+		met: { [string]: boolean },
+		equipped: { string },
+		rolls: number,
+		freeRollUsed: boolean,
+		pending: { id: string, refund: number }?,
+	},
 	crafting: { [string]: CraftSlot }, -- "1", "2"...
 	quests: { day: number, slots: { QuestSlot }, completed: number, tierClaimed: number },
 	-- hour = of the unix clock; captured = territory ids that counted this hour; duels = beaten soldiers of players that did

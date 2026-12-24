@@ -111,7 +111,7 @@ local Tracking = {
 			{
 				name = "first_queen",
 				reached = function(look)
-					return has(look.me.queens.owned)
+					return has(look.me.queens.met)
 				end,
 			},
 			{
@@ -218,6 +218,7 @@ local Tracking = {
 		DailyService = { sku = "calendar", kind = "TimedReward" },
 		ProductionService = { sku = "amber_seeps", kind = "TimedReward" },
 		QueenService = { sku = "duplicate_queens", kind = "Gameplay" },
+		queen_sold = { sku = "sold_queens", kind = "Shop" },
 		ShopService = { sku = "codes", kind = "Gameplay" },
 		BuildingService = { sku = "sold_buildings", kind = "Shop" },
 		SupercolonyService = { sku = "supercolony", kind = "Gameplay" },

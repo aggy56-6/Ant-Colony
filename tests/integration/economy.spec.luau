@@ -13,6 +13,7 @@ local function boot(options)
 			"BotService",
 			"WorldService",
 			"LeaderboardService",
+			"TrialService", -- it copies the army
 			"DevService",
 		}
 	do
@@ -594,23 +595,36 @@ return {
 		build(h, p, c, "queens_court", 26, 0)
 		local ok, first = h:request(p, "RollQueen")
 		t.ok(ok, first)
+		t.eq(first.duplicate, false)
 		t.eq(h:request(p, "RollQueen"), false, "no Amber")
 		t.eq(c.data.amber, 0)
 		c.data.amber = 125 * 40
-		local refunds = 0
-		for _ = 1, 40 do
+		local back = 0
+		for i = 1, 40 do
 			h:advance(1, 0.5)
 			local rolled, r = h:request(p, "RollQueen")
 			t.ok(rolled, r)
-			refunds += r.amber
+			t.eq(r.full or not r.duplicate, c.data.queens.pending == nil)
+			if r.full then
+				back += r.amber
+			elseif r.duplicate then
+				t.ok(r.amber >= 62)
+				local before = c.data.queens.owned[r.id]
+				t.ok(h:request(p, "AnswerQueen", i % 2 == 0))
+				t.eq(c.data.queens.owned[r.id], before + (if i % 2 == 0 then 1 else 0))
+				back += if i % 2 == 0 then 0 else r.amber
+				t.eq(h:request(p, "AnswerQueen", false), false, "only once")
+			end
 		end
-		t.eq(c.data.amber, refunds)
-		t.ok(refunds > 0)
+		t.eq(c.data.amber, back)
+		t.ok(back > 0)
+		t.eq(c.data.queens.rolls, 41)
+		c.data.queens.owned = {}
 		t.eq(h:request(p, "EquipQueen", "nobody", true), false)
 		c.data.queens.owned.goldie = 1
 		c.data.queens.owned.sorrel = 1
 		t.ok(h:request(p, "EquipQueen", "goldie", true))
-		t.eq(c.data.derived.incomeMult, 1.3)
+		t.eq(c.data.derived.incomeMult, 1.45)
 		t.eq(h:request(p, "EquipQueen", "goldie", true), false)
 		t.eq(h:request(p, "EquipQueen", "sorrel", true), false, "one throne")
 		t.ok(h:request(p, "EquipQueen", "goldie", false))
@@ -624,6 +638,65 @@ return {
 		build(strict, p2, c2, "queens_court", 26, 0)
 		t.eq(strict:request(p2, "RollQueen"), false)
 		t.eq(c2.data.queens.freeRollUsed, false)
+	end,
+	["queens: an unanswered guest survives leaving, and stays when the next one is invited"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		c:set({ "research", "done", "royal_court" }, true)
+		build(h, p, c, "queens_court", 26, 0)
+		local Queens = h:shared("Config/Queens")
+		-- everybody is here, so whoever comes was here before
+		for _, q in Queens.list do
+			c:set({ "queens", "owned", q.id }, 1)
+		end
+		c:set({ "queens", "freeRollUsed" }, true)
+		c:set({ "queens", "rolls" }, 5)
+		c:set({ "amber" }, 250)
+		t.ok(h:request(p, "RollQueen"))
+		local guest = t.ok(c.data.queens.pending)
+		h:leave(p)
+		h:advance(1)
+		p, c = join(h, "A", 1)
+		t.eq(c.data.queens.pending, guest)
+		t.eq(c.data.amber, 125)
+		h:advance(1)
+		t.ok(h:request(p, "RollQueen"))
+		t.eq(c.data.queens.owned[guest.id], 2, "kept")
+		local second = c.data.queens.pending
+		t.ok(h:request(p, "AnswerQueen", false))
+		t.eq(c.data.amber, second.refund)
+		h:advance(1)
+		c:set({ "amber" }, 0)
+		t.eq(h:request(p, "RollQueen"), false)
+		h:assertClean()
+	end,
+	["queens: levels make a crown stronger; selling takes a copy, then the crown, and she stays met"] = function(
+		t
+	)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local Queens = h:shared("Config/Queens")
+		t.eq(h:request(p, "SellQueen", "goldie"), false)
+		t.eq(h:request(p, "SellQueen", "nobody"), false)
+		c:set({ "queens", "owned" }, { goldie = 2 })
+		c:set({ "queens", "met" }, { goldie = true })
+		c:set({ "queens", "pending" }, { id = "goldie", refund = 62 })
+		t.ok(h:request(p, "EquipQueen", "goldie", true))
+		t.eq(c.data.derived.incomeMult, 1.54)
+		t.ok(h:request(p, "AnswerQueen", true))
+		t.eq(c.data.derived.incomeMult, 1.63, "a kept copy counts at once")
+		for left = 2, 0, -1 do
+			local before = c.data.amber
+			t.ok(h:request(p, "SellQueen", "goldie"))
+			t.eq(c.data.amber, before + Queens.sell.Legendary)
+			t.eq(c.data.queens.owned.goldie, if left > 0 then left else nil)
+			t.eq(#c.data.queens.equipped, if left > 0 then 1 else 0)
+			h:advance(1)
+		end
+		t.eq(c.data.derived.incomeMult, 1)
+		t.eq(h:request(p, "SellQueen", "goldie"), false)
+		t.eq(c.data.queens.met.goldie, true)
+		h:assertClean()
 	end,
 	["crafting takes its inputs once and pays out once"] = function(t)
 		local h = boot()

@@ -45,7 +45,7 @@ Someone who skips the tutorial stops in its funnel at that card, so check Tutori
 **Which offer works?** OfferBought divided by OfferShown, by product. Under 2% is weak. Many OfferClosed for one product: try a lower price.
 
 ## Economy (Analytics > Economy)
-Sugar and Amber, in and out, with where from ("sales", "bosses", "robux") and what for ("buildings", "research", "queens", "night_market"). Sent every five minutes and on leaving.
+Sugar and Amber, in and out, with where from ("sales", "bosses", "sold_queens", "robux") and what for ("buildings", "research", "queens", "night_market"). Sent every five minutes and on leaving.
 - Far more Sugar in than out: late players have nothing to buy.
 - Amber balance near zero with few sales: free Amber is too rare to teach people what it is for.
 

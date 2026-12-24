@@ -37,7 +37,9 @@ return {
 		StartResearch = { args = { id }, rate = 5 },
 		QueueResearch = { args = { id, T.bool }, rate = 5 }, -- true adds it to the end of the queue, false takes it out
 		RollQueen = { args = {}, rate = 2 },
+		AnswerQueen = { args = { T.bool }, rate = 3 }, -- the guest in queens.pending: true keeps her, false takes the Amber
 		EquipQueen = { args = { id, T.bool }, rate = 5 },
+		SellQueen = { args = { id }, rate = 4 }, -- one copy; the last one steps down first. Result = Amber
 		Craft = { args = { id }, rate = 3 },
 		ClaimCraft = { args = { T.str(2) }, rate = 5 },
 		UnlockCraftTier = { args = { T.int(2, 3) }, rate = 2 },
@@ -96,7 +98,7 @@ return {
 		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"reward", text: string); quiet = info that has its own sound elsewhere
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
 		-- "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
-		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key,
+		-- "queenRoll" QueenService.Roll, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
 		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers

@@ -186,7 +186,7 @@ local list: { Goal } = {
 		need = 1,
 		amber = 25,
 		have = function(me)
-			return count(me.queens.owned)
+			return count(me.queens.met)
 		end,
 	},
 	{

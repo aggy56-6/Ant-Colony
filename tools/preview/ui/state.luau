@@ -80,8 +80,9 @@ return function(h, shared)
 		},
 		queens = {
 			owned = { clove = 2, breeze = 1, marigold = 1, umbra = 1 },
+			met = { clove = true, breeze = true, marigold = true, umbra = true, fern = true },
 			equipped = { "marigold" },
-			rolls = 5,
+			rolls = 87,
 			freeRollUsed = true,
 		},
 		crafting = { ["1"] = { recipe = "elder_marker", doneAt = now + 640 } },

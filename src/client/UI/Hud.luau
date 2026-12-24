@@ -456,7 +456,9 @@ function Hud.mount(layer: Instance): Hud
 		craftBadge(if done > 0 then tostring(done) else nil)
 	end)
 	observe("me.queens", function(queens: any)
-		queenBadge(if not queens.freeRollUsed and me().research.done.royal_court then "!" else nil)
+		queenBadge(
+			if queens.pending or not queens.freeRollUsed and me().research.done.royal_court then "!" else nil
+		)
 	end)
 
 	---------------------------------------------------------------- wallet

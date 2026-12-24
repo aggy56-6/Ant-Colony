@@ -691,8 +691,22 @@ local SHOTS = {
 	{
 		"queens_reveal",
 		function(w)
-			w.effect("queenRoll", { id = "aurora", duplicate = false, amber = 0 })
+			w.effect("queenRoll", { id = "aurora", duplicate = false, level = 1, amber = 0, full = false })
 			w.h:advance(5)
+		end,
+	},
+	{
+		"queens_again",
+		function(w)
+			w.effect("queenRoll", { id = "marigold", duplicate = true, level = 2, amber = 62, full = false })
+			w.h:advance(5)
+		end,
+	},
+	{
+		"queens_waiting",
+		screen("queens"),
+		function(me)
+			me.queens.pending = { id = "marigold", refund = 62 }
 		end,
 	},
 	{ "craft", screen("craft") },

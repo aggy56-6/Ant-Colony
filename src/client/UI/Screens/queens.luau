@@ -8,7 +8,8 @@ local State = require(Client.State)
 local Game = require(Shared.Config.Game)
 local Queens = require(Shared.Config.Queens)
 local Research = require(Shared.Config.Research)
-local Economy = require(Shared.Logic.Economy)
+local Rarity = require(Shared.Config.Rarity)
+local Court = require(Shared.Logic.Court)
 local Types = require(Shared.Types)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
@@ -16,15 +17,18 @@ local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
 local QueenView = require(UI.QueenView)
+local Reveal = require(UI.Reveal)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
 
--- Small chances need more digits: 0.005% must not read as 0%.
+-- Small chances need more digits: 0.02% must not read as 0%.
 local function chanceText(chance: number): string
 	local p = chance * 100
-	return string.format(if p >= 1 then "%.1f%%" elseif p >= 0.1 then "%.2f%%" else "%.4f%%", p)
+	return if p == 0
+		then "0%"
+		else string.format(if p >= 1 then "%.1f%%" elseif p >= 0.1 then "%.2f%%" else "%.3f%%", p)
 end
 
 local function hasCourt(): boolean
@@ -37,6 +41,7 @@ local function hasCourt(): boolean
 end
 
 local PARADE = 7 -- seconds each guest has on the stand
+local FAVOUR = 137 -- height of the card that shows it
 local PORTRAIT = 86 -- where the name begins beside a queen in the list
 local function court(ctx: Window.Context)
 	local oddsWidth = math.min(470, ctx.width * 0.42)
@@ -148,28 +153,80 @@ local function court(ctx: Window.Context)
 	}, function(button)
 		Actions.send(button, nil, "RollQueen") -- the reveal is started by the server's queenRoll effect
 	end, Icons.at("amber", 42))
+	-- Someone who came again waits here until she is answered, also after a lost connection.
+	local answers = Ui.frame({
+		Name = "Answers",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.new(1, -24, 0, View.touch + 8),
+		Visible = false,
+		ZIndex = 5,
+		Parent = stage,
+	}, { Ui.list("x", 12, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+	local function answer(order: number, tone: string, keep: boolean, icon: GuiObject?): Ui.Button
+		return Ui.button("", tone, {
+			LayoutOrder = order,
+			Size = UDim2.new(0.5, -6, 1, 0),
+			TextSize = 26,
+			Parent = answers,
+		}, function(button)
+			Actions.send(button, function()
+				Bridge.sound:Fire("reward")
+			end, "AnswerQueen", keep)
+		end, icon)
+	end
+	local keep, refund = answer(1, "leaf", true), answer(2, "honey", false, Icons.at("amber", 32))
+
+	-- How long until each rarity is certain
+	local BAR, GAP = 26, 6
+	local favour = Ui.card({
+		Name = "Favour",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(oddsWidth, FAVOUR),
+		Parent = ctx.body,
+	}, {
+		Ui.fit("Royal Favour: a sure visit from...", 22, {
+			Position = UDim2.fromOffset(16, 7),
+			Size = UDim2.new(1, -32, 0, 27),
+		}) :: any,
+	})
+	local bars: { Ui.Bar } = {}
+	local barWidth = (oddsWidth - 28 - GAP) / 2
+	for i, step in Queens.favour do
+		bars[i] = Ui.bar(Cards.tint(step.rarity), {
+			Position = UDim2.fromOffset(14 + (i - 1) % 2 * (barWidth + GAP), 37 + (i - 1) // 2 * (BAR + GAP)),
+			Size = UDim2.fromOffset(barWidth, BAR),
+			Parent = favour,
+		}, 20)
+	end
 
 	local odds = Ui.card({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0, oddsWidth, 1, 0),
+		Position = UDim2.new(1, 0, 0, FAVOUR + 10),
+		Size = UDim2.new(0, oddsWidth, 1, -FAVOUR - 10),
 		Parent = ctx.body,
 	}, {
-		Ui.label("Chances", 26, { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 30) }) :: any,
+		Ui.fit("Chances for the next guest", 24, {
+			Position = UDim2.fromOffset(16, 8),
+			Size = UDim2.new(1, -32, 0, 30),
+		}) :: any,
 	})
 	local listing = Ui.scroll({
-		Position = UDim2.fromOffset(10, 46),
-		Size = UDim2.new(1, -16, 1, -56),
+		Position = UDim2.fromOffset(10, 42),
+		Size = UDim2.new(1, -16, 1, -52),
 		Parent = odds,
 	}, { Ui.list("y", 6), Ui.pad(2, 4, 6, 2) })
-	local row = math.max(56, View.touch)
+	local tall = if View.compact then 66 else 46 -- her boosts: up to three lines on a phone
+	local row = 34 + tall
 	local chances: { [string]: TextLabel } = {}
 	local names: { [string]: TextLabel } = {}
+	local words: { [string]: TextLabel } = {}
 	for i, queen in Queens.list do
 		local color = Cards.tint(queen.rarity)
 		local chance = Ui.fit("", 21, {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -10, 0, 13),
+			Position = UDim2.new(1, -12, 0, 6),
 			Size = UDim2.fromOffset(92, 24),
 			TextXAlignment = Enum.TextXAlignment.Right,
 		})
@@ -178,6 +235,14 @@ local function court(ctx: Window.Context)
 			21,
 			{ Position = UDim2.fromOffset(PORTRAIT, 6), Size = UDim2.new(1, -PORTRAIT - 108, 0, 23) }
 		)
+		local boosts = Ui.fit("", 20, {
+			FontFace = Theme.body,
+			TextColor3 = Theme.text,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Position = UDim2.fromOffset(PORTRAIT, 31),
+			Size = UDim2.new(1, -PORTRAIT - 12, 0, tall),
+		})
 		local _, body = Ui.pressable({
 			Name = queen.id,
 			LayoutOrder = i,
@@ -207,41 +272,74 @@ local function court(ctx: Window.Context)
 				ZIndex = 2,
 			}, nil, (PORTRAIT - 14) / row),
 			name,
-			Ui.fit(queen.desc, 18, {
-				FontFace = Theme.body,
-				TextColor3 = Theme.text,
-				Position = UDim2.fromOffset(PORTRAIT, 29),
-				Size = UDim2.new(1, -PORTRAIT - 108, 0, 20),
-			}),
+			boosts,
 			chance,
 		})
 		chances[queen.id] = chance
 		names[queen.id] = name
+		words[queen.id] = boosts
 	end
+	local waiting: { id: string, refund: number }? = nil -- the guest to answer, once her reveal is over
 	local function paint()
 		local me = State.me
+		local queens = me.queens
+		local next = Court.chances(queens.rolls, me.derived.queenLuck, queens.owned)
 		for _, queen in Queens.list do
-			chances[queen.id].Text = chanceText(Economy.queenChance(queen, me.derived.queenLuck))
-			names[queen.id].Text = queen.name .. (if me.queens.owned[queen.id] then "  (yours)" else "")
+			local level = queens.owned[queen.id]
+			chances[queen.id].Text = chanceText(next[queen.id])
+			names[queen.id].Text = queen.name .. (if level then `  (level {level})` else "")
+			words[queen.id].Text = Court.words(queen, level or 1)
+		end
+		for i, step in Queens.favour do
+			local left = Court.left(queens.rolls, step.every)
+			bars[i].set(
+				(step.every - left + 1) / step.every,
+				if left == 1 then `{step.rarity} now!` else `{step.rarity} in {left}`
+			)
 		end
 		local ready = hasCourt()
-		roll.setEnabled(ready)
-		roll.setText(
-			if not me.queens.freeRollUsed then "First one free!" else `Invite: {Game.QUEEN_ROLL_COST}`
-		)
-		note.Text = if ready
-			then "Duplicates turn into Amber"
-			elseif me.research.done.royal_court then "Build a Queen's Court to invite queens"
-			else `Learn {Research.byId.royal_court.name} to unlock the Queen's Court`
+		waiting = if queens.pending then waiting else nil
+		local guest = waiting
+		roll.root.Visible, answers.Visible = guest == nil, guest ~= nil
+		roll.setEnabled(ready and queens.pending == nil)
+		roll.setText(if not queens.freeRollUsed then "First one free!" else `Invite: {Game.QUEEN_ROLL_COST}`)
+		if guest then
+			keep.setText(`Keep: level {(queens.owned[guest.id] or 0) + 1}`)
+			refund.setText(`Refund {guest.refund}`)
+			note.Text = `{Queens.byId[guest.id].name} came again! Keep her or take Amber?`
+			picked = true
+			if shown ~= guest.id then
+				present(guest.id)
+			end
+			return
+		end
+		local sure = Court.sure(queens.rolls)
+		local first = Queens.favour[1]
+		note.Text = if not ready
+			then if me.research.done.royal_court
+				then "Build a Queen's Court to invite queens"
+				else `Learn {Research.byId.royal_court.name} to unlock the Queen's Court`
+			elseif sure == "Titan" then "The next guest is a Titan for sure!"
+			elseif sure then `The next guest is {sure} or better for sure!`
+			else `{first.rarity} or better within {Court.left(queens.rolls, first.every)} invites`
 	end
+	ctx.tick(function()
+		if waiting ~= State.me.queens.pending and not Reveal.busy() then
+			waiting = State.me.queens.pending
+			paint()
+		end
+	end)
 	ctx.observe("me.queens", paint)
 	ctx.observe("me.buildings", paint)
 	ctx.observe("me.derived.queenLuck", paint)
 end
 
+local SELL = 128 -- width of that button
+local ASK_FROM = 4 -- rarities from Epic on are never sold without a question
 local function collection(ctx: Window.Context)
 	local head = Ui.fit("", 25, { Size = UDim2.new(1, 0, 0, 32), Parent = ctx.body })
-	local TALL = 268 + View.touch - 54
+	local lines = if View.compact then 66 else 44 -- her boosts: up to three lines on a phone
+	local TALL = 224 + lines + View.touch - 54
 	local columns = math.max(2, math.floor((ctx.width + 12) / 262))
 	local cell = math.floor((ctx.width - 26 - 12 * (columns - 1)) / columns)
 	local grid = Ui.scroll({
@@ -252,20 +350,20 @@ local function collection(ctx: Window.Context)
 	type Card = {
 		queen: Types.QueenDef,
 		button: Ui.Button,
-		root: Frame,
-		count: TextLabel,
+		words: TextLabel,
+		level: (number) -> (),
 		show: (boolean) -> (),
+		here: (boolean) -> (),
 	}
 	local cards: { Card } = {}
 	for i, queen in Queens.list do
 		local owned = State.me.queens.owned[queen.id]
 		local color = Cards.tint(queen.rarity)
-		local pill, count = Ui.pill("", 18, Theme.soil, {
+		local dots, level = QueenView.dots(13, {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -7, 0, 7),
+			Position = UDim2.new(1, -16, 0, 14),
 			ZIndex = 3,
 		})
-		pill.Visible = (owned or 0) > 1
 		local well = Ui.frame({
 			Position = UDim2.fromOffset(8, 8),
 			Size = UDim2.new(1, -16, 0, 114),
@@ -278,6 +376,15 @@ local function collection(ctx: Window.Context)
 		Art.dress(well, Ui.shade(color, 0.3), cell - 16, 114, {
 			corner = 13,
 			light = if owned then Vector2.new(0.5, 0.55) else nil,
+		})
+		local back = Ui.gradient(color, color)
+		local words = Ui.fit("", 20, {
+			FontFace = Theme.body,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextColor3 = Theme.text,
+			Position = UDim2.fromOffset(10, 153),
+			Size = UDim2.new(1, -20, 0, lines),
 		})
 		local pane = Ui.frame({ Size = UDim2.new(1, 0, 0, 122) })
 		-- a crowned queen is alive, the others are pictures
@@ -303,42 +410,31 @@ local function collection(ctx: Window.Context)
 					alive.root:Destroy()
 					alive = nil
 				end
-				still = Icons.queen(queen.id, place, not State.me.queens.owned[queen.id], aspect)
+				still = Icons.queen(queen.id, place, not State.me.queens.met[queen.id], aspect)
 			end
 			ready = true
 		end
 		local root = Ui.frame({
-			LayoutOrder = if owned then i - 100 else i,
 			BackgroundColor3 = Theme.white,
 			Parent = grid,
 		}, {
 			Ui.corner(18),
 			Ui.stroke(4),
-			Ui.gradient(
-				if owned then Ui.shade(color, 0.05) else color:Lerp(Theme.paper, 0.6),
-				if owned then Ui.shade(color, -0.6) else Theme.paperDim
-			),
+			back,
 			well,
 			pane,
 			Ui.fit(`{queen.name}, {queen.title}`, 22, {
 				Position = UDim2.fromOffset(10, 127),
 				Size = UDim2.new(1, -20, 0, 25),
 			}, 2.5),
-			Ui.fit(queen.desc, 20, {
-				FontFace = Theme.body,
-				TextWrapped = true,
-				TextYAlignment = Enum.TextYAlignment.Top,
-				TextColor3 = Theme.text,
-				Position = UDim2.fromOffset(10, 153),
-				Size = UDim2.new(1, -20, 0, 44),
-			}),
+			words,
 		})
-		Ui.pill(queen.rarity, 16, Ui.shade(color, -0.35), {
+		Ui.pill(queen.rarity, 20, Ui.shade(color, -0.35), {
 			Position = UDim2.fromOffset(7, 7),
 			ZIndex = 3,
 			Parent = pane,
 		})
-		pill.Parent = pane
+		dots.Parent = pane
 		Art.dress(root, color, cell, TALL, { corner = 18, sign = "•", rim = if owned then 0.4 else 0.8 })
 		if owned and queen.rarity ~= "Common" then
 			Motion.drift(root, 18, 6, 0.18)
@@ -354,18 +450,77 @@ local function collection(ctx: Window.Context)
 				Bridge.sound:Fire("reward")
 			end, "EquipQueen", queen.id, table.find(State.me.queens.equipped, queen.id) == nil)
 		end)
-		table.insert(cards, { queen = queen, button = button, root = root, count = count, show = show })
+		local price = Queens.sell[queen.rarity]
+		local sell = Ui.button(`Sell {price}`, "bark", {
+			Name = "Sell",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -9, 1, -9),
+			Size = UDim2.fromOffset(SELL, View.touch),
+			TextSize = 20,
+			Parent = root,
+		}, function(self)
+			local queens = State.me.queens
+			local copies = queens.owned[queen.id] or 0
+			local function sold()
+				Actions.send(self, function()
+					Bridge.sound:Fire("reward")
+				end, "SellQueen", queen.id)
+			end
+			if copies > 1 and (table.find(Rarity.order, queen.rarity) or 1) < ASK_FROM then
+				sold()
+				return
+			end
+			Bridge.ask:Fire({
+				title = `Sell {queen.name}?`,
+				icon = "queens",
+				text = if copies > 1
+					then `One copy goes for {price} Amber. She drops to level {copies - 1}.`
+					elseif
+						table.find(queens.equipped, queen.id)
+					then `She gives up her crown and leaves for {price} Amber.`
+					else `She leaves your court for {price} Amber.`,
+				yes = "Sell",
+				tone = "berry",
+				onYes = sold,
+			})
+		end, Icons.at("amber", 24))
+		local function here(at: boolean)
+			root.LayoutOrder = if at then i - 100 else i
+			back.Color = ColorSequence.new(
+				if at then Ui.shade(color, 0.05) else color:Lerp(Theme.paper, 0.6),
+				if at then Ui.shade(color, -0.6) else Theme.paperDim
+			)
+			button.root.Size = UDim2.new(1, if at then -SELL - 24 else -18, 0, View.touch)
+			sell.root.Visible, dots.Visible = at, at
+		end
+		table.insert(cards, {
+			queen = queen,
+			button = button,
+			words = words,
+			level = level,
+			show = show,
+			here = here,
+		})
 	end
 	ctx.observe("me.queens", function()
 		local me = State.me
-		head.Text = `{#me.queens.equipped} of {me.derived.queenSlots} thrones filled`
+		head.Text =
+			`{#me.queens.equipped} of {me.derived.queenSlots} thrones filled. Keep her copies to raise her level.`
 		for _, card in cards do
 			local owned = me.queens.owned[card.queen.id]
 			local crowned = table.find(me.queens.equipped, card.queen.id) ~= nil
 			card.show(crowned)
-			card.count.Text = "x" .. (owned or 0)
+			card.here(owned ~= nil)
+			card.level(owned or 0)
+			card.words.Text = Court.words(card.queen, owned or 1)
 			card.button.setEnabled(owned ~= nil)
-			card.button.setText(if crowned then "Uncrown" elseif owned then "Crown" else "Not met yet")
+			card.button.setText(
+				if crowned
+					then "Uncrown"
+					elseif owned then "Crown"
+					elseif me.queens.met[card.queen.id] then "Not here now"
+					else "Not met yet"
+			)
 			card.button.setTone(if crowned then "berry" else "honey")
 		end
 	end)

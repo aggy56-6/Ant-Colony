@@ -233,6 +233,12 @@ local function run(t, minutes, seed)
 			request(i, "RollQueen")
 			request(i, "RollQueen")
 		end,
+		AnswerQueen = function(i)
+			request(i, "AnswerQueen", chance(0.5))
+		end,
+		SellQueen = function(i, data)
+			request(i, "SellQueen", anyKey(data.queens.owned) or pick(QUEENS))
+		end,
 		EquipQueen = function(i, data)
 			request(i, "EquipQueen", anyKey(data.queens.owned) or pick(QUEENS), chance(0.6))
 		end,
@@ -516,6 +522,12 @@ local function run(t, minutes, seed)
 				who .. " was paid too much for the fights"
 			)
 			t.ok(data.sugar >= 0 and data.amber >= 0, who .. " is in debt")
+			for id, copies in data.queens.owned do
+				t.ok(copies >= 1 and copies <= Queens.LEVELS, `{who} has {copies} of {id}`)
+			end
+			for _, id in data.queens.equipped do
+				t.ok(data.queens.owned[id], `{who} crowned {id}, who isn't there`)
+			end
 			for id, n in data.inventory do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end

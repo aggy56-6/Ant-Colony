@@ -6,7 +6,6 @@ local Game = require(Shared.Config.Game)
 local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
 local Rarity = require(Shared.Config.Rarity)
-local Queens = require(Shared.Config.Queens)
 local Pick = require(script.Parent.Pick)
 
 local Economy = {}
@@ -111,19 +110,6 @@ end
 function Economy.shopWeight(rarity: string, luck: number): number
 	local weight = Rarity.shopWeight[rarity] or 0
 	return if rarity == "Uncommon" then weight else weight * luck
-end
-
-function Economy.queenWeight(queen: Types.QueenDef, luck: number): number
-	return if queen.rarity == "Common" then queen.weight else queen.weight * luck
-end
-
--- True chance (0..1) of one queen at a given luck. Shown in the Queen's Court.
-function Economy.queenChance(queen: Types.QueenDef, luck: number): number
-	local total = 0
-	for _, q in Queens.list do
-		total += Economy.queenWeight(q, luck)
-	end
-	return Economy.queenWeight(queen, luck) / total
 end
 
 -- Today's shop with every unlocked building in stock as well.
