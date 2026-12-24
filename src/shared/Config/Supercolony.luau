@@ -42,12 +42,12 @@ local Supercolony = {
 	},
 	-- Two friends could beat each other's soldiers and trade land every day, while an honest war meets new faces. So every
 	-- rival is a purse: full for a stranger, and slow to fill up again. Soldiers and land come out of the same one.
-	VICTIM_CAP = 30, -- trophies in a full purse
-	VICTIM_REFILL = 5, -- that come back each day
-	DAY_CAP = 40, -- trophies a member can win a day in all, whatever the number of rivals
+	VICTIM_CAP = 15, -- trophies in a full purse
+	VICTIM_REFILL = 3, -- that come back each day
+	DAY_CAP = 20, -- trophies a member can win a day in all, whatever the number of rivals
 	-- Of those with land and bosses. Less than a rival gives, so that rivals stay the best way, but enough that a yard
 	-- without any still leads somewhere.
-	EXTRA_CAP = 20,
+	EXTRA_CAP = 12,
 	PARTED = 7 * 86400, -- seconds for which former members and their old group are worth nothing to each other
 	DONATE_MAX = 1e15,
 
@@ -77,7 +77,7 @@ local LAND = {
 	DewWell = 3,
 	FlowerLab = 4,
 	StumpFort = 4,
-	Picnic = 10,
+	Picnic = 8,
 }
 local BOSSES = { boss_mantis = 5, boss_wasp_queen = 7, boss_termite_king = 10 }
 

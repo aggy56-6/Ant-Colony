@@ -160,7 +160,11 @@ Cross-server groups. One shared document per group (`Data/GroupStore`) decides e
 - Donations, trophies and quest progress wait in numbered batches in the member's profile. A batch is sealed, saved, then added to the document, which remembers the last number seen. So a crash, a retry or a second server can't lose or double one.
 - Founding and joining save their intent (`op`) first; the next visit settles a crash half way.
 - Servers hear about changes through MessagingService, or at the latest from a poll every 60 s.
-- `Config/Supercolony.ways` lists every way to win trophies, with what the Trophies tab says about it. Soldiers of rivals are counted in `scoreKill` (`VICTIM_CAP` per rival and day). A row with a `metric` and `pays` is all another way needs: it is paid from `Bus.feat`, within `EXTRA_CAP` a day for all of them together. Land pays nothing if an ally or a member held it within the last `HANDOVER` seconds.
+- `Config/Supercolony.ways` lists every way to win trophies, with what the Trophies tab says about it. The rules are pure functions in `Logic/Supercolony` (`winSoldier`, `winLand`, `winBoss`), so `tools/trophies` uses the same ones. The counts live in the member's profile (`supercolony.day/won/extra/victims/places`), so a rejoin or another server changes nothing.
+- Friends must not be able to trade trophies. Every rival is a purse (`VICTIM_CAP`) that fills up slowly (`VICTIM_REFILL` a day) and pays for their soldiers and their land alike; a stranger's is full. A day pays `DAY_CAP` in all, `EXTRA_CAP` of it from land and bosses, and a place pays once a day. Former members and their old group are worth nothing to each other for `PARTED` seconds (`doc.left[uid].mate`; clients see `derived.parted`).
+- `Bus.conquered` tells when land was fought for: its garrison was beaten, or a holder lost it by force, with the number of soldiers they lost there. Land from a player pays at most one trophy for each of those. Land that lay open (given up, its holder gone: `territories.<id>.bare`) pays nothing until its garrison has been back.
+- The weekly group quests count kills and captures from `Bus.feat`, not `Bus.metric`, so a place counts once an hour.
+- Changed trophies, soldiers or land? Run `lune run tools/trophies`: a group of five active players should need two to four weeks for 1,000, a full one several days.
 - `UI/TrophyHunt` reads who and what in the yard is worth trophies (`plots.<slot>.tag` and `crest`, the player's own `supercolony`), for the Trophies tab, the war map and the notices.
 
 ## Units

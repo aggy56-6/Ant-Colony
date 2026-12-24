@@ -895,7 +895,14 @@ return {
 		-- given up and picked up before the garrison is back
 		t.ok(g.ask(1, "GiveUpTerritory", "twig_1"))
 		t.eq(g.territory("twig_1").bare, true)
-		g.ask(2, "SendArmy", "1", "twig_1")
+		t.ok(g.ask(2, "SendArmy", "1", "twig_1"))
+		for _ = 1, 80 do -- somebody stands by, so the garrison stays away
+			g.Territory.release("twig_1")
+			g.h:advance(0.5)
+			if (g.territory("twig_1").progress or 0) > 0 then
+				break
+			end
+		end
 		t.ok(g.falls("twig_1", "2", 40))
 		t.eq(#won, 3, "nobody lost it")
 		t.eq(g.territory("twig_1").bare, nil)

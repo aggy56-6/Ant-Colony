@@ -51,6 +51,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 - [ ] Last Ant Standing: type `/trial` to open the mound at once; otherwise it opens by the clock every 40 minutes. The boxer ant jumps out, the notice teleports, a run with keyboard, thumbstick and controller, the queen always visible, the Amber arrives, no second run
 - [ ] The Buy button's chime after a restock is pleasant; the quest bar folds and unfolds
 - [ ] Trophies tab with two supercolonies in one yard; ending an alliance with and without telling
+- [ ] War map with two supercolonies in one yard (two test clients). A rival's place says "Up to 4 trophies if defended": take it while their army stands there and trophies come, take it empty and none do
 - `/sugar 5m`, `/learn`, place strong barracks, then open War Room > The Picnic. Good: its guards are bigger species than before, elite ones dark red, and the card compares your power with theirs. Send everything: it is a long, close fight, and guards never change in the middle of it.
 - Send a strong army to a Twig Camp. Good: two heavy helpers climb out of the ground with a horn and a shake. Report: if it is too easy or no fun.
 - `/amber 9000`, wait for the Night Market or use `/item bolas_den`, `ambush_log`, `vampire_roost`, `jewel_spire`, `acid_crypt`, `eclipse_hall`. Good: you can see each power in a fight (webs, a hidden bug, healing, risen enemies, acid, a shield). Report: any you can't make out.
