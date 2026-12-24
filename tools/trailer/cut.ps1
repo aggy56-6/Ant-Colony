@@ -36,7 +36,7 @@ $grade = @{
 	trial = "curves=all='0/0 0.5/0.42 0.8/0.66 1/0.92',eq=saturation=1.08"
 	market = 'eq=gamma=1.25:contrast=1.04:saturation=1.08'
 }
-$SMASH = $at.boss + 2.8 # the Mantis hits the ground
+$SMASH = $at.boss + 2.65 # the Mantis hits the ground
 $STRIKE = $at.storm - $LAY + 1.1 * ($take.storm + 2 * $LAY) / 3.4 # the lightning
 $words = @( # picture, from, to, height of its middle
 	@('build', ($at.build + 1.5), ($at.grow - 0.1), 0.76),
@@ -44,7 +44,7 @@ $words = @( # picture, from, to, height of its middle
 	@('hatch', ($STRIKE + 0.25), ($at.tree_swarm - 0.05), 0.8),
 	@('fight', $at.clash, ($at.clash + 1.45), 0.76),
 	@('prosper', ($at.market + 0.7), ($at.race - 0.45), 0.76),
-	@('compete', ($at.race + 0.05), ($at.arena - 0.05), 0.8),
+	@('compete', ($at.race + 0.05), ($at.arena - 0.05), 0.92),
 	@('survive', ($at.arena + 0.1), ($at.boss - 0.1), 0.76),
 	@('name', ($at.empire + 0.9), $total, 0.42),
 	@('play', ($at.empire + 1.4), $total, 0.70)
@@ -56,7 +56,7 @@ $zoom = 1
 if ($Tall) {
 	$zoom = 0.76
 	foreach ($w in $words) {
-		if ($w[0] -eq 'name') { $w[0] = 'name_tall'; $w[3] = 0.36 } elseif ($w[0] -eq 'play') { $w[3] = 0.58 } else { $w[3] = 0.74 }
+		if ($w[0] -eq 'name') { $w[0] = 'name_tall'; $w[3] = 0.36 } elseif ($w[0] -eq 'play') { $w[3] = 0.58 } elseif ($w[0] -eq 'compete') { $w[3] = 0.86 } else { $w[3] = 0.74 }
 	}
 }
 $graph = "$work\graph.txt"

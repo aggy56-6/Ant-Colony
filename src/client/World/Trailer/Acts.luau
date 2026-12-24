@@ -30,6 +30,7 @@ export type Act = {
 	camera: boolean?, -- brings a camera of its own; else the one in Shots is used
 	play: boolean?, -- as the player sees it: avatar, buttons, labels
 	tall: boolean?, -- its layers can stand upright in a tall picture
+	aside: number?, -- studs its own camera steps to the right in a tall picture, which would cut off the one it is about
 	cues: { { at: number, run: () -> () } },
 }
 
@@ -82,11 +83,12 @@ local function tree(branch: string, from: string, to: string): Act
 		cues = {},
 	}
 end
-local function minigame(id: string): Act
+local function minigame(id: string, aside: number?): Act
 	return {
 		layers = { MiniGame = 1 },
 		rush = true,
 		camera = true,
+		aside = aside,
 		start = function(trove)
 			return Games.start(trove, id, tall())
 		end,
@@ -231,8 +233,8 @@ local acts: { [string]: Act } = {
 	},
 	tree_colony = tree("Colony", "crowd_1", "royal_court"),
 	tree_swarm = tree("Swarm", "bite_1", "swarm_1"),
-	race = minigame("ant_race"),
-	catch = minigame("leaf_catch"),
+	race = minigame("ant_race", -8),
+	catch = minigame("leaf_catch", 14),
 	dash = minigame("tunnel_dash"),
 	collect = {
 		layers = { Hud = 1 },

@@ -84,7 +84,7 @@ local function frameLayer(layer: Instance, zoom: number)
 end
 
 -- Takes everything off the screen that is not the yard: menus, labels, Roblox's own buttons and the avatar.
-local function clearStage(trove: Trove.Trove): ({ [string]: number }?, boolean) -> ()
+local function clearStage(trove: Trove.Trove): ({ [string]: number }?, boolean, boolean) -> ()
 	local player = Players.LocalPlayer :: Player
 	local gui = player:WaitForChild("PlayerGui")
 	local hidden: { [LayerCollector]: boolean } = {}
@@ -111,8 +111,8 @@ local function clearStage(trove: Trove.Trove): ({ [string]: number }?, boolean) 
 		end
 	end)
 	-- every frame: labels come and go with the distance, and the avatar resets itself. `keep` are layers the take shows
-	-- `play` is the player's own view: everything but what is in NEVER
-	return function(keep: { [string]: number }?, play: boolean)
+	-- `play` is the player's own view: everything but what is in NEVER; `body` shows the avatar
+	return function(keep: { [string]: number }?, play: boolean, body: boolean)
 		for _, child in gui:GetChildren() do
 			if child:IsA("LayerCollector") and child.Name ~= STEP then
 				local on = if play
@@ -144,7 +144,7 @@ local function clearStage(trove: Trove.Trove): ({ [string]: number }?, boolean) 
 		if character then
 			for _, part in character:GetDescendants() do
 				if part:IsA("BasePart") then
-					part.LocalTransparencyModifier = if play then 0 else 1
+					part.LocalTransparencyModifier = if body then 0 else 1
 				end
 			end
 		end
@@ -295,10 +295,12 @@ function Trailer.play(scene: string)
 					and since < (act.hide or math.huge)
 				then act.layers
 				else nil,
-			act ~= nil and act.play == true and not tall
+			act ~= nil and act.play == true and not tall,
+			act ~= nil and act.play == true
 		)
 		local view, fov = Shots.view(take, slot, since)
 		local function aim()
+			local view = if tall and act and act.aside then view * CFrame.new(act.aside, 0, 0) else view
 			camera.CameraType = Enum.CameraType.Scriptable -- a spawning avatar takes it back
 			camera.CFrame = if tall then view * CFrame.Angles(0, 0, math.pi / 2) else view
 			camera.FieldOfView = if tall then fov * (take.tall or TALL) else fov
