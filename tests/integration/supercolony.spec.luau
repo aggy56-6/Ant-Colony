@@ -638,12 +638,11 @@ return {
 		found(h, 2, "BEE")
 		found(h, 3, "CAT")
 		h:advance(1)
-		t.eq(war.kill(c1, "2", 12), 12)
-		t.eq(war.conquer(c1, "stump_2", "2", 12), 4, "a fort they lost a dozen for")
-		t.eq(war.kill(c1, "3", 8), 8)
-		t.eq(war.conquer(c1, "home_3", "3", 8), 2, "and a mound")
-		t.eq(war.conquer(c1, "picnic"), 10)
-		t.eq(war.kill(c1, "3", 50), Config.DAY_CAP - 36)
+		t.eq(war.kill(c1, "2", 6), 6)
+		t.eq(war.conquer(c1, "stump_2", "2", 6), 4, "a fort they lost six for")
+		t.eq(war.conquer(c1, "home_3", "3", 8), 2, "a mound")
+		t.eq(war.conquer(c1, "dew_4"), 3)
+		t.eq(war.kill(c1, "3", 50), Config.DAY_CAP - 15)
 		h:assertClean()
 	end,
 	["weekly quests don't count the same place or a friend's soldiers for ever"] = function(t)
@@ -716,6 +715,7 @@ return {
 		local function finishWeek()
 			for _, quest in Config.quests(Logic.week(h.epoch + h.time)) do
 				Bus.metric:Fire(c, quest.metric, quest.target)
+				Bus.feat:Fire(c, quest.metric, quest.target) -- where kills and captures count from
 			end
 			h:advance(65, 0.5)
 		end

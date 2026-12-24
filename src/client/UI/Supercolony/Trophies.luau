@@ -361,7 +361,14 @@ return function(ctx: Window.Context)
 		askPlace(doc, soon)
 	end)
 	for _, path in
-		{ "me.supercolony", "me.derived.parted", "world.plots", "world.allies", "world.leaders", "world.boss" }
+		{
+			"me.supercolony",
+			"me.derived.parted",
+			"world.plots",
+			"world.allies",
+			"world.leaders",
+			"world.boss",
+		}
 	do
 		ctx.observe(path, soon)
 	end

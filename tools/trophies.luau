@@ -1,6 +1,6 @@
 -- lune run tools/trophies [NAME=value ...]   How long supercolonies take to 100, 250, 500, 1,000 ... trophies.
 -- First it plays short wars on the real server, to learn how fast a colony of each age takes land and beats an equal
--- rival's soldiers. Then it lets groups live through a year of days with the real rules (Logic/Supercolony). A NAME=value
+-- rival's soldiers. Then it lets groups live through 400 days with the real rules (Logic/Supercolony). A NAME=value
 -- replaces a number of Config/Supercolony, or the pay for a kind of land or a boss, for a try. How people behave is
 -- assumed, and printed. Read it after changing trophies, soldiers or land.
 local process = require("@lune/process")
@@ -8,8 +8,8 @@ local Harness = require("../tests/harness")
 
 local TOUR = 1500 -- seconds of taking land that are watched
 local DUEL = 240 -- and of fighting an equal
-local RUNS = 40
-local DAYS = 730
+local RUNS = 7
+local DAYS = 400
 local MARKS = { 100, 250, 500, 1000, 2500, 10000, 100000 }
 
 -- From so many hours of play on, this is what a colony has; the barracks are those of tools/war.
@@ -54,7 +54,7 @@ local GROUPS = {
 	{ "15 active", { active = 15 } },
 	{ "15 keen", { keen = 15 } },
 	{ "20, half active", { active = 10, casual = 10 } },
-	{ "50, half active", { active = 25, casual = 25 } },
+	{ "50 active", { active = 50 } },
 }
 local SEATS = 5 -- others in the yard
 local RIVAL = 0.3 -- how likely a seat is taken by a member of another supercolony who has soldiers and comes out to fight
@@ -217,9 +217,17 @@ for _, age in AGES do
 	)
 end
 
+local function dice(seed)
+	local v = seed * 7919 + 1
+	return function(from, to)
+		v = v * 48271 % 2147483647
+		return (from or 0) + v / 2147483647 * ((to or 1) - (from or 0))
+	end
+end
+
 local function playDay(who, me, day, rng, note)
 	local kind = PEOPLE[who]
-	if rng:NextNumber() > kind.days / 7 then
+	if rng() > kind.days / 7 then
 		return
 	end
 	local now = day * 86400 + 43200
@@ -228,52 +236,62 @@ local function playDay(who, me, day, rng, note)
 		age = if me.hours >= row.from then row else age
 	end
 	me.hours += kind.minutes / 60
-	local minutes = kind.minutes * kind.war * rng:NextNumber(0.6, 1.4)
+	local minutes = kind.minutes * kind.war * rng(0.6, 1.4)
 	local rivals = {}
 	for _ = 1, SEATS do
-		if rng:NextNumber() < RIVAL then
+		if rng() < RIVAL then
 			me.met += 1
 			table.insert(
 				rivals,
-				if rng:NextNumber() < REGULAR
-					then "r" .. rng:NextInteger(1, REGULARS)
-					else "s" .. day .. "/" .. me.met
+				if rng() < REGULAR then "r" .. rng(1, REGULARS + 1) // 1 else "s" .. day .. "/" .. me.met
 			)
 		end
 	end
 	-- Half of the war goes to rivals when there are any, the rest to land.
 	local share = if #rivals > 0 then minutes / 2 / #rivals else 0
-	for _, rival in rivals do
-		for _ = 1, math.floor(share * age.beaten + rng:NextNumber()) do
-			note("rivals", Logic.winSoldier(me.mine, rival, now))
-		end
-	end
-	local left = (if #rivals > 0 then minutes / 2 else minutes) * 60
-	for _, place in age.tour do
-		left -= place.seconds
-		if left < 0 then
-			break
-		end
-		note("land", Logic.winLand(me.mine, place.id, Territories.byId[place.id].kind, nil, 0, now))
-	end
-	if age == AGES[3] and rng:NextNumber() < PICNIC * minutes / 30 then
-		note("land", Logic.winLand(me.mine, "picnic", "Picnic", nil, 0, now))
-	end
-	local count = kind.minutes / 60 * BOSSES_AN_HOUR * BOSS_SHARE
-	for _ = 1, math.floor(count + rng:NextNumber()) do
-		local roll = rng:NextNumber() * bossOdds
-		for _, boss in bosses do
-			roll -= boss.chance
-			if roll <= 0 then
-				note("bosses", Logic.winBoss(me.mine, boss.unit, now))
-				break
+	local function fight()
+		for _, rival in rivals do
+			local beaten = math.floor(share * age.beaten + rng())
+			for _ = 1, math.min(beaten, Logic.trophiesLeft(me.mine, rival, now)) do
+				note("rivals", Logic.winSoldier(me.mine, rival, now))
 			end
 		end
+	end
+	local function conquer()
+		local left = (if #rivals > 0 then minutes / 2 else minutes) * 60
+		for _, place in age.tour do
+			left -= place.seconds
+			if left < 0 then
+				break
+			end
+			local kind = Territories.byId[place.id].kind
+			note("land", Logic.winLand(me.mine, place.id, kind, nil, 0, now))
+		end
+		if age == AGES[3] and rng() < PICNIC * minutes / 30 then
+			note("land", Logic.winLand(me.mine, "picnic", "Picnic", nil, 0, now))
+		end
+	end
+	local function hunt()
+		for _ = 1, math.floor(kind.minutes / 60 * BOSSES_AN_HOUR * BOSS_SHARE + rng()) do
+			local roll = rng() * bossOdds
+			for _, boss in bosses do
+				roll -= boss.chance
+				if roll <= 0 then
+					note("bosses", Logic.winBoss(me.mine, boss.unit, now))
+					break
+				end
+			end
+		end
+	end
+	-- What comes first gets the most of the day's trophies.
+	local todo = { fight, conquer, hunt }
+	while #todo > 0 do
+		table.remove(todo, rng(1, #todo + 1) // 1)()
 	end
 end
 
 local function live(people, seed)
-	local rng = shared:env("server").Random.new(seed)
+	local rng = dice(seed)
 	local members = {}
 	for who, count in people do
 		for _ = 1, count do
@@ -287,7 +305,11 @@ local function live(people, seed)
 	end
 	local total, reached, from = 0, {}, { rivals = 0, land = 0, bosses = 0 }
 	for day = 1, DAYS do
-		for _, me in members do
+		local room = Config.size(total)
+		for i, me in members do
+			if i > room then
+				break -- they join once there is room
+			end
 			playDay(me.who, me, day, rng, function(source, n)
 				total += n
 				from[source] += n
@@ -302,7 +324,7 @@ local function live(people, seed)
 	return reached, from, total / DAYS / #members
 end
 
-print("\nDays until a group has so many trophies (half of the groups are faster), - = more than two years")
+print(`\nDays until a group has so many trophies (half of the groups are faster), - = more than {DAYS}`)
 local head = string.format("%-17s", "")
 for _, mark in MARKS do
 	head ..= string.format("%8d", mark)
@@ -324,7 +346,7 @@ for _, group in GROUPS do
 	local line = string.format("%-17s", group[1])
 	for _, mark in MARKS do
 		table.sort(all[mark])
-		local days = all[mark][RUNS // 2]
+		local days = all[mark][RUNS // 2 + 1]
 		line ..= if days == math.huge then "       -" else string.format("%8d", days)
 	end
 	local whole = sum.rivals + sum.land + sum.bosses

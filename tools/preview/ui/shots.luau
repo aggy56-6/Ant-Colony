@@ -83,8 +83,8 @@ local function facing(count)
 			world.plots[c[1]].tag = c[2]
 			world.plots[c[1]].crest = { name = c[3], color = c[4], emblem = c[5] }
 		end
-		me.supercolony.victims = { ["3"] = 7, ["2"] = 30 }
-		me.supercolony.won, me.supercolony.extra = 19, 12
+		me.supercolony.victims = { ["3"] = 7, ["2"] = 15 }
+		me.supercolony.won, me.supercolony.extra = 9, 4
 		if count == 1 then
 			world.boss = { unit = "boss_mantis", name = "The Old Mantis", hp = 7000, maxHp = 10000 }
 		elseif count == 4 then
