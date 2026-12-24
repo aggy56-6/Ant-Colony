@@ -200,7 +200,10 @@ return {
 		local w = boot({ motion = true })
 		local Motion = w.client("UI/Motion")
 		w.h:advance(1)
-		local count, before = Motion.count(), #w.gui:GetDescendants()
+		local function parts() -- a message of the game's own may come in meanwhile
+			return #w.gui:GetDescendants() - #w.gui.Overlay.Root.Toasts:GetDescendants()
+		end
+		local count, before = Motion.count(), parts()
 		for _ = 1, 3 do
 			local shop = w.button("Hud", "Shop")
 			w.h:fire(shop, "MouseEnter")
@@ -218,7 +221,7 @@ return {
 		end
 		w.h:advance(1)
 		t.eq(Motion.count(), count)
-		t.eq(#w.gui:GetDescendants(), before)
+		t.eq(parts(), before)
 		w.h:assertClean()
 	end,
 	["Robux: a building of your choice, real prices, and a running boost on the HUD"] = function(t)

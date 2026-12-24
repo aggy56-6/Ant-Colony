@@ -49,6 +49,7 @@ local function back(h, gap, options)
 		epoch = h.epoch + h.time + gap,
 		jobId = `job-{h.epoch + h.time}`,
 		viewport = options.viewport,
+		loading = true, -- the real loading screen, which the greeting has to wait for
 	})
 	h2:serverModule("Bus").joined:Connect(function(colony)
 		colony:setSource("test", { { stat = "workers.bonus", op = "add", value = 100 } })
@@ -58,7 +59,7 @@ local function back(h, gap, options)
 		h2:advance(options.late)
 	end
 	h2:runScripts("client", p)
-	h2:advance(options.wait or 3)
+	h2:advance(options.wait or 6.5)
 	local c = colonyOf(h2, p)
 	local w = { h = h2, player = p, colony = c, data = c.data, gui = p.PlayerGui }
 	function w.find(text)

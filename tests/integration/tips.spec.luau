@@ -274,6 +274,7 @@ return {
 			local h = w.h
 			w.Bridge.cancel:Fire()
 			t.ok(h:request(w.player, "Place", "crumb_pile", 36, 4, 0))
+			t.ok(h:request(w.player, "Place", "egg_chamber", 28, 12, 0))
 			h:advance(3)
 			w.Bridge.cancel:Fire()
 			w.did("Teleport:home", 2)

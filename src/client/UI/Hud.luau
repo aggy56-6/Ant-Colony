@@ -1290,9 +1290,10 @@ function Hud.mount(layer: Instance): Hud
 	end
 	goalText.Position = UDim2.fromOffset(52, 4)
 	local goalId, most = "", 0
+	local roomy = true -- nothing opened over the goal's place
 	tick(function()
 		local goal = if lesson then nil else Goals.current(me())
-		goalButton.Visible = goal ~= nil and not boss.Visible and message.Visible
+		goalButton.Visible = goal ~= nil and not boss.Visible and roomy
 		if not goal then
 			return
 		end
@@ -1350,8 +1351,10 @@ function Hud.mount(layer: Instance): Hud
 		crowded = selected or (compact and ranking.open())
 		right.Visible = not crowded
 		hotbar.Visible = not selected or not compact
-		message.Visible = not crowded or not compact -- the goal under it as well
-		ranking.root.Visible = not selected or not compact
+		local part = if lesson then lesson.part else Facts.met(me())
+		roomy = not crowded or not compact
+		message.Visible = roomy and part >= 10
+		ranking.root.Visible = (not selected or not compact) and part >= 11
 		gifts.Visible = not crowded and lesson == nil
 		if not compact then
 			gifts.Position = UDim2.new(1, -MARGIN, 0, 10 + ranking.height() + 28)
