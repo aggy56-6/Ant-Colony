@@ -56,6 +56,7 @@ local Game = {
 		["craft.speed"] = 1,
 		["shop.luck"] = 1,
 		["shop.slots"] = 12, -- finds on the shelves, plus every Common item, which never leaves the rotation
+		["shop.steps"] = 1, -- how far each restock brings the promises of Logic/Stock closer
 		["queen.luck"] = 1,
 		["queen.slots"] = 1,
 		["quest.slots"] = 5,
@@ -86,8 +87,9 @@ local Game = {
 	MARKET_STEP = 0.22, -- largest price change per interval
 	SHOP_RESTOCK = 300, -- seconds; the clock is the same for everyone everywhere
 
-	EVENT_GAP = 900, -- seconds between event rolls
-	EVENT_CHANCE = 0.6,
+	-- Together with the lengths in Config/Events: something every 18 minutes or so, and a boss every 70.
+	EVENT_GAP = 420, -- seconds between event rolls
+	EVENT_CHANCE = 0.8,
 	NIGHT_MARKET_OPEN = 1200,
 	NIGHT_MARKET_CLOSED = 2400,
 

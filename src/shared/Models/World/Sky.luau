@@ -2,7 +2,19 @@
 -- Light and air for each `sky` key in Config/Events, plus the everyday sunny look. AmbientController blends between them.
 local rgb = Color3.fromRGB
 
-export type Particles = "seeds" | "rain" | "petals" | "dust" | "embers" | "storm" | "pollen" | "fireflies"
+export type Particles =
+	"seeds"
+	| "rain"
+	| "petals"
+	| "dust"
+	| "embers"
+	| "storm"
+	| "pollen"
+	| "fireflies"
+	| "clods"
+	| "luck"
+	| "sugar"
+	| "amber"
 export type Sky = {
 	clock: number, -- ClockTime
 	brightness: number,
@@ -117,6 +129,66 @@ return {
 		cloud = rgb(104, 114, 138),
 		particles = "storm",
 		lightning = true,
+	}),
+	-- The good times: bright, each in the colour of what it gives.
+	digging = sky({
+		clock = 15.2,
+		brightness = 2.8,
+		outdoor = rgb(172, 156, 138),
+		haze = 1.5,
+		air = rgb(240, 216, 182),
+		decay = rgb(196, 150, 104),
+		tint = rgb(255, 244, 226),
+		cloud = rgb(252, 238, 216),
+		particles = "clods",
+	}),
+	lucky = sky({
+		clock = 12.4,
+		brightness = 2.8,
+		outdoor = rgb(154, 176, 158),
+		air = rgb(204, 244, 206),
+		decay = rgb(128, 206, 150),
+		tint = rgb(244, 255, 240),
+		saturation = 0.24,
+		cloud = rgb(232, 255, 228),
+		particles = "luck",
+	}),
+	helpers = sky({
+		clock = 8.6,
+		brightness = 2.9,
+		outdoor = rgb(176, 164, 150),
+		glare = 0.3,
+		air = rgb(255, 232, 190),
+		decay = rgb(250, 190, 130),
+		tint = rgb(255, 248, 232),
+		saturation = 0.2,
+		cloud = rgb(255, 240, 214),
+		particles = "seeds",
+	}),
+	sugar = sky({
+		clock = 11.4,
+		brightness = 2.9,
+		air = rgb(244, 226, 255),
+		decay = rgb(206, 178, 240),
+		tint = rgb(253, 246, 255),
+		saturation = 0.18,
+		cloud = rgb(255, 240, 255),
+		particles = "sugar",
+	}),
+	amber = sky({
+		clock = 16.9,
+		brightness = 2.7,
+		ambient = rgb(134, 114, 92),
+		outdoor = rgb(186, 156, 112),
+		density = 0.3,
+		haze = 1.8,
+		glare = 0.5,
+		air = rgb(255, 206, 120),
+		decay = rgb(236, 150, 60),
+		tint = rgb(255, 242, 214),
+		saturation = 0.2,
+		cloud = rgb(255, 222, 160),
+		particles = "amber",
 	}),
 	-- While the Night Market is open. Dark and blue, but soldiers and buildings still stand out from the grass.
 	night = sky({

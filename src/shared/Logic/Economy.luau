@@ -6,7 +6,6 @@ local Game = require(Shared.Config.Game)
 local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
 local Rarity = require(Shared.Config.Rarity)
-local Pick = require(script.Parent.Pick)
 
 local Economy = {}
 
@@ -159,12 +158,6 @@ function Economy.cheapest(data: Types.Profile, kind: string): Types.BuildingDef?
 	return best
 end
 
--- Uncommon is the floor of a rotating slot, so luck lifts everything above it.
-function Economy.shopWeight(rarity: string, luck: number): number
-	local weight = Rarity.shopWeight[rarity] or 0
-	return if rarity == "Uncommon" then weight else weight * luck
-end
-
 -- Today's shop with every unlocked building in stock as well.
 function Economy.fullShelves(data: Types.Profile): { Types.ShopItem }
 	local items = table.clone(data.shop.items)
@@ -182,43 +175,6 @@ function Economy.fullShelves(data: Types.Profile): { Types.ShopItem }
 				table.insert(items, { id = def.id, stock = stock })
 			end
 		end
-	end
-	return items
-end
-
--- A fresh shop: every unlocked Common, then up to `slots` different rarer items. `random` returns 0..1.
-function Economy.rollShop(
-	data: Types.Profile,
-	luck: number,
-	slots: number,
-	random: () -> number
-): { Types.ShopItem }
-	local pools: { [string]: { Types.BuildingDef } } = {}
-	local items: { Types.ShopItem } = {}
-	local function add(def: Types.BuildingDef)
-		local range = Rarity.stock[def.rarity]
-		local stock = range[1] + math.floor(random() * (range[2] - range[1] + 1))
-		table.insert(items, { id = def.id, stock = math.min(stock, Economy.room(data, def)) })
-	end
-	for _, def in Buildings.list do
-		if def.shop and Economy.unlocked(data, def) and Economy.room(data, def) > 0 then
-			if def.rarity == "Common" then
-				add(def)
-			else
-				pools[def.rarity] = pools[def.rarity] or {}
-				table.insert(pools[def.rarity], def)
-			end
-		end
-	end
-	for _ = 1, slots do
-		local rarity = Pick.weighted(Rarity.order, function(r)
-			return if pools[r] and #pools[r] > 0 then Economy.shopWeight(r, luck) else 0
-		end, random())
-		if not rarity then
-			break
-		end
-		local pool = pools[rarity]
-		add(table.remove(pool, math.min(#pool, 1 + math.floor(random() * #pool))) :: Types.BuildingDef)
 	end
 	return items
 end
