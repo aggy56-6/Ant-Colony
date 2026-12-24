@@ -18,6 +18,7 @@ local ORDER = {
 	"UIController",
 	"TutorialController",
 	"TrackController",
+	"WalkController",
 	"TipsController",
 	"NoticeController",
 	"TrialController",

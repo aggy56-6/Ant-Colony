@@ -14,6 +14,7 @@ local Types = require(Shared.Types)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
+local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
 local QueenView = require(UI.QueenView)
@@ -153,6 +154,7 @@ local function court(ctx: Window.Context)
 	}, function(button)
 		Actions.send(button, nil, "RollQueen") -- the reveal is started by the server's queenRoll effect
 	end, Icons.at("amber", 42))
+	Guide.mark("invite", roll.root)
 	-- Someone who came again waits here until she is answered, also after a lost connection.
 	local answers = Ui.frame({
 		Name = "Answers",
@@ -450,6 +452,7 @@ local function collection(ctx: Window.Context)
 				Bridge.sound:Fire("reward")
 			end, "EquipQueen", queen.id, table.find(State.me.queens.equipped, queen.id) == nil)
 		end)
+		Guide.mark("crown:" .. queen.id, button.root)
 		local price = Queens.sell[queen.rarity]
 		local sell = Ui.button(`Sell {price}`, "bark", {
 			Name = "Sell",

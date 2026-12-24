@@ -554,7 +554,7 @@ local function dig(
 			work = work,
 		}
 		if not instant then
-			table.insert(data.digQueue, uid)
+			table.insert(data.digQueue, if def.keep then 1 else #data.digQueue + 1, uid) -- a gift is dug at once
 			colony:touch({ "digQueue" })
 			publish(colony, uid)
 		end

@@ -556,8 +556,12 @@ end
 
 -- Hotbar order: pinned buildings first, then whatever else is in the stash, cheapest last.
 Facts.PINS = { "pin4", "pin5", "pin6", "pin7", "pin8" } -- settings keys, named after the hotbar slot
-function Facts.hotbar(me: Types.PlayerState, slots: number): { string }
+-- `first`: the one a lesson wants to be placed now goes before all others.
+function Facts.hotbar(me: Types.PlayerState, slots: number, first: string?): { string }
 	local out: { string } = {}
+	if first and (me.inventory[first] or 0) > 0 then
+		table.insert(out, first)
+	end
 	for _, key in Facts.PINS do
 		local id = me.settings[key]
 		if type(id) == "string" and (me.inventory[id] or 0) > 0 and not table.find(out, id) then
@@ -676,7 +680,14 @@ export type Step = {
 	hold: boolean?, -- that button wants to be held, so nobody presses it before reading
 	answer: string?, -- a question: the kind of building that is right
 	lesson: number?, -- done by an answer or a press: what the "tutorial" setting becomes
-	point: string?, -- marked part of the screen to press for that
+	point: string?, -- marked part of the screen to press for that, or to get to the window `open`
+	deed: string?, -- done as soon as the player did this, by the names Bridge.did sends
+	-- only in walkthroughs, see Config/Walkthroughs
+	detail: string?, -- what that window should show
+	press: string?, -- the marked thing to press in it
+	lead: Vector3?, -- a place in the yard to walk to
+	radius: number?,
+	soft: boolean?, -- nothing has to be done now, so nothing goes dark
 	building: string?, -- own building (uid) it is about
 	give: string?, -- kind of building the server hands out, because the player has none and can't afford one
 }
@@ -690,10 +701,10 @@ local MEET: { { goal: string, played: number } } = { -- the goal is claimed, or 
 	{ goal = "uncommon", played = 720 },
 }
 function Facts.met(me: Types.PlayerState): number
-	local part = 9
+	local part = if me.research.done.royal_court then 11 else 9 -- whoever may invite queens finds the way to them
 	for i, by in MEET do
 		if me.claims[Goals.claimKey(by.goal)] or (me.stats.play or 0) >= by.played then
-			part = 9 + i
+			part = math.max(part, 9 + i)
 		end
 	end
 	return part
@@ -925,6 +936,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			on = { touch = text:format("Tap"), gamepad = text:format("Press") },
 			lesson = 30,
 			point = "count:workers",
+			deed = "workers",
 		}
 	end
 	local free = workers - (me.derived.jobs or 0)
