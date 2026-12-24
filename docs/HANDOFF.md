@@ -8,7 +8,7 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 ## Where it stands (December 24, 2026)
 
-Pull requests 1 to 6 are merged into `research/mini-war`. Pull request 7, the onboarding patch, is the newest (check whether it is merged). The game is not released; the owner wants to launch within days.
+Pull requests 1 to 6 are merged into `research/mini-war`. Pull request 7, onboarding and the big context patch, is the newest (check whether it is merged). The game is not released; the owner wants to launch within days.
 
 Pull request 7 brought:
 - First minutes: a new loading picture (at least 4.6 s), a film that flows into the tutorial, a darkened screen with a hole round the thing to press, lessons by doing (a forager stands still until a chamber is built, three-card questions), menus that arrive in groups. Three playtesters were simulated; the main findings are fixed.
@@ -20,6 +20,13 @@ Pull request 7 brought:
 - Clicks on empty spots of any window went through to the shade and closed it (seen in the research tree). Fixed and tested in `clicks.spec`.
 - Counters say how many are free; up to three Digger Dens. `reading.spec` checks that every text can be read at 667x375; `tools/readable` does all sizes.
 - Trophies: 15 from each rival, then 3 a day, 20 a day in all; land pays only if it was defended. `lune run tools/trophies`.
+- Walkthroughs (`Config/Walkthroughs`, `WalkController`): 15 short lessons offered at a quiet moment, also in Settings > Help. The queen lesson leads from Royal Court (25K Sugar, 2 min) over a free Queen's Court to a crowned first queen. Plain words: Skills, Army, Move, Craft, clan.
+- Workers: Rare and higher foragers need many more, chambers are worth buying at every stage; old saves get fitting chambers once.
+- Shop: stock follows the player's tier, guaranteed rarities, one wish (`Logic/Stock`). Five good-time events (`/event digging|lucky|helpers|sugar|shower`).
+- Ant Games at the mound: Last Ant Standing, Ant Race, Leaf Catch, Tunnel Dash, each with a cooldown that also runs offline; a prize wheel by score, its buildings by the player's tier (`/games` in Studio).
+- Raids by wild ants every 2 to 4 minutes, bots that evolve when beaten, the Picnic is fought for again, beating a player's base pays (`/bots raid`, `/bots push`).
+- Kind tags, farm labels from far away, a glow on nearly full farms, room for Roblox's chat.
+- Amber Seep: 10 Amber every 30 minutes of play, 40 while away, two at most.
 
 **Nothing of pull requests 5 and 7 has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`.
 
@@ -29,7 +36,9 @@ Waiting for the owner:
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 
 Not finished:
-- The minigame was only measured with scripted players. It raises an active player's free Amber from about 293 to 441 a day; `PER_DAY` and `pay` lower it.
+- The Ant Games, raids and worker numbers were measured with scripted players only. Free Amber was estimated at about 530 a day for an active player before the Seep was doubled, so with two Seeps nearer 690. `tools/amber` was not run on the merged game.
+- Of the 15 walkthroughs only the queen's was played to its end by a test. Where Roblox forbids paid random items she can't be invited, so that lesson isn't offered there.
+- With a window open on a phone, the tops of the toolbar's names are covered.
 - Pace of queens and trophies comes from simulations with assumed play times (the tools print them). A casual player may need 16 months for Primordia.
 - An army of Night Market moths alone takes the Picnic in about 3 minutes.
 - Never tried with a real controller: the tutorial's darkened screen, the field map's "Go there", the challenge notice, the quest bar's buttons, the Trophies tab.
