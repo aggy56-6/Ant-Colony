@@ -11,6 +11,7 @@ local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
+local Kinds = require(UI.Kinds)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
@@ -70,6 +71,20 @@ local function build(ctx: Window.Context)
 			ZIndex = 2,
 			Parent = card,
 		})
+		Kinds.tag(def, sideWidth - 20, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 9),
+			ZIndex = 4,
+			Parent = card,
+		})
+		Ui.fit(Kinds.of(def).does, 19, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 14 + math.max(20, View.least + 5)),
+			Size = UDim2.new(1, -20, 0, math.max(22, View.least + 3)),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 4,
+			Parent = card,
+		}, 2.5)
 		if known then
 			Motion.twinkle(card, 3)
 		end

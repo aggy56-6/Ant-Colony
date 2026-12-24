@@ -28,6 +28,7 @@ local Facts = require(script.Parent.Facts)
 local Guide = require(script.Parent.Guide)
 local Goods = require(script.Parent.Goods)
 local Icons = require(script.Parent.Icons)
+local Kinds = require(script.Parent.Kinds)
 local Market = require(script.Parent.Market)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
@@ -957,27 +958,37 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- hotbar
 	local slotSize = if compact then 88 else 96
 	local itemSlots = if compact then 3 else 6
+	local KIND = 14 -- a building's tile is this much taller, for the band that says what sort of building it is
 	local hotbar = Ui.frame({
 		Name = "Hotbar",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -8),
-		Size = UDim2.fromOffset((slotSize + 8) * (3 + itemSlots), slotSize),
+		Size = UDim2.fromOffset((slotSize + 8) * (3 + itemSlots), slotSize + KIND),
 		Parent = root,
-	}, { Ui.list("x", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+	}, {
+		Ui.list("x", 8, {
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		}),
+	})
 
 	local function slot(
 		index: number,
 		tone: Color3,
 		label: string,
-		labelTop: boolean,
+		def: Types.BuildingDef?,
 		picture: Frame,
 		count: string?,
 		onPress: () -> ()
 	): TextButton
+		local labelTop = def ~= nil
+		local tall = slotSize + (if def then KIND else 0)
 		local button, body = Ui.pressable(
-			{ LayoutOrder = index, Size = UDim2.fromOffset(slotSize, slotSize), Parent = hotbar },
+			{ LayoutOrder = index, Size = UDim2.fromOffset(slotSize, tall), Parent = hotbar },
 			onPress
 		)
+		local band = if def then Kinds.tag(def, slotSize - 8, nil, true) else nil
+		local foot = if band then band.Size.Y.Offset else 0
 		local plate = Ui.frame({
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = Theme.white,
@@ -990,11 +1001,11 @@ function Hud.mount(layer: Instance): Hud
 			lamp(if labelTop then 0.56 else 0.44),
 			shelf(17, labelTop),
 		})
-		Art.bricks(plate, slotSize / 5, slotSize, slotSize)
+		Art.bricks(plate, slotSize / 5, slotSize, tall)
 		Ui.apply(picture, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, if labelTop then 0.56 else 0.44),
-			Size = UDim2.fromScale(0.86, 0.86),
+			Position = UDim2.fromScale(0.5, if labelTop then 0.48 else 0.44),
+			Size = UDim2.fromOffset(slotSize * 0.86, slotSize * 0.86),
 			ZIndex = 3,
 			Parent = plate,
 		})
@@ -1010,7 +1021,7 @@ function Hud.mount(layer: Instance): Hud
 		}, 2.5)
 		if UserInputService.KeyboardEnabled then
 			Ui.frame({
-				Position = if labelTop then UDim2.new(0, 5, 1, -29) else UDim2.fromOffset(5, 5),
+				Position = if labelTop then UDim2.new(0, 5, 1, -29 - foot) else UDim2.fromOffset(5, 5),
 				Size = UDim2.fromOffset(24, 24),
 				BackgroundColor3 = Theme.ink,
 				BackgroundTransparency = 0.25,
@@ -1025,10 +1036,19 @@ function Hud.mount(layer: Instance): Hud
 				}),
 			})
 		end
+		if band then
+			Ui.apply(band, {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -3),
+				Size = UDim2.new(1, -8, 0, foot),
+				ZIndex = 5,
+				Parent = plate,
+			})
+		end
 		if count then
 			Ui.label(count, 22, {
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -7, 1, -5),
+				Position = UDim2.new(1, -7, 1, -5 - foot),
 				Size = UDim2.fromOffset(60, 24),
 				TextXAlignment = Enum.TextXAlignment.Right,
 				ZIndex = 5,
@@ -1037,12 +1057,12 @@ function Hud.mount(layer: Instance): Hud
 		end
 		return button
 	end
-	local stash = slot(1, Theme.tones.dew.face, "Stash", false, Icons.view("stash"), nil, open("inventory"))
+	local stash = slot(1, Theme.tones.dew.face, "Stash", nil, Icons.view("stash"), nil, open("inventory"))
 	local mandibles = slot(
 		2,
 		Theme.tones.honey.face,
 		"Mandibles",
-		false,
+		nil,
 		Icons.view("mandibles"),
 		nil,
 		function()
@@ -1054,7 +1074,7 @@ function Hud.mount(layer: Instance): Hud
 		3,
 		Theme.tones.leaf.face,
 		"Swarm",
-		false,
+		nil,
 		Icons.view("swarm", nil, nil, colonyColor()),
 		nil,
 		open("colony", "map")
@@ -1086,7 +1106,7 @@ function Hud.mount(layer: Instance): Hud
 				3 + i,
 				Rarity.color[def.rarity],
 				def.name,
-				true,
+				def,
 				Model3D.building(id, colonyColor()),
 				"x" .. data.inventory[id],
 				function()

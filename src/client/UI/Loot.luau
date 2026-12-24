@@ -19,6 +19,7 @@ local Trove = require(Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
+local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
@@ -181,6 +182,12 @@ function Loot.tile(cell: Cell, width: number, height: number, props: Ui.Props?):
 			ZIndex = 6,
 			Parent = tile,
 		})
+		Kinds.tag(
+			cell.def,
+			width * 0.7,
+			{ Position = UDim2.fromOffset(-5, 17), ZIndex = 6, Parent = tile },
+			true
+		)
 		if (cell.count or 1) > 1 then
 			Ui.title(`x{cell.count}`, 27, "gold", {
 				AnchorPoint = Vector2.new(1, 0),

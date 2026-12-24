@@ -19,6 +19,7 @@ local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
+local Kinds = require(UI.Kinds)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Store = require(UI.Store)
@@ -249,6 +250,7 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 		turn.kick(420)
 	end)
 	Motion.twinkle(card, 4)
+	Kinds.tag(def, HERO, { Position = UDim2.fromOffset(9, 9), ZIndex = 5, Parent = card })
 	local textWidth = width - HERO - SIDE - 34
 	Art.ribbon(words[1], TONE[ctx.tab], 236, {
 		Position = UDim2.fromOffset(HERO + 10, -13),
