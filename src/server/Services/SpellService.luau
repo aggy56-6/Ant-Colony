@@ -57,7 +57,7 @@ end
 local function prey(cast: Cast, i: number): { Unit }
 	local at, goal = cast.spots[i], cast.goals[i]
 	local found: { Unit } = {}
-	for _, u in sim:prey(cast.colony.id, if goal then goal else nil, at.X, at.Z, cast.spell.radius) do
+	for _, u in sim:prey(cast.colony.id, (goal or nil) :: any, at.X, at.Z, cast.spell.radius) do
 		if not tooWeak(cast.colony, u) then
 			table.insert(found, u)
 		end
@@ -125,7 +125,7 @@ local function pulse(cast: Cast, part: Spells.Part, n: number)
 			part.seconds or 0,
 			at.X,
 			at.Z,
-			if cast.goals[1] then cast.goals[1] :: Zone else nil
+			(cast.goals[1] or nil) :: any
 		)
 	end
 	if part.heal or part.act == "shield" or part.act == "rally" then
