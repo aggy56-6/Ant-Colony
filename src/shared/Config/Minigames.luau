@@ -10,7 +10,6 @@ export type Game = {
 	id: string,
 	name: string,
 	what: string, -- one plain line: what the player does
-	icon: string,
 	tone: string,
 	cooldown: number, -- seconds from the first tick of a run to the next run, also while away
 	seconds: number, -- the longest a run lasts
@@ -52,7 +51,6 @@ local Minigames = {
 			id = "last_ant",
 			name = Trial.NAME,
 			what = "Fight off waves of bugs with your ants!",
-			icon = "trial",
 			tone = "berry",
 			cooldown = 35 * MINUTE,
 			seconds = Trial.LONGEST / Trial.TICKS,
@@ -64,7 +62,6 @@ local Minigames = {
 			id = "ant_race",
 			name = "Ant Race",
 			what = "Steer your ant and be first at the finish!",
-			icon = "run",
 			tone = "dew",
 			cooldown = 20 * MINUTE,
 			seconds = Races.seconds,
@@ -76,7 +73,6 @@ local Minigames = {
 			id = "leaf_catch",
 			name = "Leaf Catch",
 			what = "Catch the falling leaves!",
-			icon = "leaf",
 			tone = "leaf",
 			cooldown = 25 * MINUTE,
 			seconds = Leaves.seconds,
@@ -88,7 +84,6 @@ local Minigames = {
 			id = "tunnel_dash",
 			name = "Tunnel Dash",
 			what = "Run through the tunnel and don't bump!",
-			icon = "shovel",
 			tone = "honey",
 			cooldown = 30 * MINUTE,
 			seconds = Tunnels.seconds,

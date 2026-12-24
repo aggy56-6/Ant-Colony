@@ -1,7 +1,7 @@
 --!strict
--- The way down to "Last Ant Standing": a mound with a shaft in its top, shut with a plug of dirt and pebbles while the
--- challenge is closed, and a small ring in front, where the host shows off. Built around the origin with visitors at -Z.
--- Client/World/TrialHost moves the plug, lights the lamps and brings the host; SHAFT and STAGE tell it where.
+-- Where the Ant Games are played: a mound with a shaft in its top, a plug of dirt and pebbles that belongs in it, and a
+-- small ring in front, where the host shows off. Built around the origin with visitors at -Z.
+-- Client/World/GameHost puts the plug aside, brings the host and names the games; SHAFT and STAGE tell it where.
 local Kit = require(script.Parent.Parent.Kit)
 local Layers = require(script.Parent.Layers)
 local Props = require(script.Parent.Props)
@@ -28,7 +28,7 @@ local function prompt(m: Model, cf: CFrame)
 	p.MaxActivationDistance = 20
 	p.RequiresLineOfSight = false
 	p.HoldDuration = 0
-	p.Enabled = false -- the client opens it with the mound
+	p.Enabled = false -- the client opens it, and says what is played here
 	p:SetAttribute("Screen", "trial")
 	p.Parent = anchor
 end

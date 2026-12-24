@@ -266,7 +266,7 @@ local function finished(s: Session, f: Fight, outcome: Screen.Outcome?)
 	end
 	s.busy, s.paused, s.choosing = false, true, false
 	if outcome.unused then
-		Bridge.toast:Fire("info", "You left before the first enemy came, so your fight is still waiting")
+		Bridge.toast:Fire("info", "You left before the first enemy came, so you can still play")
 		task.spawn(leave)
 		return
 	end
@@ -538,13 +538,13 @@ local function go(queen: string)
 	screen.curtain(false)
 end
 
--- Called at the mound: the card at its door, and from there into the fight.
-function TrialController.enter()
-	if session or entering or not State.ready then
-		return
-	end
-	Door.open(function(queen)
-		task.spawn(go, queen)
+function TrialController.Init()
+	Bridge.game:Connect(function(id)
+		if id == "last_ant" and not session and not entering and State.ready then
+			Door.open(function(queen) -- whom to send in, and from there into the fight
+				task.spawn(go, queen)
+			end)
+		end
 	end)
 end
 

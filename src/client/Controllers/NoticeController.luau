@@ -1,29 +1,32 @@
 --!strict
--- Tells everyone that "Last Ant Standing" has opened, once each time, also those who join while it is open. It waits
--- until they have a queen and the way is clear, goes by itself, and never comes during the tutorial, a film or a run.
+-- Tells a player that all the Ant Games can be played: on arriving, and again when every one of them has rested. It waits
+-- until the way is clear, goes by itself, and never comes during the tutorial, a film or a run.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
+local Minigames = require(Shared.Config.Minigames)
 local Territories = require(Shared.Config.Territories)
 local Clock = require(Shared.Util.Clock)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
-local TrialNotice = require(Client.UI.TrialNotice)
+local Facts = require(Client.UI.Facts)
+local GamesNotice = require(Client.UI.GamesNotice)
 local Ui = require(Client.UI.Ui)
 local View = require(Client.UI.View)
 local TipsController = require(script.Parent.TipsController)
 
 local THINK = 0.25 -- seconds between two looks
 local SHOW = 25 -- seconds it stays
-local LATE = 30 -- seconds before closing from which it is not worth going any more
+local EVERY = 2400 -- seconds from one to the next, at least
+local MET = 10 -- how much of the interface a player knows by then, see Facts.met
 local THERE = 60 -- studs from the mound: whoever stands there sees for themselves
 
-type Showing = { card: TrialNotice.Notice, gui: ScreenGui, scale: number, since: number, stop: () -> () }
+type Showing = { card: GamesNotice.Notice, gui: ScreenGui, scale: number, since: number, stop: () -> () }
 
 local NoticeController = {}
 local showing: Showing? = nil
-local told = 0 -- the opening everything has been said about, by when it closes
+local told = -math.huge -- when it was said last
 local film, run, mode = false, false, nil :: string?
 
 local function near(): boolean
@@ -41,7 +44,7 @@ local function put()
 	end
 end
 
-local function show(closes: number, since: number)
+local function show(since: number)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Notice"
 	gui.ResetOnSpawn = false
@@ -55,7 +58,7 @@ local function show(closes: number, since: number)
 		{ zoom }
 	)
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-	local card = TrialNotice.show(layer, closes - Clock.now(), put)
+	local card = GamesNotice.show(layer, put)
 	showing = {
 		card = card,
 		gui = gui,
@@ -71,31 +74,29 @@ local function show(closes: number, since: number)
 end
 
 local function think()
-	local trial = State.world.trial
-	local open = trial.open and State.me.trial.opening ~= trial.opening -- one run each time
-	local closes = trial.changesAt
 	local now = Clock.now()
 	local s = showing
 	if s then
-		if not open or film or run or near() or now - s.since > SHOW then
+		if film or run or near() or now - s.since > SHOW then
 			put()
 		elseif View.scale ~= s.scale then -- the phone was turned: the same card, drawn anew
 			s.gui:Destroy()
-			show(closes, s.since)
-		else
-			s.card.time(closes - now)
+			show(s.since)
 		end
 		return
 	end
-	if not open or told == closes or next(State.me.queens.owned) == nil then -- nobody gets in without a queen
-		return
-	end
-	if closes - now < LATE then
-		told = closes
-	elseif not film and not run and mode == nil and TipsController.clear() then
-		told = closes
+	if
+		now - told > EVERY
+		and not film
+		and not run
+		and mode == nil
+		and Facts.met(State.me) >= MET
+		and GamesNotice.ready() == #Minigames.games
+		and TipsController.clear()
+	then
+		told = now
 		if not near() then
-			show(closes, now)
+			show(now)
 			Bridge.sound:Fire("horn")
 		end
 	end

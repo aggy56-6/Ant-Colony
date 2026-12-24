@@ -37,6 +37,7 @@ export type Outcome = {
 	tier: number, -- 0 = nothing was done: no wheel
 	record: boolean,
 	unused: boolean, -- left before the first tick: the game is still ready
+	spin: Types.WheelSpin?, -- what the wheel shows, and where it stops
 }
 type Run = {
 	id: string,
@@ -228,7 +229,7 @@ local function settle(colony: Colony, run: Run): Outcome
 	local mine = colony.data.minigames
 	local score = run.logic.score(run.state)
 	local best = mine.best[id] or 0
-	local outcome = {
+	local outcome: Outcome = {
 		game = id,
 		score = score,
 		tier = 0,
@@ -246,12 +247,8 @@ local function settle(colony: Colony, run: Run): Outcome
 		payForgotten(colony)
 		local left = Minigames.AMBER_PER_DAY - wonToday(colony)
 		local slices = Wheel.slices(colony.data, outcome.tier, left, roll)
-		colony:set({ "minigames", "spin" }, {
-			game = id,
-			tier = outcome.tier,
-			slices = slices,
-			index = Wheel.draw(slices, roll),
-		})
+		outcome.spin = { game = id, tier = outcome.tier, slices = slices, index = Wheel.draw(slices, roll) }
+		colony:set({ "minigames", "spin" }, outcome.spin)
 	end
 	Bus.metric:Fire(colony, "game", 1, id)
 	return outcome
