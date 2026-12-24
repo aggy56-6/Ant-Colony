@@ -197,6 +197,7 @@ return function(h, shared)
 			diggersBusy = 2,
 			conquered = 3,
 			conquerCap = 7,
+			parted = {},
 			leftLand = {},
 			armySlots = 3,
 			incomeMult = 1.62,

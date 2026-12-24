@@ -897,12 +897,8 @@ function TerritoryService.Init()
 		if killer and u.player and at and (u.owner == at.zone.owner or u.owner == at.from) then
 			local now = Clock.now()
 			local row = at.fallen[killer]
-			if not row or now - row.at >= WAR.FOUGHT then
-				row = { count = 0, at = now }
-				at.fallen[killer] = row
-			end
-			row.count += 1
-			row.at = now
+			local before = if row and now - row.at < WAR.FOUGHT then row.count else 0
+			at.fallen[killer] = { count = before + 1, at = now }
 		end
 		if u.owner == "neutral" and u.goal then
 			local state = states[u.goal.id]
