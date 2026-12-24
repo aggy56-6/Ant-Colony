@@ -74,16 +74,19 @@ function RaidCard.show(layer: Frame, info: Info, done: () -> ()): Card
 			Parent = plate,
 		}, act.press)
 	end
+	local reach = if compact then View.touch else 48 -- the area to tap; the mark itself is small, and it ends above the buttons
 	local cross = Ui.pressable({
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, -4),
-		Size = UDim2.fromOffset(48, 46),
+		Position = UDim2.new(1, if compact then 14 else 0, 0, 43 - reach),
+		Size = UDim2.fromOffset(reach, reach),
 		ZIndex = 4,
 		Parent = plate,
 	}, done)
 	Ui.label("x", 25, {
-		Size = UDim2.fromScale(1, 1),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 42),
 		TextColor3 = Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = cross,
