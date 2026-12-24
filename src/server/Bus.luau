@@ -25,6 +25,9 @@ return {
 	buildingRemoved = Signal.new() :: Signal.Signal<Colony, string>,
 	researchDone = Signal.new() :: Signal.Signal<Colony, string>, -- (colony, researchId)
 	territoryChanged = Signal.new() :: Signal.Signal<string, string?, string?>, -- (territoryId, newOwnerId, oldOwnerId)
+	-- (player's colony, territoryId, who held it, how many of their soldiers fell there), just before the "capture" metric.
+	-- No holder = its garrison was beaten. Not fired for land that lay open: given up, or left behind by someone who went.
+	conquered = Signal.new() :: Signal.Signal<Colony, string, string?, number>,
 	unitKilled = Signal.new() :: Signal.Signal<Colony, string>, -- (killing player's colony, owner of the dead unit)
 	eventStarted = Signal.new() :: Signal.Signal<string>,
 	eventEnded = Signal.new() :: Signal.Signal<string>,

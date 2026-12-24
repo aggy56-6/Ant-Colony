@@ -44,6 +44,8 @@ type State = {
 	suspended: boolean, -- an event boss has the place
 	refused: { [string]: boolean }, -- players already told why they can't capture here
 	left: { [string]: number }, -- owner ids that gave it up -> when they may take it again
+	from: string?, -- whose flag was taken down by force, until the next one flies or the garrison is back
+	fallen: { [string]: { count: number, at: number } }, -- killer -> soldiers its holder lost here, and when the last one
 	gift: string?, -- who gave it up, while neither its garrison nor an attacker has made it a fight again
 }
 type Siege = { now: number, most: number, air: number } -- strength; `air` = share of it that flies
@@ -82,6 +84,7 @@ for _, def in Territories.list do
 		suspended = false,
 		refused = {},
 		left = {},
+		fallen = {},
 	}
 	states[def.id] = state
 	table.insert(list, state)
@@ -153,6 +156,7 @@ local function setOwner(state: State, owner: string?)
 	state.wild = state.wild and not owner
 	state.refused = {}
 	syncZone(state)
+	put(state, "bare", if owner == nil and state.guardMax > 0 then true else nil)
 	for _, id in { old :: any, owner :: any } do
 		local colony = ColonyService.resident(id)
 		if colony then
@@ -185,6 +189,7 @@ function TerritoryService.release(id: string)
 	put(state, "progress", 0)
 	put(state, "contested", false)
 	state.quietFor = 0
+	state.from = nil
 	setOwner(state, nil)
 end
 
@@ -222,6 +227,7 @@ function TerritoryService.giveUp(colony: Colony, id: string): (boolean, string?)
 	state.gift = colony.id
 	syncLeft(colony.id)
 	TerritoryService.release(id)
+	state.from = if attacker then colony.id else nil -- what the attacker has fought for so far still counts
 	local host = if state.def.kind == "Home" then resident(state) else nil
 	if host then
 		host:toast("good", `{colony.displayName} left your mound. It's yours again!`)
@@ -396,7 +402,8 @@ local function garrison(state: State)
 		put(state, "guards", state.lineup)
 	end
 	table.clear(state.army)
-	state.wild, state.wave, state.gift = true, 0, nil
+	state.wild, state.wave, state.gift, state.from = true, 0, nil, nil
+	put(state, "bare", nil)
 	put(state, "progress", 0)
 	put(state, "capturer", nil)
 	man(state, math.huge)
@@ -511,8 +518,23 @@ local function leaderOf(state: State, crowd: Crowd): string?
 	return best
 end
 
+-- How many soldiers the holder lost here lately to the winner and their friends.
+local function fallenTo(state: State, winner: string): number
+	local n = 0
+	for id, row in state.fallen do
+		if sim:friendly(winner, id) and Clock.now() - row.at < WAR.FOUGHT then
+			n += row.count
+		end
+	end
+	return n
+end
+
 local function finish(state: State, winner: string)
 	local host = resident(state)
+	local from = state.from or (if state.def.kind == "Home" and host then host.id else nil)
+	local fallen, beaten = fallenTo(state, winner), state.wild and state.def.kind ~= "Home"
+	state.from = nil
+	table.clear(state.fallen)
 	local gift = state.gift ~= nil and sim:friendly(winner, state.gift)
 	setOwner(state, winner)
 	put(state, "capturer", nil)
@@ -536,6 +558,9 @@ local function finish(state: State, winner: string)
 	end
 	-- Land handed over by a friend, or picked up again before its garrison is back, was no conquest.
 	if not colony.wild and not gift then
+		if from or beaten then
+			Bus.conquered:Fire(colony, state.def.id, from, fallen)
+		end
 		Bus.metric:Fire(colony, "capture", 1, state.def.kind)
 	end
 end
@@ -545,8 +570,9 @@ local function lower(state: State, by: string)
 	local loser = ColonyService.resident(old)
 	local host = resident(state)
 	setOwner(state, nil)
-	state.quietFor, state.gift = 0, nil
+	state.quietFor, state.gift, state.from = 0, nil, old
 	if state.def.kind == "Home" and host and host.id == by then
+		state.from = nil
 		put(state, "capturer", nil)
 		host:toast("good", "Your mound is yours again!")
 		if loser then
@@ -614,6 +640,9 @@ local function settle(state: State, dt: number)
 		state.wave = 0
 		table.clear(state.army)
 		put(state, "capturer", nil)
+		if state.def.kind == "Home" then
+			state.from = nil -- its resident controls it again
+		end
 	end
 end
 
@@ -790,7 +819,14 @@ function TerritoryService.canTarget(colony: Colony, id: string): (boolean, strin
 end
 
 function TerritoryService.Init()
-	UnitService.onDied(function(u)
+	UnitService.onDied(function(u, killer)
+		local at = u.zone and states[u.zone.id] or (u.goal and states[u.goal.id])
+		if killer and u.player and at and (u.owner == at.zone.owner or u.owner == at.from) then
+			local now = Clock.now()
+			local row = at.fallen[killer]
+			local before = if row and now - row.at < WAR.FOUGHT then row.count else 0
+			at.fallen[killer] = { count = before + 1, at = now }
+		end
 		if u.owner == "neutral" and u.goal then
 			local state = states[u.goal.id]
 			if state.guards[u] ~= nil then

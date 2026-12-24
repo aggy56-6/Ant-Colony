@@ -170,6 +170,21 @@ return {
 		t.eq(doc.funds, 7, "late Sugar still counts")
 		t.eq(Logic.xp(doc, later), 0, "late quest progress does not")
 	end,
+	["who took a request back was never a member; who left or was sent away stays known as one for a week"] = function(
+		t
+	)
+		local doc = group("2", "3")
+		Logic.leave(doc, "9", NOW)
+		t.ok(not Logic.parted(doc, "9", NOW))
+		Logic.leave(doc, "2", NOW)
+		Logic.kick(doc, "1", "3", NOW)
+		Logic.leave(doc, "2", NOW + 5) -- a retry
+		for _, uid in { "2", "3" } do
+			t.ok(Logic.parted(doc, uid, NOW + Config.PARTED - 1), uid)
+			t.ok(not Logic.parted(doc, uid, NOW + Config.PARTED + 5), uid)
+		end
+		t.ok(not Logic.parted(doc, "1", NOW), "still here")
+	end,
 	["every week offers enough XP for the chest"] = function(t)
 		for week = 0, 30 do
 			local total, seen = 0, {}

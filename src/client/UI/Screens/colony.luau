@@ -542,9 +542,13 @@ local function map(ctx: Window.Context, focus: string?)
 					`1 trophy per soldier, {TrophyHunt.worth()[resident.owner :: string] or 0} left today`
 			end))
 		end
-		local reward = TrophyHunt.land(target.id)
+		local reward, defended = TrophyHunt.land(target.id)
 		if reward > 0 then
-			line("trophy", `Capture: {reward} {if reward == 1 then "trophy" else "trophies"}`)
+			local many = if reward == 1 then "trophy" else "trophies"
+			line(
+				"trophy",
+				if defended then `Up to {reward} {many} if defended` else `Capture: {reward} {many}`
+			)
 		end
 		if isHome and not (resident and resident.owner) then
 			line("home", "Nobody lives here yet")
@@ -739,7 +743,7 @@ local function map(ctx: Window.Context, focus: string?)
 			"world.plots",
 			"world.allies",
 			"me.supercolony",
-			"me.hourly.captured",
+			"me.derived.parted",
 			"me.derived.conquered",
 			"me.derived.conquerCap",
 			"me.derived.leftLand",

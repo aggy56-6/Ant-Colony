@@ -69,6 +69,42 @@ local function count(map)
 	end
 	return n
 end
+-- What the war tells SupercolonyService; each answers how many trophies that won.
+local function wars(h)
+	local Bus, Territories = h:serverModule("Bus"), h:shared("Config/Territories")
+	local function gain(colony, fn)
+		local function total()
+			local n = 0
+			for _, batch in colony.data.supercolony.outbox do
+				n += batch.trophies
+			end
+			return n
+		end
+		local before = total()
+		fn()
+		return total() - before
+	end
+	return {
+		kill = function(colony, victim, n)
+			return gain(colony, function()
+				for _ = 1, n do
+					Bus.unitKilled:Fire(colony, victim)
+				end
+			end)
+		end,
+		conquer = function(colony, id, from, fallen)
+			return gain(colony, function()
+				Bus.conquered:Fire(colony, id, from, fallen or 0)
+				Bus.metric:Fire(colony, "capture", 1, Territories.byId[id].kind)
+			end)
+		end,
+		boss = function(colony, unit)
+			return gain(colony, function()
+				Bus.metric:Fire(colony, "boss", 1, unit)
+			end)
+		end,
+	}
+end
 local function crash(h)
 	-- The server dies: nothing it still meant to do happens.
 	h.timers = {}
@@ -474,124 +510,167 @@ return {
 		kill(3, "2", "1")
 		t.eq(waiting(), 0, "a rejoin doesn't reset the cap")
 		h:advance(86400, 30)
-		kill(3, "2", "1")
-		t.eq(waiting(), 3)
+		kill(Config.VICTIM_CAP, "2", "1")
+		t.eq(waiting(), Config.VICTIM_REFILL, "the same rival again is worth little the next day")
 		h:assertClean()
 	end,
-	["trophies: land and bosses pay a little, each place once an hour, and friends cannot pass land around"] = function(
-		t
-	)
+	["trophies: land and bosses pay up to a limit, each place once a day"] = function(t)
 		local h = boot()
 		local Config = h:shared("Config/Supercolony")
-		local Bus, World = h:serverModule("Bus"), h:serverModule("World")
-		local p1, c1 = found(h, 1, "ANT")
+		local war = wars(h)
+		local p1, c1, id = found(h, 1, "ANT")
 		local _, c2 = join(h, 2, true)
-		local _, c3 = join(h, 3)
 		h:advance(1)
-		local function waiting()
-			local n = 0
-			for _, b in c1.data.supercolony.outbox do
-				n += b.trophies
-			end
-			return n
-		end
-		-- what TerritoryService says when a flag goes up; `from` lost the place just before
-		local function capture(colony, id, from)
-			if from then
-				Bus.territoryChanged:Fire(id, nil, from)
-			end
-			Bus.territoryChanged:Fire(id, colony.id, nil)
-			Bus.metric:Fire(colony, "capture", 1, h:shared("Config/Territories").byId[id].kind)
-		end
-		local function gains(fn)
-			local before = waiting()
-			fn()
-			return waiting() - before
-		end
-		t.eq(
-			gains(function()
-				capture(c1, "twig_4")
-			end),
-			1
-		)
-		t.eq(
-			gains(function()
-				capture(c1, "twig_4", "wild_1")
-				capture(c1, "twig_4", "2")
-			end),
-			0,
-			"the same place again"
-		)
-		t.eq(
-			gains(function()
-				capture(c1, "stump_4", "2")
-			end),
-			4,
-			"a stranger's land"
-		)
-		World.set({ "allies" }, { ["1"] = { ["2"] = true }, ["2"] = { ["1"] = true } })
-		t.eq(
-			gains(function()
-				capture(c1, "stump_5", "2")
-				capture(c1, "home_" .. c2.slot)
-			end),
-			0,
-			"an ally's land and mound"
-		)
-		World.set({ "allies" }, {})
-		World.set({ "plots", c3.slot, "tag" }, "ANT")
-		t.eq(
-			gains(function()
-				capture(c1, "stump_3", "3")
-				capture(c1, "home_" .. c3.slot)
-			end),
-			0,
-			"a member's land and mound"
-		)
-		World.set({ "plots", c3.slot, "tag" }, nil)
-		t.eq(
-			gains(function()
-				capture(c1, "home_" .. c2.slot, nil)
-			end),
-			0,
-			"their mound counted for this hour already"
-		)
-		t.eq(
-			gains(function()
-				capture(c1, "picnic", "2")
-			end),
-			15
-		)
-		t.eq(
-			gains(function()
-				Bus.metric:Fire(c1, "boss", 1, "boss_termite_king")
-			end),
-			10
-		)
+		t.eq(war.conquer(c1, "twig_4"), 1, "from its garrison")
+		t.eq(war.conquer(c1, "twig_4"), 0, "the same place again")
+		t.eq(war.conquer(c1, "stump_4", "wild_1"), 4, "a wild colony's land")
+		t.eq(war.boss(c1, "boss_mantis"), 5)
 		h:advance(3600, 30)
-		t.eq(c1.data.supercolony.extra, 30)
-		t.eq(
-			gains(function()
-				capture(c1, "picnic", "2")
-			end),
-			Config.EXTRA_CAP - 30,
-			"an hour later it pays again, up to the daily limit"
-		)
-		t.eq(
-			gains(function()
-				capture(c1, "flower_1")
-				Bus.metric:Fire(c1, "boss", 1, "boss_mantis")
-			end),
-			0
-		)
+		t.eq(war.conquer(c1, "twig_4"), 0, "an hour changes nothing")
+		t.eq(war.conquer(c1, "picnic"), Config.EXTRA_CAP - 10, "up to the daily limit")
+		t.eq(war.conquer(c1, "flower_1") + war.boss(c1, "boss_mantis"), 0)
 		h:advance(65, 0.5)
-		t.eq(doc(h, c1.data.supercolony.id).trophies, Config.EXTRA_CAP)
+		t.eq(doc(h, id).trophies, Config.EXTRA_CAP)
 		h:leave(p1)
 		h:advance(2)
 		local _, again = join(h, 1)
-		t.eq(again.data.supercolony.extra, Config.EXTRA_CAP, "a rejoin doesn't reset it")
-		capture(c2, "flower_1")
-		t.eq(c2.data.supercolony.extra, 0, "nothing without a supercolony")
+		h:advance(1)
+		t.eq(war.conquer(again, "flower_1"), 0, "a rejoin doesn't reset it")
+		h:advance(86400, 30)
+		t.eq(war.conquer(again, "twig_4"), 1, "a new day does")
+		t.eq(war.conquer(c2, "flower_1"), 0, "nothing without a supercolony")
+		h:assertClean()
+	end,
+	["trophies: two friends trading land and soldiers win little, once"] = function(t)
+		local h = boot()
+		local Config = h:shared("Config/Supercolony")
+		local war = wars(h)
+		local _, c1 = found(h, 1, "ANT")
+		local _, c2 = found(h, 2, "BEE")
+		h:advance(1)
+		t.eq(war.conquer(c1, "stump_4", "2", 0), 0, "land nobody defended")
+		t.eq(war.conquer(c1, "stump_4", "2", 1), 1, "one feeble soldier is worth one trophy")
+		-- A week of it: every place back and forth each day, with soldiers sent to die on it.
+		local places = { "stump_1", "stump_2", "flower_1", "flower_2", "dew_1", "twig_1", "home_" .. c2.slot }
+		local days = {}
+		for day = 1, 7 do
+			local won = 0
+			for round = 1, 3 do
+				for _, place in places do
+					won += war.kill(c1, "2", 10) + war.conquer(c1, place, "2", 10)
+					war.conquer(c2, place, "1", 10)
+				end
+				h:advance(round * 60, 30)
+			end
+			days[day] = won
+			h:advance(86400, 60)
+		end
+		t.eq(days[1], Config.VICTIM_CAP - 1, "the purse, less what was taken before")
+		for day = 2, 7 do
+			t.eq(days[day], Config.VICTIM_REFILL, "day " .. day)
+		end
+		-- a third friend, and one more: never more than a day's worth
+		local _, c3 = found(h, 3, "CAT")
+		local _, c4 = found(h, 4, "DOG")
+		h:advance(1)
+		local all = war.kill(c1, c3.id, 200) + war.kill(c1, c4.id, 200) + war.kill(c1, "2", 200)
+		all += war.conquer(c1, "stump_3", c3.id, 20)
+		t.eq(all, Config.DAY_CAP)
+		h:assertClean()
+	end,
+	["trophies: the purse of a rival travels with the player to other servers"] = function(t)
+		local a, b = twins()
+		local Config = a:shared("Config/Supercolony")
+		local p1, c1 = found(a, 1, "ANT")
+		local p2 = found(a, 2, "BEE")
+		a:advance(1)
+		t.eq(wars(a).kill(c1, "2", 100), Config.VICTIM_CAP)
+		a:leave(p1)
+		a:leave(p2)
+		a:advance(3)
+		together(a, b)
+		_, c1 = join(b, 1)
+		join(b, 2)
+		b:advance(2)
+		t.ok(c1.data.derived.supercolony, "in the group here too")
+		t.eq(wars(b).kill(c1, "2", 100), 0)
+		t.eq(wars(b).conquer(c1, "stump_1", "2", 30), 0)
+		a:assertClean()
+		b:assertClean()
+	end,
+	["trophies: allies, members and those who left the group lately are worth nothing"] = function(t)
+		local h = boot()
+		local Config = h:shared("Config/Supercolony")
+		local war = wars(h)
+		local World = h:serverModule("World")
+		local p1, c1, id = found(h, 1, "ANT")
+		local p2, c2 = join(h, 2, true)
+		local p3, c3 = join(h, 3, true)
+		h:advance(1)
+		for _, p in { p2, p3 } do
+			t.ok(h:request(p, "JoinSupercolony", id))
+			h:advance(1)
+		end
+		t.eq(war.conquer(c1, "stump_3", "3", 9), 0, "a member's land")
+		t.eq(war.kill(c1, "3", 9), 0)
+		t.ok(h:request(p2, "LeaveSupercolony"))
+		h:advance(1)
+		t.eq(c2.data.derived.parted, { ["1"] = true, ["3"] = true })
+		t.eq(c1.data.derived.parted, { ["2"] = true })
+		t.ok(h:request(p2, "FoundSupercolony", "Turncoats", "TUR", 2, "sun"))
+		h:advance(1)
+		t.eq(war.kill(c1, "2", 9) + war.conquer(c1, "stump_4", "2", 9), 0, "stepped out to be beaten")
+		t.eq(war.kill(c2, "1", 9) + war.conquer(c2, "stump_4", "1", 9), 0, "nor the other way round")
+		h:advance(Config.PARTED, 600)
+		h:advance(65, 0.5)
+		t.eq(war.kill(c1, "2", 9), 9, "a week later they are rivals like any other")
+		t.eq(c1.data.derived.parted, {})
+		World.set({ "allies" }, { ["1"] = { ["2"] = true }, ["2"] = { ["1"] = true } })
+		t.eq(war.conquer(c1, "stump_5", "2", 9) + war.conquer(c1, "home_" .. c2.slot, "2", 9), 0, "an ally")
+		t.eq(c3.data.supercolony.won, 0)
+		h:assertClean()
+	end,
+	["trophies: an honest war against strangers pays a full day"] = function(t)
+		local h = boot()
+		local Config = h:shared("Config/Supercolony")
+		local war = wars(h)
+		local _, c1 = found(h, 1, "ANT")
+		found(h, 2, "BEE")
+		found(h, 3, "CAT")
+		h:advance(1)
+		t.eq(war.kill(c1, "2", 6), 6)
+		t.eq(war.conquer(c1, "stump_2", "2", 6), 4, "a fort they lost six for")
+		t.eq(war.conquer(c1, "home_3", "3", 8), 2, "a mound")
+		t.eq(war.conquer(c1, "dew_4"), 3)
+		t.eq(war.kill(c1, "3", 50), Config.DAY_CAP - 15)
+		h:assertClean()
+	end,
+	["weekly quests don't count the same place or a friend's soldiers for ever"] = function(t)
+		local h = boot()
+		local Config, Logic = h:shared("Config/Supercolony"), h:shared("Logic/Supercolony")
+		local Bus = h:serverModule("Bus")
+		local _, c1 = found(h, 1, "ANT")
+		join(h, 2)
+		h:advance(1)
+		local wanted = {}
+		while not (wanted.capture and wanted.kill) do -- a week that asks for both
+			h:advance(7 * 86400, 3600)
+			wanted = {}
+			for _, quest in Config.quests(Logic.week(h.epoch + h.time)) do
+				wanted[quest.metric] = quest.id
+			end
+		end
+		h:advance(2)
+		for _ = 1, 100 do
+			Bus.territoryChanged:Fire("twig_4", "1", nil)
+			Bus.metric:Fire(c1, "capture", 1, "TwigCamp")
+			Bus.metric:Fire(c1, "kill", 1, "soldier")
+			Bus.unitKilled:Fire(c1, "2")
+		end
+		local outbox = c1.data.supercolony.outbox
+		local quests = outbox[#outbox].quests
+		t.eq(quests[wanted.capture], 1)
+		t.eq(quests[wanted.kill], h:shared("Config/Hourly").DUELS)
 		h:assertClean()
 	end,
 	["every way to win trophies names real places and bosses, and an old save gets the new count"] = function(
@@ -604,7 +683,6 @@ return {
 		for _, way in Config.ways do
 			t.ok(not ids[way.id], way.id)
 			ids[way.id] = true
-			t.eq(way.metric ~= nil, way.pays ~= nil, way.id)
 			for arg, pay in way.pays or {} do
 				t.ok(Territories.kinds[arg] or Units.byId[arg], arg)
 				t.ok(pay >= 1 and pay <= 15, arg)
@@ -617,11 +695,16 @@ return {
 			t.ok(not event.boss or Config.ways[3].pays[event.boss], event.id)
 		end
 		t.ok(Config.EXTRA_CAP < Config.VICTIM_CAP, "rivals stay the best way")
+		t.ok(Config.VICTIM_CAP < Config.DAY_CAP, "and more than one of them")
 		local saved = h:serverModule("Data/Template").new(0)
 		saved.supercolony.extra = nil
+		saved.supercolony.won, saved.supercolony.places = nil, nil
 		saved.supercolony.day = 5
+		saved.supercolony.victims = { ["7"] = 50 }
 		local upgraded = h:serverModule("Data/Template").upgrade(saved, 0)
-		t.eq({ upgraded.supercolony.extra, upgraded.supercolony.day }, { 0, 5 })
+		local mine = upgraded.supercolony
+		t.eq({ mine.extra, mine.won, mine.places, mine.day }, { 0, 0, {}, 5 })
+		t.eq(h:shared("Logic/Supercolony").trophiesLeft(mine, "7", 5 * 86400), 0, "the old limit was higher")
 	end,
 	["the weekly chest opens once per player and week, even after changing groups"] = function(t)
 		local h = boot()
@@ -632,6 +715,7 @@ return {
 		local function finishWeek()
 			for _, quest in Config.quests(Logic.week(h.epoch + h.time)) do
 				Bus.metric:Fire(c, quest.metric, quest.target)
+				Bus.feat:Fire(c, quest.metric, quest.target) -- where kills and captures count from
 			end
 			h:advance(65, 0.5)
 		end
