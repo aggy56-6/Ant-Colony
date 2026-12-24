@@ -779,7 +779,7 @@ local SHOTS = {
 		end,
 		function(me, world, h)
 			boosted(me, world, h)
-			me.minigames.ready = {}
+			me.minigames.ready, me.stats.play = {}, 4000
 		end,
 	},
 	{ "live_research", live("research") },

@@ -76,7 +76,7 @@ local function brief(slice: Types.WheelSlice): string
 	return "+" .. Format.short(slice.amount)
 end
 
--- The disc, seen from straight above. A sector is two right-angled wedges with their points in the middle.
+-- The disc, seen from the front, where X runs to the left. A sector is two right-angled wedges with their points in the middle.
 local function disc(colors: { Color3 }): Model
 	local m = Kit.model("Wheel")
 	local parts = 2 -- sectors for each slice, so that the edge looks round
@@ -84,8 +84,8 @@ local function disc(colors: { Color3 }): Model
 	local long, wide = math.cos(half) * 10, math.sin(half) * 10
 	for i = 0, SLICES * parts - 1 do
 		local a = (i + 0.5) * half * 2 - math.pi / SLICES
-		local out = Vector3.new(math.sin(a), math.cos(a), 0)
-		local along = Vector3.new(math.cos(a), -math.sin(a), 0)
+		local out = Vector3.new(-math.sin(a), math.cos(a), 0)
+		local along = Vector3.new(-math.cos(a), -math.sin(a), 0)
 		for side = -1, 1, 2 do
 			local up, back = out * -1, along * -side
 			Kit.wedge(
@@ -117,7 +117,7 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 	})
 	-- the lens that shows a disc of radius 10 from edge to edge
 	local far = 10.4 / math.tan(math.rad(Model3D.fov / 2))
-	Model3D.view(disc(colors), { eye = CFrame.lookAt(Vector3.new(0, 0, far), Vector3.zero) }, {
+	Model3D.view(disc(colors), { eye = CFrame.lookAt(Vector3.new(0, 0, -far), Vector3.zero) }, {
 		Size = UDim2.fromScale(1, 1),
 		Parent = face,
 	})
