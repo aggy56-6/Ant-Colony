@@ -438,7 +438,9 @@ local function win(mine: Membership, amount: number, rival: string?, extra: bool
 		local victims: { [string]: number } = {}
 		for id in mine.victims do
 			local n = taken(mine, id, now)
-			victims[id] = if n > 0 then n else nil
+			if n > 0 then
+				victims[id] = n
+			end
 		end
 		mine.victims, mine.won, mine.extra, mine.places, mine.day = victims, 0, 0, {}, day
 	end
