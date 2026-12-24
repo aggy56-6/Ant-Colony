@@ -110,3 +110,4 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
 - On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
 - Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".
+- Economy: stand by an Amber Seep for its drip: "+5" rises from it with sparks, and its card counts down. An old save is welcomed with a gift of chambers. A chamber's card in the shop says how much more goods it means for you, and it fits on a phone.

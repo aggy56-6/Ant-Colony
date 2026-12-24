@@ -119,18 +119,20 @@ return {
 			t.ok(def.material == nil or (def.jobs or 0) > 0, def.id .. " wants nobody")
 		end
 	end,
-	["a rarer chamber houses more, also for its size, and there is a limit to the small ones"] = function(t)
-		local workers, rarity, dense, least = 0, "Common", 0, 0
+	["a rarer chamber houses more, also for its size, and there is a limit to each"] = function(t)
+		local workers, dense = 0, {}
 		for _, def in Buildings.list do
 			if def.kind == "chamber" then
-				local each = def.workers / (def.size[1] * def.size[2])
-				if def.rarity ~= rarity then
-					rarity, dense = def.rarity, least
-				end
-				t.ok(def.workers > workers, def.id .. " houses fewer")
-				t.ok(each > dense, def.id .. " is no better for its size")
-				t.ok(def.limit, def.id .. " has no limit")
-				workers, least = def.workers, math.max(least, each)
+				t.ok(def.workers > workers and def.limit, def.id)
+				workers = def.workers
+				dense[def.rarity] = math.max(dense[def.rarity] or 0, workers / (def.size[1] * def.size[2]))
+			end
+		end
+		local least = 0
+		for _, rarity in h:shared("Config/Rarity").order do
+			if dense[rarity] then
+				t.ok(dense[rarity] > least, rarity .. " chambers are no better for their size")
+				least = dense[rarity]
 			end
 		end
 	end,

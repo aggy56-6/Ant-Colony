@@ -97,8 +97,8 @@ node("Foraging", "unlock_dream", "Moth Whispering", "Unlocks the Dream Hollow", 
 node("Foraging", "unlock_elder", "Roots of the Yard", "Unlocks the Elder Root", 5e13, 60 * HOUR, { "unlock_dream" }, {}, { "elder_root" })
 -- COLONY --------------------------------------------------------------------------------------------------------------
 node("Colony", "crowd_1", "Cosier Chambers", "Room for 200 more workers", 15000, 2 * MIN, {}, { { "workers.cap", "add", 200 } })
-node("Colony", "crowd_2", "Deeper Chambers", "Room for 500 more workers", 800000, 15 * MIN, { "crowd_1" }, { { "workers.cap", "add", 500 } })
-node("Colony", "crowd_3", "Megacolony", "Room for 1,700 more workers", 5e7, 3 * HOUR, { "crowd_2" }, { { "workers.cap", "add", 1700 } })
+node("Colony", "crowd_2", "Deeper Chambers", "Room for 1,000 more workers", 800000, 15 * MIN, { "crowd_1" }, { { "workers.cap", "add", 1000 } })
+node("Colony", "crowd_3", "Megacolony", "Room for 2,000 more workers", 5e7, 3 * HOUR, { "crowd_2" }, { { "workers.cap", "add", 2000 } })
 node("Colony", "crowd_4", "Endless Galleries", "Room for 7,500 more workers", 1.5e10, 24 * HOUR, { "crowd_3" }, { { "workers.cap", "add", 7500 } })
 node("Colony", "bunk_1", "Bunk Beds", "25% more workers in every chamber", 5e8, 12 * HOUR, { "crowd_3" }, { { "workers.mult", "pct", 0.25 } })
 node("Colony", "majors_1", "Rich Diet", "10% of eligible workers grow into majors", 1e8, 6 * HOUR, { "crowd_2" }, { { "majors.chance", "add", 0.1 } })

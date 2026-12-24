@@ -119,7 +119,7 @@ local Game = {
 	MAJOR_BONUS = 0.5, -- extra output of a forager staffed by a major
 	-- Drips while its owner plays; while they are away its pool fills up to `pool` and then waits for them. Dripping day and
 	-- night, five seeps would bring in twice as much as everything else a player can do.
-	AMBER_SEEP = { amber = 5, seconds = 1800, pool = 30 },
+	AMBER_SEEP = { amber = 5, seconds = 1800, pool = 20 },
 	MUTATE_SECONDS = 60, -- each Mutation Pool rolls this often
 
 	AUTOSAVE_SECONDS = 120,
