@@ -80,7 +80,7 @@ The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is thr
 
 ## The first minutes
 
-**Loading** (`src/first/Loading.client.luau`) uses nothing that has to load. It stays at least 4.6 s, so its few words can be read; someone who has finished the tutorial may tap it away as soon as the game is ready (`Main.client` sets the player attributes `ClientReady` and `Returning`). When it starts to fade it sets `Entering`; the film stands still on its first picture until then, and the tutorial waits too.
+**Loading** (`src/first/Loading.client.luau`) uses nothing that has to load. It fills the whole glass (`ScreenInsets.None`), with its words inside the safe area, and stays at least 5.6 s, so its few words can be read; someone who has finished the tutorial may tap it away as soon as the game is ready (`Main.client` sets the player attributes `ClientReady` and `Returning`). When it starts to fade it sets `Entering`; the film stands still on its first picture until then, and the tutorial waits too.
 
 **The film** (`World/Cutscene`, 7 s) never plays for someone who has played or uses reduced motion. It ends on the game camera's own view and melts into it; skipping closes its bars like an eye and opens them at home.
 
@@ -96,12 +96,16 @@ The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is thr
 
 The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with the first staffed forager), and the Soldier Den in `Shop.welcomeGift`, without which the first battle is lost. `tests/integration/tutorial.spec.luau` plays it with a player who only does what is lit; `tools/preview/ui/walk.sh <dir> [WxH[t]]` turns that into a picture and the exact words for each step. `FunnelService` reports to Roblox's onboarding funnel, `Tracking.tutorial` each card; never renumber either: a changed funnel gets a new name. Most specs start with workers; `Harness.new({ fresh = true })` starts like a new player.
 
+- The hotbar's tools arrive one by one: `Facts.tools` says how many (Move, Army), and buildings take the free places from slot 2 on, for `Hud` and `InputController` alike.
+
 ## Walkthroughs
 
-`Config/Walkthroughs` holds short lessons ("How do I get a queen?"), each with the moment to offer it (`ready`), one line saying why, and steps that say what they wait for in the saved state. So a lesson can be left and taken up again, and a part already done is skipped.
+`Config/Walkthroughs` holds short lessons ("How do I get a queen?"), each with a `goal` that stays on the card, the moment to offer it (`ready`), one line saying why, and steps that say what they wait for in the saved state. So a lesson can be left and taken up again, and a part already done is skipped.
 
 - `WalkController` offers one at a time at a quiet moment (`client/Calm`), at least `GAP` apart. The invitation starts by itself after ten seconds. "Later" brings it back once. Only `urgent` ones (land under attack) skip the queue, and only `fight` ones go on during a battle.
-- A step with `wait` shows its card for a few seconds and the lesson goes on when it is done; one with `leave` ends it for now, and it is offered again when `ready` says so. Nothing is marked as seen by that.
+- `wait` says how many seconds are left: a short wait counts down on the card, a long one lets the lesson sleep. A step with `leave` lets it sleep too, until its `done` holds.
+- No step may ask for what the player can't do: whoever owns it already passes (`done`), and whoever lacks money or finds nothing on the shelf meets a `leave` step first. `walkthroughs.spec` plays every lesson with a very rich and a very poor save.
+- Once on, a lesson is not broken off: windows, films and games only hide it, raid cards and toasts of the kind `war` are held back, and `RaidService` keeps attacks waiting for up to `LESSON` seconds. When it has to wait longer than `SHORT`, or the player left, it sleeps, and asks before it goes on; no answer ends it.
 - Saved in three settings: `walk` (the letter of the one that is on and its last step done by reading), `walksDone`, `walksLater`. Letters are never reused.
 - Settings > Help starts any of them (`Bridge.walk`), and so does pressing a goal with a `walk`. In this mode the dark lets presses through after eight seconds, and "Stop" is always there.
 - To point at something new: `Guide.mark` it. `Guide.wish` tells a window what to show when its button is pressed; `Guide.item` puts a building first on the hotbar.
@@ -171,6 +175,8 @@ A colony from before these numbers gets fitting chambers once (`housingGift`, `c
 - `World/Reach` shows an aura's square and what is inside it; the rule is `Production.inReach`.
 
 ## Night Market
+
+`EventController` announces events, bosses and the Night Market with one big card in the middle (`UI/EventPopup`). It watches `World`, so who joins later is not told; cards queue, wait for windows, films, games and lessons, and are dropped when stale. A boss event has one card, a termite invasion one for the outposts and one for the king. Look and icon of a new event: `LOOKS`.
 
 While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/World/Sky`); an event at night only adds its rain, embers or lightning. `World/Keepers` moves the four shopkeepers and flies the moth in and out. The yard's `Models/World/Market` gives them named, hinged pieces; an older saved yard still opens, but its keepers stand still.
 

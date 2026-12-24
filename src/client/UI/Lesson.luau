@@ -407,7 +407,11 @@ function Lesson.mount(
 			local tone = Theme.tones[if kind then kind.tone else "honey"]
 			rim.Color = tone.light
 			plateColor.Color = ColorSequence.new(tone.lip, Theme.paper)
-			tag.Visible = kind ~= nil
+			tag.Visible = kind ~= nil or new.goal ~= nil
+			if new.goal then
+				tag.BackgroundColor3 = Theme.tones.leaf.face
+				tagText.Text = `GOAL: {new.goal}`
+			end
 			if kind then
 				tag.BackgroundColor3 = tone.face
 				tagText.Text = `{string.upper(kind.name)}: {string.lower(kind.makes)}`

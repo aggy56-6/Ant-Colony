@@ -6,7 +6,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "rain",
 		name = "Summer Rain",
-		desc = "Forage +30%, unit damage +20%",
+		desc = "Foragers work 30% faster, and soldiers hit 20% harder",
 		chance = 20,
 		duration = 600,
 		modifiers = {
@@ -19,7 +19,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "bloom",
 		name = "Great Bloom",
-		desc = "Forage +50%",
+		desc = "All foragers work 50% faster",
 		chance = 14,
 		duration = 480,
 		modifiers = { { stat = "forage.rate", op = "pct", value = 0.5 } },
@@ -29,7 +29,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "drought",
 		name = "Dry Spell",
-		desc = "Forage -40%, but everything sells for 30% more",
+		desc = "Foragers are 40% slower, but everything sells for 30% more",
 		chance = 10,
 		duration = 480,
 		modifiers = { { stat = "forage.rate", op = "pct", value = -0.4 } },

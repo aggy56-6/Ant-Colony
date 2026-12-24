@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Daily = require(Shared.Config.Daily)
@@ -342,7 +343,9 @@ function Hud.mount(layer: Instance): Hud
 			message.Text = `{who} occupies your mound! Send an army home`
 			message.TextColor3 = Color3.fromRGB(255, 138, 120)
 		elseif home and home.capturer and home.capturer ~= localId then
-			Bridge.sound:Fire("alarm") -- it holds itself back to one every few seconds
+			if not Calm.guided then
+				Bridge.sound:Fire("alarm") -- it holds itself back to one every few seconds
+			end
 			message.Text = "Your mound is under attack!"
 			message.TextColor3 = Color3.fromRGB(255, 138, 120)
 		elseif def then
@@ -1133,7 +1136,9 @@ function Hud.mount(layer: Instance): Hud
 		nil,
 		Icons.view("swarm", nil, nil, colonyColor()),
 		nil,
-		open("colony", "map")
+		function()
+			Bridge.open:Fire("colony", Guide.wanted("colony") or "map") -- a lesson has a place in mind
+		end
 	)
 
 	Guide.mark("menu:stash", stash)
@@ -1143,8 +1148,9 @@ function Hud.mount(layer: Instance): Hud
 	local itemKey = ""
 	local function paintItems()
 		local data = me()
-		local ids = Facts.hotbar(data, itemSlots, Guide.item)
-		local key = ""
+		local tools = Facts.tools(data) -- until Move and Army are there, buildings take their places
+		local ids = Facts.hotbar(data, itemSlots + 2 - tools, Guide.item)
+		local key = `{tools} `
 		for _, id in ids do
 			key ..= `{id}:{data.inventory[id]} `
 		end
@@ -1159,7 +1165,7 @@ function Hud.mount(layer: Instance): Hud
 		for i, id in ids do
 			local def = Buildings.byId[id]
 			local button = slot(
-				3 + i,
+				1 + tools + i,
 				Rarity.color[def.rarity],
 				def.name,
 				def,
@@ -1175,10 +1181,10 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end
 	observe("me.inventory", paintItems)
-	local wanted: string? = nil
+	local wanted: string?, known_ = nil, Facts.tools(me())
 	tick(function()
-		if Guide.item ~= wanted then
-			wanted = Guide.item
+		if Guide.item ~= wanted or Facts.tools(me()) ~= known_ then
+			wanted, known_ = Guide.item, Facts.tools(me())
 			paintItems()
 		end
 	end)

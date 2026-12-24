@@ -13,6 +13,7 @@ local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Actions = require(Client.UI.Actions)
 local Facts = require(Client.UI.Facts)
@@ -253,7 +254,7 @@ local function think()
 	local s = showing
 	if s then
 		local line = s.line()
-		if not line or film or run or Clock.now() >= s.ends then
+		if not line or film or run or Calm.guided or Clock.now() >= s.ends then
 			put()
 		elseif View.scale ~= s.scale then -- the phone was turned: the same news again, drawn anew
 			told[s.id] = nil
@@ -263,8 +264,8 @@ local function think()
 		end
 		return
 	end
-	if film or run or windowOpen() then
-		return
+	if film or run or windowOpen() or Calm.guided or Calm.learning() then
+		return -- a lesson is not broken off for this: the mark over the place is enough
 	end
 	local first: string?, soonest = nil, math.huge
 	for id, raid in State.world.raids do

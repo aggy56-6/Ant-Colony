@@ -6,6 +6,7 @@ local Types = require(script.Parent.Parent.Types)
 local Buildings = require(script.Parent.Buildings)
 local Game = require(script.Parent.Game)
 local Queens = require(script.Parent.Queens)
+local Recipes = require(script.Parent.Recipes)
 local Research = require(script.Parent.Research)
 local Spells = require(script.Parent.Spells)
 local Territories = require(script.Parent.Territories)
@@ -29,6 +30,8 @@ type Text = string | (Look) -> string
 -- What to do in a step comes from its fields: `action` a button on the card; `open` a window, reached by the button
 -- `point`, where `press` is the thing to press; `buy` something in the shop; `place` a building; `building` one that is
 -- being dug; `lead` a place in the yard to walk to.
+-- No step may ask for something the player can't do: whoever owns it already, has no money for it or finds none on the
+-- shelf has to get past it (`done`), or to a step before it that ends the lesson for now (`leave`).
 export type Step = {
 	key: string,
 	text: Text,
@@ -38,8 +41,9 @@ export type Step = {
 	once: boolean?, -- done for good as soon as it was done once
 	deed: string?, -- what the player has to do, by the names Bridge.did sends
 	action: string?,
-	leave: boolean?, -- nothing more can be done now: the lesson ends here and is offered again when it can go on
-	wait: number?, -- the card goes after so many seconds, and the lesson goes on when this is done
+	send: { string }?, -- the request that button makes
+	leave: boolean?, -- nothing more can be done now: the lesson sleeps until this is done, then offers to go on
+	wait: ((Look) -> number)?, -- seconds until it is done by itself: a short wait stays on the screen, a long one sleeps
 	open: string?,
 	detail: ((Look) -> string?)?, -- what to show in that window: a tab, a skill, a place
 	point: string?,
@@ -55,6 +59,7 @@ export type Walk = {
 	id: string,
 	code: string, -- one letter in the save: never reuse or change one
 	ask: string, -- on the Help page
+	goal: string, -- what the player will have done at the end; on the card all the way
 	why: Text, -- the invitation: what is in it for the player
 	icon: string,
 	fight: boolean?, -- goes on while there is fighting
@@ -69,9 +74,12 @@ local Walkthroughs = {
 	URGENT = 60, -- the same for an urgent one
 	LATER = 600, -- after "Later"; it comes back once
 	INVITE = 10, -- seconds until an invitation starts by itself
-	CARD = 7, -- seconds the card of a waiting step stays
+	SHORT = 45, -- seconds of waiting that a lesson stays on the screen for
+	CARD = 8, -- seconds the card says that a longer wait has begun
+	STALL = 240, -- seconds on one step without getting any further, after which the lesson gives up
+	AWAY = 60, -- seconds of a film or a game after which it asks before it goes on
 	-- settings
-	NOW = "walk", -- letter of the lesson that is on and the number of its last step done by reading, e.g. "a4"
+	NOW = "walk", -- letter of the lesson that is on and the number of its last step done by reading, e.g. "a4"; "a4-" sleeps
 	DONE = "walksDone",
 	PUT_OFF = "walksLater",
 }
@@ -134,6 +142,39 @@ local function reads(what: string): (Look) -> string
 	end
 end
 
+-- Seconds until a building stands; one that no digger has begun yet takes as long as it likes.
+local function untilBuilt(l: Look, uid: string?): number
+	local b = if uid then l.me.buildings[uid] else nil
+	return if not b or b.built then 0 elseif b.doneAt then math.max(0, b.doneAt - l.now) else math.huge
+end
+-- What a wait says: a countdown while it is short, or that there is time for other things.
+local function counting(short: string, long: string, left: (Look) -> number): (Look) -> string
+	return function(l)
+		local seconds = left(l)
+		return if seconds <= Walkthroughs.SHORT then `{short} {math.ceil(seconds)}` else long
+	end
+end
+-- The army to send: the biggest one that isn't there already.
+local function troop(l: Look, place: string?): string?
+	local best: string?, most = nil, 0
+	for uid, b in l.me.buildings do
+		local def = Buildings.byId[b.id]
+		local key = l.me.assign[uid] or "1"
+		local army = l.me.armies[key]
+		if def.unit and b.built and army and army.target ~= place then
+			local n = 0
+			for other, o in l.me.buildings do
+				local d = Buildings.byId[o.id]
+				n += if d.unit and o.built and (l.me.assign[other] or "1") == key then d.squad or 1 else 0
+			end
+			if n > most or n == most and (not best or key < best) then
+				best, most = key, n
+			end
+		end
+	end
+	return best
+end
+
 ---------------------------------------------------------------- steps that many lessons share
 
 local function say(key: string, icon: string, text: Text, action: string?): Step
@@ -148,14 +189,25 @@ local function skill(id: string, what: string): (Step, Step, Step)
 			or l.me.research.active[id] ~= nil
 			or table.find(l.me.research.queue or {}, id) ~= nil
 	end
+	local function left(l: Look): number
+		local ends = l.me.research.active[id]
+		return if learned(l, id) then 0 elseif ends then math.max(0, ends - l.now) else math.huge
+	end
 	return {
 		key = "save_" .. id,
 		icon = "sugar",
-		text = `You need {Format.short(def.cost)} Sugar for this. Sell more goods, then I will call you!`,
+		text = function(l)
+			return if l.me.sugar >= def.cost
+				then "Your ants are busy learning other things. I will call you when they have time!"
+				else `You need {Format.short(def.cost)} Sugar for this. Sell more goods, then I will call you!`
+		end,
 		action = "OK!",
 		leave = true,
 		done = function(l)
-			return begun(l) or l.me.sugar >= def.cost
+			local research = l.me.research
+			local full = size(research.active) >= (l.me.derived.researchSlots or 1)
+				and #(research.queue or {}) >= Game.RESEARCH_QUEUE
+			return begun(l) or l.me.sugar >= def.cost and not full
 		end,
 	}, {
 		key = "learn_" .. id,
@@ -170,24 +222,31 @@ local function skill(id: string, what: string): (Step, Step, Step)
 	}, {
 		key = "wait_" .. id,
 		icon = "clock",
-		text = `Your ants are learning. It takes {Format.time(def.time)}. Keep playing, I will call you!`,
-		wait = Walkthroughs.CARD,
+		text = counting(
+			"Your ants are learning. Ready in",
+			"Your ants are learning. Keep playing, I will call you!",
+			left
+		),
+		wait = left,
 		done = function(l)
 			return learned(l, id)
 		end,
 	}
 end
 
--- Buying one of a kind and building it. `pick` chooses what, `enough` = there is nothing left to do.
+-- Buying one of a kind and building it. `pick` chooses what, nil = the shop has none to pay for now, which `none` says.
+-- `enough` = the player has what this is for.
 local function build(
 	key: string,
 	tab: string,
 	icon: string,
 	kind: (Types.BuildingDef) -> boolean,
 	pick: (Look) -> string?,
+	enough: (Look) -> boolean,
+	none: string,
 	buyText: string,
 	placeText: string
-): (Step, Step)
+): (Step, Step, Step)
 	local function held(l: Look): string?
 		for id, n in l.me.inventory do
 			if n > 0 and kind(Buildings.get(id)) then
@@ -201,7 +260,19 @@ local function build(
 			return kind(def) and not b.built
 		end) ~= nil
 	end
+	local function got(l: Look): boolean
+		return held(l) ~= nil or digging(l) or enough(l)
+	end
 	return {
+		key = "stock_" .. key,
+		icon = "shop",
+		text = none,
+		action = "OK!",
+		leave = true,
+		done = function(l)
+			return got(l) or pick(l) ~= nil
+		end,
+	}, {
 		key = "buy_" .. key,
 		icon = icon,
 		text = buyText,
@@ -214,16 +285,16 @@ local function build(
 		tab = tab,
 		buy = pick,
 		once = true,
-		done = function(l)
-			return held(l) ~= nil or digging(l)
-		end,
+		done = got,
 	}, {
 		key = "place_" .. key,
 		icon = icon,
 		text = placeText,
 		place = held,
 		once = true,
-		done = digging,
+		done = function(l)
+			return held(l) == nil or digging(l) or enough(l)
+		end,
 	}
 end
 
@@ -246,11 +317,18 @@ local function roomForCourt(l: Look): boolean
 	return room.is
 end
 
+-- Whether more land can be had right now.
+local function canDig(l: Look): boolean
+	return size(l.me.land) < Grid.CHUNKS ^ 2
+		and l.me.sugar >= Grid.chunkPrice(l.me.land, l.me.derived.landMult)
+end
+
 local save1, learn1, wait1 = skill("royal_court", "a home where queens visit you.")
 local queen: Walk = {
 	id = "queen",
 	code = "a",
 	ask = "How do I get a queen?",
+	goal = "Get your first queen",
 	why = "Want a queen? She makes your whole colony better, all day long!",
 	icon = "queens",
 	ready = function(l)
@@ -263,6 +341,16 @@ local queen: Walk = {
 		save1,
 		learn1,
 		wait1,
+		{
+			key = "full",
+			icon = "shovel",
+			text = "Her home is big and there is no room! Put some buildings into your Stash, then I will call you.",
+			action = "OK!",
+			leave = true,
+			done = function(l)
+				return stands(l, "queens_court") ~= nil or roomForCourt(l) or canDig(l)
+			end,
+		},
 		{
 			key = "room",
 			icon = "shovel",
@@ -287,7 +375,16 @@ local queen: Walk = {
 		{
 			key = "dig",
 			icon = "shovel",
-			text = "Your diggers build it. Almost done!",
+			text = counting(
+				"Your diggers build it. Ready in",
+				"Your diggers are busy. I will call you!",
+				function(l)
+					return untilBuilt(l, stands(l, "queens_court"))
+				end
+			),
+			wait = function(l)
+				return untilBuilt(l, stands(l, "queens_court"))
+			end,
 			building = function(l)
 				return stands(l, "queens_court")
 			end,
@@ -296,16 +393,33 @@ local queen: Walk = {
 			end,
 		},
 		{
+			key = "guest", -- the free one came, and was let go
+			icon = "amber",
+			text = `A visit costs {Game.QUEEN_ROLL_COST} Amber, the orange gems. Quests give you Amber. I will call you!`,
+			action = "OK!",
+			leave = true,
+			done = function(l)
+				return next(l.me.queens.owned) ~= nil
+					or l.me.derived.noInvites == true
+					or not l.me.queens.freeRollUsed
+					or l.me.amber >= Game.QUEEN_ROLL_COST
+			end,
+		},
+		{
 			key = "invite",
 			icon = "queens",
 			text = "Her home is ready! Open Queens.",
-			inside = "Your first queen is free. Invite her!",
+			inside = function(l)
+				return if l.me.queens.freeRollUsed
+					then "Invite a queen!"
+					else "Your first queen is free. Invite her!"
+			end,
 			open = "queens",
 			detail = reads("court"),
 			point = "menu:queens",
 			press = reads("invite"),
 			done = function(l)
-				return next(l.me.queens.owned) ~= nil
+				return next(l.me.queens.owned) ~= nil or l.me.derived.noInvites == true
 			end,
 		},
 		{
@@ -323,7 +437,7 @@ local queen: Walk = {
 				return "crown:" .. (first(l.me.queens.owned) or "")
 			end,
 			done = function(l)
-				return next(l.me.queens.equipped) ~= nil
+				return next(l.me.queens.equipped) ~= nil or next(l.me.queens.owned) == nil
 			end,
 		},
 		say("boost", "queens", function(l)
@@ -351,6 +465,7 @@ local skills: Walk = {
 	id = "skills",
 	code = "b",
 	ask = "What are skills?",
+	goal = "Learn a skill",
 	why = "Your ants can learn! A skill makes your colony better for ever.",
 	icon = "research",
 	ready = function(l)
@@ -394,12 +509,16 @@ end
 local function isChamber(def: Types.BuildingDef): boolean
 	return def.workers ~= nil
 end
-local buyChamber, placeChamber = build(
+local stockChamber, buyChamber, placeChamber = build(
 	"chamber",
 	"chambers",
 	"home",
 	isChamber,
 	bestChamber,
+	function(l)
+		return shortage(l) <= 0 or l.me.derived.workers >= l.me.derived.workerCap
+	end,
+	"The shop has no chamber for you now. Sell some goods. I will call you when there is one!",
 	"Workers live in chambers. Buy one in the shop!",
 	"Build the chamber. New workers move in!"
 )
@@ -407,6 +526,7 @@ local workers: Walk = {
 	id = "workers",
 	code = "c",
 	ask = "Why are my foragers slow?",
+	goal = "Get more workers",
 	why = "Your foragers are slow. They need more workers! Want to fix it?",
 	icon = "worker",
 	ready = function(l)
@@ -421,9 +541,14 @@ local workers: Walk = {
 			point = "count:workers",
 			deed = "workers",
 		},
+		stockChamber,
 		buyChamber,
 		placeChamber,
-		say("rule", "worker", "More workers make more goods. More goods make more Sugar!", "Got it!"),
+		say("rule", "worker", function(l)
+			return if shortage(l) <= 0
+				then "All your foragers have workers now. New foragers need new workers. Chambers bring them!"
+				else "More workers make more goods. More goods make more Sugar!"
+		end, "Got it!"),
 	},
 }
 
@@ -431,6 +556,7 @@ local prices: Walk = {
 	id = "prices",
 	code = "d",
 	ask = "When should I sell?",
+	goal = "Sell for more Sugar",
 	why = "Do you want more Sugar for your goods? Here is a trick!",
 	icon = "sell",
 	ready = function(l)
@@ -450,15 +576,28 @@ local prices: Walk = {
 	},
 }
 
-local buyGranary, placeGranary = build("granary", "special", "stash", function(def)
-	return def.id == "granary"
-end, function(l)
-	return if onShelf(l, "granary") then "granary" else nil
-end, "A Granary holds more goods. The shop has one now!", "Build it in the middle of your foragers!")
+local stockGranary, buyGranary, placeGranary = build(
+	"granary",
+	"special",
+	"stash",
+	function(def)
+		return def.id == "granary"
+	end,
+	function(l)
+		return if onShelf(l, "granary") then "granary" else nil
+	end,
+	function(l)
+		return stands(l, "granary") ~= nil
+	end,
+	"Sell your goods, then your ants work again. A Granary holds more. I will call you when the shop has one!",
+	"A Granary holds more goods. The shop has one now!",
+	"Build it in the middle of your foragers!"
+)
 local granary: Walk = {
 	id = "granary",
 	code = "e",
 	ask = "How do I hold more goods?",
+	goal = "Build a Granary",
 	why = "Your bags are full, so your ants stop working! Want more room?",
 	icon = "stash",
 	ready = function(l)
@@ -473,18 +612,7 @@ local granary: Walk = {
 		return false
 	end,
 	steps = {
-		{
-			key = "stock",
-			icon = "stash",
-			text = "Sell your goods, then your ants work again. A Granary holds more. Look for it in the shop!",
-			action = "OK!",
-			leave = true,
-			done = function(l)
-				return stands(l, "granary") ~= nil
-					or (l.me.inventory.granary or 0) > 0
-					or onShelf(l, "granary")
-			end,
-		},
+		stockGranary,
 		buyGranary,
 		placeGranary,
 		say(
@@ -496,10 +624,14 @@ local granary: Walk = {
 	},
 }
 
+local function allLand(l: Look): boolean
+	return size(l.me.land) >= Grid.CHUNKS ^ 2
+end
 local land: Walk = {
 	id = "land",
 	code = "f",
 	ask = "How do I get more land?",
+	goal = "Buy more land",
 	why = "Your base gets full. You can buy more land!",
 	icon = "shovel",
 	ready = function(l)
@@ -520,7 +652,7 @@ local land: Walk = {
 			leave = true,
 			once = true,
 			done = function(l)
-				return l.me.sugar >= Grid.chunkPrice(l.me.land, l.me.derived.landMult)
+				return l.me.sugar >= Grid.chunkPrice(l.me.land, l.me.derived.landMult) or allLand(l)
 			end,
 		},
 		{
@@ -530,8 +662,14 @@ local land: Walk = {
 			inside = "Press a green patch next to your base!",
 			point = "land",
 			deed = "BuyLand",
+			once = true,
+			done = allLand,
 		},
-		say("more", "home", "Now you have room for more buildings. Every patch costs a bit more.", "Got it!"),
+		say("more", "home", function(l)
+			return if allLand(l)
+				then "All the land here is yours! There is no more to buy."
+				else "Now you have room for more buildings. Every patch costs a bit more."
+		end, "Got it!"),
 	},
 }
 
@@ -540,6 +678,7 @@ local diggers: Walk = {
 	id = "diggers",
 	code = "g",
 	ask = "How do I build faster?",
+	goal = "Get one more digger",
 	why = "Many buildings wait to be dug. More diggers build faster!",
 	icon = "shovel",
 	ready = function(l)
@@ -567,6 +706,7 @@ local quests: Walk = {
 	id = "quests",
 	code = "h",
 	ask = "How do I get Amber?",
+	goal = "Find free Amber",
 	why = "Amber is the orange gem. It buys special things. Want some for free?",
 	icon = "amber",
 	ready = function(l)
@@ -591,6 +731,7 @@ local night: Walk = {
 	id = "night",
 	code = "i",
 	ask = "What is the Night Market?",
+	goal = "See the secret shop",
 	why = "It is night! A secret shop is open now. Want to see it?",
 	icon = "night",
 	ready = function(l)
@@ -618,11 +759,11 @@ local night: Walk = {
 	},
 }
 
-local MOUND = Territories.MOUND.Position
 local games: Walk = {
 	id = "games",
 	code = "j",
 	ask = "Where can I play games?",
+	goal = "Find the ant mound",
 	why = "Want to play a game? You can win prizes!",
 	icon = "trial",
 	ready = function(l)
@@ -633,34 +774,60 @@ local games: Walk = {
 			key = "go",
 			icon = "trial",
 			text = "Play games at the big ant mound! It is next to the market.",
-			point = "buy",
-			deed = "Teleport:market",
-		},
-		{
-			key = "there",
-			icon = "trial",
-			text = "Follow the lights to the ant mound!",
-			lead = function()
-				return MOUND
-			end,
-			radius = 26,
+			action = "Take me!",
+			send = { "Teleport", "trial" },
 		},
 		say("play", "trial", "Pick a game here. The better you play, the better your prize!", "Let's play!"),
 	},
 }
 
 local save4, learn4, wait4 = skill("tinkering", "a workshop where you make better buildings.")
-wait4.wait, wait4.leave, wait4.action = nil, true, "OK!" -- eight minutes: other lessons go first
 local isBurrow = function(def: Types.BuildingDef): boolean
 	return def.id == "tinker_burrow"
 end
-local buyBurrow, placeBurrow = build("burrow", "special", "craft", isBurrow, function(l)
-	return if onShelf(l, "tinker_burrow") then "tinker_burrow" else nil
-end, "The workshop is in the shop now. Buy it!", "Build your Tinker Burrow. It is a workshop!")
+local stockBurrow, buyBurrow, placeBurrow = build(
+	"burrow",
+	"special",
+	"craft",
+	isBurrow,
+	function(l)
+		return if onShelf(l, "tinker_burrow") then "tinker_burrow" else nil
+	end,
+	function(l)
+		return stands(l, "tinker_burrow") ~= nil
+	end,
+	"Soon the shop sells a Tinker Burrow, your workshop. I will call you!",
+	"The workshop is in the shop now. Buy it!",
+	"Build your Tinker Burrow. It is a workshop!"
+)
+-- What can be made right now: a free workbench and everything a recipe wants.
+local function craftable(l: Look): boolean
+	if size(l.me.crafting) >= (l.me.derived.craftSlots or 1) then
+		return false
+	end
+	for _, recipe in Recipes.list do
+		local can = l.me.sugar >= recipe.sugar
+			and (recipe.tier == 1 or l.me.claims["craftTier" .. recipe.tier] == true)
+		for id, need in recipe.materials do
+			can = can and Economy.owned(l.me, id) >= need
+		end
+		for id, need in recipe.buildings do
+			can = can and (l.me.inventory[id] or 0) >= need
+		end
+		if can then
+			return true
+		end
+	end
+	return false
+end
+local function burrowLeft(l: Look): number
+	return untilBuilt(l, stands(l, "tinker_burrow"))
+end
 local craft: Walk = {
 	id = "craft",
 	code = "k",
 	ask = "How do I craft?",
+	goal = "Make a better building",
 	why = "You can make better buildings out of your goods. Want to know how?",
 	icon = "craft",
 	ready = function(l)
@@ -689,26 +856,18 @@ local craft: Walk = {
 		save4,
 		learn4,
 		wait4,
-		{
-			key = "stock",
-			icon = "shop",
-			text = "Soon the shop sells a Tinker Burrow, your workshop. I will call you!",
-			action = "OK!",
-			leave = true,
-			done = function(l)
-				return stands(l, "tinker_burrow") ~= nil
-					or (l.me.inventory.tinker_burrow or 0) > 0
-					or onShelf(l, "tinker_burrow")
-			end,
-		},
+		stockBurrow,
 		buyBurrow,
 		placeBurrow,
 		{
 			key = "dig",
 			icon = "shovel",
-			text = "Your diggers build the workshop. I will call you when it is ready!",
-			action = "OK!",
-			leave = true,
+			text = counting(
+				"Your diggers build the workshop. Ready in",
+				"Your diggers build the workshop. I will call you when it is ready!",
+				burrowLeft
+			),
+			wait = burrowLeft,
 			done = function(l)
 				return ready(l, "tinker_burrow")
 			end,
@@ -717,11 +876,29 @@ local craft: Walk = {
 			key = "look",
 			icon = "craft",
 			text = "Your workshop is ready. Open Craft!",
-			inside = "Pick something. It shows which goods you need. Then press Craft!",
+			inside = "Each card is a better building. It shows which goods and buildings you need for it.",
 			open = "craft",
 			point = "menu:craft",
-			action = "Got it!",
+			action = "Next",
 		},
+		{
+			key = "make",
+			icon = "craft",
+			text = "You have all you need for one! Open Craft!",
+			inside = "You have all you need for one! Press its green button.",
+			open = "craft",
+			point = "menu:craft",
+			deed = "Craft",
+			once = true,
+			done = function(l)
+				return not craftable(l)
+			end,
+		},
+		say("end", "craft", function(l)
+			return if next(l.me.crafting)
+				then "Your ants are making it! Come back to Craft later and press Collect."
+				else "Save up what a card needs. When its button turns green, press it to make the building!"
+		end, "Got it!"),
 	},
 }
 
@@ -753,6 +930,7 @@ local outpost: Walk = {
 	id = "outpost",
 	code = "l",
 	ask = "How do I take more land in the yard?",
+	goal = "Take a fort",
 	why = "Your army is strong now. Take a fort! It sends you more workers.",
 	icon = "flag",
 	fight = true,
@@ -768,6 +946,24 @@ local outpost: Walk = {
 	end,
 	steps = {
 		{
+			key = "weak",
+			icon = "soldier",
+			text = function(l)
+				return if troop(l, nil)
+					then "You can't hold more land now. Learn more about conquest in Skills first!"
+					else "You need soldiers for this. Build barracks! I will call you when you have some."
+			end,
+			action = "OK!",
+			leave = true,
+			once = true,
+			done = function(l)
+				local id = "pebble_" .. l.slot
+				return marching(l, id)
+					or l.world.territories[id].owner == l.id
+					or troop(l, id) ~= nil and l.me.derived.conquered < l.me.derived.conquerCap
+			end,
+		},
+		{
 			key = "send",
 			icon = "swarm",
 			text = "Send your soldiers to the fort. Open Army!",
@@ -777,11 +973,13 @@ local outpost: Walk = {
 				return "pebble_" .. l.slot
 			end,
 			point = "menu:swarm",
-			press = reads("send:1"),
+			press = function(l)
+				return "send:" .. (troop(l, "pebble_" .. l.slot) or "1")
+			end,
 			once = true,
 			done = function(l)
 				local id = "pebble_" .. l.slot
-				return marching(l, id) or l.world.territories[id].owner == l.id
+				return marching(l, id) or l.world.territories[id].owner == l.id or troop(l, id) == nil
 			end,
 		},
 		{
@@ -809,6 +1007,7 @@ local defend: Walk = {
 	id = "defend",
 	code = "m",
 	ask = "How do I defend my land?",
+	goal = "Save your land",
 	why = "Look out! Someone wants to take your land. Send your soldiers!",
 	icon = "shield",
 	fight = true,
@@ -825,17 +1024,24 @@ local defend: Walk = {
 			open = "colony",
 			detail = threatened,
 			point = "menu:swarm",
-			press = reads("send:1"),
+			press = function(l)
+				return "send:" .. (troop(l, threatened(l)) or "1")
+			end,
 			once = true,
 			done = function(l)
 				local id = threatened(l)
-				return id == nil or marching(l, id)
+				return id == nil or marching(l, id) or troop(l, id) == nil
 			end,
 		},
 		{
 			key = "fight",
 			icon = "flag",
-			text = "Your soldiers are on their way. Follow the lights!",
+			text = function(l)
+				local id = threatened(l)
+				return if id and not marching(l, id)
+					then "You have no soldiers to send. Go and look who is there!"
+					else "Your soldiers are on their way. Follow the lights!"
+			end,
 			lead = function(l)
 				local id = threatened(l)
 				return if id then Territories.byId[id].position else nil
@@ -859,6 +1065,7 @@ local shield: Walk = {
 	id = "shield",
 	code = "n",
 	ask = "Can other players attack me?",
+	goal = "Stay safe",
 	why = "Your shield is almost gone. Here is how you stay safe!",
 	icon = "shield",
 	ready = function(l)
@@ -884,6 +1091,7 @@ local clan: Walk = {
 	id = "clan",
 	code = "o",
 	ask = "How do I join a clan?",
+	goal = "Find a team",
 	why = "Want to be in a team? A clan plays together and helps each other!",
 	icon = "supercolony",
 	ready = function(l)
@@ -894,7 +1102,11 @@ local clan: Walk = {
 			key = "look",
 			icon = "supercolony",
 			text = "Clans are teams of players. Open Clan!",
-			inside = "Pick a clan you like and join it. Clans win trophies together!",
+			inside = function(l)
+				return if l.me.supercolony.id
+					then "This is your clan. Help each other, and win trophies together!"
+					else "Pick a clan you like and join it. Clans win trophies together!"
+			end,
 			open = "supercolony",
 			point = "menu:supercolony",
 			action = "Got it!",
@@ -911,6 +1123,7 @@ local spells: Walk = {
 	id = "spells",
 	code = "s",
 	ask = "How do I cast a spell?",
+	goal = "Cast a spell",
 	why = function(l)
 		local her = crowned(l)
 		return `{if her then her.name else "Your queen"} can cast a spell on your enemies. Want to try it?`
@@ -988,6 +1201,7 @@ local prestige: Walk = {
 	id = "prestige",
 	code = "p",
 	ask = "What is Prestige?",
+	goal = "Find out what Prestige does",
 	why = "You earned so much Sugar that you can prestige. Want to know what that is?",
 	icon = "prestige",
 	ready = function(l)
@@ -1052,7 +1266,9 @@ end
 -- The step that is on, as its place in the list; nil when there is nothing left. `last` = the last one done by reading.
 function Walkthroughs.at(walk: Walk, l: Look, last: number): number?
 	for i, step in walk.steps do
-		local over = if step.done then step.done(l) or step.once and i <= last else i <= last
+		local over = if step.done
+			then step.done(l) or step.once and i <= last or step.leave and i < last
+			else i <= last
 		if not over then
 			return i
 		end
@@ -1071,10 +1287,19 @@ function Walkthroughs.putOff(me: Types.PlayerState, walk: Walk): boolean
 	return noted(me, Walkthroughs.PUT_OFF, walk)
 end
 
+-- What the save says about the lesson that is on, or sleeping.
+function Walkthroughs.note(walk: Walk?, last: number, sleeping: boolean?): string
+	return if walk then `{walk.code}{last}{if sleeping then "-" else ""}` else ""
+end
+-- Whether a lesson is on the screen right now, by the save. The server sends nobody against its player.
+function Walkthroughs.busy(settings: { [string]: any }): boolean
+	return type(settings[Walkthroughs.NOW]) == "string" and settings[Walkthroughs.NOW]:match("^%a%d+$") ~= nil
+end
+
 -- The one that was on when the player left, and how far it was.
 function Walkthroughs.current(me: Types.PlayerState): (Walk?, number)
 	local saved = me.settings[Walkthroughs.NOW]
-	local code, last = tostring(saved or ""):match("^(%a)(%d+)$")
+	local code, last = tostring(saved or ""):match("^(%a)(%d+)%-?$")
 	for _, walk in Walkthroughs.list do
 		if walk.code == code then
 			return walk, tonumber(last) or 0

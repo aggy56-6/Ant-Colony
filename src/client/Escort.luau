@@ -44,6 +44,7 @@ export type Course = {
 	parts: number, -- dots on the card
 	leaving: { string }, -- what the way out says; with a second word it asks once more
 	walk: boolean, -- not the tutorial: the whole interface is there, and the player may go their own way
+	paused: (() -> boolean)?, -- something else has the whole screen: everything hides, and nothing is lost
 	step: () -> Facts.Step?, -- what is on now; nil ends the course
 	leave: () -> (),
 	learn: (Facts.Step, Ui.Button?) -> (), -- it was read, answered or done
@@ -360,7 +361,7 @@ function Escort.run(slot: string, course: Course)
 				end
 				lesson = Lesson.mount(layer, doings, course.leaving, course.parts, course.walk)
 			end
-			over = covering()
+			over = if course.paused and course.paused() then "dialog" else covering()
 			local button, place = targets(now)
 			if over == "window" and now.open == opened and now.press then -- on another page of it, perhaps
 				astray = if Guide.find(now.press) then 0 else astray + THINK

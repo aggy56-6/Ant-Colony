@@ -1,7 +1,8 @@
 --!strict
 -- Offers the walkthroughs in Config/Walkthroughs, one at a time, at a quiet moment when the player needs them: an
--- invitation that starts by itself, then the steps. Remembers what was seen, goes on after a wait or a new visit, and
--- starts any of them for the Help page and the goals (Bridge.walk).
+-- invitation that starts by itself, then the steps. Once on, nothing breaks a lesson off: under a film or an Ant Game it
+-- is hidden, fights and news leave it alone. When it has to wait for long, it sleeps, and asks before it goes on; so it
+-- does after a new visit. Starts any of them for the Help page and the goals (Bridge.walk).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -19,13 +20,14 @@ local Facts = require(Client.UI.Facts)
 local THINK = 0.5 -- seconds between two looks
 local CALM = 2 -- nothing else may have been going on for so long
 local OPENING = 1.5 -- seconds a window gets to close after "Show me!" on the Help page
-local PATIENCE = 300 -- seconds a waiting one may hold up the others
+local WAKE = 15 -- seconds of peace after one lesson before a sleeping one asks to go on
 type Walk = Walkthroughs.Walk
 
 local WalkController = {}
 local on: Walk? = nil -- the one that has begun
 local last = 0 -- its last step that is done for good
-local shown: string?, shownAt = nil, 0 -- the waiting step whose card has been read
+local asleep: Walk?, sleptAt = nil, 0 -- the one that waits for something, and
+local sleptLast = 0 -- how far it was
 local nextAt, urgentAt, quietAt = math.huge, 0, 0
 local offeredAt: { [string]: number } = {}
 local asked: Walk? = nil -- chosen on the Help page
@@ -57,18 +59,34 @@ local function note(setting: string, walk: Walk)
 	end
 end
 local function keep()
-	save(Walkthroughs.NOW, if on then `{on.code}{last}` else "")
+	save(
+		Walkthroughs.NOW,
+		if on then Walkthroughs.note(on, last) else Walkthroughs.note(asleep, sleptLast, true)
+	)
 end
-local function begin(walk: Walk)
-	on, last, shown = walk, 0, nil
+local function begin(walk: Walk, from: number?)
+	on, last = walk, from or 0
+	if asleep == walk then
+		asleep = nil
+	end
 	keep()
 end
+-- It is over for now, and the next one has to wait its turn.
 local function rest(walk: Walk)
-	on, shown = nil, nil
+	on = nil
+	if asleep == walk then
+		asleep = nil
+	end
 	keep()
 	nextAt = os.clock() + Walkthroughs.GAP
 	urgentAt = os.clock() + Walkthroughs.URGENT
 	offeredAt[walk.id] = os.clock()
+end
+-- Nothing to do in it now: others may have their turn, and it asks to go on when it can.
+local function sleep(walk: Walk)
+	on, asleep, sleptLast, sleptAt = nil, walk, last, os.clock()
+	nextAt = math.max(nextAt, os.clock() + Walkthroughs.GAP)
+	keep()
 end
 local function finish(walk: Walk)
 	note(Walkthroughs.DONE, walk)
@@ -109,6 +127,7 @@ local function draw(walk: Walk, i: number, l: Walkthroughs.Look): Facts.Step
 		radius = s.radius,
 		deed = s.deed,
 		soft = s.wait ~= nil,
+		goal = walk.goal,
 	}
 end
 
@@ -118,11 +137,13 @@ local function near(at: Vector3, radius: number): boolean
 	return Vector3.new(off.X, 0, off.Z).Magnitude < radius
 end
 
--- Runs `walk` until it is over, put off, has to wait, or something else takes the screen.
-local function run(walk: Walk, inviting: boolean)
+type Opening = "invite" | "resume" | "go" -- does it ask first, and what
+-- Runs `walk` until it is over, put off or asleep.
+local function run(walk: Walk, opening: Opening)
 	local began = os.clock()
 	local over, finished = false, false
 	local stepKey, stepAt = "", os.clock()
+	local awayAt: number? = nil
 	local first = look()
 	if not first then
 		return
@@ -130,25 +151,51 @@ local function run(walk: Walk, inviting: boolean)
 	Calm.guided = true
 	Escort.run(first.slot, {
 		parts = #walk.steps,
-		leaving = { if inviting then "Later" else "Stop" },
+		leaving = { if opening == "go" then "Stop" else "Later" },
 		walk = true,
+		paused = function()
+			return Calm.away
+		end,
 		step = function()
 			local l = look()
-			if over or asked or not l or Calm.away or (not walk.fight and Calm.atWar()) then
+			local now = os.clock()
+			if over or asked or not l then
 				return nil
-			elseif inviting then
-				local left = math.ceil(Walkthroughs.INVITE - (os.clock() - began))
+			elseif Calm.away then
+				awayAt = awayAt or now
+				if opening ~= "go" then
+					return nil -- it has not begun: it can come another time
+				end
+			elseif awayAt then
+				local gone = now - awayAt
+				awayAt = nil
+				stepAt += gone
+				if gone > Walkthroughs.AWAY then
+					sleep(walk)
+					over = true
+					return nil
+				end
+			end
+			if opening ~= "go" then
+				local left = math.ceil(Walkthroughs.INVITE - (now - began))
 				if left > 0 then
 					return {
 						key = "invite",
 						part = 0,
 						icon = walk.icon,
-						text = Walkthroughs.read(walk.why, l),
-						action = `Show me! {left}`,
+						text = if opening == "invite"
+							then Walkthroughs.read(walk.why, l)
+							else "You can go on now. Shall we?",
+						action = if opening == "invite" then `Show me! {left}` else "Go on!",
 						soft = true,
+						goal = walk.goal,
 					}
+				elseif opening == "resume" then
+					over = true
+					putOff(walk) -- no answer is an answer
+					return nil
 				end
-				inviting = false
+				opening = "go"
 				begin(walk)
 			end
 			local i = Walkthroughs.at(walk, l, last)
@@ -166,10 +213,16 @@ local function run(walk: Walk, inviting: boolean)
 				end
 			end
 			local s = walk.steps[i]
+			local waiting = if s.wait then s.wait(l) else 0
 			if s.key ~= stepKey then
-				stepKey, stepAt = s.key, os.clock()
-			elseif s.wait and os.clock() - stepAt > s.wait then
-				shown, shownAt = s.key, os.clock()
+				stepKey, stepAt = s.key, now
+			elseif s.wait and waiting > Walkthroughs.SHORT and now - stepAt > Walkthroughs.CARD then
+				over = true
+				sleep(walk)
+				return nil
+			elseif not Calm.away and not s.leave and now - stepAt > Walkthroughs.STALL then
+				over = true
+				putOff(walk) -- whatever it is, it does not work out today
 				return nil
 			end
 			local step = draw(walk, i, l)
@@ -184,32 +237,42 @@ local function run(walk: Walk, inviting: boolean)
 			putOff(walk)
 		end,
 		learn = function(step: Facts.Step)
-			if inviting then
-				inviting = false
-				begin(walk)
+			if step.key == "invite" then
+				if opening ~= "go" then
+					begin(walk, if opening == "resume" then sleptLast else 0)
+					opening = "go"
+				end
 				return
 			end
 			for i, s in walk.steps do
 				if `{walk.id}_{s.key}` == step.key then
 					if s.leave then
 						over = true
-						rest(walk)
+						sleep(walk)
 					elseif i > last then
 						last = i
 						keep()
+						if s.send then
+							Actions.send(nil, function()
+								Bridge.sound:Fire("travel")
+							end, table.unpack(s.send))
+						end
 					end
 				end
 			end
 		end,
 		cheer = function(old: Facts.Step, new: Facts.Step?)
 			if finished and not new then
-				return "Well done!", true
+				return "Goal reached!", true
 			elseif not new or new.part <= old.part or old.key == "invite" or old.action then
 				return nil
 			end
 			return "Nice!"
 		end,
 	})
+	if on == walk and not asked then
+		sleep(walk)
+	end
 	Calm.guided = false
 	quietAt = os.clock()
 end
@@ -221,7 +284,8 @@ local function pick(l: Walkthroughs.Look): Walk?
 	local now = os.clock()
 	for _, walk in Walkthroughs.list do
 		if
-			now < (if walk.urgent then urgentAt else nextAt)
+			walk == asleep
+			or now < (if walk.urgent then urgentAt else nextAt)
 			or notes[Walkthroughs.DONE]:find(walk.code, 1, true)
 		then
 			continue
@@ -236,6 +300,13 @@ local function pick(l: Walkthroughs.Look): Walk?
 		end
 	end
 	return nil
+end
+
+-- Whether the sleeping one has something to do again.
+local function awake(walk: Walk, l: Walkthroughs.Look): boolean
+	local i = Walkthroughs.at(walk, l, sleptLast)
+	local s = if i then walk.steps[i] else nil
+	return s == nil or not s.leave and (s.wait == nil or s.wait(l) <= 0)
 end
 
 local function think()
@@ -253,27 +324,27 @@ local function think()
 		Bridge.cancel:Fire()
 		task.wait(OPENING)
 		begin(wanted)
-		run(wanted, false)
+		run(wanted, "go")
 		return
-	end
-	local walk = on
-	if not Calm.quiet(walk == nil or walk.fight) then
+	elseif not Calm.quiet(true) then
 		quietAt = now
 		return
 	elseif now - quietAt < CALM then
 		return
-	elseif walk then
-		local i = Walkthroughs.at(walk, l, last)
-		if not i or walk.steps[i].key ~= shown then
-			run(walk, false)
-		elseif now - shownAt > PATIENCE then
-			rest(walk) -- others have waited long enough; it comes back once it can go on
+	end
+	local walk = asleep
+	if walk and now - sleptAt > WAKE and Calm.quiet(walk.fight) and awake(walk, l) then
+		if Walkthroughs.at(walk, l, sleptLast) then
+			Bridge.sound:Fire("invite")
+			run(walk, "resume")
+		else
+			finish(walk) -- the player has done the rest alone
 		end
 	elseif State.me.settings.tips ~= false then
 		local new = pick(l)
 		if new then
 			Bridge.sound:Fire("invite")
-			run(new, true)
+			run(new, "invite")
 		end
 	end
 end
@@ -291,7 +362,8 @@ function WalkController.Start()
 		local saved = State.me.settings[setting]
 		notes[setting] = if type(saved) == "string" then saved else Settings[setting].default :: string
 	end
-	on, last = Walkthroughs.current(State.me)
+	asleep, sleptLast = Walkthroughs.current(State.me)
+	sleptAt = os.clock() + Walkthroughs.FIRST -- a moment to arrive
 	while true do
 		think()
 		task.wait(THINK)

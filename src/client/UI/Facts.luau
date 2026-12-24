@@ -661,6 +661,15 @@ function Facts.target(world: Types.WorldState, id: string): Target?
 	return nil
 end
 
+-- How many of the hotbar's own tools there are yet: Move, then Army. Until then buildings take their places, so the first
+-- building stands in slot 2 + Facts.tools(me). Slot 1 is always the Stash.
+function Facts.tools(me: Types.PlayerState): number
+	if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then
+		return 0
+	end
+	return math.clamp(Facts.met(me) - 9, 0, 2)
+end
+
 -- Hotbar order: pinned buildings first, then whatever else is in the stash, cheapest last.
 Facts.PINS = { "pin4", "pin5", "pin6", "pin7", "pin8" } -- settings keys, named after the hotbar slot
 -- `first`: the one a lesson wants to be placed now goes before all others.
@@ -790,6 +799,7 @@ export type Step = {
 	point: string?, -- marked part of the screen to press for that, or to get to the window `open`
 	deed: string?, -- done as soon as the player did this, by the names Bridge.did sends
 	-- only in walkthroughs, see Config/Walkthroughs
+	goal: string?, -- what all this is for
 	detail: string?, -- what that window should show
 	press: string?, -- the marked thing to press in it
 	lead: Vector3?, -- a place in the yard to walk to
