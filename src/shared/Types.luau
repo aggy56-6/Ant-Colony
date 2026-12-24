@@ -253,6 +253,7 @@ export type Profile = {
 	},
 	challenges: { claimed: { [string]: number }, best: { [string]: number }, day: number }, -- steps paid; see Config/Challenges; last UTC day counted
 	trial: Trial,
+	minigames: Minigames,
 	bonus: { day: number, drops: number, land: boolean }, -- of UTC `day`: amber drops picked up, first capture paid
 	shop: { restockAt: number, items: { ShopItem } },
 	armies: { [string]: ArmySlot }, -- "1".."4"
@@ -274,16 +275,31 @@ export type Profile = {
 	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
 }
 
--- Last Ant Standing: the best run ever, the last opening of the mound with a run in it and what came of that run, and
--- the Amber of UTC `day`
+-- Last Ant Standing: the best run ever, what came of the last one, and the Amber of UTC `day`
 export type Trial = {
 	score: number,
 	wave: number,
-	opening: number,
 	lastWave: number,
 	lastAmber: number,
 	day: number,
 	today: number,
+}
+
+-- One slice of the prize wheel, with what this player would get
+export type WheelSlice = {
+	kind: "sugar" | "amber" | "goods" | "boost" | "building",
+	chance: number, -- per cent
+	amount: number, -- Sugar, Amber, goods, seconds of a boost, buildings
+	id: string?, -- material, boost key or building
+}
+export type WheelSpin = { game: string, tier: number, slices: { WheelSlice }, index: number }
+-- The Ant Games, by id from Config/Minigames
+export type Minigames = {
+	ready: { [string]: number }, -- when it can be played again, server time
+	best: { [string]: number }, -- highest score; Last Ant Standing keeps its own in `trial`
+	day: number, -- the UTC day of `today`
+	today: number, -- Amber won on the wheel
+	spin: WheelSpin?, -- earned and already drawn, but not handed over yet
 }
 
 -- A player's side of a supercolony. The shared document decides who is a member; this only remembers where to look.
@@ -453,12 +469,6 @@ export type WorldState = {
 	event: { id: string?, endsAt: number, nextAt: number, outposts: { [string]: EventOutpost }? },
 	boss: { unit: string, name: string, hp: number, maxHp: number }?,
 	nightMarket: { open: boolean, changesAt: number, items: { { id: string, amber: number, stock: number } } },
-	trial: {
-		opening: number,
-		open: boolean,
-		changesAt: number,
-		best: { name: string, score: number, wave: number }?,
-	}, -- best run of this opening
 	allies: { [string]: { [string]: boolean } }, -- symmetric
 	leaders: { [string]: LeaderRow },
 }
