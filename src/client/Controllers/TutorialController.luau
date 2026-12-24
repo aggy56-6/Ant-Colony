@@ -31,7 +31,8 @@ local THINK = 0.1 -- seconds between looks at the state
 local HOME_REACH = Game.PLOT_TILES * Game.TILE / 2 + 40 -- studs from the plot's centre that still count as home
 local PAD = 14 -- pixels of light around a button
 local DARK, DUSK = 0.62, 0.42 -- around a button; around a place in the yard, where one still has to see and walk
-local LABEL = 7 -- studs over a building that its label takes
+local LABEL = 7 -- studs over a building that its label takes, which under a finger stops shrinking at some distance
+local FAR = 36
 local LOST = 0.7 -- share of the screen from which on a "spot" is no spot any more
 local PATIENCE = 25 -- seconds on one step after which the dark lets presses through, whatever went wrong
 local RIGHT = 0.9 -- seconds a right answer stays on the screen
@@ -230,9 +231,12 @@ local function guide(slot: string)
 		if not v then
 			return nil
 		end
-		local at, side = v.cframe.Position, camera.CFrame.RightVector * (v.half + 1)
+		local at = v.cframe.Position
+		local far = (at - camera.CFrame.Position).Magnitude
+		local label = LABEL * (if Pointer.kind() == "touch" then math.max(1, far / FAR) else 1)
+		local side = camera.CFrame.RightVector * math.max(v.half + 1, label * 0.72)
 		local left, right, top, bottom = math.huge, -math.huge, math.huge, -math.huge
-		for _, up in { 0, v.height + LABEL } do
+		for _, up in { 0, v.height + label } do
 			for _, across in { side * -1, side } do
 				local p, seen = camera:WorldToScreenPoint(at + across + Vector3.new(0, up, 0))
 				if p.Z <= 0 then

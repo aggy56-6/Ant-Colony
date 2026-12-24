@@ -108,7 +108,7 @@ local function billboards()
 				local w = gui.Size.X.Scale * stud + gui.Size.X.Offset
 				local t = gui.Size.Y.Scale * stud + gui.Size.Y.Offset
 				local screen = new("ScreenGui")
-				screen.Name, screen.DisplayOrder = "World", -10
+				screen.Name, screen.DisplayOrder = "World", 0
 				local box = new("Frame")
 				box.BackgroundTransparency = 1
 				box.AnchorPoint = V2.new(0.5, 0.5)

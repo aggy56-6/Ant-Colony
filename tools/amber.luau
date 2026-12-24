@@ -65,6 +65,7 @@ for _, who in PLAYERS do
 	local soldiers = 0
 	local trialDice, trialOpening, trialDay, trialToday = dice(SEED), 0, 0, 0
 	Bot.play({
+		fresh = true,
 		seed = SEED,
 		hours = DAYS * 24,
 		visits = visits,

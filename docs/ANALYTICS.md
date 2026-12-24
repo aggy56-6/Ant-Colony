@@ -9,7 +9,7 @@ Open the game on [create.roblox.com](https://create.roblox.com), then **Analytic
 | --- | --- | --- |
 | Do people come back? | Retention | Half of all Roblox games keep about 10% on day 1 and under 2% on day 7. Aim for 15% and 4%. |
 | How long do they stay? | Engagement | The middle game has about 7 minutes a session. Aim for 12 or more. |
-| Where do new players leave? | Funnels > Onboarding, then Tutorial | See below. |
+| Where do new players leave? | Funnels > Onboarding, then FirstMinutes | See below. |
 | Does it run well? | Performance | Crashes and frame rate, by device. |
 
 Sources: [GameAnalytics' Roblox report](https://www.gameanalytics.com/cn/reports/2025-roblox-report), [Roblox on funnels](https://create.roblox.com/docs/production/analytics/funnel-events). Roblox also compares you with similar games on the same pages; trust that more than a general number. Under about 100 new players, one person moves the chart: wait.
@@ -19,8 +19,8 @@ Read a funnel from left to right and find the **biggest drop between two bars**.
 
 | Funnel | Steps | If many stop |
 | --- | --- | --- |
-| Onboarding | joined, first forager, collected, sold, gift, barracks, army, camp, bought, researched, 10 minutes | The Tutorial funnel says at which card. Hoped for: 80% sell, 50% take a camp. |
-| Tutorial | Every card, from "arrived" to "finished" | *arrived > game_ready*: loading is too slow. *place* or *barracks*: placing is hard, look at phones. *camp > march*: the war is unclear. |
+| Onboarding | joined, first forager, collected, sold, gift, barracks, army, camp, bought, researched, 10 minutes | The FirstMinutes funnel says at which card. Hoped for: 80% sell, 50% take a camp. |
+| FirstMinutes | Every card, from "arrived" to "finished" | *arrived > game_ready*: loading is too slow. *place* or *barracks*: placing is hard, look at phones. *still* or *whichArmy*: the question is not understood. *camp > march*: the war is unclear. |
 | FirstWar | barracks, army, place, garrison, well/lab/fort, Picnic | Camps are too hard, or there is no reason to fight. |
 | NightMarket | was here at night, opened the stall, bought, bought five | *opened* low: nobody notices it. *bought* low: too dear or too dull. |
 | Queens | learned the court, built it, first queen, crowned, ten rolls | Too expensive too early. |
