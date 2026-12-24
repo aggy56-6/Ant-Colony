@@ -11,10 +11,12 @@ local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Icons = require(Client.UI.Icons)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
 
-export type Who = { id: number, name: string, username: string?, color: Color3, mine: boolean }
+export type Who =
+	{ id: number, name: string, username: string?, color: Color3, mine: boolean, safe: boolean? }
 type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: BillboardGui, anchor: BasePart }
 
 local MINE, OTHERS = 210, 110 -- pixels on a screen 900 high
@@ -110,6 +112,16 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			}, 3),
 		})
 	end
+	if who.safe then -- a new player other players can't attack yet
+		Icons.view("shield", {
+			Name = "Safe",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.78, 0.14),
+			Size = UDim2.fromScale(0.3, 0.3),
+			ZIndex = 6,
+			Parent = parent,
+		})
+	end
 	line(who.name, 60, if who.mine then 0.69 else 0.64, 0.2, Theme.white)
 	if who.username and who.username ~= who.name then
 		line("@" .. who.username, 36, if who.mine then 0.88 else 0.83, 0.12, Color3.fromRGB(216, 228, 242))
@@ -161,7 +173,7 @@ local function sync()
 		local player = Players:GetPlayerByUserId(id :: any)
 		local name = plot.ownerName or (player and player.DisplayName) or "Someone"
 		local username = if player then player.Name else nil
-		local key = `{id}\0{name}\0{username}\0{plot.color}`
+		local key = `{id}\0{name}\0{username}\0{plot.color}\0{plot.protectedUntil ~= nil}`
 		if not signs[slot] or signs[slot].key ~= key then
 			remove(slot)
 			put(slot, key, {
@@ -170,6 +182,7 @@ local function sync()
 				username = username,
 				color = Palette.colony[plot.color or 1] or Palette.colony[1],
 				mine = plot.owner == tostring(me.UserId),
+				safe = plot.protectedUntil ~= nil,
 			})
 		end
 	end

@@ -78,8 +78,7 @@ local function boot(age, players)
 		h:settle(p)
 		h:request(p, "Ready")
 		local me = h:serverModule("Services/ColonyService").get(p)
-		me.data.protectedUntil = 0
-		h:serverModule("World").set({ "territories", "twig_" .. i, "protectedUntil" }, h.epoch)
+		me.data.protection = 0
 		local mods = {}
 		for _, id in age.learned do
 			table.move(h:shared("Config/Research").byId[id].modifiers, 1, 9, #mods + 1, mods)

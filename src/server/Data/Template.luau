@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Challenges = require(Shared.Config.Challenges)
 local Game = require(Shared.Config.Game)
+local Protection = require(Shared.Logic.Protection)
 
 local Template = {}
 
@@ -72,7 +73,7 @@ function Template.new(now: number): Types.Profile
 			extra = 0,
 			places = {},
 		},
-		protectedUntil = now + Game.NEW_PLAYER_PROTECTION,
+		protection = Game.PROTECTION.SECONDS,
 	}
 end
 
@@ -116,7 +117,7 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 		step(saved)
 		saved.version = v + 1
 	end
-	local challenged = saved.challenges ~= nil
+	local challenged, sheltered = saved.challenges ~= nil, saved.protection ~= nil
 	for key, value in fresh :: any do
 		if saved[key] == nil then
 			saved[key] = value
@@ -132,6 +133,10 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 	if not challenged then
 		saved.challenges.best = Challenges.fromOldSave(saved)
 		saved.challenges.day = saved.lastSeen // 86400
+	end
+	if not sheltered then
+		saved.protection = Protection.fromOldSave(saved)
+		saved.protectedUntil = nil -- was a moment on the clock, and ran out while the player was away
 	end
 	return saved
 end

@@ -25,6 +25,7 @@ export type Rival = {
 	emblem: string,
 	left: number, -- trophies still to be had from them now
 	parted: boolean, -- they were in the player's supercolony lately, or the player in theirs
+	safe: boolean, -- new-player protection stands between them and the player
 	ally: boolean, -- allies never fight, whatever supercolony they are in
 	away: boolean, -- they have no soldiers right now
 }
@@ -57,6 +58,7 @@ function Hunt.rivals(): { Rival }
 				color = crest.color,
 				emblem = crest.emblem,
 				left = Logic.trophiesLeft(State.me.supercolony, owner, now),
+				safe = plot.protectedUntil ~= nil or State.me.derived.protectedUntil ~= nil,
 				ally = allies[owner] == true,
 				parted = State.me.derived.parted[owner] == true,
 				away = row ~= nil and row.soldiers == 0,
@@ -68,6 +70,8 @@ function Hunt.rivals(): { Rival }
 			return b.ally
 		elseif a.parted ~= b.parted then
 			return b.parted
+		elseif a.safe ~= b.safe then
+			return b.safe
 		elseif a.away ~= b.away then
 			return b.away
 		elseif a.left ~= b.left then
@@ -82,7 +86,7 @@ end
 function Hunt.worth(): { [string]: number }
 	local out = {}
 	for _, rival in Hunt.rivals() do
-		if not rival.ally and not rival.parted and rival.left > 0 then
+		if not rival.ally and not rival.parted and not rival.safe and rival.left > 0 then
 			out[rival.id] = rival.left
 		end
 	end
@@ -95,7 +99,7 @@ function Hunt.land(id: string): (number, boolean)
 	local def = Territories.byId[id]
 	local group: Types.Supercolony? = State.me.derived.supercolony
 	local mine, now = State.me.supercolony, Clock.now()
-	if not def or not group or Logic.placePaid(mine, id, now) then
+	if not def or not group or State.me.derived.protectedUntil or Logic.placePaid(mine, id, now) then
 		return 0, false
 	end
 	local place = State.world.territories[id]
@@ -114,7 +118,13 @@ function Hunt.land(id: string): (number, boolean)
 	for _, plot in State.world.plots do
 		if holder == nil or plot.owner ~= holder or plot.wild then
 			continue
-		elseif holder == me or allies[holder] or plot.tag == group.tag or State.me.derived.parted[holder] then
+		elseif
+			holder == me
+			or allies[holder]
+			or plot.tag == group.tag
+			or State.me.derived.parted[holder]
+			or plot.protectedUntil
+		then
 			return 0, false
 		end
 		return math.min(pay, Logic.trophiesLeft(mine, holder, now)), true

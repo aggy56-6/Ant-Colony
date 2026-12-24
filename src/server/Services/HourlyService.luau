@@ -10,6 +10,7 @@ local Materials = require(Shared.Config.Materials)
 local Research = require(Shared.Config.Research)
 local Economy = require(Shared.Logic.Economy)
 local Production = require(Shared.Logic.Production)
+local Protection = require(Shared.Logic.Protection)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local Every = require(Server.Every)
@@ -213,7 +214,10 @@ local function onKill(colony: Colony, victim: string)
 	if not counts(colony) then
 		return
 	end
-	if ColonyService.byId(victim) then
+	local rival = ColonyService.byId(victim)
+	if rival and Protection.on(rival.data) then
+		return
+	elseif rival then
 		local duels = colony.data.hourly.duels
 		if duels >= Hourly.DUELS then
 			return

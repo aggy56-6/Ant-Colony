@@ -105,7 +105,7 @@ local function siege(colony, place, seed)
 	local me = h:serverModule("Services/ColonyService").get(p)
 	local Units, Bus = h:serverModule("Services/UnitService"), h:serverModule("Bus")
 	local root = h:serverModule("World").root
-	me.data.protectedUntil = 0
+	me.data.protection = 0
 	h:request(p, "Ready")
 	local mods = {}
 	for _, id in colony[3] or {} do

@@ -27,8 +27,7 @@ local function boot(options)
 		local colony = g.Colonies.get(p)
 		if grown then
 			h:settle(p)
-			colony.data.protectedUntil = 0
-			g.World.set({ "territories", "twig_" .. colony.slot, "protectedUntil" }, h.epoch)
+			colony.data.protection = 0
 		end
 		h:request(p, "Ready")
 		return colony, p
@@ -386,9 +385,8 @@ return {
 		t.eq(slow.slot, slot)
 		local camp = "twig_" .. slot
 		t.eq(g.World.root.territories[camp].owner, nil, "handed back")
-		slow.data.protectedUntil = 0 -- someone who comes back after days, still in the tutorial
-		old.data.protectedUntil = 0
-		g.World.set({ "territories", camp, "protectedUntil" }, g.h.epoch)
+		slow.data.protection = 0 -- someone who comes back after days, still in the tutorial
+		old.data.protection = 0
 		g.h:advance(60)
 		for _ = 1, 600 do
 			g.h:advance(1)
@@ -647,7 +645,7 @@ return {
 		Dev.run(p, "/bots nonsense")
 		Dev.run(p, "/bots raid")
 		g.h:advance(1)
-		t.eq(me.data.protectedUntil, 0)
+		t.eq(me.data.protection, 0)
 		t.eq(g.Units.sim.calm["1"], nil)
 		g.h:assertClean()
 	end,

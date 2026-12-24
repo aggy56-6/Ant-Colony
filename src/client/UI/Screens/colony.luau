@@ -14,6 +14,7 @@ local Research = require(Shared.Config.Research)
 local Territories = require(Shared.Config.Territories)
 local Digging = require(Shared.Logic.Digging)
 local Lineup = require(Shared.Logic.Lineup)
+local Protection = require(Shared.Logic.Protection)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -142,6 +143,29 @@ local function giveUp(id: string)
 			end, "GiveUpTerritory", id)
 		end,
 	})
+end
+
+-- Marches on, but asks first when that is an attack which ends the player's own protection. `march` gets true if so.
+local function marchOn(targets: { string }, march: (boolean?) -> ())
+	local safe = me().derived.protectedUntil
+	for _, id in targets do
+		local land = State.world.territories[id]
+		-- a place kept for another new player is refused either way
+		if safe and land and not land.protectedUntil and Protection.isAttack(State.world, localId(), id) then
+			Bridge.ask:Fire({
+				title = "End your protection?",
+				icon = "shield",
+				text = "This attacks another player. They can all attack you from then on, for good.",
+				yes = "Attack!",
+				tone = "berry",
+				onYes = function()
+					march(true)
+				end,
+			})
+			return
+		end
+	end
+	march()
 end
 
 local function full(): boolean
@@ -301,20 +325,24 @@ local function map(ctx: Window.Context, focus: string?)
 				Parent = holder,
 			}, function(self)
 				if #plan > 0 then
-					Actions.send(self, function()
-						plan = {}
-						Bridge.sound:Fire("horn")
-						paintNodes()
-					end, "QueueConquest", key, plan)
+					marchOn(plan, function(defy)
+						Actions.send(self, function()
+							plan = {}
+							Bridge.sound:Fire("horn")
+							paintNodes()
+						end, "QueueConquest", key, plan, defy)
+					end)
 				elseif here then
 					Actions.send(self, nil, "SendArmy", key)
 				else
 					if squad(key) == 0 then
 						Bridge.toast:Fire("info", "That army has no soldiers yet. Build a barracks!")
 					end
-					Actions.send(self, function()
-						Bridge.sound:Fire("horn")
-					end, "SendArmy", key, target.id)
+					marchOn({ target.id }, function(defy)
+						Actions.send(self, function()
+							Bridge.sound:Fire("horn")
+						end, "SendArmy", key, target.id, defy)
+					end)
 				end
 			end)
 			button.setEnabled(open)
@@ -446,10 +474,10 @@ local function map(ctx: Window.Context, focus: string?)
 			end
 			local protection, pause = note(89), note(-1)
 			local function protect()
-				local remaining = (territory.protectedUntil or 0) - Clock.now()
-				protection.Visible = remaining > 0
-				protection.Text = `Sheltered for {Format.time(remaining)}`
-				remaining = (me().derived.leftLand[target.id] or 0) - Clock.now()
+				local safe = territory.protectedUntil
+				protection.Visible = safe ~= nil
+				protection.Text = if safe then Protection.sign(safe, Clock.now()) else ""
+				local remaining = (me().derived.leftLand[target.id] or 0) - Clock.now()
 				pause.Visible = remaining > 0
 				pause.Text = `You gave this up. Back in {Format.time(remaining)}`
 			end
@@ -595,7 +623,15 @@ local function map(ctx: Window.Context, focus: string?)
 
 	---------------------------------------------------------------- nodes
 
-	type Node = { id: string, disc: Frame, stroke: UIStroke, marks: Frame, step: TextLabel, prize: Frame? }
+	type Node = {
+		id: string,
+		disc: Frame,
+		stroke: UIStroke,
+		marks: Frame,
+		step: TextLabel,
+		prize: Frame?,
+		safe: Frame?,
+	}
 	local nodes: { [string]: Node } = {}
 	local function addNode(id: string, position: Vector3, icon: string, nodeSize: number)
 		local button, body = Ui.pressable({
@@ -689,6 +725,19 @@ local function map(ctx: Window.Context, focus: string?)
 			if node.prize then
 				node.prize.Visible = worth[residentOf(id) or ""] ~= nil
 			end
+			local safe = territory ~= nil and territory.protectedUntil ~= nil
+			if safe and not node.safe then
+				node.safe = Icons.at("shield", 30, {
+					Name = "Safe",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.08, 0.1),
+					ZIndex = 7,
+					Parent = node.disc.Parent,
+				})
+			elseif node.safe and not safe then
+				node.safe:Destroy()
+				node.safe = nil
+			end
 			local at = table.find(plan, id)
 			node.step.Text = if at then tostring(at) else ""
 			Ui.clear(node.marks)
@@ -718,7 +767,7 @@ local function map(ctx: Window.Context, focus: string?)
 		for id in nodes do
 			local t = State.world.territories[id]
 			if t then
-				table.insert(parts, `{id}{t.owner}/{t.capturer}`)
+				table.insert(parts, `{id}{t.owner}/{t.capturer}/{t.protectedUntil ~= nil}`)
 			end
 		end
 		for id in TrophyHunt.worth() do

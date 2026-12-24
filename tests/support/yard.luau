@@ -31,7 +31,7 @@ local function grow(h, player, slotColor)
 	local Grid, Buildings = h:shared("Logic/Grid"), h:shared("Config/Buildings")
 	local data = colony.data
 	h:settle(player)
-	data.protectedUntil = 0
+	data.protection = 0
 	local land = {}
 	for x = 0, Grid.CHUNKS - 1 do
 		for z = 0, Grid.CHUNKS - 1 do
@@ -40,7 +40,6 @@ local function grow(h, player, slotColor)
 	end
 	colony:set({ "land" }, land)
 	World.set({ "plots", colony.slot, "land" }, land)
-	World.set({ "territories", "twig_" .. colony.slot, "protectedUntil" }, h.epoch + h.time)
 	local buildings, count, turn = {}, 0, slotColor
 	local now = h.epoch + h.time
 	for z = 0, 88, 8 do

@@ -17,6 +17,7 @@ local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Shop = require(Shared.Config.Shop)
 local Economy = require(Shared.Logic.Economy)
+local Protection = require(Shared.Logic.Protection)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -513,12 +514,35 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	eventLabel = eventText
 	local nightChip, nightLabel = chip(2, "night", open("nightMarket"))
+	-- New-player protection: only there while it lasts
+	local shieldChip: { button: TextButton, label: TextLabel }? = nil
 	local trialChip: { button: TextButton, label: TextLabel }? = nil -- only there while one can go in
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
 	for i, boost in Shop.boosts do
 		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
 		label.TextColor3 = Color3.fromRGB(255, 240, 130)
 		boostChips[boost.key] = { button = button, label = label }
+	end
+	local function aboutProtection()
+		Bridge.ask:Fire({
+			title = "You're protected",
+			icon = "shield",
+			text = "Players can't attack you, your base or the camp and garrison in front of it. It only counts down while you play.",
+			yes = "Give it up",
+			tone = "bark",
+			onYes = function()
+				Bridge.ask:Fire({
+					title = "Are you sure?",
+					icon = "shield",
+					text = "Other players can attack you at once, and you can't get it back.",
+					yes = "Give it up",
+					tone = "berry",
+					onYes = function()
+						Actions.send(nil, nil, "EndProtection")
+					end,
+				})
+			end,
+		})
 	end
 	tick(function()
 		for key, c in boostChips do
@@ -549,8 +573,20 @@ function Hud.mount(layer: Instance): Hud
 		if trialChip then
 			trialChip.label.Text = Format.time(trial.changesAt - Clock.now())
 		end
+		local safe = me().derived.protectedUntil
+		if safe and not shieldChip then
+			local button, label = chip(0, "shield", aboutProtection)
+			button.Name = "Protection"
+			shieldChip = { button = button, label = label }
+		elseif shieldChip and not safe then
+			shieldChip.button:Destroy()
+			shieldChip = nil
+		end
+		if shieldChip then
+			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
+		end
 		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = not compact or not on or event.id ~= nil
+		eventChip.Visible = not compact or not (on or safe) or event.id ~= nil
 	end)
 
 	local purseRows: { Frame } = {}

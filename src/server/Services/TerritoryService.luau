@@ -13,6 +13,7 @@ local Bots = require(Shared.Config.Bots)
 local Game = require(Shared.Config.Game)
 local Territories = require(Shared.Config.Territories)
 local Lineup = require(Shared.Logic.Lineup)
+local Protection = require(Shared.Logic.Protection)
 local Units = require(Shared.Config.Units)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -134,6 +135,18 @@ local function refreshBonuses(colony: Colony)
 	})
 end
 
+-- The new player this place is kept for, if any. A garrison somebody else holds is not taken from them; it is kept once
+-- it is wild again.
+local function keptFor(state: State): Colony?
+	local host = ColonyService.bySlot(Protection.slotOf(state.def) or "")
+	local owner = state.pub.owner
+	if not host or not sim.shielded[host.id] then
+		return nil
+	end
+	local free = owner == nil and (state.wild or state.def.homeSlot ~= nil)
+	return if free or owner == host.id then host else nil
+end
+
 -- The zone's controller decides whose marchers may cut through it.
 local function syncZone(state: State)
 	local owner = state.pub.owner
@@ -142,8 +155,13 @@ local function syncZone(state: State)
 		owner = if host then host.id else nil
 	end
 	state.zone.owner = owner
-	local safe = state.pub.protectedUntil ~= nil and resident(state) or nil
+	local safe = keptFor(state)
+	local before = state.zone.safeFor
 	state.zone.safeFor = if safe then safe.id else nil
+	put(state, "protectedUntil", if safe then safe.data.derived.protectedUntil else nil)
+	if safe and not before then
+		Bus.sheltered:Fire(state.def.id)
+	end
 end
 
 local function setOwner(state: State, owner: string?)
@@ -403,6 +421,7 @@ local function garrison(state: State)
 	end
 	table.clear(state.army)
 	state.wild, state.wave, state.gift, state.from = true, 0, nil, nil
+	syncZone(state)
 	put(state, "bare", nil)
 	put(state, "progress", 0)
 	put(state, "capturer", nil)
@@ -676,12 +695,53 @@ local function count(state: State, army: { [string]: Force })
 	end
 end
 
+-- Soldiers of protected colonies can't be fought, so where other players meet they are only onlookers, and of several
+-- protected colonies on wild land only one counts. What a colony holds itself it defends like anyone else.
+local function withoutOnlookers(state: State, crowd: Crowd): Crowd
+	local holder = state.zone.owner
+	local people, guests = holder ~= nil and ColonyService.byId(holder) ~= nil, 0
+	for id in crowd do
+		if not sim.shielded[id] then
+			people = people or ColonyService.byId(id) ~= nil
+		elseif id ~= holder then
+			guests += 1
+		end
+	end
+	if guests == 0 or (guests == 1 and not people) then
+		return crowd
+	end
+	local first: string? = nil
+	if not people then
+		for id, count in crowd do
+			if
+				sim.shielded[id]
+				and (not first or count > crowd[first] or (count == crowd[first] and id < first))
+			then
+				first = id
+			end
+		end
+		local claim = state.pub.capturer
+		first = if claim and crowd[claim] and sim.shielded[claim] then claim else first
+	end
+	local out: Crowd = {}
+	for id, count in crowd do
+		if not sim.shielded[id] or id == holder or id == first then
+			out[id] = count
+		else
+			warn(state, id, "Others are here. While protected, your soldiers stand aside")
+		end
+	end
+	return out
+end
+
 -- `enemies` counts event creatures standing here, `army` everyone with orders to be here.
 local function update(state: State, crowd: Crowd, enemies: number, army: { [string]: Force }?, dt: number)
 	local pub = state.pub
 	local safe = state.zone.safeFor
 	if safe then
 		crowd = { [safe] = crowd[safe] }
+	else
+		crowd = withoutOnlookers(state, crowd)
 	end
 	local controller = state.zone.owner
 	local defenders = state.guardCount + enemies
@@ -777,10 +837,6 @@ local function step(dt: number)
 	end
 	local now = Clock.now()
 	for _, state in list do
-		if state.pub.protectedUntil and state.pub.protectedUntil <= now then
-			put(state, "protectedUntil", nil)
-			syncZone(state)
-		end
 		for id, at in state.left do
 			if at <= now then
 				forgive(state, id)
@@ -796,8 +852,17 @@ end
 
 ---------------------------------------------------------------- lifecycle
 
--- True when `id` may send soldiers there; otherwise false and the reason.
-function TerritoryService.canTarget(colony: Colony, id: string): (boolean, string?)
+-- Whether this colony is so much stronger than the one it wants to attack that it has to leave them their front camp.
+local function outclasses(colony: Colony, victim: Colony): boolean
+	local mine, theirs = peaks[colony.id], peaks[victim.id]
+	return mine ~= nil
+		and theirs ~= nil
+		and mine.strength > Game.BULLY * math.max(Game.BULLY_FLOOR, theirs.strength)
+end
+
+-- True when the colony may send soldiers there; otherwise false and the reason. With `defy` a protected colony may go
+-- where that ends its protection.
+function TerritoryService.canTarget(colony: Colony, id: string, defy: boolean?): (boolean, string?)
 	local state = states[id]
 	local host = resident(state)
 	if state.def.kind == "Home" and not host then
@@ -808,12 +873,20 @@ function TerritoryService.canTarget(colony: Colony, id: string): (boolean, strin
 	end
 	local safe = state.zone.safeFor
 	if safe and safe ~= colony.id then
-		return false, "That camp shelters a new colony. Try again later"
+		return false, Protection.sign(state.pub.protectedUntil or 0, Clock.now())
 	end
 	local pause = state.left[colony.id]
 	local owner = state.pub.owner
 	if pause and not (owner and sim:friendly(colony.id, owner)) then
 		return false, `You gave this up. Try again in {Format.time(math.max(1, pause - Clock.now()))}`
+	end
+	if state.def.kind == "TwigCamp" and host and owner == host.id and not host.wild and not colony.wild then
+		if not sim:friendly(colony.id, host.id) and outclasses(colony, host) then
+			return false, `{host.displayName} is far weaker. Leave them their camp`
+		end
+	end
+	if not defy and sim.shielded[colony.id] and Protection.isAttack(World.root, colony.id, id) then
+		return false, "Attacking a player ends your protection"
 	end
 	return true
 end
@@ -844,9 +917,17 @@ function TerritoryService.Init()
 		colony:derive("conquerCap", math.floor(colony:stat("conquer.cap")))
 		giveUpExtra(colony)
 	end)
+	local function syncPlot(colony: Colony)
+		for _, state in list do
+			if Protection.slotOf(state.def) == colony.slot then
+				syncZone(state)
+			end
+		end
+	end
+	Bus.protection:Connect(syncPlot)
 	Bus.settled:Connect(function(colony: Colony)
 		local camp = states["twig_" .. colony.slot]
-		if colony.data.protectedUntil > Clock.now() then
+		if sim.shielded[colony.id] then
 			local holder = camp.pub.owner and ColonyService.resident(camp.pub.owner)
 			if holder then
 				holder:toast("info", `A new colony moved in, so {camp.def.name} was returned to it`)
@@ -854,10 +935,8 @@ function TerritoryService.Init()
 			if holder or camp.pub.capturer then
 				TerritoryService.release(camp.def.id)
 			end
-			put(camp, "protectedUntil", colony.data.protectedUntil)
 		end
-		syncZone(camp)
-		syncZone(states["home_" .. colony.slot])
+		syncPlot(colony)
 		refreshBonuses(colony)
 		syncLeft(colony.id)
 	end)
@@ -874,15 +953,17 @@ function TerritoryService.Init()
 					put(state, "progress", 0)
 				end
 			end
-			if own then
+			if Protection.slotOf(state.def) == colony.slot then
 				put(state, "protectedUntil", nil)
+				state.zone.safeFor = nil
+			end
+			if own then
 				if state.def.kind == "Home" then -- whoever moves in next is somebody else
 					state.gift = nil
 					for id in state.left do
 						forgive(state, id)
 					end
 				end
-				state.zone.safeFor = nil
 				state.zone.owner = pub.owner
 			end
 		end

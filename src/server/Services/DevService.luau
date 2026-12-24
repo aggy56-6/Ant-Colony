@@ -19,6 +19,7 @@ local BotService = require(script.Parent.BotService)
 local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
 local EventService = require(script.Parent.EventService)
+local ProtectionService = require(script.Parent.ProtectionService)
 local TrialService = require(script.Parent.TrialService)
 type Colony = ColonyService.Colony
 
@@ -122,9 +123,8 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 		run = function(colony, args)
 			local word = args[1]
 			if word == "raid" then
-				colony.data.protectedUntil = 0
 				colony:set({ "settings", "tutorial" }, 100)
-				World.set({ "territories", "twig_" .. colony.slot, "protectedUntil" }, Clock.now()) -- lapses at once
+				ProtectionService.set(colony, 0)
 				return "Your protection is over. Wild colonies may come for your land"
 			elseif word == "auto" then
 				BotService.set(nil)
@@ -139,6 +139,20 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 			end
 			BotService.set(math.clamp(math.floor(n), 0, Game.MAX_PLAYERS))
 			return `{BotService.count()} wild colonies here`
+		end,
+	},
+	shield = {
+		help = "/shield 10 | off (minutes of new-player protection)",
+		run = function(colony, args)
+			local minutes = if args[1] == "off" then 0 else tonumber(args[1])
+			if not minutes then
+				return "Try /shield 10"
+			end
+			minutes = math.clamp(minutes, 0, 600)
+			ProtectionService.set(colony, minutes * 60)
+			return if minutes > 0
+				then `Protected for {minutes} minutes of play`
+				else "Your protection is over"
 		end,
 	},
 	trial = {

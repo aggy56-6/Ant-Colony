@@ -171,7 +171,7 @@ type Entry = {
 local function entries(): { Entry }
 	local out: { Entry } = {}
 	for _, rival in TrophyHunt.rivals() do
-		local open = rival.left > 0 and not rival.ally and not rival.parted
+		local open = rival.left > 0 and not rival.ally and not rival.parted and not rival.safe
 		table.insert(out, {
 			id = rival.id,
 			tone = if open then "berry" else "stone",
@@ -184,6 +184,9 @@ local function entries(): { Entry }
 			note = if rival.ally
 				then "Your ally. Allies don't fight"
 				elseif rival.parted then "Lately in your group. No trophies"
+				elseif rival.safe then (if State.me.derived.protectedUntil
+					then "Not while you're protected"
+					else "New here: safe for now")
 				elseif not open then "All won for today. More tomorrow!"
 				elseif rival.away then "No soldiers right now"
 				else nil,
@@ -192,7 +195,10 @@ local function entries(): { Entry }
 		})
 	end
 	local left = Logic.extraLeft(State.me.supercolony, Clock.now())
-	local spent = if left == 0 then "All won for today. More tomorrow!" else nil
+	local spent = if State.me.derived.protectedUntil
+		then "Not while you're protected"
+		elseif left == 0 then "All won for today. More tomorrow!"
+		else nil
 	for _, way in Config.ways do
 		if not way.pays then
 			continue
@@ -361,7 +367,14 @@ return function(ctx: Window.Context)
 		askPlace(doc, soon)
 	end)
 	for _, path in
-		{ "me.supercolony", "me.derived.parted", "world.plots", "world.allies", "world.leaders", "world.boss" }
+		{
+			"me.supercolony",
+			"me.derived.parted",
+			"world.plots",
+			"world.allies",
+			"world.leaders",
+			"world.boss",
+		}
 	do
 		ctx.observe(path, soon)
 	end

@@ -237,7 +237,7 @@ function TerritoryView.new(def: Types.TerritoryDef, parent: Instance, onTap: (fr
 			local quiet = def.kind == "Home" and not pub.owner and not goal.by
 			local by = if quiet then { raised = 0, fill = 0 } :: Goal else goal
 			drawRing(by, colorOf(plots, goal.base), colorOf(plots, goal.by))
-			drawShield(pub.protectedUntil ~= nil and pub.protectedUntil > now)
+			drawShield(pub.protectedUntil ~= nil and def.kind ~= "Home") -- a dome would hide the base; see HomeSigns
 			label.update(pub, goal, plots, now)
 		end,
 		step = function(dt, t, wind)

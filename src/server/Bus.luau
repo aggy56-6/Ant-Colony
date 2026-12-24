@@ -27,6 +27,8 @@ return {
 	-- (player's colony, territoryId, who held it, how many of their soldiers fell there), just before the "capture" metric.
 	-- No holder = its garrison was beaten. Not fired for land that lay open: given up, or left behind by someone who went.
 	conquered = Signal.new() :: Signal.Signal<Colony, string, string?, number>,
+	protection = Signal.new() :: Signal.Signal<Colony>, -- a new player's protection began, ended or started counting down
+	sheltered = Signal.new() :: Signal.Signal<string>, -- (territoryId) from now on it is kept for a new player
 	unitKilled = Signal.new() :: Signal.Signal<Colony, string>, -- (killing player's colony, owner of the dead unit)
 	eventStarted = Signal.new() :: Signal.Signal<string>,
 	eventEnded = Signal.new() :: Signal.Signal<string>,

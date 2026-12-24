@@ -13,6 +13,7 @@ local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Economy = require(Shared.Logic.Economy)
+local Protection = require(Shared.Logic.Protection)
 local Format = require(Shared.Util.Format)
 local Clock = require(Shared.Util.Clock)
 local Builder = require(Server.Bots.Builder)
@@ -33,7 +34,6 @@ type Bot = {
 }
 
 local HOUR = 3600
-local TUTORIAL_DONE = 100 -- see Facts.TUTORIAL_DONE on the client
 
 local BotService = {}
 local rng = Random.new()
@@ -56,12 +56,6 @@ end
 
 ---------------------------------------------------------------- people
 
-local function learning(colony: Colony): boolean
-	local data = colony.data
-	return (tonumber(data.settings.tutorial) or 0) < TUTORIAL_DONE
-		and (data.stats.play or 0) < Bots.TUTORIAL_MAX_PLAY
-end
-
 local function reachesAir(colony: Colony): boolean
 	for _, b in colony.data.buildings do
 		local def = Buildings.byId[b.id]
@@ -74,7 +68,7 @@ end
 
 -- True for colonies that wild ones may not touch.
 local function isCalm(colony: Colony): boolean
-	return colony.data.protectedUntil > Clock.now() or learning(colony)
+	return Protection.on(colony.data) or Protection.learning(colony.data)
 end
 
 -- Looks at every player: who is to be left alone, how strong they are and where they are going.
@@ -235,7 +229,7 @@ end
 
 local function tell(kind: "info" | "good", text: string)
 	for _, colony in ColonyService.all() do
-		if not learning(colony) then
+		if not Protection.learning(colony.data) then
 			colony:toast(kind, text)
 		end
 	end
