@@ -16,6 +16,7 @@ local Goals = require(Shared.Config.Goals)
 local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Shop = require(Shared.Config.Shop)
+local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Economy = require(Shared.Logic.Economy)
 local Protection = require(Shared.Logic.Protection)
 local Types = require(Shared.Types)
@@ -43,10 +44,11 @@ local View = require(script.Parent.View)
 
 local TIPS = {
 	"", -- how to run, on this device
-	"Foragers make goods. Sell them at the market for Sugar!",
+	"Foragers make goods. Sell goods for Sugar!",
 	"Prices change every few minutes. Sell high!",
-	"Territories feed extra workers and pay more Sugar",
+	"More land sends you workers and more Sugar!",
 	"Play with friends for +10% Sugar each",
+	"Need help? Open Settings, then Help!",
 }
 local TIP_SECONDS = 14
 local function runTip(): string
@@ -222,7 +224,7 @@ function Hud.mount(layer: Instance): Hud
 	end
 	local function open(name: string, detail: any?): () -> ()
 		return function()
-			Bridge.open:Fire(name, detail)
+			Bridge.open:Fire(name, detail or Guide.wanted(name))
 		end
 	end
 
@@ -260,8 +262,7 @@ function Hud.mount(layer: Instance): Hud
 				Bridge.sound:Fire("travel")
 			end, "Teleport", place)
 			if screen then
-				local step = Facts.tutorial(me(), State.world, Facts.slotOf(State.world, localId))
-				Bridge.open:Fire(screen, if step and step.open == screen then step.tab else nil)
+				Bridge.open:Fire(screen, Guide.wanted(screen))
 			end
 		end)
 		Art.bricks(own.face, tall / 5, wide + extra - 4, tall + (if extra > 0 then 6 else 0) - 12, 0.7)
@@ -412,9 +413,9 @@ function Hud.mount(layer: Instance): Hud
 		{ icon = "shop", text = "Shop", tone = "honey", screen = "shop" },
 		{ icon = "quests", text = "Quests", tone = "leaf", screen = "quests" },
 		{ icon = "book", text = "Index", tone = "dew", screen = "index", small = true },
-		{ icon = "research", text = "Research", tone = "dew", screen = "research" },
+		{ icon = "research", text = "Skills", tone = "dew", screen = "research" },
 		{ icon = "queens", text = "Queens", tone = "berry", screen = "queens" },
-		{ icon = "craft", text = "Tinker", tone = "honey", screen = "craft" },
+		{ icon = "craft", text = "Craft", tone = "honey", screen = "craft" },
 		{ icon = "settings", text = "Settings", tone = "bark", screen = "settings", small = true },
 		{ icon = "allies", text = "Allies", tone = "leaf", screen = "allies" },
 		{ icon = "supercolony", text = "Clan", tone = "plum", screen = "supercolony", small = true },
@@ -552,6 +553,7 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	eventLabel = eventText
 	local nightChip, nightLabel = chip(2, "night", open("nightMarket"))
+	Guide.mark("night", nightChip)
 	-- New-player protection: only there while it lasts
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
 	local gamesChip: { button: TextButton, label: TextLabel }? = nil -- only there while one of the Ant Games is ready
@@ -781,6 +783,7 @@ function Hud.mount(layer: Instance): Hud
 			Parent = root,
 		}, buyLand)
 		shortcut.Name = "MoreLand"
+		Guide.mark("land", shortcut)
 		landTile = shortcut
 	else
 		local moreLand = Ui.button("More Land", "honey", {
@@ -790,6 +793,7 @@ function Hud.mount(layer: Instance): Hud
 			TextSize = 28,
 			Parent = right,
 		}, buyLand, Icons.at("shovel", 38))
+		Guide.mark("land", moreLand.root)
 		from(10, moreLand.root)
 	end
 	local autoSell = Ui.button("Auto Sell", "berry", {
@@ -1080,22 +1084,14 @@ function Hud.mount(layer: Instance): Hud
 		return button
 	end
 	local stash = slot(1, Theme.tones.dew.face, "Stash", nil, Icons.view("stash"), nil, open("inventory"))
-	local mandibles = slot(
-		2,
-		Theme.tones.honey.face,
-		"Mandibles",
-		nil,
-		Icons.view("mandibles"),
-		nil,
-		function()
-			Bridge.open:Fire(nil)
-			Bridge.hammer:Fire(true)
-		end
-	)
+	local mandibles = slot(2, Theme.tones.honey.face, "Move", nil, Icons.view("mandibles"), nil, function()
+		Bridge.open:Fire(nil)
+		Bridge.hammer:Fire(true)
+	end)
 	local swarm = slot(
 		3,
 		Theme.tones.leaf.face,
-		"Swarm",
+		"Army",
 		nil,
 		Icons.view("swarm", nil, nil, colonyColor()),
 		nil,
@@ -1109,7 +1105,7 @@ function Hud.mount(layer: Instance): Hud
 	local itemKey = ""
 	local function paintItems()
 		local data = me()
-		local ids = Facts.hotbar(data, itemSlots)
+		local ids = Facts.hotbar(data, itemSlots, Guide.item)
 		local key = ""
 		for _, id in ids do
 			key ..= `{id}:{data.inventory[id]} `
@@ -1141,6 +1137,13 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end
 	observe("me.inventory", paintItems)
+	local wanted: string? = nil
+	tick(function()
+		if Guide.item ~= wanted then
+			wanted = Guide.item
+			paintItems()
+		end
+	end)
 	observe("me.settings", paintItems)
 
 	-- What the foragers made, at the edge: over the wallet, or on a phone between the top buttons and the right column
@@ -1223,6 +1226,8 @@ function Hud.mount(layer: Instance): Hud
 			end, "ClaimGoal", goal.id)
 		elseif form == "pill" then
 			fold(false)
+		elseif goal.walk and not Walkthroughs.known(me(), Walkthroughs.byId[goal.walk]) then
+			Bridge.walk:Fire(goal.walk) -- "how do I do that?" is what everybody asks here
 		elseif goal.open == "land" then
 			Bridge.buyLand:Fire()
 		else

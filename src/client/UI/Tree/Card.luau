@@ -15,6 +15,7 @@ local Format = require(Shared.Util.Format)
 local Actions = require(script.Parent.Parent.Actions)
 local Art = require(script.Parent.Parent.Art)
 local Facts = require(script.Parent.Parent.Facts)
+local Guide = require(script.Parent.Parent.Guide)
 local Icons = require(script.Parent.Parent.Icons)
 local Motion = require(script.Parent.Parent.Motion)
 local Store = require(script.Parent.Parent.Store)
@@ -228,6 +229,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 					end
 				)
 				b.setEnabled(room)
+				Guide.mark("learn:" .. def.id, b.root)
 				button = b
 				if both then
 					local props = row(0.5, 0.5)
@@ -255,6 +257,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 					end, "StartResearch", def.id)
 				end)
 				b.setEnabled(state == "ready")
+				Guide.mark("learn:" .. def.id, b.root)
 				if state == "poor" then
 					b.setText("Not enough Sugar")
 				elseif not Motion.plain then

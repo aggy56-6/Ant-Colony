@@ -219,7 +219,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		big = count(built, "New building!", "new buildings!")
 		small = if built == 1 then "Dug while you were away" else "All dug while you were away"
 	elseif #learned > 0 then
-		big = count(#learned, "New instinct!", "new instincts!")
+		big = count(#learned, "New skill!", "new skills!")
 		small = "Learned while you were away"
 	elseif amber > 0 then
 		big, small = `+{amber} Amber`, "Found while you were away"

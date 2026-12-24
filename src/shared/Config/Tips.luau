@@ -162,10 +162,7 @@ Tips.list = {
 			touch = "Tap Workers to hear if your foragers need more hands",
 			gamepad = "Choose Workers to hear if your foragers need more hands",
 		},
-		learn = { "workers" },
-		ready = function(me)
-			return me.derived.jobs > me.derived.employed
-		end,
+		learn = { "workers" }, -- a walkthrough teaches it
 		mark = "count:workers",
 	},
 	{
@@ -175,7 +172,7 @@ Tips.list = {
 		text = {
 			mouse = "Click a dig, then All diggers here, to finish it sooner",
 			touch = "Tap a dig, then All diggers here, to finish it sooner",
-			gamepad = "Mandibles on a dig: All diggers here finishes it sooner",
+			gamepad = "Press Move on a dig: All diggers here finishes it sooner",
 		},
 		learn = { "FocusDig" },
 		done = function(me)
@@ -215,7 +212,7 @@ Tips.list = {
 		text = {
 			mouse = "Point at a Granary or Marker to see its reach",
 			touch = "Tap a Granary or Marker to see its reach",
-			gamepad = "Mandibles on a Granary or Marker show its reach",
+			gamepad = "Press Move on a Granary or Marker show its reach",
 		},
 		learn = { "reach" },
 		ready = function(me)
@@ -228,9 +225,9 @@ Tips.list = {
 		code = "k",
 		icon = "shovel",
 		text = {
-			mouse = "Choose what is dug first: Swarm, then Digs",
-			touch = "Choose what is dug first: Swarm, then Digs",
-			gamepad = "Choose what is dug first: Swarm, then Digs",
+			mouse = "Choose what is dug first: Army, then Digs",
+			touch = "Choose what is dug first: Army, then Digs",
+			gamepad = "Choose what is dug first: Army, then Digs",
 		},
 		learn = { "PrioritizeDig" },
 		ready = function(me)
@@ -261,9 +258,9 @@ Tips.list = {
 		code = "m",
 		icon = "research",
 		text = {
-			mouse = "Line up more research. The next one starts by itself",
-			touch = "Line up more research. The next one starts by itself",
-			gamepad = "Line up more research. The next one starts by itself",
+			mouse = "Line up more skills. The next one starts by itself",
+			touch = "Line up more skills. The next one starts by itself",
+			gamepad = "Line up more skills. The next one starts by itself",
 		},
 		learn = { "QueueResearch" },
 		ready = function(me)
@@ -276,9 +273,9 @@ Tips.list = {
 		code = "n",
 		icon = "research",
 		text = {
-			mouse = "Drag the Instinct Tree to look around, roll the wheel to zoom",
-			touch = "Drag the Instinct Tree to look around, pinch to zoom",
-			gamepad = "Right stick moves the Instinct Tree, triggers zoom",
+			mouse = "Drag your skills to look around, roll the wheel to zoom",
+			touch = "Drag your skills to look around, pinch to zoom",
+			gamepad = "Right stick moves the skills, triggers zoom",
 		},
 		learn = { "tree" },
 		ready = function(_, seen)
@@ -293,7 +290,7 @@ Tips.list = {
 		text = {
 			mouse = "Two armies? Click a barracks and pick Army 2",
 			touch = "Two armies? Tap a barracks and pick Army 2",
-			gamepad = "Two armies? Mandibles on a barracks, then Army 2",
+			gamepad = "Two armies? Press Move on a barracks, then Army 2",
 		},
 		learn = { "AssignBarracks" },
 		done = function(me)
@@ -345,8 +342,8 @@ Tips.list = {
 		code = "r",
 		icon = "shop",
 		text = {
-			mouse = "B opens the Shop, M the Swarm, N Research",
-			gamepad = "D-pad up opens the Shop, down the Swarm",
+			mouse = "B opens the Shop, M the Army, N Skills",
+			gamepad = "D-pad up opens the Shop, down the Army",
 		},
 		keys = { mouse = "B", gamepad = "D-pad" },
 		learn = { "key:shop", "key:map", "key:research" },
@@ -385,9 +382,9 @@ Tips.list = {
 		code = "u",
 		icon = "swarm",
 		text = {
-			mouse = "Armies follow a route now: Swarm, then Add to route",
-			touch = "Armies follow a route now: Swarm, then Add to route",
-			gamepad = "Armies follow a route now: Swarm, then Add to route",
+			mouse = "Armies follow a route now: Army, then Add to route",
+			touch = "Armies follow a route now: Army, then Add to route",
+			gamepad = "Armies follow a route now: Army, then Add to route",
 		},
 		learn = { "QueueConquest" },
 		ready = function(me)
@@ -400,9 +397,9 @@ Tips.list = {
 		code = "v",
 		icon = "picnic",
 		text = {
-			mouse = "War Table: press Overhead in Swarm to see the whole yard",
-			touch = "War Table: tap Overhead in Swarm to see the whole yard",
-			gamepad = "War Table: choose Overhead in Swarm to see the whole yard",
+			mouse = "War Table: press Overhead in Army to see the whole yard",
+			touch = "War Table: tap Overhead in Army to see the whole yard",
+			gamepad = "War Table: choose Overhead in Army to see the whole yard",
 		},
 		learn = { "overhead" },
 		ready = function(me)

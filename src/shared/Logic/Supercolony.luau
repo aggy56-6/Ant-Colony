@@ -16,7 +16,7 @@ local MONDAY = 3 * 86400 -- unix time began on a Thursday
 local MAX_LEFT = 100 -- former members remembered
 
 local RANK: { [string]: number } = { member = 1, council = 2, matriarch = 3 }
-local GONE = "That supercolony is gone"
+local GONE = "That clan is gone"
 local NOT_ALLOWED = "Your role doesn't allow that"
 
 local Logic = {}
@@ -193,7 +193,7 @@ function Logic.join(
 	elseif not invited and info.strength < doc.minStrength then
 		return false, "Your swarm isn't strong enough yet"
 	elseif Logic.count(doc.members) >= Config.size(doc.trophies) then
-		return false, "That supercolony is full"
+		return false, "That clan is full"
 	elseif doc.open or invited then
 		add(doc, uid, info, now)
 		return true, "joined"
@@ -270,7 +270,7 @@ function Logic.answer(doc: Doc, by: string, uid: string, accept: boolean, now: n
 		doc.requests[uid] = nil
 		return true
 	elseif Logic.count(doc.members) >= Config.size(doc.trophies) then
-		return false, "Your supercolony is full"
+		return false, "Your clan is full"
 	end
 	add(doc, uid, request, now)
 	return true

@@ -82,7 +82,7 @@ end
 -- What a tab shows to someone without a supercolony.
 function Common.empty(ctx: Window.Context, page: Frame, icon: string, text: string)
 	Art.empty("plum", "camp", icon, text, { Position = UDim2.new(0.5, 0, 0.5, -44), Parent = page })
-	Ui.button("Find a supercolony", "leaf", {
+	Ui.button("Find a clan", "leaf", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Name = "Glint",
 		Position = UDim2.new(0.5, 0, 0.5, 112),

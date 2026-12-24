@@ -123,7 +123,7 @@ return {
 		me.derived.workers = 14
 		local camp = Facts.tutorial(me, world, "1")
 		t.eq({ camp.key, camp.point }, { "learn_conquered", "count:workers" })
-		t.ok(camp.text:find("10 more workers, and 12 are free", 1, true), camp.text)
+		t.ok(camp.text:find("10 more workers! 12 have no job", 1, true), camp.text)
 		me.settings.tutorial = camp.lesson
 		t.eq(step(), "placeNext", "has one to spare")
 		me.inventory = {}

@@ -23,6 +23,7 @@ local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
+local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
@@ -349,6 +350,7 @@ local function map(ctx: Window.Context, focus: string?)
 				end
 			end)
 			button.setEnabled(open)
+			Guide.mark("send:" .. key, button.root)
 		end
 	end
 
@@ -1352,7 +1354,7 @@ local function digs(ctx: Window.Context)
 end
 
 return {
-	title = "War Room",
+	title = "Army",
 	icon = "swarm",
 	width = 1280,
 	height = 780,

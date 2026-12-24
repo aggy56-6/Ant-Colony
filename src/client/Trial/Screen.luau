@@ -389,7 +389,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		end
 		if shown.swarm ~= up * 100 + all then
 			shown.swarm = up * 100 + all
-			swarmLabel.Text = `Swarm {up}/{all}`
+			swarmLabel.Text = `Army {up}/{all}`
 			swarmLabel.TextColor3 = if up == 0 then Theme.bad else Theme.text;
 			(swarmLabel.Parent :: Frame).Visible = all > 0
 		end

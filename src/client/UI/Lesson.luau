@@ -1,6 +1,6 @@
 --!strict
--- The tutorial's own card: one sentence in the colour of the kind of building it is about, and for a question the three
--- kinds as cards to choose from. TutorialController says what to show and where; this only draws and reports presses.
+-- The card of the tutorial and the walkthroughs: one sentence in the colour of the kind of building it is about, and for a question the three
+-- kinds as cards to choose from. Escort says what to show and where; this only draws and reports presses.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -20,16 +20,16 @@ local View = require(script.Parent.View)
 local Rarity = require(Shared.Config.Rarity)
 local Buildings = require(Shared.Config.Buildings)
 
-local HEIGHT = 108
+local HEIGHT = 124
 local HOLD = 1.1 -- seconds
 local TAPS = 3 -- presses that count as a hold, for whoever can't hold
 local HELD = "Keep holding!"
 local SURE = 3 -- seconds for the second press on Skip
-local AWAY = "First go back to your mound!"
+local AWAY = "First go home!"
 local PLACING: { [string]: string } = {
-	mouse = "Click a free spot on your land to build it!",
-	touch = "Drag it where you like, then tap Place!",
-	gamepad = "Look at a free spot on your land and press A!",
+	mouse = "Click on a free green spot!",
+	touch = "Drag it to a green spot. Then tap Place!",
+	gamepad = "Look at a free spot. Then press A!",
 }
 
 export type Spot = "low" | "top" | "bottom" -- over the hotbar, under the top buttons, at the very bottom
@@ -136,10 +136,18 @@ end
 
 local Lesson = {}
 
-function Lesson.mount(layer: Frame, doings: Doings): Lesson
+-- `leaving`: the words on the way out; with a second one it asks once more. `beside`: the way out hangs on the card, because
+-- the corner is taken.
+function Lesson.mount(
+	layer: Frame,
+	doings: Doings,
+	leaving: { string },
+	parts: number,
+	beside: boolean
+): Lesson
 	local compact = View.compact
 	local width = math.min(if compact then 730 else 800, View.width - 40)
-	local ACT = 200
+	local ACT = 220
 	local FINISH = Vector2.new(430, 100) -- the last button, under the card and all by itself
 	local root = Ui.frame({
 		Name = "Hint",
@@ -164,19 +172,19 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 	local icon = Ui.frame({
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.5, 4),
-		Size = UDim2.fromOffset(74, 74),
+		Size = UDim2.fromOffset(92, 92),
 		ZIndex = 2,
 		Parent = plate,
 	})
 	Motion.bob(icon, 3)
-	local words = Ui.fit("", 32, {
+	local words = Ui.fit("", 40, {
 		Name = "Words",
-		Position = UDim2.fromOffset(98, 16),
+		Position = UDim2.fromOffset(116, 14),
 		ZIndex = 2,
 		Parent = plate,
 	}, 3)
 	-- what kind of building this is about: "FORAGER  Make goods"
-	local tagText = Ui.fit("", 21, {
+	local tagText = Ui.fit("", 26, {
 		Position = UDim2.fromOffset(12, 3),
 		Size = UDim2.new(1, -24, 1, -6),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -184,8 +192,8 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 	}, 2.5)
 	local tag = Ui.frame({
 		Name = "Tag",
-		Position = UDim2.fromOffset(92, -19),
-		Size = UDim2.fromOffset(330, 33),
+		Position = UDim2.fromOffset(92, -22),
+		Size = UDim2.fromOffset(400, 38),
 		BackgroundColor3 = Theme.tones.honey.face,
 		ZIndex = 4,
 		Parent = root,
@@ -194,12 +202,12 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 	local dotRow = Ui.frame({
 		Name = "Dots",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -24, 0, 0),
-		Size = UDim2.fromOffset(Facts.TUTORIAL_PARTS * 26, 20),
+		Position = UDim2.new(1, -24, if beside then 1 else 0, 0),
+		Size = UDim2.fromOffset(parts * 26, 20),
 		ZIndex = 4,
 		Parent = root,
 	}, { Ui.list("x", 7, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
-	for i = 1, Facts.TUTORIAL_PARTS do
+	for i = 1, parts do
 		dots[i] = Ui.frame({
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(18, 18),
@@ -209,37 +217,39 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 	end
 	-- In the corner, far from everything there is to press; and it asks once more.
 	local asked = -math.huge
-	local skip = Ui.button("Skip tutorial", "bark", {
+	local skip = Ui.button(leaving[1], "bark", {
 		Name = "Skip",
-		Position = UDim2.fromOffset(12, View.top + 8),
+		AnchorPoint = Vector2.new(if beside then 1 else 0, if beside then 1 else 0),
+		Position = if beside then UDim2.new(1, -8, 0, 6) else UDim2.fromOffset(12, View.top + 8),
 		Size = UDim2.fromOffset(150, if compact then View.touch else 48),
-		TextSize = 22,
+		TextSize = if beside then 26 else 22,
 		Visible = false,
-		ZIndex = 3,
-		Parent = layer,
+		ZIndex = if beside then 0 else 3,
+		Parent = if beside then root else layer,
 	}, function(button)
-		if os.clock() - asked < SURE then
+		if not leaving[2] or os.clock() - asked < SURE then
 			doings.skip()
 			return
 		end
 		asked = os.clock()
-		button.setText("Really skip?")
+		button.setText(leaving[2])
 		button.setTone("berry")
 		task.delay(SURE, function()
 			if button.root.Parent then
-				button.setText("Skip tutorial")
+				button.setText(leaving[1])
 				button.setTone("bark")
 			end
 		end)
 	end)
+	local over = if beside then (if compact then View.touch else 48) - 6 else 24 -- how far things reach up over the card
 	local step: Facts.Step? = nil
 	local action: Ui.Button
 	action = Ui.button("", "leaf", {
 		Name = "Action",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -14, 0.5, 4),
-		Size = UDim2.fromOffset(ACT, if compact then View.touch else 64),
-		TextSize = 34,
+		Size = UDim2.fromOffset(ACT, if compact then 80 else 72),
+		TextSize = 38,
 		ZIndex = 3,
 		Parent = plate,
 	}, function(button)
@@ -385,6 +395,9 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 			end
 			root.Visible, skip.root.Visible = true, true
 			if not first then
+				if new.action and not new.hold and action.label.Text ~= new.action then
+					action.setText(new.action) -- an invitation counts down
+				end
 				return
 			end
 			showing = new.key
@@ -409,9 +422,9 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 				else UDim2.new(1, -14, 0.5, 4)
 			own.Size = if new.hold
 				then UDim2.fromOffset(FINISH.X, FINISH.Y)
-				else UDim2.fromOffset(ACT, if compact then View.touch else 64)
+				else UDim2.fromOffset(ACT, if compact then 80 else 72)
 			words.Size =
-				UDim2.new(1, -98 - 22 - (if new.action and not new.hold then ACT + 14 else 0), 1, -24)
+				UDim2.new(1, -116 - 22 - (if new.action and not new.hold then ACT + 14 else 0), 1, -24)
 			for i, dot in dots do
 				dot.BackgroundColor3 = if i < new.part
 					then Theme.tones.leaf.face
@@ -434,23 +447,29 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 			local x = 0
 			-- a question stands at the top, so that what it asks about can be seen between it and the answers
 			local y = if row.Visible or spot == "top"
-				then View.top + 40
+				then View.top + 16 + over
 				elseif step and step.hold then View.height * 0.46
 				elseif spot == "bottom" then View.height - HEIGHT - 10
 				else low
 			if clear and not row.Visible and spot ~= "bottom" then
 				-- beside what it would cover, or over it with room for the arrow; else to the other end
 				local left = (View.width - width) / 2
-				local mine = { x = left, y = y - 24, w = width, h = HEIGHT + 34 }
+				local mine = { x = left, y = y - over, w = width, h = HEIGHT + over + 10 }
 				local beside = left + width + 16 - clear.x
-				if Guide.overlaps(mine, clear) and beside > 0 and beside <= left - 6 then
+				local under = spot == "low" and clear.y >= y + HEIGHT - 10 -- on the hotbar: the arrow needs the room between
+				if not under and Guide.overlaps(mine, clear) and beside > 0 and beside <= left - 6 then
 					x = beside
-				elseif Guide.overlaps(mine, clear) then
-					local above = clear.y - HEIGHT - 120
+				elseif under or Guide.overlaps(mine, clear) then
+					local above = clear.y - HEIGHT - 150
 					y = if spot == "low" and above > View.top + 20
 						then above
-						elseif spot == "low" then View.top + 40
+						elseif spot == "low" then View.top + 16 + over
 						else low
+				end
+			elseif clear and spot == "bottom" then
+				local mine = { x = (View.width - width) / 2, y = y - over, w = width, h = HEIGHT + over }
+				if Guide.overlaps(mine, clear) then -- the thing to press is down there: over the window's title instead
+					y = over + 6
 				end
 			end
 			if math.abs(x - goalX) > 1 then
@@ -463,7 +482,7 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 			end
 		end,
 		box = function(): Guide.Box
-			return { x = (View.width - width) / 2 - aside, y = at - 22, w = width, h = HEIGHT + 26 }
+			return { x = (View.width - width) / 2 - aside, y = at - over, w = width, h = HEIGHT + over + 4 }
 		end,
 		shake = function()
 			bump.kick(3)
@@ -471,7 +490,9 @@ function Lesson.mount(layer: Frame, doings: Doings): Lesson
 		destroy = function()
 			root:Destroy()
 			row:Destroy()
-			skip.root:Destroy()
+			if skip.root.Parent then
+				skip.root:Destroy()
+			end
 		end,
 	}
 end

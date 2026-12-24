@@ -234,7 +234,7 @@ return {
 		t.eq(w.gui.Guide.Root:FindFirstChild("Skip"), nil)
 		local function menus()
 			local names = {}
-			for _, name in { "Shop", "Quests", "Research", "Queens", "Allies" } do
+			for _, name in { "Shop", "Quests", "Skills", "Queens", "Allies" } do
 				if button(hud.Left, name).Visible then
 					table.insert(names, name)
 				end
@@ -250,11 +250,11 @@ return {
 		t.eq(menus(), "Shop Quests")
 		w.colony:set({ "claims", "goal_foragers_4" }, true)
 		w.h:advance(0.6)
-		t.eq(menus(), "Shop Quests Research", "which the next goal is about")
+		t.eq(menus(), "Shop Quests Skills", "which the next goal is about")
 		t.ok(hud.MoreLand.Visible)
 		w.colony:set({ "stats", "play" }, 720)
 		w.h:advance(0.6)
-		t.eq(menus(), "Shop Quests Research Queens Allies")
+		t.eq(menus(), "Shop Quests Skills Queens Allies")
 		t.ok(hud.Ranking.Visible and hud.Message.Visible)
 	end,
 

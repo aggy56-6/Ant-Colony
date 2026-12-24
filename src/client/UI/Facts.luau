@@ -324,7 +324,7 @@ function Facts.workforce(me: Types.PlayerState): (string, boolean, string)
 	if wanted > have then
 		return `{own}, {Format.short(wanted - have)} needed`,
 			true,
-			`Your foragers want {wanted} workers, but you have {have}. Dig chambers to make goods faster!`
+			`Your foragers want {wanted} workers, but you have {have}. Build chambers to make goods faster!`
 	end
 	return `{own}, {Format.short(have - wanted)} free`,
 		false,
@@ -617,8 +617,12 @@ end
 
 -- Hotbar order: pinned buildings first, then whatever else is in the stash, cheapest last.
 Facts.PINS = { "pin4", "pin5", "pin6", "pin7", "pin8" } -- settings keys, named after the hotbar slot
-function Facts.hotbar(me: Types.PlayerState, slots: number): { string }
+-- `first`: the one a lesson wants to be placed now goes before all others.
+function Facts.hotbar(me: Types.PlayerState, slots: number, first: string?): { string }
 	local out: { string } = {}
+	if first and (me.inventory[first] or 0) > 0 then
+		table.insert(out, first)
+	end
 	for _, key in Facts.PINS do
 		local id = me.settings[key]
 		if type(id) == "string" and (me.inventory[id] or 0) > 0 and not table.find(out, id) then
@@ -679,37 +683,37 @@ Facts.kinds = {
 		id = "forager",
 		name = "Foragers",
 		one = "Forager",
-		makes = "Make goods",
-		role = "Foragers make goods you sell for Sugar",
+		makes = "Make things to sell",
+		role = "Foragers make things you sell for Sugar",
 		tone = "leaf",
 		icon = "m:seeds",
 		example = "crumb_pile",
 		wrong = {
-			still = "That is one more place to work. But who will work there?",
-			whichArmy = "Foragers only make goods. Who can fight?",
+			still = "That needs workers too! Try another one.",
+			whichArmy = "Foragers only make goods. Try another one!",
 		},
 	},
 	{
 		id = "chamber",
 		name = "Chambers",
 		one = "Chamber",
-		makes = "House workers",
-		role = "Chambers house the workers foragers need",
+		makes = "Homes for workers",
+		role = "Chambers are homes for workers",
 		tone = "honey",
 		icon = "home",
 		example = "egg_chamber",
-		wrong = { whichArmy = "Chambers house workers. They work, but never fight!" },
+		wrong = { whichArmy = "Workers never fight! Try another one." },
 	},
 	{
 		id = "barracks",
 		name = "Barracks",
 		one = "Barracks",
-		makes = "Hatch soldiers",
-		role = "Barracks hatch soldiers who take land",
+		makes = "Make soldiers",
+		role = "Barracks make soldiers who take land",
 		tone = "berry",
 		icon = "soldier",
 		example = "soldier_den",
-		wrong = { still = "Soldiers only fight. Who does the work?" },
+		wrong = { still = "Soldiers only fight. Try another one!" },
 	},
 } :: { Kind }
 function Facts.kind(id: string?): Kind?
@@ -737,7 +741,14 @@ export type Step = {
 	hold: boolean?, -- that button wants to be held, so nobody presses it before reading
 	answer: string?, -- a question: the kind of building that is right
 	lesson: number?, -- done by an answer or a press: what the "tutorial" setting becomes
-	point: string?, -- marked part of the screen to press for that
+	point: string?, -- marked part of the screen to press for that, or to get to the window `open`
+	deed: string?, -- done as soon as the player did this, by the names Bridge.did sends
+	-- only in walkthroughs, see Config/Walkthroughs
+	detail: string?, -- what that window should show
+	press: string?, -- the marked thing to press in it
+	lead: Vector3?, -- a place in the yard to walk to
+	radius: number?,
+	soft: boolean?, -- nothing has to be done now, so nothing goes dark
 	building: string?, -- own building (uid) it is about
 	give: string?, -- kind of building the server hands out, because the player has none and can't afford one
 }
@@ -751,10 +762,10 @@ local MEET: { { goal: string, played: number } } = { -- the goal is claimed, or 
 	{ goal = "uncommon", played = 720 },
 }
 function Facts.met(me: Types.PlayerState): number
-	local part = 9
+	local part = if me.research.done.royal_court then 11 else 9 -- whoever may invite queens finds the way to them
 	for i, by in MEET do
 		if me.claims[Goals.claimKey(by.goal)] or (me.stats.play or 0) >= by.played then
-			part = 9 + i
+			part = math.max(part, 9 + i)
 		end
 	end
 	return part
@@ -814,7 +825,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 				part = part,
 				icon = "gift",
 				kind = kind,
-				text = "You have none left to build. Here is a free one!",
+				text = "You have none left. Here is a free one!",
 				action = "Take it!",
 				give = kind,
 			}
@@ -824,7 +835,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = part,
 			icon = about.icon,
 			kind = kind,
-			text = "You have none left to build. Buy one in the shop!",
+			text = "You have none left. Buy one in the shop!",
 			inside = `Buy a {def.name}!`,
 			open = "shop",
 			tab = tab,
@@ -838,7 +849,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = 1,
 			icon = "m:crumbs",
 			kind = "forager",
-			text = "This is your mound! Take your first forager.",
+			text = "This is your home! Take your first forager. It makes food to sell.",
 			place = spare,
 		}
 	elseif foragers == 0 then
@@ -849,7 +860,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = 1,
 			icon = "shovel",
 			kind = "forager",
-			text = "Your diggers dig it out...",
+			text = "Your ants build it...",
 		}
 	elseif not earned and workers == 0 then
 		if chambers > 0 then
@@ -858,14 +869,14 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 				part = 2,
 				icon = "worker",
 				kind = "chamber",
-				text = "Your first workers move in...",
+				text = "Here come your workers...",
 			}
 		elseif read < 10 then
 			return {
 				key = "still",
 				part = 2,
 				icon = "worker",
-				text = "Nobody works here, so it makes nothing! Which building helps?",
+				text = "Nobody works here! Which one brings workers?",
 				answer = "chamber",
 				lesson = 10,
 				building = ready,
@@ -876,7 +887,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 				part = 2,
 				icon = "worker",
 				kind = "chamber",
-				text = `Right! Build your {Buildings.get(chamber).name} for {Buildings.get(chamber).workers} workers.`,
+				text = `Yes! Build it. {Buildings.get(chamber).workers} workers will live here.`,
 				place = chamber,
 			}
 		end
@@ -888,10 +899,10 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = 3,
 			icon = "m:crumbs",
 			kind = "forager",
-			text = `Workers moved in! Click your {pileName} to collect what they made.`,
+			text = `Your workers made something! Click your {pileName}.`,
 			on = {
-				touch = `Workers moved in! Tap your {pileName} to collect what they made.`,
-				gamepad = `Workers moved in! Walk up to your {pileName} and press X to collect.`,
+				touch = `Your workers made something! Tap your {pileName}.`,
+				gamepad = `Your workers made something! Go to your {pileName} and press X.`,
 			},
 			building = ready,
 		}
@@ -900,7 +911,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "sell",
 			part = 4,
 			icon = "sugar",
-			text = "Goods are worth Sugar. Go and sell them!",
+			text = "Now sell it! You get Sugar. Sugar is your money.",
 			inside = "Sell all your goods!",
 			open = "sell",
 			tab = "sell",
@@ -910,7 +921,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "gift",
 			part = 5,
 			icon = "gift",
-			text = "Sugar buys new buildings. This one is a gift!",
+			text = "Sugar! It buys new buildings. Here is a gift for you!",
 			action = "Open!",
 		}
 	elseif troops < 2 and read < 20 then
@@ -918,7 +929,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "whichArmy",
 			part = 6,
 			icon = "swarm",
-			text = "Enemy ants hold a camp near you. Which building helps you fight?",
+			text = "Bad ants took a camp! Which one makes soldiers?",
 			answer = "barracks",
 			lesson = 20,
 		}
@@ -928,7 +939,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = 6,
 			icon = "soldier",
 			kind = "barracks",
-			text = `Right! Build your {Buildings.get(barracks).name}.`,
+			text = `Yes! Build your {Buildings.get(barracks).name}.`,
 			place = barracks,
 		}
 	elseif troops < 2 then
@@ -944,13 +955,13 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 					part = 7,
 					icon = "flag",
 					text = if camp.progress > 0
-						then "The guards are gone! Your soldiers raise your flag."
-						else "Your soldiers are on their way. Hold Shift and run after them!",
+						then "You won! Your flag goes up. Stay here!"
+						else "Run with your soldiers! Hold Shift.",
 					on = if camp.progress > 0
 						then nil
 						else {
-							touch = "Your soldiers are on their way. Tap Run and follow the lights!",
-							gamepad = "Your soldiers are on their way. Click the left stick and run after them!",
+							touch = "Run with your soldiers! Tap Run.",
+							gamepad = "Run with your soldiers! Click the left stick.",
 						},
 				}
 			end
@@ -961,7 +972,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 				part = 6,
 				icon = "soldier",
 				kind = "barracks",
-				text = `Soldiers hatch here by themselves: {me.derived.soldiers} of 2`,
+				text = `Your soldiers hatch here: {me.derived.soldiers} of 2`,
 				building = barracksAt,
 			}
 		end
@@ -969,15 +980,15 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "camp",
 			part = 7,
 			icon = "swarm",
-			text = "Soldiers take land, and land makes you stronger. Take the camp!",
+			text = "Your soldiers are ready. Take the camp!",
 			action = "Attack!",
 		}
 	elseif read < 30 and (me.stats.capture or 0) > 0 then
 		local sent = Territories.kinds.TwigCamp.workers
 		local idle = math.max(0, workers - (me.derived.jobs or 0))
 		local text = if idle > 0
-			then `Your camp sends {sent} more workers, and {idle} are free! %s Workers.`
-			else `A camp sends you {sent} more workers! %s Workers.`
+			then `The camp gives you {sent} more workers! {idle} have no job. %s Workers.`
+			else `The camp gives you {sent} more workers! %s Workers.`
 		return {
 			key = "learn_conquered",
 			part = 8,
@@ -986,6 +997,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			on = { touch = text:format("Tap"), gamepad = text:format("Press") },
 			lesson = 30,
 			point = "count:workers",
+			deed = "workers",
 		}
 	end
 	local free = workers - (me.derived.jobs or 0)
@@ -1002,7 +1014,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			icon = "m:seeds",
 			kind = "forager",
 			text = if free > 0
-				then `Build your {Buildings.get(spare).name}. The free workers move in!`
+				then `Build your {Buildings.get(spare).name}. It gives them a job!`
 				else `Build your {Buildings.get(spare).name}!`,
 			place = spare,
 		}
@@ -1013,9 +1025,9 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			icon = "shop",
 			kind = "forager",
 			text = if free > 0
-				then `{free} workers are free. Buy another forager for them!`
-				else "More foragers, more goods. Buy another one!",
-			inside = `The shop has a page for each kind. Buy a {new.name}!`,
+				then `{free} workers have no job. Buy one more forager!`
+				else "Buy one more forager. You make more!",
+			inside = `Buy a {new.name}!`,
 			open = "shop",
 			tab = "foragers",
 			buy = new.id,
@@ -1025,7 +1037,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 		key = "done",
 		part = 8,
 		icon = "queens",
-		text = "Foragers make goods, chambers house workers, barracks hatch soldiers. Now grow your colony!",
+		text = "Make goods, sell them, build more. I will help you again later. Have fun!",
 		action = "Hold to play!",
 		hold = true,
 		lesson = Facts.TUTORIAL_DONE,

@@ -29,6 +29,8 @@ local sites: { [Colony]: Site } = {}
 
 ---------------------------------------------------------------- inventory and lookups
 
+local KEEP = "There is only one of these. Stash it instead!"
+
 function BuildingService.addItem(colony: Colony, id: string, count: number)
 	Buildings.get(id)
 	local left = (colony.data.inventory[id] or 0) + count
@@ -585,7 +587,7 @@ local function dig(
 			work = work,
 		}
 		if not instant then
-			table.insert(data.digQueue, uid)
+			table.insert(data.digQueue, if def.keep then 1 else #data.digQueue + 1, uid) -- a gift is dug at once
 			colony:touch({ "digQueue" })
 			publish(colony, uid)
 		end
@@ -747,7 +749,11 @@ function BuildingService.Start()
 		return true
 	end)
 	handleOwn("SellBuilding", function(colony, uid)
-		local sugar, amber = Economy.sellBack(Buildings.get(colony.data.buildings[uid].id))
+		local def = Buildings.get(colony.data.buildings[uid].id)
+		if def.keep then
+			return false, KEEP
+		end
+		local sugar, amber = Economy.sellBack(def)
 		remove(colony, uid)
 		colony:give("sugar", sugar)
 		colony:give("amber", amber)
@@ -757,6 +763,8 @@ function BuildingService.Start()
 		local def = Buildings.byId[id]
 		if not def or (colony.data.inventory[id] or 0) < count then
 			return false, "Not in your Stash"
+		elseif def.keep then
+			return false, KEEP
 		end
 		BuildingService.addItem(colony, id, -count)
 		if again[colony] and again[colony][id] then

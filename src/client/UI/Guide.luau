@@ -9,7 +9,11 @@ local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
-local Guide = { aimed = nil :: string? } -- what the arrow is on
+local Guide = {
+	aimed = nil :: string?, -- what the arrow is on
+	wish = nil :: { open: string, detail: string? }?, -- the window a lesson is about, and what it should show
+	item = nil :: string?, -- the building it wants placed: first on the hotbar
+}
 local GOLD = Color3.fromRGB(255, 226, 90)
 local marked: { [string]: GuiObject } = {}
 local drawn: { [GuiObject]: GuiObject } = setmetatable({}, { __mode = "k" }) :: any
@@ -20,6 +24,12 @@ local SLIM = 48 -- a line of text this low gets a tight ring, and the arrow besi
 function Guide.mark(name: string, target: GuiObject, looks: GuiObject?)
 	marked[name] = target
 	drawn[target] = looks or target
+end
+
+-- What a window should show when it is opened by its button.
+function Guide.wanted(open: string): string?
+	local wish = Guide.wish
+	return if wish and wish.open == open then wish.detail else nil
 end
 
 -- The part of it one sees.
@@ -225,7 +235,7 @@ type Way = { sign: string, x: number, y: number }
 -- One arrow for the whole tutorial. `aim` returns whether there was something to point at.
 -- `small`: a hint nobody has to follow, so it takes less room and leaves a gamepad's selection alone.
 function Guide.pointer(layer: Frame, small: boolean?): Pointer
-	local scale = if small then 0.55 else 1
+	local scale = if small then 0.55 else 1.25
 	local ring = Ui.frame(
 		{ Name = "Ring", Visible = false, ZIndex = 2, Parent = layer },
 		{ Ui.corner(ROUND) }

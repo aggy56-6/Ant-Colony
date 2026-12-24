@@ -162,7 +162,7 @@ return function(ctx: Window.Context)
 		if doc then
 			list(page, doc, ctx.width)
 		else
-			Common.empty(ctx, page, "allies", "Friends from every yard gather in a supercolony.")
+			Common.empty(ctx, page, "allies", "Friends from every yard gather in a clan.")
 		end
 	end)
 end

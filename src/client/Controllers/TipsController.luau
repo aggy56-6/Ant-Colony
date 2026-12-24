@@ -1,7 +1,6 @@
 --!strict
 -- Teaches the conveniences in Config/Tips, each once, at the moment it helps: watches what the player does, waits for a
 -- quiet moment, shows one small card and points at the thing. Whatever they find out by themselves is never shown.
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,9 +12,9 @@ local Settings = require(Shared.Config.Settings)
 local Tips = require(Shared.Config.Tips)
 local Net = require(Shared.Net)
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local Pace = require(Client.Pace)
 local State = require(Client.State)
-local Facts = require(Client.UI.Facts)
 local Guide = require(Client.UI.Guide)
 local TipCard = require(Client.UI.TipCard)
 local Ui = require(Client.UI.Ui)
@@ -46,8 +45,7 @@ local unsaved: { [string]: boolean } = {}
 local saveAt = math.huge
 local showing: Showing? = nil
 local quietAt, nextAt = 0, math.huge
-local mode: string?, selected: string? = nil, nil
-local running, cinema = false, false
+local running = false
 
 local byDeed: { [string]: { Tips.Tip } } = {}
 for _, tip in Tips.list do
@@ -100,55 +98,8 @@ end
 
 ---------------------------------------------------------------- when
 
-local function learning(): boolean
-	return (tonumber(State.me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE
-end
-
--- A window, a question, a prize or the welcome back: anything over the game but the small notices. The news of the
--- challenge counts, because it takes the place of a tip.
-local function covered(): boolean
-	local gui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
-	for _, name in { "Windows", "Overlay" } do
-		local screen = gui and gui:FindFirstChild(name)
-		local root = screen and screen:FindFirstChild("Root")
-		if root then
-			for _, child in root:GetChildren() do
-				if child:IsA("GuiObject") and child.Name ~= "Toasts" then
-					return true
-				end
-			end
-		end
-	end
-	return if gui and (gui:FindFirstChild("Notice") or gui:FindFirstChild("Raid")) then true else false
-end
-
-local function atWar(): boolean
-	if SoundController.fighting() or State.world.boss ~= nil then
-		return true
-	end
-	local id = tostring((Players.LocalPlayer :: Player).UserId)
-	for _, raid in State.world.raids do
-		if raid.victim == id then
-			return true
-		end
-	end
-	for _, t in State.world.territories do
-		if t.capturer and (t.capturer == id or t.owner == id) then
-			return true
-		end
-	end
-	return false
-end
-
 local function busy(): boolean
-	return cinema
-		or mode ~= nil
-		or selected ~= nil
-		or CameraController.isOverhead()
-		or GuiService.MenuIsOpen
-		or learning()
-		or covered()
-		or atWar()
+	return Calm.guided or not Calm.quiet() or SoundController.fighting() or CameraController.isOverhead()
 end
 
 ---------------------------------------------------------------- where
@@ -265,7 +216,7 @@ end
 
 -- Seconds spent on things that a tip would help with.
 local function measure(dt: number)
-	if learning() then
+	if Calm.learning() then
 		return
 	end
 	add("played", dt)
@@ -304,7 +255,7 @@ local function think(dt: number)
 		end
 	end
 	save(now)
-	if learning() then
+	if Calm.learning() then
 		nextAt = math.huge
 	elseif nextAt == math.huge then
 		nextAt = now + Tips.FIRST
@@ -326,7 +277,7 @@ end
 
 -- Free for the news of the challenge, which appears where the tips do.
 function TipsController.clear(): boolean
-	return showing == nil and not learning() and not covered()
+	return showing == nil and not Calm.guided and not Calm.learning() and not Calm.covered()
 end
 
 function TipsController.Init()
@@ -355,18 +306,8 @@ function TipsController.Init()
 	Bridge.move:Connect(function()
 		deed("move")
 	end)
-	Bridge.play:Connect(function(on)
-		cinema = on
-	end)
-	Bridge.cinema:Connect(function(on)
-		cinema = on
-	end)
-	Bridge.mode:Connect(function(value)
-		mode = value
-	end)
 	Bridge.selected:Connect(function(uid)
-		selected = uid
-		local b = if uid and State.ready and not learning() then State.me.buildings[uid] else nil
+		local b = if uid and State.ready and not Calm.learning() then State.me.buildings[uid] else nil
 		if b and b.built and Buildings.get(b.id).material then
 			deed("card")
 		end

@@ -54,8 +54,8 @@ special({ id = "elder_marker", name = "Elder Marker", rarity = "Mythic", cost = 
 	desc = "Foragers in range work 20% faster.", aura = { radius = 14, stat = "forage.rate", pct = 0.2 } })
 special({ id = "tinker_burrow", name = "Tinker Burrow", rarity = "Epic", cost = 250000, buildTime = 900, size = { 8, 7 }, limit = 1, tag = "craft",
 	requires = "tinkering", desc = "Combine materials into upgraded buildings." })
-special({ id = "queens_court", name = "Queen's Court", rarity = "Legendary", cost = 1000000, buildTime = 600, size = { 10, 10 }, limit = 1, tag = "queens",
-	requires = "royal_court", desc = "Host visiting queens and crown one to lead." })
+special({ id = "queens_court", name = "Queen's Court", rarity = "Legendary", cost = 0, buildTime = 20, size = { 10, 10 }, limit = 1, keep = true, tag = "queens",
+	requires = "royal_court", desc = "Queens visit you here. Give one a crown and she helps your whole colony!" })
 special({ id = "market_runner", name = "Market Runner Post", rarity = "Legendary", cost = 5000000, buildTime = 1800, size = { 7, 6 }, limit = 1, tag = "autobuy",
 	requires = "auto_buy", desc = "Runners buy your chosen shop items the moment they restock." })
 special({ id = "war_table", name = "War Table", rarity = "Legendary", cost = 10000000, buildTime = 900, size = { 8, 8 }, limit = 1, tag = "command",
@@ -73,7 +73,7 @@ special({ id = "thorn_wall", name = "Thorn Tower", rarity = "Rare", cost = 60000
 special({ id = "resin_dome", name = "Resin Dome", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 9 }, limit = 1, shop = false,
 	desc = "Everything hatched under it is 25% tougher.", aura = { radius = 20, stat = "unit.hp", pct = 0.25 } })
 special({ id = "council_hill", name = "Council Hill", rarity = "Epic", cost = 250000, buildTime = 900, size = { 9, 9 }, limit = 1, tag = "supercolony",
-	requires = "council", desc = "Where colonies meet. Found your own supercolony here." })
+	requires = "council", desc = "Where colonies meet. Found your own clan here." })
 -- only the reward calendar gives this one away, a new one each week, and they add up
 special({ id = "rainbow_falls", name = "Rainbow Falls", rarity = "Mythic", cost = 0, buildTime = 600, size = { 9, 9 }, limit = 3, shop = false,
 	desc = "All your foragers, everywhere, work 20% faster.", modifiers = { { stat = "forage.rate", op = "pct", value = 0.2 } } })

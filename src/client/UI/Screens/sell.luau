@@ -271,7 +271,7 @@ local function buildingsTab(ctx: Window.Context)
 	end
 	local function paintAll()
 		for _, def in Buildings.list do
-			local owned = stashed(def.id) > 0 or standing(def.id) > 0
+			local owned = not def.keep and (stashed(def.id) > 0 or standing(def.id) > 0)
 			local entry = entries[def.id]
 			if owned then
 				entry = entry or newEntry(def)

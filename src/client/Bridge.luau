@@ -33,6 +33,7 @@ return {
 	gift = Signal.new() :: Signal.Signal<any>, -- the welcome gift was opened; what was in it
 	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies" "games"
 	game = Signal.new() :: Signal.Signal<string>, -- play this one of the Ant Games, standing at the mound
+	walk = Signal.new() :: Signal.Signal<string>, -- "Show me!": start this lesson from Config/Walkthroughs
 	offer = Signal.new() :: Signal.Signal<string>, -- Roblox's purchase prompt is about to open for this product or pass key
 	toast = Signal.new() :: Signal.Signal<string, string>, -- (kind, text), same kinds as the Toast remote, and "trophy"
 	sound = Signal.new() :: Signal.Signal<string, number?>, -- a name from SoundController's list, and its pitch

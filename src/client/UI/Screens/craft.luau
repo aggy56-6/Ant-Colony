@@ -262,7 +262,7 @@ local function build(ctx: Window.Context)
 				make.setEnabled(false)
 				make.setText(
 					if State.me.research.done.tinkering
-						then "Build a Tinker Burrow"
+						then "Build a Tinker Burrow to craft"
 						else `Learn {Research.byId.tinkering.name}`
 				)
 			elseif not tierOpen(recipe.tier) then
@@ -315,4 +315,4 @@ local function build(ctx: Window.Context)
 	end)
 end
 
-return { title = "Tinker Burrow", icon = "craft", width = 1140, build = build } :: Window.Screen
+return { title = "Craft", icon = "craft", width = 1140, build = build } :: Window.Screen
