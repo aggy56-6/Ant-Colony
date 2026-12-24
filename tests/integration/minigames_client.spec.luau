@@ -1,7 +1,7 @@
 -- The minigames on the player's device: they start, listen to every way of playing, end, and leave nothing behind.
 local Harness = require("../harness")
 local CLIENT = "StarterPlayer/StarterPlayerScripts/Client/"
-local IDS = { "ant_race", "leaf_catch" }
+local IDS = { "ant_race", "leaf_catch", "tunnel_dash" }
 
 local function setup(id)
 	local h = Harness.new({ bots = false })

@@ -97,6 +97,48 @@ function think.leaf_catch(Logic, skill, roll)
 	end
 end
 
+function think.tunnel_dash(Logic, skill, roll)
+	local plans = {} -- by row: the column to be in, decided when it is close
+	local rest = 0
+	return function(s)
+		rest -= 1
+		if rest > 0 then
+			return 0
+		end
+		local row = s.rows[s.next]
+		local ticks = (row.y - 2200 - s.depth) / math.max(s.speed, 200)
+		local plan = plans[s.next]
+		if not plan then
+			local free = {}
+			for column = 1, 3 do
+				local cell = row.cells[column]
+				if cell ~= "rock" and (row.worm == 0 or row.worm == column) then
+					table.insert(free, column)
+				end
+			end
+			table.sort(free, function(a, b)
+				local function cost(c)
+					local cell = row.cells[c]
+					return math.abs(c - s.column)
+						- (if cell == "gem" then 1.5 elseif cell == "seed" then 0.7 else 0)
+				end
+				return cost(a) < cost(b) or cost(a) == cost(b) and a < b
+			end)
+			plan = {
+				to = if roll() < skill.miss then s.column else free[1],
+				-- how many ticks before it the hand moves
+				at = 15 - math.floor(roll() * skill.late * 3),
+			}
+			plans[s.next] = plan
+		end
+		if ticks > plan.at or plan.to == s.column then
+			return 0
+		end
+		rest = 2 + skill.late
+		return if plan.to < s.column then 1 else 2
+	end
+end
+
 -- Returns a function that gives the next input for a state.
 function Gamers.new(id, Logic, skill, seed)
 	local dice = seed % 2147483646 + 1
