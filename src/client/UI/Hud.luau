@@ -42,10 +42,11 @@ local View = require(script.Parent.View)
 
 local TIPS = {
 	"", -- how to run, on this device
-	"Foragers make goods. Sell them at the market for Sugar!",
+	"Foragers make goods. Sell goods for Sugar!",
 	"Prices change every few minutes. Sell high!",
-	"Territories feed extra workers and pay more Sugar",
+	"More land sends you workers and more Sugar!",
 	"Play with friends for +10% Sugar each",
+	"Need help? Open Settings, then Help!",
 }
 local TIP_SECONDS = 14
 local function runTip(): string

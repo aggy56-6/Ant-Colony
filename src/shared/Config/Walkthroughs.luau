@@ -624,7 +624,7 @@ local games: Walk = {
 	why = "Want to play a game? You can win prizes!",
 	icon = "trial",
 	ready = function(l)
-		return l.met >= 11 and stat(l, "play") >= 1500 and stat(l, "minigame") == 0 and stat(l, "trial") == 0
+		return l.met >= 11 and stat(l, "play") >= 1500 and stat(l, "game") == 0 and stat(l, "trial") == 0
 	end,
 	steps = {
 		{

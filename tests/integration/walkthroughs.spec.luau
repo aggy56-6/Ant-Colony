@@ -84,6 +84,8 @@ local function follow(w, t, seconds)
 			if said[#said] ~= text then
 				table.insert(said, text)
 			end
+		end
+		if w.gui:FindFirstChild("Guide") then
 			obey(w)
 		end
 		return w.data.settings.walk == "" and w.data.settings.walksDone ~= ""
