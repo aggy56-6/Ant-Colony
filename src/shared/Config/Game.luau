@@ -30,9 +30,8 @@ local Game = {
 	BASE = {
 		["forage.rate"] = 1,
 		["forage.flat"] = 0, -- extra units per 10 s per staffed forager
-		["forage.cap"] = 1,
-		["storage.cap"] = 8000, -- goods one granary holds, all materials together
-		["goods.carry"] = 1, -- times what the foragers let the player carry, see CARRY_SECONDS
+		["storage.cap"] = 8000, -- goods one granary makes room for, shared by the foragers in its reach
+		["goods.carry"] = 1, -- times all the room for goods, see CARRY_SECONDS
 		["sell.price"] = 1,
 		["income"] = 1,
 		["workers.cap"] = 150,
@@ -58,7 +57,8 @@ local Game = {
 		["queen.slots"] = 1,
 		["quest.slots"] = 5,
 		["amber.gain"] = 1,
-		["offline.minutes"] = 120,
+		["offline.minutes"] = 120, -- how long Auto Collect and Auto Sell go on together while away
+		["offline.room"] = 1, -- times the room for goods, for those made while away
 		["walk.speed"] = 20,
 		["ally.slots"] = 1,
 		["unit.damage"] = 1, -- also "unit.damage:<class>"; same for hp, range, speed
@@ -67,9 +67,10 @@ local Game = {
 		["unit.speed"] = 1,
 	} :: { [string]: number },
 
-	FORAGER_CAP_SECONDS = 600, -- a forager stores this much of its own output
-	-- Every forager lets the player carry this much of its catalogue output, so two make room for twice as many.
-	CARRY_SECONDS = 600,
+	-- A colony has room for this much of every forager's catalogue output, so two make room for twice as many. It covers
+	-- what is carried and what waits in foragers and granaries together: one round always empties everything.
+	CARRY_SECONDS = 1200,
+	AWAY_GREET = 60, -- seconds away from which a returning player is welcomed back
 	CARRY_LOOSE = 100, -- at least this much of goods no forager here makes, such as gifts
 	SELL_BACK = 0.1, -- share of cost returned when a building is sold
 	MAX_DIGGERS_PER_JOB = 3,

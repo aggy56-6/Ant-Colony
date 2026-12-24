@@ -27,6 +27,7 @@ return {
 		-- economy
 		Collect = { args = { uid }, rate = 20 },
 		CollectAll = { args = {}, rate = 2 },
+		ClaimAway = { args = {}, rate = 1 }, -- everything that waits, into the player's hands; result { [material] = amount }
 		Sell = { args = { T.optional(id) }, rate = 5 }, -- nil = everything
 		BuyItem = { args = { id, T.int(1, 10) }, rate = 15 },
 		WishBuilding = { args = { id }, rate = 5 }, -- says which building a Robux purchase is for; result = product id
@@ -92,7 +93,7 @@ return {
 		State = {}, -- batched patches, see Net/Patch
 		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"reward", text: string); quiet = info that has its own sound elsewhere
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
-		-- "offline" ProductionService.Away, "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
+		-- "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
 		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
 		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },

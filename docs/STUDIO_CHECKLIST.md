@@ -19,7 +19,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 7. Click every kind of button once and listen. Good: each makes a sound, music plays, and it changes when a boss arrives. Report: silent ones, red "Failed to load sound" lines (then add the game under the sound's Permissions on create.roblox.com), and any that are too loud or get annoying.
 8. Walk to the Market Log, the Picnic and another plot. Good: no flickering ground, no holes, stalls answer to E.
 9. Send Army 1 to the Twig Camp. Good: soldiers walk smoothly, the ring fills, one more guard climbs out of the ground and stops it until your army beats it, and your flag goes up. Later, at a Dew Well or Stump Fort: bombardiers hit whole groups, and three waves come with a warning and a horn.
-10. Stop, press Play again. Good: your colony is as you left it, with a welcome-back summary.
+10. Stop, press Play again. Good: your colony is as you left it, and if you were away a minute or more, a "Welcome back!" window.
 
 **Late game.** Type `/dev` in the chat (its button is at the top left) for the Studio cheats, such as `/sugar 5m`, `/land`, `/learn`.
 11. `/item war_table`, place it, and use Overhead in the War Room. Good: you can pan, zoom and click flags. Q brings you back.
@@ -89,3 +89,9 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Round pills and toasts should hug their text; text should not be tiny or cut off, also on a 4K screen.
 - You may bump into the invisible corners of round things: their collision shape is a box.
 - Glowing parts and water: report anything that shines too much or shows through things it should be behind.
+
+## Coming back
+
+- Play until foragers run, leave for two minutes or more, come back. Good: "Welcome back!" opens once the loading screen is gone, also in the middle of the tutorial.
+- Press Claim. Good: the goods are in your hands, every forager and granary is empty, and one visit to the market sells everything.
+- Let a forager fill up, collect it and do not sell. Good: its label says "Full: sell Crumbs" and it starts again right after the sale.

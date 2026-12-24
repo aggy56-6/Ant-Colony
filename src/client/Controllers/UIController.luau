@@ -52,6 +52,7 @@ local panel: (() -> ())? = nil
 local panelUid: string? = nil
 local playing = false -- Last Ant Standing has the screen
 local away: Welcome.Summary? = nil -- being shown, so that turning the phone meanwhile does not lose it
+local greeted = false -- once for each visit
 
 local function newGui(name: string, order: number)
 	local gui = Instance.new("ScreenGui")
@@ -144,6 +145,23 @@ local function welcome(summary: Welcome.Summary)
 	end)
 end
 
+-- What happened while the player was away is part of the state, so it cannot come before anybody listens. Behind the
+-- loading screen nobody would see it.
+local function greet()
+	local summary = State.me.derived.away
+	if not summary or greeted then
+		return
+	end
+	greeted = true
+	local gui = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	while gui:FindFirstChild("Loading") do
+		task.wait(0.2)
+	end
+	welcome(summary)
+end
+
+UIController.welcome = welcome -- for the previews and tests
+
 local function build()
 	local reopen, tab = openName, if window then window.tab() else nil
 	if window then
@@ -179,7 +197,6 @@ local function toast(kind: string, text: string)
 end
 
 local handlers: { [string]: (any) -> () } = {
-	offline = welcome,
 	queenRoll = function(roll)
 		Reveal.play(layers.Overlay, roll)
 	end,
@@ -317,6 +334,7 @@ function UIController.Start()
 		Motion.plain = value == true
 	end)
 	build()
+	State.observe("me.derived.away", greet)
 	TrophyHunt.watch()
 	-- Rebuild once a resize settles, not on every frame of a drag.
 	local ticket = 0

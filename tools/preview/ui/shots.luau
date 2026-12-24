@@ -305,7 +305,7 @@ local SHOTS = {
 	{
 		"hud_stores_full",
 		function(w)
-			w.Bridge.toast:Fire("bad", "You can't carry any more. Sell your goods at the market!")
+			w.Bridge.toast:Fire("bad", "No room for any more goods. Sell them at the market!")
 		end,
 		function(me)
 			me.materials = table.clone(me.derived.carry)
@@ -376,11 +376,11 @@ local SHOTS = {
 			gui.DisplayOrder = 50
 			for i, s in
 				{
-					{ "crumb_pile", "36/360", 0.1, false, "E", { 2, 2 } },
-					{ "leaf_station", "212/360", 0.59, false, nil, { 1, 3 } },
+					{ "crumb_pile", "36/720", 0.1, false, "E", { 2, 2 } },
+					{ "leaf_station", "Full: sell Leaf Cuts", 1, true, nil, { 1, 3 } },
 					{ "honey_pot", "Full! 4.2K", 1, true, nil, { 4, 4 } },
 					{ "elder_root", "Not working", 0, false, nil, { 0, 7 } },
-					{ "granary", "3.2K/8K", 0.4, false, "E" },
+					{ "granary", "3.2K", 0.4, false, "E" },
 				}
 			do
 				local def = byId[s[1]] or byId.seed_mill
@@ -953,7 +953,7 @@ local SHOTS = {
 	{
 		"offline_rich",
 		function(w)
-			w.effect("offline", {
+			w.welcome({
 				seconds = 31000,
 				goods = { berry = 5200, honeydew = 1800, crumbs = 900 },
 				sugar = 48000,
@@ -969,7 +969,7 @@ local SHOTS = {
 	{
 		"offline_one",
 		function(w)
-			w.effect("offline", { seconds = 1900, built = { mud_kiln = 1 }, starting = 1 })
+			w.welcome({ seconds = 1900, built = { mud_kiln = 1 }, starting = 1 })
 		end,
 		function(me)
 			me.materials = {}
@@ -979,7 +979,7 @@ local SHOTS = {
 	{
 		"offline_nothing",
 		function(w)
-			w.effect("offline", { seconds = 40 })
+			w.welcome({ seconds = 40 })
 		end,
 		function(me)
 			me.materials = {}
@@ -1160,6 +1160,10 @@ for _, size in SIZES do
 				return h:find(client .. "UI/Guide", env)
 			end,
 			Bridge = h:find(client .. "Bridge", env),
+			welcome = function(summary)
+				summary.goods = summary.goods or {}
+				h:find(client .. "Controllers/UIController", env).welcome(summary)
+			end,
 			effect = function(name, data)
 				env.spawn(function()
 					h:shared("Net")

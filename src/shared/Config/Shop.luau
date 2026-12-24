@@ -48,7 +48,7 @@ local passes: { Pass } = {
 		id = Ids.passes.auto_collect,
 		robux = 25,
 		name = "Auto Collect",
-		desc = "Haulers empty every forager for you, and you carry half as much again.",
+		desc = "Haulers empty every forager for you, and there is room for half as many goods again.",
 		modifiers = { { stat = "goods.carry", op = "mult", value = 1.5 } },
 	},
 	{
@@ -72,8 +72,11 @@ local passes: { Pass } = {
 		id = Ids.passes.night_shift,
 		robux = 39,
 		name = "Night Shift",
-		desc = "Your colony works for 12 hours while you are away, not 2. Best with Granaries.",
-		modifiers = { { stat = "offline.minutes", op = "add", value = 600 } },
+		desc = "Twice the room for goods made while you are away. Auto Collect with Auto Sell goes on for 12 hours, not 2.",
+		modifiers = {
+			{ stat = "offline.room", op = "mult", value = 2 },
+			{ stat = "offline.minutes", op = "add", value = 600 },
+		},
 	},
 	{
 		key = "double_workers",

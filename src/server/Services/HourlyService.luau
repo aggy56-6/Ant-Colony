@@ -15,7 +15,6 @@ local Bus = require(Server.Bus)
 local Every = require(Server.Every)
 local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
-local ProductionService = require(script.Parent.ProductionService)
 type Colony = ColonyService.Colony
 
 local TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over
@@ -61,16 +60,13 @@ local function stageOf(colony: Colony): Hourly.Stage
 	local data = colony.data
 	local prices = World.root.market.prices
 	local now = Clock.now()
-	local rate: { [string]: number }, waiting: { [string]: number } = {}, {}
+	local rate: { [string]: number } = {}
+	local waiting = Production.waiting(data.buildings, data.derived.output, now)
 	for uid, b in data.buildings do
 		local def = Buildings.byId[b.id]
 		local output = data.derived.output[uid]
 		if def and def.material and output then
 			rate[def.material] = (rate[def.material] or 0) + output.rate * Hourly.SECONDS
-			waiting[def.material] = (waiting[def.material] or 0) + Production.stored(b, output, now)
-		end
-		for material, n in b.goods or {} :: { [string]: number } do
-			waiting[material] = (waiting[material] or 0) + n
 		end
 	end
 	local stage: Hourly.Stage = {
@@ -155,8 +151,10 @@ local function turn(colony: Colony, joining: boolean)
 		{ hour = hour, slots = Hourly.pick(hour, stageOf(colony)), bonus = false, captured = {}, duels = 0 }
 	)
 	if joining then
-		if amber > 0 and not HourlyService.learning(colony) then
-			ProductionService.away(colony).quests = amber -- the welcome window tells
+		local summary = colony.data.derived.away
+		if amber > 0 and summary and not HourlyService.learning(colony) then
+			summary.quests = amber -- the welcome window tells
+			colony:touch({ "derived", "away" })
 		elseif amber > 0 then
 			owed[colony] = `Your last hourly quests paid {amber} Amber`
 		end

@@ -192,7 +192,11 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		)
 	end
 
+	local function waiting(): { [string]: number }
+		return Production.waiting(State.me.buildings, State.me.derived.output, Clock.now())
+	end
 	local bar: Ui.Bar? = nil
+	local room: ((Facts.Fill) -> ())? = nil -- rewrites the line about the colony's room for these goods
 	local function tick()
 		local b = State.me.buildings[uid]
 		if not b or not bar then
@@ -206,13 +210,17 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		elseif def.material then
 			local output = State.me.derived.output[uid]
 			local stored = Production.stored(b, output, Clock.now())
-			local cap = if output and output.cap > 0 then output.cap else math.max(1, stored)
-			bar.set(stored / cap, `{Format.short(math.floor(stored))} / {Format.short(cap)}`)
+			local cap = math.max(1, if output then output.cap else stored)
+			bar.set(math.min(1, stored / cap), `{Format.short(math.floor(stored))} / {Format.short(cap)}`)
+			if room then
+				room(Facts.colonyHas(State.me, def.material, waiting()))
+			end
 		elseif def.tag == "storage" then
 			local _, total = Facts.granary(b)
-			local fill = Facts.fill(total, State.me.derived.storageCap)
-			bar.setColor(Theme.level[fill.level])
-			bar.set(fill.share, if total < 1 then "Nothing gathered yet" else `{fill.text} goods`)
+			bar.set(
+				math.min(1, total / State.me.derived.storageCap),
+				if total < 1 then "Nothing gathered yet" else `{Format.short(total)} goods`
+			)
 		end
 	end
 
@@ -223,7 +231,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		end
 		Ui.clear(info)
 		Ui.clear(actions)
-		bar = nil
+		bar, room = nil, nil
 		if not b.built then
 			local made = Ui.bar(
 				Theme.tones.honey.face,
@@ -285,14 +293,14 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					Theme.tones.honey.light
 				)
 			end
-			local carried = Facts.carried(State.me, material.id)
-			line(
-				"stash",
-				if carried.level == "full"
-					then `You carry all the {material.name} you can. Sell some!`
-					else `You carry {carried.text} {material.name}`,
-				if carried.level == "full" then Theme.bad else nil
-			)
+			local about = line("stash", "")
+			room = function(held)
+				local full = held.level == "full"
+				about.Text = if full
+					then `Full: sell your {material.name} to go on!`
+					else `Your colony has {held.text} {material.name}`
+				about.TextColor3 = if full then Theme.bad else Theme.text
+			end
 			if mutation then
 				line("speed", `{mutation.name}: {mutation.mult}x output`, Ui.shade(mutation.color, 0.25))
 			end
@@ -317,6 +325,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			if #list == 0 then
 				line("speed", `Reaches {if def.aura then def.aura.radius else 0} tiles`)
 				line("stash", "Gathers goods from foragers in reach")
+				line("stash", `Room for {Format.short(State.me.derived.storageCap)} more of their goods`)
 			end
 			for i, pile in list do
 				if i == PILES and #list > PILES then
@@ -440,9 +449,6 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local crew, jobs = Facts.crew(State.me, uid)
 			local key =
 				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}`
-			if def.material then
-				key ..= Facts.carried(State.me, def.material).text
-			end
 			for _, pile in Facts.granary(b) do
 				key ..= `{pile.id}{math.floor(pile.amount)}`
 			end
@@ -456,9 +462,6 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	trove:add(State.observe("me.assign", refresh))
 	trove:add(State.observe("me.digFocus", refresh))
 	trove:add(State.observe("me.derived", refresh))
-	if def.material then
-		trove:add(State.observe("me.materials." .. def.material, refresh))
-	end
 	trove:add(task.spawn(function()
 		while true do
 			task.wait(0.25)

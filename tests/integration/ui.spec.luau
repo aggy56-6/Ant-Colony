@@ -93,6 +93,13 @@ local function boot(options)
 	return w
 end
 
+-- As if the player had just come back with this to be told.
+local function welcome(w, summary)
+	summary.goods = summary.goods or {}
+	w.client("Controllers/UIController").welcome(summary)
+	w.h:advance(0.4)
+end
+
 local function screens(w)
 	local out = {}
 	for _, module in w.h:service("StarterPlayer").StarterPlayerScripts.Client.UI.Screens:GetChildren() do
@@ -450,10 +457,11 @@ return {
 		local Net = w.h:shared("Net")
 		w.colony:set({ "materials", "crumbs" }, 40)
 		w.h:advance(0.3)
-		Net.fire(w.player, "Effect", "offline", { seconds = 5400, goods = { crumbs = 1200 }, amber = 2 })
+		welcome(w, { seconds = 5400, goods = { crumbs = 1200 }, amber = 2 })
 		w.h:advance(0.5)
 		t.ok(w.has("Overlay", "Welcome back!"), "offline popup")
 		t.ok(w.has("Overlay", "+1.2K"), "amount")
+		w.press("Overlay", "Claim!")
 		w.press("Overlay", "Go and sell!")
 		w.h:advance(0.5)
 		t.ok(not w.has("Overlay", "Welcome back!"), "closed")
@@ -470,16 +478,11 @@ return {
 
 	["the welcome window: every kind of news, on a turned phone, with a controller"] = function(t)
 		local w = boot()
-		local Net = w.h:shared("Net")
 		local Gui = w.h:service("GuiService")
-		local function welcome(summary)
-			Net.fire(w.player, "Effect", "offline", summary)
-			w.h:advance(0.4)
-		end
 		w.colony:set({ "materials" }, {})
 		w.colony:set({ "daily" }, { day = 1e9, claimed = 1 })
 		w.h:advance(0.3)
-		welcome({
+		welcome(w, {
 			seconds = 5,
 			goods = {},
 			built = {},
@@ -492,7 +495,7 @@ return {
 		t.ok(w.has("Overlay", "Good to see you again, Maple"), "even after a moment")
 		t.ok(w.has("Overlay", "Foragers keep working while you are away"), "how to earn more")
 		w.press("Overlay", "Great!")
-		welcome({
+		welcome(w, {
 			seconds = 40000,
 			sugar = 5000,
 			built = { mud_kiln = 1, nursery = 2 },
@@ -524,7 +527,7 @@ return {
 		-- the daily reward is a press away
 		w.colony:set({ "daily" }, { day = 0, claimed = 1 })
 		w.h:advance(0.3)
-		welcome({ seconds = 90 })
+		welcome(w, { seconds = 90 })
 		t.ok(w.has("Overlay", "Today's daily reward: Peacock Stage, number 1 of 3!"), "worth opening")
 		w.press("Overlay", "Get Peacock Stage!")
 		w.h:advance(0.3)
@@ -532,19 +535,19 @@ return {
 		-- an ordinary day names the next star
 		w.colony:set({ "daily" }, { day = 0, claimed = 2 })
 		w.h:advance(0.3)
-		welcome({ seconds = 90 })
+		welcome(w, { seconds = 90 })
 		t.ok(w.has("Overlay", "Tomorrow: Rainbow Falls, number 1 of 3!"), "and what is next")
 		w.press("Overlay", "Daily reward")
 		w.open(nil)
 		-- with the set complete it is Amber
 		w.colony:set({ "inventory", "rainbow_falls" }, 3)
 		w.h:advance(0.3)
-		welcome({ seconds = 90 })
+		welcome(w, { seconds = 90 })
 		t.ok(w.has("Overlay", "Tomorrow: +80 Amber! You have all 3 of the Rainbow Falls"))
 		w.press("Overlay", "Later")
 		w.colony:set({ "daily" }, { day = 0, claimed = 3 })
 		w.h:advance(0.3)
-		welcome({ seconds = 90 })
+		welcome(w, { seconds = 90 })
 		w.press("Overlay", "Get 80 Amber!")
 		w.h:assertClean()
 	end,
@@ -877,13 +880,15 @@ return {
 		local _, uid = w.h:request(w.player, "Place", "crumb_pile", 28, 4, 0)
 		w.h:serverModule("Services/BuildingService").finishDigging(w.colony)
 		w.colony:set({ "materials", "honey" }, 10)
-		w.colony:set({ "materials", "crumbs" }, 360)
+		w.colony:set({ "materials", "crumbs" }, 720)
 		w.h:advance(10, 0.5)
 		t.eq(held.Text, "Crumbs full!")
 		t.eq(bar():FindFirstChild("crumbs", true):FindFirstChildOfClass("TextLabel").Text, "FULL")
-		w.client("World/Stores").collect(w.client("Controllers/BuildingRenderer").view(uid))
-		w.h:advance(0.5)
-		t.ok(w.toasts[#w.toasts]:find("carry more Crumbs", 1, true), w.toasts[#w.toasts])
+		for _ = 1, 2 do -- the first tap brings what was made before the crumbs above were put there
+			w.client("World/Stores").collect(w.client("Controllers/BuildingRenderer").view(uid))
+			w.h:advance(2)
+		end
+		t.ok(w.toasts[#w.toasts]:find("No room for more Crumbs", 1, true), w.toasts[#w.toasts])
 		w.colony:set({ "materials", "crumbs" }, 40)
 		w.h:advance(0.5)
 		table.clear(w.sent)
@@ -1086,7 +1091,7 @@ return {
 			roblox.CFrame.lookAt(at + roblox.Vector3.new(0, 60, 0.01), at)
 		w.h:advance(0.5)
 		local panel = w.gui:FindFirstChild("GranaryPanel")
-		t.eq(t.ok(panel, "a panel over it"):FindFirstChild("Count", true).Text, "1.23K/8K")
+		t.eq(t.ok(panel, "a panel over it"):FindFirstChild("Count", true).Text, "1.23K")
 		t.eq(panel:FindFirstChild("Crew", true).Visible, false, "nobody works there")
 		w.Bridge.selected:Fire(uid)
 		w.h:advance(0.3)

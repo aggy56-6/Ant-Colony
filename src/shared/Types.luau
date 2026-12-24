@@ -366,16 +366,32 @@ export type Derived = {
 	craftSlots: number,
 	queenLuck: number,
 	landMult: number, -- for Grid.chunkPrice
-	carry: { [string]: number }, -- most the player carries of each material the foragers make; see Economy.limit
-	storageCap: number, -- goods one granary holds, all materials together
+	carry: { [string]: number }, -- most the colony has of each material the foragers make, wherever it lies; see Economy.limit
+	storageCap: number, -- goods one granary makes room for
+	away: Away?, -- what a returning player is welcomed with, until it is claimed
 	supercolony: Supercolony?, -- latest copy of the shared document
 	output: { [string]: Output }, -- by building uid; every built forager, also with nobody at work. Logic/Production.stored turns it into a live count
 }
 
 export type AmberDrop = { id: string, x: number, z: number, amber: number, at: number, gone: number } -- tile; lands and fades
 
--- Units per second, most it can hold, workers there now and workers wanted. rate = full rate * crew / jobs.
+-- Units per second, how many it holds when the colony's limit for its goods is reached, workers there now and workers
+-- wanted. rate = full rate * crew / jobs.
 export type Output = { rate: number, cap: number, crew: number, jobs: number }
+
+-- What a returning player is greeted with. Everything but `seconds` may be empty.
+export type Away = {
+	seconds: number,
+	goods: { [string]: number }, -- what there is to claim: all that waits, and what Auto Collect brought meanwhile
+	sugar: number, -- what Auto Sell got for the rest
+	built: { [string]: number },
+	starting: number, -- buildings that waited for a digger and get one now
+	research: { string },
+	amber: number, -- from Amber Seeps
+	quests: number, -- Amber for hourly quests finished before leaving
+	limit: number?, -- seconds Auto Collect and Auto Sell went on, when they stopped before the return
+	full: boolean, -- foragers stopped because there was no more room for their goods
+}
 
 export type PlayerState = Profile & { derived: Derived }
 

@@ -48,7 +48,7 @@ function Facts.headline(def: Types.BuildingDef): Fact
 	elseif def.tag == "storage" then
 		return {
 			icon = "stash",
-			text = `Holds {Format.short(Game.BASE["storage.cap"])} goods, more with research`,
+			text = `Room for {Format.short(Game.BASE["storage.cap"])} more goods, more with research`,
 		}
 	elseif def.aura then
 		return { icon = "speed", text = `Reaches {def.aura.radius} tiles` }
@@ -101,7 +101,7 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 		table.insert(out, { icon = "worker", text = `Needs {def.jobs or 1} workers` })
 		table.insert(out, {
 			icon = "stash",
-			text = `Carry {Format.short(def.rate / 10 * Game.CARRY_SECONDS)} more {material.name}`,
+			text = `Room for {Format.short(def.rate / 10 * Game.CARRY_SECONDS)} more`,
 		})
 	end
 	if def.majors and def.majors > 0 then
@@ -375,7 +375,13 @@ end
 function Facts.carried(me: Types.PlayerState, material: string): Fill
 	return Facts.fill(me.materials[material] or 0, Economy.limit(me.derived.carry, material))
 end
--- And of everything: "full" once nothing the foragers make has room left, "near" while some goods are at their limit.
+-- How much of it the colony has, carried and waiting together, against its limit: when that is full, foragers stop.
+-- `waiting` is Production.waiting.
+function Facts.colonyHas(me: Types.PlayerState, material: string, waiting: { [string]: number }): Fill
+	local held = (me.materials[material] or 0) + (waiting[material] or 0)
+	return Facts.fill(held, Economy.limit(me.derived.carry, material))
+end
+-- And of everything carried: "full" once nothing the foragers make has room left, "near" while some goods are at their limit.
 -- `text` names what is full, or counts the goods.
 function Facts.stash(me: Types.PlayerState): Fill
 	local held, most, open = 0, 0, false

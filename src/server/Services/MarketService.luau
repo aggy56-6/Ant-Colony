@@ -62,6 +62,7 @@ local function sell(colony: Colony, ids: { string }, auto: boolean): Sale?
 	if sale.total == 0 then
 		return nil
 	end
+	Bus.goodsChanged:Fire(colony)
 	local occupier = MarketService.occupier(colony)
 	if occupier then
 		sale.tribute = math.floor(sale.total * Game.HOME_TRIBUTE)
@@ -84,7 +85,7 @@ function MarketService.autoSells(colony: Colony, material: string): boolean
 		and (World.root.market.prices[material] or 0) >= threshold
 end
 
--- ProductionService calls this around every haul, so that new goods find room and are gone again in the same moment.
+-- ProductionService calls this after every haul, so that new goods are gone again in the same moment.
 function MarketService.autoSell(colony: Colony)
 	local ids: { string } = {}
 	for id in colony.data.materials do

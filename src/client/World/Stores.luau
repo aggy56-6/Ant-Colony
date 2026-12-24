@@ -148,7 +148,8 @@ local function closer(a: Shown, b: Shown): boolean
 	return a.distance < b.distance
 end
 
-local function panel(v: View, stored: number, output: Types.Output?)
+-- `waiting` is Production.waiting: a forager stops when the colony has all of its goods that it has room for.
+local function panel(v: View, stored: number, output: Types.Output?, waiting: { [string]: number })
 	local label = want(v.uid, v, "forager")
 	local crew, jobs = Facts.crew(State.me, v.uid)
 	local staff = `{crew}/{jobs}`
@@ -162,19 +163,28 @@ local function panel(v: View, stored: number, output: Types.Output?)
 		show(label, "Not working", 0, false)
 		return
 	end
-	local cap = if output and working then output.cap else math.max(stored, 1)
-	local full = working and stored >= cap
+	local cap = math.max(if output and working then output.cap else stored, 1)
+	local material = v.def.material :: string
+	local full = working and Facts.colonyHas(State.me, material, waiting).level == "full"
 	local text = if not working
 		then `{Format.short(math.floor(stored))} left`
-		elseif full then `Full! {Format.short(math.floor(stored))}`
-		else `{Format.short(math.floor(stored))}/{Format.short(math.floor(cap))}`
-	show(label, text, stored / cap, full)
+		elseif full and stored >= 1 then `Full! {Format.short(math.floor(stored))}`
+		elseif
+			full and (State.me.materials[material] or 0) > 0
+		then `Full: sell {Materials.byId[material].name}`
+		elseif full then "Full: empty Granary"
+		else `{Format.short(math.floor(stored))}/{Format.short(cap)}`
+	show(label, text, if full then 1 else stored / cap, full)
 end
 
--- A granary with something in it.
-local function granary(v: View, total: number)
-	local fill = Facts.fill(total, State.me.derived.storageCap)
-	show(want(v.uid, v, "granary"), fill.text, fill.share, fill.level == "full")
+-- A granary with something in it. Full when nothing more of what it holds is made.
+local function granary(v: View, total: number, waiting: { [string]: number })
+	local full = true
+	for _, pile in Facts.granary(State.me.buildings[v.uid]) do
+		full = full and Facts.colonyHas(State.me, pile.id, waiting).level == "full"
+	end
+	local text = `{if full then "Full! " else ""}{Format.short(total)}`
+	show(want(v.uid, v, "granary"), text, if full then 1 else total / State.me.derived.storageCap, full)
 end
 
 local function hint(uid: string?)
@@ -252,12 +262,13 @@ function Stores.update(views: { [string]: View })
 	if count > PANELS then
 		table.sort(shown, closer)
 	end
+	local waiting = if count > 0 then Production.waiting(State.me.buildings, output, now) else {}
 	for i, s in shown do
 		local uid = s.view.uid
 		if i <= PANELS and s.view.def.material then
-			panel(s.view, s.stored, output[uid])
+			panel(s.view, s.stored, output[uid], waiting)
 		elseif i <= PANELS then
-			granary(s.view, s.stored)
+			granary(s.view, s.stored, waiting)
 		else
 			drop(uid)
 		end

@@ -343,7 +343,7 @@ return {
 	{
 		"all_hud_full",
 		function(w)
-			w.Bridge.toast:Fire("bad", "You can't carry any more. Sell your goods at the market!")
+			w.Bridge.toast:Fire("bad", "No room for any more goods. Sell them at the market!")
 		end,
 		function(me, world, h, shared_)
 			rich(me, world, h, shared_)
@@ -433,7 +433,7 @@ return {
 	{
 		"all_offline",
 		function(w)
-			w.effect("offline", {
+			w.welcome({
 				seconds = 310000,
 				goods = { dream = 1e17, honeydew = 1e17, crumbs = 1e17 },
 				sugar = 1e17,

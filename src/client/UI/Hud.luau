@@ -349,10 +349,10 @@ function Hud.mount(layer: Instance): Hud
 				message.Text = if turn == 1 then runTip() else TIPS[turn]
 			elseif hourly >= 1 then
 				message.Text =
-					`Your foragers make goods worth {Format.short(hourly)} Sugar an hour, even while you're away!`
+					`Your foragers make goods worth {Format.short(hourly)} Sugar an hour. Keep selling!`
 				message.TextColor3 = Theme.good
 			else
-				message.Text = "Your foragers keep making goods while you're away!"
+				message.Text = "Your foragers work as long as there is room. Keep selling!"
 			end
 		end
 	end)

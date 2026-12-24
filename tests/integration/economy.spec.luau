@@ -5,6 +5,7 @@ local function boot(options)
 	local services = h:service("ServerScriptService"):FindFirstChild("Server"):FindFirstChild("Services")
 	for _, name in
 		{
+			"TrialService",
 			"UnitService",
 			"TerritoryService",
 			"ArmyService",
@@ -186,8 +187,8 @@ return {
 		t.eq(c.data.sugar, sugar + sale.total)
 		h:advance(5000, 5)
 		local _, full = h:request(p, "Collect", uid)
-		t.eq(full.crumbs, 360, "as much as one pile lets you carry")
-		t.near(c.data.buildings[uid].stored, 360, 1, "capped at ten minutes of its doubled output")
+		t.eq(full.crumbs, 720, "as much as one pile makes room for")
+		t.ok(c.data.buildings[uid].stored < 1)
 		t.eq(h:request(p, "Sell", "gold"), false)
 		h:assertClean()
 	end,
@@ -242,51 +243,6 @@ return {
 		h:advance(301, 1)
 		t.eq(c.data.inventory.nursery, 3)
 		h:assertClean()
-	end,
-	["offline foraging is capped per forager, and by offline time for haulers"] = function(t)
-		local h = boot()
-		local p, c = join(h, "A", 1)
-		local uid = build(h, p, c, "crumb_pile", 28, 2)
-		h:request(p, "Collect", uid)
-		c:set({ "materials" }, {})
-		local h2, p2, c2 = rejoin(h, p, 86400)
-		local _, got = h2:request(p2, "Collect", uid)
-		t.eq(got.crumbs, 360, "ten minutes of output")
-		c2:set({ "passes", "auto_collect" }, true)
-		c2:set({ "materials" }, {})
-		local h3, p3, c3 = rejoin(h2, p2, 86400)
-		-- half as much again with the pass; the rest waits in the forager until that is full too
-		t.eq(c3.data.materials.crumbs, 540)
-		t.near(c3.data.buildings[uid].stored, 360, 5)
-		-- a granary fills only to storage.cap
-		c3:set({ "passes" }, {})
-		c3:setSource("passes", {})
-		c3:set({ "materials" }, { crumbs = 10 })
-		local granary = build(h3, p3, c3, "granary", 32, 2)
-		h3:advance(60, 5)
-		t.ok(c3.data.buildings[granary].goods.crumbs > 10, "brought to the granary")
-		t.eq(c3.data.materials.crumbs, 10, "not to the stores")
-		c3.data.buildings[granary].goods.crumbs = 7990
-		h3:advance(300, 5)
-		t.eq(c3.data.buildings[granary].goods.crumbs, 8000)
-		local ok, goods = h3:request(p3, "Collect", granary)
-		t.ok(ok)
-		t.eq(goods.crumbs, 350, "as much as one can carry")
-		t.eq(c3.data.materials.crumbs, 360, "by hand")
-		t.eq(c3.data.buildings[granary].goods.crumbs, 7650, "the rest stays")
-		c3:set({ "materials" }, {})
-		c3.data.buildings[granary].goods.crumbs = 200
-		-- an empty pile, so that little more comes
-		c3.data.buildings[uid].stored, c3.data.buildings[uid].lastTick = 0, h3.epoch + h3.time
-		t.ok(h3:request(p3, "Collect", granary))
-		t.eq(c3.data.materials.crumbs, 200)
-		t.eq(h3:request(p3, "Collect", granary), false, "once")
-		h3:advance(20, 5)
-		local left = c3.data.buildings[granary].goods.crumbs
-		t.ok(left > 0)
-		t.ok(h3:request(p3, "PickUp", granary))
-		t.eq(c3.data.materials.crumbs, 200 + left, "nothing is lost with the granary")
-		h3:assertClean()
 	end,
 	["a chamber makes foragers faster, and everybody can see who works"] = function(t)
 		local h = boot()
@@ -508,50 +464,27 @@ return {
 		local stored = h2:shared("Logic/Production").stored(c2.data.buildings["5"], out, h2.epoch + h2.time)
 		t.near(stored, 0.6 * 50, 2, "only since the chamber was finished")
 	end,
-	["everyone who comes back is welcomed, with everything the time away brought"] = function(t)
-		local heard
-		local function listen(h, p)
-			heard = nil
-			h:runScripts("client", p)
-			h:find("ReplicatedStorage/Shared/Net", h:env("client", p)).on("Effect", function(name, data)
-				if name == "offline" then
-					heard = data
-				end
-			end)
-			h:advance(2)
-			return heard
-		end
+	["who comes back is welcomed with everything the time away brought"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		t.eq(listen(h, p), nil, "not on the first visit")
-		-- in the middle of the tutorial there are other things to say
-		local h2, p2, c2 = rejoin(h, p, 600)
-		t.eq(listen(h2, p2), nil)
-		h2:settle(p2)
-		-- a moment away, nothing earned
-		local h3, p3, c3 = rejoin(h2, p2, 2)
-		t.ok(listen(h3, p3), "always")
-		t.eq({ next(heard.goods), next(heard.built), heard.sugar, heard.full }, { nil, nil, 0, false })
-		-- a night with both passes: sold for the player, up to the limit
-		c3:set({ "passes" }, { auto_collect = true, auto_sell = true })
-		c3:set({ "settings", "autoSellAt" }, 0.1)
-		local uid = build(h3, p3, c3, "crumb_pile", 28, 2)
-		h3:request(p3, "Collect", uid)
-		h3:request(p3, "Sell")
-		c3.data.sugar = 1e6
-		t.ok(h3:request(p3, "StartResearch", "crowd_1"))
-		local h4, p4, c4 = rejoin(h3, p3, 9 * 3600)
-		local earned = c4.data.sugar - (1e6 - 15000)
-		t.ok(listen(h4, p4))
-		t.near(heard.sugar, earned, 30)
-		t.ok(earned > 0.6 * 7200 * 3 * 0.6, "two hours of crumbs")
+		t.eq(c.data.derived.away, nil, "not on the first visit")
+		h:settle(p)
+		c:set({ "settings", "autoSellAt" }, 0.1)
+		c:set({ "passes" }, { auto_collect = true, auto_sell = true })
+		local uid = build(h, p, c, "crumb_pile", 28, 2)
+		h:request(p, "Collect", uid)
+		h:request(p, "Sell")
+		c.data.sugar = 1e6
+		t.ok(h:request(p, "StartResearch", "crowd_1"))
+		local h2, _, c2 = rejoin(h, p, 9 * 3600)
+		local heard = t.ok(c2.data.derived.away)
+		t.near(heard.sugar, c2.data.sugar - (1e6 - 15000), 30)
+		t.ok(heard.sugar > 0.6 * 7200 * 3 * 0.6, "two hours of crumbs")
 		t.eq(next(heard.goods), nil, "nothing left to sell")
 		t.eq(heard.research, { "crowd_1" })
-		t.eq(heard.limit, 7200, "the rest of the night did not count")
-		for _, one in { h, h2, h3, h4 } do
-			one:assertClean()
-		end
-		t.ok(c and c2)
+		t.eq(heard.limit, 7200, "the passes rested for the rest of the night")
+		h:assertClean()
+		h2:assertClean()
 	end,
 	["a save from before foragers wanted so many workers goes on with what it has"] = function(t)
 		local h = boot()
@@ -973,20 +906,12 @@ return {
 		c.data.hourly.slots = {} -- a finished one would pay as well
 		h:settle(p)
 
-		local h2, p2, c2 = rejoin(h, p, 3600)
+		local h2, _, c2 = rejoin(h, p, 3600)
 		t.eq(c2.data.amber, 8)
-		local summary
-		h2:runScripts("client", p2)
-		h2:find("ReplicatedStorage/Shared/Net", h2:env("client", p2)).on("Effect", function(name, data)
-			if name == "offline" then
-				summary = data
-			end
-		end)
-		h2:advance(2)
-		t.ok(summary, "offline summary sent")
+		local summary = t.ok(c2.data.derived.away)
 		t.eq(summary.amber, 8)
-		t.near(summary.goods.crumbs, 360 * mult, 3)
-		t.ok(summary.full, "its basket filled up")
+		t.eq(summary.goods.crumbs + c2.data.materials.crumbs, 720, "with what was carried already")
+		t.ok(summary.full, "no room for more")
 		t.eq(summary.limit, nil, "nothing was cut off")
 		t.eq({ next(summary.built), #summary.research, summary.sugar, summary.quests }, { nil, 0, 0, 0 })
 		h2:assertClean()
