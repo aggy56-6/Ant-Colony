@@ -110,3 +110,9 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
 - On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
 - Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".
+
+## Raids
+
+- `/bots 2`, build a barracks, then `/bots raid` and `/bots push`. Good: a small card says who is coming and for what, with a countdown; a red mark bounces over the place and can be found from anywhere; the raiders walk out of the wild mound and arrive about when the countdown ends.
+- Tap "Defend!" and "Go there". Good: the army sets out, the card leaves; you land beside the fight. Report: whether the card or the mark is in the way on a phone, and whether raids feel too many or too hard.
+- Hold the Picnic for ten minutes. Good: wild ants climb out of the ground and fight for it.

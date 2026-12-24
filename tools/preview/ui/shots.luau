@@ -782,6 +782,26 @@ local SHOTS = {
 			world.trial = { opening = 1, open = true, changesAt = h.epoch + h.time + 455 }
 		end,
 	},
+	{
+		"raid_card",
+		function(w)
+			local raid =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/RaidController", w.env)
+			w.env.spawn(raid.Start)
+		end,
+		function(_, world, h)
+			world.raids = {
+				["1"] = {
+					place = "dew_1",
+					victim = "1",
+					by = "Amberjaw II",
+					slot = "2",
+					big = true,
+					arrives = h.epoch + h.time + 41,
+				},
+			}
+		end,
+	},
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "allies", screen("allies") },
