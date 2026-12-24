@@ -183,6 +183,7 @@ return {
 	["one at a time, the most useful first, minutes apart, and a tap puts it away"] = function(t)
 		local w = boot()
 		local h = w.h
+		h:serverModule("World").set({ "event", "nextAt" }, h.epoch + 1e6) -- the news of an event goes before a tip
 		w.did("open", 8)
 		w.did("walked", 30)
 		w.did("label", 4)

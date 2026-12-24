@@ -6,6 +6,7 @@ local function boot(options)
 	for _, name in
 		{
 			"TrialService", -- it copies the army
+			"SpellService", -- it strikes soldiers
 			"UnitService",
 			"ProtectionService", -- it needs the units
 			"RaidService",
