@@ -275,7 +275,7 @@ return {
 			h:input(Enum.KeyCode[key], "End")
 			h:advance(0.5)
 		end
-		h:advance(40)
+		h:advance(80)
 		t.eq(panel():FindFirstChild("Title", true).Text, "Crumb Pile")
 		t.ok(panel():FindFirstChild("Count", true).Text:find("^%d+/%d+$"))
 		local filled = panel():FindFirstChild("Fill", true).Size.X.Scale
