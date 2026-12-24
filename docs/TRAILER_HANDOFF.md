@@ -1,5 +1,7 @@
 # Trailer handoff, for an agent on the owner's Windows computer
 
+**The trailer has been made. For the present state and how to go on, read `TRAILER_DESKTOP_HANDOFF.md`; this is the original brief.**
+
 Make a cinematic 30 second trailer of this game. It has to be filmed in Roblox Studio with its real renderer, so it needs the owner's computer; the cloud can only render still previews. Start with the paste-in prompt, the rest is the brief.
 
 ## Paste this into the local agent
