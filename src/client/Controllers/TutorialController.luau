@@ -363,7 +363,7 @@ local function guide(slot: string)
 					tall = v.height + (if v.def.material then LABEL else 5),
 					slope = if v.def.material then 0.45 else 0.8, -- without a label others may stand before it
 					-- between the question and its answers, or over the card
-					centre = if now.answer then 0.53 else 0.4,
+					centre = if now.answer then 0.53 else 0.37,
 					share = if now.answer then 0.26 else 0.38,
 				}
 				else nil)
@@ -387,7 +387,10 @@ local function guide(slot: string)
 						else nil
 				)
 				local spot: Lesson.Spot = if over then "bottom" elseif mode then "top" else "low"
-				local clear = if mode or button == "action" then nil else light.hole()
+				-- the close-up already leaves room for the card where it is
+				local close = v ~= nil
+					and (Workspace.CurrentCamera :: Camera).CameraType == Enum.CameraType.Scriptable
+				local clear = if mode or close or button == "action" then nil else light.hole()
 				if clear and now.point then -- a line of text at the side, with the arrow before it
 					clear = { x = clear.x - 130, y = clear.y, w = clear.w + 130, h = clear.h }
 				end
