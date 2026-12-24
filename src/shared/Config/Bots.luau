@@ -75,6 +75,10 @@ local Bots = {
 	BONUS_GAP = 180,
 	BONUS_PER_HOUR = 4,
 
+	-- A colony of the top level (Raids.level.MOST) whose mound a player takes is gone from this yard for good. Its plot
+	-- stays free of wild colonies this long, and there is one fewer of them; whoever comes then is a stranger of level I.
+	wiped = { EMPTY = 1800, bonus = { floor = 5000, minutes = 20 } :: Bonus },
+
 	tempers = {} :: { Temper },
 	names = {
 		"Amberjaw",

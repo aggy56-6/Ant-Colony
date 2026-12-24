@@ -185,7 +185,7 @@ function BuildingService.take(colony: Colony, uid: string): number
 	return amount
 end
 
--- Raiders carry off a share of everything that waits in foragers and granaries. Returns what is gone, by material. What
+-- Whoever beats a base carries off a share of everything that waits in foragers and granaries. Returns what is gone, by material. What
 -- the player carries and the buildings themselves are never touched.
 function BuildingService.rob(colony: Colony, share: number): { [string]: number }
 	local gone: { [string]: number } = {}

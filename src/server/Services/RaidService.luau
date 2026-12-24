@@ -1,7 +1,7 @@
 --!strict
--- Sends enemies to players, so that land and mound are worth guarding: war parties of wild colonies, which march from
--- their mound, and wild ants, which climb out of the ground at a place they want back. Every player has a clock of their
--- own; the Picnic and the Stump Forts have one each while a player holds them. All numbers: Config/Raids and `retake` in
+-- Sends enemies to players, so that land is worth guarding: war parties of wild colonies, which march from their mound,
+-- and wild ants, which climb out of the ground at a place they want back. A player's own mound is never a goal. Every
+-- player has a clock of their own; the Picnic and the Stump Forts have one each while a player holds them. All numbers: Config/Raids and `retake` in
 -- Config/Territories. What clients show is World.raids.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -18,7 +18,6 @@ local Bus = require(Server.Bus)
 local World = require(Server.World)
 local Combat = require(Server.Sim.Combat)
 local BotService = require(script.Parent.BotService)
-local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
 local TerritoryService = require(script.Parent.TerritoryService)
 local MinigameService = require(script.Parent.MinigameService)
@@ -39,7 +38,6 @@ type Raid = {
 	arrives: number,
 	won: boolean, -- the flag is down; what is left of them stays for a while
 	goesAt: number,
-	loot: number,
 }
 type Watch = { nextAt: number, count: number, losses: number, last: string? } -- one for each player
 type Hold = { holder: string, attempt: number, nextAt: number } -- one for each place that is wanted back
@@ -143,14 +141,9 @@ local function begin(
 		arrives = 0,
 		won = false,
 		goesAt = math.huge,
-		loot = 0,
 	}
 	table.insert(raids, raid)
 	return raid
-end
-
-local function isHome(place: string): boolean
-	return Territories.byId[place].kind == "Home"
 end
 
 local function partyFor(
@@ -241,23 +234,13 @@ local function strike(colony: Colony, watch: Watch, big: boolean): boolean
 			table.remove(lands, at)
 		end
 	end
-	local senders = idleSenders()
-	local home = "home_" .. colony.slot
-	local homeFree = #senders > 0
-		and not raided(home)
-		and not World.root.territories[home].owner
-		and not TerritoryService.fought(home)
-	local place: string
-	if homeFree and (#lands == 0 or rng:NextNumber() < Raids.MOUND) then
-		place = home
-	elseif #lands > 0 then
-		place = lands[rng:NextInteger(1, #lands)]
-	else
+	if #lands == 0 then
 		return false
 	end
+	local place = lands[rng:NextInteger(1, #lands)]
 	local sender: BotService.Sender? = nil
 	local best = math.huge
-	for _, row in senders do
+	for _, row in idleSenders() do
 		local plot = Territories.plotCFrame(tonumber(row.colony.slot) :: number).Position
 		local score = (plot - Territories.byId[place].position).Magnitude + rng:NextNumber(0, 700)
 		if score < best then
@@ -271,9 +254,6 @@ local function strike(colony: Colony, watch: Watch, big: boolean): boolean
 		march(raid, party)
 	else
 		lurk(raid, party, size.warning)
-	end
-	if place == home then
-		TerritoryService.alarm(colony.id, true)
 	end
 	publish(raid)
 	watch.last = place
@@ -290,9 +270,6 @@ local function close(raid: Raid)
 	end
 	table.remove(raids, at)
 	World.set({ "raids", raid.id }, nil)
-	if isHome(raid.place) then
-		TerritoryService.alarm(raid.victim.id, false)
-	end
 	for _, u in raid.units do
 		if u.alive and raid.sender then
 			sim:order(u, nil)
@@ -307,7 +284,7 @@ local function lost(raid: Raid)
 	local watch = watches[raid.victim]
 	if watch then
 		watch.losses += 1
-		watch.nextAt = Clock.now() + Raids.pause(watch.losses)
+		watch.nextAt = math.max(watch.nextAt, Clock.now() + Raids.pause(watch.losses))
 	end
 	if raid.sender then
 		BotService.learn(raid.sender.colony.id, Raids.level.win)
@@ -343,48 +320,9 @@ local function beaten(raid: Raid)
 	end
 end
 
-local function plunder(raid: Raid)
-	local colony = raid.victim
-	local worth = Economy.waitingWorth(colony.data, Clock.now())
-	local most = Economy.packSugar(colony.data, 0, Raids.LOOT_MINUTES / 60)
-	local share = if worth > 0 then math.min(Raids.LOOT_SHARE, most / worth) else 0
-	if next(BuildingService.rob(colony, share)) then
-		colony:toast("bad", `{raid.by} carried off some of your goods!`)
-	end
-	lost(raid)
-	close(raid)
-end
-
--- A raid on a mound: who stands in its ring?
-local function besiege(raid: Raid)
-	local zone, victim = sim.zones[raid.place], raid.victim.id
-	local raiders, defenders = 0, 0
-	for _, u in sim.units do
-		if u.alive and (u.x - zone.x) ^ 2 + (u.z - zone.z) ^ 2 <= zone.radius ^ 2 then
-			if u.raider then
-				raiders += 1
-			elseif u.player and sim:friendly(victim, u.owner) then
-				defenders += 1
-			end
-		end
-	end
-	if raiders == 0 or defenders > 0 then
-		return
-	end
-	raid.loot += STEP / Raids.LOOT_TIME
-	if raid.loot >= 1 then
-		plunder(raid)
-	else
-		World.set({ "raids", raid.id, "loot" }, raid.loot)
-	end
-end
-
 local function follow(raid: Raid, now: number)
 	local land = World.root.territories[raid.place]
-	if
-		not raid.won
-		and (BotService.isCalm(raid.victim) or (not isHome(raid.place) and land.owner ~= raid.victim.id))
-	then
+	if not raid.won and (BotService.isCalm(raid.victim) or land.owner ~= raid.victim.id) then
 		close(raid)
 		return
 	end
@@ -408,8 +346,6 @@ local function follow(raid: Raid, now: number)
 		if raid.won or land.capturer ~= sender or land.contested then -- nearly there, they finish it
 			close(raid)
 		end
-	elseif isHome(raid.place) then
-		besiege(raid)
 	end
 end
 

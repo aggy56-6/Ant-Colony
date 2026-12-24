@@ -144,6 +144,10 @@ return {
 		t.eq(mine[1].gui.Enabled, true, "shown from the far side")
 		local near, far = Signs.pose(133), Signs.pose(1200)
 		t.ok(near < 10 and far > 50)
+		camera.CFrame = V.CFrame.new(other.gui.Adornee.Position + V.Vector3.new(1300, 20, 0))
+		h:advance(0.2)
+		t.eq(other.gui.Enabled, true, "other people's too")
+		t.ok(Signs.size(1300, 0.6) >= 80 and Signs.size(1300, 1.5) <= 160, "at a readable size")
 
 		h:leave(birch)
 		h:advance(3)

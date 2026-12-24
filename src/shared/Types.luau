@@ -499,7 +499,6 @@ export type PublicRaid = {
 	slot: string?, -- plot of the wild colony that sent it; nil = wild ants
 	big: boolean,
 	arrives: number, -- when they get there, or climb out of the ground
-	loot: number?, -- 0..1 at a mound nobody defends: at 1 they make off with goods
 }
 export type LeaderRow = {
 	name: string,

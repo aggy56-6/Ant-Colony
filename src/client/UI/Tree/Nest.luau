@@ -178,6 +178,7 @@ function Nest.new(o: Options): Nest
 		bounds = bounds,
 		least = math.clamp(whole, if View.compact then 0.48 else 0.4, 0.6), -- a chamber stays big enough for a finger
 		most = if View.compact then 1.9 else 1.6,
+		lesson = "tree",
 		covered = o.covered,
 		tapped = function(at)
 			local _, _, zoom = canvas.at()

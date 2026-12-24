@@ -1,6 +1,6 @@
 --!strict
--- Who lives where: the owner's face and name over every player's base. Your own is bigger, says so, and shows from
--- anywhere in the yard; it steps aside once you are in the middle of your base.
+-- Who lives where: the owner's face and name over every player's base, to be seen from anywhere in the yard. Your own
+-- is bigger, says so, and steps aside once you are in the middle of your base.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,14 +19,17 @@ export type Who =
 	{ id: number, name: string, username: string?, color: Color3, mine: boolean, safe: boolean? }
 type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: BillboardGui, anchor: BasePart }
 
-local MINE, OTHERS = 210, 110 -- pixels on a screen 900 high
-local REACH = 700 -- studs from which other people's signs show
+local MINE = 210 -- pixels on a screen 900 high
+local OTHERS, OTHERS_FAR = 130, 100 -- the same for other people's, near and across the yard; never under LEAST
+local LEAST = 84 -- pixels at which a name can still be read
+local FAR_AT = 900
 local LEARNING = 200 -- studs within which your own sign stays away during the tutorial: it hangs over the first building
 local INSIDE, GATE = 118, 150 -- studs from the middle of the base: hidden also at the gate, where it would hang over the buildings; full size
 -- Low from the gate, where little sky fits on the screen; high from afar, where buildings and hedges are in the way.
 local LOW, HIGH, LOW_AT, HIGH_AT = 3, 62, 135, 420
 -- Looking down on it from the War Table your own sign would lie over the buildings and what they have to say.
 local ABOVE, ABOVE_NEAR = 90, 520 -- height of the camera, and its distance from the base
+local MAP = 300 -- from this high up other signs name the bases
 local SIDE, DOWN, SMALL = 50, 11, 0.7 -- on phones it stands this far left and lower when near: the goal bar fills the middle
 
 local HomeSigns = {}
@@ -37,6 +40,12 @@ local cinema = false
 function HomeSigns.pose(distance: number): (number, number)
 	local far = math.clamp((distance - LOW_AT) / (HIGH_AT - LOW_AT), 0, 1)
 	return LOW + (HIGH - LOW) * far, math.clamp((distance - INSIDE) / (GATE - INSIDE), 0, 1)
+end
+
+-- Pixels of somebody else's sign on a screen of this scale.
+function HomeSigns.size(distance: number, screen: number): number
+	local far = math.clamp((distance - GATE) / (FAR_AT - GATE), 0, 1)
+	return math.max(LEAST, (OTHERS + (OTHERS_FAR - OTHERS) * far) * screen)
 end
 
 -- Draws a sign into a square. Everything is in shares of it, so it can be any size.
@@ -202,7 +211,7 @@ local function step()
 	for _, sign in signs do
 		local distance = (sign.at - eye).Magnitude
 		local height, share = HomeSigns.pose(distance)
-		local shown = share > 0.05 and not cinema and (sign.mine or distance < REACH)
+		local shown = share > 0.05 and not cinema and (sign.mine or eye.Y < MAP)
 		if learning and sign.mine and distance < LEARNING then
 			shown = false
 		end
@@ -213,7 +222,8 @@ local function step()
 			sign.gui.Enabled = shown
 		end
 		if shown then
-			local size = math.round((if sign.mine then MINE else OTHERS) * screen * share)
+			local whole = if sign.mine then MINE * screen else HomeSigns.size(distance, screen)
+			local size = math.round(whole * share)
 			if sign.gui.Size.Y.Offset ~= size then
 				sign.gui.Size = UDim2.fromOffset(size, size)
 			end

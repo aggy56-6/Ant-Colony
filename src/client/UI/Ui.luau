@@ -276,7 +276,7 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 	end)
 	local light: ((number) -> ())? = nil
 	local lightsOut: (() -> ())? = nil
-	local loose: boolean? = nil -- scrolling areas cannot clip rotated children, so only free-standing buttons tilt
+	local loose: boolean? = nil -- what clips can't cut turned children, so only free-standing buttons tilt
 	local function radiusOf(plate: Instance?): number
 		local corner = if plate then plate:FindFirstChildWhichIsA("UICorner") else nil
 		return if corner then (corner :: UICorner).CornerRadius.Offset else 14
@@ -286,7 +286,7 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 	end
 	local function focus()
 		if loose == nil then
-			loose = not b:FindFirstAncestorWhichIsA("ScrollingFrame")
+			loose = not (b:FindFirstAncestorWhichIsA("ScrollingFrame") or b:FindFirstAncestor("Ground")) -- of a Tree/Canvas
 		end
 		size.to(1.07)
 		if sound ~= "" then
