@@ -176,6 +176,19 @@ function ShopService.fillShelves(colony: Colony)
 end
 
 function ShopService.Start()
+	ColonyService.handle("TutorialGive", function(colony: Colony, kind: string)
+		local data = colony.data
+		local id = Shop.tutorialGive[kind]
+		if not id or (tonumber(data.settings.tutorial) or 0) >= TUTORIAL_DONE then
+			return false, "Only for beginners"
+		elseif Economy.has(data, kind) >= (if kind == "barracks" then 2 else 1) then
+			return false, "You have one already"
+		elseif Economy.cheapest(data, kind) then
+			return false, "You can buy one in the shop"
+		end
+		BuildingService.addItem(colony, id, 1)
+		return true
+	end)
 	setNightMarket(false)
 	task.spawn(function()
 		while true do

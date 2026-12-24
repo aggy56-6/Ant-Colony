@@ -188,10 +188,13 @@ end
 
 ---------------------------------------------------------------- effects the interface answers
 
+-- During the tutorial only what went wrong is said here: the card has the floor.
 local function toast(kind: string, text: string)
 	if playing then
 		Bridge.aside:Fire(kind, text)
-	elseif toasts then
+	elseif
+		toasts and (kind == "bad" or (tonumber(State.me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE)
+	then
 		toasts.show(kind, text)
 	end
 end

@@ -16,13 +16,15 @@ local Game = {
 
 	START_SUGAR = 500,
 	START_AMBER = 0,
-	START_INVENTORY = { crumb_pile = 2, sentry_mound = 1 },
-	-- The first minute: nobody waits for their first few digs, and the first forager opens full of food.
-	QUICK_DIGS = 4,
+	-- No chamber stands at the start: the first forager is idle until the player has built one, which is how the
+	-- tutorial shows what workers are for.
+	START_INVENTORY = { crumb_pile = 1, egg_chamber = 1, sentry_mound = 1 },
+	-- The first minutes: nobody waits for their first few digs, and the first workers have a haul ready at once.
+	QUICK_DIGS = 5,
 	QUICK_DIG_TIME = 1,
 	FIRST_HAUL = 40,
 	STASH_ASK = 60, -- digger-seconds of work on an unfinished building above which stashing it asks first
-	START_BUILDINGS = { -- already built; tile coordinates of the min corner
+	START_BUILDINGS = { -- what a wild colony arrives with, already built; tile coordinates of the min corner
 		{ id = "egg_chamber", x = 39, z = 15, rot = 0 },
 		{ id = "egg_chamber", x = 51, z = 15, rot = 0 },
 	},

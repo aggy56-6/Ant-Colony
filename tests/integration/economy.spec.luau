@@ -15,6 +15,7 @@ local function boot(options)
 			"LeaderboardService",
 			"TrialService", -- it copies the army
 			"DevService",
+			"TrialService",
 		}
 	do
 		local module = services:FindFirstChild(name)

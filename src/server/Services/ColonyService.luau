@@ -277,7 +277,7 @@ function ColonyService.addWild(
 	identity: { name: string, color: number, emblem: string }
 ): Colony
 	assert(not slots[slot] and not residents[id], "that plot or id is taken")
-	local data = Template.new(Clock.now()) :: any
+	local data = Template.new(Clock.now(), true) :: any
 	data.identity = identity
 	data.protection = 0
 	data.derived = noDerived()

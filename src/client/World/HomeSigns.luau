@@ -21,7 +21,8 @@ type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: Billb
 
 local MINE, OTHERS = 210, 110 -- pixels on a screen 900 high
 local REACH = 700 -- studs from which other people's signs show
-local INSIDE, GATE = 78, 112 -- studs from the middle of the base: hidden, full size
+local LEARNING = 200 -- studs within which your own sign stays away during the tutorial: it hangs over the first building
+local INSIDE, GATE = 118, 150 -- studs from the middle of the base: hidden also at the gate, where it would hang over the buildings; full size
 -- Low from the gate, where little sky fits on the screen; high from afar, where buildings and hedges are in the way.
 local LOW, HIGH, LOW_AT, HIGH_AT = 3, 62, 135, 420
 local SIDE, DOWN, SMALL = 50, 11, 0.7 -- on phones it stands this far left and lower when near: the goal bar fills the middle
@@ -195,10 +196,14 @@ local function step()
 	end
 	local eye = camera.CFrame.Position
 	local screen = math.clamp(camera.ViewportSize.Y / 900, 0.6, 1.5)
+	local learning = State.me ~= nil and (tonumber(State.me.settings.tutorial) or 0) < 100
 	for _, sign in signs do
 		local distance = (sign.at - eye).Magnitude
 		local height, share = HomeSigns.pose(distance)
 		local shown = share > 0.05 and not cinema and (sign.mine or distance < REACH)
+		if learning and sign.mine and distance < LEARNING then
+			shown = false
+		end
 		if sign.gui.Enabled ~= shown then
 			sign.gui.Enabled = shown
 		end

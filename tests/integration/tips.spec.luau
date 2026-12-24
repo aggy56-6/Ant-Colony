@@ -260,8 +260,8 @@ return {
 	["silent during the tutorial, which itself teaches the label on each device"] = function(t)
 		for kind, words in
 			{
-				touch = "Tap your Crumb Pile's label!",
-				mouse = "Click your Crumb Pile's label!",
+				touch = "Workers moved in! Tap your Crumb Pile to collect what they made.",
+				mouse = "Workers moved in! Click your Crumb Pile to collect what they made.",
 			}
 		do
 			local w = boot({
@@ -280,7 +280,7 @@ return {
 			w.did("walked", 30)
 			h:advance(60, 1 / 5)
 			t.eq(w.tip(), nil, "one teacher at a time")
-			local hint = w.gui.Hud.Root.Hud.Hint
+			local hint = w.gui.Guide.Root.Hint
 			local found = false
 			for _, d in hint:GetDescendants() do
 				found = found or d:IsA("TextLabel") and d.Text == words

@@ -22,7 +22,6 @@ local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
-local Pointer = require(Client.World.Pointer)
 local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
@@ -310,12 +309,12 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- a new player meets the interface piece by piece
 	local lesson: Facts.Step? = Facts.tutorial(me(), State.world, mySlot)
 	local later: { { part: number, inst: GuiObject, slide: Vector2?, free: (() -> boolean)? } } = {}
-	-- Keeps something out of sight until the tutorial gets to `part`; 9 = until it is over.
+	-- Keeps something out of sight until the tutorial gets to `part`; from 9 on see Facts.met.
 	local function from(part: number, inst: GuiObject, slide: Vector2?, free: (() -> boolean)?)
 		table.insert(later, { part = part, inst = inst, slide = slide, free = free })
 	end
 	local function reveal(first: boolean?)
-		local part = if lesson then lesson.part else 9
+		local part = if lesson then lesson.part else Facts.met(me())
 		for _, item in later do
 			local show = part >= item.part and (item.free == nil or item.free())
 			if show and not item.inst.Visible and not first and item.slide and part >= item.part then
@@ -395,6 +394,15 @@ function Hud.mount(layer: Instance): Hud
 		{ icon = "allies", text = "Allies", tone = "leaf", screen = "allies" },
 		{ icon = "supercolony", text = "Clan", tone = "plum", screen = "supercolony", small = true },
 	}
+	-- twenty buttons at once would bury the first goal
+	local LATER: { [string]: number } = {
+		research = 10,
+		index = 10,
+		queens = 11,
+		craft = 11,
+		allies = 12,
+		supercolony = 12,
+	}
 	local badges: { [string]: (string?) -> () } = {}
 	for i, menu in menus do
 		local small = menu.small == true
@@ -408,6 +416,9 @@ function Hud.mount(layer: Instance): Hud
 		)
 		badges[menu.screen] = badge
 		Guide.mark("menu:" .. menu.screen, button)
+		if (LATER[menu.screen] or 9) > 9 then
+			from(LATER[menu.screen], button)
+		end
 	end
 	local shopBadge, researchBadge, questBadge = badges.shop, badges.research, badges.quests
 	trove:add(SupercolonyInvites.badge(badges.supercolony))
@@ -754,7 +765,7 @@ function Hud.mount(layer: Instance): Hud
 			TextSize = 28,
 			Parent = right,
 		}, buyLand, Icons.at("shovel", 38))
-		from(9, moreLand.root)
+		from(10, moreLand.root)
 	end
 	local autoSell = Ui.button("Auto Sell", "berry", {
 		LayoutOrder = 1,
@@ -783,6 +794,8 @@ function Hud.mount(layer: Instance): Hud
 	observe("me.passes", paintAuto)
 	observe("me.settings", paintAuto)
 
+	-- the part of the tutorial in which each counter first matters
+	local COUNTS = { workers = 2, soldiers = 6, conquered = 7, diggers = 8 }
 	local counterSize = if compact then 19 else 26
 	local function counter(
 		order: number,
@@ -819,11 +832,9 @@ function Hud.mount(layer: Instance): Hud
 					else `{name}: {derived[value]}/{derived[cap]}`
 			end)
 		end
-		from(if value == "conquered" then 7 elseif value == "workers" then 8 else 5, row)
-		Guide.mark("count:" .. value, row)
+		from(COUNTS[value], row)
 		return row, label
 	end
-	-- the tutorial explains each of these when it first matters
 	counter(3, "flag", "Conquered", Color3.fromRGB(255, 122, 104), "conquered", "conquerCap")
 	counter(4, "shovel", "Diggers", Color3.fromRGB(255, 218, 84), "diggers", "diggers")
 	counter(5, "soldier", "Soldiers", Color3.fromRGB(150, 226, 92), "soldiers", "soldierCap")
@@ -848,6 +859,16 @@ function Hud.mount(layer: Instance): Hud
 		Bridge.toast:Fire(if short then "bad" else "info", words)
 	end)
 	why.Name = "WorkersInfo"
+	Guide.mark(
+		"count:workers",
+		why,
+		Ui.frame({ -- what one sees of it
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.new(0, 270, 1, 0),
+			Parent = workerRow,
+		})
+	)
 
 	local gifts = Ui.frame({
 		Name = "Gifts",
@@ -877,7 +898,7 @@ function Hud.mount(layer: Instance): Hud
 	local daily, dailyBadge =
 		menuButton("calendar", "Daily", giftSize, nil, { LayoutOrder = 3, Parent = gifts }, open("daily"))
 	tick(function()
-		daily.Visible = Daily.ready(me(), Clock.now())
+		daily.Visible = Daily.ready(me(), Clock.now()) and Facts.met(me()) >= 10
 		dailyBadge("!")
 	end)
 	local starterLive = Store.live("starter_pack") ~= nil
@@ -1300,121 +1321,21 @@ function Hud.mount(layer: Instance): Hud
 		shape()
 	end)
 
-	---------------------------------------------------------------- the tutorial card
-	local cardWidth = if compact then 700 else 760
-	local lessonWidth = if compact then 760 else 850
-	local cardHeight, lessonHeight = 86, 112 -- a lesson is a whole sentence, on up to three lines
-	local hintIcon = Ui.frame({
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 12, 0.5, 0),
-		Size = UDim2.fromOffset(66, 66),
-	})
-	local hintText = Ui.fit("", 34, {
-		Position = UDim2.fromOffset(90, 10),
-		Size = UDim2.new(1, -250, 1, -20),
-	}, 3)
-	local hint, hintBody = Ui.pressable({
-		Name = "Hint",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -slotSize - 26),
-		Size = UDim2.fromOffset(cardWidth, cardHeight),
-		Visible = false,
-		Parent = root,
-	}, function()
-		if lesson and lesson.key == "sell" then
-			Market.sell()
-		elseif lesson and lesson.open then
-			Bridge.open:Fire(lesson.open, lesson.tab)
-		elseif lesson and lesson.place then
-			Bridge.place:Fire(lesson.place)
-		end
-	end)
-	local note = Ui.frame(
-		{
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
-			Parent = hintBody,
-		},
-		{
-			Ui.corner(22),
-			Ui.glow(5, "gold"),
-			Ui.gradient(Theme.tones.honey.lip, Theme.paper, 20),
-			hintIcon,
-			hintText,
-		} :: { any }
-	)
-	Art.dress(
-		note,
-		Theme.tones.honey.face,
-		lessonWidth,
-		lessonHeight,
-		{ corner = 22, sign = "•", rim = 0.5 }
-	)
-	Motion.bob(hintIcon, 3)
-	local dots: { Frame } = {}
-	local dotRow = Ui.frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(Facts.TUTORIAL_PARTS * 28, 20),
-		ZIndex = 4,
-		Parent = hintBody,
-	}, { Ui.list("x", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
-	for i = 1, Facts.TUTORIAL_PARTS do
-		dots[i] = Ui.frame({
-			LayoutOrder = i,
-			Size = UDim2.fromOffset(20, 20),
-			BackgroundColor3 = Theme.soilDark,
-			Parent = dotRow,
-		}, { Ui.round(), Ui.stroke(3) })
-	end
-	Ui.button("Skip Tutorial", "bark", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(136, if compact then View.touch else 46),
-		TextSize = 21,
-		ZIndex = 5,
-		Parent = hintBody,
-	}, function()
-		Actions.setting("tutorial", Facts.TUTORIAL_DONE)
-	end)
-	local action = Ui.button("", "leaf", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -156, 0.5, 0),
-		Size = UDim2.fromOffset(176, if compact then View.touch else 62),
-		TextSize = 34,
-		ZIndex = 5,
-		Parent = hintBody,
-	}, function(button)
-		if lesson and lesson.lesson then
-			Bridge.sound:Fire("click")
-			Actions.send(button, nil, "SetSetting", "tutorial", lesson.lesson)
-		elseif lesson and lesson.key == "gift" then
-			Actions.send(button, function(gift: any)
-				Bridge.gift:Fire(gift)
-			end, "ClaimWelcome")
-		elseif lesson and lesson.key == "camp" and mySlot then
-			Actions.send(button, function()
-				Bridge.sound:Fire("horn")
-			end, "SendArmy", "1", "twig_" .. mySlot)
-		end
-	end)
-	Guide.mark("action", action.root)
-
-	from(3, travel, Vector2.new(0, -160))
-	from(9, message)
+	from(4, travel, Vector2.new(0, -160))
+	from(10, message)
 	from(9, left, Vector2.new(-360, 0))
-	from(9, ranking.root, Vector2.new(0, -160))
+	from(11, ranking.root, Vector2.new(0, -160))
 	if landTile then
-		from(9, landTile, Vector2.new(0, -160))
+		from(10, landTile, Vector2.new(0, -160))
 	end
-	from(9, chips)
-	from(9, friendRow)
-	from(4, purseRows[2])
-	from(9, autoSell.root)
-	from(9, autoCollect.root)
+	from(11, chips)
+	from(12, friendRow)
+	from(5, purseRows[2])
+	from(11, autoSell.root)
+	from(11, autoCollect.root)
 	from(9, stash)
-	from(9, mandibles)
-	from(9, swarm)
+	from(10, mandibles)
+	from(11, swarm)
 
 	-- The building card opens on the right, so what lives there steps aside.
 	-- So does it all for the leaderboard on a phone, which opens over the same place.
@@ -1445,60 +1366,23 @@ function Hud.mount(layer: Instance): Hud
 	makeRoom()
 
 	local mode: string? = nil
-	local stepKey = ""
-	local function paintHint(first: boolean?)
-		local current = Facts.tutorial(me(), State.world, mySlot)
-		lesson = current
-		hint.Visible = current ~= nil and mode == nil
-		if current then
-			local text = current.on and current.on[Pointer.kind()] or current.text
-			if hintText.Text ~= text then
-				hintText.Text = text -- also changes within a step, and with the device
-			end
-		end
-		local key = if current then current.key else "over"
-		if key == stepKey then
-			return
-		end
-		stepKey = key
-		reveal(first)
-		if not current then
-			return
-		end
-		hint.Size = if current.lesson
-			then UDim2.fromOffset(lessonWidth, lessonHeight)
-			else UDim2.fromOffset(cardWidth, cardHeight)
-		hintText.Size = UDim2.new(1, if current.action then -432 else -250, 1, -20)
-		action.root.Visible = current.action ~= nil
-		action.setText(current.action or "")
-		Ui.clear(hintIcon)
-		Icons.view(current.icon, { Parent = hintIcon }, 0.08, colonyColor())
-		for i, dot in dots do
-			dot.BackgroundColor3 = if i < current.part
-				then Theme.tones.leaf.face
-				elseif i == current.part then Theme.tones.honey.light
-				else Theme.soilDark
-		end
-		if not first then
-			Motion.burst(hint, Theme.spark, 22)
-		end
-		if current.key == "done" then
-			task.delay(5, function()
-				if root.Parent then
-					Actions.setting("tutorial", Facts.TUTORIAL_DONE)
-				end
-			end)
+	local stepPart = 0
+	local function follow(first: boolean?)
+		lesson = Facts.tutorial(me(), State.world, mySlot)
+		local part = if lesson then lesson.part else Facts.met(me())
+		if part ~= stepPart then
+			stepPart = part
+			reveal(first)
 		end
 	end
-	paintHint(true)
-	table.insert(ticks, paintHint)
+	follow(true)
+	table.insert(ticks, follow)
 	trove:add(Bridge.mode:Connect(function(value: string?)
 		mode = value
-		paintHint()
 	end))
 	-- Building needs the place for its own bar.
 	table.insert(ticks, function()
-		local early = lesson ~= nil and lesson.part < 3
+		local early = lesson ~= nil and lesson.part < 4
 		goods.show(mode == nil and not early and not (compact and crowded))
 	end)
 	trove:add(task.spawn(function()

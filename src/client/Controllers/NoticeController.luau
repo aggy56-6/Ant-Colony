@@ -1,6 +1,6 @@
 --!strict
 -- Tells everyone that "Last Ant Standing" has opened, once each time, also those who join while it is open. It waits
--- until the way is clear, goes by itself, and never comes during the tutorial, a film or a run.
+-- until they have a queen and the way is clear, goes by itself, and never comes during the tutorial, a film or a run.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -87,7 +87,7 @@ local function think()
 		end
 		return
 	end
-	if not open or told == closes then
+	if not open or told == closes or next(State.me.queens.owned) == nil then -- nobody gets in without a queen
 		return
 	end
 	if closes - now < LATE then

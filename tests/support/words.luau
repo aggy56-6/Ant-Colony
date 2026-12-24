@@ -26,6 +26,16 @@ function Words.steps(shared, Facts)
 				soldierCap = 1888,
 				conquerCap = 188,
 				workers = 1888,
+				jobs = 0,
+			},
+			research = { done = {} },
+			shop = {
+				items = {
+					{ id = "crumb_pile", stock = 1 },
+					{ id = "seed_cache", stock = 1 },
+					{ id = "egg_chamber", stock = 1 },
+					{ id = "soldier_den", stock = 1 },
+				},
 			},
 		}
 		change(state)
@@ -53,69 +63,77 @@ function Words.steps(shared, Facts)
 			table.insert(list, step)
 		end
 	end
+	local function first(s) -- nothing sold yet
+		s.stats.earn = 0
+		built(s, "crumb_pile")
+	end
+	for _, id in { "crumb_pile", "" } do
+		ask(function(s)
+			s.inventory[id] = 1
+		end)
+	end
 	ask(function(s)
-		s.inventory.crumb_pile = 1
+		s.sugar = 0
 	end)
-	ask(function() end)
 	ask(function(s)
 		s.buildings.a, s.stats.earn = { id = "crumb_pile" }, 0
 	end)
+	for read = 0, 10, 10 do
+		for _, chamber in { "", "egg_chamber" } do
+			ask(function(s)
+				first(s)
+				s.derived.workers, s.settings.tutorial, s.inventory[chamber] = 0, read, 1
+			end)
+		end
+	end
 	ask(function(s)
-		built(s, "crumb_pile")
-		s.stats.earn = 0
+		first(s)
+		s.derived.workers, s.buildings.c = 0, { id = "egg_chamber" }
 	end)
+	ask(first)
 	ask(function(s)
-		built(s, "crumb_pile")
-		s.stats.earn, s.materials.crumbs = 0, 5
+		first(s)
+		s.materials.crumbs = 5
 	end)
 	ask(function(s)
 		built(s, "crumb_pile")
 		s.claims = {}
 	end)
-	ask(function(s)
-		built(s, "crumb_pile")
-		s.inventory.soldier_den = 1
-	end)
-	ask(function(s)
-		built(s, "crumb_pile")
-	end)
-	ask(army)
-	ask(function(s)
-		built(s, "crumb_pile", "soldier_den", "soldier_den")
-		s.settings.tutorial, s.inventory.crumb_pile = 10, 1
-	end)
+	for read = 0, 20, 20 do
+		for _, den in { "", "soldier_den" } do
+			ask(function(s)
+				built(s, "crumb_pile")
+				s.settings.tutorial, s.inventory[den] = read, 1
+			end)
+		end
+	end
 	for progress = 0, 1 do
 		ask(function(s)
 			army(s)
-			s.settings.tutorial, s.armies["1"] = 10, { target = "twig_1" }
+			s.armies["1"] = { target = "twig_1" }
 		end, progress)
 	end
 	ask(function(s)
 		army(s)
-		s.settings.tutorial, s.derived.soldiers = 10, 0
+		s.derived.soldiers = 0
 	end)
-	for read = 10, 40, 10 do
-		ask(function(s)
-			army(s)
-			s.settings.tutorial = read
-			s.stats.capture = if read >= 20 then 1 else 0
-		end)
+	ask(army)
+	for _, spare in { "", "crumb_pile", "seed_cache" } do
+		for read = 0, 30, 30 do
+			ask(function(s)
+				army(s)
+				s.stats.capture, s.settings.tutorial, s.inventory[spare] = 1, read, 1
+			end)
+			ask(function(s)
+				built(s, "crumb_pile", "soldier_den")
+				s.stats.capture, s.settings.tutorial, s.inventory[spare] = 1, read, 1
+			end)
+		end
 	end
 	ask(function(s)
 		army(s)
-		s.settings.tutorial = 20
-	end)
-	for _, chamber in { "", "egg_chamber" } do
-		ask(function(s)
-			army(s)
-			s.settings.tutorial, s.stats.capture = 40, 1
-			s.inventory[chamber] = 1
-		end)
-	end
-	ask(function(s)
-		army(s)
-		built(s, "egg_chamber", "egg_chamber", "egg_chamber", "egg_chamber")
-		s.settings.tutorial, s.stats.capture = 40, 1
+		built(s, "crumb_pile", "crumb_pile", "crumb_pile")
+		s.stats.capture, s.settings.tutorial = 1, 30
 	end)
 	return list
 end

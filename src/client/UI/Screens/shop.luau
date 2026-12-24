@@ -427,6 +427,16 @@ local function department(ctx: Window.Context)
 		Parent = ctx.body,
 	}, { Ui.list("y", 8), Ui.pad(16, 6, 16, 6) })
 	local width = ctx.width - 24
+	local about = Facts.kind(kind)
+	if about then
+		Art.chip(about.icon, about.role, {
+			Name = "Role",
+			LayoutOrder = -1,
+			Size = UDim2.new(1, 0, 0, 34),
+			BackgroundColor3 = Theme.tones[about.tone].lip,
+			Parent = list,
+		})
+	end
 	local top = Ui.frame({ LayoutOrder = 0, Size = UDim2.new(1, 0, 0, BANNER), Parent = list })
 	local shown = ""
 	local refresh: () -> () = function() end
@@ -546,7 +556,7 @@ local function department(ctx: Window.Context)
 		end
 	end
 
-	local filled = BANNER -- pixels of the list spoken for so far
+	local filled = BANNER + (if about then 42 else 0) -- pixels of the list spoken for so far
 	for rank, rarity in Rarity.order do
 		local defs: { Types.BuildingDef } = {}
 		for _, def in Buildings.list do

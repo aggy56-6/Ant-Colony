@@ -10,13 +10,20 @@ local Queens = require(Shared.Config.Queens)
 
 local Template = {}
 
-function Template.new(now: number): Types.Profile
+-- `furnished`: with its first chambers built instead of in the Stash, for a colony that has nobody to learn anything.
+function Template.new(now: number, furnished: boolean?): Types.Profile
 	local land = {}
 	for _, key in Game.START_CHUNKS do
 		land[key] = true
 	end
 	local buildings: { [string]: Types.Building } = {}
-	for i, b in Game.START_BUILDINGS do
+	local inventory: { [string]: number } = table.clone(Game.START_INVENTORY :: any)
+	local ready = table.clone(Game.START_BUILDINGS)
+	if not furnished then
+		table.clear(ready)
+	end
+	for i, b in ready do
+		inventory[b.id] = nil
 		buildings[tostring(i)] = {
 			id = b.id,
 			x = b.x,
@@ -35,9 +42,9 @@ function Template.new(now: number): Types.Profile
 		createdAt = now,
 		lastSeen = now,
 		materials = {},
-		inventory = table.clone(Game.START_INVENTORY :: any),
+		inventory = inventory,
 		buildings = buildings,
-		nextUid = #Game.START_BUILDINGS + 1,
+		nextUid = #ready + 1,
 		land = land,
 		digQueue = {},
 		research = { done = {}, active = {}, queue = {} },
