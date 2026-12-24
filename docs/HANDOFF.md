@@ -27,6 +27,9 @@ Pull request 7 brought:
 - Raids by wild ants every 2 to 4 minutes, bots that evolve when beaten, the Picnic is fought for again, beating a player's base pays (`/bots raid`, `/bots push`).
 - Kind tags, farm labels from far away, a glow on nearly full farms, room for Roblox's chat.
 - Amber Seep: 10 Amber every 30 minutes of play, 40 while away, two at most.
+- Music for the Ant Games, the good-time events and bosses, and 23 new effects, made with ElevenLabs. **The owner still has to upload eleven files** (`AUDIO.md`); older sounds stand in until then. Nobody has listened to them in the game yet.
+- An owner console (Settings > Owner console): gifts, events, raids, messages to one or all servers, kick, ban. `AdminService` checks every request against the owner of the game on Roblox; in Studio everybody may use it.
+- The changelog for testers: `docs/changelogs/2026-12-24.md`.
 
 **Nothing of pull requests 5 and 7 has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`.
 

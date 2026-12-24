@@ -95,6 +95,18 @@ local function general(ctx: Window.Context)
 			toggle.set(current(key))
 		end)
 	end
+	if State.me.derived.admin then
+		order += 1
+		Ui.button("Owner console", "berry", {
+			Name = "Owner",
+			LayoutOrder = order,
+			Size = UDim2.new(1, -8, 0, View.touch + 6),
+			TextSize = 28,
+			Parent = listing,
+		}, function()
+			Bridge.open:Fire("admin")
+		end)
+	end
 	volume("music", "plum", "music", "Music", "Cheerful little tunes")
 	volume("sfx", "dew", "sound", "Sounds", "Bites, clicks and birdsong")
 	switch("lowDetail", "honey", "speed", "Low detail", "Smoother on older phones")

@@ -194,13 +194,17 @@ One of the Ant Games: a single-player survival fight. The player steers one of t
 - **Models.** `Models/Trial`: `rig` (foes, the host), `queen`, `soldier`, all moved by one `pose`; a disc under each says whose side it is on, the queen has a ring. Abilities are seven shapes in `Trial/Powers`, shown like the warnings in `Trial/Pieces` with `show(cf, k)`.
 - `lune run tools/trial [runs]` lets scripted players take armies of seven ages in (`queens` after it compares the queens); run it after changing a number, and `tools/amber` after changing the pay. Pictures: the scene `trial_live` and the interface shots `trial_*`.
 
+## The owner's console
+
+`Screens/admin` sends `Admin(what, user id, with what)`; `AdminService` checks the sender against `game.CreatorId` (or rank 255 of the group) at every request and prints it to the server's log. `derived.admin` only decides whether the button shows. Most actions are `DevService` commands run on the chosen player's colony. A new one needs a line in its `COMMANDS` or `ACTIONS`. `TRUSTED` holds the user ids of others who may use it. Messages go through Roblox's text filter.
+
 ## Sound
 
 Avatars appear on an invisible pad at their gate (`CharacterService`); the engine places a new character only after `CharacterAdded`, so never move one in that event. The server owns the walking speed (`walk.speed`, sent as the `Walk` attribute); `SprintController` multiplies it by `Game.SPRINT` on the player's own device.
 
 "Go there" on a card of the war map (`UI/Travel`, request `Visit`) takes the avatar to any place, base or termite outpost once the tutorial is over; `Game.TRAVEL` holds the pause and the distance. The client sends only an id. `CharacterService.arrival` picks the spot: outside the ring, on a trail, looking in, the same in every sector; `travel.spec` checks that each is free, so run it after changing the yard. `Bridge.arrived` makes the camera look where the avatar looks. Every teleport refuses while the avatar is anchored, which only a run of the Ant Games does.
 
-`SoundController` is the only code that plays anything. The interface asks with `Bridge.sound:Fire(name, pitch?)` and the world with `Bridge.soundAt:Fire(name, position)`; its `CLIPS` table holds every name with its volume and how often it may repeat. A clip may borrow another's `slice` and play it as a few `notes`, like `restock`, which `Hud` rings with the Buy button (that toast has the kind `quiet`, so nothing sounds twice). Fighting near the camera builds up "heat", which starts the battle music. Effects are slices of one uploaded file (`Config/SoundMap`, written by `tools/audio/build.py`); ids live in `Config/SoundIds`, and while one is 0 its sound falls back to a built-in clip or stays silent. Uploading and licence: `docs/AUDIO.md`.
+`SoundController` is the only code that plays anything. A game asks for its own tune with `Bridge.tune:Fire("race")` and ends it with nil; events have theirs in `PARTIES`. A sound with `stand` lives in `effects_more.ogg` and borrows an older one until that is uploaded. The interface asks with `Bridge.sound:Fire(name, pitch?)` and the world with `Bridge.soundAt:Fire(name, position)`; its `CLIPS` table holds every name with its volume and how often it may repeat. A clip may borrow another's `slice` and play it as a few `notes`, like `restock`, which `Hud` rings with the Buy button (that toast has the kind `quiet`, so nothing sounds twice). Fighting near the camera builds up "heat", which starts the battle music. Effects are slices of one uploaded file (`Config/SoundMap`, written by `tools/audio/build.py`); ids live in `Config/SoundIds`, and while one is 0 its sound falls back to a built-in clip or stays silent. Uploading and licence: `docs/AUDIO.md`.
 
 ## Supercolonies
 

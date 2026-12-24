@@ -1,5 +1,6 @@
 --!strict
--- Studio-only chat commands for trying late-game content quickly. Type /dev in the chat for the list.
+-- Commands for trying late-game content quickly. As chat commands they exist in Studio only: type /dev for the list.
+-- In the real game the owner reaches them through AdminService, which checks who is asking.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
@@ -76,7 +77,7 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 		help = "/fresh (start over at the next join)",
 		run = function(colony)
 			restarting[colony] = true
-			return "Stop and press Play again to start as a new player"
+			return "Leave and join again to start as a new player"
 		end,
 	},
 	land = {
@@ -193,6 +194,12 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 
 local DevService = {}
 
+-- Runs a command on a colony; its answer, or nil when there is no such command. Whoever calls this has checked the right to.
+function DevService.perform(colony: Colony, name: string, args: { string }): string?
+	local command = COMMANDS[name]
+	return if command then command.run(colony, args) else nil
+end
+
 function DevService.run(player: Player, text: string)
 	local colony = ColonyService.get(player)
 	local words = string.split(string.lower(text), " ")
@@ -213,6 +220,16 @@ function DevService.run(player: Player, text: string)
 end
 
 function DevService.Start()
+	Bus.leaving:Connect(function(colony: Colony)
+		rushing[colony] = nil
+		if restarting[colony] then
+			restarting[colony] = nil
+			local data: { [string]: any } = colony.data :: any
+			for key, value in Template.new(Clock.now()) :: any do
+				data[key] = value
+			end
+		end
+	end)
 	if not RunService:IsStudio() then
 		return
 	end
@@ -232,15 +249,5 @@ function DevService.Start()
 		end)
 		command.Parent = TextChatService
 	end
-	Bus.leaving:Connect(function(colony: Colony)
-		rushing[colony] = nil
-		if restarting[colony] then
-			restarting[colony] = nil
-			local data: { [string]: any } = colony.data :: any
-			for key, value in Template.new(Clock.now()) :: any do
-				data[key] = value
-			end
-		end
-	end)
 end
 return DevService

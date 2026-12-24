@@ -151,6 +151,7 @@ local Tracking = {
 	-- What the client may say the player has open or is busy with. "tutorial_<step>" is allowed too. A screen that is not
 	-- listed is not counted; a test compares this with UI/Screens.
 	doing = {
+		"admin",
 		"film",
 		"idle", -- no input for a while
 		"walking",

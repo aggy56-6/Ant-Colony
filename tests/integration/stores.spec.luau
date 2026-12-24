@@ -14,6 +14,7 @@ local WAR = {
 	"WorldService",
 	"LeaderboardService",
 	"DevService",
+	"AdminService",
 	"TrialService", -- it copies the army
 }
 local function boot(options)

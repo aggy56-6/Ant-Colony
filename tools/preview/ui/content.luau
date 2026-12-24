@@ -451,6 +451,22 @@ return {
 	{ "all_allies", opens("allies"), rich },
 	{ "all_allies_send", opens("allies", "send"), rich },
 	{ "all_settings", opens("settings"), rich },
+	{
+		"all_admin_player",
+		opens("admin", "player"),
+		function(me, world, h, shared_)
+			rich(me, world, h, shared_)
+			me.derived.admin = true
+		end,
+	},
+	{
+		"all_admin_server",
+		opens("admin", "server"),
+		function(me, world, h, shared_)
+			rich(me, world, h, shared_)
+			me.derived.admin = true
+		end,
+	},
 	{ "all_premium_deals", opens("premium", "deals"), rich },
 	{
 		"all_quests",

@@ -39,7 +39,8 @@ local ORDER = {
 	"FunnelService",
 	"TrackService",
 	"BadgeService",
-	"DevService", -- does nothing outside Studio
+	"DevService", -- its chat commands exist in Studio only
+	"AdminService", -- the owner's console
 }
 
 local loaded: { { name: string, module: any } } = {}

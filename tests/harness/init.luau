@@ -1641,6 +1641,8 @@ function Harness:env(role, player)
 				end
 			elseif k == "PlaceId" or k == "GameId" or k == "CreatorId" or k == "PrivateServerOwnerId" then
 				return h.game._props[k] or 0
+			elseif k == "CreatorType" then
+				return h.game._props.CreatorType or roblox.Enum.CreatorType.User
 			elseif k == "JobId" then
 				return h.jobId
 			end

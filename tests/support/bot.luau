@@ -15,6 +15,7 @@ local WAR = {
 	"WorldService",
 	"LeaderboardService",
 	"DevService",
+	"AdminService",
 	"TrialService", -- it copies the army
 }
 -- Minutes into a visit, sale bonus, workers: camps and garrisons first, a Dew Well and a Stump Fort later.

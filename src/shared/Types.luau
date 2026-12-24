@@ -416,6 +416,7 @@ export type Derived = {
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
 	friendBoost: number,
 	researchSlots: number,
+	admin: boolean?, -- the owner of the game, who may open the console; the server checks again at every request
 	noInvites: boolean?, -- Roblox forbids paid random items where this player lives, so no queen can be invited
 	queenSlots: number,
 	craftSlots: number,

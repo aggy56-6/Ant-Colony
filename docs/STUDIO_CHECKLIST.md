@@ -138,6 +138,11 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Open Roblox's chat on a computer: the menus move under it, smaller. On a phone they leave until it is closed. Buy starts right of Roblox's round buttons. The chat must not cover Buy or the goal (`UI/Chat` guesses its size until Roblox tells it).
 - With the chat open, open the Shop: the chat hides and comes back afterwards, also with a half-written message.
 
+## Owner console and new sounds
+
+- Settings > Owner console: give yourself Sugar, start an Amber Shower, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
+- After uploading (`AUDIO.md`): each Ant Game, the events and a boss have their own tune, which starts and stops with them. Report a tune that jumps where it loops, or is too loud: the volumes are in `SoundController`.
+
 ## Walkthroughs
 
 - With 25K Sugar, wait a quiet minute: the queen invitation comes, starts by itself and leads to a crowned queen, on a phone, with a mouse and with a controller.

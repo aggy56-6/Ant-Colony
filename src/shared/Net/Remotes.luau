@@ -16,6 +16,7 @@ return {
 	-- Client -> server. Every request returns (ok: boolean, messageOrResult: any).
 	requests = {
 		Ready = { args = {}, rate = 1 },
+		Admin = { args = { T.str(12), T.str(24), T.optional(T.str(200)) }, rate = 4 }, -- what to do, user id, with what. Owner only, see AdminService
 		-- building
 		Place = { args = { id, tile, tile, T.int(0, 3) }, rate = 12 },
 		Move = { args = { uid, tile, tile, T.int(0, 3) }, rate = 12 },
