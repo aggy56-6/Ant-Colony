@@ -8,9 +8,21 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 ## Where it stands (December 24, 2026)
 
-Pull requests 1 to 6 are merged into `research/mini-war`. Pull request 7, onboarding and the big context patch, is the newest (check whether it is merged). The game is not released; the owner wants to launch within days.
+Pull requests 1 to 8 are merged into `research/mini-war`. Pull request 10, prestige, spells and release polish, is the newest (check whether it is merged). The game is not released; the owner wants to launch within days.
 
-Pull request 7 brought:
+Pull request 10 brought (details in `ARCHITECTURE.md`):
+- **Prestige** (`Config/Prestige`, `PrestigeService`, `Data/Rebirth`): from 10B Sugar of sales, then 4 times as much each time; about 2 to 3 days at 4 hours a day. Skills, queens, Amber and everything paid for or given stay. Each level multiplies shop and queen luck by 1.15. `/prestige` in Studio. New saved fields need a line in `Rebirth.fate`; new gifts of buildings pass `gift = true` to `BuildingService.addItem`.
+- **Spells** (`Config/Spells`, `SpellService`, `SpellController`): one for each queen, 4 minutes of rest for all together.
+- **Amber Rain** (`Config/Rain`, `RainService`, `World/AmberRain`): tokens for the whole yard, at most 28 Amber for a player.
+- Events, bosses and the Night Market have a big popup (`EventController`). Raids and their notices wait for lessons; every lesson has a `goal`, and a spec plays all of them on a poor and a rich save.
+- Wild colonies and wild ants never attack a home. One raid every 4 to 8 minutes, on land only. A level V colony that is beaten is gone from that server; its plot stays empty for 30 minutes.
+- N diggers on one site work N times as fast, without a limit.
+- The yard map drags and zooms like Skills. Move mode shows names, rarities and types.
+- A Passes tab in the shop, cards that suggest a fitting pass now and then, + buttons beside Sugar and Amber, Night Shift doubles offline storage. All passes and five badges have their ids.
+- Funnels for the first hour and the passes, and what a player last ran into before quitting: `ANALYTICS.md`.
+- A sound file that fails to load is replaced by stand-ins, and Studio's Output names it.
+
+Before that, pull request 7 brought:
 - First minutes: a new loading picture (at least 4.6 s), a film that flows into the tutorial, a darkened screen with a hole round the thing to press, lessons by doing (a forager stands still until a chamber is built, three-card questions), menus that arrive in groups. Three playtesters were simulated; the main findings are fixed.
 - Coming back: the welcome was sent before the interface existed and was lost, and nobody who had not finished the tutorial got one. It is state now (`derived.away`) and waits for Claim.
 - One limit per kind of goods for the whole colony: carried, in foragers and in granaries together. Foragers stop there. Claiming empties everything into the inventory. The Night Shift pass (not on sale yet) has a new effect.
@@ -24,18 +36,19 @@ Pull request 7 brought:
 - Workers: Rare and higher foragers need many more, chambers are worth buying at every stage; old saves get fitting chambers once.
 - Shop: stock follows the player's tier, guaranteed rarities, one wish (`Logic/Stock`). Five good-time events (`/event digging|lucky|helpers|sugar|shower`).
 - Ant Games at the mound: Last Ant Standing, Ant Race, Leaf Catch, Tunnel Dash, each with a cooldown that also runs offline; a prize wheel by score, its buildings by the player's tier (`/games` in Studio).
-- Raids by wild ants every 2 to 4 minutes, bots that evolve when beaten, the Picnic is fought for again, beating a player's base pays (`/bots raid`, `/bots push`).
+- Raids by wild ants, bots that evolve when beaten, the Picnic is fought for again, beating a player's base pays (`/bots raid`, `/bots push`).
 - Kind tags, farm labels from far away, a glow on nearly full farms, room for Roblox's chat.
 - Amber Seep: 10 Amber every 30 minutes of play, 40 while away, two at most.
 - Music for the Ant Games, the good-time events and bosses, and 23 new effects, made with ElevenLabs. The owner uploaded them; the ids are in `SoundIds`. Nobody has listened to them in the game yet.
 - An owner console (Settings > Owner console): gifts, events, raids, messages to one or all servers, kick, ban. `AdminService` checks every request against the owner of the game on Roblox; in Studio everybody may use it.
 - The changelog for testers: `docs/changelogs/2026-12-24.md`.
 
-**Nothing of pull requests 5 and 7 has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`.
+**Nothing of pull requests 5, 7 and 10 has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`.
 
 Waiting for the owner:
-- All eleven picture sheets are uploaded and must not change: new pictures start sheet 12 (`PICTURES.md`).
-- Create passes, products and badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
+- Sound: `effects_more` and the newer music stay silent in the game although their ids are in. Probably a missing permission on Roblox: steps in `AUDIO.md`. `effects_new.ogg` has to be uploaded.
+- Pictures: `sheet_8.png` has to be uploaded again (the copy on Roblox lost its transparency; until then those models are drawn live) and `sheet_12.png` for the first time. The other sheets must not change (`PICTURES.md`).
+- Create the products and the other 15 badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 
 Not finished:
