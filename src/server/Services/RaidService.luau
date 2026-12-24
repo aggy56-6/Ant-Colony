@@ -10,6 +10,7 @@ local Types = require(Shared.Types)
 local Bots = require(Shared.Config.Bots)
 local Raids = require(Shared.Config.Raids)
 local Territories = require(Shared.Config.Territories)
+local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Economy = require(Shared.Logic.Economy)
 local Lineup = require(Shared.Logic.Lineup)
 local Clock = require(Shared.Util.Clock)
@@ -41,11 +42,12 @@ type Raid = {
 	goesAt: number,
 	loot: number,
 }
-type Watch = { nextAt: number, count: number, losses: number, last: string? } -- one for each player
-type Hold = { holder: string, attempt: number, nextAt: number } -- one for each place that is wanted back
+type Watch = { nextAt: number, count: number, losses: number, last: string?, held: number? } -- one for each player
+type Hold = { holder: string, attempt: number, nextAt: number, held: number? } -- one for each place that is wanted back
 
 local STEP = 1
 local SOON = 15 -- seconds until the next try when nothing fits just now
+local LESSON = 300 -- seconds at most that an attack waits for its player to finish a walkthrough
 local WALK_HOME = 90 -- seconds after which a party on its way home is out of sight anyway
 local NOBODY = "neutral" -- how TerritoryService signs for the wild ants
 
@@ -349,7 +351,7 @@ local function plunder(raid: Raid)
 	local most = Economy.packSugar(colony.data, 0, Raids.LOOT_MINUTES / 60)
 	local share = if worth > 0 then math.min(Raids.LOOT_SHARE, most / worth) else 0
 	if next(BuildingService.rob(colony, share)) then
-		colony:toast("bad", `{raid.by} carried off some of your goods!`)
+		colony:toast("war", `{raid.by} carried off some of your goods!`)
 	end
 	lost(raid)
 	close(raid)
@@ -428,12 +430,18 @@ local function watch(colony: Colony, now: number)
 	if now < row.nextAt then
 		return
 	end
+	if Walkthroughs.busy(colony.data.settings) and now - (row.held or now) < LESSON then
+		row.held = row.held or now -- since when; only an attack sets it back, so nobody can hide in lessons
+		row.nextAt = now + SOON
+		return
+	end
 	local strength = TerritoryService.peak(colony.id)
 	-- nobody loses anything while they are down in the mound
 	if against(colony) >= (if strength >= Raids.TWO_AT then 2 else 1) or MinigameService.playing(colony) then
 		row.nextAt = now + SOON
 	elseif strike(colony, row, (row.count + 1) % Raids.PUSH_EVERY == 0) then
 		row.count += 1
+		row.held = nil
 		row.nextAt = now + between(Raids.GAP)
 	else
 		row.nextAt = now + SOON
@@ -465,7 +473,12 @@ local function want(def: Types.TerritoryDef, retake: Types.Retake, now: number)
 	then
 		hold.nextAt = now + SOON
 		return
+	elseif Walkthroughs.busy(holder.data.settings) and now - (hold.held or now) < LESSON then
+		hold.held = hold.held or now
+		hold.nextAt = now + SOON
+		return
 	end
+	hold.held = nil
 	hold.nextAt = now + between(retake.every)
 	local raid = begin(holder, def.id, "Wild ants", Territories.kinds[def.kind].matches ~= nil, nil)
 	raid.retake = retake

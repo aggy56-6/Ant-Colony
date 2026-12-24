@@ -11,7 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local WIDTH, HEIGHT, HORIZON = 1600, 900, 540 -- the layout, in virtual pixels
 local COUNT, GAP, SPEED = 11, 190, 95
-local SHORTEST = 4.6 -- seconds; a new player reads the words, however fast the game is there
+local SHORTEST = 5.6 -- seconds; a new player reads the words, however fast the game is there
 local LONGEST = 40 -- past this the game is shown whatever happened
 local SLOW = 12 -- from when on it says that it takes a little longer
 local FADE = 0.8
@@ -117,10 +117,15 @@ local player = Players.LocalPlayer :: Player
 local still = GuiService.ReducedMotionEnabled
 local gui = Instance.new("ScreenGui")
 gui.Name = "Loading"
-gui.IgnoreGuiInset = true
+gui.ScreenInsets = Enum.ScreenInsets.None -- to every edge of the glass, beside a notch and under its rounded corners too
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 1000
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local room = Instance.new("ScreenGui") -- empty: as large as what no notch or home bar covers
+room.Name = "LoadingRoom"
+room.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+room.ResetOnSpawn = false
 
 local back = Instance.new("CanvasGroup") -- fades as one picture at the end
 back.Size = UDim2.fromScale(1, 1)
@@ -231,11 +236,17 @@ local function step()
 	local t = os.clock() - started
 	local ready = player:GetAttribute("ClientReady") == true
 	returning = ready and player:GetAttribute("Returning") == true
-	local size = gui.AbsoluteSize
+	-- the picture reaches every edge, its words stay clear of the notch
+	local safe = room.AbsoluteSize
+	if safe.X <= 0 or safe.Y <= 0 then
+		safe = gui.AbsoluteSize
+	end
+	local aside = room.AbsolutePosition + safe / 2 - gui.AbsolutePosition - gui.AbsoluteSize / 2
+	layer.Position = UDim2.new(0.5, aside.X, 0.5, aside.Y)
 	local swell = if leaving and not still
 		then 1 + 0.12 * math.min(1, (os.clock() - leaving) / FADE) ^ 2
 		else 1
-	scale.Scale = math.max(0.36, math.min(size.X / 1560, size.Y / 860)) * swell
+	scale.Scale = math.min(safe.X / 1560, safe.Y / 860) * swell
 
 	-- as far as the time says, but never full before the game is there
 	local far = math.min(1, t / SHORTEST)
@@ -282,7 +293,8 @@ local function step()
 end
 step()
 local loop = RunService.RenderStepped:Connect(step)
-gui.Parent = player:WaitForChild("PlayerGui")
+local playerGui = player:WaitForChild("PlayerGui")
+room.Parent, gui.Parent = playerGui, playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
 local pressed = false
@@ -313,3 +325,4 @@ fade:Play()
 task.wait(FADE + 0.05)
 loop:Disconnect()
 gui:Destroy()
+room:Destroy()

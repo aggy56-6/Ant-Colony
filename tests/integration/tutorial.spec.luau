@@ -5,7 +5,7 @@ local arrange = require("../support/layout")
 local PHONE = roblox.Vector2.new(812, 375)
 local Enum = roblox.Enum
 
-local LOADING = 4.6 -- seconds the loading screen stays at least
+local LOADING = 5.6 -- seconds the loading screen stays at least
 local function boot(options)
 	options = options or {}
 	options.viewport = options.viewport or PHONE
@@ -440,7 +440,7 @@ return {
 				local at = w.camera.CFrame
 				h:advance(1, 1 / 30)
 				t.eq(w.camera.CFrame, at, "on its first picture")
-				h:advance(1.5, 1 / 30)
+				h:advance(2.5, 1 / 30)
 				t.eq(w.gui:FindFirstChild("Loading"), nil)
 				t.ok(film(w))
 			end

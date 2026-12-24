@@ -28,6 +28,7 @@ local toneOf: { [string]: { tone: string, icon: string } } = {
 	info = { tone = "dew", icon = "flag" },
 	good = { tone = "leaf", icon = "yes" },
 	bad = { tone = "berry", icon = "no" },
+	war = { tone = "berry", icon = "swarm" }, -- somebody attacks; not said during a lesson
 	reward = { tone = "honey", icon = "gift" },
 	trophy = { tone = "honey", icon = "trophy" },
 }

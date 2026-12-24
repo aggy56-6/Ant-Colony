@@ -825,6 +825,29 @@ local SHOTS = {
 		end,
 	},
 	{
+		"event_popup",
+		function(w)
+			local events =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/EventController", w.env)
+			w.State.world.event = { endsAt = 0, nextAt = 0 }
+			w.State.world.nightMarket.open = false
+			w.env.spawn(events.Start)
+			w.State.world.event = { id = "bloom", endsAt = w.h.epoch + w.h.time + 480, nextAt = 0 }
+		end,
+	},
+	{
+		"event_boss",
+		function(w)
+			local events =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/EventController", w.env)
+			w.State.world.event = { endsAt = 0, nextAt = 0 }
+			w.State.world.nightMarket.open = false
+			w.env.spawn(events.Start)
+			w.State.world.event = { id = "mantis", endsAt = w.h.epoch + w.h.time + 900, nextAt = 0 }
+			w.State.world.boss = { unit = "boss_mantis", name = "The Old Mantis", hp = 900, maxHp = 1000 }
+		end,
+	},
+	{
 		"raid_card",
 		function(w)
 			local raid =
@@ -1193,6 +1216,7 @@ end
 -- idle motion, which takes a third of the time and leaves every word in the same place.
 local function stage(shot, size, still)
 	local h = Harness.new({
+		loading = true,
 		motion = not still or shot.moving == true,
 		viewport = roblox.Vector2.new(size[1], size[2]),
 	})

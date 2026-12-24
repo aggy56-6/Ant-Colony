@@ -79,7 +79,7 @@ The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is thr
 
 ## The first minutes
 
-**Loading** (`src/first/Loading.client.luau`) uses nothing that has to load. It stays at least 4.6 s, so its few words can be read; someone who has finished the tutorial may tap it away as soon as the game is ready (`Main.client` sets the player attributes `ClientReady` and `Returning`). When it starts to fade it sets `Entering`; the film stands still on its first picture until then, and the tutorial waits too.
+**Loading** (`src/first/Loading.client.luau`) uses nothing that has to load. It fills the whole glass (`ScreenInsets.None`), with its words inside the safe area, and stays at least 5.6 s, so its few words can be read; someone who has finished the tutorial may tap it away as soon as the game is ready (`Main.client` sets the player attributes `ClientReady` and `Returning`). When it starts to fade it sets `Entering`; the film stands still on its first picture until then, and the tutorial waits too.
 
 **The film** (`World/Cutscene`, 7 s) never plays for someone who has played or uses reduced motion. It ends on the game camera's own view and melts into it; skipping closes its bars like an eye and opens them at home.
 

@@ -213,4 +213,124 @@ return {
 		end
 		w.h:assertClean()
 	end,
+
+	-- Whoever owns it all already, or can pay for nothing, gets through every lesson: to its end, or to a wait that says so.
+	["no lesson is a dead end, for the richest and for the poorest"] = function(t)
+		local function wealthy(colony, h)
+			local data = colony.data
+			data.sugar, data.amber = 1e12, 1e4
+			for _, def in h:shared("Config/Research").list do
+				data.research.done[def.id] = true
+			end
+			for x = 0, 7 do
+				for z = 0, 7 do
+					if x < h:shared("Logic/Grid").CHUNKS and z < h:shared("Logic/Grid").CHUNKS then
+						data.land[`{x},{z}`] = true
+					end
+				end
+			end
+			for i, id in { "queens_court", "tinker_burrow", "granary", "soldier_den" } do
+				data.buildings["900" .. i] = {
+					id = id,
+					x = 2 + i * 7,
+					z = 40,
+					rot = 0,
+					built = true,
+					stored = 0,
+					lastTick = 0,
+					worker = false,
+				}
+			end
+			data.claims.queens_court = true
+			data.queens.freeRollUsed = true
+			data.stats.craft, data.stats.capture = 40, 60
+			data.shop.items = {} -- and the shelf is empty
+		end
+		local function broke(colony)
+			colony.data.sugar, colony.data.amber = 0, 0
+			colony.data.shop.items = {}
+		end
+		for name, before in { rich = wealthy, poor = broke } do
+			local w = boot({
+				before = function(colony, h)
+					colony.data.settings.walksDone = "abcdefghijklmnopqrstuvwxyz"
+					before(colony, h)
+				end,
+			})
+			w.State.me.settings.tips = false -- nothing is offered in between
+			for _, walk in w.Walks.list do
+				w.Bridge.walk:Fire(walk.id)
+				w.h:advance(3)
+				t.ok(card(w), `{name} {walk.id}: it begins`)
+				local tag = w.gui.Guide.Root:FindFirstChild("Tag", true)
+				t.ok(tag.Visible, `{name} {walk.id}: says its goal`)
+				local text
+				local over = until_(w, 120, function()
+					if walk.id == "outpost" then
+						local at = w.h:shared("Config/Territories").byId["pebble_" .. w.colony.slot].position
+						w.player.Character:PivotTo(roblox.CFrame.new(at.X, 4, at.Z))
+					end
+					text = card(w) or text
+					if card(w) then
+						obey(w)
+					end
+					local now = w.data.settings.walk or ""
+					return now == "" or now:sub(-1) == "-"
+				end)
+				if not over then
+					for _, d in w.gui.Overlay.Root:GetDescendants() do
+						if d:IsA("TextLabel") then
+							print(d.Text)
+						end
+					end
+					print(w.Guide.aimed)
+				end
+				t.ok(over, `{name} {walk.id}: stuck at "{text}"`)
+				w.Bridge.open:Fire(nil)
+				w.Bridge.cancel:Fire()
+				w.h:advance(2)
+			end
+			w.h:assertClean()
+		end
+	end,
+
+	["a fight, a window and an event leave it on; after a long film it asks first"] = function(t)
+		local w = boot({ before = rich })
+		w.Bridge.walk:Fire("shield")
+		w.h:advance(3)
+		local first = t.ok(card(w))
+		w.h:serverModule("World").set({ "boss" }, { unit = "boss_mantis", name = "M", hp = 5, maxHp = 5 })
+		w.h:serverModule("Services/ColonyService").get(w.player):toast("war", "Somebody attacks!")
+		w.h:advance(2)
+		t.eq(card(w), first, "a boss is no reason to stop")
+		for _, toast in w.gui.Overlay.Root.Toasts:GetDescendants() do
+			t.ok(not (toast:IsA("TextLabel") and toast.Text:find("attacks")), "and nobody shouts")
+		end
+		w.h:serverModule("World").set({ "boss" }, nil)
+		w.Bridge.open:Fire("shop")
+		w.h:advance(2)
+		w.Bridge.open:Fire(nil)
+		w.h:advance(2)
+		t.eq(card(w), first, "nor is a window")
+		w.Bridge.play:Fire(true)
+		w.h:advance(5)
+		t.eq(card(w), nil, "hidden during a game")
+		w.Bridge.play:Fire(false)
+		w.h:advance(1)
+		t.eq(card(w), first, "a short one")
+		w.Bridge.play:Fire(true)
+		w.h:advance(80)
+		w.Bridge.play:Fire(false)
+		w.h:advance(10)
+		t.eq(card(w), nil)
+		t.ok(w.data.settings.walk:find("-$"), "it sleeps")
+		local ask = until_(w, 30, function()
+			return card(w)
+		end)
+		t.ok(ask and ask:find("go on"), ask)
+		w.h:advance(12)
+		t.eq(card(w), nil, "no answer is an answer")
+		t.eq(w.data.settings.walk, "")
+		w.h:assertClean()
+	end,
 }

@@ -629,7 +629,7 @@ local function finish(state: State, winner: string)
 	if host and state.def.kind == "Home" then
 		place = host.data.identity.name
 		host:toast(
-			"bad",
+			"war",
 			`{nameOf(winner)} has taken over your mound. March soldiers to its centre to win it back!`
 		)
 	end
@@ -658,10 +658,10 @@ local function lower(state: State, by: string)
 		put(state, "capturer", nil)
 		host:toast("good", "Your mound is yours again!")
 		if loser then
-			loser:toast("bad", `{nameOf(by)} drove you out of their mound`)
+			loser:toast("war", `{nameOf(by)} drove you out of their mound`)
 		end
 	elseif loser then
-		loser:toast("bad", `{nameOf(by)} took down your flag at {state.def.name}`)
+		loser:toast("war", `{nameOf(by)} took down your flag at {state.def.name}`)
 	end
 end
 
@@ -679,7 +679,7 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 			local raider = ColonyService.resident(leader)
 			if owner and not (raider and raider.wild) then -- raids are announced by RaidService
 				local place = if state.def.kind == "Home" then "the mound you occupy" else state.def.name
-				owner:toast("bad", `{nameOf(leader)} is attacking {place}!`)
+				owner:toast("war", `{nameOf(leader)} is attacking {place}!`)
 			end
 		end
 		put(state, "progress", math.max(0, pub.progress - step))
@@ -696,7 +696,7 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 		put(state, "capturer", leader)
 		local host = resident(state)
 		if host and state.def.kind == "Home" then
-			host:toast("bad", `{nameOf(leader)} is raiding your mound!`)
+			host:toast("war", `{nameOf(leader)} is raiding your mound!`)
 		end
 	end
 	put(state, "progress", math.min(1, pub.progress + step))
@@ -718,7 +718,7 @@ local function reclaim(state: State, dt: number)
 		setOwner(state, nil)
 		garrison(state)
 		if loser then
-			loser:toast("bad", `The wild ants took back {state.def.name}`)
+			loser:toast("war", `The wild ants took back {state.def.name}`)
 		end
 	end
 end

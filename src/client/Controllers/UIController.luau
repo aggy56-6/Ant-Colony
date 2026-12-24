@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local UI = Client.UI
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Daily = require(Shared.Config.Daily)
@@ -191,7 +192,9 @@ end
 
 -- During the tutorial only what went wrong is said here: the card has the floor.
 local function toast(kind: string, text: string)
-	if playing then
+	if kind == "war" and Calm.guided then
+		return -- nobody is called away from a lesson
+	elseif playing then
 		Bridge.aside:Fire(kind, text)
 	elseif
 		toasts and (kind == "bad" or (tonumber(State.me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE)

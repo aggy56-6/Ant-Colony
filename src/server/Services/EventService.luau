@@ -60,9 +60,6 @@ local function summon(unitId: string)
 	bossPaid = {}
 	local hp = math.ceil(u.hp)
 	World.set({ "boss" }, { unit = unitId, name = def.name, hp = hp, maxHp = hp })
-	each(function(colony)
-		colony:toast("info", `{def.name} has taken the Picnic! Send your armies.`)
-	end)
 end
 
 local function reportBossDamage(u: Unit)
@@ -184,7 +181,7 @@ end
 
 ---------------------------------------------------------------- schedule
 
--- Starts an event now. Nothing happens if one is already running.
+-- Starts an event now; clients see it in World and announce it (EventController). Nothing happens if one is already running.
 function EventService.begin(id: string)
 	if World.root.event.id then
 		return
@@ -198,7 +195,6 @@ function EventService.begin(id: string)
 	)
 	each(function(colony)
 		colony:setSource("event", def.modifiers)
-		colony:toast("info", `{def.name}: {def.desc}`)
 	end)
 	if def.outposts then
 		placeOutposts(def.outposts)
