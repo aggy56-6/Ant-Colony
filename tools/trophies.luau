@@ -177,12 +177,15 @@ for _, arg in process.args do
 	assert(found, `no such number: {name}`)
 end
 
-local bosses, bossOdds, length = {}, 0, 0
+local bosses, bossOdds, length, weights = {}, 0, 0, 0
 for _, event in Events.list do
-	length += event.chance / 100 * event.duration
+	weights += event.chance
+end
+for _, event in Events.list do
+	length += event.chance / weights * event.duration
 	if event.boss then
-		table.insert(bosses, { unit = event.boss, chance = event.chance / 100 })
-		bossOdds += event.chance / 100
+		table.insert(bosses, { unit = event.boss, chance = event.chance / weights })
+		bossOdds += event.chance / weights
 	end
 end
 local BOSSES_AN_HOUR = 3600 / (Game.EVENT_GAP + Game.EVENT_CHANCE * length) * Game.EVENT_CHANCE * bossOdds

@@ -30,6 +30,7 @@ return {
 		ClaimAway = { args = {}, rate = 1 }, -- everything that waits, into the player's hands; result { [material] = amount }
 		Sell = { args = { T.optional(id) }, rate = 5 }, -- nil = everything
 		BuyItem = { args = { id, T.int(1, 10) }, rate = 15 },
+		WishItem = { args = { T.optional(id) }, rate = 5 }, -- the shop brings it soon; nil = no wish any more
 		WishBuilding = { args = { id }, rate = 5 }, -- says which building a Robux purchase is for; result = product id
 		BuyNightItem = { args = { id }, rate = 5 },
 		SetAutoBuy = { args = { id, T.bool }, rate = 5 },

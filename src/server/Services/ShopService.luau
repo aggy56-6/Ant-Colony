@@ -9,6 +9,7 @@ local Shop = require(Shared.Config.Shop)
 local Buildings = require(Shared.Config.Buildings)
 local Economy = require(Shared.Logic.Economy)
 local Pick = require(Shared.Logic.Pick)
+local Stock = require(Shared.Logic.Stock)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
@@ -81,15 +82,6 @@ local function nextDelivery(): number
 	return (Clock.now() // Game.SHOP_RESTOCK + 1) * Game.SHOP_RESTOCK
 end
 
-local function restock(colony: Colony)
-	local slots = math.floor(colony:stat("shop.slots"))
-	colony:set({ "shop" }, {
-		restockAt = nextDelivery(),
-		items = Economy.rollShop(colony.data, colony:stat("shop.luck"), slots, roll),
-	})
-	autoBuy(colony)
-end
-
 local function findItem(colony: Colony, id: string): Types.ShopItem?
 	for _, item in colony.data.shop.items do
 		if item.id == id then
@@ -99,7 +91,30 @@ local function findItem(colony: Colony, id: string): Types.ShopItem?
 	return nil
 end
 
+local function restock(colony: Colony)
+	local shop = colony.data.shop
+	shop.tier = Stock.tier(colony.data)
+	local slots, steps = math.floor(colony:stat("shop.slots")), math.floor(colony:stat("shop.steps"))
+	local new = Stock.restock(colony.data, colony:stat("shop.luck"), slots, steps, roll)
+	local there = shop.wish ~= nil and findItem(colony, shop.wish) ~= nil
+	colony:set({ "shop" }, {
+		restockAt = nextDelivery(),
+		items = new.items,
+		tier = shop.tier,
+		since = new.since,
+		wish = shop.wish,
+		wishSince = new.wishSince,
+	})
+	local wish = if shop.wish then findItem(colony, shop.wish) else nil
+	if wish and wish.stock > 0 and not there then
+		colony:toast("good", `Your wish came true: {Buildings.get(wish.id).name} is in the shop!`)
+	end
+	autoBuy(colony)
+end
+
 ---------------------------------------------------------------- night market
+
+local missed: { [string]: number } = {} -- nights in a row a row of the shelves was not drawn
 
 local function setNightMarket(isOpen: boolean)
 	local items: { { id: string, amber: number, stock: number } } = {}
@@ -108,15 +123,20 @@ local function setNightMarket(isOpen: boolean)
 			local rows = table.clone(shelf.rows)
 			for _ = 1, shelf.slots do
 				local row = Pick.weighted(rows, function(r)
-					return r[2]
+					local nights = missed[r[1]] or 0
+					return if nights >= Shop.nightMarket.wait then 1e6 * nights else r[2] * (1 + nights)
 				end, roll()) :: { any }
 				table.remove(rows, table.find(rows, row) :: number)
+				missed[row[1]] = -1 -- none of these nights
 				local def = Buildings.get(row[1])
 				table.insert(items, {
 					id = def.id,
 					amber = def.amber :: number,
 					stock = random:NextInteger(1, row[3]),
 				})
+			end
+			for _, row in shelf.rows do
+				missed[row[1]] = (missed[row[1]] or 0) + 1
 			end
 		end
 	end
@@ -209,6 +229,9 @@ function ShopService.Start()
 				table.remove(items, i) -- retired from the catalogue
 			end
 		end
+		if colony.data.shop.wish and not Buildings.byId[colony.data.shop.wish] then
+			colony.data.shop.wish = nil
+		end
 		task.defer(function() -- after shop.luck and shop.slots are known
 			if ColonyService.get(colony.player) ~= colony then
 				return
@@ -240,6 +263,17 @@ function ShopService.Start()
 			return false, "Not in stock right now"
 		end
 		return buy(colony, item, count)
+	end)
+	-- A new wish starts counting from nothing, or an old one could be traded for something far greater at the last moment.
+	ColonyService.handle("WishItem", function(colony, id: string?)
+		local def = if id then Buildings.byId[id] else nil
+		if id and not (def and Stock.wishable(colony.data, def)) then
+			return false, "You can't wish for that yet"
+		elseif id ~= colony.data.shop.wish then
+			colony:set({ "shop", "wishSince" }, 0)
+			colony:set({ "shop", "wish" }, id)
+		end
+		return true
 	end)
 	ColonyService.handle("BuyNightItem", buyNightItem)
 	ColonyService.handle("SetAutoBuy", function(colony, id, on)

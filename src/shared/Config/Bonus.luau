@@ -2,6 +2,17 @@
 -- Small Amber for playing: drops that land on a player's own ground, and the first place captured each day.
 return {
 	FIRST_LAND = 10, -- the first capture of a UTC day
+	-- While an event with `drops` runs: single pieces around every player, on anybody's land, not counted in perDay.
+	shower = {
+		most = 15, -- for one player in one shower
+		amber = 1,
+		first = 3, -- seconds after the event began
+		gap = 1.5, -- after one was picked up or faded
+		stay = 25,
+		near = 35, -- studs from the player
+		far = 75,
+		yard = 900, -- half the width of the ground they may fall on
+	},
 	drops = {
 		perDay = 20,
 		first = { 60, 150 }, -- seconds after joining, at random between the two

@@ -182,6 +182,7 @@ export type EventDef = {
 	modifiers: { Modifier }, -- applied to every colony while active
 	marketShift: number, -- added to every price, 0.25 = +25%
 	boss: string?, -- unit id of the boss placed at the Picnic
+	drops: boolean?, -- Amber rains all over the yard, see Config/Bonus.shower
 	outposts: number?, -- event outposts held by enemies
 	sky: string, -- key into Models/World/Sky
 }
@@ -216,6 +217,16 @@ export type HourlySlot = {
 export type ArmySlot = { name: string, target: string?, queue: { string }? }
 export type CraftSlot = { recipe: string, doneAt: number }
 export type ShopItem = { id: string, stock: number }
+
+-- See Logic/Stock for everything but the shelves
+export type ShopState = {
+	restockAt: number,
+	items: { ShopItem },
+	tier: number, -- place in Rarity.order the player has reached; never goes down
+	since: { [string]: number }, -- rarity -> restocks since one of it or better came
+	wish: string?, -- the building the player asked for
+	wishSince: number,
+}
 
 export type Profile = {
 	version: number,
@@ -254,7 +265,7 @@ export type Profile = {
 	challenges: { claimed: { [string]: number }, best: { [string]: number }, day: number }, -- steps paid; see Config/Challenges; last UTC day counted
 	trial: Trial,
 	bonus: { day: number, drops: number, land: boolean }, -- of UTC `day`: amber drops picked up, first capture paid
-	shop: { restockAt: number, items: { ShopItem } },
+	shop: ShopState,
 	armies: { [string]: ArmySlot }, -- "1".."4"
 	assign: { [string]: string }, -- barracks uid -> army key
 	stats: { [string]: number }, -- lifetime counters

@@ -471,6 +471,7 @@ return {
 	-- Night Market: amber-only stock, drawn at each opening. Every shelf shows `slots` of its rows, so each night has
 	-- something for a young colony, for a grown one and for the very biggest.
 	nightMarket = {
+		wait = 3, -- nights in a row a row can be missing; then it goes first
 		shelves = { -- rows: { building id, weight, max stock }
 			{
 				slots = 1, -- the great ones

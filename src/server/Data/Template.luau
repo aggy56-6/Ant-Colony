@@ -55,7 +55,7 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 		challenges = { claimed = {}, best = {}, day = 0 },
 		bonus = { day = 0, drops = 0, land = false },
 		trial = { score = 0, wave = 0, opening = 0, lastWave = 0, lastAmber = 0, day = 0, today = 0 },
-		shop = { restockAt = 0, items = {} },
+		shop = { restockAt = 0, items = {}, tier = 1, since = {}, wishSince = 0 },
 		armies = { ["1"] = { name = "Army 1" } },
 		assign = {},
 		stats = {},

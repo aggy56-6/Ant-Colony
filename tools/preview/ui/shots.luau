@@ -492,6 +492,14 @@ local SHOTS = {
 	{ "shop", screen("shop") },
 	{ "shop_barracks", screen("shop", "barracks") },
 	{
+		"shop_wish",
+		function(w)
+			w.Bridge.open:Fire("shop", "foragers")
+			w.h:advance(0.5)
+			w.scroll("Windows", 1330)
+		end,
+	},
+	{
 		"shop_scrolled",
 		function(w)
 			w.Bridge.open:Fire("shop", "foragers")

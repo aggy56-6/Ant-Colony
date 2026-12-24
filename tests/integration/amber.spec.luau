@@ -371,6 +371,7 @@ return {
 
 	["amber drops: on free ground of their own, taken from nearby, capped each day"] = function(t)
 		local h = boot({ epoch = 1.8e9 // DAY * DAY + 600 })
+		h:shared("Config/Game").EVENT_CHANCE = 0 -- a shower would put them elsewhere
 		local p, c = join(h, "A", 1)
 		local other = join(h, "B", 2)
 		local Bonus = h:shared("Config/Bonus")
@@ -428,6 +429,7 @@ return {
 
 	["amber drops fade when nobody comes, and wait for the end of the tutorial"] = function(t)
 		local h = boot()
+		h:shared("Config/Game").EVENT_CHANCE = 0
 		local p, c = join(h, "A", 1)
 		local _, novice = join(h, "B", 2)
 		novice:set({ "settings", "tutorial" }, 40)

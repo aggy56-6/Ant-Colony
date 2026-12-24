@@ -110,3 +110,9 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
 - On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
 - Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".
+
+## Good times and the shop's promises
+
+- `/event digging`, `lucky`, `helpers`, `sugar`, `shower`. Good: each has its own light and its own things in the air (brown clods, green and gold sparks, seeds, white sugar, falling amber), and the day looks normal afterwards.
+- During the shower: glowing amber lands a short run away, on open ground, up to 15 times. Report any that can't be reached.
+- Shop: tap "Wish" on something that is not there. The line under the clock names it and counts down; tapping the line goes to its tab.
