@@ -64,8 +64,9 @@ local function covering(): string?
 	if overlay and overlay:FindFirstChild("Dialog", true) then
 		return "dialog"
 	end
-	for _, child in if overlay then overlay:GetChildren() else {} :: { Instance } do
-		if child:IsA("TextButton") and child.Modal and child.Visible then
+	for _, child in (if overlay then overlay:GetChildren() else {}) :: { Instance } do
+		local over = child :: any
+		if child:IsA("TextButton") and over.Modal and over.Visible then
 			return "dialog" -- a queen arrives
 		end
 	end
