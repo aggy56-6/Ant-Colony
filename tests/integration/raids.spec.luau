@@ -20,7 +20,7 @@ local function boot(options)
 	local function put(colony, id, x, z)
 		uid += 1
 		local b = { id = id, x = x, z = z, rot = 0, built = true, stored = 0, lastTick = 0, worker = false }
-		colony.data.buildings[tostring(uid)] = b
+		colony:set({ "buildings", tostring(uid) }, b)
 		return b
 	end
 	-- `barracks` stand ready; `new` keeps the protection
@@ -123,6 +123,7 @@ return {
 		local me, p = g.join(1, STRONG)
 		g.Config.MOUND = 0
 		g.Bots.set(1)
+		me.joinedAt -= 1000 -- has been here for a while
 		g.h:advance(40)
 		g.own(me, "dew_1")
 		t.ok(g.Raids.now(me, true))
