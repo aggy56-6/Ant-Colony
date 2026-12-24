@@ -207,7 +207,9 @@ function Escort.run(slot: string, course: Course)
 			end
 			return nil, { at = plot.Position, height = 14, radius = 12 } -- the button is not there yet
 		end
-		if s.answer then
+		if mode == "spell" then
+			return "spell:cast", nil
+		elseif s.answer then
 			return if not answered and (wrong >= WRONG or since > HELP) then "answer:" .. s.answer else nil,
 				nil
 		elseif s.place then
@@ -406,7 +408,9 @@ function Escort.run(slot: string, course: Course)
 				card.show(
 					now,
 					Pointer.kind(),
-					if over == "window" or mode == "land"
+					if over == "window"
+							or mode == "land"
+							or mode == "spell"
 						then "inside"
 						elseif mode == "place" then "placing"
 						elseif (now.place or now.building) and not atHome() then "away"

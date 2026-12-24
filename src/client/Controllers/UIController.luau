@@ -361,6 +361,10 @@ function UIController.Start()
 			build() -- so it swings in now, not unseen behind the film
 		end
 	end)
+	-- Aiming a spell needs the whole view; its own bar has all there is to press.
+	Bridge.mode:Connect(function(mode: string?)
+		guis.Hud.Enabled = mode ~= "spell" and guis.Windows.Enabled
+	end)
 	Bridge.play:Connect(function(on: boolean)
 		playing = on
 		for _, name in { "Hud", "Windows", "Overlay" } do

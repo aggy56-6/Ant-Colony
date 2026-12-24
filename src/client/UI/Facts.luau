@@ -14,6 +14,7 @@ local Queens = require(Shared.Config.Queens)
 local Quests = require(Shared.Config.Quests)
 local Raids = require(Shared.Config.Raids)
 local Research = require(Shared.Config.Research)
+local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Economy = require(Shared.Logic.Economy)
@@ -587,6 +588,17 @@ function Facts.spoils(
 			text = if avenging then "They beat you. Hit back!" else "Only if they fight back",
 		},
 	}
+end
+
+-- Why this queen can't cast her spell right now; nil when she can.
+function Facts.spellTrouble(me: Types.PlayerState, queen: string, now: number): string?
+	local wait = me.spells.readyAt - now
+	if not table.find(me.queens.equipped, queen) or not Spells.byQueen[queen] then
+		return "Only a crowned queen casts spells"
+	elseif wait > 0 then
+		return `Your spell is ready in {Format.time(math.ceil(wait))}`
+	end
+	return nil
 end
 
 -- Soldiers that the barracks of one army can field.

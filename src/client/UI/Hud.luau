@@ -16,6 +16,7 @@ local Goals = require(Shared.Config.Goals)
 local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Shop = require(Shared.Config.Shop)
+local Spells = require(Shared.Config.Spells)
 local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Economy = require(Shared.Logic.Economy)
 local Protection = require(Shared.Logic.Protection)
@@ -556,6 +557,7 @@ function Hud.mount(layer: Instance): Hud
 	-- New-player protection: only there while it lasts
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
 	local gamesChip: { button: TextButton, label: TextLabel }? = nil -- only there while one of the Ant Games is ready
+	local spellChip: { button: TextButton, label: TextLabel }? = nil -- only when a queen's spell is ready, or nearly
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
 	for i, boost in Shop.boosts do
 		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
@@ -612,6 +614,19 @@ function Hud.mount(layer: Instance): Hud
 		if gamesChip then
 			gamesChip.label.Text = `{games} ready`
 		end
+		local rest = me().spells.readyAt - Clock.now()
+		local spell = Facts.met(me()) >= 10 and me().queens.equipped[1] ~= nil and rest < Spells.SOON
+		if spell and not spellChip then
+			local button, label = chip(2, "queens", open("colony", "spells"))
+			button.Name = "Spell"
+			spellChip = { button = button, label = label }
+		elseif spellChip and not spell then
+			spellChip.button:Destroy()
+			spellChip = nil
+		end
+		if spellChip then
+			spellChip.label.Text = if rest > 0 then Format.time(math.ceil(rest)) else "Spell!"
+		end
 		local safe = me().derived.protectedUntil
 		if safe and not shieldChip then
 			local button, label = chip(0, "shield", aboutProtection)
@@ -625,7 +640,14 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = known and (not compact or not (gamesChip or safe) or event.id ~= nil)
+		eventChip.Visible = known and (not compact or not (gamesChip or spellChip or safe) or event.id ~= nil)
+		if spellChip and compact then
+			local others = 0
+			for _, c in chips:GetChildren() :: { any } do
+				others += if c:IsA("GuiObject") and c.Name ~= "Spell" and c.Visible then 1 else 0
+			end
+			spellChip.button.Visible = others < 4
+		end
 	end)
 
 	local purseRows: { Frame } = {}

@@ -46,8 +46,8 @@ local GATE = Vector3.new(0, 0, 16 - Game.PLOT_TILES * Game.TILE / 2) -- just ins
 
 type Spot = { id: string, x: number, z: number, rot: number }
 type Pending = Spot & { marker: Model }
-type Session = {
-	name: string, -- "place" | "move" | "land" | "hammer"
+export type Session = {
+	name: string, -- "place" | "move" | "land" | "hammer" | "spell"
 	uid: string?, -- the building being moved
 	trove: Trove.Trove,
 	step: (dt: number) -> (),
@@ -811,6 +811,11 @@ local function onTap(input: InputObject)
 	end
 end
 
+-- For a mode that lives elsewhere: it shares the taps, the keys and the ways out of the others. Bridge.cancel ends it.
+function PlacementController.enter(name: string, detail: string?): Session
+	return enter(name, detail)
+end
+
 function PlacementController.mode(): string?
 	return if session then session.name else nil
 end
@@ -846,7 +851,11 @@ function PlacementController.Init()
 	end)
 	Bridge.cancel:Connect(exit)
 	Bridge.open:Connect(function(screen)
-		if screen and session and (session.name == "place" or session.name == "move") then
+		if
+			screen
+			and session
+			and (session.name == "place" or session.name == "move" or session.name == "spell")
+		then
 			exit()
 		end
 	end)

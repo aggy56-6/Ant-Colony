@@ -11,6 +11,7 @@ return {
 	hammer = Signal.new() :: Signal.Signal<boolean>, -- hammer mode: tapping a building selects it for editing
 	cancel = Signal.new() :: Signal.Signal<>, -- leave any world mode
 	warCamera = Signal.new() :: Signal.Signal<boolean>, -- overhead view (War Table)
+	aim = Signal.new() :: Signal.Signal<string>, -- aim the spell of this crowned queen, from above
 	arrived = Signal.new() :: Signal.Signal<>, -- the avatar was put somewhere: look where it looks
 	sprint = Signal.new() :: Signal.Signal<>, -- run button: start or stop running
 
@@ -19,7 +20,7 @@ return {
 	cinema = Signal.new() :: Signal.Signal<boolean>, -- a film is on: the interface is out of the way
 	play = Signal.new() :: Signal.Signal<boolean>, -- one of the Ant Games has begun: the yard's interface is hidden meanwhile
 	aside = Signal.new() :: Signal.Signal<string, string>, -- a toast that came during one, (kind, text)
-	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | nil, detail (e.g. building id)
+	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | "spell" | nil, detail (e.g. building id)
 	selected = Signal.new() :: Signal.Signal<string?>, -- own building uid tapped, nil = deselected
 	ask = Signal.new() :: Signal.Signal<any>, -- a yes/no question over everything, a Popups.Question
 	territoryTapped = Signal.new() :: Signal.Signal<string>, -- territory id tapped in the world or war view

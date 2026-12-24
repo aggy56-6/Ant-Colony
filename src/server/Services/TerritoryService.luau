@@ -903,7 +903,7 @@ local function step(dt: number)
 	local intruders: { [string]: number } = {}
 	for _, u in sim.units do
 		local zone = u.zone
-		if not u.alive then
+		if not u.alive or u.conjured then
 			continue
 		end
 		local goal = u.goal
@@ -985,7 +985,7 @@ function TerritoryService.canTarget(colony: Colony, id: string, defy: boolean?):
 		end
 	end
 	if not defy and sim.shielded[colony.id] and Protection.isAttack(World.root, colony.id, id) then
-		return false, "Attacking a player ends your protection"
+		return false, Protection.ENDS
 	end
 	return true
 end

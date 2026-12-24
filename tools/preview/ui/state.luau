@@ -310,6 +310,7 @@ return function(h, shared)
 		},
 	}
 	me.trial = { score = 3120, wave = 8, lastWave = 8, lastAmber = 24, day = 0, today = 24 }
+	me.spells = { readyAt = 0, cast = 3 }
 	me.minigames =
 		{ ready = { ant_race = now + 750 }, best = { ant_race = 412, leaf_catch = 95 }, day = 0, today = 0 }
 	return me, world

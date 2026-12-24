@@ -610,6 +610,33 @@ local SHOTS = {
 	{ "inventory", screen("inventory") },
 	{ "colony_map", screen("colony", "pebble_1") },
 	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
+	{
+		"colony_spells",
+		screen("colony", "spells"),
+		function(me)
+			me.queens.equipped, me.derived.queenSlots = { "marigold", "umbra" }, 2
+		end,
+	},
+	{
+		"colony_spells_none",
+		screen("colony", "spells"),
+		function(me)
+			me.queens.owned, me.queens.equipped = {}, {}
+		end,
+	},
+	{
+		"spell_aim", -- from above: only its own bar is left
+		function(w)
+			w.placement().Init()
+			w.player:LoadCharacter()
+			w.h:advance(0.5)
+			w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/SpellController", w.env).Init()
+			w.Bridge.aim:Fire("umbra")
+		end,
+		function(me)
+			me.queens.equipped = { "umbra" }
+		end,
+	},
 	{ "colony_wild", screen("colony", "stump_1") },
 	{
 		"colony_go", -- on the way to a place
