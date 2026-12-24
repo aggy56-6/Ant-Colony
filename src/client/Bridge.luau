@@ -11,6 +11,7 @@ return {
 	hammer = Signal.new() :: Signal.Signal<boolean>, -- hammer mode: tapping a building selects it for editing
 	cancel = Signal.new() :: Signal.Signal<>, -- leave any world mode
 	warCamera = Signal.new() :: Signal.Signal<boolean>, -- overhead view (War Table)
+	arrived = Signal.new() :: Signal.Signal<>, -- the avatar was put somewhere: look where it looks
 	sprint = Signal.new() :: Signal.Signal<>, -- run button: start or stop running
 
 	-- World tells the UI

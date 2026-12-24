@@ -1,23 +1,30 @@
 --!strict
--- Avatar spawning, walk speed and the Home / Market / Picnic / challenge teleports.
+-- Avatar spawning, walk speed, the Home / Market / Picnic / challenge teleports and the visits from the war map.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Territories = require(Shared.Config.Territories)
 local Game = require(Shared.Config.Game)
+local Types = require(Shared.Types)
+local Clock = require(Shared.Util.Clock)
 local Bus = require(script.Parent.Parent.Bus)
+local World = require(script.Parent.Parent.World)
 local ColonyService = require(script.Parent.ColonyService)
 type Colony = ColonyService.Colony
 
 local RESPAWN_TIME = 3
 local STREAM_TIMEOUT = 2 -- seconds to let the destination reach the client, so nobody lands on missing ground
 local ASTRAY = 30 -- studs from the gate after spawning; beyond this the pad did not work
+local HEIGHT = 4 -- studs over the ground at which a moved avatar is let go
+local TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over
 local CharacterService = {}
 
 local function homeCFrame(slot: string): CFrame
 	-- just outside the front edge, looking back at the mound
 	local plot = Territories.plotCFrame(tonumber(slot) :: number)
-	return plot * CFrame.new(0, 4, -(Game.PLOT_TILES * Game.TILE / 2 + 10)) * CFrame.Angles(0, math.pi, 0)
+	return plot
+		* CFrame.new(0, HEIGHT, -(Game.PLOT_TILES * Game.TILE / 2 + 10))
+		* CFrame.Angles(0, math.pi, 0)
 end
 
 -- An invisible spawn pad at every gate. The engine moves a new character to a pad after CharacterAdded has fired, so
@@ -40,6 +47,32 @@ local function buildPads()
 		pads[tostring(slot)] = pad
 	end
 	folder.Parent = Workspace
+end
+
+-- Where a visitor stands: just outside the ring of the place, on a trail, which the yard keeps clear, looking in. That is
+-- the side of the player's own base where there is a trail on it. Nil for a place that isn't there.
+function CharacterService.arrival(id: string, slot: string): CFrame?
+	local def = Territories.byId[id]
+	local outposts: { [string]: Types.EventOutpost } = World.root.event.outposts or {}
+	local outpost = outposts[id]
+	local middle, side: Vector3, radius
+	if def and def.kind == "Home" then
+		return homeCFrame(tostring(def.homeSlot))
+	elseif def then
+		middle, radius = def.position, def.radius
+		if def.kind == "Picnic" then
+			side = Territories.plotCFrame(tonumber(slot) :: number).Position.Unit
+		else -- outward; a well has its trail on the inner side
+			side = if def.kind == "DewWell" then middle.Unit * -1 else middle.Unit
+		end
+	elseif outpost then
+		middle, radius = Vector3.new(outpost.x, 0, outpost.z), outpost.radius
+		side = middle.Unit * -1
+	else
+		return nil
+	end
+	local up = Vector3.new(0, HEIGHT, 0)
+	return CFrame.lookAt(middle + side * (radius + Game.TRAVEL.GAP) + up, middle + up)
 end
 
 local function applySpeed(colony: Colony)
@@ -70,6 +103,27 @@ local function spawnCharacter(colony: Colony)
 	end
 end
 
+-- Takes the avatar somewhere, once that part of the yard has reached the player's device.
+local function moveTo(colony: Colony, target: CFrame): (boolean, string?)
+	local character = colony.player.Character
+	if not character then
+		return false, "No body to move"
+	end
+	pcall(colony.player.RequestStreamAroundAsync, colony.player, target.Position, STREAM_TIMEOUT)
+	if colony.player.Character ~= character then
+		return false, "Try again in a moment"
+	end
+	local root = (character:FindFirstChild("HumanoidRootPart") :: any) :: BasePart?
+	local humanoid = (character:FindFirstChildOfClass("Humanoid") :: any) :: Humanoid?
+	if humanoid and humanoid.Health <= 0 then
+		return false, "Get back on your feet first"
+	elseif root and root.Anchored then -- TrialService holds it at the mound for as long as a run lasts
+		return false, "Finish your fight first"
+	end
+	character:PivotTo(target)
+	return true
+end
+
 function CharacterService.Start()
 	buildPads()
 	Bus.joined:Connect(function(colony: Colony)
@@ -89,26 +143,43 @@ function CharacterService.Start()
 	Bus.modifiers:Connect(applySpeed)
 
 	ColonyService.handle("Teleport", function(colony, where)
-		local character = colony.player.Character
-		if not character then
-			return false, "No body to move"
-		end
-		local target: CFrame
 		if where == "home" then
-			target = homeCFrame(colony.slot)
+			return moveTo(colony, homeCFrame(colony.slot))
 		elseif where == "market" then
-			target = Territories.MARKET * CFrame.new(0, 4, -34) * CFrame.Angles(0, math.pi, 0)
+			return moveTo(
+				colony,
+				Territories.MARKET * CFrame.new(0, HEIGHT, -34) * CFrame.Angles(0, math.pi, 0)
+			)
 		elseif where == "trial" then
-			target = Territories.MOUND * CFrame.new(0, 4, -28) * CFrame.Angles(0, math.pi, 0)
-		else
-			target = CFrame.new(0, 4, 70)
+			return moveTo(
+				colony,
+				Territories.MOUND * CFrame.new(0, HEIGHT, -28) * CFrame.Angles(0, math.pi, 0)
+			)
 		end
-		pcall(colony.player.RequestStreamAroundAsync, colony.player, target.Position, STREAM_TIMEOUT)
-		if colony.player.Character ~= character then
-			return false, "Try again in a moment"
+		return moveTo(colony, CFrame.new(0, HEIGHT, 70))
+	end)
+
+	local visited: { [Colony]: number } = {}
+	Bus.left:Connect(function(colony: Colony)
+		visited[colony] = nil
+	end)
+	ColonyService.handle("Visit", function(colony, id)
+		local target = CharacterService.arrival(id, colony.slot)
+		if not target then
+			return false, "That place is gone"
+		elseif (tonumber(colony.data.settings.tutorial) or 0) < TUTORIAL_DONE then
+			return false, "Finish your first lessons, then explore the yard!"
+		elseif Clock.now() - (visited[colony] or 0) < Game.TRAVEL.COOLDOWN then
+			return false, "Catch your breath first"
 		end
-		character:PivotTo(target)
-		return true
+		local before = visited[colony]
+		visited[colony] = Clock.now() -- first: moving takes a while, and another request may come meanwhile
+		local ok, reason = moveTo(colony, target)
+		if not ok then
+			visited[colony] = before
+			return false, reason
+		end
+		return true, target.Position
 	end)
 end
 return CharacterService

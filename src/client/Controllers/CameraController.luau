@@ -396,5 +396,12 @@ function CameraController.Init()
 			leave()
 		end
 	end)
+	Bridge.arrived:Connect(function()
+		if overhead then
+			ContextBar.hide("overhead")
+			finish(overhead) -- no flight back to where the avatar stood
+		end
+		last = nil
+	end)
 end
 return CameraController
