@@ -156,9 +156,17 @@ return {
 			return shared(w, path)
 		end, client(w, "UI/Facts"))
 	end, function(w, step)
-		client(w, "UI/Facts").tutorial = function()
-			return step
+		local layer = w.player.PlayerGui.Overlay.Root
+		for _, name in { "Hint", "Kinds", "Skip" } do
+			local old = layer:FindFirstChild(name)
+			if old then
+				old:Destroy()
+			end
 		end
+		local nothing = function() end
+		local card = client(w, "UI/Lesson").mount(layer, { act = nothing, answer = nothing, skip = nothing })
+		card.show(step, "touch")
+		card.place("low")
 	end, function(me)
 		me.settings.tutorial = 0
 	end),

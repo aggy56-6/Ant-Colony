@@ -259,10 +259,14 @@ local function guide(slot: string)
 		local label = (if v.def.material then LABEL else 2)
 			* (if Pointer.kind() == "touch" then math.max(1, far / FAR) else 1)
 		local side = camera.CFrame.RightVector * math.max(v.half + 1, label * 0.72)
+		local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local near = if look.Magnitude > 0.01 then look.Unit * -v.half else Vector3.zero
 		local left, right, top, bottom = math.huge, -math.huge, math.huge, -math.huge
 		for _, up in { 0, v.height + label } do
 			for _, across in { side * -1, side } do
-				local p, seen = camera:WorldToScreenPoint(at + across + Vector3.new(0, up, 0))
+				-- the near edge of its floor, the middle of its top
+				local spot = at + across + (if up == 0 then near else Vector3.new(0, up, 0))
+				local p, seen = camera:WorldToScreenPoint(spot)
 				if p.Z <= 0 then
 					return nil
 				elseif not seen and up == 0 then
@@ -356,7 +360,7 @@ local function guide(slot: string)
 				then {
 					key = now.key,
 					at = v.cframe.Position,
-					tall = v.height + (if v.def.material then LABEL else 2),
+					tall = v.height + (if v.def.material then LABEL else 5),
 					slope = if v.def.material then 0.45 else 0.8, -- without a label others may stand before it
 					-- between the question and its answers, or over the card
 					centre = if now.answer then 0.53 else 0.4,

@@ -388,19 +388,6 @@ local SHOTS = {
 		end,
 	},
 	{
-		"lesson", -- the tutorial explains a counter
-		function(w)
-			w.env.spawn(w.tutorial().Start)
-			w.h:advance(0.5, 1 / 30)
-			locate(w, w.guide().find("count:conquered"))
-		end,
-		function(me)
-			me.settings = { tutorial = 20 }
-			me.claims = { welcome = true }
-			me.stats = { earn = 100, capture = 1, play = 60 }
-		end,
-	},
-	{
 		"foragers", -- the panels over foragers in their states, drawn flat
 		function(w)
 			local Labels = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/Labels", w.env)
@@ -501,27 +488,7 @@ local SHOTS = {
 			world.nightMarket.open = false
 		end,
 	},
-	{ "tutorial_film", guided(4), fresh(1) },
-	{ "tutorial_place", guided(), fresh(1) },
-	{
-		"tutorial_collect",
-		guided(),
-		function(me, world)
-			fresh(3)(me, world)
-			me.materials = {}
-		end,
-	},
-	{ "tutorial_sell", guided(nil, true), fresh(3) },
-	{
-		"tutorial_sellall",
-		function(w)
-			guided()(w)
-			w.Bridge.open:Fire("sell")
-		end,
-		fresh(3),
-	},
-	{ "tutorial_gift", guided(nil, true), fresh(4) },
-	{ "tutorial_camp", guided(nil, true), fresh(7) },
+	-- the tutorial itself: walk.sh
 	{ "goal_open", function() end, goal("soldiers_5", false, 0.6) },
 	{ "goal_long", function() end, goal("legendary", false, 0) },
 	{ "goal_small", function() end, goal("soldiers_5", true, 0.6) },
