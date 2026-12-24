@@ -229,21 +229,6 @@ local function touch(w)
 	return w.h:service("UserInputService").TouchEnabled
 end
 
--- `aimed`: there is a button the arrow points at
-local function guided(film, aimed)
-	return function(w)
-		if film then
-			w.State.me.stats = {}
-		end
-		w.env.spawn(w.tutorial().Start)
-		w.h:advance(film or 0.5, 1 / 30)
-		if aimed then
-			local Guide = w.guide()
-			locate(w, Guide.find(Guide.aimed))
-		end
-	end
-end
-
 -- A tip comes up after what the player did (`deeds`). `mark` = the button it points at, if this device has it
 local function tip(deeds, mark)
 	return function(w)
