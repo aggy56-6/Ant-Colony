@@ -209,7 +209,7 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 		if what == "land" then
 			Particles.burst("dust", spot + Vector3.new(0, 0.4, 0), DUST, if mine then 6 else 3, 1.6)
 		elseif what == "jump" and mine then
-			Bridge.sound:Fire("travel", 1.7)
+			Bridge.sound:Fire("jump")
 		elseif what == "hit" then
 			a.hurtAt = stage.time
 			Particles.burst("spark", spot + Vector3.new(2, 2, 0), Theme.spark, if mine then 14 else 5, 1.4)
@@ -221,18 +221,18 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 					if detail == "spider" then "Stay down!" else "Ouch!",
 					Theme.bad
 				)
-				Bridge.sound:Fire("slam", 1.4)
+				Bridge.sound:Fire("stumble")
 			end
 		elseif what == "splash" then
 			Particles.burst("splash", spot + Vector3.new(1, 0.6, 0), SPLASH, if mine then 16 else 6, 1.5)
 			if mine then
 				stage.say(spot + Vector3.new(1, 5, 0), "Splash!", SPLASH)
-				Bridge.sound:Fire("splat")
+				Bridge.sound:Fire("splash")
 			end
 		elseif what == "sugar" then
 			stage.say(spot + Vector3.new(2, 4.5, 0), "Zoom!", Theme.spark)
 			stage.crumbs(spot + Vector3.new(1, 1.6, 0), Theme.white, 6, 0.5, 8)
-			Bridge.sound:Fire("collect", 1.1)
+			Bridge.sound:Fire("zoom")
 		elseif what == "finish" then
 			for n = 0, 5 do
 				stage.crumbs(
@@ -246,7 +246,7 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 			if mine then
 				local won = tonumber(detail) or 5
 				stage.banner(CHEERS[won], PRAISE[won])
-				Bridge.sound:Fire(if won <= 3 then "capture" else "reward")
+				Bridge.sound:Fire(if won <= 3 then "cheer" else "reward")
 			end
 		end
 	end

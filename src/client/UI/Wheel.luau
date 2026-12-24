@@ -263,7 +263,7 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 				passed, kick = crossed, 1
 				chase += 1
 				light()
-				Bridge.sound:Fire("click", 1.1 + 0.5 * age / SECONDS)
+				Bridge.sound:Fire("wheel", 1.0 + 0.5 * age / SECONDS)
 			end
 			kick = math.max(0, kick - dt * 7)
 			pointer.Rotation = 45 - 24 * kick

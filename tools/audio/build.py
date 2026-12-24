@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Turns raw takes into the files the game uses. Needs ffmpeg and numpy.
 
-  python3 tools/audio/build.py <folder with raw takes>
+  python3 tools/audio/build.py <folder with raw takes> [name of the effects file]
 
 Raw takes are named <sound>_<take>.<ext> for effects, music_<track>.<ext> and ambience_<place>.<ext>.
 Effects are trimmed, evened out and packed into one file, because Roblox limits uploads a month; where each one sits is
-written to src/shared/Config/SoundMap.luau. Music is cut to a loop at the point where it best matches its own start.
+written to src/shared/Config/SoundMap.luau. A second effects file (effects_more) saves uploading the first again.
+Whatever is not in the folder keeps its place in SoundMap. Music is cut to a loop at the point where it best matches its own start.
 """
-import pathlib, subprocess, sys
+import pathlib, re, subprocess, sys
 import numpy as np
 
 RATE = 44100
@@ -97,11 +98,16 @@ def loop(x):
     return out, c
 
 
-def main(folder):
+MAP = ROOT / "src/shared/Config/SoundMap.luau"
+
+
+def main(folder, sheet="effects"):
     OUT.mkdir(parents=True, exist_ok=True)
+    old = MAP.read_text() if MAP.exists() else ""
+    sheets = {name: re.findall(r"\t\t\w+ = \{ .*", body) for name, body in re.findall(r"\n\t(effects\w*) = \{\n(.*?)\n\t\}", old, re.S)}
     files = sorted(p for p in pathlib.Path(folder).iterdir() if p.suffix in (".mp3", ".ogg", ".wav"))
     takes, lines, parts, at = {}, [], [], 0.0
-    lengths = {}
+    lengths = {k: float(v) for k, v in re.findall(r"\t\t(\w+) = ([\d.]+),", old)}
     for p in files:
         kind, _, rest = p.stem.partition("_")
         if kind == "music":
@@ -125,11 +131,15 @@ def main(folder):
         parts += [x, silence]
         at += (len(x) + len(silence)) / RATE
         print(f"{name}: {len(x) / RATE:.2f} s from {len(list_)} takes")
-    save("effects", np.concatenate(parts), 5)
-    body = "--!strict\n-- Written by tools/audio/build.py; do not edit.\nreturn {\n\t-- Where each effect sits in effects.ogg: { start, stop } in seconds\n\teffects = {\n"
-    body += "\n".join(lines) + "\n\t} :: { [string]: { number } },\n\t-- Seconds of each long file\n\tlengths = {\n"
+    if parts:
+        save(sheet, np.concatenate(parts), 5)
+        sheets[sheet] = lines
+    body = "--!strict\n-- Written by tools/audio/build.py; do not edit.\nreturn {\n\t-- Where each effect sits in the .ogg of that name: { start, stop } in seconds\n"
+    for name in sorted(sheets):
+        body += f"\t{name} = {{\n" + "\n".join(sheets[name]) + "\n\t} :: { [string]: { number } },\n"
+    body += "\t-- Seconds of each long file\n\tlengths = {\n"
     body += "\n".join(f"\t\t{k} = {v:.2f}," for k, v in sorted(lengths.items())) + "\n\t} :: { [string]: number },\n}\n"
-    (ROOT / "src/shared/Config/SoundMap.luau").write_text(body)
+    MAP.write_text(body)
 
 
-main(sys.argv[1])
+main(*sys.argv[1:3])

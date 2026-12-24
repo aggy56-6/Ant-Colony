@@ -593,7 +593,7 @@ function Stage.run<S>(
 			if n ~= counted then
 				counted = n
 				screen.count(if n > 3 then "GO!" else `{4 - n}`)
-				Bridge.sound:Fire(if n > 3 then "horn" else "tick", if n > 3 then 1.3 else 1)
+				Bridge.sound:Fire(if n > 3 then "go" else "count")
 				if n > 3 then
 					trove:add(task.delay(0.7, function()
 						screen.count("")

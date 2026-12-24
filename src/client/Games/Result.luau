@@ -149,7 +149,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 				placed = one.id
 			end
 		end
-		Bridge.sound:Fire(if slice.chance <= 6 then "queen" else "reward")
+		Bridge.sound:Fire(if slice.kind == "building" and slice.chance <= 10 then "jackpot" else "prize")
 		if placed then
 			button("Keep in Stash", "bark", 1, function()
 				leave()

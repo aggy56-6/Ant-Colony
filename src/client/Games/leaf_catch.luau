@@ -108,7 +108,7 @@ local function build(stage: Stage.Stage, _: Logic.State): Stage.Scene<Logic.Stat
 			)
 			-- higher and higher the longer she drops nothing
 			Bridge.sound:Fire(
-				if kind == "gold" then "collect" else "coin",
+				if kind == "gold" then "golden" else "catch",
 				0.9 + 0.08 * math.min(8, amount / 10)
 			)
 		elseif what == "wet" then
@@ -116,7 +116,7 @@ local function build(stage: Stage.Stage, _: Logic.State): Stage.Scene<Logic.Stat
 			stage.say(spot + Vector3.new(0, 2.4, 0), "Splash!", WATER)
 			stage.crumbs(spot, WATER, 9, 0.6, 10)
 			stage.jolt(0.5)
-			Bridge.sound:Fire("splat")
+			Bridge.sound:Fire("splash")
 			if not warned then
 				warned = true
 				stage.banner("Rain!", "Stay out of the blue drops")
@@ -133,10 +133,10 @@ local function build(stage: Stage.Stage, _: Logic.State): Stage.Scene<Logic.Stat
 				stage.banner(`x{amount}!`, "Everything counts more now")
 			end
 			pop.kick(6)
-			Bridge.sound:Fire("reward")
+			Bridge.sound:Fire("combo")
 		elseif what == "shower" then
 			stage.banner("GOLDEN RAIN!", "Catch it all!")
-			Bridge.sound:Fire("capture")
+			Bridge.sound:Fire("shower")
 		end
 	end
 

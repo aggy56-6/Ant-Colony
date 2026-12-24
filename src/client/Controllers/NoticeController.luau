@@ -97,7 +97,7 @@ local function think()
 		told = now
 		if not near() then
 			show(now)
-			Bridge.sound:Fire("horn")
+			Bridge.sound:Fire("invite")
 		end
 	end
 end

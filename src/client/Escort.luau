@@ -195,7 +195,7 @@ function Escort.run(slot: string, course: Course)
 					else nil
 			)
 			Shake.add(if big then 0.5 else 0.25)
-			Bridge.sound:Fire(if big then "purchase" else "reward")
+			Bridge.sound:Fire(if big then "purchase" else "step")
 		end
 	end
 

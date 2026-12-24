@@ -242,10 +242,7 @@ local function announce(id: string, raid: Types.PublicRaid)
 		local text = when(now)
 		return if raid.big then `Big attack! {text}` else text
 	end, if raid.big then raid.arrives + AFTER else Clock.now() + SMALL)
-	Bridge.sound:Fire(if raid.big then "alarm" else "notify")
-	if raid.big then
-		Bridge.sound:Fire("horn", 0.7)
-	end
+	Bridge.sound:Fire(if raid.big then "raid" else "notify")
 end
 
 local function avenge(id: string, revenge: { id: string, name: string, place: string, ends: number })

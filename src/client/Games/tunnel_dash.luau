@@ -75,26 +75,26 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 		if what == "seed" then
 			stage.say(spot + Vector3.new(0, 3, 0), `+{Config.seed}`, SEED)
 			Particles.burst("spark", spot, SEED, 5, 1)
-			Bridge.sound:Fire("coin")
+			Bridge.sound:Fire("catch")
 		elseif what == "gem" then
 			stage.say(spot + Vector3.new(0, 3, 0), `+{Config.gem}`, BLUE)
 			Particles.burst("spark", spot, BLUE, 14, 1.3)
-			Bridge.sound:Fire("collect")
+			Bridge.sound:Fire("golden")
 		elseif what == "hop" then
-			Bridge.sound:Fire("travel", 1.8)
+			Bridge.sound:Fire("jump", 1.1)
 		elseif what == "bump" then
 			bumpAt = stage.time
 			stage.jolt(0.8)
 			stage.crumbs(spot, if detail == "rock" then Color3.fromRGB(160, 164, 182) else SEED, 9, 0.9, 11)
 			stage.say(spot + Vector3.new(0, 4, 0), "Ouch!", Theme.bad)
-			Bridge.sound:Fire("slam", 1.3)
+			Bridge.sound:Fire("stumble")
 		elseif what == "caught" then
 			stage.banner("The mole got you!", `You dug {depth // Config.depth} deep`)
 			stage.jolt(1)
-			Bridge.sound:Fire("roar", 1.4)
+			Bridge.sound:Fire("mole")
 		elseif what == "bottom" then
 			stage.banner("TREASURE!", "You reached the very bottom!")
-			Bridge.sound:Fire("capture")
+			Bridge.sound:Fire("treasure")
 			for n = 0, 4 do
 				stage.crumbs(at((n - 2) * 5, 5, depth + 8), if n % 2 == 0 then BLUE else SEED, 6, 0.9, 13)
 			end

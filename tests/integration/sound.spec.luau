@@ -38,18 +38,22 @@ end
 
 return {
 	["every file in assets/audio has its own uploaded id"] = function(t)
+		-- 0 = made, but not uploaded by the owner yet: something else plays instead
 		local Ids, seen, files = require("../../src/shared/Config/SoundIds"), {}, 0
 		for _, file in fs.readDir("assets/audio") do
 			local name = file:match("^(.+)%.ogg$")
 			if name then
 				files += 1
-				local id = Ids[name] or 0
-				t.ok(id > 0 and id % 1 == 0 and not seen[id], name)
+				local id = t.ok(Ids[name], name .. " has no line in SoundIds")
+				t.ok(id >= 0 and id % 1 == 0 and not seen[id], name)
 				t.ok(tostring(id):match("^%d+$"), name .. " is written out in full")
-				seen[id] = true
+				seen[id] = id > 0 or nil
 			end
 		end
-		t.eq(files, 8)
+		t.eq(files, 19)
+		for name in { effects = 1, music_day1 = 1, music_battle = 1, ambience_meadow = 1 } do
+			t.ok(Ids[name] > 0, name)
+		end
 	end,
 	["every sound the game asks for is known, and every effect is in the packed file"] = function(t)
 		local controller = fs.readFile("src/client/Controllers/SoundController.luau")
@@ -74,7 +78,9 @@ return {
 		end
 		for name in known do
 			local borrowed = clips:match("\n\t" .. name .. ' = {[^\n]-slice = "(%w+)"')
-			local slice = Map.effects[borrowed or name]
+			local more = clips:match("\n\t" .. name .. ' = {[^\n]-stand = "(%w+)"')
+			t.ok(not more or Map.effects[more], name .. " has a stand-in")
+			local slice = (if more then Map.effects_more else Map.effects)[borrowed or name]
 			t.ok(slice, name .. " is not in effects.ogg")
 			t.ok(slice[2] > slice[1] and slice[2] - slice[1] < 4, name)
 		end
@@ -86,7 +92,12 @@ return {
 		t.eq(Sound.mood(quiet, false), "day")
 		t.eq(Sound.mood(quiet, true), "battle")
 		t.eq(Sound.mood({ nightMarket = { open = true }, event = {} }, false), "night")
-		t.eq(Sound.mood({ nightMarket = { open = true }, event = {}, boss = {} }, false), "battle")
+		t.eq(Sound.mood({ nightMarket = { open = true }, event = {}, boss = {} }, false), "boss")
+		t.eq(Sound.mood({ nightMarket = { open = false }, event = { id = "shower" } }, false), "amber")
+		client("Bridge").tune:Fire("race")
+		t.eq(Sound.mood({ nightMarket = { open = true }, event = {}, boss = {} }, true), "race")
+		client("Bridge").tune:Fire(nil)
+		t.eq(Sound.mood(quiet, false), "day")
 		t.eq(Sound.weather(quiet), "ambience_meadow")
 		t.eq(Sound.weather({ nightMarket = { open = false }, event = { id = "rain" } }), "ambience_rain")
 		h:assertClean()
@@ -103,7 +114,7 @@ return {
 		local slam = after.Effects:FindFirstChild("slam")
 		t.ok(slam.SoundId:find("rbxassetid://", 1, true))
 		t.eq(slam.PlaybackRegion.Min, 0.5)
-		t.eq(#after.Music:GetChildren(), 4)
+		t.eq(#after.Music:GetChildren(), 14)
 		t.ok(after.Music.music_day1.IsPlaying or after.Music.music_day1.Volume >= 0)
 		local Bridge = client("Bridge")
 		local camera = h2:service("Workspace").CurrentCamera

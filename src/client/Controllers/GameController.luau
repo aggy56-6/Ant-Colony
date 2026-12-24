@@ -58,6 +58,8 @@ local GameController = {}
 local session: Session? = nil
 local entering = false
 
+local TUNES = { ant_race = "race", leaf_catch = "catch", tunnel_dash = "dash" } :: { [string]: string }
+
 local function controls(): any
 	local scripts = (Players.LocalPlayer :: Player):FindFirstChild("PlayerScripts")
 	local module = scripts and scripts:FindFirstChild("PlayerModule")
@@ -302,7 +304,9 @@ local function go(id: string)
 	local trove = Trove.new()
 	Bridge.cancel:Fire()
 	Bridge.play:Fire(true)
+	Bridge.tune:Fire(TUNES[id])
 	trove:add(function()
+		Bridge.tune:Fire(nil)
 		Bridge.play:Fire(false)
 	end)
 	local camera = Workspace.CurrentCamera :: Camera

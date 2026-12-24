@@ -483,7 +483,9 @@ local function go(queen: string)
 	-- everything below is undone by `trove`, in reverse, whatever ended the visit
 	Bridge.cancel:Fire()
 	Bridge.play:Fire(true)
+	Bridge.tune:Fire("trial")
 	trove:add(function()
+		Bridge.tune:Fire(nil)
 		Bridge.play:Fire(false)
 	end)
 	local camera = Workspace.CurrentCamera :: Camera

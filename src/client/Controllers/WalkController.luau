@@ -272,7 +272,7 @@ local function think()
 	elseif State.me.settings.tips ~= false then
 		local new = pick(l)
 		if new then
-			Bridge.sound:Fire("notify")
+			Bridge.sound:Fire("invite")
 			run(new, true)
 		end
 	end
