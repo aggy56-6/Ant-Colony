@@ -10,7 +10,6 @@ local Game = require(Shared.Config.Game)
 local Quests = require(Shared.Config.Quests)
 local Recipes = require(Shared.Config.Recipes)
 local Shop = require(Shared.Config.Shop)
-local Economy = require(script.Parent.Economy)
 local Format = require(Shared.Util.Format)
 
 local TUTORIAL_DONE = 100
@@ -21,9 +20,7 @@ local Prestige = {}
 ---------------------------------------------------------------- the way there
 
 function Prestige.need(level: number): number
-	return if level == 0
-		then Config.FIRST
-		else Config.FIRST * Config.LEAP * Config.GROWTH ^ (level - 1)
+	return Config.FIRST * Config.GROWTH ^ level
 end
 
 -- Sugar from sales since the last one. What was bought or given does not count.
@@ -84,7 +81,7 @@ function Prestige.perks(level: number): { Perk }
 		{ icon = "queens", name = "Queen luck", value = times(grown(Config.QUEEN_LUCK, level)) },
 		{ icon = "shovel", name = "Dig speed", value = times(1 + added(Config.DIGGING, level)) },
 		{ icon = "worker", name = "Free workers", value = `+{added(Config.WORKERS, level)}` },
-		{ icon = "goods", name = "Starting Sugar", value = Format.short(Prestige.startSugar(level)) },
+		{ icon = "sell", name = "Starting Sugar", value = Format.short(Prestige.startSugar(level)) },
 	}
 end
 
@@ -113,7 +110,10 @@ function Prestige.stays(data: Types.Profile): { [string]: number }
 	local out: { [string]: number } = {}
 	for id, count in owned(data) do
 		local def = Buildings.byId[id]
-		local n = if not def then 0 elseif Prestige.always(def) then count else math.min(count, data.kept[id] or 0)
+		local n = if not def
+			then 0
+			elseif Prestige.always(def) then count
+			else math.min(count, data.kept[id] or 0)
 		if n > 0 then
 			out[id] = n
 		end
@@ -131,7 +131,9 @@ function Prestige.fromOldSave(saved: Types.Profile): { [string]: number }
 		local def = Buildings.byId[id]
 		if def and not Prestige.always(def) then
 			local n = math.min(have[id] or 0, (kept[id] or 0) + count)
-			kept[id] = if n > 0 then n else nil
+			if n > 0 then
+				kept[id] = n
+			end
 		end
 	end
 	if saved.claims.welcome then

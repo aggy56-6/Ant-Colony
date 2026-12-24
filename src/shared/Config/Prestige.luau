@@ -3,10 +3,9 @@
 -- stays and what goes field by field in the server's Data/Rebirth. The first one is meant to come after two to three days
 -- of four hours; `lune run tools/prestige` plays through several.
 local Prestige = {
-	-- Sugar from sales since the last prestige that the next one asks for: FIRST, then `leap` times that, because the
-	-- skills stay learned from then on, then `growth` times more each time.
-	FIRST = 2e9,
-	LEAP = 25,
+	-- Sugar from sales since the last prestige that the next one asks for, and how many times more each one after it asks:
+	-- skills stay learned and boosts add up, so the same time brings far more.
+	FIRST = 1e10,
 	GROWTH = 4,
 	SHOW = 0.25, -- share of the way from which the interface speaks of it
 	HOLD = 2, -- seconds to hold the button

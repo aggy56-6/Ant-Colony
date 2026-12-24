@@ -18,6 +18,7 @@ local Rarity = require(Shared.Config.Rarity)
 local Shop = require(Shared.Config.Shop)
 local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Economy = require(Shared.Logic.Economy)
+local Prestige = require(Shared.Logic.Prestige)
 local Protection = require(Shared.Logic.Protection)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
@@ -641,7 +642,8 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = known and (not compact or not (gamesChip or safe or prestigeChip) or event.id ~= nil)
+		eventChip.Visible = known
+			and (not compact or not (gamesChip or safe or prestigeChip) or event.id ~= nil)
 	end)
 
 	local purseRows: { Frame } = {}

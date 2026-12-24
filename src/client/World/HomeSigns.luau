@@ -15,8 +15,15 @@ local Icons = require(Client.UI.Icons)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
 
-export type Who =
-	{ id: number, name: string, username: string?, color: Color3, mine: boolean, safe: boolean?, prestige: number? }
+export type Who = {
+	id: number,
+	name: string,
+	username: string?,
+	color: Color3,
+	mine: boolean,
+	safe: boolean?,
+	prestige: number?,
+}
 type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: BillboardGui, anchor: BasePart }
 
 local MINE, OTHERS = 210, 110 -- pixels on a screen 900 high
@@ -125,7 +132,13 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			Parent = parent,
 		})
 	end
-	line((if who.prestige then `★{who.prestige} ` else "") .. who.name, 60, if who.mine then 0.69 else 0.64, 0.2, Theme.white)
+	line(
+		(if who.prestige then `★{who.prestige} ` else "") .. who.name,
+		60,
+		if who.mine then 0.69 else 0.64,
+		0.2,
+		Theme.white
+	)
 	if who.username and who.username ~= who.name then
 		line("@" .. who.username, 36, if who.mine then 0.88 else 0.83, 0.12, Color3.fromRGB(216, 228, 242))
 	end

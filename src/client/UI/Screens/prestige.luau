@@ -33,7 +33,7 @@ local function kept(): { Line }
 		{ icon = "queens", text = "Queens and crowns" },
 		{ icon = "amber", text = "Amber and boosts" },
 		{ icon = "robux", text = "Passes, badges, clan" },
-		{ icon = "stash", text = `{gifts} Robux, Amber and gift buildings` },
+		{ icon = "stash", text = `Paid and gift buildings: {gifts}` },
 	}
 end
 local LOST: { Line } = {
@@ -64,7 +64,8 @@ local function build(ctx: Window.Context)
 	}, 24)
 
 	local function column(name: string, tone: string, x: number, width: number): Frame
-		local card = Art.banner({ width = width, height = height, tone = tone })
+		local card =
+			Art.banner({ width = width, height = height, tone = tone, lightAt = Vector2.new(0.5, 0.4) })
 		card.Position = UDim2.fromOffset(x, top)
 		card.Parent = ctx.body
 		Ui.fit(name, 30, {

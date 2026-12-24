@@ -40,7 +40,11 @@ local function pillar()
 	part.Name = "Ascend"
 	part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
 	TweenService
-		:Create(part, TweenInfo.new(SHINE, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 })
+		:Create(
+			part,
+			TweenInfo.new(SHINE, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Transparency = 1 }
+		)
 		:Play()
 	task.delay(SHINE, function()
 		part:Destroy()
