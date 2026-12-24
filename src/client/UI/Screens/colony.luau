@@ -1286,8 +1286,9 @@ local function digs(ctx: Window.Context)
 	local function paintBars()
 		local crews = Digging.crews(me())
 		for uid, row in rows do
-			local n = crews[uid] or 0
-			row.crew.Visible = n > 0;
+			local site = me().buildings[uid]
+			local n = if site and site.doneAt then crews[uid] or 0 else 0
+			row.crew.Visible = n > 0
 			(row.crew:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = `x{n}`
 			local b = me().buildings[uid]
 			if b then
@@ -1315,7 +1316,12 @@ local function digs(ctx: Window.Context)
 					Size = UDim2.fromOffset(82, 34),
 				}, {
 					Icons.at("shovel", 34) :: any,
-					Ui.fit("", 26, { Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -36, 1, 0) }, 2.5),
+					Ui.fit(
+						"",
+						26,
+						{ Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -36, 1, 0) },
+						2.5
+					),
 				})
 				local root = Art.row(
 					Cards.tint(def.rarity),

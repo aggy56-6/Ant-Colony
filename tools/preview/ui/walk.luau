@@ -144,6 +144,22 @@ local function colony()
 		h:advance(0.6, 1 / 30)
 		shot(name)
 	end
+	-- move mode, seen from where one walks
+	local Bridge = h:find("StarterPlayer/StarterPlayerScripts/Client/Bridge", env)
+	Bridge.hammer:Fire(true)
+	for name, view in
+		{
+			move = { V3.new(-10, 30, 90), V3.new(4, 0, 0) },
+			move_far = { V3.new(-30, 60, 230), V3.new(0, 0, 0) },
+		}
+	do
+		camera.CFrame = roblox.CFrame.lookAt(home * view[1], home * view[2])
+		settle(1.5)
+		camera.CFrame = roblox.CFrame.lookAt(home * view[1], home * view[2])
+		h:advance(0.6, 1 / 30)
+		shot(name)
+	end
+	Bridge.hammer:Fire(false)
 end
 if only == "colony" then
 	only = nil

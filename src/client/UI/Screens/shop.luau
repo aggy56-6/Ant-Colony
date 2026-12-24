@@ -647,7 +647,7 @@ local function department(ctx: Window.Context)
 			end)
 		end
 		-- with Auto and a Robux price beside it there is only room for the price
-		local short = if auto and product then function() end else Cards.short(buyButton)
+		local short: ((number?) -> ())? = if auto and product then nil else Cards.short(buyButton)
 		card.root.Parent = grid
 		return function()
 			local me = State.me
@@ -698,9 +698,13 @@ local function department(ctx: Window.Context)
 			else
 				buyButton.setTone(if me.sugar >= cost(def) then "leaf" else "berry")
 			end
-			short(
-				if not (locked or full or absent) and me.sugar < cost(def) then cost(def) - me.sugar else nil
-			)
+			if short then
+				short(
+					if not (locked or full or absent) and me.sugar < cost(def)
+						then cost(def) - me.sugar
+						else nil
+				)
+			end
 			if robux then
 				robux.setEnabled(not locked and not full) -- sold out does not matter to it
 			end

@@ -268,9 +268,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				)
 			end
 			local focused = State.me.digFocus == uid
-			local crew = Digging.crews(State.me)[uid] or 0
+			local crew = if b.doneAt then Digging.crews(State.me)[uid] or 0 else 0
 			if crew > 0 then
-				local working = line("shovel", Facts.digSpeed(crew, focused), if crew > 1 then Theme.good else nil)
+				local working =
+					line("shovel", Facts.digSpeed(crew, focused), if crew > 1 then Theme.good else nil)
 				working.Name = "Working"
 				Ui.fit(`x{crew}`, 24, {
 					Name = "Diggers",
@@ -485,7 +486,9 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local output = State.me.derived.output[uid]
 			local crew, jobs = Facts.crew(State.me, uid)
 			local key =
-				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}{Digging.crews(State.me)[uid]}`
+				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}{Digging.crews(
+					State.me
+				)[uid]}{b.doneAt ~= nil}`
 			for _, pile in Facts.granary(b) do
 				key ..= `{pile.id}{math.floor(pile.amount)}`
 			end

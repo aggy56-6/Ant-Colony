@@ -94,4 +94,10 @@ local function build(ctx: Window.Context)
 	ctx.observe("me.inventory", paint)
 end
 
-return { title = "Night Market", icon = "night", width = 1140, spends = "amber", build = build } :: Window.Screen
+return {
+	title = "Night Market",
+	icon = "night",
+	width = 1140,
+	spends = "amber",
+	build = build,
+} :: Window.Screen

@@ -447,6 +447,46 @@ local SHOTS = {
 		end,
 	},
 	{
+		"move_tags", -- move mode's plates and the countdown over a site, drawn flat
+		function(w)
+			local Labels = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/Labels", w.env)
+			local byId = w.h:shared("Config/Buildings", w.env).byId
+			local new = w.env.genv.Instance.new
+			local gui = new("ScreenGui")
+			gui.DisplayOrder = 50
+			local function put(label, x, y, wide, tall)
+				local box = new("Frame")
+				box.BackgroundTransparency = 1
+				box.Position, box.Size = roblox.UDim2.fromOffset(x, y), roblox.UDim2.fromOffset(wide, tall)
+				box.Parent = gui
+				for _, child in label.gui:GetChildren() do
+					child.Parent = box
+				end
+			end
+			local left = w.h:service("Workspace").CurrentCamera.ViewportSize.X * 0.16
+			for i, id in { "crumb_pile", "honeypot_vault", "eclipse_hall" } do
+				for j, form in { "dot", "plate", "full" } do
+					local wide, tall = Labels.tagSize(form)
+					local at = if j == 1 then 0 elseif j == 2 then 24 else 64
+					put(
+						Labels.tag(roblox.Vector3.zero, byId[id], form),
+						left + (i - 1) * Labels.tagSize("full") * 1.08,
+						90 + at * (wide / tall > 1 and tall / (if j == 2 then 40 else 72) or 1),
+						wide,
+						tall
+					)
+				end
+			end
+			for i, crew in { 0, 1, 5, 14 } do
+				local dig = Labels.dig(roblox.Vector3.zero)
+				dig.set(if crew == 0 then "In line" else "12:45", crew / 16, "ok")
+				dig.crew(crew)
+				put(dig, left + (i - 1) * 130, 250, 118, 25)
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
 		"home_sign", -- where it stands on the screen right after arriving; give render.mjs the plot as --backdrop
 		function(w)
 			local Signs = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/HomeSigns", w.env)
@@ -1231,7 +1271,7 @@ local function stage(shot, size, still)
 	end
 	local sheets = h:shared("Config/Pictures", env).sheets
 	for i in sheets do
-		sheets[i] = i -- as if they were uploaded
+		sheets[i] = if sheets[i] > 0 then i else 0 -- the uploaded ones; the rest is drawn live, as in the game
 	end
 	State.ready = true
 	local UI = h:find(client .. "Controllers/UIController", env)

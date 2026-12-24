@@ -187,6 +187,13 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 	local roomy = power ~= nil and View.compact -- on a phone its sentence takes the place of one chip, or it would be tiny
 	if roomy then
 		table.remove(facts, 1)
+		if facts[1].icon == "mandibles" and def.squad and def.unit then -- how many hatch goes in front of the comparison
+			local squad = def.squad
+			facts[1] = {
+				icon = "soldier",
+				text = `x{squad}: {facts[1].text}`,
+			}
+		end
 	end
 	if wide and facts[1].icon == "craft" and #facts > 1 then -- the description beside it already says so
 		table.remove(facts, 1)
@@ -219,13 +226,25 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 			Size = UDim2.new(1, 0, 0, 29),
 			Parent = chips,
 		})
-		local both = Ui.frame(
-			{ LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 29), Parent = chips },
-			{ Ui.list("x", 5) }
-		)
-		local half = UDim2.new(0.5, -3, 1, 0)
-		pitch = Art.chip(first.icon, `{Format.short(def.rate or 0)}/10s`, { LayoutOrder = 1, Size = half, Parent = both })
-		Art.chip("sugar", `{Format.short(Facts.earns(def))}/min`, { LayoutOrder = 2, Size = half, Parent = both })
+		local earns = Format.short(Facts.earns(def))
+		if View.compact then -- two halves would be too small to read there; the goods are a picture at the end
+			pitch = Art.chip("sugar", `{earns} Sugar/min`, { LayoutOrder = 2, Parent = chips })
+			Icons.at(first.icon, 27, {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -4, 0, 1),
+				Parent = pitch,
+			});
+			(pitch:FindFirstChildOfClass("TextLabel") :: TextLabel).Size -= UDim2.fromOffset(28, 0)
+		else
+			local both = Ui.frame(
+				{ LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 29), Parent = chips },
+				{ Ui.list("x", 5) }
+			)
+			local half = UDim2.new(0.5, -3, 1, 0)
+			local rate = `{Format.short(def.rate or 0)}/10s`
+			pitch = Art.chip(first.icon, rate, { LayoutOrder = 1, Size = half, Parent = both })
+			Art.chip("sugar", `{earns}/min`, { LayoutOrder = 2, Size = half, Parent = both })
+		end
 	else
 		pitch = Art.chip(if chipHeight > 29 then nil else first.icon, first.text, {
 			LayoutOrder = 1,

@@ -401,7 +401,7 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 		BackgroundColor3 = Ui.shade(tint, -0.72),
 		BackgroundTransparency = if form == "full" then 0.05 else 0.2,
 		Parent = whole,
-	}, { zoom, if form == "dot" then Ui.round() else Ui.corner(12), Ui.stroke(3, tint) })
+	}, { zoom :: any, if form == "dot" then Ui.round() else Ui.corner(12), Ui.stroke(3, tint) })
 	if form == "dot" then
 		Icons.flat(Kinds.of(def).icon, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
