@@ -7,15 +7,14 @@ local function boot(options)
 		{
 			"TrialService", -- it copies the army
 			"UnitService",
+			"ProtectionService", -- it needs the units
 			"TerritoryService",
 			"ArmyService",
 			"EventService",
 			"BotService",
 			"WorldService",
 			"LeaderboardService",
-			"TrialService", -- it copies the army
 			"DevService",
-			"TrialService",
 		}
 	do
 		local module = services:FindFirstChild(name)
