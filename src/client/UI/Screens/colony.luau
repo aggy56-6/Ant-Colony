@@ -550,7 +550,7 @@ local function map(ctx: Window.Context, focus: string?)
 				end
 				local size = if least == most then `{most}` else `{least} to {most}`
 				line("swarm", `Then {waves} {if waves == 1 then "wave" else "waves"} of {size} come to help`)
-				line("swarm", "The stronger your army, the stronger they are")
+				line("swarm", "Their strength follows your army's")
 			end
 		end
 		if target.defenders > 0 then
@@ -1030,6 +1030,8 @@ local function armies(ctx: Window.Context)
 			TextSize = 26,
 			Parent = card,
 		})
+		name.TextScaled = true
+		Ui.apply(Instance.new("UITextSizeConstraint"), { MaxTextSize = 26, Parent = name })
 		local border = name:FindFirstChildOfClass("UIStroke") :: UIStroke
 		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 		border.Color = Theme.ink
@@ -1191,7 +1193,7 @@ end
 local function digs(ctx: Window.Context)
 	local _, _, crew = Art.section("", Theme.tones.honey.face, { Parent = ctx.body })
 	ctx.observe("me.derived", function(derived: any)
-		crew.Text = `{derived.diggersBusy} of {derived.diggers} diggers at work`
+		crew.Text = Facts.diggers(derived)
 	end)
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 42),

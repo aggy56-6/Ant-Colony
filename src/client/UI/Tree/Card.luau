@@ -41,7 +41,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 	local width = if View.compact then 350 else 300
 	local root = Ui.frame({
 		Name = "Card",
-		Active = true, -- nothing under it is meant
+		Active = true,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 12),
 		BackgroundColor3 = Theme.white,
@@ -54,6 +54,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		Ui.gradient(Theme.paper:Lerp(world.tone.lip, 0.35), Theme.paperDim:Lerp(world.deep, 0.5)),
 		Art.rim(20, 3, 0.55, world.tone.light) :: any,
 	})
+	Ui.floor(root) -- no chamber under it is meant
 	local content = Ui.frame({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = root })
 	local chosen: string? = nil
 	local key = ""

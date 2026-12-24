@@ -154,7 +154,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	pop.Scale = zoom
 	local panel = Ui.frame({
 		Name = "Panel",
-		Active = true, -- clicks inside must not reach the shade
+		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0, View.windowY),
 		Size = UDim2.fromOffset(width, height),
@@ -166,6 +166,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		Art.rim(26, 4, 0.72) :: any,
 		pop,
 	})
+	Ui.floor(panel) -- or clicks inside would reach the shade
 
 	-- The strip: a rounded top, squared off at the bottom by a flat piece of the same colour.
 	local tone = Theme.tones[Theme.headers[screen.icon] or "honey"]
@@ -506,8 +507,21 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	}, function()
 		Bridge.open:Fire(nil)
 	end)
-	shade.Activated:Connect(function()
-		Bridge.open:Fire(nil)
+	-- Only a press that begins and ends beside the window closes it; one that slips off its edge belongs to a drag.
+	local beside = true
+	local function pointer(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+	end
+	frameTrove:add(UserInputService.InputBegan:Connect(function(input: InputObject)
+		if pointer(input) then
+			beside = not Ui.over(panel, input.Position)
+		end
+	end))
+	shade.Activated:Connect(function(input: InputObject)
+		if not pointer(input) or beside and not Ui.over(panel, input.Position) then
+			Bridge.open:Fire(nil)
+		end
 	end)
 	panel.Parent = layer
 	self.root = panel

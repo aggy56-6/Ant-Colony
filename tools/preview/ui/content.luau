@@ -193,7 +193,7 @@ return {
 		w.State.me.claims.welcome = true
 	end),
 	film("all_events", configured("Events"), function(w, event)
-		w.State.world.event = { id = event.id, endsAt = 1e10, nextAt = 1e10 }
+		w.State.world.event = { id = event.id, endsAt = w.h.epoch + 80000, nextAt = w.h.epoch + 80000 }
 	end),
 	film("all_buildings", configured("Buildings"), function(w, def, i)
 		w.Bridge.selected:Fire(nil)

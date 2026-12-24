@@ -121,7 +121,7 @@ return {
 	end,
 	["shop: Commons always, no locked or maxed items, luck helps"] = function(t)
 		local data = Template.new(0)
-		data.inventory.digger_den = 1 -- limit 1
+		data.inventory.digger_den = Buildings.get("digger_den").limit
 		local seed = 0
 		local function random()
 			seed = (seed * 1103515245 + 12345) % 2147483648

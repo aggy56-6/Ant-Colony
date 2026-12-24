@@ -68,6 +68,12 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 `UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. `UI/Ranking` is the leaderboard at the top right (people by Sugar from `World.leaders`, then wild colonies with their land only); it folds away while a window or a building card is open and starts closed on phones. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
 
+**Clicks.** `Active` on a Frame keeps clicks from the world, not from a button under it. Every panel that lies over something therefore calls `Ui.floor(panel)`, an invisible button that takes what misses the rest. The shade behind a window only closes it when a press begins and ends beside the window. `tests/support/pointer` sends clicks the way Roblox does and `clicks.spec` tries every window, question and the minigame's door.
+
+**Text that can be read.** `View.least` is the smallest text size that still gives 9 real pixels on this screen; `Ui.label`, `Ui.fit` and `Ui.body` never ask for less. `Ui.room(text, width)` says how high a box must be for that on a phone, so a long name gets a second line instead of small letters. `reading.spec` lays out the real screens at 667x375 with everything at its longest and names each text that is cut off, hidden or too small, with its box and size. `tools/readable.sh [names]` does it for every screen at seven sizes, `lune run tools/readable <names> <sizes>` for a few; neither needs a browser. A new screen needs a shot in `tools/preview/ui/shots.luau` to be looked at.
+
+A counter whose second number is not something to buy up to says it in words (`Facts.diggers`, `Facts.workforce`: "11, 2 free").
+
 The Instinct Tree (`Screens/research`, `UI/Tree`) is three nests on a canvas. `Config/ResearchLayout` says where each chamber lies and how its tunnel winds; a new instinct needs a place there, and `research_layout.spec` checks that nothing runs through anything else. `Tree/Canvas` is the view: drag, flick, pinch, wheel, stick, soft edges. `Tree/Nest` builds what comes near the view, rests what is out of it and shows the state as light. Nothing on the canvas is ever turned, because `ClipsDescendants` does not cut turned things: tunnels and ants are rows of round pieces, and slanted edges are squares half faded by a gradient (`Tree/Shapes`).
 
 ## The first minutes

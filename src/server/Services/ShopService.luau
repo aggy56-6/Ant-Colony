@@ -28,20 +28,21 @@ end
 
 local function buy(colony: Colony, item: Types.ShopItem, count: number): (boolean, string?)
 	local def = Buildings.get(item.id)
+	local price = Economy.price(colony.data, def, count)
 	if item.stock < count then
 		return false, if item.stock == 0 then "Sold out until the next restock" else `Only {item.stock} left`
 	elseif not Economy.unlocked(colony.data, def) then
 		return false, "Needs more research first"
 	elseif Economy.room(colony.data, def) < count then
 		return false, `Only {def.limit} allowed`
-	elseif not colony:spend("sugar", def.cost * count) then
+	elseif not colony:spend("sugar", price) then
 		return false, "Not enough Sugar"
 	end
 	item.stock -= count
 	colony:touch({ "shop", "items" })
 	BuildingService.addItem(colony, item.id, count)
 	Bus.metric:Fire(colony, "buy", count, item.id)
-	Bus.metric:Fire(colony, "spend", def.cost * count)
+	Bus.metric:Fire(colony, "spend", price)
 	return true
 end
 
@@ -62,8 +63,10 @@ local function autoBuy(colony: Colony)
 	local bought: { [string]: number } = {}
 	for _, item in wanted do
 		local def = Buildings.get(item.id)
+		local price = Economy.price(colony.data, def)
+		local most = if def.dearer then 1 else item.stock -- the next one has another price
 		local count =
-			math.min(item.stock, Economy.room(colony.data, def), math.floor(colony.data.sugar / def.cost))
+			math.min(item.stock, most, Economy.room(colony.data, def), math.floor(colony.data.sugar / price))
 		if count > 0 and buy(colony, item, count) then
 			bought[item.id] = count
 		end

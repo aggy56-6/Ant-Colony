@@ -38,7 +38,7 @@ local function decor(
 end
 
 -- stylua: ignore start
-special({ id = "digger_den", name = "Digger Den", rarity = "Uncommon", cost = 10000, buildTime = 0, size = { 6, 6 }, limit = 1,
+special({ id = "digger_den", name = "Digger Den", rarity = "Uncommon", cost = 10000, dearer = 100, buildTime = 0, size = { 6, 6 }, limit = 3,
 	desc = "Trains one more digger.", modifiers = { { stat = "diggers", op = "add", value = 1 } } })
 special({ id = "tunnel_school", name = "Tunnel School", rarity = "Epic", cost = 0, amber = 500, buildTime = 600, size = { 7, 7 }, limit = 1,
 	desc = "Two master diggers for the crew.", modifiers = { { stat = "diggers", op = "add", value = 2 } } })

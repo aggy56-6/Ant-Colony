@@ -260,6 +260,7 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 	local rows: { [string]: Row } = {}
 	local function add(entry: Entry, key: string): Row
 		local textLeft, room = rowHeight + 14, if entry.go then rowHeight + 162 else rowHeight + 28
+		local tall = math.max(32, Ui.room(entry.title, rowWidth - room)) -- a second line for long names
 		local bar = Ui.bar(Theme.tones.honey.face, {
 			Position = UDim2.new(0, textLeft, 0.5, 5),
 			Size = UDim2.new(1, -room, 0, 26),
@@ -273,8 +274,8 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 			{ Name = entry.id, Parent = listing },
 			{
 				Ui.fit(entry.title, 26, {
-					Position = UDim2.new(0, textLeft, 0.5, -33),
-					Size = UDim2.new(1, -room, 0, 32),
+					Position = UDim2.new(0, textLeft, 0.5, -1 - tall),
+					Size = UDim2.new(1, -room, 0, tall),
 				}, 2.5) :: GuiObject,
 				bar.root,
 				Ui.fit(entry.note or "", 21, {

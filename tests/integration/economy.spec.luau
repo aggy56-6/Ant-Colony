@@ -5,7 +5,7 @@ local function boot(options)
 	local services = h:service("ServerScriptService"):FindFirstChild("Server"):FindFirstChild("Services")
 	for _, name in
 		{
-			"TrialService",
+			"TrialService", -- it copies the army
 			"UnitService",
 			"TerritoryService",
 			"ArmyService",
@@ -85,6 +85,7 @@ return {
 		t.eq(c.data.inventory.crumb_pile, nil)
 		c:set({ "inventory", "queens_court" }, 1)
 		t.eq(h:request(p, "Place", "queens_court", 38, 0, 0), false, "needs research")
+		h:shared("Config/Buildings").get("digger_den").limit = 1
 		c:set({ "inventory", "digger_den" }, 2)
 		t.ok(h:request(p, "Place", "digger_den", 40, 2, 0))
 		t.eq(h:request(p, "Place", "digger_den", 48, 2, 0), false, "limit")
@@ -212,10 +213,18 @@ return {
 		t.eq(c.data.inventory.egg_chamber, 2)
 		t.eq(h:request(p, "BuyItem", "royal_vat", 1), false, "never sold")
 		table.insert(c.data.shop.items, { id = "digger_den", stock = 3 })
-		c.data.sugar = 1e6
-		t.eq(h:request(p, "BuyItem", "digger_den", 2), false, "limit 1")
+		c.data.sugar = 1010000
+		t.eq(h:request(p, "BuyItem", "digger_den", 4), false, "limit 3")
+		t.ok(
+			h:request(p, "BuyItem", "digger_den", 2),
+			"10,000 for the first and a hundred times that for the next"
+		)
+		t.eq(c.data.sugar, 0)
+		c.data.sugar = 99e6
+		t.eq(h:request(p, "BuyItem", "digger_den", 1), false, "the third costs a hundred million")
+		c.data.sugar = 100e6
 		t.ok(h:request(p, "BuyItem", "digger_den", 1))
-		t.eq(h:request(p, "BuyItem", "digger_den", 1), false)
+		t.eq(c.data.sugar, 0)
 		-- the rotation survives a rejoin, then restocks on time
 		local at = c.data.shop.restockAt
 		local h2, _, c2 = rejoin(h, p, 5)

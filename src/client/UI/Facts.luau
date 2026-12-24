@@ -8,6 +8,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Challenges = require(Shared.Config.Challenges)
 local Hourly = require(Shared.Config.Hourly)
 local Materials = require(Shared.Config.Materials)
+local Queens = require(Shared.Config.Queens)
 local Quests = require(Shared.Config.Quests)
 local Research = require(Shared.Config.Research)
 local Territories = require(Shared.Config.Territories)
@@ -37,7 +38,7 @@ function Facts.headline(def: Types.BuildingDef): Fact
 	if def.material and def.rate then
 		return {
 			icon = "m:" .. def.material,
-			text = `{Format.short(def.rate)} {Materials.byId[def.material].name} / 10s`,
+			text = `{Format.short(def.rate)} {Materials.byId[def.material].name}/10s`,
 		}
 	elseif def.workers then
 		return { icon = "worker", text = `+{def.workers} workers{Facts.fills(def.workers)}` }
@@ -69,7 +70,7 @@ function Facts.compare(def: Types.BuildingDef): Fact?
 	elseif not def.unit or not def.amber then
 		return nil
 	elseif Units.byId[def.unit].class == "support" then
-		return { icon = "heart", text = "Toughens up with your best soldier" }
+		return { icon = "heart", text = "Grows with your army" }
 	end
 	local name, gap, share = nil :: string?, math.huge, 1
 	for _, other in Buildings.list do
@@ -80,7 +81,7 @@ function Facts.compare(def: Types.BuildingDef): Fact?
 			end
 		end
 	end
-	return if name then { icon = "mandibles", text = `{pct(share)} of {name} strength` } else nil
+	return if name then { icon = "mandibles", text = `{pct(share)} of a {name}` } else nil
 end
 
 -- The power of the ant that hatches here, in one sentence.
@@ -312,21 +313,66 @@ function Facts.crew(me: Types.PlayerState, uid: string): (number, number)
 	return if output then output.crew or 0 else 0, math.max(1, wanted or 1)
 end
 
--- The Workers counter, whether it is bad news, and what it means in one sentence.
+-- The Workers counter, whether it is bad news, and what it means in one sentence. The number they own comes first and
+-- the rest in words, or workers won in battle would seem to change nothing; see Facts.diggers.
 function Facts.workforce(me: Types.PlayerState): (string, boolean, string)
-	local have, wanted, busy = me.derived.workers, me.derived.jobs, me.derived.employed or 0
-	if wanted == 0 then
-		return `Workers: {have}`, false, `You have {have} workers. Build foragers to give them jobs!`
-	elseif wanted > have then
-		return `Workers: {busy}/{wanted}`,
+	local have, wanted = me.derived.workers, me.derived.jobs
+	local own = `Workers: {Format.short(have)}`
+	if wanted > have then
+		return `{own}, {Format.short(wanted - have)} needed`,
 			true,
 			`Your foragers want {wanted} workers, but you have {have}. Dig chambers to make goods faster!`
 	end
-	return `Workers: {busy}/{wanted}`,
+	return `{own}, {Format.short(have - wanted)} free`,
 		false,
-		if have > wanted
+		if wanted == 0
+			then `You have {have} workers. Build foragers to give them jobs!`
+			elseif
+				have > wanted
 			then `Every job is filled. Free workers: {have - wanted}. Build more foragers!`
 			else "Every job is filled. New foragers will need more workers!"
+end
+
+-- The Diggers counter. Not "9/11": beside counters that show how many there are of how many can be, that reads as two
+-- more to buy.
+function Facts.diggers(derived: { [string]: any }): string
+	return `Diggers: {derived.diggers}, {math.max(0, derived.diggers - derived.diggersBusy)} free`
+end
+
+-- Where to get more of what this building gives, once there are as many of it as may be.
+function Facts.others(me: Types.PlayerState, def: Types.BuildingDef): string?
+	local modifier = if def.modifiers then def.modifiers[1] else nil
+	if not modifier then
+		return nil
+	end
+	local function gives(modifiers: { Types.Modifier }?): boolean
+		for _, m in modifiers or {} :: { Types.Modifier } do
+			if m.stat == modifier.stat and m.value > 0 then
+				return true
+			end
+		end
+		return false
+	end
+	local ways: { string } = {}
+	for _, node in Research.list do
+		if gives(node.modifiers) and not me.research.done[node.id] then
+			table.insert(ways, `learn {node.name}`)
+			break
+		end
+	end
+	for _, other in Buildings.list do
+		if gives(other.modifiers) and (other.shop or other.amber) and Economy.room(me, other) > 0 then
+			table.insert(ways, `{if other.amber then "find" else "buy"} the {other.name}`)
+			break
+		end
+	end
+	for _, queen in Queens.list do
+		if gives(queen.modifiers) and not me.queens.owned[queen.id] then
+			table.insert(ways, `invite {queen.name}`)
+			break
+		end
+	end
+	return if #ways > 0 then `For more, {table.concat(ways, " or ")}!` else nil
 end
 
 -- What waits in a granary, the most first, with its total.

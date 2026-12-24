@@ -142,7 +142,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	base:Destroy() -- the ink stroke replaces the card's paper edge
 
 	local function line(icon: string, text: string, tint: Color3?, height: number?): TextLabel
-		local tall = height or 34
+		local tall = math.max(height or 34, Ui.room(text, width - 70, "body") + 8)
 		local label = Ui.fit(text, 22, {
 			FontFace = Theme.body,
 			TextColor3 = tint or Theme.text,

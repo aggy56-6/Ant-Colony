@@ -102,3 +102,10 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Play until foragers run, leave for two minutes or more, come back. Good: "Welcome back!" opens once the loading screen is gone, also in the middle of the tutorial.
 - Press Claim. Good: the goods are in your hands, every forager and granary is empty, and one visit to the market sells everything.
 - Let a forager fill up, collect it and do not sell. Good: its label says "Full: sell Crumbs" and it starts again right after the sale.
+
+## Clicks and text (after the screens fixes)
+
+- Instinct Tree with a mouse: click and drag on empty ground, on tunnels and on chambers. The window stays open and the ground follows. Then flick, wheel, pinch, both sticks. Let go of a drag outside the window: it stays open. A click beside the window closes it.
+- The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
+- On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
+- Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".
