@@ -197,7 +197,7 @@ local function announce(id: string, raid: Types.PublicRaid)
 		)
 		put()
 	end
-	local away = if home then awayFromHome() else {}
+	local away: { string } = if home then awayFromHome() else {}
 	local key = if home then nil else helper(raid.place)
 	if key or #away > 0 then
 		table.insert(acts, {
@@ -229,24 +229,19 @@ local function announce(id: string, raid: Types.PublicRaid)
 			put()
 		end,
 	})
-	show(
-		id,
-		{
-			icon = "swarm",
-			title = `{raid.by} {if raid.by == "Wild ants" then "are" else "is"} coming for {name}!`,
-			tone = "berry",
-			acts = acts,
-		},
-		function()
-			local now = State.world.raids[id]
-			if not now then
-				return nil
-			end
-			local text = when(now)
-			return if raid.big then `Big attack! {text}` else text
-		end,
-		if raid.big then raid.arrives + AFTER else Clock.now() + SMALL
-	)
+	show(id, {
+		icon = "swarm",
+		title = `{raid.by} {if raid.by == "Wild ants" then "are" else "is"} coming for {name}!`,
+		tone = "berry",
+		acts = acts,
+	}, function()
+		local now = State.world.raids[id]
+		if not now then
+			return nil
+		end
+		local text = when(now)
+		return if raid.big then `Big attack! {text}` else text
+	end, if raid.big then raid.arrives + AFTER else Clock.now() + SMALL)
 	Bridge.sound:Fire(if raid.big then "alarm" else "notify")
 	if raid.big then
 		Bridge.sound:Fire("horn", 0.7)
@@ -280,7 +275,7 @@ local function windowOpen(): boolean
 	local gui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
 	local windows = gui and gui:FindFirstChild("Windows")
 	local root = windows and windows:FindFirstChild("Root")
-	return root ~= nil and #root:GetChildren() > 1 -- its UIScale
+	return if root then #root:GetChildren() > 1 else false -- more than its UIScale
 end
 
 local function think()

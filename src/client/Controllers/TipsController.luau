@@ -119,7 +119,7 @@ local function covered(): boolean
 			end
 		end
 	end
-	return gui ~= nil and (gui:FindFirstChild("Notice") or gui:FindFirstChild("Raid")) ~= nil
+	return if gui and (gui:FindFirstChild("Notice") or gui:FindFirstChild("Raid")) then true else false
 end
 
 local function atWar(): boolean
