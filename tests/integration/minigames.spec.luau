@@ -310,8 +310,8 @@ return {
 		w.h:advance(2, 1 / 30)
 		t.eq(w.Service.peek(w.colony), nil)
 		t.ok(w.colony.data.minigames.ready.ant_race)
-		if gui.GameHost:FindFirstChild("Spin", true) then
-			press(gui.GameHost, "Spin")
+		if gui.GameHost:FindFirstChild("SpinWheel", true) then
+			press(gui.GameHost, "SpinWheel")
 			w.h:advance(7, 1 / 30)
 			t.eq(w.colony.data.minigames.spin, nil)
 			t.ok(gui.GameHost:FindFirstChild("Won", true))

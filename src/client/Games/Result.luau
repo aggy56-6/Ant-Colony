@@ -193,7 +193,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 			end)
 		end)
 	end)
-	go.root.Name = "Spin"
+	go.root.Name = "SpinWheel"
 	Popups.selectOnGamepad(go)
 	return close
 end
