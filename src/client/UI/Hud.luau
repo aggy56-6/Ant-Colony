@@ -653,25 +653,30 @@ function Hud.mount(layer: Instance): Hud
 	observe("me.amber", function(value: number)
 		amberLabel.Text = Format.commas(value)
 	end)
-	-- The + right behind each number. It moves in steps, so a rolling counter does not make it tremble.
-	local pluses: { Frame } = {}
-	for i, label in { amberLabel, sugarLabel } do
-		local row = label.Parent :: Frame
-		local size = if compact then 34 else 32
-		local plus = Plus.button(
-			if i == 1 then "amber" else "sugar",
-			size,
-			Vector2.new(if compact then View.touch else 44, if compact then View.touch else row.Size.Y.Offset),
-			{ AnchorPoint = Vector2.new(0, 0.5), ZIndex = 3, Parent = row }
-		)
-		local function follow()
-			local wide = TextFit.width(label.Text, label.TextSize)
-			plus.Position = UDim2.new(0, label.Position.X.Offset + math.ceil((wide + 14) / 14) * 14, 0.5, 0)
+	-- The + right behind each number, built once the tutorial is some minutes back. It moves in steps, so a rolling
+	-- counter does not make it tremble.
+	local offered = false
+	tick(function()
+		if offered or Facts.met(me()) < 10 or not Plus.wanted(me()) then
+			return
 		end
-		label:GetPropertyChangedSignal("Text"):Connect(follow)
-		follow()
-		pluses[i] = plus
-	end
+		offered = true
+		for currency, label in { amber = amberLabel, sugar = sugarLabel } :: { [string]: TextLabel } do
+			local row = label.Parent :: Frame
+			local hit = if compact then Vector2.one * View.touch else Vector2.new(44, row.Size.Y.Offset)
+			local plus = Plus.button(currency :: any, if compact then 34 else 32, hit, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Parent = row,
+			})
+			local function follow()
+				local wide = TextFit.width(label.Text, label.TextSize)
+				local x = label.Position.X.Offset + math.ceil((wide + 14) / 14) * 14
+				plus.Position = UDim2.new(0, x + 17, 0.5, 0)
+			end
+			label:GetPropertyChangedSignal("Text"):Connect(follow)
+			follow()
+		end
+	end)
 	Motion.flow(sugarLabel, "leaf", 4)
 	Motion.flow(amberLabel, "amber", 4)
 	sugarLabel.TextColor3, amberLabel.TextColor3 = Theme.white, Theme.white
@@ -1400,8 +1405,6 @@ function Hud.mount(layer: Instance): Hud
 	from(9, chips) -- for new-player protection; the other ones wait, see above
 	from(12, friendRow)
 	from(5, purseRows[2])
-	from(10, pluses[1])
-	from(10, pluses[2])
 	from(11, autoSell.root)
 	from(11, autoCollect.root)
 	from(9, stash)

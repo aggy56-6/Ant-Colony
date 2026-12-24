@@ -233,7 +233,7 @@ return {
 		h:advance(3)
 		local hud = p.PlayerGui.Hud.Root.Hud
 		for _, plus in hud.Wallet:GetDescendants() do
-			t.ok(plus.Name ~= "Plus" or plus.Parent.Name == "Body" or not plus.Visible, "a + in the tutorial")
+			t.ok(plus.Name ~= "Plus" or plus.Parent.Name == "Body", "a + in the tutorial") -- but the friend boost's
 		end
 	end,
 }

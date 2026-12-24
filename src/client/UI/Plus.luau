@@ -6,7 +6,6 @@ local Facts = require(script.Parent.Facts)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local Bridge = require(script.Parent.Parent.Bridge)
-local State = require(script.Parent.Parent.State)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local Plus = {}
@@ -16,25 +15,16 @@ function Plus.wanted(me: Types.PlayerState): boolean
 	return (tonumber(me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE
 end
 
-function Plus.button(currency: "sugar" | "amber", size: number, hit: Vector2, props: Ui.Props?): Frame
-	local holder = Ui.frame({ Name = "Plus", Size = UDim2.fromOffset(size, size) })
+-- `hit` is the area to press, `size` what one sees in its middle.
+function Plus.button(currency: "sugar" | "amber", size: number, hit: Vector2, props: Ui.Props?): TextButton
 	local button, body = Ui.pressable({
-		Name = `Buy {currency}`,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Name = "Plus",
 		Size = UDim2.fromOffset(hit.X, hit.Y),
 		ZIndex = 5,
-		Parent = holder,
 	}, function()
 		Bridge.open:Fire("premium", currency)
 	end)
-	Ui.frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(size, size),
-		BackgroundColor3 = Theme.tones.leaf.face,
-		Parent = body,
-	}, {
+	Ui.apply(body, { Size = UDim2.fromOffset(size, size), BackgroundTransparency = 0 }, {
 		Ui.corner(size * 0.3),
 		Ui.stroke(3),
 		Ui.label("+", size * 0.88, {
@@ -42,8 +32,8 @@ function Plus.button(currency: "sugar" | "amber", size: number, hit: Vector2, pr
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}, 2.5),
 	})
-	button.Visible = Plus.wanted(State.me)
-	Ui.apply(holder, props)
-	return holder
+	body.BackgroundColor3 = Theme.tones.leaf.face
+	Ui.apply(button, props)
+	return button
 end
 return Plus

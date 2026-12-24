@@ -243,7 +243,12 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		local pill, label = walletPill(currency, if currency == "amber" then Theme.amber else Theme.sugar)
 		pill.Parent = wallet
 		if Plus.wanted(State.me) then
-			Plus.button(currency :: any, 32, Vector2.new(66, HEADER), { LayoutOrder = 3, Parent = pill })
+			local spot = Ui.frame({ LayoutOrder = 3, Size = UDim2.fromOffset(32, 32), Parent = pill })
+			Plus.button(currency :: any, 32, Vector2.new(66, HEADER), {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Parent = spot,
+			})
 		end
 		local shown: number? = nil
 		frameTrove:add(State.observe("me." .. currency, function(value: number)
