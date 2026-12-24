@@ -55,7 +55,7 @@ function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 	local pop = Instance.new("UIScale")
 	pop.Parent = root
 	local left = tall + 10
-	local prize = Ui.label("Win a spin on the prize wheel!", 20, {
+	local prize = Ui.label("Then spin the wheel!", 20, {
 		Name = "Prize",
 		Position = UDim2.fromOffset(left, tall / 2 + 17),
 		Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
@@ -77,7 +77,7 @@ function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
 			ZIndex = 3,
 		}, 3),
-		Ui.fit("Play a quick game at the ant mound", 21, {
+		Ui.fit("Play and win prizes!", 21, {
 			Name = "Hint",
 			Position = UDim2.fromOffset(left, tall / 2 - 10),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
