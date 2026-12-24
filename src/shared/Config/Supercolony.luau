@@ -89,7 +89,7 @@ Supercolony.ways = {
 		title = "Beat rival soldiers",
 		facts = {
 			{ icon = "trophy", text = "1 trophy for each soldier" },
-			{ icon = "supercolony", text = "Rivals are in other supercolonies" },
+			{ icon = "supercolony", text = "Rivals are in other clans" },
 			{
 				icon = "clock",
 				text = `{Supercolony.VICTIM_CAP} from each, then {Supercolony.VICTIM_REFILL} a day`,

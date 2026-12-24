@@ -62,7 +62,7 @@ local list: { Badge } = {
 		key = "first_instinct",
 		id = Ids.first_instinct,
 		name = "Bright Idea",
-		desc = "Teach your colony its first instinct.",
+		desc = "Teach your colony its first skill.",
 		earned = stat("research", 1),
 	},
 	{
@@ -124,7 +124,7 @@ local list: { Badge } = {
 		key = "supercolony",
 		id = Ids.supercolony,
 		name = "Supercolony",
-		desc = "Join or found a supercolony.",
+		desc = "Join or found a clan.",
 		earned = function(me)
 			return me.supercolony.id ~= nil
 		end,
@@ -184,7 +184,7 @@ local list: { Badge } = {
 		key = "all_instincts",
 		id = Ids.all_instincts,
 		name = "Hive Mind",
-		desc = "Learn every instinct.",
+		desc = "Learn every skill.",
 		earned = function(me)
 			for _, def in Research.list do
 				if not me.research.done[def.id] then

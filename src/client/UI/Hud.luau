@@ -388,9 +388,9 @@ function Hud.mount(layer: Instance): Hud
 		{ icon = "shop", text = "Shop", tone = "honey", screen = "shop" },
 		{ icon = "quests", text = "Quests", tone = "leaf", screen = "quests" },
 		{ icon = "book", text = "Index", tone = "dew", screen = "index", small = true },
-		{ icon = "research", text = "Research", tone = "dew", screen = "research" },
+		{ icon = "research", text = "Skills", tone = "dew", screen = "research" },
 		{ icon = "queens", text = "Queens", tone = "berry", screen = "queens" },
-		{ icon = "craft", text = "Tinker", tone = "honey", screen = "craft" },
+		{ icon = "craft", text = "Craft", tone = "honey", screen = "craft" },
 		{ icon = "settings", text = "Settings", tone = "bark", screen = "settings", small = true },
 		{ icon = "allies", text = "Allies", tone = "leaf", screen = "allies" },
 		{ icon = "supercolony", text = "Clan", tone = "plum", screen = "supercolony", small = true },
@@ -1042,22 +1042,14 @@ function Hud.mount(layer: Instance): Hud
 		return button
 	end
 	local stash = slot(1, Theme.tones.dew.face, "Stash", false, Icons.view("stash"), nil, open("inventory"))
-	local mandibles = slot(
-		2,
-		Theme.tones.honey.face,
-		"Mandibles",
-		false,
-		Icons.view("mandibles"),
-		nil,
-		function()
-			Bridge.open:Fire(nil)
-			Bridge.hammer:Fire(true)
-		end
-	)
+	local mandibles = slot(2, Theme.tones.honey.face, "Move", false, Icons.view("mandibles"), nil, function()
+		Bridge.open:Fire(nil)
+		Bridge.hammer:Fire(true)
+	end)
 	local swarm = slot(
 		3,
 		Theme.tones.leaf.face,
-		"Swarm",
+		"Army",
 		false,
 		Icons.view("swarm", nil, nil, colonyColor()),
 		nil,

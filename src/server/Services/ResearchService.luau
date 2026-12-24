@@ -64,7 +64,7 @@ local function start(colony: Colony, id: string): (boolean, any?)
 	local def = Research.byId[id]
 	local research = colony.data.research
 	if not def then
-		return false, "Unknown instinct"
+		return false, "Unknown skill"
 	elseif research.done[id] or research.active[id] then
 		return false, "Already learned"
 	end
@@ -78,7 +78,7 @@ local function start(colony: Colony, id: string): (boolean, any?)
 		running += 1
 	end
 	if running >= math.floor(colony:stat("research.slots")) then
-		return false, "The colony is already learning"
+		return false, "Your ants are already learning something"
 	elseif not colony:spend("sugar", def.cost) then
 		return false, "Not enough Sugar"
 	end
@@ -103,7 +103,7 @@ local function enqueue(colony: Colony, id: string, on: boolean): (boolean, any?)
 	local research = colony.data.research
 	local queue = research.queue
 	if not Research.byId[id] then
-		return false, "Unknown instinct"
+		return false, "Unknown skill"
 	elseif not on then
 		if not table.find(queue, id) then
 			return false, "Not in the queue"

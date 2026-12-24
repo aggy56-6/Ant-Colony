@@ -191,10 +191,10 @@ local function build(ctx: Window.Context)
 	end)
 end
 
-local function tab(id: string, icon: string, tone: string): Window.Tab
+local function tab(id: string, label: string, icon: string, tone: string): Window.Tab
 	return {
 		id = id,
-		label = id,
+		label = label,
 		icon = icon,
 		tone = tone,
 		note = {
@@ -208,15 +208,15 @@ local function tab(id: string, icon: string, tone: string): Window.Tab
 end
 
 return {
-	title = "Instinct Tree",
+	title = "Skills",
 	icon = "research",
 	width = 1340,
 	height = 800,
 	bare = true,
 	tabs = {
-		tab("Foraging", "m:leaves", "leaf"),
-		tab("Swarm", "soldier", "berry"),
-		tab("Colony", "home", "honey"),
+		tab("Foraging", "Goods", "m:leaves", "leaf"),
+		tab("Swarm", "Army", "soldier", "berry"),
+		tab("Colony", "Colony", "home", "honey"),
 	},
 	tabOf = function(detail)
 		local def = Research.byId[detail]

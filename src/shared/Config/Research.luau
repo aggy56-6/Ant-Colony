@@ -67,9 +67,9 @@ node("Swarm", "heavy_2", "Beetle Masters", "+25% heavy unit damage and health", 
 node("Swarm", "wings_1", "Strong Wings", "+15% flying unit damage and speed", 2e6, 25 * MIN, { "heavy_1" }, { { "unit.damage:flying", "pct", 0.15 }, { "unit.speed:flying", "pct", 0.15 } })
 node("Swarm", "glob_1", "Boiling Chemistry", "+20% artillery damage", 2e7, 2 * HOUR, { "wings_1" }, { { "unit.damage:artillery", "pct", 0.2 } })
 -- FORAGING ------------------------------------------------------------------------------------------------------------
-node("Foraging", "forage_1", "Brisk Foragers", "+10% forage speed", 5000, 30, {}, { { "forage.rate", "pct", 0.1 } })
-node("Foraging", "forage_2", "Scent Highways", "+15% forage speed", 150000, 5 * MIN, { "forage_1" }, { { "forage.rate", "pct", 0.15 } })
-node("Foraging", "forage_3", "Tireless Trails", "+25% forage speed", 2e7, 2 * HOUR, { "forage_2" }, { { "forage.rate", "pct", 0.25 } })
+node("Foraging", "forage_1", "Brisk Foragers", "Foragers work 10% faster", 5000, 30, {}, { { "forage.rate", "pct", 0.1 } })
+node("Foraging", "forage_2", "Scent Highways", "Foragers work 15% faster", 150000, 5 * MIN, { "forage_1" }, { { "forage.rate", "pct", 0.15 } })
+node("Foraging", "forage_3", "Tireless Trails", "Foragers work 25% faster", 2e7, 2 * HOUR, { "forage_2" }, { { "forage.rate", "pct", 0.25 } })
 node("Foraging", "haul_1", "Double Carry", "+1 unit per forager every 10 s", 1e9, 20 * HOUR, { "forage_3" }, { { "forage.flat", "add", 1 } })
 node("Foraging", "haul_2", "Triple Carry", "+2 units per forager every 10 s", 1e12, 60 * HOUR, { "haul_1" }, { { "forage.flat", "add", 2 } })
 node("Foraging", "luck_1", "Friendly Snails", "+20% rare shop stock", 10000, MIN, {}, { { "shop.luck", "pct", 0.2 } })

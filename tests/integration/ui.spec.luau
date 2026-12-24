@@ -1041,7 +1041,7 @@ return {
 			table.insert(seen, `{name}/{tab}`)
 		end)
 		w.open("colony", "armies")
-		w.press("Hud", "Swarm")
+		w.press("Hud", "Army")
 		w.h:input(roblox.Enum.KeyCode.Three, "Begin")
 		w.h:advance(0.3)
 		t.eq(seen, { "colony/armies", "colony/map", "colony/map" })

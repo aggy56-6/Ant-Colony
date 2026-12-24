@@ -1314,7 +1314,7 @@ local function digs(ctx: Window.Context)
 end
 
 return {
-	title = "War Room",
+	title = "Army",
 	icon = "swarm",
 	width = 1280,
 	height = 780,

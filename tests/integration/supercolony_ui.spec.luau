@@ -55,7 +55,7 @@ return {
 		local h, seat = boot()
 		local ada, bo = seat("Ada", 101), seat("Bo", 102)
 		ada.open("members")
-		t.ok(ada.shows("Find a supercolony"))
+		t.ok(ada.shows("Find a clan"))
 		ada.colony:give("amber", 600)
 		ada.colony:give("sugar", 1e6)
 		ada.colony:set({ "buildings", "900" }, {
@@ -139,7 +139,7 @@ return {
 			return table.concat(out, "|")
 		end
 		ada.open("trophies")
-		t.ok(ada.shows("Find a supercolony"))
+		t.ok(ada.shows("Find a clan"))
 		found(ada, "OAK", "acorn")
 		h:advance(1)
 		ada.open("home")

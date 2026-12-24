@@ -59,7 +59,7 @@ local function court(ctx: Window.Context)
 	stage.Position = UDim2.fromOffset(2, 2)
 	stage.Parent = ctx.body
 	Motion.twinkle(stage, 6)
-	Ui.fit("A visiting queen joins your court for good", 25, {
+	Ui.fit("Invite a queen. She stays with you for ever!", 25, {
 		Position = UDim2.fromOffset(16, 16),
 		Size = UDim2.new(1, -32, 0, 30),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -188,7 +188,7 @@ local function court(ctx: Window.Context)
 		Size = UDim2.fromOffset(oddsWidth, FAVOUR),
 		Parent = ctx.body,
 	}, {
-		Ui.fit("Royal Favour: a sure visit from...", 22, {
+		Ui.fit("Lucky visits: she comes for sure!", 22, {
 			Position = UDim2.fromOffset(16, 7),
 			Size = UDim2.new(1, -32, 0, 27),
 		}) :: any,
@@ -319,8 +319,8 @@ local function court(ctx: Window.Context)
 		local first = Queens.favour[1]
 		note.Text = if not ready
 			then if me.research.done.royal_court
-				then "Build a Queen's Court to invite queens"
-				else `Learn {Research.byId.royal_court.name} to unlock the Queen's Court`
+				then "Build your Queen's Court to invite queens"
+				else `Learn {Research.byId.royal_court.name} in Skills. You get a home for queens, free!`
 			elseif sure == "Titan" then "The next guest is a Titan for sure!"
 			elseif sure then `The next guest is {sure} or better for sure!`
 			else `{first.rarity} or better within {Court.left(queens.rolls, first.every)} invites`
@@ -508,7 +508,7 @@ local function collection(ctx: Window.Context)
 	ctx.observe("me.queens", function()
 		local me = State.me
 		head.Text =
-			`{#me.queens.equipped} of {me.derived.queenSlots} thrones filled. Keep her copies to raise her level.`
+			`{#me.queens.equipped} of {me.derived.queenSlots} crowns given. A queen with a crown helps your colony!`
 		for _, card in cards do
 			local owned = me.queens.owned[card.queen.id]
 			local crowned = table.find(me.queens.equipped, card.queen.id) ~= nil

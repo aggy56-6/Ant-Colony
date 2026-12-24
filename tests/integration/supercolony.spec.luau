@@ -496,7 +496,7 @@ return {
 			return n
 		end
 		kill(5, "2", "1")
-		t.eq(waiting(), 0, "no supercolony, no trophy")
+		t.eq(waiting(), 0, "no clan, no trophy")
 		h:advance(1)
 		t.ok(h:request(c2.player, "FoundSupercolony", "Rivals", "RIV", 2, "sun"))
 		kill(Config.VICTIM_CAP + 20, "2", "1")
@@ -539,7 +539,7 @@ return {
 		t.eq(war.conquer(again, "flower_1"), 0, "a rejoin doesn't reset it")
 		h:advance(86400, 30)
 		t.eq(war.conquer(again, "twig_4"), 1, "a new day does")
-		t.eq(war.conquer(c2, "flower_1"), 0, "nothing without a supercolony")
+		t.eq(war.conquer(c2, "flower_1"), 0, "nothing without a clan")
 		h:assertClean()
 	end,
 	["trophies: two friends trading land and soldiers win little, once"] = function(t)

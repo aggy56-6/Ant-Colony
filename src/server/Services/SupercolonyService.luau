@@ -31,7 +31,7 @@ type Parcel = { batches: { Batch }, info: Logic.Info }
 
 local BUSY = "The scent trails are blocked. Try again in a moment"
 local WAIT = "One thing at a time"
-local NOT_IN = "You are not in a supercolony"
+local NOT_IN = "You are not in a clan"
 local TICK = 5
 local CLOSE_SECONDS = 27
 
@@ -144,7 +144,7 @@ local function expel(colony: Colony, doc: Doc?)
 	setPerks(colony, {})
 	setTag(colony, nil)
 	SocialService.endMateship(colony, mates)
-	colony:toast("info", if doc then `You are no longer part of {doc.name}` else "Your supercolony is gone")
+	colony:toast("info", if doc then `You are no longer part of {doc.name}` else "Your clan is gone")
 end
 
 -- Brings one colony in line with the document.
@@ -233,10 +233,10 @@ end
 
 -- Yields. Runs one rule from Logic on the shared document and applies the outcome here and elsewhere.
 local function change(id: string, rule: (Doc) -> (boolean, any?)): (boolean, any?)
-	local ok: boolean, result: any = false, "That supercolony is gone"
+	local ok: boolean, result: any = false, "That clan is gone"
 	local ran, doc = GroupStore.change(id, function(old: Doc?)
 		if not old or old.disbanded then
-			ok, result = false, "That supercolony is gone"
+			ok, result = false, "That clan is gone"
 			return false
 		end
 		ok, result = rule(old)
@@ -494,7 +494,7 @@ end
 local function free(colony: Colony): (boolean, string?)
 	local mine = mineOf(colony)
 	if mine.id then
-		return false, "Leave your supercolony first"
+		return false, "Leave your clan first"
 	elseif mine.request then
 		return false, "Take back your request first"
 	elseif mine.op then
@@ -584,7 +584,7 @@ local function join(colony: Colony, id: string): (boolean, any?)
 	if not answered then
 		return false, BUSY
 	elseif not doc then
-		return false, "That supercolony is gone"
+		return false, "That clan is gone"
 	end
 	local now = Clock.now()
 	local allowed, reason = Logic.join(doc, colony.id, infoOf(colony), now, now, by)
@@ -656,7 +656,7 @@ local function invite(colony: Colony, targetId: string): (boolean, any?)
 	elseif not target or target == colony then
 		return false, "They are not in this yard"
 	elseif mineOf(target).id then
-		return false, "They already belong to a supercolony"
+		return false, "They already belong to a clan"
 	end
 	local doc = group.doc
 	local theirs = invites[targetId] or {}

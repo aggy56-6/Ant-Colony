@@ -268,7 +268,7 @@ local function answers(ctx: Window.Context, card: Frame)
 		)
 	end
 	say(100, "Join forces across every yard: shared perks, weekly quests and trophies.", 90)
-	Ui.button("Find a supercolony", "leaf", { LayoutOrder = 101, Parent = body }, function()
+	Ui.button("Find a clan", "leaf", { LayoutOrder = 101, Parent = body }, function()
 		ctx.select("find")
 	end)
 end
@@ -387,7 +387,7 @@ local function founding(card: Frame, width: number)
 		end
 		Actions.send(button, function()
 			Bridge.sound:Fire("reward")
-			Bridge.toast:Fire("reward", "Your supercolony is founded!")
+			Bridge.toast:Fire("reward", "Your clan is founded!")
 		end, "FoundSupercolony", name.Text, tag.Text, color, emblem)
 	end, Icons.at("amber", 40)).setEnabled(hasHill and State.me.supercolony.request == nil)
 end
@@ -415,7 +415,7 @@ return function(ctx: Window.Context)
 			refresh = funds(doc, half(1))
 			door(doc, half(2))
 		elseif State.me.supercolony.id then
-			Ui.body("Following the scent trail to your supercolony...", 26, {
+			Ui.body("Following the scent trail to your clan...", 26, {
 				Size = UDim2.fromScale(1, 1),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				TextYAlignment = Enum.TextYAlignment.Center,

@@ -173,7 +173,7 @@ function ArmyService.Init()
 
 	ColonyService.handle("QueueConquest", function(colony, key: string, targets: { string }, defy: boolean?)
 		if not colony:has(researchFor["feature:auto_conquer"]) then
-			return false, "Research Instinctive Conquest first"
+			return false, "Learn Instinctive Conquest in Skills first"
 		elseif not armyFor(colony, key) then
 			return false, "You don't have that army"
 		end
