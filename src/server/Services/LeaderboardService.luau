@@ -28,6 +28,7 @@ local function update(colony: Colony)
 		kills = data.stats.kill or 0,
 		conquered = data.derived.conquered,
 		soldiers = data.derived.soldiers,
+		power = data.derived.power,
 	}
 	local old = World.root.leaders[colony.id]
 	if
@@ -37,6 +38,7 @@ local function update(colony: Colony)
 		or old.kills ~= row.kills
 		or old.conquered ~= row.conquered
 		or old.soldiers ~= row.soldiers
+		or old.power ~= row.power
 	then
 		World.set({ "leaders", colony.id }, row)
 	end

@@ -27,8 +27,7 @@ local function boot(options)
 		local colony = g.Colonies.get(p)
 		if grown then
 			h:settle(p)
-			colony.data.protectedUntil = 0
-			g.World.set({ "territories", "twig_" .. colony.slot, "protectedUntil" }, h.epoch)
+			colony.data.protection = 0
 		end
 		h:request(p, "Ready")
 		return colony, p
@@ -386,76 +385,14 @@ return {
 		t.eq(slow.slot, slot)
 		local camp = "twig_" .. slot
 		t.eq(g.World.root.territories[camp].owner, nil, "handed back")
-		slow.data.protectedUntil = 0 -- someone who comes back after days, still in the tutorial
-		old.data.protectedUntil = 0
-		g.World.set({ "territories", camp, "protectedUntil" }, g.h.epoch)
+		slow.data.protection = 0 -- someone who comes back after days, still in the tutorial
+		old.data.protection = 0
 		g.h:advance(60)
 		for _ = 1, 600 do
 			g.h:advance(1)
 			t.eq(g.World.root.territories[camp].owner, nil)
 			t.eq(g.World.root.territories[camp].defenders, 2, "its two guards wait for them")
 		end
-		g.h:assertClean()
-	end,
-
-	["raids on grown colonies come one at a time, with pauses, and never take the mound"] = function(t)
-		local g = boot({ seed = 2 })
-		local me, p = g.join(1, true)
-		g.give(me, { "bullet_den", "beetle_stable", "soldier_den", "soldier_den" })
-		g.h:advance(40)
-		for _, id in { "twig_", "pebble_" } do
-			g.h:request(p, "SendArmy", "1", id .. me.slot)
-			g.h:advance(70)
-		end
-		t.eq(g.heldBy("1"), 2)
-		g.h:request(p, "SendArmy", "1", nil)
-		local sugar = me.data.sugar
-		local raids, last, most = 0, nil, 0
-		local since = -math.huge
-		local had, goal = {}, {}
-		for second = 1, 3000 do
-			g.h:advance(1)
-			if second % 60 == 0 then -- they win back what a raid took, as anyone would; nobody raids the landless
-				local lost = nil
-				for _, id in { "twig_" .. me.slot, "pebble_" .. me.slot } do
-					lost = if g.World.root.territories[id].owner ~= "1" then id else lost
-				end
-				g.h:request(p, "SendArmy", "1", lost)
-			end
-			for id, land in g.World.root.territories do
-				if land.owner and land.owner ~= "1" then
-					had[land.owner .. id] = g.h.time -- answering an attack on what was its own is no raid
-				end
-			end
-			local now = {}
-			for _, c in g.wild() do
-				local target = c.data.armies["1"].target
-				local defends = target and (had[c.id .. target] or -math.huge) > g.h.time - 300
-				local begins = target and g.World.root.territories[target].owner == "1" and not defends
-				goal[c.id] = if begins or target == goal[c.id] then target else nil -- it lasts until they are called off
-				if goal[c.id] then
-					table.insert(now, c.id)
-				end
-			end
-			most = math.max(most, #now)
-			if now[1] and now[1] ~= last then
-				raids += 1
-				t.ok(g.h.time - since > 180, "a pause since the last raid")
-			end
-			if now[1] then
-				since = g.h.time
-			end
-			last = now[1]
-			t.eq(g.World.root.territories["home_1"].owner, nil)
-		end
-		t.ok(raids >= 2, `only {raids} raids in 50 minutes`)
-		t.eq(most, 1, "never two at once")
-		t.ok(me.data.sugar >= sugar, "nothing but land can be lost")
-		local before = 0
-		for _ in me.data.buildings do
-			before += 1
-		end
-		t.eq(before, 6, "no building lost")
 		g.h:assertClean()
 	end,
 
@@ -555,7 +492,14 @@ return {
 			end
 			t.ok(won, `seed {seed}: could not take {camp}`)
 			t.ok(me.data.sugar >= sugar + g.Config.LAND_BONUS.floor, "spoils")
-			sugar = me.data.sugar
+			local spoils = {}
+			local toast = me.toast
+			me.toast = function(self, kind, text)
+				if text:find("^Spoils from") then
+					table.insert(spoils, text)
+				end
+				toast(self, kind, text)
+			end
 			-- the same again straight away pays nothing
 			for _ = 1, if seed == 1 then 20 else 0 do
 				g.World.set({ "territories", camp, "owner" }, foe.id)
@@ -563,7 +507,7 @@ return {
 				g.Bus.territoryChanged:Fire(camp, "1", nil)
 				g.h:advance(200, 0.25)
 			end
-			local paid = (me.data.sugar - sugar) / g.Config.LAND_BONUS.floor
+			local paid = #spoils
 			t.ok(paid <= 2 * g.Config.BONUS_PER_HOUR, `paid {paid} times`)
 			t.ok(seed > 1 or paid >= 2, `paid {paid} times`)
 			g.h:assertClean()
@@ -647,7 +591,7 @@ return {
 		Dev.run(p, "/bots nonsense")
 		Dev.run(p, "/bots raid")
 		g.h:advance(1)
-		t.eq(me.data.protectedUntil, 0)
+		t.eq(me.data.protection, 0)
 		t.eq(g.Units.sim.calm["1"], nil)
 		g.h:assertClean()
 	end,

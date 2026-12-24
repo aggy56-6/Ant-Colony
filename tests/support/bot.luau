@@ -5,6 +5,9 @@ local Harness = require("../harness")
 
 local WAR = {
 	"UnitService",
+	"ProtectionService", -- it needs the units
+	"RaidService",
+	"SpoilsService",
 	"TerritoryService",
 	"ArmyService",
 	"EventService",
@@ -12,16 +15,17 @@ local WAR = {
 	"WorldService",
 	"LeaderboardService",
 	"DevService",
+	"AdminService",
 	"TrialService", -- it copies the army
 }
 -- Minutes into a visit, sale bonus, workers: camps and garrisons first, a Dew Well and a Stump Fort later.
 local CONQUESTS = {
 	{ 5, 0.05, 10 },
-	{ 10, 0.15, 30 },
+	{ 10, 0.15, 20 },
 	{ 18, 0.05, 10 },
-	{ 22, 0.15, 30 },
-	{ 32, 0.15, 80 },
-	{ 45, 0.2, 80 },
+	{ 22, 0.15, 20 },
+	{ 32, 0.15, 30 },
+	{ 45, 0.2, 40 },
 }
 local ESSENTIALS = { digger_den = true, granary = true }
 local SKIP_RESEARCH = { Swarm = true } -- bought on the side by a real player, for small change

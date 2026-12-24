@@ -1,4 +1,4 @@
-// node tools/preview/render.mjs in.json out.png [--cols N] [--cell 420] [--view iso|front|top|side|x,y,z] [--single] [--sky #hex] [--look x,y,z] [--fov 35] [--ground 0]
+// node tools/preview/render.mjs in.json out.png [--cols N] [--cell 420] [--view iso|front|top|side|x,y,z] [--single] [--sky #hex] [--look x,y,z] [--fov 35] [--ground 0] [--w 1280 --h 800]
 // Contact sheet of every model in the export (or one big shot with --single). Approximates Roblox's look; not exact lighting.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -52,7 +52,7 @@ function build(model, scene) {
 }
 const cols = opt.single ? 1 : (+opt.cols || Math.ceil(Math.sqrt(data.length)));
 const list = opt.single ? [{ name:"", parts: data.flatMap(d=>d.parts), lights: data.flatMap(d=>d.lights) }] : data;
-const cell = opt.single ? 1280 : +opt.cell, ch = opt.single ? 800 : cell;
+const cell = opt.single ? +(opt.w ?? 1280) : +opt.cell, ch = opt.single ? +(opt.h ?? 800) : cell;
 const rows = Math.ceil(list.length/cols);
 const canvas = document.createElement("canvas"); canvas.width = cols*cell; canvas.height = rows*ch; document.body.append(canvas);
 canvas.style.display = "block";

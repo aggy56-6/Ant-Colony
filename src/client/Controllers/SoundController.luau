@@ -1,6 +1,6 @@
 --!strict
 -- All sound: interface and world effects, music that follows what is going on, and ambience that follows the weather.
--- Every effect is a slice of one uploaded file. Until it is uploaded, clips that ship with Roblox stand in for it.
+-- Every effect is a slice of one of two uploaded files. Until they are uploaded, others stand in for them.
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -16,6 +16,7 @@ local Map = require(Shared.Config.SoundMap)
 local Settings = require(Shared.Config.Settings)
 
 -- volume; stand-in file and speed; gap = least seconds between two of them; spread = random pitch;
+-- stand = the effect that stands in until effects_more.ogg is uploaded, played at `speed`;
 -- slice = the effect it borrows, if not its own; notes = a little tune of pitches instead of one sound
 type Clip = {
 	volume: number,
@@ -23,6 +24,7 @@ type Clip = {
 	speed: number?,
 	gap: number?,
 	spread: number?,
+	stand: string?,
 	slice: string?,
 	notes: { number }?,
 }
@@ -66,6 +68,31 @@ local CLIPS: { [string]: Clip } = {
 	slam = { volume = 0.7, gap = 0.15, spread = 0.1 },
 	roar = { volume = 0.8, gap = 3 },
 	weather = { volume = 0.5, gap = 3 },
+	raid = { volume = 0.65, stand = "alarm", gap = 4 },
+	evolve = { volume = 0.5, stand = "mutate", gap = 4 },
+	festive = { volume = 0.5, stand = "weather", gap = 3 },
+	-- lessons and Amber
+	step = { volume = 0.5, stand = "reward" },
+	invite = { volume = 0.45, stand = "notify", gap = 2 },
+	amberland = { volume = 0.55, stand = "place", gap = 0.2 },
+	amberget = { volume = 0.6, stand = "reward" },
+	-- the Ant Games
+	count = { volume = 0.5, stand = "tick", spread = 0 },
+	go = { volume = 0.6, stand = "horn", speed = 1.3, spread = 0 },
+	jump = { volume = 0.4, stand = "travel", speed = 1.7 },
+	stumble = { volume = 0.55, stand = "slam", speed = 1.4 },
+	splash = { volume = 0.5, stand = "splat" },
+	zoom = { volume = 0.5, stand = "collect" },
+	catch = { volume = 0.4, stand = "coin", gap = 0.03, spread = 0 },
+	golden = { volume = 0.5, stand = "collect", spread = 0 },
+	combo = { volume = 0.5, stand = "reward" },
+	shower = { volume = 0.6, stand = "capture" },
+	mole = { volume = 0.6, stand = "roar", speed = 1.4 },
+	treasure = { volume = 0.65, stand = "capture" },
+	cheer = { volume = 0.65, stand = "capture" },
+	wheel = { volume = 0.4, stand = "click", gap = 0.03, spread = 0 },
+	prize = { volume = 0.6, stand = "reward" },
+	jackpot = { volume = 0.7, stand = "queen" },
 }
 local FALLBACK = PING -- if a client ever stops shipping one of the others
 local MIN_GAP = 0.05 -- the same sound twice in one frame is only louder
@@ -94,12 +121,16 @@ local battleUntil = 0
 
 -- Points a Sound at a clip. Returns false when there is nothing to play yet.
 local function dress(sound: Sound, name: string, clip: Clip): boolean
-	local slice = Map.effects[clip.slice or name]
-	if Ids.effects ~= 0 and slice then
-		sound.SoundId = "rbxassetid://" .. Ids.effects
+	local file, slice = "effects", Map.effects[clip.slice or clip.stand or name]
+	local more = if clip.stand then Map.effects_more[name] else nil
+	if more and Ids.effects_more ~= 0 then
+		file, slice = "effects_more", more
+	end
+	if Ids[file] ~= 0 and slice then
+		sound.SoundId = "rbxassetid://" .. Ids[file]
 		sound.PlaybackRegionsEnabled = true
 		sound.PlaybackRegion = NumberRange.new(slice[1], slice[2])
-		sound:SetAttribute("Speed", 1)
+		sound:SetAttribute("Speed", if file == "effects" and clip.stand then clip.speed or 1 else 1)
 	elseif clip.file then
 		sound.SoundId = "rbxasset://sounds/" .. clip.file
 		sound.PlaybackRegionsEnabled = false
@@ -215,14 +246,31 @@ local function deck(names: { string }, group: SoundGroup, volume: number): (stri
 	end
 end
 
+-- Good times with a tune of their own, by event.
+local PARTIES = {
+	shower = "amber",
+	digging = "digging",
+	lucky = "lucky",
+	helpers = "helpers",
+	sugar = "sugar",
+	bloom = "helpers",
+} :: { [string]: string }
+-- What plays instead while a tune is not uploaded yet; everything else falls back to the day's tunes.
+local INSTEAD = { boss = "battle", trial = "battle" } :: { [string]: string }
+local gameTune: string? = nil -- the tune of the game being played
+
 -- What the music should be about right now.
 function SoundController.mood(world: any, fighting: boolean): string
-	if world.boss or fighting then
+	if gameTune then
+		return gameTune
+	elseif world.boss then
+		return "boss"
+	elseif fighting then
 		return "battle"
 	elseif world.nightMarket and world.nightMarket.open then
 		return "night"
 	end
-	return "day"
+	return PARTIES[(world.event and world.event.id) or ""] or "day"
 end
 
 function SoundController.weather(world: any): string
@@ -243,7 +291,13 @@ function SoundController.fighting(): boolean
 end
 
 local function conduct(music: SoundGroup, ambience: SoundGroup)
-	local tune = deck({ "music_day1", "music_day2", "music_battle", "music_night" }, music, MUSIC_VOLUME)
+	local names = {}
+	for name in Ids do
+		if name:sub(1, 6) == "music_" then
+			table.insert(names, name)
+		end
+	end
+	local tune = deck(names, music, MUSIC_VOLUME)
 	local air = deck({ "ambience_meadow", "ambience_rain", "ambience_night" }, ambience, AMBIENCE_VOLUME)
 	local day, dayEnds = "music_day1", 0
 	while true do
@@ -253,6 +307,9 @@ local function conduct(music: SoundGroup, ambience: SoundGroup)
 		end
 		heat = math.max(0, heat - HEAT_FADE)
 		local mood = SoundController.mood(State.world, SoundController.fighting())
+		if Ids["music_" .. mood] == 0 then
+			mood = INSTEAD[mood] or "day"
+		end
 		if mood == "day" then
 			-- two tunes take turns, each played twice
 			if now > dayEnds then
@@ -264,7 +321,13 @@ local function conduct(music: SoundGroup, ambience: SoundGroup)
 			tune("music_" .. mood)
 		end
 		air(SoundController.weather(State.world))
-		task.wait(1)
+		for _ = 1, 4 do -- a game's tune starts and ends with it
+			local was = gameTune
+			task.wait(0.25)
+			if gameTune ~= was then
+				break
+			end
+		end
 	end
 end
 
@@ -324,6 +387,9 @@ function SoundController.Init()
 	end)
 	Bridge.sound:Connect(SoundController.play)
 	Bridge.soundAt:Connect(SoundController.playAt)
+	Bridge.tune:Connect(function(name)
+		gameTune = name
+	end)
 	State.observe("me.settings", function(settings: any)
 		local sfx = (settings and settings.sfx) or Settings.sfx.default
 		effects.Volume, ambience.Volume = sfx, sfx
@@ -358,7 +424,22 @@ function SoundController.Start()
 		return value ~= nil
 	end
 	onChange("world.boss.unit", "roar", present)
-	onChange("world.event.id", "weather", present)
+	onChange("world.event.id", "weather", function(id)
+		return id ~= nil and PARTIES[id] == nil
+	end)
+	onChange("world.event.id", "festive", function(id)
+		return id ~= nil and PARTIES[id] ~= nil
+	end)
+	local levels: { [string]: number } = {}
+	State.observe("world.plots", function(plots: any)
+		for slot, plot in plots or {} do
+			local level, before = plot.level or 1, levels[slot]
+			levels[slot] = level
+			if before and level > before then
+				SoundController.play("evolve")
+			end
+		end
+	end)
 	onChange("world.nightMarket.open", "notify", function(value)
 		return value == true
 	end)

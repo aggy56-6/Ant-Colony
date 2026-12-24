@@ -1,6 +1,7 @@
 --!strict
--- Yard-wide events: weather that changes everyone's stats, bosses at the Picnic, and termite outposts.
--- The market reads the running event from World itself.
+-- Yard-wide events: weather and good times that change everyone's stats, bosses at the Picnic, and termite outposts.
+-- The market and the Amber Shower (BonusService) read the running event from World themselves. Whatever depends on a stat
+-- settles by itself when setSource changes it: a dig keeps the work done so far and its countdown is written anew.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
@@ -31,6 +32,7 @@ local sim = UnitService.sim
 local boss: Unit? = nil
 local bossPaid: { [string]: number } = {} -- damage already reported to the quest metric
 local outposts: { [string]: Outpost } = {}
+local last: string? = nil -- never the same event twice in a row
 
 local function each(fn: (Colony) -> ())
 	for _, colony in ColonyService.everyone() do
@@ -187,6 +189,7 @@ function EventService.begin(id: string)
 	if World.root.event.id then
 		return
 	end
+	last = id
 	local def = Events.byId[id]
 	local now = Clock.now()
 	World.set(
@@ -253,7 +256,7 @@ local function poll()
 	elseif now >= event.nextAt then
 		if rng:NextNumber() < Game.EVENT_CHANCE then
 			local def = Pick.weighted(Events.list, function(e)
-				return e.chance
+				return if e.id == last then 0 else e.chance
 			end, rng:NextNumber())
 			EventService.begin((def :: Types.EventDef).id)
 		else

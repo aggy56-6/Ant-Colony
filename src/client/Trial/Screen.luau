@@ -9,12 +9,14 @@ local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local UI = Client.UI
 local Config = require(Shared.Config.Trial)
+local Minigames = require(Shared.Config.Minigames)
 local Logic = require(Shared.Logic.Trial)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Art = require(UI.Art)
+local Curtain = require(UI.Curtain)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
@@ -56,7 +58,6 @@ export type Screen = {
 	destroy: () -> (),
 }
 
-local FADE = 0.28
 local CARD_PAUSE = 0.35 -- a thumb that was still steering must not choose
 local NEWS = 3 -- seconds
 local Screen = {}
@@ -95,32 +96,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-	local cover = Instance.new("ScreenGui")
-	cover.Name = "TrialCurtain"
-	cover.ResetOnSpawn = false
-	cover.IgnoreGuiInset = true
-	cover.DisplayOrder = 40
-	cover.Parent = gui.Parent
-	local sheet = Ui.frame({
-		Name = "Sheet",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 1,
-		Active = true,
-		Visible = false,
-		Parent = cover,
-	}, {
-		Ui.title(Config.NAME, 64, "gold", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.8, 0.14),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextTransparency = 1,
-		}, 4),
-	})
-	local name = sheet:FindFirstChildWhichIsA("TextLabel") :: TextLabel
-	local rim = name:FindFirstChildWhichIsA("UIStroke") :: any
-	rim.Transparency = 1
+	local curtain = Curtain.new(Config.NAME)
 
 	local root: Frame
 	local hud: Frame
@@ -413,7 +389,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		end
 		if shown.swarm ~= up * 100 + all then
 			shown.swarm = up * 100 + all
-			swarmLabel.Text = `Swarm {up}/{all}`
+			swarmLabel.Text = `Army {up}/{all}`
 			swarmLabel.TextColor3 = if up == 0 then Theme.bad else Theme.text;
 			(swarmLabel.Parent :: Frame).Visible = all > 0
 		end
@@ -480,6 +456,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			Parent = root,
 		})
 		panel = shade
+		Ui.floor(shade) -- the fight's own buttons lie under it
 		Ui.title("Pick an upgrade!", 56, "gold", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 0.53, -height / 2 - 14),
@@ -574,7 +551,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		again = paused
 		local body, footer, close = Popups.dialog(root, "Taking a breath", "clock", 74)
 		closePanel = close
-		Ui.body("Leave now and keep the Amber for your wave. This was your fight for this opening.", 26, {
+		Ui.body("If you leave now, you still get the Amber for your wave.", 26, {
 			Size = UDim2.fromScale(1, 1),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Center,
@@ -591,7 +568,6 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		clear()
 		local counted = false
 		local function show()
-			local best = State.world.trial.best
 			local title = if o.record and o.score > 0 then "New record!" else "Well fought!"
 			local body, footer, close = Popups.dialog(root, title, "mandibles", 262, nil, { width = 640 })
 			closePanel = close
@@ -636,9 +612,6 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 				Parent = body,
 			}, 2)
 			local records = `Your best: {Format.commas(math.max(o.score, State.me.trial.score))}`
-			if best then
-				records ..= `   ·   Best of this opening: {best.name}, {Format.commas(best.score)}`
-			end
 			local dim = Ui.fit(records, 22, {
 				Name = "Records",
 				Position = UDim2.fromOffset(0, 226),
@@ -664,8 +637,9 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 					end
 				end)
 			end
-			local wait = math.max(0, Config.again(Clock.now()) - Clock.now())
-			Ui.fit(`The mound opens again in {Format.time(math.ceil(wait / 60) * 60)}`, 24, {
+			local ready = State.me.minigames.ready.last_ant or Clock.now() + Minigames.byId.last_ant.cooldown
+			local wait = math.max(0, ready - Clock.now())
+			Ui.fit(`Ready again in {Format.time(math.ceil(wait / 60) * 60)}`, 24, {
 				Name = "Again",
 				LayoutOrder = 1,
 				Size = UDim2.fromOffset(330, View.touch),
@@ -734,20 +708,12 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 				waitLabel.Visible = on
 			end
 		end,
-		curtain = function(closed)
-			sheet.Visible = true
-			local to = if closed then 0 else 1
-			Ui.tween(sheet, FADE, { BackgroundTransparency = to })
-			Ui.tween(name, FADE, { TextTransparency = to })
-			Ui.tween(rim, FADE, { Transparency = to })
-			task.wait(FADE)
-			sheet.Visible = closed
-		end,
+		curtain = curtain.set,
 		destroy = function()
 			clear()
 			turned:Disconnect()
 			gui:Destroy()
-			cover:Destroy()
+			curtain.destroy()
 		end,
 	}
 end

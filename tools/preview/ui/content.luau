@@ -80,7 +80,7 @@ local function stocked(me, world, h, shared_)
 		me.research.done[def.id] = true
 	end
 	for _, queen in shared_("Config/Queens").list do
-		me.queens.owned[queen.id] = 88
+		me.queens.owned[queen.id], me.queens.met[queen.id] = 5, true
 	end
 end
 
@@ -156,9 +156,23 @@ return {
 			return shared(w, path)
 		end, client(w, "UI/Facts"))
 	end, function(w, step)
-		client(w, "UI/Facts").tutorial = function()
-			return step
+		local layer = w.player.PlayerGui.Overlay.Root
+		for _, name in { "Hint", "Kinds", "Skip" } do
+			local old = layer:FindFirstChild(name)
+			if old then
+				old:Destroy()
+			end
 		end
+		local nothing = function() end
+		local card = client(w, "UI/Lesson").mount(
+			layer,
+			{ act = nothing, answer = nothing, skip = nothing },
+			{ "Skip tutorial", "Really skip?" },
+			4,
+			false
+		)
+		card.show(step, "touch")
+		card.place("low")
 	end, function(me)
 		me.settings.tutorial = 0
 	end),
@@ -193,7 +207,7 @@ return {
 		w.State.me.claims.welcome = true
 	end),
 	film("all_events", configured("Events"), function(w, event)
-		w.State.world.event = { id = event.id, endsAt = 1e10, nextAt = 1e10 }
+		w.State.world.event = { id = event.id, endsAt = w.h.epoch + 80000, nextAt = w.h.epoch + 80000 }
 	end),
 	film("all_buildings", configured("Buildings"), function(w, def, i)
 		w.Bridge.selected:Fire(nil)
@@ -252,6 +266,25 @@ return {
 		w.State.world.territories[t.id].owner = t.owner
 		w.Bridge.open:Fire("colony", t.id)
 	end),
+	{ "all_queens_court", opens("queens"), stocked },
+	{
+		"all_travel", -- on the way to the place with the longest name
+		function(w)
+			local longest = ""
+			for _, def in shared(w, "Config/Territories").list do
+				longest = if #def.name > #longest then def.name else longest
+			end
+			w.h:env("server").spawn(function()
+				w.h:shared("Net").handle("Visit", function()
+					coroutine.yield() -- never there
+					return false, ""
+				end)
+			end)
+			w.env.spawn(client(w, "UI/Travel").to, { setBusy = function() end }, "home_2", longest, "event")
+		end,
+		rich,
+		moving = true, -- without motion there is no sheet
+	},
 	film("all_reveals", configured("Queens"), function(w, queen)
 		local Reveal = client(w, "UI/Reveal")
 		local layer = w.player.PlayerGui.Overlay.Root
@@ -260,7 +293,13 @@ return {
 				old:Destroy()
 			end
 		end
-		w.env.spawn(Reveal.play, layer, { id = queen.id, duplicate = queen.rarity == "Common", amber = 88 })
+		w.env.spawn(Reveal.play, layer, {
+			id = queen.id,
+			duplicate = true,
+			level = 5,
+			amber = shared(w, "Logic/Court").refund(queen, 125),
+			full = queen.rarity == "Common",
+		})
 		for _, shade in layer:GetChildren() do
 			if shade:IsA("TextButton") then
 				w.h:fire(shade, "Activated")
@@ -334,6 +373,23 @@ return {
 				"It isn't finished yet. Digging starts over the next time you place it.",
 				"Stash",
 			},
+			{ "Sell Primordia?", "She gives up her crown and leaves for 9999 Amber.", "Sell" },
+			{ "Sell Primordia?", "One copy goes for 9999 Amber. She drops to level 4.", "Sell" },
+			{
+				"End your protection?",
+				"This attacks another player, so your protection ends for good. Then everyone can attack you too.",
+				"Attack!",
+			},
+			{
+				"You're protected",
+				"Players can't attack you, your base or the camp and garrison in front of it. It only counts down while you play.",
+				"Give it up",
+			},
+			{
+				"Are you sure?",
+				"Other players can attack you at once, and you can't get it back.",
+				"Give it up",
+			},
 			{ "Dig further?", "Claim this patch of ground for 999.9Qa Sugar?", "Claim it" },
 		}
 	end, function(w, q)
@@ -343,7 +399,7 @@ return {
 	{
 		"all_hud_full",
 		function(w)
-			w.Bridge.toast:Fire("bad", "You can't carry any more. Sell your goods at the market!")
+			w.Bridge.toast:Fire("bad", "No room for any more goods. Sell them at the market!")
 		end,
 		function(me, world, h, shared_)
 			rich(me, world, h, shared_)
@@ -395,6 +451,22 @@ return {
 	{ "all_allies", opens("allies"), rich },
 	{ "all_allies_send", opens("allies", "send"), rich },
 	{ "all_settings", opens("settings"), rich },
+	{
+		"all_admin_player",
+		opens("admin", "player"),
+		function(me, world, h, shared_)
+			rich(me, world, h, shared_)
+			me.derived.admin = true
+		end,
+	},
+	{
+		"all_admin_server",
+		opens("admin", "server"),
+		function(me, world, h, shared_)
+			rich(me, world, h, shared_)
+			me.derived.admin = true
+		end,
+	},
 	{ "all_premium_deals", opens("premium", "deals"), rich },
 	{
 		"all_quests",
@@ -433,7 +505,7 @@ return {
 	{
 		"all_offline",
 		function(w)
-			w.effect("offline", {
+			w.welcome({
 				seconds = 310000,
 				goods = { dream = 1e17, honeydew = 1e17, crumbs = 1e17 },
 				sugar = 1e17,
@@ -481,7 +553,7 @@ return {
 				local def = shared(w, "Config/Buildings").byId[id]
 				for _, wide in { 300, 100 } do
 					local label = Labels.forager(V3.zero, def, function() end)
-					label.set("999.9Qa/999.9Qa", 0.8, false)
+					label.set("999.9Qa/999.9Qa", 0.8, "near")
 					label.key("E")
 					if def.material then
 						label.crew(0, 88)
@@ -490,7 +562,7 @@ return {
 				end
 			end
 			local dig = Labels.dig(V3.zero)
-			dig.set("Waiting for a digger", 0.5, false)
+			dig.set("Waiting for a digger", 0.5, "ok")
 			table.insert(boxes, { 220, 220 * 1.9 / 9, contents(dig.gui) })
 			local draw = client(w, "World/Keepers/NightSign").draw
 			table.insert(boxes, {

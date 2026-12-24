@@ -5,7 +5,11 @@ local function boot(options)
 	local services = h:service("ServerScriptService"):FindFirstChild("Server"):FindFirstChild("Services")
 	for _, name in
 		{
+			"TrialService", -- it copies the army
 			"UnitService",
+			"ProtectionService", -- it needs the units
+			"RaidService",
+			"SpoilsService",
 			"TerritoryService",
 			"ArmyService",
 			"EventService",
@@ -13,6 +17,7 @@ local function boot(options)
 			"WorldService",
 			"LeaderboardService",
 			"DevService",
+			"AdminService",
 		}
 	do
 		local module = services:FindFirstChild(name)
@@ -83,6 +88,7 @@ return {
 		t.eq(c.data.inventory.crumb_pile, nil)
 		c:set({ "inventory", "queens_court" }, 1)
 		t.eq(h:request(p, "Place", "queens_court", 38, 0, 0), false, "needs research")
+		h:shared("Config/Buildings").get("digger_den").limit = 1
 		c:set({ "inventory", "digger_den" }, 2)
 		t.ok(h:request(p, "Place", "digger_den", 40, 2, 0))
 		t.eq(h:request(p, "Place", "digger_den", 48, 2, 0), false, "limit")
@@ -186,8 +192,8 @@ return {
 		t.eq(c.data.sugar, sugar + sale.total)
 		h:advance(5000, 5)
 		local _, full = h:request(p, "Collect", uid)
-		t.eq(full.crumbs, 360, "as much as one pile lets you carry")
-		t.near(c.data.buildings[uid].stored, 360, 1, "capped at ten minutes of its doubled output")
+		t.eq(full.crumbs, 720, "as much as one pile makes room for")
+		t.ok(c.data.buildings[uid].stored < 1)
 		t.eq(h:request(p, "Sell", "gold"), false)
 		h:assertClean()
 	end,
@@ -210,10 +216,18 @@ return {
 		t.eq(c.data.inventory.egg_chamber, 2)
 		t.eq(h:request(p, "BuyItem", "royal_vat", 1), false, "never sold")
 		table.insert(c.data.shop.items, { id = "digger_den", stock = 3 })
-		c.data.sugar = 1e6
-		t.eq(h:request(p, "BuyItem", "digger_den", 2), false, "limit 1")
+		c.data.sugar = 1010000
+		t.eq(h:request(p, "BuyItem", "digger_den", 4), false, "limit 3")
+		t.ok(
+			h:request(p, "BuyItem", "digger_den", 2),
+			"10,000 for the first and a hundred times that for the next"
+		)
+		t.eq(c.data.sugar, 0)
+		c.data.sugar = 99e6
+		t.eq(h:request(p, "BuyItem", "digger_den", 1), false, "the third costs a hundred million")
+		c.data.sugar = 100e6
 		t.ok(h:request(p, "BuyItem", "digger_den", 1))
-		t.eq(h:request(p, "BuyItem", "digger_den", 1), false)
+		t.eq(c.data.sugar, 0)
 		-- the rotation survives a rejoin, then restocks on time
 		local at = c.data.shop.restockAt
 		local h2, _, c2 = rejoin(h, p, 5)
@@ -242,51 +256,6 @@ return {
 		h:advance(301, 1)
 		t.eq(c.data.inventory.nursery, 3)
 		h:assertClean()
-	end,
-	["offline foraging is capped per forager, and by offline time for haulers"] = function(t)
-		local h = boot()
-		local p, c = join(h, "A", 1)
-		local uid = build(h, p, c, "crumb_pile", 28, 2)
-		h:request(p, "Collect", uid)
-		c:set({ "materials" }, {})
-		local h2, p2, c2 = rejoin(h, p, 86400)
-		local _, got = h2:request(p2, "Collect", uid)
-		t.eq(got.crumbs, 360, "ten minutes of output")
-		c2:set({ "passes", "auto_collect" }, true)
-		c2:set({ "materials" }, {})
-		local h3, p3, c3 = rejoin(h2, p2, 86400)
-		-- half as much again with the pass; the rest waits in the forager until that is full too
-		t.eq(c3.data.materials.crumbs, 540)
-		t.near(c3.data.buildings[uid].stored, 360, 5)
-		-- a granary fills only to storage.cap
-		c3:set({ "passes" }, {})
-		c3:setSource("passes", {})
-		c3:set({ "materials" }, { crumbs = 10 })
-		local granary = build(h3, p3, c3, "granary", 32, 2)
-		h3:advance(60, 5)
-		t.ok(c3.data.buildings[granary].goods.crumbs > 10, "brought to the granary")
-		t.eq(c3.data.materials.crumbs, 10, "not to the stores")
-		c3.data.buildings[granary].goods.crumbs = 7990
-		h3:advance(300, 5)
-		t.eq(c3.data.buildings[granary].goods.crumbs, 8000)
-		local ok, goods = h3:request(p3, "Collect", granary)
-		t.ok(ok)
-		t.eq(goods.crumbs, 350, "as much as one can carry")
-		t.eq(c3.data.materials.crumbs, 360, "by hand")
-		t.eq(c3.data.buildings[granary].goods.crumbs, 7650, "the rest stays")
-		c3:set({ "materials" }, {})
-		c3.data.buildings[granary].goods.crumbs = 200
-		-- an empty pile, so that little more comes
-		c3.data.buildings[uid].stored, c3.data.buildings[uid].lastTick = 0, h3.epoch + h3.time
-		t.ok(h3:request(p3, "Collect", granary))
-		t.eq(c3.data.materials.crumbs, 200)
-		t.eq(h3:request(p3, "Collect", granary), false, "once")
-		h3:advance(20, 5)
-		local left = c3.data.buildings[granary].goods.crumbs
-		t.ok(left > 0)
-		t.ok(h3:request(p3, "PickUp", granary))
-		t.eq(c3.data.materials.crumbs, 200 + left, "nothing is lost with the granary")
-		h3:assertClean()
 	end,
 	["a chamber makes foragers faster, and everybody can see who works"] = function(t)
 		local h = boot()
@@ -387,7 +356,7 @@ return {
 		t.eq(c2.data.research.done.crowd_1, nil)
 		h2:advance(35, 1)
 		t.eq(c2.data.research.done.crowd_1, true)
-		t.eq(c2.data.derived.workerCap, 200)
+		t.eq(c2.data.derived.workerCap, 350)
 		local h3, _, c3 = rejoin(h2, p2, 3600)
 		t.ok(c3.data.buildings[uid].built)
 		t.eq(#c3.data.digQueue, 0)
@@ -508,50 +477,27 @@ return {
 		local stored = h2:shared("Logic/Production").stored(c2.data.buildings["5"], out, h2.epoch + h2.time)
 		t.near(stored, 0.6 * 50, 2, "only since the chamber was finished")
 	end,
-	["everyone who comes back is welcomed, with everything the time away brought"] = function(t)
-		local heard
-		local function listen(h, p)
-			heard = nil
-			h:runScripts("client", p)
-			h:find("ReplicatedStorage/Shared/Net", h:env("client", p)).on("Effect", function(name, data)
-				if name == "offline" then
-					heard = data
-				end
-			end)
-			h:advance(2)
-			return heard
-		end
+	["who comes back is welcomed with everything the time away brought"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		t.eq(listen(h, p), nil, "not on the first visit")
-		-- in the middle of the tutorial there are other things to say
-		local h2, p2, c2 = rejoin(h, p, 600)
-		t.eq(listen(h2, p2), nil)
-		h2:settle(p2)
-		-- a moment away, nothing earned
-		local h3, p3, c3 = rejoin(h2, p2, 2)
-		t.ok(listen(h3, p3), "always")
-		t.eq({ next(heard.goods), next(heard.built), heard.sugar, heard.full }, { nil, nil, 0, false })
-		-- a night with both passes: sold for the player, up to the limit
-		c3:set({ "passes" }, { auto_collect = true, auto_sell = true })
-		c3:set({ "settings", "autoSellAt" }, 0.1)
-		local uid = build(h3, p3, c3, "crumb_pile", 28, 2)
-		h3:request(p3, "Collect", uid)
-		h3:request(p3, "Sell")
-		c3.data.sugar = 1e6
-		t.ok(h3:request(p3, "StartResearch", "crowd_1"))
-		local h4, p4, c4 = rejoin(h3, p3, 9 * 3600)
-		local earned = c4.data.sugar - (1e6 - 15000)
-		t.ok(listen(h4, p4))
-		t.near(heard.sugar, earned, 30)
-		t.ok(earned > 0.6 * 7200 * 3 * 0.6, "two hours of crumbs")
+		t.eq(c.data.derived.away, nil, "not on the first visit")
+		h:settle(p)
+		c:set({ "settings", "autoSellAt" }, 0.1)
+		c:set({ "passes" }, { auto_collect = true, auto_sell = true })
+		local uid = build(h, p, c, "crumb_pile", 28, 2)
+		h:request(p, "Collect", uid)
+		h:request(p, "Sell")
+		c.data.sugar = 1e6
+		t.ok(h:request(p, "StartResearch", "crowd_1"))
+		local h2, _, c2 = rejoin(h, p, 9 * 3600)
+		local heard = t.ok(c2.data.derived.away)
+		t.near(heard.sugar, c2.data.sugar - (1e6 - 15000), 30)
+		t.ok(heard.sugar > 0.6 * 7200 * 3 * 0.6, "two hours of crumbs")
 		t.eq(next(heard.goods), nil, "nothing left to sell")
 		t.eq(heard.research, { "crowd_1" })
-		t.eq(heard.limit, 7200, "the rest of the night did not count")
-		for _, one in { h, h2, h3, h4 } do
-			one:assertClean()
-		end
-		t.ok(c and c2)
+		t.eq(heard.limit, 7200, "the passes rested for the rest of the night")
+		h:assertClean()
+		h2:assertClean()
 	end,
 	["a save from before foragers wanted so many workers goes on with what it has"] = function(t)
 		local h = boot()
@@ -570,14 +516,20 @@ return {
 		local vat, vault = put("jelly_vat", 24, 0), put("golden_vault", 34, 0)
 		b[vat].lastTick, b[vault].lastTick = h.epoch + h.time, h.epoch + h.time
 		c:set({ "materials" }, { honey = 5 })
+		c:set({ "claims" }, {})
 		local h2, p2, c2 = rejoin(h, p, 60)
 		local out = c2.data.derived.output
-		t.eq({ out[vat].crew, out[vat].jobs }, { 8, 22 }, "the best one gets everybody there is")
+		t.eq({ out[vat].crew, out[vat].jobs }, { 8, 70 }, "the best one gets everybody there is")
 		t.ok(out[vat].rate > 0)
-		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 15 })
+		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 29 })
 		t.ok(c2.data.buildings[vault].stored >= 50, "what was made is still there")
 		t.eq(c2.data.materials.honey, 5)
 		t.ok(h2:request(p2, "Collect", vault))
+		t.eq(c2.data.derived.away.gift, { id = "spiral_mound", count = 1 }, "homes for the workers it lacks")
+		t.eq(c2.data.inventory.spiral_mound, 1)
+		h2:settle(p2)
+		local _, _, c3 = rejoin(h2, p2, 60)
+		t.eq(c3.data.derived.away.gift, nil, "only once")
 		h:assertClean()
 		h2:assertClean()
 	end,
@@ -642,7 +594,7 @@ return {
 		pass(Shop, "double_workers").id, pass(Shop, "double_sugar").id = 33, 77
 		h.passes["1:33"] = true
 		local p, c = join(h, "A", 1)
-		t.eq(c.data.derived.workerCap, 450)
+		t.eq(c.data.derived.workerCap, 900)
 		t.eq(c.data.derived.workers, 16, "doubled chambers")
 		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 77, true)
 		h:advance(5)
@@ -661,23 +613,36 @@ return {
 		build(h, p, c, "queens_court", 26, 0)
 		local ok, first = h:request(p, "RollQueen")
 		t.ok(ok, first)
+		t.eq(first.duplicate, false)
 		t.eq(h:request(p, "RollQueen"), false, "no Amber")
 		t.eq(c.data.amber, 0)
 		c.data.amber = 125 * 40
-		local refunds = 0
-		for _ = 1, 40 do
+		local back = 0
+		for i = 1, 40 do
 			h:advance(1, 0.5)
 			local rolled, r = h:request(p, "RollQueen")
 			t.ok(rolled, r)
-			refunds += r.amber
+			t.eq(r.full or not r.duplicate, c.data.queens.pending == nil)
+			if r.full then
+				back += r.amber
+			elseif r.duplicate then
+				t.ok(r.amber >= 62)
+				local before = c.data.queens.owned[r.id]
+				t.ok(h:request(p, "AnswerQueen", i % 2 == 0))
+				t.eq(c.data.queens.owned[r.id], before + (if i % 2 == 0 then 1 else 0))
+				back += if i % 2 == 0 then 0 else r.amber
+				t.eq(h:request(p, "AnswerQueen", false), false, "only once")
+			end
 		end
-		t.eq(c.data.amber, refunds)
-		t.ok(refunds > 0)
+		t.eq(c.data.amber, back)
+		t.ok(back > 0)
+		t.eq(c.data.queens.rolls, 41)
+		c.data.queens.owned = {}
 		t.eq(h:request(p, "EquipQueen", "nobody", true), false)
 		c.data.queens.owned.goldie = 1
 		c.data.queens.owned.sorrel = 1
 		t.ok(h:request(p, "EquipQueen", "goldie", true))
-		t.eq(c.data.derived.incomeMult, 1.3)
+		t.eq(c.data.derived.incomeMult, 1.45)
 		t.eq(h:request(p, "EquipQueen", "goldie", true), false)
 		t.eq(h:request(p, "EquipQueen", "sorrel", true), false, "one throne")
 		t.ok(h:request(p, "EquipQueen", "goldie", false))
@@ -691,6 +656,65 @@ return {
 		build(strict, p2, c2, "queens_court", 26, 0)
 		t.eq(strict:request(p2, "RollQueen"), false)
 		t.eq(c2.data.queens.freeRollUsed, false)
+	end,
+	["queens: an unanswered guest survives leaving, and stays when the next one is invited"] = function(t)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		c:set({ "research", "done", "royal_court" }, true)
+		build(h, p, c, "queens_court", 26, 0)
+		local Queens = h:shared("Config/Queens")
+		-- everybody is here, so whoever comes was here before
+		for _, q in Queens.list do
+			c:set({ "queens", "owned", q.id }, 1)
+		end
+		c:set({ "queens", "freeRollUsed" }, true)
+		c:set({ "queens", "rolls" }, 5)
+		c:set({ "amber" }, 250)
+		t.ok(h:request(p, "RollQueen"))
+		local guest = t.ok(c.data.queens.pending)
+		h:leave(p)
+		h:advance(1)
+		p, c = join(h, "A", 1)
+		t.eq(c.data.queens.pending, guest)
+		t.eq(c.data.amber, 125)
+		h:advance(1)
+		t.ok(h:request(p, "RollQueen"))
+		t.eq(c.data.queens.owned[guest.id], 2, "kept")
+		local second = c.data.queens.pending
+		t.ok(h:request(p, "AnswerQueen", false))
+		t.eq(c.data.amber, second.refund)
+		h:advance(1)
+		c:set({ "amber" }, 0)
+		t.eq(h:request(p, "RollQueen"), false)
+		h:assertClean()
+	end,
+	["queens: levels make a crown stronger; selling takes a copy, then the crown, and she stays met"] = function(
+		t
+	)
+		local h = boot()
+		local p, c = join(h, "A", 1)
+		local Queens = h:shared("Config/Queens")
+		t.eq(h:request(p, "SellQueen", "goldie"), false)
+		t.eq(h:request(p, "SellQueen", "nobody"), false)
+		c:set({ "queens", "owned" }, { goldie = 2 })
+		c:set({ "queens", "met" }, { goldie = true })
+		c:set({ "queens", "pending" }, { id = "goldie", refund = 62 })
+		t.ok(h:request(p, "EquipQueen", "goldie", true))
+		t.eq(c.data.derived.incomeMult, 1.54)
+		t.ok(h:request(p, "AnswerQueen", true))
+		t.eq(c.data.derived.incomeMult, 1.63, "a kept copy counts at once")
+		for left = 2, 0, -1 do
+			local before = c.data.amber
+			t.ok(h:request(p, "SellQueen", "goldie"))
+			t.eq(c.data.amber, before + Queens.sell.Legendary)
+			t.eq(c.data.queens.owned.goldie, if left > 0 then left else nil)
+			t.eq(#c.data.queens.equipped, if left > 0 then 1 else 0)
+			h:advance(1)
+		end
+		t.eq(c.data.derived.incomeMult, 1)
+		t.eq(h:request(p, "SellQueen", "goldie"), false)
+		t.eq(c.data.queens.met.goldie, true)
+		h:assertClean()
 	end,
 	["crafting takes its inputs once and pays out once"] = function(t)
 		local h = boot()
@@ -973,20 +997,12 @@ return {
 		c.data.hourly.slots = {} -- a finished one would pay as well
 		h:settle(p)
 
-		local h2, p2, c2 = rejoin(h, p, 3600)
-		t.eq(c2.data.amber, 8)
-		local summary
-		h2:runScripts("client", p2)
-		h2:find("ReplicatedStorage/Shared/Net", h2:env("client", p2)).on("Effect", function(name, data)
-			if name == "offline" then
-				summary = data
-			end
-		end)
-		h2:advance(2)
-		t.ok(summary, "offline summary sent")
-		t.eq(summary.amber, 8)
-		t.near(summary.goods.crumbs, 360 * mult, 3)
-		t.ok(summary.full, "its basket filled up")
+		local h2, _, c2 = rejoin(h, p, 3600)
+		t.eq(c2.data.amber, 20)
+		local summary = t.ok(c2.data.derived.away)
+		t.eq(summary.amber, 20)
+		t.eq(summary.goods.crumbs + c2.data.materials.crumbs, 720, "with what was carried already")
+		t.ok(summary.full, "no room for more")
 		t.eq(summary.limit, nil, "nothing was cut off")
 		t.eq({ next(summary.built), #summary.research, summary.sugar, summary.quests }, { nil, 0, 0, 0 })
 		h2:assertClean()

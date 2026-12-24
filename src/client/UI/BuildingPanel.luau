@@ -8,6 +8,7 @@ local Pointer = require(Client.World.Pointer)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
+local Game = require(Shared.Config.Game)
 local Mutations = require(Shared.Config.Mutations)
 local Digging = require(Shared.Logic.Digging)
 local Production = require(Shared.Logic.Production)
@@ -19,6 +20,7 @@ local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
+local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
@@ -98,7 +100,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			}, 3),
 			Ui.frame({
 				Position = UDim2.fromOffset(120, 54),
-				Size = UDim2.fromOffset(112, 30),
+				Size = UDim2.fromOffset(if View.compact then 98 else 112, 30),
 				BackgroundColor3 = Theme.ink,
 				BackgroundTransparency = 0.35,
 				ZIndex = 3,
@@ -111,6 +113,14 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					TextXAlignment = Enum.TextXAlignment.Center,
 				}, 2),
 			}),
+			Kinds.tag(
+				def,
+				if View.compact then 98 else 126,
+				{ -- a phone's close button reaches down beside it
+					Position = UDim2.fromOffset(if View.compact then 223 else 238, 56),
+					ZIndex = 3,
+				}
+			),
 			closing.root,
 		} :: { any }
 	)
@@ -142,7 +152,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	base:Destroy() -- the ink stroke replaces the card's paper edge
 
 	local function line(icon: string, text: string, tint: Color3?, height: number?): TextLabel
-		local tall = height or 34
+		local tall = math.max(height or 34, Ui.room(text, width - 70, "body") + 8)
 		local label = Ui.fit(text, 22, {
 			FontFace = Theme.body,
 			TextColor3 = tint or Theme.text,
@@ -192,7 +202,11 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		)
 	end
 
+	local function waiting(): { [string]: number }
+		return Production.waiting(State.me.buildings, State.me.derived.output, Clock.now())
+	end
 	local bar: Ui.Bar? = nil
+	local room: ((Facts.Fill) -> ())? = nil -- rewrites the line about the colony's room for these goods
 	local function tick()
 		local b = State.me.buildings[uid]
 		if not b or not bar then
@@ -206,13 +220,17 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		elseif def.material then
 			local output = State.me.derived.output[uid]
 			local stored = Production.stored(b, output, Clock.now())
-			local cap = if output and output.cap > 0 then output.cap else math.max(1, stored)
-			bar.set(stored / cap, `{Format.short(math.floor(stored))} / {Format.short(cap)}`)
+			local cap = math.max(1, if output then output.cap else stored)
+			bar.set(math.min(1, stored / cap), `{Format.short(math.floor(stored))} / {Format.short(cap)}`)
+			if room then
+				room(Facts.colonyHas(State.me, def.material, waiting()))
+			end
 		elseif def.tag == "storage" then
 			local _, total = Facts.granary(b)
-			local fill = Facts.fill(total, State.me.derived.storageCap)
-			bar.setColor(Theme.level[fill.level])
-			bar.set(fill.share, if total < 1 then "Nothing gathered yet" else `{fill.text} goods`)
+			bar.set(
+				math.min(1, total / State.me.derived.storageCap),
+				if total < 1 then "Nothing gathered yet" else `{Format.short(total)} goods`
+			)
 		end
 	end
 
@@ -223,7 +241,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		end
 		Ui.clear(info)
 		Ui.clear(actions)
-		bar = nil
+		bar, room = nil, nil
 		if not b.built then
 			local made = Ui.bar(
 				Theme.tones.honey.face,
@@ -277,22 +295,22 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				if crew == 0 then Theme.bad elseif short then Theme.tones.honey.light else nil
 			)
 			if crew == 0 then
-				line("no", "Nobody works here, so it makes nothing!", Theme.bad)
+				line("no", `Makes nothing! Needs {jobs} workers. Build a chamber!`, Theme.bad)
 			elseif short then
 				line(
 					"speed",
-					`Making {Facts.pct(crew / jobs)} speed. It needs more workers!`,
+					`Making {Facts.pct(crew / jobs)} speed. Needs {jobs - crew} more workers. Build a chamber!`,
 					Theme.tones.honey.light
 				)
 			end
-			local carried = Facts.carried(State.me, material.id)
-			line(
-				"stash",
-				if carried.level == "full"
-					then `You carry all the {material.name} you can. Sell some!`
-					else `You carry {carried.text} {material.name}`,
-				if carried.level == "full" then Theme.bad else nil
-			)
+			local about = line("stash", "")
+			room = function(held)
+				local full = held.level == "full"
+				about.Text = if full
+					then `Full: sell your {material.name} to go on!`
+					else `Your colony has {held.text} {material.name}`
+				about.TextColor3 = if full then Theme.bad else Theme.text
+			end
 			if mutation then
 				line("speed", `{mutation.name}: {mutation.mult}x output`, Ui.shade(mutation.color, 0.25))
 			end
@@ -317,6 +335,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			if #list == 0 then
 				line("speed", `Reaches {if def.aura then def.aura.radius else 0} tiles`)
 				line("stash", "Gathers goods from foragers in reach")
+				line("stash", `Room for {Format.short(State.me.derived.storageCap)} more of their goods`)
 			end
 			for i, pile in list do
 				if i == PILES and #list > PILES then
@@ -347,6 +366,21 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			end
 			if power then
 				line("night", power, Theme.tones.honey.light, 62)
+			elseif def.tag == "amber" then
+				line("amber", def.desc)
+				local clock = line("clock", "")
+				local function count()
+					local seep = State.me.buildings[uid] or b
+					local left = seep.lastTick + Game.AMBER_SEEP.seconds - Clock.now()
+					clock.Text =
+						`+{Game.AMBER_SEEP.amber} Amber in {Format.time(math.max(1, math.ceil(left)))}`
+				end
+				count()
+				task.spawn(function()
+					while task.wait(1) and clock.Parent do
+						count()
+					end
+				end)
 			elseif def.kind == "special" then
 				line("flag", def.desc)
 			end
@@ -408,26 +442,28 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				end
 			end
 		)
-		Ui.button(
-			named("Sell", "X"),
-			"berry",
-			{ LayoutOrder = 3, Size = wide(3), Parent = holder },
-			function()
-				local price = Facts.payback(def, 1)
-				Popups.confirm(dialogs, {
-					title = "Sell it?",
-					icon = "sell",
-					text = `Sell this {def.name} for {price}? It's gone for good.`,
-					yes = "Sell",
-					tone = "berry",
-					onYes = function()
-						Actions.send(nil, function()
-							Bridge.sound:Fire("sell")
-						end, "SellBuilding", uid)
-					end,
-				})
-			end
-		)
+		if not def.keep then
+			Ui.button(
+				named("Sell", "X"),
+				"berry",
+				{ LayoutOrder = 3, Size = wide(3), Parent = holder },
+				function()
+					local price = Facts.payback(def, 1)
+					Popups.confirm(dialogs, {
+						title = "Sell it?",
+						icon = "sell",
+						text = `Sell this {def.name} for {price}? It's gone for good.`,
+						yes = "Sell",
+						tone = "berry",
+						onYes = function()
+							Actions.send(nil, function()
+								Bridge.sound:Fire("sell")
+							end, "SellBuilding", uid)
+						end,
+					})
+				end
+			)
+		end
 		tick()
 	end
 
@@ -440,9 +476,6 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local crew, jobs = Facts.crew(State.me, uid)
 			local key =
 				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}`
-			if def.material then
-				key ..= Facts.carried(State.me, def.material).text
-			end
 			for _, pile in Facts.granary(b) do
 				key ..= `{pile.id}{math.floor(pile.amount)}`
 			end
@@ -456,9 +489,6 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	trove:add(State.observe("me.assign", refresh))
 	trove:add(State.observe("me.digFocus", refresh))
 	trove:add(State.observe("me.derived", refresh))
-	if def.material then
-		trove:add(State.observe("me.materials." .. def.material, refresh))
-	end
 	trove:add(task.spawn(function()
 		while true do
 			task.wait(0.25)

@@ -202,7 +202,7 @@ return {
 					local def = Buildings.byId[id]
 					t.ok(def.shop and not def.requires, `{id} in {p.key} is no use on the first day`)
 					t.ok(def.tag ~= "mutate", `{p.key} sells a chance`)
-					t.ok(p.once or not def.limit, `{id} in {p.key} can't be placed twice`)
+					t.ok(p.once or not def.limit or def.limit >= 8, `{id} in {p.key} can't be placed twice`)
 					apart += single[def.rarity] * count
 				end
 				t.ok(p.once or apart <= p.robux, `{p.key} undercuts single buildings: {apart} for {p.robux}`)
@@ -234,10 +234,11 @@ return {
 			t.ok(not e.boss or Units.byId[e.boss])
 		end
 		local total = 0
-		for _, q in Queens.list do
-			total += q.weight
+		for rarity, percent in Queens.chance do
+			total += percent
+			t.ok(#Queens.byRarity[rarity] > 0, rarity)
 		end
-		t.near(total, 100, 1.5, "queen odds should total about 100%")
+		t.near(total, 100, 1e-6, "queen odds total 100%")
 		for _, s in Game.START_BUILDINGS do
 			t.eq(Grid.blocked(Buildings.byId, land, {}, Buildings.get(s.id), s.x, s.z, s.rot), nil)
 		end

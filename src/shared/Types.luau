@@ -24,12 +24,14 @@ export type BuildingDef = {
 	rarity: Rarity,
 	order: number, -- sort key inside its kind
 	cost: number, -- sugar; 0 when not sold for sugar
+	dearer: number?, -- every further copy costs this many times the one before; see Economy.price
 	amber: number?, -- amber price (Night Market or amber-priced specials)
 	robux: number?, -- suggested Robux price; needs a product id in Config/Passes to be sold
 	shop: boolean, -- can appear in the rotating shop
 	buildTime: number, -- seconds of work for one digger
 	size: { number }, -- { width, depth } in tiles at rotation 0
 	limit: number?, -- max owned per colony
+	keep: boolean?, -- given once and never again, so it can be stashed but not sold
 	requires: string?, -- research id
 	-- kind-specific
 	material: string?, -- forager
@@ -111,6 +113,15 @@ export type Wave = {
 	share: number, -- its strength next to the army it is sent against; never less than `units` as they stand
 	units: { Posting }, -- how many come, and the least they are; see Logic/Lineup
 }
+-- Strength next to the garrison of the place, or next to the holder's army where the garrison follows nobody.
+export type Retake = {
+	every: { number }, -- seconds between two attempts, least and most
+	share: number,
+	grows: number, -- added for each attempt that was beaten back
+	most: number,
+	count: { number }, -- soldiers in the first one, and the most there ever are
+	prize: { floor: number, minutes: number }, -- Sugar for beating one back, see Config/Raids
+}
 export type TerritoryKindDef = {
 	kind: TerritoryKind,
 	name: string,
@@ -123,6 +134,7 @@ export type TerritoryKindDef = {
 	relief: number?, -- seconds until one fallen guard is replaced while the fight for the place goes on
 	reinforcements: { Wave }, -- evenly spread over the rise of a flag
 	respawn: number, -- seconds before neutral defenders return when nobody holds it
+	retake: Retake?, -- how the wild garrison tries to win it back from a player
 	difficulty: string,
 }
 
@@ -147,9 +159,7 @@ export type QueenDef = {
 	name: string,
 	title: string,
 	rarity: Rarity,
-	weight: number, -- drop weight, percent
-	desc: string,
-	modifiers: { Modifier },
+	modifiers: { Modifier }, -- at her first level, see Logic/Court
 	color: Color3,
 }
 
@@ -183,6 +193,7 @@ export type EventDef = {
 	modifiers: { Modifier }, -- applied to every colony while active
 	marketShift: number, -- added to every price, 0.25 = +25%
 	boss: string?, -- unit id of the boss placed at the Picnic
+	drops: boolean?, -- Amber rains all over the yard, see Config/Bonus.shower
 	outposts: number?, -- event outposts held by enemies
 	sky: string, -- key into Models/World/Sky
 }
@@ -218,6 +229,16 @@ export type ArmySlot = { name: string, target: string?, queue: { string }? }
 export type CraftSlot = { recipe: string, doneAt: number }
 export type ShopItem = { id: string, stock: number }
 
+-- See Logic/Stock for everything but the shelves
+export type ShopState = {
+	restockAt: number,
+	items: { ShopItem },
+	tier: number, -- place in Rarity.order the player has reached; never goes down
+	since: { [string]: number }, -- rarity -> restocks since one of it or better came
+	wish: string?, -- the building the player asked for
+	wishSince: number,
+}
+
 export type Profile = {
 	version: number,
 	sugar: number,
@@ -232,7 +253,16 @@ export type Profile = {
 	digQueue: { string }, -- uids in priority order
 	digFocus: string?, -- the building every digger works on
 	research: { done: { [string]: boolean }, active: { [string]: number }, queue: { string } }, -- active: id -> doneAt
-	queens: { owned: { [string]: number }, equipped: { string }, rolls: number, freeRollUsed: boolean },
+	-- owned: copies kept, which are her level; met: everyone who ever came, sold ones too; pending: a guest who is here
+	-- already, waiting for "keep" or "refund", with the Amber that would come back
+	queens: {
+		owned: { [string]: number },
+		met: { [string]: boolean },
+		equipped: { string },
+		rolls: number,
+		freeRollUsed: boolean,
+		pending: { id: string, refund: number }?,
+	},
 	crafting: { [string]: CraftSlot }, -- "1", "2"...
 	quests: { day: number, slots: { QuestSlot }, completed: number, tierClaimed: number },
 	-- hour = of the unix clock; captured = territory ids that counted this hour; duels = beaten soldiers of players that did
@@ -245,8 +275,9 @@ export type Profile = {
 	},
 	challenges: { claimed: { [string]: number }, best: { [string]: number }, day: number }, -- steps paid; see Config/Challenges; last UTC day counted
 	trial: Trial,
+	minigames: Minigames,
 	bonus: { day: number, drops: number, land: boolean }, -- of UTC `day`: amber drops picked up, first capture paid
-	shop: { restockAt: number, items: { ShopItem } },
+	shop: ShopState,
 	armies: { [string]: ArmySlot }, -- "1".."4"
 	assign: { [string]: string }, -- barracks uid -> army key
 	stats: { [string]: number }, -- lifetime counters
@@ -263,19 +294,34 @@ export type Profile = {
 	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
-	protectedUntil: number, -- front outpost protection for new colonies
+	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
 }
 
--- Last Ant Standing: the best run ever, the last opening of the mound with a run in it and what came of that run, and
--- the Amber of UTC `day`
+-- Last Ant Standing: the best run ever, what came of the last one, and the Amber of UTC `day`
 export type Trial = {
 	score: number,
 	wave: number,
-	opening: number,
 	lastWave: number,
 	lastAmber: number,
 	day: number,
 	today: number,
+}
+
+-- One slice of the prize wheel, with what this player would get
+export type WheelSlice = {
+	kind: "sugar" | "amber" | "goods" | "boost" | "building",
+	chance: number, -- per cent
+	amount: number, -- Sugar, Amber, goods, seconds of a boost, buildings
+	id: string?, -- material, boost key or building
+}
+export type WheelSpin = { game: string, tier: number, slices: { WheelSlice }, index: number }
+-- The Ant Games, by id from Config/Minigames
+export type Minigames = {
+	ready: { [string]: number }, -- when it can be played again, server time
+	best: { [string]: number }, -- highest score; Last Ant Standing keeps its own in `trial`
+	day: number, -- the UTC day of `today`
+	today: number, -- Amber won on the wheel
+	spin: WheelSpin?, -- earned and already drawn, but not handed over yet
 }
 
 -- A player's side of a supercolony. The shared document decides who is a member; this only remembers where to look.
@@ -286,9 +332,11 @@ export type SupercolonyMembership = {
 	seq: number, -- last batch number handed out
 	outbox: { SupercolonyBatch }, -- not confirmed in the shared document yet
 	chestWeek: number, -- last weekly chest opened
-	day: number, -- `victims` counts this day's trophies by rival user id
-	victims: { [string]: number },
-	extra: number, -- and this day's trophies from land and bosses
+	day: number, -- the UTC day of the counts below; Logic/Supercolony brings them up to date
+	victims: { [string]: number }, -- rival user id -> trophies taken from their purse; some come back every day
+	won: number, -- this day's trophies
+	extra: number, -- and those of them from land and bosses
+	places: { [string]: boolean }, -- territory ids that paid this day
 }
 -- Once sealed a batch never changes, and its number makes sure the shared document counts it once.
 export type SupercolonyBatch = {
@@ -326,7 +374,8 @@ export type Supercolony = {
 	trophies: number,
 	members: { [string]: SupercolonyMember },
 	requests: { [string]: { name: string, strength: number, seq: number, at: number } },
-	left: { [string]: { seq: number, at: number, banned: number? } }, -- former members; empty on clients
+	-- Former members, or people who took a request back; `mate` tells them apart. Empty on clients
+	left: { [string]: { seq: number, at: number, banned: number?, mate: boolean? } },
 	research: { [string]: number }, -- perk id -> level
 	week: { id: number, progress: { [string]: number } },
 }
@@ -347,6 +396,7 @@ export type SupercolonySummary = {
 export type Derived = {
 	workers: number,
 	workerCap: number,
+	workerMult: number, -- times the workers a chamber houses
 	jobs: number, -- workers wanted by all built foragers together
 	employed: number, -- workers at a forager right now
 	soldiers: number,
@@ -357,25 +407,48 @@ export type Derived = {
 	conquered: number,
 	conquerCap: number,
 	drop: AmberDrop?, -- lying on the player's own land right now
+	parted: { [string]: boolean }, -- user ids here who were in one supercolony with the player lately: no trophies
+	protectedUntil: number?, -- see Logic/Protection
+	spoils: number?, -- until when every sale brings more, for beating another player's base
+	revenge: { id: string, name: string, place: string, ends: number }?, -- who beat this player's base, and until when hitting back pays more
 	leftLand: { [string]: number }, -- territory id -> when it can be taken again after giving it up
 	armySlots: number,
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
 	friendBoost: number,
 	researchSlots: number,
+	admin: boolean?, -- the owner of the game, who may open the console; the server checks again at every request
+	noInvites: boolean?, -- Roblox forbids paid random items where this player lives, so no queen can be invited
 	queenSlots: number,
 	craftSlots: number,
 	queenLuck: number,
 	landMult: number, -- for Grid.chunkPrice
-	carry: { [string]: number }, -- most the player carries of each material the foragers make; see Economy.limit
-	storageCap: number, -- goods one granary holds, all materials together
+	carry: { [string]: number }, -- most the colony has of each material the foragers make, wherever it lies; see Economy.limit
+	storageCap: number, -- goods one granary makes room for
+	away: Away?, -- what a returning player is welcomed with, until it is claimed
 	supercolony: Supercolony?, -- latest copy of the shared document
 	output: { [string]: Output }, -- by building uid; every built forager, also with nobody at work. Logic/Production.stored turns it into a live count
 }
 
 export type AmberDrop = { id: string, x: number, z: number, amber: number, at: number, gone: number } -- tile; lands and fades
 
--- Units per second, most it can hold, workers there now and workers wanted. rate = full rate * crew / jobs.
+-- Units per second, how many it holds when the colony's limit for its goods is reached, workers there now and workers
+-- wanted. rate = full rate * crew / jobs.
 export type Output = { rate: number, cap: number, crew: number, jobs: number }
+
+-- What a returning player is greeted with. Everything but `seconds` may be empty.
+export type Away = {
+	seconds: number,
+	goods: { [string]: number }, -- what there is to claim: all that waits, and what Auto Collect brought meanwhile
+	sugar: number, -- what Auto Sell got for the rest
+	built: { [string]: number },
+	starting: number, -- buildings that waited for a digger and get one now
+	research: { string },
+	amber: number, -- from Amber Seeps
+	quests: number, -- Amber for hourly quests finished before leaving
+	limit: number?, -- seconds Auto Collect and Auto Sell went on, when they stopped before the return
+	gift: { id: string, count: number }?, -- chambers for a colony whose foragers want more workers than when it was built
+	full: boolean, -- foragers stopped because there was no more room for their goods
+}
 
 export type PlayerState = Profile & { derived: Derived }
 
@@ -399,6 +472,9 @@ export type PublicPlot = {
 	emblem: string?,
 	tag: string?, -- supercolony; unique, so equal tags are mates
 	crest: { name: string, color: number, emblem: string }?, -- and what that supercolony looks like
+	protectedUntil: number?, -- a new player lives here; see Logic/Protection
+	level: number?, -- of a wild colony that has learned: 2 and up, see Config/Raids
+	beatenTill: number?, -- this base was beaten lately and has nothing to take until then
 	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },
@@ -408,13 +484,30 @@ export type PublicTerritory = {
 	capturer: string?, -- owner id currently filling the bar
 	progress: number, -- 0..1
 	contested: boolean,
-	protectedUntil: number?,
+	protectedUntil: number?, -- kept for the new player it belongs to; see Logic/Protection
 	defenders: number, -- hostile units left inside
+	bare: boolean?, -- held until a moment ago: free, and its garrison is not back yet
 	guards: { Posting }?, -- a garrison that follows the strongest colony (`matches`): what it is made of now
 }
 -- Enemy camps during an event; their ids are valid SendArmy targets while they stand
 export type EventOutpost = { name: string, x: number, z: number, radius: number, defenders: number }
-export type LeaderRow = { name: string, sugar: number, kills: number, conquered: number, soldiers: number }
+export type PublicRaid = {
+	place: string, -- territory id
+	victim: string, -- owner id of the player it is against
+	by: string, -- "Amberjaw II"
+	slot: string?, -- plot of the wild colony that sent it; nil = wild ants
+	big: boolean,
+	arrives: number, -- when they get there, or climb out of the ground
+	loot: number?, -- 0..1 at a mound nobody defends: at 1 they make off with goods
+}
+export type LeaderRow = {
+	name: string,
+	sugar: number,
+	kills: number,
+	conquered: number,
+	soldiers: number,
+	power: number?,
+}
 export type WorldState = {
 	plots: { [string]: PublicPlot },
 	territories: { [string]: PublicTerritory },
@@ -422,13 +515,8 @@ export type WorldState = {
 	event: { id: string?, endsAt: number, nextAt: number, outposts: { [string]: EventOutpost }? },
 	boss: { unit: string, name: string, hp: number, maxHp: number }?,
 	nightMarket: { open: boolean, changesAt: number, items: { { id: string, amber: number, stock: number } } },
-	trial: {
-		opening: number,
-		open: boolean,
-		changesAt: number,
-		best: { name: string, score: number, wave: number }?,
-	}, -- best run of this opening
 	allies: { [string]: { [string]: boolean } }, -- symmetric
+	raids: { [string]: PublicRaid }, -- on their way to a player, or there
 	leaders: { [string]: LeaderRow },
 }
 

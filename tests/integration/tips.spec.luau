@@ -25,6 +25,12 @@ local function boot(options)
 	if not options.slow then
 		colony.data.settings.tipsShown = "d" -- the harness runs at 20 frames a second, which counts as a slow device
 	end
+	-- the walkthroughs, which come before tips, have been seen
+	local Walks, seen = h:shared("Config/Walkthroughs"), ""
+	for _, walk in Walks.list do
+		seen ..= walk.code
+	end
+	colony.data.settings[Walks.DONE] = seen
 	if options.before then
 		options.before(colony)
 	end
@@ -260,8 +266,8 @@ return {
 	["silent during the tutorial, which itself teaches the label on each device"] = function(t)
 		for kind, words in
 			{
-				touch = "Tap your Crumb Pile's label!",
-				mouse = "Click your Crumb Pile's label!",
+				touch = "Your workers made something! Tap your Crumb Pile.",
+				mouse = "Your workers made something! Click your Crumb Pile.",
 			}
 		do
 			local w = boot({
@@ -274,13 +280,14 @@ return {
 			local h = w.h
 			w.Bridge.cancel:Fire()
 			t.ok(h:request(w.player, "Place", "crumb_pile", 36, 4, 0))
+			t.ok(h:request(w.player, "Place", "egg_chamber", 28, 12, 0))
 			h:advance(3)
 			w.Bridge.cancel:Fire()
 			w.did("Teleport:home", 2)
 			w.did("walked", 30)
 			h:advance(60, 1 / 5)
 			t.eq(w.tip(), nil, "one teacher at a time")
-			local hint = w.gui.Hud.Root.Hud.Hint
+			local hint = w.gui.Guide.Root.Hint
 			local found = false
 			for _, d in hint:GetDescendants() do
 				found = found or d:IsA("TextLabel") and d.Text == words

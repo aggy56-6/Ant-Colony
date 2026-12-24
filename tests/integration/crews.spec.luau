@@ -107,7 +107,7 @@ return {
 		local w = boot({ bots = false, motion = true })
 		w.look(w.at(2, 40, 40))
 		w.stand(2, {
-			["1"] = placed("mud_kiln", 34, 34, 8),
+			["1"] = placed("mud_kiln", 34, 34, w.Defs.byId.mud_kiln.jobs),
 			["2"] = placed("crumb_pile", 44, 34, 2),
 		})
 		w.World.set({ "plots", "2", "owner" }, "wild_1")
@@ -148,7 +148,7 @@ return {
 		t.eq(puff.Transparency, 1, "no smoke")
 		t.eq(light.Enabled, false)
 		t.eq(#w.crew(), 2)
-		w.World.set({ "plots", "2", "buildings", "1", "crew" }, 6)
+		w.World.set({ "plots", "2", "buildings", "1", "crew" }, math.ceil(w.Defs.byId.mud_kiln.jobs * 0.75))
 		w.h:advance(0.5, 1 / 30)
 		t.ok(puff.Transparency < 1 and light.Enabled, "and back to work")
 		t.eq(#w.crew(), 5)

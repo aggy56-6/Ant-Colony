@@ -11,17 +11,22 @@ local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Icons = require(Client.UI.Icons)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
 
-export type Who = { id: number, name: string, username: string?, color: Color3, mine: boolean }
+export type Who =
+	{ id: number, name: string, username: string?, color: Color3, mine: boolean, safe: boolean? }
 type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: BillboardGui, anchor: BasePart }
 
 local MINE, OTHERS = 210, 110 -- pixels on a screen 900 high
 local REACH = 700 -- studs from which other people's signs show
-local INSIDE, GATE = 78, 112 -- studs from the middle of the base: hidden, full size
+local LEARNING = 200 -- studs within which your own sign stays away during the tutorial: it hangs over the first building
+local INSIDE, GATE = 118, 150 -- studs from the middle of the base: hidden also at the gate, where it would hang over the buildings; full size
 -- Low from the gate, where little sky fits on the screen; high from afar, where buildings and hedges are in the way.
 local LOW, HIGH, LOW_AT, HIGH_AT = 3, 62, 135, 420
+-- Looking down on it from the War Table your own sign would lie over the buildings and what they have to say.
+local ABOVE, ABOVE_NEAR = 90, 520 -- height of the camera, and its distance from the base
 local SIDE, DOWN, SMALL = 50, 11, 0.7 -- on phones it stands this far left and lower when near: the goal bar fills the middle
 
 local HomeSigns = {}
@@ -110,6 +115,16 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			}, 3),
 		})
 	end
+	if who.safe then -- a new player other players can't attack yet
+		Icons.view("shield", {
+			Name = "Safe",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.78, 0.14),
+			Size = UDim2.fromScale(0.3, 0.3),
+			ZIndex = 6,
+			Parent = parent,
+		})
+	end
 	line(who.name, 60, if who.mine then 0.69 else 0.64, 0.2, Theme.white)
 	if who.username and who.username ~= who.name then
 		line("@" .. who.username, 36, if who.mine then 0.88 else 0.83, 0.12, Color3.fromRGB(216, 228, 242))
@@ -161,7 +176,7 @@ local function sync()
 		local player = Players:GetPlayerByUserId(id :: any)
 		local name = plot.ownerName or (player and player.DisplayName) or "Someone"
 		local username = if player then player.Name else nil
-		local key = `{id}\0{name}\0{username}\0{plot.color}`
+		local key = `{id}\0{name}\0{username}\0{plot.color}\0{plot.protectedUntil ~= nil}`
 		if not signs[slot] or signs[slot].key ~= key then
 			remove(slot)
 			put(slot, key, {
@@ -170,6 +185,7 @@ local function sync()
 				username = username,
 				color = Palette.colony[plot.color or 1] or Palette.colony[1],
 				mine = plot.owner == tostring(me.UserId),
+				safe = plot.protectedUntil ~= nil,
 			})
 		end
 	end
@@ -182,10 +198,17 @@ local function step()
 	end
 	local eye = camera.CFrame.Position
 	local screen = math.clamp(camera.ViewportSize.Y / 900, 0.6, 1.5)
+	local learning = State.me ~= nil and (tonumber(State.me.settings.tutorial) or 0) < 100
 	for _, sign in signs do
 		local distance = (sign.at - eye).Magnitude
 		local height, share = HomeSigns.pose(distance)
 		local shown = share > 0.05 and not cinema and (sign.mine or distance < REACH)
+		if learning and sign.mine and distance < LEARNING then
+			shown = false
+		end
+		if sign.mine and eye.Y > ABOVE and distance < ABOVE_NEAR then
+			shown = false
+		end
 		if sign.gui.Enabled ~= shown then
 			sign.gui.Enabled = shown
 		end

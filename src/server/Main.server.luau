@@ -21,21 +21,26 @@ local ORDER = {
 	"HourlyService",
 	"BonusService",
 	"ChallengeService",
+	"MinigameService",
 	"TrialService",
 	-- war
 	"UnitService",
+	"ProtectionService",
 	"TerritoryService",
 	"ArmyService",
 	"EventService",
 	"SupercolonyService",
 	"BotService",
+	"RaidService",
+	"SpoilsService",
 	-- presentation and bookkeeping
 	"WorldService",
 	"LeaderboardService",
 	"FunnelService",
 	"TrackService",
 	"BadgeService",
-	"DevService", -- does nothing outside Studio
+	"DevService", -- its chat commands exist in Studio only
+	"AdminService", -- the owner's console
 }
 
 local loaded: { { name: string, module: any } } = {}

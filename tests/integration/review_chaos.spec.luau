@@ -138,7 +138,7 @@ local function run(t, minutes, seed)
 		table.insert(QUEENS, q.id)
 	end
 
-	local trialRuns = {} -- [seat] = run id
+	local trialRuns, gameRuns = {}, {} -- [seat] = run id
 	local actions = {
 		Place = function(i, data)
 			local id = anyKey(data.inventory) or "crumb_pile"
@@ -233,6 +233,12 @@ local function run(t, minutes, seed)
 			request(i, "RollQueen")
 			request(i, "RollQueen")
 		end,
+		AnswerQueen = function(i)
+			request(i, "AnswerQueen", chance(0.5))
+		end,
+		SellQueen = function(i, data)
+			request(i, "SellQueen", anyKey(data.queens.owned) or pick(QUEENS))
+		end,
 		EquipQueen = function(i, data)
 			request(i, "EquipQueen", anyKey(data.queens.owned) or pick(QUEENS), chance(0.6))
 		end,
@@ -284,8 +290,8 @@ local function run(t, minutes, seed)
 			if body and chance(0.7) then
 				body:PivotTo(body:GetPivot().Rotation + Territories.MOUND.Position)
 			end
-			if not World.root.trial.open and chance(0.3) then
-				h:serverModule("Services/TrialService").set(true)
+			if chance(0.3) then
+				h:serverModule("Services/MinigameService").rest(Colonies.get(seats[i].player))
 			end
 			local player = seats[i].player
 			if chance(0.5) then
@@ -323,8 +329,49 @@ local function run(t, minutes, seed)
 				request(i, "TrialStop", trialRuns[i] or "1")
 			end
 		end,
+		GameStart = function(i)
+			local player = seats[i].player
+			local body = player.Character
+			if body and chance(0.7) then
+				body:PivotTo(body:GetPivot().Rotation + Territories.MOUND.Position)
+			end
+			calls += 1
+			local id = pick({ "ant_race", "leaf_catch", "tunnel_dash", "last_ant", "nope" })
+			h:_spawn(function()
+				h.callingPlayer = player
+				local ok, started = remotes.GameStart:InvokeServer(id)
+				if ok then
+					accepted += 1
+					gameRuns[i] = started.id
+				end
+			end)
+		end,
+		GameMoves = function(i)
+			local run = h:serverModule("Services/MinigameService").peek(Colonies.get(seats[i].player))
+			local bytes = buffer.create(rng:NextInteger(0, 120))
+			for n = 0, buffer.len(bytes) - 1 do
+				buffer.writeu8(
+					bytes,
+					n,
+					if chance(0.002) then rng:NextInteger(0, 255) else rng:NextInteger(0, 7)
+				)
+			end
+			local from = if run and chance(0.9) then run.played else rng:NextInteger(0, 500)
+			request(i, "GameMoves", gameRuns[i] or "1", from, bytes)
+		end,
+		GameStop = function(i)
+			if chance(0.3) then
+				request(i, "GameStop", gameRuns[i] or "1")
+			end
+		end,
+		SpinWheel = function(i)
+			request(i, "SpinWheel")
+		end,
 		RedeemCode = function(i)
 			request(i, "RedeemCode", pick({ "FIRSTDIG", "sugarrush", "nope" }))
+		end,
+		ClaimAway = function(i)
+			request(i, "ClaimAway")
 		end,
 		ClaimWelcome = function(i)
 			request(i, "ClaimWelcome")
@@ -468,22 +515,10 @@ local function run(t, minutes, seed)
 	end
 
 	local Economy = h:shared("Logic/Economy")
-	local stocked: { [string]: number } = {} -- goods each player had at the last check
-	-- The limit is checked at the moment goods come in: a forager stashed right after that lowers it, and what is
-	-- carried by then stays. `roomy` keeps the highest limit goods came in under since the last check.
-	local roomy = {}
-	local addMaterial = BuildingService.addMaterial
-	BuildingService.addMaterial = function(colony, material, amount, unlimited)
-		local moved = addMaterial(colony, material, amount, unlimited)
-		if moved > 0 and not unlimited then
-			local most, now =
-				Economy.limit(colony.data.derived.carry, material), colony.data.materials[material]
-			t.ok(now <= most, `colony {colony.id} took {moved} {material} and has {now} with room for {most}`)
-			roomy[colony.id] = roomy[colony.id] or {}
-			roomy[colony.id][material] = math.max(roomy[colony.id][material] or 0, most)
-		end
-		return moved
-	end
+	local Production = h:shared("Logic/Production")
+	-- Everything of one kind a colony has, against its limit. A forager stashed or sold lowers that, and what there is
+	-- by then stays; `had` remembers it, so that nothing comes on top.
+	local had = {}
 	local function check()
 		h:assertClean() -- first: an error halfway through a request explains whatever else is wrong
 		local held, present, slots = {}, {}, {}
@@ -524,31 +559,42 @@ local function run(t, minutes, seed)
 				data.trial.today <= h:shared("Config/Trial").PER_DAY,
 				who .. " was paid too much for the fights"
 			)
+			t.ok(
+				data.minigames.today <= h:shared("Config/Minigames").AMBER_PER_DAY,
+				who .. " won too much Amber on the wheel"
+			)
 			t.ok(data.sugar >= 0 and data.amber >= 0, who .. " is in debt")
+			for id, copies in data.queens.owned do
+				t.ok(copies >= 1 and copies <= Queens.LEVELS, `{who} has {copies} of {id}`)
+			end
+			for _, id in data.queens.equipped do
+				t.ok(data.queens.owned[id], `{who} crowned {id}, who isn't there`)
+			end
 			for id, n in data.inventory do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end
-			local before = stocked[c.id] or {}
 			for id, n in data.materials do
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
-				if not c.wild then
-					-- what a save or a sold forager left above the limit may stay, but nothing comes on top of it
-					local came = roomy[c.id] and roomy[c.id][id] or 0
-					local most =
-						math.max(Economy.limit(data.derived.carry, id), before[id] or math.huge, came)
-					t.ok(n <= most, `{who} carries {n} {id} with room for {most}`)
-				end
 			end
 			if not c.wild then
-				stocked[c.id] = table.clone(data.materials)
-				roomy[c.id] = nil
 				for uid, b in data.buildings do
-					local kept = 0
 					for id, n in b.goods or {} do
 						t.ok(n > 0 and n % 1 == 0, `{who}: granary {uid} has {n} {id}`)
-						kept += n
 					end
-					t.ok(kept <= data.derived.storageCap, `{who}: granary {uid} holds {kept}`)
+				end
+				local total = Production.waiting(data.buildings, data.derived.output, h.epoch + h.time)
+				for id, n in data.materials do
+					total[id] = (total[id] or 0) + n
+				end
+				local before = had[c.id] or {}
+				had[c.id] = { total = total, limits = {} }
+				for id, n in total do
+					local limit = Economy.limit(data.derived.carry, id)
+					local most = math.max(limit, before.total and before.total[id] or math.huge)
+					-- the limit may have been higher in between
+					most = math.max(most, before.limits and before.limits[id] or 0)
+					had[c.id].limits[id] = limit
+					t.ok(n <= most, `{who} has {n} {id} with room for {most}`)
 				end
 			end
 			if c.wild then
@@ -688,7 +734,7 @@ local function run(t, minutes, seed)
 		owned[seats[i].id] = census(c.data)
 		endow(c)
 		if i % 2 == 1 then -- fair game for wild colonies
-			c.data.settings.tutorial, c.data.protectedUntil = 100, 0
+			c.data.settings.tutorial, c.data.protection = 100, 0
 		end
 		h:request(seats[i].player, "Ready")
 	end

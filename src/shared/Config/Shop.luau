@@ -48,7 +48,7 @@ local passes: { Pass } = {
 		id = Ids.passes.auto_collect,
 		robux = 25,
 		name = "Auto Collect",
-		desc = "Haulers empty every forager for you, and you carry half as much again.",
+		desc = "Haulers empty every forager for you, and there is room for half as many goods again.",
 		modifiers = { { stat = "goods.carry", op = "mult", value = 1.5 } },
 	},
 	{
@@ -72,17 +72,21 @@ local passes: { Pass } = {
 		id = Ids.passes.night_shift,
 		robux = 39,
 		name = "Night Shift",
-		desc = "Your colony works for 12 hours while you are away, not 2. Best with Granaries.",
-		modifiers = { { stat = "offline.minutes", op = "add", value = 600 } },
+		desc = "Twice the room for goods while you are away. Auto Collect with Auto Sell runs 12 hours, not 2.",
+		modifiers = {
+			{ stat = "offline.room", op = "mult", value = 2 },
+			{ stat = "offline.minutes", op = "add", value = 600 },
+		},
 	},
 	{
 		key = "double_workers",
 		id = Ids.passes.double_workers,
 		robux = 49,
 		name = "Bigger Clutches",
-		desc = "+300 worker cap and double workers per chamber.",
+		desc = "Twice as many workers in every chamber, and room for them all.",
 		modifiers = {
 			{ stat = "workers.cap", op = "add", value = 300 },
+			{ stat = "workers.cap", op = "mult", value = 2 },
 			{ stat = "workers.mult", op = "mult", value = 2 },
 		},
 	},
@@ -261,7 +265,7 @@ local products: { Product } = {
 		robux = 15,
 		name = "Full Shelves",
 		group = "skip",
-		desc = "Everything you have unlocked is in stock for five minutes or more.",
+		desc = "Everything unlocked is in stock for five minutes or more.",
 		grant = { stock = true },
 	},
 	{
@@ -468,6 +472,7 @@ return {
 	-- Night Market: amber-only stock, drawn at each opening. Every shelf shows `slots` of its rows, so each night has
 	-- something for a young colony, for a grown one and for the very biggest.
 	nightMarket = {
+		wait = 3, -- nights in a row a row can be missing; then it goes first
 		shelves = { -- rows: { building id, weight, max stock }
 			{
 				slots = 1, -- the great ones
@@ -505,6 +510,10 @@ return {
 		FIRSTDIG = { amber = 50 },
 		SUGARRUSH = { sugar = 2500 },
 	} :: { [string]: { amber: number?, sugar: number? } },
+	-- What a beginner who has none of a kind and can't buy one is given, so nobody is stuck in the tutorial.
+	tutorialGive = { forager = "crumb_pile", chamber = "egg_chamber", barracks = "soldier_den" } :: {
+		[string]: string,
+	},
 	-- Handed over during the tutorial. The den matters: its two soldiers are what makes the first battle a win.
 	welcomeGift = { amber = 25, buildings = { soldier_den = 1 }, boosts = { sugar = 600 } },
 }

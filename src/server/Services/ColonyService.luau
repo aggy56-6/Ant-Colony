@@ -176,6 +176,7 @@ local function noDerived(): Types.Derived
 		workers = 0,
 		employed = 0,
 		workerCap = 0,
+		workerMult = 1,
 		jobs = 0,
 		soldiers = 0,
 		soldierCap = 0,
@@ -184,6 +185,7 @@ local function noDerived(): Types.Derived
 		diggersBusy = 0,
 		conquered = 0,
 		conquerCap = 0,
+		parted = {},
 		leftLand = {},
 		armySlots = 1,
 		incomeMult = 1,
@@ -276,9 +278,9 @@ function ColonyService.addWild(
 	identity: { name: string, color: number, emblem: string }
 ): Colony
 	assert(not slots[slot] and not residents[id], "that plot or id is taken")
-	local data = Template.new(Clock.now()) :: any
+	local data = Template.new(Clock.now(), true) :: any
 	data.identity = identity
-	data.protectedUntil = 0
+	data.protection = 0
 	data.derived = noDerived()
 	local colony =
 		newColony({ player = nil, id = id, displayName = identity.name }, slot, nil, data, mute(data))

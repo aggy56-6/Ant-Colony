@@ -38,12 +38,12 @@ return function(parent: Instance): Beacon
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "BeaconArrow"
 	gui.Adornee = anchor
-	gui.Size = UDim2.fromOffset(84, 84)
+	gui.Size = UDim2.fromOffset(116, 116)
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
-	local arrow = Ui.label("▼", 74, {
+	local arrow = Ui.label("▼", 104, {
 		Size = UDim2.fromScale(1, 1),
 		TextColor3 = Theme.white,
 		TextXAlignment = Enum.TextXAlignment.Center,

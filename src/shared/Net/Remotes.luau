@@ -3,6 +3,7 @@
 -- nothing reaches a service unless every argument passes. Add here first, then implement.
 local Game = require(script.Parent.Parent.Config.Game)
 local Trial = require(script.Parent.Parent.Config.Trial)
+local Minigames = require(script.Parent.Parent.Config.Minigames)
 local T = require(script.Parent.Guard)
 
 export type Request = { args: { T.Check }, rate: number } -- calls per second (burst = 2x)
@@ -15,6 +16,7 @@ return {
 	-- Client -> server. Every request returns (ok: boolean, messageOrResult: any).
 	requests = {
 		Ready = { args = {}, rate = 1 },
+		Admin = { args = { T.str(12), T.str(24), T.optional(T.str(200)) }, rate = 4 }, -- what to do, user id, with what. Owner only, see AdminService
 		-- building
 		Place = { args = { id, tile, tile, T.int(0, 3) }, rate = 12 },
 		Move = { args = { uid, tile, tile, T.int(0, 3) }, rate = 12 },
@@ -27,8 +29,10 @@ return {
 		-- economy
 		Collect = { args = { uid }, rate = 20 },
 		CollectAll = { args = {}, rate = 2 },
+		ClaimAway = { args = {}, rate = 1 }, -- everything that waits, into the player's hands; result { [material] = amount }
 		Sell = { args = { T.optional(id) }, rate = 5 }, -- nil = everything
 		BuyItem = { args = { id, T.int(1, 10) }, rate = 15 },
+		WishItem = { args = { T.optional(id) }, rate = 5 }, -- the shop brings it soon; nil = no wish any more
 		WishBuilding = { args = { id }, rate = 5 }, -- says which building a Robux purchase is for; result = product id
 		BuyNightItem = { args = { id }, rate = 5 },
 		SetAutoBuy = { args = { id, T.bool }, rate = 5 },
@@ -36,7 +40,9 @@ return {
 		StartResearch = { args = { id }, rate = 5 },
 		QueueResearch = { args = { id, T.bool }, rate = 5 }, -- true adds it to the end of the queue, false takes it out
 		RollQueen = { args = {}, rate = 2 },
+		AnswerQueen = { args = { T.bool }, rate = 3 }, -- the guest in queens.pending: true keeps her, false takes the Amber
 		EquipQueen = { args = { id, T.bool }, rate = 5 },
+		SellQueen = { args = { id }, rate = 4 }, -- one copy; the last one steps down first. Result = Amber
 		Craft = { args = { id }, rate = 3 },
 		ClaimCraft = { args = { T.str(2) }, rate = 5 },
 		UnlockCraftTier = { args = { T.int(2, 3) }, rate = 2 },
@@ -49,18 +55,27 @@ return {
 		RedeemCode = { args = { T.str(24) }, rate = 1 },
 		ClaimDaily = { args = {}, rate = 1 },
 		ClaimWelcome = { args = {}, rate = 1 },
+		TutorialGive = { args = { T.str(10) }, rate = 1 }, -- kind of building a beginner has none of and can't afford
 		ClaimGoal = { args = { id }, rate = 2 }, -- the current goal from Config/Goals, once it is reached
 		-- war
-		SendArmy = { args = { T.str(1), T.optional(id) }, rate = 5 }, -- army key, territory id; nil = come home
+		-- army key, territory id; nil = come home. true = go even if that ends the player's new-player protection
+		SendArmy = { args = { T.str(1), T.optional(id), T.optional(T.bool) }, rate = 5 },
 		AssignBarracks = { args = { uid, T.str(1) }, rate = 12 },
 		RenameArmy = { args = { T.str(1), T.str(20) }, rate = 1 },
-		QueueConquest = { args = { T.str(1), T.array(id, 10) }, rate = 2 }, -- needs feature:auto_conquer
+		QueueConquest = { args = { T.str(1), T.array(id, 10), T.optional(T.bool) }, rate = 2 }, -- needs feature:auto_conquer; true as above
+		EndProtection = { args = {}, rate = 1 }, -- gives up new-player protection for good
 		GiveUpTerritory = { args = { id }, rate = 2 }, -- territory id; only land the player holds
 		-- Last Ant Standing, see TrialService
 		TrialStart = { args = { id }, rate = 1 }, -- queen id; result { id, seed, entry } for Logic/Trial
 		-- run id, number of the first input, the inputs, Logic/Trial.mark after them; result { played, state?, outcome? }
 		TrialMoves = { args = { T.str(16), T.int(0, 1e6), T.bytes(Trial.BATCH), T.int(0, 2 ^ 31) }, rate = 5 },
 		TrialStop = { args = { T.str(16) }, rate = 2 }, -- result TrialService.Outcome
+		-- The other games at the ant mound, see MinigameService
+		GameStart = { args = { id }, rate = 1 }, -- game id; result { id, seed } for Logic/Games
+		-- run id, number of the first input, the inputs; result { played, outcome? }
+		GameMoves = { args = { T.str(16), T.int(0, 1e6), T.bytes(Minigames.BATCH) }, rate = 6 },
+		GameStop = { args = { T.str(16) }, rate = 2 }, -- result MinigameService.Outcome
+		SpinWheel = { args = {}, rate = 2 }, -- hands over minigames.spin; result { Types.WheelSlice }, what was given
 		-- social
 		RequestAlly = { args = { T.str(20) }, rate = 2 }, -- user id; accepting = requesting back
 		BreakAlly = { args = { T.str(20), T.optional(T.bool) }, rate = 2 }, -- false = without telling them; also declines a request
@@ -85,6 +100,7 @@ return {
 		SetIdentity = { args = { T.str(60), T.int(1, 10), T.str(16) }, rate = 1 },
 		Track = { args = { T.oneOf({ "device", "doing", "offer" }), T.str(40) }, rate = 4 }, -- for analytics; see Config/Tracking
 		Teleport = { args = { T.oneOf({ "home", "market", "picnic", "trial" }) }, rate = 1 },
+		Visit = { args = { id }, rate = 1 }, -- a territory (home_<slot> = that base) or a termite outpost; result = where one stands
 	} :: { [string]: Request },
 
 	-- Server -> client. `unreliable` ones may drop or reorder and must stay under ~900 bytes.
@@ -92,8 +108,9 @@ return {
 		State = {}, -- batched patches, see Net/Patch
 		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"reward", text: string); quiet = info that has its own sound elsewhere
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
-		-- "offline" ProductionService.Away, "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
-		-- "queenRoll" { id, duplicate, amber }, "allyRequest" { from = user id, name }, "purchase" product key,
+		-- "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
+		-- "queenRoll" QueenService.Roll, "allyRequest" { from = user id, name }, "purchase" product key,
+		-- "drip" { uid, amber } from an Amber Seep
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
 		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers

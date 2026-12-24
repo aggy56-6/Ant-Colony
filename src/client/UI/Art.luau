@@ -164,6 +164,7 @@ function Art.strike(text: string, size: number, props: Ui.Props?): (Frame, TextL
 	}, {
 		label :: GuiObject,
 		Ui.frame({
+			Name = "Strike",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.52),
 			Size = UDim2.new(1, 10, 0, 3),
@@ -183,6 +184,7 @@ function Art.tile(
 	height: number,
 	props: Ui.Props?
 ): Frame
+	local tall = math.max(25, Ui.room(text, width - 10))
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	picture.Position = UDim2.new(0.5, 0, 0.5, -11)
 	local size = math.min(width - 6, height - 18)
@@ -201,7 +203,7 @@ function Art.tile(
 		Ui.fit(text, 22, {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 5, 1, -4),
-			Size = UDim2.new(1, -10, 0, 25),
+			Size = UDim2.new(1, -10, 0, tall),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 		}, 3),

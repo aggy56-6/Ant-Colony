@@ -1,32 +1,44 @@
 --!strict
--- "Last Ant Standing is open!": a small see-through card over the hotbar, where tips appear too, with the way there.
+-- "The Ant Games are ready!": a small see-through card over the hotbar, where tips appear too, with the way there.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Trial = require(ReplicatedStorage.Shared.Config.Trial)
-local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Minigames = require(ReplicatedStorage.Shared.Config.Minigames)
+local Clock = require(ReplicatedStorage.Shared.Util.Clock)
 local Actions = require(script.Parent.Actions)
 local Bridge = require(script.Parent.Parent.Bridge)
+local State = require(script.Parent.Parent.State)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
-export type Notice = { time: (seconds: number) -> (), leave: () -> () }
-local TrialNotice = {}
+export type Notice = { leave: () -> () }
+local GamesNotice = {}
 local LEAVE = 0.18
 
--- Takes the avatar to the mound.
-function TrialNotice.travel(button: Ui.Button?, arrived: (() -> ())?)
+-- How many games can be played now.
+function GamesNotice.ready(): number
+	local n, now = 0, Clock.now()
+	for _, game in Minigames.games do
+		if (State.me.minigames.ready[game.id] or 0) <= now then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Takes the avatar to the mound and opens the menu there.
+function GamesNotice.travel(button: Ui.Button?, arrived: (() -> ())?)
 	Actions.send(button, function()
 		Bridge.sound:Fire("travel")
+		Bridge.open:Fire("games")
 		if arrived then
 			arrived()
 		end
 	end, "Teleport", "trial")
 end
 
--- `queen` = the player has one, without which nobody gets in.
-function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: () -> ()): Notice
+function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 	local compact = View.compact
 	local tall = if compact then 104 else 98
 	local wide = 600
@@ -34,7 +46,7 @@ function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: (
 	local go = 184
 	local tone = Theme.tones.honey
 	local root = Ui.frame({
-		Name = "TrialNotice",
+		Name = "GamesNotice",
 		AnchorPoint = Vector2.new(0.5, 1),
 		-- a little to the right, clear of the row of countdowns
 		Position = if compact then UDim2.new(0.5, 90, 1, -112) else UDim2.new(0.5, 200, 1, -122),
@@ -43,8 +55,8 @@ function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: (
 	local pop = Instance.new("UIScale")
 	pop.Parent = root
 	local left = tall + 10
-	local time = Ui.label("", 20, {
-		Name = "Time",
+	local prize = Ui.label("Then spin the wheel!", 20, {
+		Name = "Prize",
 		Position = UDim2.fromOffset(left, tall / 2 + 17),
 		Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
 		TextColor3 = Theme.amber,
@@ -59,35 +71,30 @@ function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: (
 	}, {
 		Ui.corner(22),
 		Ui.stroke(3, tone.light, 0.1),
-		Ui.fit(`{Trial.NAME} is open!`, 27, {
+		Ui.fit(`The {Minigames.NAME} are ready!`, 27, {
 			Name = "Title",
 			Position = UDim2.fromOffset(left, tall / 2 - 43),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
 			ZIndex = 3,
 		}, 3),
-		Ui.fit(if queen then "Bring your queen and your swarm!" else "You need a queen to enter", 21, {
+		Ui.fit("Play and win prizes!", 21, {
 			Name = "Hint",
 			Position = UDim2.fromOffset(left, tall / 2 - 10),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
-			TextColor3 = if queen then Theme.white else Theme.bad,
+			TextColor3 = Theme.white,
 			ZIndex = 3,
 		}, 2.5),
-		time,
+		prize,
 	})
-	-- the host looks out over the edge, and nods
+	-- the host looks out over the edge
 	local size = tall + 22
-	local head = Icons.view("trial", {
+	Icons.view("trial", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0, tall / 2 + 2, 1, -2),
 		Size = UDim2.fromOffset(size, size),
 		ZIndex = 4,
 		Parent = plate,
 	}, 0.08)
-	Motion.add(head, function(t)
-		local nod = math.max(0, math.sin(t * 2.2)) ^ 4
-		head.Position = UDim2.new(0, tall / 2 + 2, 1, -2 - 7 * nod)
-		head.Rotation = 5 * math.sin(t * 2.2)
-	end)
 	local spring = Motion.spring(root, 1, 2.8, 0.5, function(value)
 		pop.Scale = math.max(0.02, value)
 	end)
@@ -115,7 +122,7 @@ function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: (
 		ZIndex = 3,
 		Parent = plate,
 	}, function(button)
-		TrialNotice.travel(button, done)
+		GamesNotice.travel(button, done)
 	end)
 	local close, mark = Ui.pressable({
 		Name = "Close",
@@ -132,17 +139,10 @@ function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: (
 		Parent = mark,
 	}, 2)
 	close.ZIndex = 4
-	local function count(left_: number)
-		local text = `Closes in {Format.time(math.max(0, left_))}`
-		if time.Text ~= text then
-			time.Text = text
-		end
-	end
-	count(seconds)
 	root.Parent = layer
 	Motion.arrive(root, Vector2.new(0, 140))
 	spring.set(0.6)
 	spring.to(1)
-	return { time = count, leave = leave }
+	return { leave = leave }
 end
-return TrialNotice
+return GamesNotice

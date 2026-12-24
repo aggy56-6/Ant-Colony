@@ -14,7 +14,7 @@ local function setup(count)
 	local w = { h = h, players = {}, colonies = {} }
 	w.Trial, w.Config = h:shared("Logic/Trial"), h:shared("Config/Trial")
 	w.Service = h:serverModule("Services/TrialService")
-	w.World = h:serverModule("World")
+	w.Games = h:serverModule("Services/MinigameService")
 	w.mound = h:shared("Config/Territories").MOUND.Position
 	for i = 1, count or 1 do
 		w.players[i] = h:join("P" .. i, 100 + i)
@@ -93,34 +93,8 @@ local function toEnd(w, d, seconds)
 end
 
 return {
-	["The mound follows the clock, the same on every server"] = function(t)
+	["With a queen one owns, or one that is lent to a colony without any, and three helpers"] = function(t)
 		local w = setup()
-		local C, Clock = w.Config, w.h:shared("Util/Clock")
-		for _ = 1, 4 do
-			local trial = w.World.root.trial
-			local opening, open, changesAt = C.opening(Clock.now())
-			t.eq(trial.opening, opening)
-			t.eq(trial.open, open)
-			t.near(trial.changesAt, changesAt, 0.01)
-			t.eq(changesAt % C.PERIOD, if open then C.OPEN else 0)
-			w.h:advance(changesAt - Clock.now() + 2, 0.5)
-		end
-		-- a developer's opening is one of its own
-		w.Service.set(true)
-		t.eq(w.World.root.trial.open, true)
-		t.ok(w.World.root.trial.opening ~= C.opening(Clock.now()))
-		w.h:advance(C.OPEN + C.PERIOD, 1)
-		t.eq(w.World.root.trial.opening, (C.opening(Clock.now())))
-		w.h:assertClean()
-	end,
-
-	["Only with a queen one owns"] = function(t)
-		local w = setup()
-		w.Service.set(true)
-		w.colonies[1]:set({ "queens", "owned" }, {})
-		local ok, why = w.h:request(w.players[1], "TrialStart", "nettle")
-		t.eq(ok, false)
-		t.ok(string.find(why, "need a queen", 1, true))
 		w.colonies[1]:set({ "queens", "owned" }, { fern = 1 })
 		for _, id in { "nettle", "nobody" } do
 			w.h:advance(2)
@@ -130,6 +104,13 @@ return {
 		local fine, run = w.h:request(w.players[1], "TrialStart", "fern")
 		t.eq(fine, true)
 		t.eq(run.entry.queen, "fern")
+		w.colonies[1]:set({ "queens", "owned" }, {})
+		w.h:advance(2)
+		t.eq((w.h:request(w.players[1], "TrialStart", "fern")), false)
+		w.h:advance(2)
+		fine, run = w.h:request(w.players[1], "TrialStart", w.Config.LENT)
+		t.ok(fine, run)
+		t.eq(#run.entry.ants, w.Config.helpers.count)
 		w.h:assertClean()
 	end,
 
@@ -154,7 +135,6 @@ return {
 		end
 		h:serverModule("Bus").buildingsChanged:Fire(colony)
 		h:advance(90, 0.1)
-		w.Service.set(true)
 		place(w)
 		local soldiers = colony.data.derived.soldiers
 		local ok, run = h:request(w.players[1], "TrialStart", "nettle")
@@ -170,13 +150,13 @@ return {
 		h:assertClean()
 	end,
 
-	["Only from the mound, only when it is open, not during the tutorial"] = function(t)
+	["Only from the mound, not while it rests, not during the tutorial"] = function(t)
 		local w = setup()
 		local p, colony = w.players[1], w.colonies[1]
-		w.Service.set(false)
+		w.Games.count(colony, "last_ant")
 		local ok = w.h:request(p, "TrialStart", "nettle")
-		t.eq(ok, false, "closed")
-		w.Service.set(true)
+		t.eq(ok, false, "resting")
+		w.Games.rest(colony)
 		w.h:advance(2)
 		colony:set({ "settings", "tutorial" }, 40)
 		ok = w.h:request(p, "TrialStart", "nettle")
@@ -195,7 +175,6 @@ return {
 
 	["A whole run: the avatar waits, the server agrees, and pays once"] = function(t)
 		local w = setup()
-		w.Service.set(true)
 		local p, colony = w.players[1], w.colonies[1]
 		local root = p.Character.HumanoidRootPart
 		local d = device(w, 1, "good")
@@ -209,7 +188,6 @@ return {
 		t.eq(colony.data.amber - before, outcome.amber)
 		t.eq(root.Anchored, false)
 		t.eq(colony.data.trial.score, outcome.score)
-		t.eq(w.World.root.trial.best.score, outcome.score)
 		-- asking again changes nothing
 		w.h:advance(1)
 		local ok, again = d.send()
@@ -219,9 +197,10 @@ return {
 		w.h:assertClean()
 	end,
 
-	["One run for each opening, used up by the first wave, and a day has a most"] = function(t)
+	["One run, then a rest that lasts through a visit and a lost connection, and a day has a most"] = function(
+		t
+	)
 		local w = setup()
-		w.Service.set(true)
 		local p, colony = w.players[1], w.colonies[1]
 		local function quick(wave)
 			w.h:advance(2)
@@ -240,7 +219,7 @@ return {
 		local _, outcome = w.h:request(p, "TrialStop", run.id)
 		t.eq(outcome.unused, true)
 		t.eq(outcome.amber, 0)
-		t.eq(colony.data.trial.opening, 0)
+		t.eq(colony.data.minigames.ready.last_ant, nil)
 		t.eq(quick(8).amber, 24)
 		t.eq(colony.data.trial.lastWave, 8)
 		w.h:advance(2)
@@ -257,15 +236,13 @@ return {
 		w.h:advance(1)
 		ok = w.h:request(p, "TrialStart", "nettle")
 		t.eq(ok, false, "a second run after rejoining")
-		w.Service.set(true)
+		w.h:advance(w.h:shared("Config/Minigames").byId.last_ant.cooldown, 5)
+		place(w)
 		t.eq(quick(4).amber, 10)
 		w.h:advance(2)
-		w.Service.set(true)
-		t.eq(quick(50).amber, 100)
-		w.h:advance(2)
-		w.Service.set(true)
+		w.Games.rest(colony)
 		local full = quick(50)
-		t.eq(full.amber, w.Config.PER_DAY - 134)
+		t.eq(full.amber, w.Config.PER_DAY - 34)
 		t.eq(full.full, true)
 		t.eq(colony.data.trial.today, w.Config.PER_DAY)
 		w.h:assertClean()
@@ -273,7 +250,6 @@ return {
 
 	["Nobody plays faster than the clock"] = function(t)
 		local w = setup()
-		w.Service.set(true)
 		local d = device(w, 1, "good")
 		d.play(4)
 		local ok, answer = d.send()
@@ -300,7 +276,6 @@ return {
 
 	["Nonsense does not help"] = function(t)
 		local w = setup(2)
-		w.Service.set(true)
 		local p = w.players[1]
 		local d = device(w, 1, "average")
 		w.h:advance(2)
@@ -339,7 +314,6 @@ return {
 
 	["Leaving, falling silent, a reset: paid for what was reached, and the avatar is free"] = function(t)
 		local w = setup(3)
-		w.Service.set(true)
 		local ds = {}
 		for i = 1, 3 do
 			ds[i] = device(w, i, "good", i)
@@ -373,22 +347,8 @@ return {
 		w.h:assertClean()
 	end,
 
-	["A run goes on when the mound closes, and counts for the opening it began in"] = function(t)
-		local w = setup()
-		w.Service.set(true)
-		local d = device(w, 1, "beginner")
-		w.h:advance(1)
-		w.Service.set(false)
-		local outcome = t.ok(toEnd(w, d))
-		t.ok(outcome.amber > 0)
-		w.h:advance(1)
-		t.eq((w.h:request(w.players[1], "TrialStart", "nettle")), false)
-		w.h:assertClean()
-	end,
-
 	["Six at once, late in the fight, cost the server little"] = function(t)
 		local w = setup(6)
-		w.Service.set(true)
 		local Units = w.h:serverModule("Services/UnitService")
 		Units.squads = function()
 			return {
@@ -450,6 +410,10 @@ return {
 		local Template = w.h:serverModule("Data/Template")
 		local old = Template.new(1000)
 		old.trial = nil
-		t.eq(Template.upgrade(old, 2000).trial.score, 0)
+		old.minigames = nil
+		local new = Template.upgrade(old, 2000)
+		t.eq(new.trial.score, 0)
+		t.eq(new.minigames.today, 0)
+		t.eq(next(new.minigames.ready), nil)
 	end,
 }

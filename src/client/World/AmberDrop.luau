@@ -108,7 +108,7 @@ local function take(tapped: boolean)
 			Particles.burst("spark", top, GLOW, 16, 1.6)
 			Movers.ring(s.at + Vector3.new(0, 0.4, 0), 9, GLOW, 0.5, 0, 0.35)
 			Labels.gain(top + Vector3.new(0, 2, 0), got.amber, Theme.amber)
-			Bridge.sound:Fire("reward")
+			Bridge.sound:Fire("amberget")
 			if shown == s then
 				remove()
 			end
@@ -130,7 +130,7 @@ local function step()
 	if fall >= 1 and not s.landed then
 		s.landed = true
 		if age < Bonus.drops.settle + 1 then -- seen falling, not found on joining
-			Bridge.soundAt:Fire("place", s.at)
+			Bridge.soundAt:Fire("amberland", s.at)
 			Particles.burst("dust", s.at + Vector3.new(0, 0.5, 0), Color3.fromRGB(196, 158, 110), 10, 2)
 			Movers.ring(s.at + Vector3.new(0, 0.4, 0), 12, GLOW, 0.6, 0, 0.4)
 		end

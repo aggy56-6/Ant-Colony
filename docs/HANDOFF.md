@@ -6,20 +6,32 @@ Read this first in a new chat, then `ARCHITECTURE.md`. The [Miro board](https://
 
 A Roblox game where every player runs an ant colony in a shared yard for six. Inspired by Mini War, with original names, art, text and code. The owner tests in Roblox Studio on Windows; code is written in the cloud and arrives through GitHub and Rojo.
 
-## Where it stands (December 23, 2026)
+## Where it stands (December 24, 2026)
 
-Pull requests 1 to 5 are merged into `research/mini-war`. Nothing is open. The game is not released; the owner wants to launch within days.
+Pull requests 1 to 6 are merged into `research/mini-war`. Pull request 7, onboarding and the big context patch, is the newest (check whether it is merged). The game is not released; the owner wants to launch within days.
 
-Pull request 5, the launch patch, brought:
-- War: the Picnic follows the strongest colony, reinforcements follow the attacker. Six Night Market hunters, twenty queens.
-- Economy: only what had diggers is dug while away, foragers need many workers, a welcome window at every return.
-- "Last Ant Standing" (`Config/Trial`, `Logic/Trial`): a mound beside the Night Market opens 8 minutes in every 40. Own queen with her own ability and a copy of the army, one run per opening, at most 160 Amber a day. `/trial` opens it in Studio.
-- Buildings in all four packs; star rewards on days 2 and 4 of the calendar, three of each at most.
-- Quest bar that folds away, a chime on Buy after a restock, one-time tips.
-- Trophies from rivals, captures and bosses (`Config/Supercolony.ways`) with a tab that explains them; a "Tell them" box when an alliance ends.
-- Text that sizes itself (`UI/TextFit`), funnels, badges, a launch check.
+Pull request 7 brought:
+- First minutes: a new loading picture (at least 4.6 s), a film that flows into the tutorial, a darkened screen with a hole round the thing to press, lessons by doing (a forager stands still until a chamber is built, three-card questions), menus that arrive in groups. Three playtesters were simulated; the main findings are fixed.
+- Coming back: the welcome was sent before the interface existed and was lost, and nobody who had not finished the tutorial got one. It is state now (`derived.away`) and waits for Claim.
+- One limit per kind of goods for the whole colony: carried, in foragers and in granaries together. Foragers stop there. Claiming empties everything into the inventory. The Night Shift pass (not on sale yet) has a new effect.
+- Queens: new odds, a guarantee ("Royal Favour"), refund or keep a second copy (levels), selling, stronger boosts. `lune run tools/queens`.
+- New player protection (`ProtectionService`): 50 minutes of play, both ways. `/shield 10`, `/shield off` in Studio.
+- "Go there" on every place and base of the field map.
+- Clicks on empty spots of any window went through to the shade and closed it (seen in the research tree). Fixed and tested in `clicks.spec`.
+- Counters say how many are free; up to three Digger Dens. `reading.spec` checks that every text can be read at 667x375; `tools/readable` does all sizes.
+- Trophies: 15 from each rival, then 3 a day, 20 a day in all; land pays only if it was defended. `lune run tools/trophies`.
+- Walkthroughs (`Config/Walkthroughs`, `WalkController`): 15 short lessons offered at a quiet moment, also in Settings > Help. The queen lesson leads from Royal Court (25K Sugar, 2 min) over a free Queen's Court to a crowned first queen. Plain words: Skills, Army, Move, Craft, clan.
+- Workers: Rare and higher foragers need many more, chambers are worth buying at every stage; old saves get fitting chambers once.
+- Shop: stock follows the player's tier, guaranteed rarities, one wish (`Logic/Stock`). Five good-time events (`/event digging|lucky|helpers|sugar|shower`).
+- Ant Games at the mound: Last Ant Standing, Ant Race, Leaf Catch, Tunnel Dash, each with a cooldown that also runs offline; a prize wheel by score, its buildings by the player's tier (`/games` in Studio).
+- Raids by wild ants every 2 to 4 minutes, bots that evolve when beaten, the Picnic is fought for again, beating a player's base pays (`/bots raid`, `/bots push`).
+- Kind tags, farm labels from far away, a glow on nearly full farms, room for Roblox's chat.
+- Amber Seep: 10 Amber every 30 minutes of play, 40 while away, two at most.
+- Music for the Ant Games, the good-time events and bosses, and 23 new effects, made with ElevenLabs. **The owner still has to upload eleven files** (`AUDIO.md`); older sounds stand in until then. Nobody has listened to them in the game yet.
+- An owner console (Settings > Owner console): gifts, events, raids, messages to one or all servers, kick, ban. `AdminService` checks every request against the owner of the game on Roblox; in Studio everybody may use it.
+- The changelog for testers: `docs/changelogs/2026-12-24.md`.
 
-All 511 tests passed. **Nothing of it has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`, "Launch patch".
+**Nothing of pull requests 5 and 7 has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`.
 
 Waiting for the owner:
 - All eleven picture sheets are uploaded and must not change: new pictures start sheet 12 (`PICTURES.md`).
@@ -27,17 +39,19 @@ Waiting for the owner:
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 
 Not finished:
-- Text: on the smallest phones (667x375) long names in the leaderboard, Index and tiles and the rarity ribbons are under 8 pixels, and toasts stay on one line. The newest screens (minigame, trophies, packs) were not checked for cut text. Long shop descriptions are tiny there too. At 1920x1080 only the tutorial card was checked. `tools/preview/ui/render.mjs --check` finds it; no test does yet. Planned: a spec that every tutorial, tip, quest and name text fits its box.
-- The minigame was only measured with scripted players. It raises an active player's free Amber from about 293 to 441 a day; `PER_DAY` and `pay` lower it.
-- Trophies: two friends who are neither allies nor in one supercolony can still swap land for trophies, up to the 40 a day. How fast groups reach 1,000 was only estimated by hand.
-- Never tried with a real controller: the challenge notice, the quest bar's buttons, the Trophies tab.
-- Three Peacock Stages let a Night Market army take the Picnic in just under 5 minutes.
+- The Ant Games, raids and worker numbers were measured with scripted players only. Free Amber was estimated at about 530 a day for an active player before the Seep was doubled, so with two Seeps nearer 690. `tools/amber` was not run on the merged game.
+- Of the 15 walkthroughs only the queen's was played to its end by a test. Where Roblox forbids paid random items she can't be invited, so that lesson isn't offered there.
+- With a window open on a phone, the tops of the toolbar's names are covered.
+- Pace of queens and trophies comes from simulations with assumed play times (the tools print them). A casual player may need 16 months for Primordia.
+- An army of Night Market moths alone takes the Picnic in about 3 minutes.
+- Never tried with a real controller: the tutorial's darkened screen, the field map's "Go there", the challenge notice, the quest bar's buttons, the Trophies tab.
+- Turning a phone while the field map is open forgets the selected place.
 
 ## How the owner likes to work
 
 - Sends short lists while playing. Everything on a list ships in one pull request; new requests join the open one.
 - Likes several agents at once to save time, and pictures of what changed.
-- Simulations and full test runs are fine. Commit often.
+- Implementation comes before long simulations and test runs; keep those short. Commit often, usage limits can stop all agents at once.
 - Merges pull requests personally. Finish one only when all agents are done and every test passes.
 - After a merge: GitHub Desktop, Fetch origin, Pull origin, with Rojo connected. Say clearly when the map command from `STUDIO_SETUP.md` is needed.
 - Wants plain, short explanations. No hourly scheduled tasks.
@@ -65,7 +79,10 @@ Not finished:
 - Foragers need many workers: 15 and more from Epic on.
 - Hidden conveniences are taught once, briefly, when they help. A returning player is always welcomed with what was earned.
 - It is always clear which base and which ants are yours.
-- The tutorial teaches the mechanics but stays short; its button says "Skip tutorial".
+- The tutorial teaches by doing, darkens the screen to show where to press, and can't be clicked through; its button says "Skip tutorial". Players must understand foragers, chambers and barracks.
+- Nobody should need several trips to empty their base: what lies there never exceeds what one can carry.
+- Even the rarest queen must be within reach of a dedicated player in under a year.
+- New players are protected.
 - Start at your own base; sprint to cross the yard.
 - Robux prices start in single digits, with many small offers.
 - Never copy names, text, art or assets of Mini War.

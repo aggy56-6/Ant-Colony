@@ -75,7 +75,7 @@ local list: { Challenge } = {
 		steps = { 12, 25, 40, 60, 80 }, have = function(me)
 			return count(me.index)
 		end },
-	{ id = "research", name = "Bright Ideas", text = "Learn %s instincts", icon = "research", tone = "dew",
+	{ id = "research", name = "Bright Ideas", text = "Learn %s skills", icon = "research", tone = "dew",
 		steps = { 4, 12, 25, 45, 70 }, have = function(me)
 			return count(me.research.done)
 		end },
@@ -91,7 +91,7 @@ local list: { Challenge } = {
 		steps = { 1, 5, 15, 40, 100 }, have = stat("boss") },
 	{ id = "queens", name = "Royal Guests", text = "Hatch %s different queens", one = "Hatch a queen", icon = "queens", tone = "plum",
 		steps = { 1, 3, 6, 10, 15 }, have = function(me)
-			return count(me.queens.owned)
+			return count(me.queens.met)
 		end },
 	{ id = "quests", name = "Quest Master", text = "Finish %s daily or hourly quests", icon = "quests", tone = "leaf",
 		steps = { 5, 30, 100, 300, 800 }, have = function(me)

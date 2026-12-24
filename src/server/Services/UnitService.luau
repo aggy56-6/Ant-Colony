@@ -50,6 +50,20 @@ export type Npc = {
 	hpScale: number?,
 	damageScale: number?,
 	elite: boolean?, -- drawn bigger and darker
+	raider: boolean?, -- came to win the place back
+}
+-- A soldier of a wild colony's war party. It belongs to no barracks and fills no soldier cap.
+export type Raider = {
+	colony: Colony,
+	unit: string,
+	seat: number,
+	x: number,
+	z: number,
+	goal: Zone,
+	hpScale: number,
+	damageScale: number,
+	speed: number,
+	elite: boolean,
 }
 
 local STEP = 1 / Game.SIM_HZ
@@ -420,9 +434,38 @@ function UnitService.spawnNpc(npc: Npc): Unit
 		seat = npc.seat,
 		goal = npc.zone,
 		guard = true,
+		raider = npc.raider,
 	})
 	byNid[nid] = u
 	elites[u] = npc.elite == true
+	table.insert(spawnQueue, u)
+	return u
+end
+
+function UnitService.spawnRaider(raider: Raider): Unit
+	local def, colony = Units.byId[raider.unit], raider.colony
+	local nid = newNid()
+	local u = sim:spawn({
+		nid = nid,
+		owner = colony.id,
+		player = true,
+		slot = tonumber(colony.slot) :: number,
+		def = def,
+		stats = {
+			hp = def.hp * raider.hpScale,
+			damage = def.damage * raider.damageScale,
+			range = def.range,
+			speed = raider.speed,
+		},
+		x = raider.x,
+		z = raider.z,
+		seat = raider.seat,
+		home = homeZone(colony),
+		goal = raider.goal,
+		raider = true,
+	})
+	byNid[nid] = u
+	elites[u] = raider.elite
 	table.insert(spawnQueue, u)
 	return u
 end
@@ -538,7 +581,7 @@ sim.onDeath = function(u: Unit, killer: string?)
 	if u.master then
 		return -- it had died before, and that was counted
 	end
-	if u.player then
+	if u.player and not u.raider then
 		local force = forces[u.owner]
 		if force then
 			table.remove(force.units, table.find(force.units, u) :: number)
@@ -708,7 +751,7 @@ function UnitService.Init()
 			sim:remove(u)
 		end
 		for _, u in sim.units do
-			if u.master and u.owner == colony.id then
+			if (u.master or u.raider) and u.owner == colony.id then
 				sim:remove(u)
 			end
 		end

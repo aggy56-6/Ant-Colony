@@ -9,7 +9,7 @@ local Client = script.Parent.Parent
 local Types = require(Shared.Types)
 local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
-local Format = require(Shared.Util.Format)
+local Protection = require(Shared.Logic.Protection)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
 
@@ -53,6 +53,9 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 		return nil
 	end
 	local function nameOf(owner: string?): string
+		if owner == "neutral" then
+			return "The wild"
+		end
 		local plot = plotOf(owner)
 		return if plot then plot.ownerName or "Someone" else "Someone"
 	end
@@ -91,8 +94,8 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 			and pub.defenders > 0
 		then "As strong as the best colony here"
 		else TerritoryLabel.gives(kind)
-	if pub.protectedUntil and pub.protectedUntil > now then
-		gives = `Sheltered for {Format.time(pub.protectedUntil - now)}`
+	if pub.protectedUntil then
+		gives = Protection.sign(pub.protectedUntil, now)
 	end
 	return { title = title, holder = holder, color = color, gives = gives, bar = bar, fill = goal.fill }
 end

@@ -38,12 +38,12 @@ local function decor(
 end
 
 -- stylua: ignore start
-special({ id = "digger_den", name = "Digger Den", rarity = "Uncommon", cost = 10000, buildTime = 0, size = { 6, 6 }, limit = 1,
+special({ id = "digger_den", name = "Digger Den", rarity = "Uncommon", cost = 10000, dearer = 100, buildTime = 0, size = { 6, 6 }, limit = 3,
 	desc = "Trains one more digger.", modifiers = { { stat = "diggers", op = "add", value = 1 } } })
 special({ id = "tunnel_school", name = "Tunnel School", rarity = "Epic", cost = 0, amber = 500, buildTime = 600, size = { 7, 7 }, limit = 1,
 	desc = "Two master diggers for the crew.", modifiers = { { stat = "diggers", op = "add", value = 2 } } })
 special({ id = "granary", name = "Granary", rarity = "Rare", cost = 50000, buildTime = 225, size = { 8, 8 }, limit = 4, tag = "storage",
-	desc = "Keeps goods from foragers in reach until you collect them.", aura = { radius = 14, stat = "collect", pct = 0 } })
+	desc = "Room for more goods, and one tap collects from all foragers in reach.", aura = { radius = 14, stat = "collect", pct = 0 } })
 special({ id = "scent_marker_work", name = "Forage Marker", rarity = "Rare", cost = 100000, buildTime = 600, size = { 4, 4 }, limit = 6,
 	desc = "Foragers in range work 10% faster.", aura = { radius = 12, stat = "forage.rate", pct = 0.1 } })
 special({ id = "scent_marker_war", name = "War Marker", rarity = "Rare", cost = 100000, buildTime = 600, size = { 4, 4 }, limit = 6,
@@ -54,16 +54,16 @@ special({ id = "elder_marker", name = "Elder Marker", rarity = "Mythic", cost = 
 	desc = "Foragers in range work 20% faster.", aura = { radius = 14, stat = "forage.rate", pct = 0.2 } })
 special({ id = "tinker_burrow", name = "Tinker Burrow", rarity = "Epic", cost = 250000, buildTime = 900, size = { 8, 7 }, limit = 1, tag = "craft",
 	requires = "tinkering", desc = "Combine materials into upgraded buildings." })
-special({ id = "queens_court", name = "Queen's Court", rarity = "Legendary", cost = 1000000, buildTime = 600, size = { 10, 10 }, limit = 1, tag = "queens",
-	requires = "royal_court", desc = "Host visiting queens and crown one to lead." })
+special({ id = "queens_court", name = "Queen's Court", rarity = "Legendary", cost = 0, buildTime = 20, size = { 10, 10 }, limit = 1, keep = true, tag = "queens",
+	requires = "royal_court", desc = "Queens visit you here. Give one a crown and she helps your whole colony!" })
 special({ id = "market_runner", name = "Market Runner Post", rarity = "Legendary", cost = 5000000, buildTime = 1800, size = { 7, 6 }, limit = 1, tag = "autobuy",
 	requires = "auto_buy", desc = "Runners buy your chosen shop items the moment they restock." })
 special({ id = "war_table", name = "War Table", rarity = "Legendary", cost = 10000000, buildTime = 900, size = { 8, 8 }, limit = 1, tag = "command",
 	requires = "war_table", desc = "See the yard from above and queue conquests." })
 special({ id = "thinking_moss", name = "Thinking Moss", rarity = "Epic", cost = 0, amber = 125, buildTime = 900, size = { 5, 5 }, limit = 6,
 	desc = "Research runs 6% faster.", modifiers = { { stat = "research.speed", op = "pct", value = 0.06 } } })
-special({ id = "amber_seep", name = "Amber Seep", rarity = "Legendary", cost = 0, amber = 220, buildTime = 3600, size = { 7, 7 }, limit = 5, tag = "amber",
-	desc = "Drips 4 Amber every 30 minutes." })
+special({ id = "amber_seep", name = "Amber Seep", rarity = "Legendary", cost = 0, amber = 150, buildTime = 900, size = { 7, 7 }, limit = 2, tag = "amber",
+	desc = "Gives you 10 Amber every 30 minutes. Fills up to 40 while you are away." })
 special({ id = "swap_post", name = "Swap Post", rarity = "Rare", cost = 0, amber = 180, buildTime = 600, size = { 6, 6 }, limit = 1, tag = "trade",
 	desc = "Send materials to an ally by moth courier." })
 special({ id = "mutation_pool", name = "Mutation Pool", rarity = "Mythic", cost = 25000000, buildTime = 21600, size = { 8, 8 }, limit = 2, tag = "mutate",
@@ -73,17 +73,17 @@ special({ id = "thorn_wall", name = "Thorn Tower", rarity = "Rare", cost = 60000
 special({ id = "resin_dome", name = "Resin Dome", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 9 }, limit = 1, shop = false,
 	desc = "Everything hatched under it is 25% tougher.", aura = { radius = 20, stat = "unit.hp", pct = 0.25 } })
 special({ id = "council_hill", name = "Council Hill", rarity = "Epic", cost = 250000, buildTime = 900, size = { 9, 9 }, limit = 1, tag = "supercolony",
-	requires = "council", desc = "Where colonies meet. Found your own supercolony here." })
+	requires = "council", desc = "Where colonies meet. Found your own clan here." })
 -- only the reward calendar gives this one away, a new one each week, and they add up
 special({ id = "rainbow_falls", name = "Rainbow Falls", rarity = "Mythic", cost = 0, buildTime = 600, size = { 9, 9 }, limit = 3, shop = false,
 	desc = "All your foragers, everywhere, work 20% faster.", modifiers = { { stat = "forage.rate", op = "pct", value = 0.2 } } })
 -- upgraded foragers, made in the Tinker Burrow. They keep the crew of what they are made of
 special({ id = "golden_vault", name = "Golden Honeypot Vault", rarity = "Legendary", cost = 0, buildTime = 3600, size = { 8, 8 }, shop = false,
-	desc = "Triple the honey.", material = "honey", rate = 18, jobs = 15 })
+	desc = "Triple the honey.", material = "honey", rate = 18, jobs = 29 })
 special({ id = "royal_vat", name = "Imperial Jelly Vat", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 8 }, shop = false,
-	desc = "Twice the jelly.", material = "jelly", rate = 24, jobs = 22 })
+	desc = "Twice the jelly.", material = "jelly", rate = 24, jobs = 70 })
 special({ id = "grand_archive", name = "Grand Spore Archive", rarity = "Mythic", cost = 0, buildTime = 9000, size = { 9, 9 }, shop = false,
-	desc = "Twice the spores.", material = "spores", rate = 32, jobs = 24 })
+	desc = "Twice the spores.", material = "spores", rate = 32, jobs = 88 })
 
 decor("clover", "Clover Patch", 200, 2, 2, "Might have four leaves.")
 decor("dirt_path", "Dirt Path", 200, 2, 2, "Pressed flat by many small feet.")

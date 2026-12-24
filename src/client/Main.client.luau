@@ -18,9 +18,12 @@ local ORDER = {
 	"UIController",
 	"TutorialController",
 	"TrackController",
+	"WalkController",
 	"TipsController",
 	"NoticeController",
+	"RaidController",
 	"TrialController",
+	"GameController",
 }
 
 local loaded: { any } = {}
@@ -44,4 +47,6 @@ for _, c in loaded do
 		task.spawn(c.Start)
 	end
 end
-(Players.LocalPlayer :: Player):SetAttribute("ClientReady", true) -- ends the loading screen
+local player = Players.LocalPlayer :: Player
+player:SetAttribute("Returning", (tonumber(State.me.settings.tutorial) or 0) >= 100) -- may leave the loading screen early
+player:SetAttribute("ClientReady", true) -- ends the loading screen

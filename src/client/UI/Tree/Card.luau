@@ -15,6 +15,7 @@ local Format = require(Shared.Util.Format)
 local Actions = require(script.Parent.Parent.Actions)
 local Art = require(script.Parent.Parent.Art)
 local Facts = require(script.Parent.Parent.Facts)
+local Guide = require(script.Parent.Parent.Guide)
 local Icons = require(script.Parent.Parent.Icons)
 local Motion = require(script.Parent.Parent.Motion)
 local Store = require(script.Parent.Parent.Store)
@@ -41,7 +42,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 	local width = if View.compact then 350 else 300
 	local root = Ui.frame({
 		Name = "Card",
-		Active = true, -- nothing under it is meant
+		Active = true,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 12),
 		BackgroundColor3 = Theme.white,
@@ -54,6 +55,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		Ui.gradient(Theme.paper:Lerp(world.tone.lip, 0.35), Theme.paperDim:Lerp(world.deep, 0.5)),
 		Art.rim(20, 3, 0.55, world.tone.light) :: any,
 	})
+	Ui.floor(root) -- no chamber under it is meant
 	local content = Ui.frame({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = root })
 	local chosen: string? = nil
 	local key = ""
@@ -227,6 +229,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 					end
 				)
 				b.setEnabled(room)
+				Guide.mark("learn:" .. def.id, b.root)
 				button = b
 				if both then
 					local props = row(0.5, 0.5)
@@ -254,6 +257,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 					end, "StartResearch", def.id)
 				end)
 				b.setEnabled(state == "ready")
+				Guide.mark("learn:" .. def.id, b.root)
 				if state == "poor" then
 					b.setText("Not enough Sugar")
 				elseif not Motion.plain then

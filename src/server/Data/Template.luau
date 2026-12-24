@@ -5,16 +5,25 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Challenges = require(Shared.Config.Challenges)
 local Game = require(Shared.Config.Game)
+local Protection = require(Shared.Logic.Protection)
+local Queens = require(Shared.Config.Queens)
 
 local Template = {}
 
-function Template.new(now: number): Types.Profile
+-- `furnished`: with its first chambers built instead of in the Stash, for a colony that has nobody to learn anything.
+function Template.new(now: number, furnished: boolean?): Types.Profile
 	local land = {}
 	for _, key in Game.START_CHUNKS do
 		land[key] = true
 	end
 	local buildings: { [string]: Types.Building } = {}
-	for i, b in Game.START_BUILDINGS do
+	local inventory: { [string]: number } = table.clone(Game.START_INVENTORY :: any)
+	local ready = table.clone(Game.START_BUILDINGS)
+	if not furnished then
+		table.clear(ready)
+	end
+	for i, b in ready do
+		inventory[b.id] = nil
 		buildings[tostring(i)] = {
 			id = b.id,
 			x = b.x,
@@ -33,20 +42,21 @@ function Template.new(now: number): Types.Profile
 		createdAt = now,
 		lastSeen = now,
 		materials = {},
-		inventory = table.clone(Game.START_INVENTORY :: any),
+		inventory = inventory,
 		buildings = buildings,
-		nextUid = #Game.START_BUILDINGS + 1,
+		nextUid = #ready + 1,
 		land = land,
 		digQueue = {},
 		research = { done = {}, active = {}, queue = {} },
-		queens = { owned = {}, equipped = {}, rolls = 0, freeRollUsed = false },
+		queens = { owned = {}, met = {}, equipped = {}, rolls = 0, freeRollUsed = false },
 		crafting = {},
 		quests = { day = 0, slots = {}, completed = 0, tierClaimed = 0 },
 		hourly = { hour = 0, slots = {}, bonus = false, captured = {}, duels = 0 },
 		challenges = { claimed = {}, best = {}, day = 0 },
 		bonus = { day = 0, drops = 0, land = false },
-		trial = { score = 0, wave = 0, opening = 0, lastWave = 0, lastAmber = 0, day = 0, today = 0 },
-		shop = { restockAt = 0, items = {} },
+		trial = { score = 0, wave = 0, lastWave = 0, lastAmber = 0, day = 0, today = 0 },
+		minigames = { ready = {}, best = {}, day = 0, today = 0 },
+		shop = { restockAt = 0, items = {}, tier = 1, since = {}, wishSince = 0 },
 		armies = { ["1"] = { name = "Army 1" } },
 		assign = {},
 		stats = {},
@@ -62,8 +72,17 @@ function Template.new(now: number): Types.Profile
 		index = {},
 		track = {},
 		badges = {},
-		supercolony = { seq = 0, outbox = {}, chestWeek = 0, day = 0, victims = {}, extra = 0 },
-		protectedUntil = now + Game.NEW_PLAYER_PROTECTION,
+		supercolony = {
+			seq = 0,
+			outbox = {},
+			chestWeek = 0,
+			day = 0,
+			victims = {},
+			won = 0,
+			extra = 0,
+			places = {},
+		},
+		protection = Game.PROTECTION.SECONDS,
 	}
 end
 
@@ -87,6 +106,7 @@ local RECORDS = {
 	"challenges",
 	"bonus",
 	"trial",
+	"minigames",
 	"shop",
 	"identity",
 	"supercolony",
@@ -107,7 +127,8 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 		step(saved)
 		saved.version = v + 1
 	end
-	local challenged = saved.challenges ~= nil
+	local challenged, sheltered = saved.challenges ~= nil, saved.protection ~= nil
+	local introduced = saved.queens ~= nil and saved.queens.met ~= nil
 	for key, value in fresh :: any do
 		if saved[key] == nil then
 			saved[key] = value
@@ -120,9 +141,20 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 			end
 		end
 	end
+	if not introduced then
+		-- Copies used to pile up without a use. They become levels, as far as those go.
+		for id, copies in saved.queens.owned do
+			saved.queens.met[id] = true
+			saved.queens.owned[id] = math.min(copies, Queens.LEVELS)
+		end
+	end
 	if not challenged then
 		saved.challenges.best = Challenges.fromOldSave(saved)
 		saved.challenges.day = saved.lastSeen // 86400
+	end
+	if not sheltered then
+		saved.protection = Protection.fromOldSave(saved)
+		saved.protectedUntil = nil -- was a moment on the clock, and ran out while the player was away
 	end
 	return saved
 end

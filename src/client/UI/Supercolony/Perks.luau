@@ -100,7 +100,7 @@ return function(ctx: Window.Context)
 		if doc then
 			list(page, doc, ctx.width)
 		else
-			Common.empty(ctx, page, "research", "A supercolony shares perks that make every member stronger.")
+			Common.empty(ctx, page, "research", "A clan shares perks that make every member stronger.")
 		end
 	end)
 end

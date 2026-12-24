@@ -1,7 +1,7 @@
 --!strict
 -- Written by tools/audio/build.py; do not edit.
 return {
-	-- Where each effect sits in effects.ogg: { start, stop } in seconds
+	-- Where each effect sits in the .ogg of that name: { start, stop } in seconds
 	effects = {
 		alarm = { 0.000, 1.106 },
 		bite = { 1.226, 1.549 },
@@ -37,14 +37,49 @@ return {
 		weather = { 26.438, 28.732 },
 		zap = { 28.852, 29.144 },
 	} :: { [string]: { number } },
+	effects_more = {
+		amberget = { 0.000, 0.723 },
+		amberland = { 0.843, 1.342 },
+		catch = { 1.462, 1.648 },
+		cheer = { 1.768, 3.761 },
+		combo = { 3.881, 4.714 },
+		count = { 4.834, 5.240 },
+		evolve = { 5.360, 6.584 },
+		festive = { 6.704, 7.986 },
+		go = { 8.106, 8.601 },
+		golden = { 8.721, 9.307 },
+		invite = { 9.427, 10.127 },
+		jackpot = { 10.247, 11.402 },
+		jump = { 11.522, 11.842 },
+		mole = { 11.962, 12.970 },
+		prize = { 13.090, 13.944 },
+		raid = { 14.064, 15.463 },
+		shower = { 15.583, 17.239 },
+		splash = { 17.359, 17.678 },
+		step = { 17.798, 18.329 },
+		stumble = { 18.449, 19.039 },
+		treasure = { 19.159, 20.609 },
+		wheel = { 20.729, 20.822 },
+		zoom = { 20.942, 21.577 },
+	} :: { [string]: { number } },
 	-- Seconds of each long file
 	lengths = {
 		ambience_meadow = 20.00,
 		ambience_night = 15.00,
 		ambience_rain = 15.00,
+		music_amber = 34.01,
 		music_battle = 30.52,
+		music_boss = 35.21,
+		music_catch = 30.71,
+		music_dash = 26.48,
 		music_day1 = 77.28,
 		music_day2 = 49.54,
+		music_digging = 35.48,
+		music_helpers = 40.72,
+		music_lucky = 31.52,
 		music_night = 39.99,
+		music_race = 35.99,
+		music_sugar = 32.00,
+		music_trial = 41.14,
 	} :: { [string]: number },
 }

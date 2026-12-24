@@ -1,29 +1,73 @@
 --!strict
--- Visiting queens: passive leaders crowned at the Queen's Court. Weights are percent odds before luck and MUST be shown in the UI.
+-- Visiting queens: passive leaders crowned at the Queen's Court. How chances, levels and prices follow from these numbers
+-- is in Logic/Court. After changing any of them run `lune run tools/queens`.
 local Types = require(script.Parent.Parent.Types)
+local Rarity = require(script.Parent.Rarity)
+
 local Queens = {
 	list = {} :: { Types.QueenDef },
 	byId = {} :: { [string]: Types.QueenDef },
-	duplicateAmber = {
-		Common = 10,
-		Uncommon = 15,
-		Rare = 25,
-		Epic = 45,
-		Legendary = 80,
-		Mythic = 150,
-		Secret = 300,
-		Divine = 700,
-		Titan = 1500,
+	byRarity = {} :: { [string]: { Types.QueenDef } },
+	-- Percent of a guest of each rarity before luck, shared by its queens. Luck multiplies every one past Common.
+	chance = {
+		Common = 42,
+		Uncommon = 29,
+		Rare = 18,
+		Epic = 7.3,
+		Legendary = 2.6,
+		Mythic = 0.7,
+		Secret = 0.28,
+		Divine = 0.1,
+		Titan = 0.02,
+	} :: { [string]: number },
+	-- Royal Favour: every `every`th invite brings at least this rarity, and somebody new if there is one. Each number is
+	-- a multiple of the one before, so counting invites is all there is to remember.
+	favour = {
+		{ every = 10, rarity = "Epic" },
+		{ every = 30, rarity = "Legendary" },
+		{ every = 90, rarity = "Mythic" },
+		{ every = 180, rarity = "Secret" },
+		{ every = 360, rarity = "Divine" },
+		{ every = 720, rarity = "Titan" },
+	} :: { { every: number, rarity: Types.Rarity } },
+
+	LEVELS = 5, -- most copies one can keep; each after the first is a level
+	LEVEL = 0.2, -- what a level adds, as a share of her first level's boosts
+
+	-- Share of the Amber paid for the invite that comes back when a queen one already has is refunded
+	refund = {
+		Common = 0.5,
+		Uncommon = 0.5,
+		Rare = 0.5,
+		Epic = 0.5,
+		Legendary = 0.5,
+		Mythic = 1.2,
+		Secret = 2.4,
+		Divine = 5.6,
+		Titan = 12,
+	} :: { [string]: number },
+	-- Amber for a copy sold later. Below her refund, so nobody has to keep one just to sell her.
+	sell = {
+		Common = 20,
+		Uncommon = 25,
+		Rare = 30,
+		Epic = 40,
+		Legendary = 50,
+		Mythic = 100,
+		Secret = 200,
+		Divine = 450,
+		Titan = 1000,
 	} :: { [string]: number },
 }
+for _, rarity in Rarity.order do
+	Queens.byRarity[rarity] = {}
+end
 
 local function queen(
 	id: string,
 	name: string,
 	title: string,
 	rarity: Types.Rarity,
-	weight: number,
-	desc: string,
 	rgb: { number },
 	mods: { { any } }
 )
@@ -36,35 +80,36 @@ local function queen(
 		name = name,
 		title = title,
 		rarity = rarity,
-		weight = weight,
-		desc = desc,
 		modifiers = modifiers,
 		color = Color3.fromRGB(rgb[1], rgb[2], rgb[3]),
 	}
 	table.insert(Queens.list, def)
+	table.insert(Queens.byRarity[rarity], def)
 	Queens.byId[id] = def
 end
 
+-- Her words are made from these boosts by Logic/Court. Something for the economy and something for war at nearly every
+-- step; flat boosts keep the early ones useful for good.
 -- stylua: ignore start
-queen("breeze", "Breeze", "Sky Princess", "Common", 20, "+8% flying unit damage", { 170, 215, 240 }, { { "unit.damage:flying", "pct", 0.08 } })
-queen("clove", "Clove", "Harvest Queen", "Common", 17, "+8% forage speed", { 200, 160, 80 }, { { "forage.rate", "pct", 0.08 } })
-queen("nettle", "Nettle", "Young Queen", "Common", 15, "+8% unit damage and health", { 130, 180, 90 }, { { "unit.damage", "pct", 0.08 }, { "unit.hp", "pct", 0.08 } })
-queen("cobble", "Cobble", "Shellwright", "Uncommon", 9.5, "+15% heavy unit health", { 140, 140, 155 }, { { "unit.hp:heavy", "pct", 0.15 } })
-queen("bristle", "Bristle", "Drill Queen", "Uncommon", 8.5, "+15% infantry damage", { 190, 110, 70 }, { { "unit.damage:infantry", "pct", 0.15 } })
-queen("fern", "Fern", "Watcher", "Uncommon", 7.6, "+10% unit range", { 80, 160, 100 }, { { "unit.range", "pct", 0.1 } })
-queen("sorrel", "Sorrel", "Elder Queen", "Uncommon", 6.6, "+2 diggers", { 170, 90, 80 }, { { "diggers", "add", 2 } })
-queen("marigold", "Marigold", "Stateswoman", "Rare", 5, "+10% sale income, +60 worker cap, +1 quest", { 255, 175, 50 }, { { "income", "pct", 0.1 }, { "workers.cap", "add", 60 }, { "quest.slots", "add", 1 } })
-queen("ember", "Ember", "Kiln Queen", "Rare", 3.4, "+25% artillery damage", { 240, 100, 50 }, { { "unit.damage:artillery", "pct", 0.25 } })
-queen("swift", "Swift", "Storm Chaser", "Rare", 2.6, "+20% flying damage and speed", { 90, 150, 220 }, { { "unit.damage:flying", "pct", 0.2 }, { "unit.speed:flying", "pct", 0.2 } })
-queen("umbra", "Umbra", "Night Queen", "Epic", 1.5, "Capture 50% faster", { 90, 60, 130 }, { { "conquer.speed", "pct", 0.5 } })
-queen("sage", "Sage", "Scholar", "Epic", 1.3, "+1 research slot, research 20% faster", { 130, 200, 180 }, { { "research.slots", "add", 1 }, { "research.speed", "pct", 0.2 } })
-queen("thorn", "Thorn", "Warqueen", "Legendary", 0.8, "+1 capture at once, +20% unit damage", { 170, 40, 60 }, { { "conquer.points", "add", 1 }, { "unit.damage", "pct", 0.2 } })
-queen("goldie", "Goldie", "Merchant Queen", "Legendary", 0.6, "+30% sale income", { 255, 215, 70 }, { { "income", "pct", 0.3 } })
-queen("aurora", "Aurora", "Empress of Dawn", "Mythic", 0.25, "+200 worker cap, +25% forage speed", { 255, 160, 200 }, { { "workers.cap", "add", 200 }, { "forage.rate", "pct", 0.25 } })
-queen("obsidian", "Obsidian", "Iron Empress", "Mythic", 0.2, "+8 soldier cap, +25% unit health", { 50, 50, 65 }, { { "soldiers.cap", "add", 8 }, { "unit.hp", "pct", 0.25 } })
-queen("mirage", "Mirage", "The Vanishing", "Secret", 0.08, "+4 territory cap, +2 diggers", { 200, 240, 230 }, { { "conquer.cap", "add", 4 }, { "diggers", "add", 2 } })
-queen("tempest", "Tempest", "Stormmother", "Secret", 0.05, "+50% unit damage", { 100, 120, 240 }, { { "unit.damage", "pct", 0.5 } })
-queen("solstice", "Solstice", "Queen of the Long Day", "Divine", 0.015, "+60% sale income, +400 worker cap", { 255, 240, 160 }, { { "income", "pct", 0.6 }, { "workers.cap", "add", 400 } })
-queen("primordia", "Primordia", "The First Queen", "Titan", 0.005, "+50% to forage speed, unit damage and unit health", { 60, 230, 200 }, { { "forage.rate", "pct", 0.5 }, { "unit.damage", "pct", 0.5 }, { "unit.hp", "pct", 0.5 } })
+queen("breeze", "Breeze", "Sky Princess", "Common", { 170, 215, 240 }, { { "unit.damage:flying", "pct", 0.15 }, { "walk.speed", "pct", 0.1 } })
+queen("clove", "Clove", "Harvest Queen", "Common", { 200, 160, 80 }, { { "forage.rate", "pct", 0.12 } })
+queen("nettle", "Nettle", "Young Queen", "Common", { 130, 180, 90 }, { { "unit.damage", "pct", 0.1 }, { "unit.hp", "pct", 0.1 } })
+queen("cobble", "Cobble", "Shellwright", "Uncommon", { 140, 140, 155 }, { { "unit.hp:heavy", "pct", 0.3 }, { "storage.cap", "pct", 0.25 } })
+queen("bristle", "Bristle", "Drill Queen", "Uncommon", { 190, 110, 70 }, { { "unit.damage:infantry", "pct", 0.2 }, { "unit.hp:infantry", "pct", 0.2 } })
+queen("fern", "Fern", "Watcher", "Uncommon", { 80, 160, 100 }, { { "unit.range", "pct", 0.2 } })
+queen("sorrel", "Sorrel", "Elder Queen", "Uncommon", { 170, 90, 80 }, { { "diggers", "add", 3 }, { "build.speed", "pct", 0.15 } })
+queen("marigold", "Marigold", "Stateswoman", "Rare", { 255, 175, 50 }, { { "income", "pct", 0.18 }, { "workers.mult", "pct", 0.1 }, { "quest.slots", "add", 1 } })
+queen("ember", "Ember", "Kiln Queen", "Rare", { 240, 100, 50 }, { { "unit.damage:artillery", "pct", 0.35 }, { "unit.hp:artillery", "pct", 0.35 } })
+queen("swift", "Swift", "Storm Chaser", "Rare", { 90, 150, 220 }, { { "unit.damage:flying", "pct", 0.35 }, { "unit.speed:flying", "pct", 0.25 } })
+queen("umbra", "Umbra", "Night Queen", "Epic", { 90, 60, 130 }, { { "conquer.speed", "pct", 0.75 }, { "unit.damage", "pct", 0.2 } })
+queen("sage", "Sage", "Scholar", "Epic", { 130, 200, 180 }, { { "research.slots", "add", 1 }, { "research.speed", "pct", 0.3 } })
+queen("thorn", "Thorn", "Warqueen", "Legendary", { 170, 40, 60 }, { { "conquer.points", "add", 1 }, { "unit.damage", "pct", 0.35 } })
+queen("goldie", "Goldie", "Merchant Queen", "Legendary", { 255, 215, 70 }, { { "income", "pct", 0.45 } })
+queen("aurora", "Aurora", "Empress of Dawn", "Mythic", { 255, 160, 200 }, { { "workers.mult", "pct", 0.2 }, { "forage.rate", "pct", 0.5 } })
+queen("obsidian", "Obsidian", "Iron Empress", "Mythic", { 50, 50, 65 }, { { "soldiers.cap", "add", 12 }, { "unit.hp", "pct", 0.4 } })
+queen("mirage", "Mirage", "The Vanishing", "Secret", { 200, 240, 230 }, { { "conquer.cap", "add", 5 }, { "diggers", "add", 5 }, { "income", "pct", 0.5 } })
+queen("tempest", "Tempest", "Stormmother", "Secret", { 100, 120, 240 }, { { "unit.damage", "pct", 0.75 }, { "unit.speed", "pct", 0.2 } })
+queen("solstice", "Solstice", "Queen of the Long Day", "Divine", { 255, 240, 160 }, { { "income", "pct", 0.9 }, { "workers.mult", "pct", 0.3 } })
+queen("primordia", "Primordia", "The First Queen", "Titan", { 60, 230, 200 }, { { "forage.rate", "pct", 1 }, { "unit.damage", "pct", 0.8 }, { "unit.hp", "pct", 0.8 } })
 -- stylua: ignore end
 return Queens

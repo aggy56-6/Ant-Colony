@@ -171,7 +171,7 @@ type Entry = {
 local function entries(): { Entry }
 	local out: { Entry } = {}
 	for _, rival in TrophyHunt.rivals() do
-		local open = rival.left > 0 and not rival.ally
+		local open = rival.left > 0 and not rival.ally and not rival.parted and not rival.safe
 		table.insert(out, {
 			id = rival.id,
 			tone = if open then "berry" else "stone",
@@ -183,7 +183,11 @@ local function entries(): { Entry }
 			cap = Config.VICTIM_CAP,
 			note = if rival.ally
 				then "Your ally. Allies don't fight"
-				elseif not open then `All {Config.VICTIM_CAP} won today. More tomorrow!`
+				elseif rival.parted then "Lately in your group. No trophies"
+				elseif rival.safe then (if State.me.derived.protectedUntil
+					then "Not while you're protected"
+					else "New here: safe for now")
+				elseif not open then "All won for today. More tomorrow!"
 				elseif rival.away then "No soldiers right now"
 				else nil,
 			go = if open then rival.home else nil,
@@ -191,14 +195,17 @@ local function entries(): { Entry }
 		})
 	end
 	local left = Logic.extraLeft(State.me.supercolony, Clock.now())
-	local spent = if left == 0 then `All {Config.EXTRA_CAP} won today. More tomorrow!` else nil
+	local spent = if State.me.derived.protectedUntil
+		then "Not while you're protected"
+		elseif left == 0 then "All won for today. More tomorrow!"
+		else nil
 	for _, way in Config.ways do
-		if not way.metric then
+		if not way.pays then
 			continue
 		end
-		local boss = way.metric == "boss"
+		local boss = way.id == "bosses"
 		local live = if boss then State.world.boss else nil
-		local pay = if live and way.pays then way.pays[live.unit] or 0 else 0
+		local pay = if live then Logic.bossPay(live.unit) else 0
 		table.insert(out, {
 			id = way.id,
 			tone = if spent or (boss and not live) then "stone" else "leaf",
@@ -253,6 +260,7 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 	local rows: { [string]: Row } = {}
 	local function add(entry: Entry, key: string): Row
 		local textLeft, room = rowHeight + 14, if entry.go then rowHeight + 162 else rowHeight + 28
+		local tall = math.max(32, Ui.room(entry.title, rowWidth - room)) -- a second line for long names
 		local bar = Ui.bar(Theme.tones.honey.face, {
 			Position = UDim2.new(0, textLeft, 0.5, 5),
 			Size = UDim2.new(1, -room, 0, 26),
@@ -266,8 +274,8 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 			{ Name = entry.id, Parent = listing },
 			{
 				Ui.fit(entry.title, 26, {
-					Position = UDim2.new(0, textLeft, 0.5, -33),
-					Size = UDim2.new(1, -room, 0, 32),
+					Position = UDim2.new(0, textLeft, 0.5, -1 - tall),
+					Size = UDim2.new(1, -room, 0, tall),
 				}, 2.5) :: GuiObject,
 				bar.root,
 				Ui.fit(entry.note or "", 21, {
@@ -359,7 +367,16 @@ return function(ctx: Window.Context)
 		soon()
 		askPlace(doc, soon)
 	end)
-	for _, path in { "me.supercolony", "world.plots", "world.allies", "world.leaders", "world.boss" } do
+	for _, path in
+		{
+			"me.supercolony",
+			"me.derived.parted",
+			"world.plots",
+			"world.allies",
+			"world.leaders",
+			"world.boss",
+		}
+	do
 		ctx.observe(path, soon)
 	end
 	ctx.tick(function()
