@@ -220,6 +220,9 @@ return {
 		local _, rival = join(h, "B", 2)
 		local Bus = h:serverModule("Bus")
 		local best = c.data.challenges.best
+		Bus.unitKilled:Fire(c, rival.id)
+		t.eq(best.kill or 0, 0, "soldiers of a protected newcomer don't count")
+		c.data.protection, rival.data.protection = 0, 0
 		local function take(who, id)
 			Bus.territoryChanged:Fire(id, who.id, nil)
 			Bus.metric:Fire(who, "capture", 1, "TwigCamp")

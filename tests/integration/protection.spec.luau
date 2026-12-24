@@ -502,6 +502,7 @@ return {
 		end
 		local badge = button("Hud", "Protection")
 		t.ok(badge)
+		t.ok(badge.Visible and badge.Parent.Visible, "right after the tutorial, before the other menus")
 		local shown = false
 		for _, d in badge:GetDescendants() do
 			shown = shown or (d:IsA("TextLabel") and d.Text:find("^%d%d min$") ~= nil)
