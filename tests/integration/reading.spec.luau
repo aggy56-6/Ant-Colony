@@ -8,7 +8,9 @@ local shots = require("../../tools/preview/ui/shots")
 local PHONE = { 667, 375, true }
 local OFTEN = { -- shown to everybody, or full of their own words
 	"hud$",
+	"^hud_protected",
 	"^colony_",
+	"^queens",
 	"^daily",
 	"^trial_",
 	"^supercolony",
@@ -83,6 +85,7 @@ return {
 		"^all_queens",
 		"^all_reveals",
 		"^all_terr",
+		"^all_travel",
 	}),
 	["quests, challenges, colonies and the interface, with the longest names and largest numbers"] = check({
 		"^all_quests",

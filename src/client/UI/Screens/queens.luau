@@ -287,7 +287,7 @@ local function court(ctx: Window.Context)
 		for _, queen in Queens.list do
 			local level = queens.owned[queen.id]
 			chances[queen.id].Text = chanceText(next[queen.id])
-			names[queen.id].Text = queen.name .. (if level then `  (level {level})` else "")
+			names[queen.id].Text = queen.name .. (if level then `, level {level}` else "")
 			words[queen.id].Text = Court.words(queen, level or 1)
 		end
 		for i, step in Queens.favour do

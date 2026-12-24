@@ -55,7 +55,7 @@ local function show(closes: number, since: number)
 		{ zoom }
 	)
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-	local card = TrialNotice.show(layer, closes - Clock.now(), next(State.me.queens.owned) ~= nil, put)
+	local card = TrialNotice.show(layer, closes - Clock.now(), put)
 	showing = {
 		card = card,
 		gui = gui,

@@ -72,7 +72,7 @@ local passes: { Pass } = {
 		id = Ids.passes.night_shift,
 		robux = 39,
 		name = "Night Shift",
-		desc = "Twice the room for goods made while you are away. Auto Collect with Auto Sell goes on for 12 hours, not 2.",
+		desc = "Twice the room for goods while you are away. Auto Collect with Auto Sell runs 12 hours, not 2.",
 		modifiers = {
 			{ stat = "offline.room", op = "mult", value = 2 },
 			{ stat = "offline.minutes", op = "add", value = 600 },
