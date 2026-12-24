@@ -25,8 +25,8 @@ function Economy.held(goods: { [string]: number }): number
 	return total
 end
 
--- Most a player carries of one material. `carry` is derived.carry. Goods no forager here makes any more, or that an ally
--- sent, get as much room as the best of the others, so a granary full of them can still be emptied.
+-- Most a colony has of one material: carried, in foragers and in granaries together. `carry` is derived.carry. Goods no
+-- forager here makes, such as those an ally sends, get as much room as the best of the others.
 function Economy.limit(carry: { [string]: number }, material: string): number
 	local own = carry[material]
 	if own then

@@ -20,6 +20,7 @@ return {
 
 	itemGained = Signal.new() :: Signal.Signal<Colony, string>, -- (colony, buildingId) entered the stash
 	buildingsChanged = Signal.new() :: Signal.Signal<Colony>, -- any building placed, moved, finished or removed
+	goodsChanged = Signal.new() :: Signal.Signal<Colony>, -- goods left the colony or came from outside: there is other room for more
 	buildingFinished = Signal.new() :: Signal.Signal<Colony, string>, -- (colony, uid)
 	buildingRemoved = Signal.new() :: Signal.Signal<Colony, string>,
 	researchDone = Signal.new() :: Signal.Signal<Colony, string>, -- (colony, researchId)

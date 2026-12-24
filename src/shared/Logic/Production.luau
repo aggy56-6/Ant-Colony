@@ -1,5 +1,6 @@
 --!strict
--- Workers, staffing and forager output. The server stores (stored, lastTick, output); live amounts are derived from them.
+-- Workers, staffing, forager output and the colony's limits. The server stores (stored, lastTick, output); live amounts
+-- are derived from them.
 local Shared = script.Parent.Parent
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
@@ -9,7 +10,7 @@ local Mutations = require(Shared.Config.Mutations)
 local Grid = require(script.Parent.Grid)
 
 type Placed = { [string]: Types.Building }
-export type Rates = { rate: number, flat: number, cap: number } -- the forage.* stats
+export type Rates = { rate: number, flat: number } -- the forage.* stats
 
 local Production = {}
 
@@ -41,22 +42,40 @@ function Production.foragers(buildings: Placed): { string }
 	return uids
 end
 
--- How much of each material the player can carry: every built forager adds some of its own, at work or not.
-function Production.carry(buildings: Placed, mult: number): { [string]: number }
-	local seconds: { [string]: number } = {}
+-- The most a colony has of each material it makes, in the player's hands, foragers and granaries together. Every built
+-- forager adds CARRY_SECONDS of its catalogue output, at work or not. A granary adds `storage` goods, shared between
+-- the foragers in its reach by their catalogue output, so all of them can go on for the same time longer.
+function Production.carry(buildings: Placed, mult: number, storage: number): { [string]: number }
+	local limits: { [string]: number } = {}
+	local foragers = Production.foragers(buildings)
+	local function add(uid: string, amount: number)
+		local material = Buildings.get(buildings[uid].id).material :: string
+		limits[material] = (limits[material] or 0) + amount
+	end
+	for _, uid in foragers do
+		add(uid, (Buildings.get(buildings[uid].id).rate or 0) / 10 * Game.CARRY_SECONDS)
+	end
 	for _, b in buildings do
 		local def = Buildings.byId[b.id]
-		if b.built and def and def.material then
-			seconds[def.material] = (seconds[def.material] or 0) + (def.rate or 0) / 10 * Game.CARRY_SECONDS
+		if b.built and def and def.tag == "storage" then
+			local reached: { string }, output = {}, 0
+			for _, uid in foragers do
+				if Production.inReach(b, buildings[uid]) then
+					table.insert(reached, uid)
+					output += Buildings.get(buildings[uid].id).rate or 0
+				end
+			end
+			for _, uid in reached do
+				add(uid, storage * (Buildings.get(buildings[uid].id).rate or 0) / output)
+			end
 		end
 	end
-	for material, n in seconds do
-		seconds[material] = math.floor(n * mult + 1e-6)
+	for material, n in limits do
+		limits[material] = math.floor(n * mult + 1e-6)
 	end
-	return seconds
+	return limits
 end
 
--- Whether a built aura building reaches another building.
 function Production.inReach(source: Types.Building, target: Types.Building): boolean
 	local aura = Buildings.get(source.id).aura
 	return source.built and aura ~= nil and Grid.distance(Buildings.byId, source, target) <= aura.radius
@@ -98,10 +117,9 @@ function Production.output(
 	local full = math.max(0, per10 / 10)
 	local jobs = def.jobs or 1
 	local there = crew or jobs
-	-- The basket is as big as at full strength, so a small crew takes longer to fill it.
 	return {
 		rate = full * there / jobs,
-		cap = full * Game.FORAGER_CAP_SECONDS * rates.cap,
+		cap = 0, -- depends on all the goods the colony has; see Production.caps
 		crew = there,
 		jobs = jobs,
 	}
@@ -137,88 +155,58 @@ function Production.outputs(
 	return out
 end
 
--- Shares the room in granaries out between the foragers they reach. `offers` is what each forager has to give, `haulers`
--- the granaries that reach it, `room` what each of those still takes. A forager spreads its goods over its granaries,
--- and a granary short of room takes the same share of what everybody offers, so no order of building starves anyone.
--- Whole units only. Returns forager -> granary -> units.
-function Production.share(
-	offers: { [string]: number },
-	haulers: { [string]: { string } },
-	room: { [string]: number }
-): { [string]: { [string]: number } }
-	local out: { [string]: { [string]: number } } = {}
-	local left, free = table.clone(offers), table.clone(room)
-	local uids: { string } = {}
-	for uid in offers do
-		if haulers[uid] then
-			out[uid] = {}
-			table.insert(uids, uid)
+-- Whole units of each material that lie in foragers and granaries.
+function Production.waiting(
+	buildings: Placed,
+	outputs: { [string]: Types.Output },
+	now: number
+): { [string]: number }
+	local total: { [string]: number } = {}
+	for uid, b in buildings do
+		local def = Buildings.byId[b.id]
+		if b.built and def and def.material then
+			local n = math.floor(Production.stored(b, outputs[uid], now) + 1e-6)
+			total[def.material] = (total[def.material] or 0) + n
+		end
+		for material, n in b.goods or {} :: { [string]: number } do
+			total[material] = (total[material] or 0) + n
 		end
 	end
-	table.sort(uids, function(a, b)
-		return (tonumber(a) :: number) < (tonumber(b) :: number)
+	return total
+end
+
+-- Where the foragers of one material stop. `room` is how many whole units may lie in all of them together, `stored` what
+-- does already. Each may go on for the same time, so they all stop at the same moment. The caps are whole and add up to
+-- exactly `room`, unless there is more than that already: then nobody makes any more.
+function Production.caps(room: number, stored: { number }, rates: { number }): { number }
+	local lying, whole, rate = 0, 0, 0
+	for i, n in stored do
+		lying += n
+		whole += math.floor(n + 1e-6)
+		rate += rates[i]
+	end
+	local caps: { number }, rest: { { i: number, part: number } } = {}, {}
+	if room <= whole or rate <= 0 then
+		for i, n in stored do
+			caps[i] = math.floor(n + 1e-6)
+		end
+		return caps
+	end
+	local seconds = math.max(0, room - lying) / rate
+	local left = room
+	for i, n in stored do
+		local full = n + rates[i] * seconds
+		caps[i] = math.floor(full + 1e-6)
+		left -= caps[i]
+		rest[i] = { i = i, part = full - caps[i] }
+	end
+	table.sort(rest, function(a, b)
+		return if a.part == b.part then a.i < b.i else a.part > b.part
 	end)
-	local function give(uid: string, g: string, n: number)
-		out[uid][g] = (out[uid][g] or 0) + n
-		left[uid] -= n
-		free[g] -= n
+	for k = 1, left do -- the odd units rounding left over
+		caps[rest[k].i] += 1
 	end
-	for _ = 1, 24 do -- each round at least halves what can still move
-		local asks: { { uid: string, g: string, n: number } } = {}
-		local asked: { [string]: number } = {}
-		for _, uid in uids do
-			local doors = 0
-			for _, g in haulers[uid] do
-				doors += if free[g] >= 1 then 1 else 0
-			end
-			for _, g in haulers[uid] do
-				if free[g] >= 1 and left[uid] >= 1 then
-					local n = left[uid] / doors
-					table.insert(asks, { uid = uid, g = g, n = n })
-					asked[g] = (asked[g] or 0) + n
-				end
-			end
-		end
-		local share: { [string]: number } = {}
-		for g, n in asked do
-			share[g] = math.min(1, free[g] / n)
-		end
-		local moved = false
-		for _, ask in asks do
-			local n = math.floor(ask.n * share[ask.g] + 1e-6)
-			if n >= 1 then
-				give(ask.uid, ask.g, n)
-				moved = true
-			end
-		end
-		if not moved then
-			break
-		end
-	end
-	for _, uid in uids do -- the odd units rounding left over
-		for _, g in haulers[uid] do
-			local n = math.min(math.floor(left[uid]), free[g])
-			if n >= 1 then
-				give(uid, g, n)
-			end
-		end
-	end
-	-- Whoever still has goods gets the places of others that can go to a granary with room instead.
-	for _, uid in uids do
-		for _, g in haulers[uid] do
-			for _, other in uids do
-				for _, elsewhere in haulers[other] do
-					local n = math.min(math.floor(left[uid]), out[other][g] or 0, free[elsewhere])
-					if n >= 1 and other ~= uid and elsewhere ~= g then
-						give(other, g, -n)
-						give(other, elsewhere, n)
-						give(uid, g, n)
-					end
-				end
-			end
-		end
-	end
-	return out
+	return caps
 end
 
 -- Units waiting in a forager right now. A cap that shrinks never destroys what is already there.

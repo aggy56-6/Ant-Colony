@@ -38,7 +38,7 @@ function Goods.mount(trove: Trove.Trove): Goods
 			if Facts.stash(State.me).level ~= "ok"
 				then `Tap Sell at the top to go to the market. {if more
 					then `Learn {more.name}`
-					else "Dig more foragers"} to carry more!`
+					else "Dig more foragers"} to have room for more!`
 				else "Sell your goods at the Market Log. Tap Sell at the top to go there!"
 		)
 	end)

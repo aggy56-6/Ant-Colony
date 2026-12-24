@@ -152,9 +152,9 @@ local function sendMaterials(
 	elseif not Materials.byId[material] or (colony.data.materials[material] or 0) < amount then
 		return false, "You don't have that much"
 	end
-	local sent = BuildingService.addMaterial(target, material, amount) -- no more than fits; the rest stays here
+	local sent = BuildingService.addMaterial(target, material, amount, true) -- no more than fits; the rest stays here
 	if sent <= 0 then
-		return false, `They can't carry more {Materials.byId[material].name}`
+		return false, `They have no room for more {Materials.byId[material].name}`
 	end
 	BuildingService.addMaterial(colony, material, -sent)
 	local name = Materials.byId[material].name

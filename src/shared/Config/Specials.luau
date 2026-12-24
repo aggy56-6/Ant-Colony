@@ -43,7 +43,7 @@ special({ id = "digger_den", name = "Digger Den", rarity = "Uncommon", cost = 10
 special({ id = "tunnel_school", name = "Tunnel School", rarity = "Epic", cost = 0, amber = 500, buildTime = 600, size = { 7, 7 }, limit = 1,
 	desc = "Two master diggers for the crew.", modifiers = { { stat = "diggers", op = "add", value = 2 } } })
 special({ id = "granary", name = "Granary", rarity = "Rare", cost = 50000, buildTime = 225, size = { 8, 8 }, limit = 4, tag = "storage",
-	desc = "Keeps goods from foragers in reach until you collect them.", aura = { radius = 14, stat = "collect", pct = 0 } })
+	desc = "Room for more goods, and one tap collects from all foragers in reach.", aura = { radius = 14, stat = "collect", pct = 0 } })
 special({ id = "scent_marker_work", name = "Forage Marker", rarity = "Rare", cost = 100000, buildTime = 600, size = { 4, 4 }, limit = 6,
 	desc = "Foragers in range work 10% faster.", aura = { radius = 12, stat = "forage.rate", pct = 0.1 } })
 special({ id = "scent_marker_war", name = "War Marker", rarity = "Rare", cost = 100000, buildTime = 600, size = { 4, 4 }, limit = 6,
