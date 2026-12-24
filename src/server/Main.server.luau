@@ -20,6 +20,7 @@ local ORDER = {
 	"SocialService",
 	"HourlyService",
 	"BonusService",
+	"RainService",
 	"ChallengeService",
 	"MinigameService",
 	"TrialService",

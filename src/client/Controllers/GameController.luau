@@ -238,7 +238,7 @@ local function finished(s: Session, heard: boolean)
 			task.spawn(leave, s, place)
 		end)
 	end
-	Bridge.sound:Fire("capture")
+	Bridge.sound:Fire("finish")
 	show()
 	s.again = show
 end

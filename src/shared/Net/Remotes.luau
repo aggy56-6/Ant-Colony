@@ -52,6 +52,7 @@ return {
 		ClaimHourlyBonus = { args = {}, rate = 2 }, -- for all of this hour's quests
 		ClaimChallenges = { args = { T.optional(id) }, rate = 5 }, -- every step reached, of one challenge or of all
 		TakeDrop = { args = { T.str(16) }, rate = 5 }, -- derived.drop.id, standing near it
+		TakeRain = { args = { T.bytes(64) }, rate = 8 }, -- tokens of the Amber Rain run over, Logic/Rain.encodeIds; result = own tokens
 		RedeemCode = { args = { T.str(24) }, rate = 1 },
 		ClaimDaily = { args = {}, rate = 1 },
 		ClaimWelcome = { args = {}, rate = 1 },
@@ -113,9 +114,11 @@ return {
 		-- "drip" { uid, amber } from an Amber Seep
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
 		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },
+		-- "rainOver" { tokens, amber, bonus, total, goal, top = { Types.RainRow } } when the Amber Rain ends
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
 		Units = {}, -- (spawns: buffer?, deaths: buffer?, marks: buffer?) see Net/UnitCodec
+		Rain = {}, -- (new tokens: buffer?, numbers of those taken: buffer?) see Logic/Rain
 		UnitMoves = { unreliable = true }, -- buffer
 		UnitShots = { unreliable = true }, -- buffer
 	} :: { [string]: { unreliable: boolean? } },

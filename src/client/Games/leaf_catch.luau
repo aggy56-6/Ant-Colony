@@ -79,6 +79,7 @@ local function build(stage: Stage.Stage, _: Logic.State): Stage.Scene<Logic.Stat
 	local free: { [string]: { Falling } } = {}
 	local falling: { [number]: Falling } = {}
 	local frame = 0
+	local stepped = 0 -- where she was at her last footstep
 	local herX, wasX = 0, 0
 	local catchAt, wetAt, warned = -9, -9, false
 	local heading = 0
@@ -148,6 +149,10 @@ local function build(stage: Stage.Stage, _: Logic.State): Stage.Scene<Logic.Stat
 		-- she looks at the player while she waits and turns where she runs
 		local wanted = if speed < 1 then 0 else (if s.vx > 0 then 1 else -1) * 1.15
 		heading += (wanted - heading) * math.min(1, dt * 14)
+		if math.abs(herX - stepped) > 2.6 then
+			stepped = herX
+			Bridge.sound:Fire("footstep")
+		end
 		local wet = time - wetAt
 		rig.at = CFrame.new(at(herX, 0, 0)) * CFrame.Angles(0, math.pi + heading, 0)
 		if s.stun > 0 then

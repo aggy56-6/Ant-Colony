@@ -356,6 +356,10 @@ function Mock.__index(inst, key)
 			return if parent and parent._info.isa.BasePart
 				then (parent.CFrame * inst.CFrame).Position
 				else inst.CFrame.Position
+		elseif key == "IsLoaded" and class == "Sound" then
+			-- h.silent holds the files Roblox would refuse to play
+			local id = inst.SoundId
+			return id ~= "" and not inst._h.silent[id]
 		elseif key == "WorldPivot" and info.isa.Model then
 			return inst:GetPivot()
 		elseif key == "AbsoluteSize" then
@@ -2049,6 +2053,7 @@ function Harness.new(options)
 		errors = {},
 		warnings = {},
 		unimplemented = {},
+		silent = {},
 		services = {},
 		envs = {},
 		clients = {},

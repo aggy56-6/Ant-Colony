@@ -118,10 +118,10 @@ local defs: { Types.EventDef } = {
 	},
 	{
 		id = "shower",
-		name = "Amber Shower",
-		desc = "Amber falls all around you. Run and grab it!",
+		name = "Amber Rain",
+		desc = "Run over the falling tokens! At the end they turn into Amber",
 		chance = 20,
-		duration = 180,
+		duration = 150, -- the waves are in Config/Rain
 		modifiers = {},
 		marketShift = 0,
 		drops = true,

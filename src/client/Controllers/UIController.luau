@@ -28,6 +28,7 @@ local Loot = require(UI.Loot)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
+local RainCard = require(UI.RainCard)
 local Reveal = require(UI.Reveal)
 local Store = require(UI.Store)
 local SupercolonyInvites = require(UI.SupercolonyInvites)
@@ -136,6 +137,9 @@ local function open(name: string?, detail: any?)
 			Motion.menu = false
 		end)
 		Motion.menu = true
+		if name == "games" then
+			Bridge.sound:Fire("gameopen")
+		end
 	end
 end
 
@@ -262,6 +266,12 @@ local handlers: { [string]: (any) -> () } = {
 			`{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
 			{ { icon = "amber", text = `+{data.amber}` } }
 		)
+	end,
+	rainOver = function(over)
+		while playing do -- one of the Ant Games: afterwards
+			task.wait(0.5)
+		end
+		RainCard.result(layers.Overlay, over)
 	end,
 	purchase = function(key: string)
 		Bridge.sound:Fire("purchase")

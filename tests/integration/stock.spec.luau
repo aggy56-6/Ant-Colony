@@ -139,34 +139,4 @@ return {
 		end
 		h:assertClean()
 	end,
-	["an Amber Shower: many small runs, a limit for everybody, and quiet afterwards"] = function(t)
-		local h = boot()
-		local p, c = join(h, "A", 1)
-		local genv = h:env("server").genv
-		local Vector3, CFrame = genv.Vector3, genv.CFrame
-		local Bonus = h:shared("Config/Bonus")
-		local Service = h:serverModule("Services/BonusService")
-		local Events = h:serverModule("Services/EventService")
-		Events.begin("shower")
-		local amber, taken = c.data.amber, 0
-		for _ = 1, 300 do
-			h:advance(0.5)
-			local drop = c.data.derived.drop
-			if drop and now(h) > drop.at + Bonus.drops.settle then
-				local at = Service.place(c, drop).Position
-				local gap = ((p.Character:GetPivot().Position - at) * Vector3.new(1, 0, 1)).Magnitude
-				t.ok(gap > Bonus.shower.near - 3 and gap < Bonus.shower.far + 3, "a short run: " .. gap)
-				p.Character:PivotTo(CFrame.new(at + Vector3.new(0, 3, 0)))
-				t.ok(h:request(p, "TakeDrop", drop.id))
-				taken += 1
-			end
-		end
-		t.eq(taken, Bonus.shower.most)
-		t.eq(c.data.amber, amber + taken * Bonus.shower.amber)
-		t.eq(c.data.bonus.drops, 0, "the day's own drops are still to come")
-		h:advance(40, 0.5)
-		t.eq(h:serverModule("World").root.event.id, nil)
-		t.eq(c.data.derived.drop, nil)
-		h:assertClean()
-	end,
 }

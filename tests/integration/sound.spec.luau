@@ -2,7 +2,8 @@
 local Harness = require("../harness")
 local fs = require("@lune/fs")
 
-local function boot(uploaded)
+-- `missing` = names from SoundIds that Roblox refuses to play
+local function boot(uploaded, missing)
 	local h = Harness.new()
 	h:runScripts("server")
 	h:advance(0.1)
@@ -10,8 +11,13 @@ local function boot(uploaded)
 	h:advance(0.5)
 	local env = h:env("client", p)
 	local Ids = h:shared("Config/SoundIds", env)
+	local n = 0
 	for name in Ids do
-		Ids[name] = if uploaded then 1000 + #name else 0
+		n += 1
+		Ids[name] = if uploaded then 1000 + n else 0
+		if missing and table.find(missing, name) then
+			h.silent["rbxassetid://" .. Ids[name]] = true
+		end
 	end
 	if uploaded then
 		h:shared("Config/SoundMap", env).effects.slam = { 0.5, 1 }
@@ -21,7 +27,7 @@ local function boot(uploaded)
 	local function client(path)
 		return h:find("StarterPlayer/StarterPlayerScripts/Client/" .. path, env)
 	end
-	return h, client, h:service("SoundService")
+	return h, client, h:service("SoundService"), Ids
 end
 
 local function sources(dir, out)
@@ -50,7 +56,7 @@ return {
 				seen[id] = id > 0 or nil
 			end
 		end
-		t.eq(files, 19)
+		t.eq(files, 20)
 		for name in { effects = 1, music_day1 = 1, music_battle = 1, ambience_meadow = 1 } do
 			t.ok(Ids[name] > 0, name)
 		end
@@ -79,9 +85,16 @@ return {
 		for name in known do
 			local borrowed = clips:match("\n\t" .. name .. ' = {[^\n]-slice = "(%w+)"')
 			local more = clips:match("\n\t" .. name .. ' = {[^\n]-stand = "(%w+)"')
-			t.ok(not more or Map.effects[more], name .. " has a stand-in")
-			local slice = (if more then Map.effects_more else Map.effects)[borrowed or name]
-			t.ok(slice, name .. " is not in effects.ogg")
+			local slice = if more
+				then Map.effects_new[name] or Map.effects_more[name]
+				else Map.effects[borrowed or name]
+			t.ok(slice, name .. " is not in its file")
+			local seen = 0
+			while more and seen < 9 do -- a stand-in may have one itself, but in the end stands something in effects.ogg
+				t.ok(known[more], name .. " has a stand-in")
+				more, seen = clips:match("\n\t" .. more .. ' = {[^\n]-stand = "(%w+)"'), seen + 1
+			end
+			t.ok(seen < 9, name .. " goes round in circles")
 			t.ok(slice[2] > slice[1] and slice[2] - slice[1] < 4, name)
 		end
 	end,
@@ -101,6 +114,42 @@ return {
 		t.eq(Sound.weather(quiet), "ambience_meadow")
 		t.eq(Sound.weather({ nightMarket = { open = false }, event = { id = "rain" } }), "ambience_rain")
 		h:assertClean()
+	end,
+	["a file Roblox refuses to play is stood in for, and named in the output"] = function(t)
+		local new = { "announce", "warn", "spellcast", "spellhit", "spellready", "prestige" }
+		local h, client, service, Ids =
+			boot(true, { "effects_new", "effects_more", "music_amber", "music_race" })
+		local wheel = service.Effects:FindFirstChild("wheel")
+		t.eq(wheel.SoundId, "rbxassetid://" .. Ids.effects, "the click instead")
+		t.eq(wheel.PlaybackRegion.Min, service.Effects:FindFirstChild("click").PlaybackRegion.Min)
+		for _, name in new do
+			t.ok(
+				service.Effects:FindFirstChild(name).SoundId:find("rbxassetid://" .. Ids.effects .. "$"),
+				name
+			)
+		end
+		client("State").world.event.id = "shower"
+		h:advance(4)
+		t.ok(service.Music.music_day1.Volume > 0, "a tune that is there")
+		t.eq(service.Music.music_amber.Volume, 0)
+		h:advance(25)
+		local said = 0
+		for _, line in h.warnings do
+			if line:find("%[Sound%]") then
+				said += 1
+				for _, name in { "effects_new.ogg", "effects_more.ogg", "music_amber.ogg", "docs/AUDIO.md" } do
+					t.ok(line:find(name, 1, true), name)
+				end
+				t.ok(not line:find("music_day1", 1, true))
+			end
+		end
+		t.eq(said, 1)
+		-- and it comes after all
+		table.clear(h.silent)
+		h:advance(6)
+		t.eq(wheel.SoundId, "rbxassetid://" .. Ids.effects_more)
+		h:advance(4)
+		t.ok(service.Music.music_amber.Volume > 0)
 	end,
 	["stand-ins before the upload, slices of one file after it"] = function(t)
 		local h, _, service = boot()

@@ -193,7 +193,7 @@ export type EventDef = {
 	modifiers: { Modifier }, -- applied to every colony while active
 	marketShift: number, -- added to every price, 0.25 = +25%
 	boss: string?, -- unit id of the boss placed at the Picnic
-	drops: boolean?, -- Amber rains all over the yard, see Config/Bonus.shower
+	drops: boolean?, -- the Amber Rain, see Config/Rain
 	outposts: number?, -- event outposts held by enemies
 	sky: string, -- key into Models/World/Sky
 }
@@ -518,6 +518,10 @@ export type WorldState = {
 	allies: { [string]: { [string]: boolean } }, -- symmetric
 	raids: { [string]: PublicRaid }, -- on their way to a player, or there
 	leaders: { [string]: LeaderRow },
+	rain: RainState?, -- while the Amber Rain falls
 }
+-- Worth of the tokens the yard has collected, and wants to; the best collectors, best first.
+export type RainState = { goal: number, total: number, top: { RainRow } }
+export type RainRow = { id: string, name: string, tokens: number }
 
 return nil

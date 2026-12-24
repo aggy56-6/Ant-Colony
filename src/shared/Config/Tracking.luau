@@ -216,6 +216,7 @@ local Tracking = {
 		MinigameService = { sku = "prize_wheel", kind = "Gameplay" },
 		TrialService = { sku = "last_ant_standing", kind = "Gameplay" },
 		BonusService = { sku = "amber_drops", kind = "Gameplay" },
+		RainService = { sku = "amber_rain", kind = "Gameplay" },
 		EventService = { sku = "bosses", kind = "Gameplay" },
 		BotService = { sku = "wild_colonies", kind = "Gameplay" },
 		DailyService = { sku = "calendar", kind = "TimedReward" },
