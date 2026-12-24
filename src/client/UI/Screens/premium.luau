@@ -262,7 +262,7 @@ local function boosts(ctx: Window.Context, list: Instance)
 	end
 	Art.section("Right now", Theme.tones.plum.face, { LayoutOrder = 9, Parent = list })
 	local skips = group("skip")
-	local HEIGHT = 208 + View.touch - 54
+	local HEIGHT = 208 + (if View.compact then 34 else 0)
 	local row = Ui.frame(
 		{ LayoutOrder = 10, Size = UDim2.fromOffset(width, HEIGHT), Parent = list },
 		{ Ui.list("x", 14) }
@@ -291,7 +291,7 @@ local function boosts(ctx: Window.Context, list: Instance)
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Position = UDim2.fromOffset(122, 50),
-			Size = UDim2.new(1, -132, 0, 80),
+			Size = UDim2.new(1, -132, 0, if View.compact then 102 else 80),
 			ZIndex = 4,
 			Parent = card,
 		}, 2.5)
@@ -474,7 +474,8 @@ local function packs(ctx: Window.Context, currency: string)
 end
 
 local function passes(ctx: Window.Context, list: Instance)
-	local PASS = if View.compact then 190 else 180
+	local PASS = if View.compact then 212 else 180
+	local LEFT = if View.compact then 140 else 174 -- where the words begin
 	local width = math.floor((ctx.width - 26 - 14) / 2)
 	Art.section("Yours forever", Theme.tones.honey.face, { LayoutOrder = 1, Parent = list })
 	local grid = Ui.frame({
@@ -499,26 +500,26 @@ local function passes(ctx: Window.Context, list: Instance)
 		end
 		hero(PASS_ICON[pass.key] or "gift", card, {
 			Position = UDim2.fromOffset(8, 12),
-			Size = UDim2.fromOffset(156, 156),
+			Size = UDim2.fromOffset(LEFT - 18, 156),
 		}, 4)
 		Ui.fit(pass.name, 37, {
-			Position = UDim2.fromOffset(174, 12),
-			Size = UDim2.new(1, -190, 0, 40),
+			Position = UDim2.fromOffset(LEFT, 12),
+			Size = UDim2.new(1, -LEFT - 16, 0, 40),
 			ZIndex = 4,
 			Parent = card,
 		}, 4)
 		Ui.fit(pass.desc, 22, {
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			Position = UDim2.fromOffset(174, 54),
-			Size = UDim2.new(1, -190, 0, if View.compact then 44 else 52),
+			Position = UDim2.fromOffset(LEFT, 54),
+			Size = UDim2.new(1, -LEFT - 16, 0, if View.compact then 62 else 52),
 			ZIndex = 4,
 			Parent = card,
 		}, 2.5)
 		local button = Store.passButton(pass, {
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -14, 1, -12),
-			Size = UDim2.new(1, -188, 0, View.touch),
+			Size = UDim2.new(1, -LEFT - 14, 0, View.touch),
 			ZIndex = 5,
 			Parent = card,
 		})

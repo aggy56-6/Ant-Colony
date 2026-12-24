@@ -92,7 +92,7 @@ local function build(ctx: Window.Context)
 			local have, most = Daily.set(info, me)
 			local instead = if taken then nil else Daily.instead(info, me)
 			local tint = Cards.tint(def.rarity)
-			local wellWidth = math.floor(width * (if View.compact then 0.42 else 0.5))
+			local wellWidth = math.floor(width * (if View.compact then 0.38 else 0.5))
 			local picture = Loot.portrait(
 				def,
 				card,

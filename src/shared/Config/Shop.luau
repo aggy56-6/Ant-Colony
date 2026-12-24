@@ -261,7 +261,7 @@ local products: { Product } = {
 		robux = 15,
 		name = "Full Shelves",
 		group = "skip",
-		desc = "Everything you have unlocked is in stock for five minutes or more.",
+		desc = "Everything unlocked is in stock for five minutes or more.",
 		grant = { stock = true },
 	},
 	{

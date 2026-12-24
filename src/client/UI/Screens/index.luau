@@ -88,18 +88,20 @@ local function build(ctx: Window.Context)
 			Instance.new("UIAspectRatioConstraint") :: any,
 		})
 		Motion.bob(art, 5)
+		local fact = if known then Facts.headline(def).text else def.rarity
+		local tall = math.max(26, Ui.room(fact, sideWidth - 24))
 		Ui.fit(if known then def.name else "???", 34, {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 10, 1, -42),
+			Position = UDim2.new(0, 10, 1, -14 - tall),
 			Size = UDim2.new(1, -20, 0, 38),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 			Parent = card,
 		}, 3.5)
-		Ui.fit(if known then Facts.headline(def).text else def.rarity, 23, {
+		Ui.fit(fact, 23, {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 10, 1, -12),
-			Size = UDim2.new(1, -20, 0, 26),
+			Size = UDim2.new(1, -20, 0, tall),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 			Parent = card,
@@ -209,8 +211,13 @@ local function build(ctx: Window.Context)
 				}, { silhouette = not known }),
 				Ui.fit(if known then def.name else "???", 20, {
 					AnchorPoint = Vector2.new(0, 1),
-					Position = UDim2.new(0, 5, 1, -5),
-					Size = UDim2.new(1, -10, 0, 22),
+					Position = UDim2.new(0, 4, 1, -4),
+					Size = UDim2.new(
+						1,
+						-8,
+						0,
+						if known then math.max(22, Ui.room(def.name, cell - 8)) else 22
+					),
 					TextXAlignment = Enum.TextXAlignment.Center,
 					ZIndex = 3,
 				}, 2.5),

@@ -171,20 +171,33 @@ return {
 		t.eq(Facts.researchState(me, first), "done")
 	end,
 
+	["diggers: how many are free, and where more come from once every den is dug"] = function(t)
+		local Facts, me, _, h, env = setup()
+		local function shared(path)
+			return h:shared(path, env)
+		end
+		me.queens = { owned = {} }
+		t.eq(Facts.diggers({ diggers = 11, diggersBusy = 9 }), "Diggers: 11, 2 free")
+		local den = shared("Config/Buildings").get("digger_den")
+		me.inventory = { digger_den = den.limit }
+		local ways = Facts.others(me, den)
+		t.ok(ways:find("More Shovels", 1, true) and ways:find("Tunnel School", 1, true), ways)
+		t.eq(Facts.others(me, shared("Config/Buildings").get("granary")), nil, "nothing else to say")
+	end,
 	["the Workers counter says whether hands are missing, and what helps"] = function(t)
 		local Facts, me = setup()
 		me.derived.workers, me.derived.jobs, me.derived.employed = 8, 0, 0
 		local text, short = Facts.workforce(me)
-		t.eq(text, "Workers: 8")
+		t.eq(text, "Workers: 8, 8 free")
 		t.eq(short, false)
 		me.derived.jobs, me.derived.employed = 6, 6
 		text, short = Facts.workforce(me)
-		t.eq(text, "Workers: 6/6")
+		t.eq(text, "Workers: 8, 2 free")
 		t.eq(short, false)
 		me.derived.jobs, me.derived.employed = 12, 8
 		local words
 		text, short, words = Facts.workforce(me)
-		t.eq(text, "Workers: 8/12")
+		t.eq(text, "Workers: 8, 4 needed")
 		t.ok(short)
 		t.ok(words:find("chambers", 1, true), words)
 	end,

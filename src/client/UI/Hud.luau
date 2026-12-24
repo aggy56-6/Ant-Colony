@@ -274,7 +274,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Message",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, below),
-		Size = UDim2.fromOffset(if compact then 610 else 780, 30),
+		Size = UDim2.fromOffset(if compact then 540 else 780, 30),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = root,
 	}, 3)
@@ -479,7 +479,7 @@ function Hud.mount(layer: Instance): Hud
 			onPress
 		)
 		local label =
-			Ui.label("", 24, { Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -50, 1, 0) }, 3)
+			Ui.fit("", 24, { Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -50, 1, 0) }, 3)
 		Ui.frame(
 			{
 				AnchorPoint = Vector2.new(0, 0.5),
@@ -687,6 +687,9 @@ function Hud.mount(layer: Instance): Hud
 			Parent = run,
 		}, { Ui.corner(18), Ui.stroke(5, Theme.white) })
 		Guide.mark("run", run)
+		trove:add(Bridge.selected:Connect(function(uid: string?)
+			run.Visible = uid == nil -- a tall building card reaches down to it
+		end))
 		trove:add(Bridge.sprinting:Connect(function(on)
 			ring.Visible = on
 		end))
@@ -742,7 +745,7 @@ function Hud.mount(layer: Instance): Hud
 	observe("me.passes", paintAuto)
 	observe("me.settings", paintAuto)
 
-	local counterSize = if compact then 23 else 26
+	local counterSize = if compact then 19 else 26
 	local function counter(
 		order: number,
 		icon: string,
@@ -788,7 +791,7 @@ function Hud.mount(layer: Instance): Hud
 	counter(5, "soldier", "Soldiers", Color3.fromRGB(150, 226, 92), "soldiers", "soldierCap")
 	local calm = Color3.fromRGB(120, 208, 250)
 	local workerRow, workerLabel = counter(6, "worker", "Workers", calm, "workers", "workerCap")
-	-- How many of the jobs are filled; orange when foragers are short of hands. A tap says it in words.
+	-- How many there are and what they are free for; orange when foragers are short of hands. A tap says it in words.
 	observe("me.derived", function()
 		local text, short = Facts.workforce(me())
 		workerLabel.Text = text
@@ -938,7 +941,7 @@ function Hud.mount(layer: Instance): Hud
 		Ui.fit(label, if labelTop then 17 else 19, {
 			AnchorPoint = Vector2.new(0.5, if labelTop then 0 else 1),
 			Position = if labelTop then UDim2.new(0.5, 0, 0, 2) else UDim2.new(0.5, 0, 1, -4),
-			Size = UDim2.new(1, -6, 0, if labelTop then 46 else 21),
+			Size = UDim2.new(1, -6, 0, if labelTop then math.max(46, Ui.room(label, slotSize - 6)) else 21),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = if labelTop then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center,
 			ZIndex = 5,
@@ -1228,7 +1231,7 @@ function Hud.mount(layer: Instance): Hud
 	local goalId, most = "", 0
 	tick(function()
 		local goal = if lesson then nil else Goals.current(me())
-		goalButton.Visible = goal ~= nil and not boss.Visible
+		goalButton.Visible = goal ~= nil and not boss.Visible and message.Visible
 		if not goal then
 			return
 		end
@@ -1339,7 +1342,7 @@ function Hud.mount(layer: Instance): Hud
 	local action = Ui.button("", "leaf", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -156, 0.5, 0),
-		Size = UDim2.fromOffset(176, if compact then View.touch - 4 else 62),
+		Size = UDim2.fromOffset(176, if compact then View.touch else 62),
 		TextSize = 34,
 		ZIndex = 5,
 		Parent = hintBody,
@@ -1386,6 +1389,8 @@ function Hud.mount(layer: Instance): Hud
 		crowded = selected or (compact and ranking.open())
 		right.Visible = not crowded
 		hotbar.Visible = not selected or not compact
+		message.Visible = not crowded or not compact -- the goal under it as well
+		ranking.root.Visible = not selected or not compact
 		gifts.Visible = not crowded and lesson == nil
 		if not compact then
 			gifts.Position = UDim2.new(1, -MARGIN, 0, 10 + ranking.height() + 28)

@@ -522,7 +522,7 @@ local function map(ctx: Window.Context, focus: string?)
 				end
 				local size = if least == most then `{most}` else `{least} to {most}`
 				line("swarm", `Then {waves} {if waves == 1 then "wave" else "waves"} of {size} come to help`)
-				line("swarm", "The stronger your army, the stronger they are")
+				line("swarm", "Their strength follows your army's")
 			end
 		end
 		if target.defenders > 0 then
@@ -977,6 +977,8 @@ local function armies(ctx: Window.Context)
 			TextSize = 26,
 			Parent = card,
 		})
+		name.TextScaled = true
+		Ui.apply(Instance.new("UITextSizeConstraint"), { MaxTextSize = 26, Parent = name })
 		local border = name:FindFirstChildOfClass("UIStroke") :: UIStroke
 		border.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 		border.Color = Theme.ink

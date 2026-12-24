@@ -64,6 +64,15 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 	local height = Cards.height()
 	local wellWidth = if wide then math.floor(width * 0.46) else width - PAD * 2
 	local wellHeight = if wide then height - PAD * 2 else 116
+	-- What a special building does says more than any number. Its sentence may need several lines: the picture makes room.
+	local plain = not wide and def.kind == "special" and not def.material
+	local sentence = if plain
+		then def.desc
+		elseif def.material or def.unit then ""
+		else Facts.headline(def).text
+	local chipRoom = if wide then width * 0.54 - 68 else width - PAD * 2 - 40
+	local chipHeight = math.clamp(Ui.room(sentence, chipRoom, "body") + 7, 29, if wide then 64 else 90)
+	wellHeight -= if wide then 0 else chipHeight - 29
 	local textX = if wide then PAD + wellWidth + 12 else PAD + 2
 	local textY = if wide then PAD + 4 else PAD + wellHeight + 5
 	local textWidth = width - textX - PAD
@@ -155,21 +164,28 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		table.remove(facts, 1)
 	end
 	local first, second =
-		facts[1], if (wide or width >= 260) and not def.workers and not roomy then facts[2] else nil
-	if not wide and def.kind == "special" and not def.material then -- what it does says more than any number
+		facts[1],
+		if (wide or width >= (if View.compact then 340 else 260))
+				and not def.workers
+				and not roomy
+				and chipHeight == 29
+			then facts[2]
+			else nil
+	if plain then
 		first, second = { icon = first.icon, text = def.desc }, nil
 	end
+	local descHeight = if View.compact then 61 else 46 -- three lines or two
 	local chips = Ui.frame({
 		Position = UDim2.fromOffset(
 			textX,
-			if roomy then textY + 122 elseif wide then textY + 90 else textY + 32
+			if roomy then textY + 122 elseif wide then textY + 40 + descHeight + 4 else textY + 32
 		),
-		Size = UDim2.fromOffset(textWidth, if wide then 64 else 29),
+		Size = UDim2.fromOffset(textWidth, if wide then 64 else chipHeight),
 		ZIndex = 2,
 	}, { Ui.list(if wide then "y" else "x", 6) })
-	Art.chip(first.icon, first.text, {
+	Art.chip(if chipHeight > 29 then nil else first.icon, first.text, {
 		LayoutOrder = 1,
-		Size = UDim2.new(if second and not wide then 0.56 else 1, 0, 0, 29),
+		Size = UDim2.new(if second and not wide then 0.56 else 1, 0, 0, chipHeight),
 		Parent = chips,
 	})
 	if second then
@@ -180,11 +196,12 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		})
 	end
 
+	local jobs: Frame? = nil
 	if def.jobs then -- who has to work there is part of the price
-		Ui.frame({
+		jobs = Ui.frame({
 			Name = "Jobs",
 			Position = UDim2.fromOffset(PAD + 4, PAD + wellHeight - 31),
-			Size = UDim2.fromOffset(98, 27),
+			Size = UDim2.fromOffset(if View.compact then 112 else 98, 27),
 			BackgroundColor3 = Theme.ink,
 			BackgroundTransparency = 0.25,
 			ZIndex = 4,
@@ -193,8 +210,8 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 			Ui.round(),
 			Icons.at("worker", 27, { Position = UDim2.fromOffset(2, 0) }) :: any,
 			Ui.fit(`Needs {def.jobs}`, 18, {
-				Position = UDim2.fromOffset(30, 3),
-				Size = UDim2.new(1, -36, 1, -6),
+				Position = UDim2.fromOffset(30, 2),
+				Size = UDim2.new(1, -36, 1, -4),
 			}, 2),
 		})
 	end
@@ -233,7 +250,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 				TextColor3 = Theme.white,
 				TextWrapped = true,
 				Position = UDim2.fromOffset(textX, textY + 40),
-				Size = UDim2.fromOffset(textWidth, if roomy then 80 else 46),
+				Size = UDim2.fromOffset(textWidth, if roomy then 81 else descHeight),
 				ZIndex = 3,
 				Parent = root,
 			},
@@ -277,6 +294,9 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		setStamp = function(text: string?, toneName: string?, line: string?)
 			stamp.Visible, dim.Visible = text ~= nil, text ~= nil
 			lock.Visible, under.Visible = line ~= nil, line ~= nil
+			if jobs then
+				jobs.Visible = text == nil -- the stamp lies over it
+			end
 			if text then
 				local tone = Theme.tones[toneName or "stone"]
 				stampText.Text, under.Text = text, line or ""

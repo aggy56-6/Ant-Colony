@@ -21,7 +21,7 @@ local Daily = {
 		{ minutes = 20, least = 1500 },
 		{
 			building = "peacock_stage",
-			star = "A giant champion. Always stronger than your best soldier!",
+			star = "A giant. Always beats your best soldier!",
 			full = 60,
 		},
 		{ amber = 20 },

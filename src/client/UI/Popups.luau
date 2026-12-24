@@ -12,6 +12,7 @@ local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -19,6 +20,7 @@ local View = require(script.Parent.View)
 local TOAST_SECONDS = 3.5
 local TOAST_MAX = 3
 local TOAST_TEXT = 20
+local TOAST_WIDE = 560
 local Popups = {}
 
 local toneOf: { [string]: { tone: string, icon: string } } = {
@@ -29,10 +31,16 @@ local toneOf: { [string]: { tone: string, icon: string } } = {
 	trophy = { tone = "honey", icon = "trophy" },
 }
 
--- Worked out beforehand: a frame that sizes itself to its text is drawn far too wide for its first frame. The text
--- shrinks to fit, so a rough guess is enough.
-local function toastWidth(text: string): number
-	return math.clamp((utf8.len(text) or #text) * TOAST_TEXT * 0.48 + 58, 130, 540)
+-- Worked out beforehand: a frame that sizes itself to its text is drawn far too wide for its first frame. What is too
+-- long for one line gets a second one.
+local function toastSize(text: string): UDim2
+	local letters = math.max(TOAST_TEXT, View.least)
+	local wide = TextFit.width(text, letters) / TextFit.WIDE + 56
+	if wide <= TOAST_WIDE then
+		return UDim2.fromOffset(math.max(130, wide), 36)
+	end
+	local lines = TextFit.lines(text, letters, (TOAST_WIDE - 52) * TextFit.WIDE)
+	return UDim2.fromOffset(TOAST_WIDE, math.ceil(lines * letters / TextFit.TALL) + 10)
 end
 
 export type Toasts = { show: (string, string) -> () }
@@ -71,7 +79,7 @@ function Popups.toasts(layer: Instance): Toasts
 					entry.count += 1
 					entry.pop.kick(3)
 					entry.label.Text = `{text}  x{entry.count}`
-					entry.frame.Size = UDim2.fromOffset(toastWidth(entry.label.Text), 36)
+					entry.frame.Size = toastSize(entry.label.Text)
 					entry.expires = os.clock() + TOAST_SECONDS
 					return
 				end
@@ -93,12 +101,12 @@ function Popups.toasts(layer: Instance): Toasts
 			local frame = Ui.frame({
 				Name = "Toast",
 				LayoutOrder = order,
-				Size = UDim2.fromOffset(toastWidth(text), 36),
+				Size = toastSize(text),
 				BackgroundColor3 = Theme.ink,
 				BackgroundTransparency = 0.45,
 				Parent = holder,
 			}, {
-				Ui.round(),
+				Ui.corner(18),
 				Ui.stroke(2, tone.light, 0.25),
 				Icons.view(
 					style.icon,

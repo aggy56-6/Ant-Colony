@@ -220,7 +220,7 @@ local WORDS = {
 local function banner(ctx: Window.Context, choice: Pick, width: number, parent: Instance): () -> ()
 	local def = choice.def
 	local words = WORDS[choice.why]
-	local HERO, SIDE = 252, 272
+	local HERO, SIDE = if View.compact then 210 else 252, if View.compact then 250 else 272
 	local BUTTON = if View.compact then View.touch else View.touch + 8
 	local card = Art.banner({
 		width = width,
@@ -267,18 +267,26 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 		ZIndex = 4,
 		Parent = card,
 	})
-	local columns = if #facts > 1 then 2 else 1
+	-- Two by two; on a phone half the width is too narrow, so there they stand under each other on as many lines as needed.
+	local columns = if #facts > 1 and not View.compact then 2 else 1
+	local w, down = math.floor((textWidth - 8 * (columns - 1)) / columns), 0
 	for i = 1, math.min(4, #facts) do
-		local w = math.floor((textWidth - 8 * (columns - 1)) / columns)
+		local tall = math.max(34, Ui.room(facts[i].text, w - 38, "body") + 6)
+		if down + tall > 84 then
+			break
+		end
 		Art.chip(facts[i].icon, facts[i].text, {
-			Position = UDim2.fromOffset((i - 1) % columns * (w + 8), (i - 1) // columns * 39),
-			Size = UDim2.fromOffset(w, 34),
+			Position = UDim2.fromOffset((i - 1) % columns * (w + 8), down),
+			Size = UDim2.fromOffset(w, tall),
 			Parent = row,
 		})
+		if i % columns == 0 then
+			down += tall + 5
+		end
 	end
 
 	card.Parent = parent
-	if #facts <= 2 then
+	if #facts <= columns and down <= 41 then
 		Ui.fit(def.desc, 23, {
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Position = UDim2.fromOffset(0, 41),

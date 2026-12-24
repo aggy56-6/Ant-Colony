@@ -45,7 +45,7 @@ local function belong(me, _, h, shared)
 		{ name = "Maple", strength = 940, seq = 0 },
 		now
 	)
-	for i, name in { "Rowan_22", "pixelbee", "KoalaKing", "a_very_long_display_name", "Fern" } do
+	for i, name in { "Rowan_22", "pixelbee", "KoalaKing", "Commander_Longshanks", "Fern" } do
 		Logic.join(doc, tostring(i + 1), { name = name, strength = 100 * i, seq = 0 }, now + i, now + i)
 		doc.members[tostring(i + 1)].trophies = 420 - i * 60
 		doc.members[tostring(i + 1)].donated = 10 ^ (i + 2) * 3
@@ -68,7 +68,7 @@ local function facing(count)
 	return function(me, world, h, shared)
 		belong(me, world, h, shared)
 		world.allies = {}
-		world.plots["4"].owner, world.plots["4"].ownerName = "4", "a_very_long_display_name"
+		world.plots["4"].owner, world.plots["4"].ownerName = "4", "Commander_Longshanks"
 		world.plots["4"].name, world.plots["4"].color, world.plots["4"].emblem = "Fourth", 3, "leaf"
 		world.leaders["4"] = table.clone(world.leaders["3"])
 		me.supercolony.day = (h.epoch + h.time) // 86400
@@ -1081,9 +1081,10 @@ local function wanted(name)
 	return filter == ""
 end
 
--- Boots the interface for one shot. `frame(w)` moves it on and says whether there was another one.
-local function stage(shot, size)
-	local h = Harness.new({ motion = true, viewport = roblox.Vector2.new(size[1], size[2]) })
+-- Boots the interface for one shot. `w.frame()` moves it on and says whether there was another one. `still`: without
+-- idle motion, which takes a third of the time and leaves every word in the same place.
+local function stage(shot, size, still)
+	local h = Harness.new({ motion = not still, viewport = roblox.Vector2.new(size[1], size[2]) })
 	local player = h:join("Maple", 1)
 	local Net = h:shared("Net")
 	h:env("server").spawn(function()

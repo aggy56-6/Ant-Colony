@@ -65,7 +65,7 @@ function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: (
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
 			ZIndex = 3,
 		}, 3),
-		Ui.fit(if queen then "Bring your queen and your swarm!" else "You need a queen to enter", 21, {
+		Ui.fit(if queen then "Bring your queen and swarm!" else "You need a queen to enter", 21, {
 			Name = "Hint",
 			Position = UDim2.fromOffset(left, tall / 2 - 10),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 26),

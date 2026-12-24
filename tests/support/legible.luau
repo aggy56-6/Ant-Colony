@@ -8,7 +8,8 @@ local LEGIBLE = { mouse = 9.5, touch = 9 } -- pixels of the screen; a phone's ar
 local SAFE_WIDE, SAFE_TALL = TextFit.WIDE, TextFit.TALL -- Roblox rounds letters, so words need a little room to spare
 local FAR = 1e6
 local SHIFT = { Left = 0, Center = 0.5, Right = 1, Top = 0, Bottom = 1 }
-local SKIP = { Pattern = true, Bricks = true, Leaving = true, Burst = true }
+-- decoration, and the line through an old price
+local SKIP = { Pattern = true, Bricks = true, Leaving = true, Burst = true, Twinkle = true, Strike = true }
 
 local function cut(a, b)
 	local x, y = math.max(a[1], b[1]), math.max(a[2], b[2])
@@ -59,7 +60,7 @@ return function(h, player, touch)
 				say = say,
 			}
 			local text = node.text
-			if text and text:find("[%w\128-\255]") and seen * (1 - get(inst, "TextTransparency")) > 0.1 then
+			if text and text:find("[%w\195-\223]") and seen * (1 - get(inst, "TextTransparency")) > 0.1 then
 				local pad, size, face = node.pad, node.size, node.face
 				local iw, ih = w - pad[1] - pad[3], h_ - pad[2] - pad[4]
 				local wraps = get(inst, "TextWrapped") or get(inst, "TextScaled")

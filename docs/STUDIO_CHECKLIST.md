@@ -89,3 +89,10 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Round pills and toasts should hug their text; text should not be tiny or cut off, also on a 4K screen.
 - You may bump into the invisible corners of round things: their collision shape is a box.
 - Glowing parts and water: report anything that shines too much or shows through things it should be behind.
+
+## Clicks and text (after the screens fixes)
+
+- Instinct Tree with a mouse: click and drag on empty ground, on tunnels and on chambers. The window stays open and the ground follows. Then flick, wheel, pinch, both sticks. Let go of a drag outside the window: it stays open. A click beside the window closes it.
+- The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
+- On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
+- Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".

@@ -79,7 +79,6 @@ function Ranking.rows(me: Types.PlayerState, world: Types.WorldState, localId: s
 	return out
 end
 
-local WIDTH = 372
 local HEAD = 50
 local FACE = 28 -- the round portrait
 local NAME = 38 + FACE -- where names begin
@@ -93,6 +92,7 @@ local COLUMNS = {
 
 function Ranking.mount(trove: Trove.Trove): Ranking
 	local compact = View.compact
+	local WIDTH = if compact then 460 else 372 -- the longest names have to fit in letters a phone can show
 	local rowHeight = if compact then 40 else 37
 	local gold = Theme.tones.honey
 	local localId = tostring((Players.LocalPlayer :: Player).UserId)

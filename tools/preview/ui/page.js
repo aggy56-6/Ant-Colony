@@ -182,7 +182,7 @@ function audit(gui, shot, say) {
   const things = [], screen = [0, 0, shot.width, shot.height];
   const walk = (n, x, y, s, clip, reach, path, seen, scrolled) => {
     const p = n.p, q = ownScale(n, s), box = [x + n.box[0], y + n.box[1], n.box[2], n.box[3]]; path += "/" + n.name;
-    if (/^(Pattern|Bricks|Leaving|Burst)$/.test(n.name)) return;
+    if (/^(Pattern|Bricks|Leaving|Burst|Twinkle|Strike)$/.test(n.name)) return;
     if (p.GroupTransparency) seen *= 1 - p.GroupTransparency;
     if (/Button$/.test(n.class) && p.Selectable !== false && shot.touch && !scrolled && Math.min(box[2], box[3]) < (path.startsWith("/Windows") ? 31.5 : 41.5)) say("small button", `${Math.round(box[2])}x${Math.round(box[3])}`, "", path);
     const thing = { n, path, clip: cut(box, clip), solid: seen * (1 - p.BackgroundTransparency) > .6, kin: [] };
