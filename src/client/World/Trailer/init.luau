@@ -141,10 +141,10 @@ local function clearStage(trove: Trove.Trove): ({ [string]: number }?, boolean) 
 			end
 		end
 		local character = player.Character
-		if character and not play then
+		if character then
 			for _, part in character:GetDescendants() do
 				if part:IsA("BasePart") then
-					part.LocalTransparencyModifier = 1
+					part.LocalTransparencyModifier = if play then 0 else 1
 				end
 			end
 		end
@@ -162,9 +162,12 @@ function Trailer.play(scene: string)
 	filming = true
 	local to = if only then only.keys[#only.keys].t else Shots.LENGTH
 	-- with tools/trailer's FilmClock the whole game is slowed already, this included
-	local rate = if Workspace:GetAttribute("FilmClock")
-		then 1
-		else math.clamp(tonumber(Workspace:GetAttribute("TrailerRate")) or 1, 0.05, 1)
+	-- (asked every frame: the clock may be set while a scene gets ready)
+	local function pace(): number
+		return if Workspace:GetAttribute("FilmClock")
+			then 1
+			else math.clamp(tonumber(Workspace:GetAttribute("TrailerRate")) or 1, 0.05, 1)
+	end
 	local tall = Workspace:GetAttribute("TrailerTall") == true
 	local trove = Trove.new()
 	local camera = Workspace.CurrentCamera :: Camera
@@ -242,22 +245,36 @@ function Trailer.play(scene: string)
 			end
 		end
 	end
+	local laid, theirs, lens = CFrame.identity, camera.CFrame, camera.FieldOfView -- for takes with a camera of their own
 	local lead = SLATE + (if only and Acts[only.scene] then Acts[only.scene].lead or 0 else 0)
 	local patience = PATIENCE
+	-- a take that needs long to get ready does so at full speed; then the server slows the clock
+	local roll = ReplicatedStorage:FindFirstChild("TrailerRoll") :: RemoteEvent?
+	local rolling, asked = not (only and Acts[only.scene] and Acts[only.scene].rush) or not roll, false
+	local function waiting(): boolean
+		return patience > 0 and (not rolling or (ready ~= nil and not ready()))
+	end
 	trove:add(function()
 		props:clean()
 	end)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Last.Value, function(dt: number)
 		if waited < lead then
 			waited += math.min(dt, SLOWEST) -- a scene may take a moment to build
-		elseif ready and patience > 0 and not ready() then
+		elseif waiting() then
 			patience -= math.min(dt, SLOWEST)
+			if not rolling and (not ready or ready()) then
+				if roll and not asked then
+					asked = true
+					roll:FireServer()
+				end
+				rolling = Workspace:GetAttribute("TrailerRolling") == true
+			end
 		elseif t < to then
-			t = math.min(to, t + math.min(dt, SLOWEST) * rate)
+			t = math.min(to, t + math.min(dt, SLOWEST) * pace())
 		else
 			after += dt
 		end
-		slate.Visible = waited < lead or (ready ~= nil and patience > 0 and not ready()) or t >= to
+		slate.Visible = waited < lead or waiting() or t >= to
 		local take = if only then only else Shots.at(t)
 		local since = if only then t else t - take.start :: number
 		if take ~= shown then
@@ -272,7 +289,12 @@ function Trailer.play(scene: string)
 			end
 		end
 		clear(
-			if act and (not tall or act.tall) and since < (act.hide or math.huge) then act.layers else nil,
+			if act
+					and (not tall or act.tall)
+					and since >= (act.show or 0)
+					and since < (act.hide or math.huge)
+				then act.layers
+				else nil,
 			act ~= nil and act.play == true and not tall
 		)
 		local view, fov = Shots.view(take, slot, since)
@@ -280,6 +302,13 @@ function Trailer.play(scene: string)
 			camera.CameraType = Enum.CameraType.Scriptable -- a spawning avatar takes it back
 			camera.CFrame = if tall then view * CFrame.Angles(0, 0, math.pi / 2) else view
 			camera.FieldOfView = if tall then fov * (take.tall or TALL) else fov
+			laid = camera.CFrame
+		end
+		if act and act.camera then
+			if camera.CFrame ~= laid then -- the game has moved it since
+				theirs, lens = camera.CFrame, camera.FieldOfView
+			end
+			view, fov = theirs, lens
 		end
 		aim()
 		if walks[take] then
@@ -287,8 +316,9 @@ function Trailer.play(scene: string)
 		end
 		if moveOn then
 			moveOn(since)
-			if act and act.camera then
+			if act and act.camera and camera.CFrame ~= laid then
 				view, fov = camera.CFrame, camera.FieldOfView
+				theirs, lens = view, fov
 			end
 			aim() -- the fight brings a camera of its own
 		end

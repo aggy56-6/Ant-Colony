@@ -36,7 +36,7 @@ function Draw([string]$name, [string]$text, [int]$size, [int]$edge) {
 	$g.Dispose(); $bmp.Dispose()
 	"$name ${w}x$h"
 }
-foreach ($word in 'BUILD', 'GROW', 'RESEARCH', 'UPGRADE', 'FIGHT', 'PROSPER', 'SURVIVE') { Draw $word.ToLower() $word 210 15 }
+foreach ($word in 'BUILD', 'GROW', 'HATCH', 'COMPETE', 'FIGHT', 'PROSPER', 'SURVIVE') { Draw $word.ToLower() $word 210 15 }
 Draw 'name' 'Ant Colony' 265 18
 Draw 'name_tall' "Ant`nColony" 330 22
 Draw 'play' 'Play now' 130 11

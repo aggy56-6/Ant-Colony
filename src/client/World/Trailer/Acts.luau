@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent.Parent
+local Territories = require(Shared.Config.Territories)
+local Ants = require(Shared.Models.Ants)
 local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
 local ContextBar = require(Client.World.ContextBar)
@@ -19,10 +21,12 @@ local Shots = require(script.Parent.Shots)
 
 export type Act = {
 	layers: { [string]: number }, -- interface layers left on, and how much larger than life
+	show: number?, -- when they come
 	hide: number?, -- when they go
 	-- (trove, plot, screen, colony colour); returns its step, and whether the take may begin
 	start: ((Trove.Trove, CFrame, Instance, Color3) -> ((number) -> (), (() -> boolean)?))?,
 	lead: number?, -- seconds behind the plain frame before the take
+	rush: boolean?, -- gets ready at full speed
 	camera: boolean?, -- brings a camera of its own; else the one in Shots is used
 	play: boolean?, -- as the player sees it: avatar, buttons, labels
 	tall: boolean?, -- its layers can stand upright in a tall picture
@@ -81,6 +85,7 @@ end
 local function minigame(id: string): Act
 	return {
 		layers = { MiniGame = 1 },
+		rush = true,
 		camera = true,
 		start = function(trove)
 			return Games.start(trove, id, tall())
@@ -95,6 +100,37 @@ local function fight(trove: Trove.Trove): (number) -> ()
 		{ bolas_spider = 3, moon_roller = 2, stag_beetle = 3, hornet = 4, soldier = 2 }
 	)
 end
+-- Workers that come towards the camera and go by on both sides of it, at the seconds in `PASSES`: tools/trailer/hits.ps1 lets
+-- them be heard.
+local PASSES = { 0.55, 0.9, 1.2, 1.5, 1.85, 2.15, 2.45, 2.8, 3.1, 3.4 }
+local function passersby(trove: Trove.Trove, plot: CFrame, _: Instance, color: Color3): (number) -> ()
+	local folder = trove:add(Instance.new("Folder"))
+	folder.Name = "Passersby"
+	local take = Shots.first("grow") :: Shots.Take
+	local home = Territories.plotCFrame(1)
+	local list = {}
+	for i, when in PASSES do
+		local view = plot * home:ToObjectSpace((Shots.view(take, 1, when)))
+		local ahead = (view.LookVector * V(1, 0, 1)).Unit
+		local side = if i % 2 == 0 then 1 else -1
+		local at = view.Position + ahead * 1.5 + ahead:Cross(Vector3.yAxis) * side * (3.6 + i % 3 * 0.7)
+		local rig = Ants.build(if i % 3 == 0 then "worker_crumb" else "worker", color, 1.05)
+		rig.model.Parent = folder
+		table.insert(list, { rig = rig, at = V(at.X, plot.Y + 0.24, at.Z), ahead = ahead, when = when })
+	end
+	folder.Parent = Workspace
+	local pose: Ants.State = { moving = 1, attack = 0, fly = false, gait = 0 }
+	return function(t: number)
+		for i, ant in list do
+			local gone = (ant.when - t) * 11
+			local at = ant.at + ant.ahead * gone
+			pose.gait = -gone / ant.rig.stride + i * 0.37
+			local frames: { CFrame } = {}
+			Ants.pose(ant.rig, CFrame.lookAt(at, at - ant.ahead), t + i, pose, frames, 0)
+			Workspace:BulkMoveTo(ant.rig.parts :: { any }, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end
+end
 local function collect()
 	Stores.collectNearest()
 end
@@ -102,6 +138,7 @@ end
 local acts: { [string]: Act } = {
 	build = {
 		layers = { Hud = 1, ContextBar = 1 },
+		show = 0.3, -- not over the crumb the camera comes out of
 		hide = 2.05,
 		start = function(trove, plot, screen)
 			-- the player's savings and Friend Boost stay out of the film
@@ -165,6 +202,11 @@ local acts: { [string]: Act } = {
 			{ at = 1.85, run = click },
 		},
 	},
+	grow = {
+		layers = {},
+		start = passersby,
+		cues = {},
+	},
 	trial = {
 		layers = { Trial = 0.95 },
 		start = function(trove)
@@ -181,6 +223,7 @@ local acts: { [string]: Act } = {
 	storm = {
 		layers = {},
 		lead = 5, -- the clouds need so long to gather
+		rush = true,
 		start = function(trove, _, screen, color)
 			return Storm.start(trove, Shots.MEADOW, color, screen)
 		end,

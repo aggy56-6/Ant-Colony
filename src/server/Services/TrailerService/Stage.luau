@@ -35,11 +35,13 @@ type Scene = {
 	setup: ((Colony) -> ())?, -- may take its time
 	before: ((Colony) -> ())?, -- `lead` seconds ahead of the take
 	lead: number?,
+	rush: boolean?, -- the client gets ready at full speed and says when the take begins
 	cues: { Cue }?,
 }
 
 local PAST_TUTORIAL = 100 -- value of the "tutorial" setting once it is over
 local SLATE = 0.5 -- the client's plain frame before a take
+local RUSH = 30 -- seconds a scene may take to get ready
 local FAST = 4 -- how fast the game runs while an army hatches
 local RIVALS = {
 	{ slot = 2, name = "Rustleg", color = 6 },
@@ -51,6 +53,8 @@ local RIVALS = {
 local EMBLEMS = { "leaf", "star", "crown", "sun", "moon" }
 
 local Stage = {}
+local roll = Instance.new("RemoteEvent") -- only in the film copy, so it is not among the game's Remotes
+roll.Name = "TrailerRoll"
 local sim = UnitService.sim
 local rng = Random.new(7) -- the same every time, so takes can be repeated
 
@@ -261,11 +265,11 @@ local scenes: { [string]: Scene } = {
 	},
 	tree_colony = { length = 2.5 },
 	tree_swarm = { length = 2.5 },
-	storm = { length = 8.4, setup = day }, -- with the time its clouds take
+	storm = { length = 3.4, setup = day, rush = true },
 	-- the games run behind the plain frame until their best moment comes
-	race = { length = 12, setup = day },
-	catch = { length = 9.5, setup = day },
-	dash = { length = 10.5, setup = day },
+	race = { length = 1.6, setup = day, rush = true },
+	catch = { length = 1.6, setup = day, rush = true },
+	dash = { length = 1.6, setup = day, rush = true },
 	arena = { length = 3.4, setup = day },
 	collect = {
 		length = 2.6,
@@ -366,7 +370,7 @@ local scenes: { [string]: Scene } = {
 				end,
 			},
 			{
-				at = 3.9, -- the last blow
+				at = 3.3, -- the last blow
 				run = function()
 					for _, u in sim.units do
 						if u.owner == "event" and u.def.tier >= 12 then
@@ -482,18 +486,34 @@ function Stage.film(name: string)
 		scene.before(mine)
 	end
 	task.wait(math.max(0.3, (scene.lead or 0) - SLATE))
-	Workspace:SetAttribute("FilmRate", rate)
-	Workspace:SetAttribute("TrailerScene", name)
+	if scene.rush then
+		local rolling, waited = false, 0
+		local heard = roll.OnServerEvent:Connect(function()
+			rolling = true
+		end)
+		Workspace:SetAttribute("TrailerScene", name)
+		while not rolling and waited < RUSH do
+			waited += task.wait()
+		end
+		heard:Disconnect()
+		Workspace:SetAttribute("FilmRate", rate)
+		Workspace:SetAttribute("TrailerRolling", true)
+	else
+		Workspace:SetAttribute("FilmRate", rate)
+		Workspace:SetAttribute("TrailerScene", name)
+	end
 	for _, cue in scene.cues or {} do
 		task.delay(math.max(0, SLATE + cue.at), cue.run, mine)
 	end
 	task.wait(SLATE * 2 + scene.length + 0.4)
 	Workspace:SetAttribute("FilmRate", 1)
+	Workspace:SetAttribute("TrailerRolling", nil)
 	capturing(mine, 1)
 	busy = false
 end
 
 function Stage.Start()
+	roll.Parent = ReplicatedStorage
 	-- the yard around the camera is loaded, not the yard around the avatar
 	local focus = Instance.new("Part")
 	focus.Name = "TrailerFocus"

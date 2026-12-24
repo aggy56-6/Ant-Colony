@@ -3,6 +3,7 @@
 -- Made for the trailer; in the game she comes to the Royal Court. Seconds are those of the take.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent.Parent
 local Ants = require(Shared.Models.Ants)
@@ -32,6 +33,14 @@ function Storm.start(trove: Trove.Trove, ground: CFrame, colony: Color3, screen:
 	trove:add(function()
 		Weather.set(nil)
 	end)
+	-- darker than the game's own storm, and what is far away is soft: the egg and the queen are what to look at
+	local gloom = trove:add(Instance.new("ColorCorrectionEffect"))
+	gloom.Brightness, gloom.Contrast, gloom.Saturation = -0.06, 0.12, -0.05
+	gloom.TintColor = rgb(196, 208, 242)
+	gloom.Parent = Lighting
+	local lens = trove:add(Instance.new("DepthOfFieldEffect"))
+	lens.FocusDistance, lens.InFocusRadius, lens.NearIntensity, lens.FarIntensity = 19, 14, 0, 0.75
+	lens.Parent = Lighting
 	local folder = trove:add(Instance.new("Folder"))
 	folder.Name = "Storm"
 	local rng = Kit.random("storm")

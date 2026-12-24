@@ -1,6 +1,6 @@
 # Minimal stdio client for Roblox Studio's MCP server.
 # -Calls: path to a JSON file holding an array of { "name": ..., "arguments": {...} }. Without it, only lists the tools.
-param([string]$Calls, [int]$TimeoutSec = 40, [long]$Place = 0)
+param([string]$Calls, [int]$TimeoutSec = 40, [string]$Place = "")
 $ErrorActionPreference = 'Stop'
 $info = New-Object System.Diagnostics.ProcessStartInfo
 $info.FileName = 'cmd.exe'
@@ -26,7 +26,7 @@ function Invoke-Rpc($method, $params) {
 	while ($true) {
 		$task = $p.StandardOutput.ReadLineAsync()
 		$left = [int][math]::Max(1, ($until - (Get-Date)).TotalMilliseconds)
-		if (-not $task.Wait($left)) { throw "$method timed out" }
+		if (-not $task.Wait($left)) { throw "$method $($params.name) (call $mine) timed out" }
 		if ($null -eq $task.Result) { throw "server closed during $method" }
 		try { $m = $task.Result | ConvertFrom-Json } catch { continue }
 		if ($m.id -eq $mine -and -not $m.method) { return $m }
@@ -40,7 +40,7 @@ try {
 	if ($Place) {
 		for ($i = 0; $i -lt 20 -and -not $studio; $i++) {
 			$text = (Invoke-Rpc 'tools/call' @{ name = 'list_roblox_studios'; arguments = @{} }).result.content[0].text
-			try { $studio = ($text | ConvertFrom-Json).studios | Where-Object { $_.placeId -eq $Place } | Select-Object -First 1 -ExpandProperty id } catch {}
+			try { $studio = ($text | ConvertFrom-Json).studios | Where-Object { "$($_.placeId)" -eq $Place -or $_.name -eq $Place } | Select-Object -First 1 -ExpandProperty id } catch {}
 			if (-not $studio) { Start-Sleep -Milliseconds 500 }
 		}
 		if (-not $studio) { throw "place $Place is not open in Studio: $text" }
