@@ -326,6 +326,9 @@ local function run(t, minutes, seed)
 		RedeemCode = function(i)
 			request(i, "RedeemCode", pick({ "FIRSTDIG", "sugarrush", "nope" }))
 		end,
+		ClaimAway = function(i)
+			request(i, "ClaimAway")
+		end,
 		ClaimWelcome = function(i)
 			request(i, "ClaimWelcome")
 		end,

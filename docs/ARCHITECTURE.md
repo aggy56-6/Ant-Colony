@@ -85,15 +85,15 @@ The shop restocks every `Game.SHOP_RESTOCK` seconds of the wall clock, so at the
 
 A tile is 2 studs and a plot 96 x 96 of them, sold in chunks of 12 x 12. Building models are drawn at 3 studs per tile and shrunk by `Models/Buildings`. Saves from before (version 1) are converted in `Data/Template`.
 
-Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`); that is emptied by hand too. Only the Auto Collect pass collects by itself; it also lets its owner carry half as much again. The reach of a building is a square (`Grid.distance`).
+Foragers are emptied by hand (`World/Stores`): a tap, or the `collect` key within reach. Haulers bring what is in reach of a Granary into it (`building.goods`), where one tap empties it all. Only the Auto Collect pass collects by itself; it also gives its owner room for half as much again. The reach of a building is a square (`Grid.distance`).
 
-Everything that holds goods has a limit, and nothing is ever lost at one:
+There is one limit for each kind of goods, for all a colony has of it: carried, in foragers and in granaries together. So one round empties everything, one trip sells it, and nothing is ever lost.
 
-- **A forager** holds `FORAGER_CAP_SECONDS` of its own output (`forage.cap`), then stops.
-- **A granary** holds `storage.cap`. `Production.share` splits the room between the foragers it reaches in proportion to what they have; when it is full they fill their own baskets. More granaries share the load.
-- **The player** (`data.materials`) carries a set amount of each material: `CARRY_SECONDS` of the catalogue output of every built forager that makes it, times `goods.carry` (`Production.carry`, `Economy.limit`). Two Crumb Piles carry twice as many Crumbs; goods nobody here makes get as much room as the best of the others. `BuildingService.addMaterial` is the only way in and returns how much fitted; the caller keeps the rest where it was. An ally gets what fits, and a building with more goods in it than fit can't be stashed or sold. A save from before the limit keeps what it has. One notice comes with the first goods at their limit and one when all are.
-- Crafting uses goods in granaries too (`Economy.owned`), since some recipes need more than anyone carries.
-- In each haul (`ProductionService`, also for the time away) Auto Collect fills what the player carries, then the granaries take the overflow. Goods that Auto Sell is about to sell need no room and are sold in the same moment.
+- **The limit** (`Production.carry`, `Economy.limit`): `CARRY_SECONDS` of the catalogue output of every built forager that makes it, plus `storage.cap` for every granary, shared between the foragers it reaches by their output; all of that times `goods.carry`. Goods nobody here makes get as much room as the best of the others.
+- **Foragers stop at it.** `ProductionService.settle` gives each a whole `output.cap`; those of one kind add up to exactly the room left and are reached at the same moment (`Production.caps`). Collecting and hauling lower a cap by what they take, so only a sale, crafting, gifts, and changed rates or limits need settling again (`Bus.goodsChanged`, `refresh`). A label then says "Full: sell Crumbs".
+- `BuildingService.addMaterial` is the only way into the player's hands. Goods from the colony's own buildings always fit; pass `outside` for others, of which only what there is room for comes. A save with more than the limit keeps it, and work goes on once enough is sold.
+- Crafting uses goods in granaries too (`Economy.owned`). `tests/integration/stores.spec` checks that every recipe fits into a colony of its time.
+- Goods that Auto Sell sells are gone in the same haul that brought them.
 
 `derived.carry` and `derived.storageCap` tell the client; `Facts.fill` and `Facts.stash` turn them into the text, the bar and the colour used everywhere. After a change to caps, rates or offline time run `lune run tools/pacing`: its goods/s column says how long a cap lasts.
 
@@ -109,8 +109,8 @@ Every forager has `jobs` (2 for the first Commons, 15 and more from Epic on, 78 
 
 - **Digging.** Only buildings that had diggers when the player left are finished, at the time their countdown said; those diggers then rest. What waited in the queue starts at the return (`BuildingService.digAway`). It reads the saved `doneAt` alone, so after a crash it continues from the last autosave. Wild colonies never leave.
 - **Research** works alike: what was being learned finishes, the queue goes on (and is paid) at the return.
-- **Foragers** earn for `offline.minutes`, one dug meanwhile from the moment it was finished (`ProductionService.onOpen`).
-- **The welcome window** (`UI/Welcome`) greets everyone at every return, also when nothing was earned; not on the first visit and not during the tutorial. Services add to `ProductionService.away(colony)` before the client is ready; whatever is in there is shown. It is the only window that opens by itself at joining: the daily reward is a button in it.
+- **Foragers** work until the limit for their goods is reached, one dug meanwhile from the moment it was finished (`ProductionService.onOpen`). The limit counts `offline.room` times for that (instincts, and twice with the Night Shift pass). With Auto Collect and Auto Sell together goods are sold as they are made, for `offline.minutes`.
+- **The welcome window** (`UI/Welcome`) greets everyone who was away for `AWAY_GREET` seconds, in the tutorial too. What it says is state, `derived.away`, and stays until claimed: it used to be a one-shot effect, which arrived together with the first snapshot, before the interface existed, and was dropped. Never send news of joining as an effect. Its Claim button (`ClaimAway`) empties every forager and granary into the player's hands; closed any other way, the goods wait where they are and are offered again next time. Services add to `ProductionService.away(colony)` in `Bus.joined`. It is the only window that opens by itself at joining: the daily reward is a button in it.
 
 ## Ants in the base
 

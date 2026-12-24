@@ -80,19 +80,14 @@ local function advice(summary: Summary): Note?
 	if not foragers then
 		return { icon = "gift", text = "Foragers keep working while you are away. Build one!" }
 	elseif summary.limit then
-		local ways: { string } = {}
-		for _, id in { "offline_1", "offline_2" } do
-			if #ways == 0 and not me.research.done[id] then
-				table.insert(ways, `the {Research.byId[id].name} instinct`)
-			end
-		end
-		if not me.passes.night_shift then
-			table.insert(ways, "the Night Shift pass")
-		end
-		local longer = if #ways > 0 then ` Longer with {table.concat(ways, " or ")}.` else ""
+		-- the instinct and the pass share a name, and both help
+		local longer = if not me.research.done.offline_1 or not me.passes.night_shift
+			then " Longer with Night Shift!"
+			elseif not me.research.done.offline_2 then ` Longer with {Research.byId.offline_2.name}!`
+			else ""
 		return {
 			icon = "night",
-			text = `Auto Sell goes on for {summary.limit // 360 / 10} hours without you.{longer}`,
+			text = `Your Auto passes go on for {summary.limit // 360 / 10} hours.{longer}`,
 		}
 	elseif summary.full and not granary then
 		return { icon = "stash", text = "No room was left. A Granary next to your foragers makes more!" }
@@ -171,6 +166,19 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	if sold > 0 then
 		icon("sugar", "+" .. Format.short(sold), "dew")
 	end
+	local worth = 0
+	local goods = summary.goods
+	for _, id in Economy.dearest(goods) do
+		if goods[id] >= 1 and Materials.byId[id] then
+			worth += Economy.saleValue(
+				id,
+				goods[id],
+				State.world.market.prices[id] or 1,
+				me.derived.incomeMult
+			)
+			tile(Icons.view("m:" .. id, nil, 0.08), "+" .. Format.short(goods[id]), Materials.byId[id].color)
+		end
+	end
 	local built = 0
 	for _, def in Buildings.list do
 		local n = if summary.built then summary.built[def.id] or 0 else 0
@@ -197,20 +205,6 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	if (summary.quests or 0) > 0 then
 		icon("quests", `+{summary.quests} Amber`, "honey")
 	end
-	local worth = 0
-	local goods = summary.goods
-	for _, id in Economy.dearest(goods) do
-		if goods[id] >= 1 and Materials.byId[id] then
-			worth += Economy.saleValue(
-				id,
-				goods[id],
-				State.world.market.prices[id] or 1,
-				me.derived.incomeMult
-			)
-			tile(Icons.view("m:" .. id, nil, 0.08), "+" .. Format.short(goods[id]), Materials.byId[id].color)
-		end
-	end
-
 	-- One big line says the best of it, the rest is in the tiles.
 	local amber = (summary.amber or 0) + (summary.quests or 0)
 	local big, small = "All is well!", "Nothing new, but your ants are happy to see you"
@@ -251,7 +245,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	Ui.fit(
 		if summary.seconds < 60
 			then `Good to see you again, {name}`
-			else `{name}, your colony worked for {Format.time(summary.seconds)} without you`,
+			else `{name}, you were away for {Format.time(summary.seconds)}`,
 		23,
 		{
 			Size = UDim2.new(1, 0, 0, 28),

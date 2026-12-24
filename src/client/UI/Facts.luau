@@ -101,7 +101,7 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 		table.insert(out, { icon = "worker", text = `Needs {def.jobs or 1} workers` })
 		table.insert(out, {
 			icon = "stash",
-			text = `Room for {Format.short(def.rate / 10 * Game.CARRY_SECONDS)} more {material.name}`,
+			text = `Room for {Format.short(def.rate / 10 * Game.CARRY_SECONDS)} more`,
 		})
 	end
 	if def.majors and def.majors > 0 then

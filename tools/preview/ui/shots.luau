@@ -377,7 +377,7 @@ local SHOTS = {
 			for i, s in
 				{
 					{ "crumb_pile", "36/720", 0.1, false, "E", { 2, 2 } },
-					{ "leaf_station", "Full: sell Leaf Cuts", 1, false, nil, { 1, 3 } },
+					{ "leaf_station", "Full: sell Leaf Cuts", 1, true, nil, { 1, 3 } },
 					{ "honey_pot", "Full! 4.2K", 1, true, nil, { 4, 4 } },
 					{ "elder_root", "Not working", 0, false, nil, { 0, 7 } },
 					{ "granary", "3.2K", 0.4, false, "E" },
