@@ -12,7 +12,7 @@ local Rarity = {
 		Divine = Color3.fromRGB(255, 225, 120),
 		Titan = Color3.fromRGB(60, 230, 200),
 	} :: { [string]: Color3 },
-	-- How often a rotating shop slot shows an item of this rarity, before luck, until the player's tier is Rare. Luck
+	-- How often a rotating shop slot shows an item of this rarity, before luck. Luck
 	-- multiplies every weight from the player's own tier on, and never Uncommon.
 	shopWeight = {
 		Common = 0,
@@ -22,11 +22,12 @@ local Rarity = {
 		Legendary = 9,
 		Mythic = 3.5,
 		Secret = 1.4,
-		Divine = 0.5,
-		Titan = 0.1,
+		Divine = 0.25,
+		Titan = 0.04,
 	} :: { [string]: number },
-	-- The shop grows with the player, whose tier is the rarity of the best forager they have. What lies `n` rarities above
-	-- it weighs climb[n + 1]; what lies n below has fade[n] and comes in bigger piles.
+	-- The shop grows with the player. Their tier is the rarity of the best forager they have, or a better one that they
+	-- earn in `easy` seconds. What lies n rarities above it weighs climb[n + 1] or more; what lies n below has fade[n] and comes in bigger piles.
+	easy = 600,
 	climb = { 40, 5, 1, 0.2 },
 	fade = { 45, 35, 25, 20 },
 	-- Share of `climb` for the greatest finds, so that they stay a moment to remember.

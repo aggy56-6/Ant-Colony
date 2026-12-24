@@ -96,6 +96,7 @@ local function restock(colony: Colony)
 	shop.tier = Stock.tier(colony.data)
 	local slots, steps = math.floor(colony:stat("shop.slots")), math.floor(colony:stat("shop.steps"))
 	local new = Stock.restock(colony.data, colony:stat("shop.luck"), slots, steps, roll)
+	local there = shop.wish ~= nil and findItem(colony, shop.wish) ~= nil
 	colony:set({ "shop" }, {
 		restockAt = nextDelivery(),
 		items = new.items,
@@ -105,7 +106,7 @@ local function restock(colony: Colony)
 		wishSince = new.wishSince,
 	})
 	local wish = if shop.wish then findItem(colony, shop.wish) else nil
-	if wish and wish.stock > 0 then
+	if wish and wish.stock > 0 and not there then
 		colony:toast("good", `Your wish came true: {Buildings.get(wish.id).name} is in the shop!`)
 	end
 	autoBuy(colony)

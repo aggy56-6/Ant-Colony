@@ -35,35 +35,35 @@ function Stock.open(data: Types.Profile, def: Types.BuildingDef): boolean
 end
 
 -- The rarity of the best forager they ever had, as long as an hour's earnings would pay for one: a gift alone must not
--- take the cheap things off a beginner's shelves.
+-- take the cheap things off a beginner's shelves. Also a better one that they can easily pay for, or the shop would keep
+-- a player back who was unlucky once.
 function Stock.tier(data: Types.PlayerState): number
-	local best = 1
+	local owned = 1
 	for id in data.index do
 		local def = Buildings.byId[id]
 		if def and def.kind == "forager" then
-			best = math.max(best, RANK[def.rarity])
+			owned = math.max(owned, RANK[def.rarity])
 		end
 	end
-	if best > data.shop.tier then
-		local hourly = Economy.hourly(data, {})
-		while best > data.shop.tier and (cheapest[Rarity.order[best]] or 0) > hourly do
-			best -= 1
+	local tier, hourly = data.shop.tier, Economy.hourly(data, {})
+	for rank = tier + 1, #Rarity.order do
+		local cost = cheapest[Rarity.order[rank]]
+		if cost <= hourly * (if rank <= owned then 1 else Rarity.easy / 3600) then
+			tier = rank
 		end
 	end
-	return math.max(best, data.shop.tier)
+	return tier
 end
 
 function Stock.weight(rarity: string, tier: number, luck: number): number
 	local rank, base = RANK[rarity], Rarity.shopWeight[rarity]
 	if base == 0 then
 		return 0
-	elseif tier < RANK.Rare then
-		return if rarity == "Uncommon" then base else base * luck
 	elseif rank < tier then
 		return Rarity.fade[math.min(tier - rank, #Rarity.fade)]
 	end
 	local climb = Rarity.climb[math.min(rank - tier + 1, #Rarity.climb)]
-	return climb * (Rarity.scarce[rarity] or 1) * luck
+	return math.max(base, climb * (Rarity.scarce[rarity] or 1)) * (if rarity == "Uncommon" then 1 else luck)
 end
 
 local function length(rarity: string, tier: number): number

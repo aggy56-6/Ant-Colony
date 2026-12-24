@@ -118,6 +118,10 @@ return function(h, shared)
 		bonus = { day = now // 86400, drops = 7, land = true },
 		shop = {
 			restockAt = now + 187,
+			tier = 4,
+			since = { Legendary = 3, Mythic = 2 },
+			wish = "crystal_grotto",
+			wishSince = 0,
 			items = {
 				{ id = "crumb_pile", stock = 8 },
 				{ id = "seed_cache", stock = 6 },
