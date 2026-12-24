@@ -382,7 +382,8 @@ end
 local function follow(raid: Raid, now: number)
 	local land = World.root.territories[raid.place]
 	if
-		not raid.won and (not ready(raid.victim) or (not isHome(raid.place) and land.owner ~= raid.victim.id))
+		not raid.won
+		and (BotService.isCalm(raid.victim) or (not isHome(raid.place) and land.owner ~= raid.victim.id))
 	then
 		close(raid)
 		return
