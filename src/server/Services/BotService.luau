@@ -34,6 +34,7 @@ type Bot = {
 	target: number, -- the strength its soldiers should have
 	homeLostAt: number?,
 }
+type Known = { level: number, points: number }
 
 local HOUR = 3600
 
@@ -45,7 +46,7 @@ local arrivals = 0
 local nextArrival: number? = nil -- nil while nobody is here to see it
 local manual: number? = nil -- set by /bots
 local lastName = ""
-local known: { [string]: { level: number, points: number } } = {} -- what each has learned in this yard, by name
+local known: { [string]: Known } = {} -- what each has learned in this yard, by name
 local returning: string? = nil -- driven out, and next to move in again
 local mounds: { [string]: number } = {} -- wild colony id -> when beating its mound last taught it something
 local beat = 0
@@ -57,6 +58,20 @@ local yard: Warlord.Yard =
 
 local function between(range: { number }): number
 	return rng:NextNumber(range[1], range[2])
+end
+
+local function levelOf(name: string): number
+	local row = known[name]
+	return if row then row.level else 1
+end
+
+local function find(id: string): Bot?
+	for _, bot in bots do
+		if bot.colony.id == id then
+			return bot
+		end
+	end
+	return nil
 end
 
 ---------------------------------------------------------------- people
@@ -209,20 +224,6 @@ end
 
 ---------------------------------------------------------------- learning
 
-local function levelOf(name: string): number
-	local row = known[name]
-	return if row then row.level else 1
-end
-
-local function find(id: string): Bot?
-	for _, bot in bots do
-		if bot.colony.id == id then
-			return bot
-		end
-	end
-	return nil
-end
-
 -- Its level shows in its name and on its plot.
 local function wear(bot: Bot)
 	local level, colony = levelOf(bot.name), bot.colony
@@ -238,7 +239,7 @@ function BotService.learn(id: string, points: number)
 	if not bot then
 		return
 	end
-	local row = known[bot.name] or { level = 1, points = 0 }
+	local row: Known = known[bot.name] or { level = 1, points = 0 }
 	known[bot.name] = row
 	row.points += points
 	local before = row.level

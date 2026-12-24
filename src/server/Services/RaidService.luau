@@ -446,8 +446,11 @@ local function want(def: Types.TerritoryDef, retake: Types.Retake, now: number)
 		holds[def.id] = nil
 		return
 	end
-	local hold = holds[def.id]
-	if not hold or hold.holder ~= holder.id then
+	local held: Hold? = holds[def.id]
+	local hold: Hold
+	if held and held.holder == holder.id then
+		hold = held
+	else
 		hold = { holder = holder.id, attempt = 1, nextAt = now + between(retake.every) }
 		holds[def.id] = hold
 	end
@@ -495,7 +498,7 @@ end
 
 -- For the Studio commands: the next raid on this player, now. False when nothing fits.
 function RaidService.now(colony: Colony, big: boolean): boolean
-	local row = watches[colony] or { nextAt = 0, count = 0, losses = 0 }
+	local row: Watch = watches[colony] or { nextAt = 0, count = 0, losses = 0 }
 	watches[colony] = row
 	row.nextAt = Clock.now() + between(Raids.GAP)
 	return strike(colony, row, big)
