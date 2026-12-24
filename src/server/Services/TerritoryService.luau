@@ -62,6 +62,7 @@ local TerritoryService = {}
 local sim = UnitService.sim
 local states: { [string]: State } = {}
 local list: { State } = {}
+local alarms: { [string]: boolean } = {} -- colonies whose own mound raiders are heading for
 local rng = Random.new()
 
 for _, def in Territories.list do
@@ -461,6 +462,68 @@ function TerritoryService.suspend(id: string, suspended: boolean)
 	end
 end
 
+---------------------------------------------------------------- raids, for RaidService
+
+-- Calls the resting soldiers of a colony onto its mound for as long as raiders are on their way there.
+function TerritoryService.alarm(id: string, on: boolean)
+	alarms[id] = if on then true else nil
+end
+
+-- What a player's colony could field at its best lately, and how much of it flies.
+function TerritoryService.peak(id: string): (number, number)
+	local peak = peaks[id]
+	if peak then
+		return peak.strength, peak.air
+	end
+	return 0, 0
+end
+
+-- Strength of the wild ants that want this place back, the `attempt`th time in a row.
+function TerritoryService.retakers(id: string, holder: string, attempt: number): { Types.Posting }
+	local state = states[id]
+	local retake = state.kind.retake :: Types.Retake
+	local own, air = TerritoryService.peak(holder)
+	local against = if state.kind.matches
+		then Lineup.strength(Lineup.garrison(state.kind, strongest()))
+		else own
+	local share = math.min(retake.most, retake.share + retake.grows * (attempt - 1))
+	local heads = math.min(retake.count[2], retake.count[1] + 2 * (attempt - 1))
+	return Lineup.party(state.kind.reinforcements[1].units, heads, against * share, air, {})
+end
+
+-- They climb out of the ground beside the circle, like reinforcements, but of nobody's garrison.
+function TerritoryService.assault(id: string, party: { Types.Posting }): { Unit }
+	local zone = states[id].zone
+	local side, r = rng:NextNumber(0, 2 * math.pi), zone.radius + REINFORCE_FROM
+	local units: { Unit } = {}
+	for _, row in party do
+		local hp, damage = Lineup.scales(row.boost)
+		for _ = 1, row.count do
+			local seat = #units + 1
+			local a = side + (seat // 2) * (if seat % 2 == 0 then 5 else -5) / r
+			units[seat] = UnitService.spawnNpc({
+				owner = "neutral",
+				unit = row.unit,
+				zone = zone,
+				seat = seat,
+				x = zone.x + math.cos(a) * r,
+				z = zone.z + math.sin(a) * r,
+				hpScale = hp,
+				damageScale = damage,
+				elite = (row.boost or 1) >= WAR.ELITE,
+				raider = true,
+			})
+		end
+	end
+	return units
+end
+
+-- Whether somebody's fight for this place, or an event, leaves no room for a raid.
+function TerritoryService.fought(id: string): boolean
+	local state = states[id]
+	return state.suspended or state.pub.contested or state.pub.capturer ~= nil
+end
+
 ---------------------------------------------------------------- capturing
 
 local function capturingElsewhere(here: State, id: string): number
@@ -613,7 +676,8 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 		if pub.capturer ~= leader then
 			put(state, "capturer", leader)
 			local owner = ColonyService.resident(pub.owner)
-			if owner then
+			local raider = ColonyService.resident(leader)
+			if owner and not (raider and raider.wild) then -- raids are announced by RaidService
 				local place = if state.def.kind == "Home" then "the mound you occupy" else state.def.name
 				owner:toast("bad", `{nameOf(leader)} is attacking {place}!`)
 			end
@@ -641,6 +705,21 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 		finish(state, leader)
 	elseif state.wild and state.wave < waves and pub.progress >= (state.wave + 1) / (waves + 1) then
 		reinforce(state, leader)
+	end
+end
+
+-- Wild ants have come to win a place back from its holder. Their garrison returns the moment the flag is down.
+local function reclaim(state: State, dt: number)
+	local pub = state.pub
+	put(state, "capturer", "neutral")
+	put(state, "progress", math.max(0, pub.progress - dt / state.kind.captureTime))
+	if pub.progress <= 0 then
+		local loser = ColonyService.resident(pub.owner :: string)
+		setOwner(state, nil)
+		garrison(state)
+		if loser then
+			loser:toast("bad", `The wild ants took back {state.def.name}`)
+		end
 	end
 end
 
@@ -734,8 +813,16 @@ local function withoutOnlookers(state: State, crowd: Crowd): Crowd
 	return out
 end
 
--- `enemies` counts event creatures standing here, `army` everyone with orders to be here.
-local function update(state: State, crowd: Crowd, enemies: number, army: { [string]: Force }?, dt: number)
+-- `enemies` counts event creatures standing here, `army` everyone with orders to be here, `intruders` wild ants that want
+-- the place back.
+local function update(
+	state: State,
+	crowd: Crowd,
+	enemies: number,
+	army: { [string]: Force }?,
+	intruders: number,
+	dt: number
+)
 	local pub = state.pub
 	local safe = state.zone.safeFor
 	if safe then
@@ -772,7 +859,12 @@ local function update(state: State, crowd: Crowd, enemies: number, army: { [stri
 		return
 	end
 	state.leader = nil
-	if not contested and not (visitors and blocked) then
+	if intruders > 0 and pub.owner then
+		put(state, "contested", visitors)
+		if not visitors then
+			reclaim(state, dt)
+		end
+	elseif not contested and not (visitors and blocked) then
 		local leader = if visitors and not controllerSide then leaderOf(state, crowd) else nil
 		state.leader = leader
 		if leader then
@@ -808,6 +900,7 @@ local function step(dt: number)
 	local armies: { [string]: { [string]: Force } } = {}
 	local crowds: { [string]: Crowd } = {}
 	local enemies: { [string]: number } = {}
+	local intruders: { [string]: number } = {}
 	for _, u in sim.units do
 		local zone = u.zone
 		if not u.alive then
@@ -833,6 +926,8 @@ local function step(dt: number)
 			crowd[u.owner] = (crowd[u.owner] or 0) + 1
 		elseif u.owner == "event" and goal then
 			enemies[goal.id] = (enemies[goal.id] or 0) + 1
+		elseif u.raider and goal and (u.x - goal.x) ^ 2 + (u.z - goal.z) ^ 2 <= goal.radius ^ 2 then
+			intruders[goal.id] = (intruders[goal.id] or 0) + 1
 		end
 	end
 	local now = Clock.now()
@@ -842,10 +937,14 @@ local function step(dt: number)
 				forgive(state, id)
 			end
 		end
-		update(state, crowds[state.def.id] or {}, enemies[state.def.id] or 0, armies[state.def.id], dt)
+		local id = state.def.id
+		update(state, crowds[id] or {}, enemies[id] or 0, armies[id], intruders[id] or 0, dt)
 		local host = if state.def.kind == "Home" then resident(state) else nil
 		if host then
-			UnitService.setRally(host, state.pub.owner ~= nil or state.pub.capturer ~= nil)
+			UnitService.setRally(
+				host,
+				state.pub.owner ~= nil or state.pub.capturer ~= nil or alarms[host.id] == true
+			)
 		end
 	end
 end
@@ -853,7 +952,7 @@ end
 ---------------------------------------------------------------- lifecycle
 
 -- Whether this colony is so much stronger than the one it wants to attack that it has to leave them their front camp.
-local function outclasses(colony: Colony, victim: Colony): boolean
+function TerritoryService.outclasses(colony: Colony, victim: Colony): boolean
 	local mine, theirs = peaks[colony.id], peaks[victim.id]
 	return mine ~= nil
 		and theirs ~= nil
@@ -881,7 +980,7 @@ function TerritoryService.canTarget(colony: Colony, id: string, defy: boolean?):
 		return false, `You gave this up. Try again in {Format.time(math.max(1, pause - Clock.now()))}`
 	end
 	if state.def.kind == "TwigCamp" and host and owner == host.id and not host.wild and not colony.wild then
-		if not sim:friendly(colony.id, host.id) and outclasses(colony, host) then
+		if not sim:friendly(colony.id, host.id) and TerritoryService.outclasses(colony, host) then
 			return false, `{host.displayName} is far weaker. Leave them their camp`
 		end
 	end

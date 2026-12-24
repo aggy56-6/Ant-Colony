@@ -15,6 +15,7 @@ local root: Types.WorldState = {
 	nightMarket = { open = false, changesAt = 0, items = {} },
 	trial = { opening = 0, open = false, changesAt = 0 },
 	allies = {},
+	raids = {},
 	leaders = {},
 }
 for slot = 1, Game.MAX_PLAYERS do
