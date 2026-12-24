@@ -72,8 +72,8 @@ end
 
 -- Lays an interface layer out for the 16:9 picture that is cut from the middle of a wider window.
 local function frameLayer(layer: Instance, zoom: number)
-	local root = layer:FindFirstChildWhichIsA("Frame")
-	local scale = root and root:FindFirstChildWhichIsA("UIScale")
+	local root = (layer:FindFirstChildWhichIsA("Frame") :: any) :: Frame?
+	local scale = root and (root:FindFirstChildWhichIsA("UIScale") :: any) :: UIScale?
 	if root and scale then
 		local size = (Workspace.CurrentCamera :: Camera).ViewportSize
 		scale.Scale = View.scale * zoom
@@ -113,7 +113,7 @@ local function clearStage(trove: Trove.Trove): ({ [string]: number }?, boolean, 
 	-- every frame: labels come and go with the distance, and the avatar resets itself. `keep` are layers the take shows
 	-- `play` is the player's own view: everything but what is in NEVER; `body` shows the avatar
 	return function(keep: { [string]: number }?, play: boolean, body: boolean)
-		for _, child in gui:GetChildren() do
+		for _, child in gui:GetChildren() :: { any } do
 			if child:IsA("LayerCollector") and child.Name ~= STEP then
 				local on = if play
 					then not NEVER[child.Name] and not hidden[child]
@@ -133,18 +133,19 @@ local function clearStage(trove: Trove.Trove): ({ [string]: number }?, boolean, 
 		end
 		-- farms that glow when they are full tell a player something, and a film nothing
 		local glow = Workspace:FindFirstChild("FullGlow")
-		for _, pillar in if glow and not play then glow:GetChildren() else {} do
+		local pillars: { Instance } = if glow and not play then glow:GetChildren() else {}
+		for _, pillar in pillars do
 			(pillar :: BasePart).LocalTransparencyModifier = 1
 			local lamp = pillar:FindFirstChildOfClass("PointLight")
 			if lamp then
-				lamp.Enabled = false
+				(lamp :: PointLight).Enabled = false
 			end
 		end
 		local character = player.Character
 		if character then
 			for _, part in character:GetDescendants() do
 				if part:IsA("BasePart") then
-					part.LocalTransparencyModifier = if body then 0 else 1
+					(part :: BasePart).LocalTransparencyModifier = if body then 0 else 1
 				end
 			end
 		end
@@ -217,10 +218,11 @@ function Trailer.play(scene: string)
 	local folder = trove:add(Instance.new("Folder"))
 	folder.Name = STEP
 	folder.Parent = Workspace
+	local takes: { Shots.Take } = if only then { only } else Shots.takes
 	-- built before the first frame, so that no cut has to wait for them
 	local walks: { [Shots.Take]: (number) -> () } = {}
 	local crowds: { [Shots.Take]: Folder } = {}
-	for _, take in if only then { only } else Shots.takes do
+	for _, take in takes do
 		if take.walk then
 			local crowd = Instance.new("Folder")
 			walks[take] = column(take.walk, Shots.frame(take, slot), color, crowd)
@@ -238,7 +240,7 @@ function Trailer.play(scene: string)
 	local ready: (() -> boolean)? = nil
 	-- built now as well; an opening one and a closing one
 	local veils: { [string]: (number, boolean) -> () } = {}
-	for _, take in if only then { only } else Shots.takes do
+	for _, take in takes do
 		for _, kind in { take.enter or "", take.leave or "" } do
 			if kind ~= "" and not veils[kind] then
 				veils[kind] = Veil.new(trove, kind :: Veil.Kind, color)

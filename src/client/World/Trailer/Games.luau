@@ -54,14 +54,14 @@ function Games.start(trove: Trove.Trove, id: string, tall: boolean): ((number) -
 		if tall and yard then
 			for _, thing in yard:GetDescendants() do
 				if thing:IsA("BillboardGui") then
-					thing.Enabled = false
+					(thing :: BillboardGui).Enabled = false
 				end
 			end
 		end
 		local gui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
 		local hint = gui and gui:FindFirstChild("Hint", true)
 		if hint and hint:IsA("GuiObject") then
-			hint.Visible = false
+			(hint :: GuiObject).Visible = false
 		end
 	end
 	return clean, function()

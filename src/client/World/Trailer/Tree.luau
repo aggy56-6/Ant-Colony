@@ -76,7 +76,7 @@ function Tree.start(
 	})
 	for _, thing in page:GetDescendants() do -- its dark edges would lie over the clips
 		if thing.Name == "Dusk" and thing:IsA("Frame") then
-			thing.Visible = false
+			(thing :: Frame).Visible = false
 		end
 	end
 	local a, b = Layout.places[from], Layout.places[to]

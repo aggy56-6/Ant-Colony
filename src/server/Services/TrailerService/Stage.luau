@@ -197,9 +197,7 @@ local function harvest(at: number, x: number, z: number): Cue
 				end
 			end
 			if best then
-				BuildingService.harvest(colony, best, function()
-					return math.huge
-				end)
+				BuildingService.harvest(colony, best)
 			end
 		end,
 	}
@@ -419,7 +417,6 @@ local function prepare(colony: Colony)
 	colony:set({ "identity", "name" }, "Sunny Mound")
 	ColonyService.publishIdentity(colony)
 	colony:set({ "settings", "showHealth" }, false)
-	colony.data.protectedUntil = 0
 	sim.calm[colony.id] = nil :: any
 	local list = { colony }
 	for i, r in RIVALS do
@@ -502,7 +499,7 @@ function Stage.film(name: string)
 		Workspace:SetAttribute("FilmRate", rate)
 		Workspace:SetAttribute("TrailerScene", name)
 	end
-	for _, cue in scene.cues or {} do
+	for _, cue in (scene.cues or {}) :: { Cue } do
 		task.delay(math.max(0, SLATE + cue.at), cue.run, mine)
 	end
 	task.wait(SLATE * 2 + scene.length + 0.4)
