@@ -1,7 +1,7 @@
 -- The rules of the minigames at the ant mound (Logic/Games): the same on every machine, and prizes that fit the skill.
 local Harness = require("../harness")
 local Gamers = require("../support/gamers")
-local IDS = { "ant_race" }
+local IDS = { "ant_race", "leaf_catch" }
 
 local h = Harness.new({})
 local Minigames = h:shared("Config/Minigames")
