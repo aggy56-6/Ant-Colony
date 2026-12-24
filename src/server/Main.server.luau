@@ -23,6 +23,7 @@ local ORDER = {
 	"ChallengeService",
 	"MinigameService",
 	"TrialService",
+	"PrestigeService",
 	-- war
 	"UnitService",
 	"ProtectionService",

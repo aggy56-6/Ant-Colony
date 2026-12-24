@@ -19,6 +19,7 @@ local Units = require(Shared.Config.Units)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Ascend = require(UI.Ascend)
 local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
 local Chat = require(UI.Chat)
@@ -262,6 +263,10 @@ local handlers: { [string]: (any) -> () } = {
 			`{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
 			{ { icon = "amber", text = `+{data.amber}` } }
 		)
+	end,
+	prestige = function(data)
+		Bridge.open:Fire(nil)
+		Ascend.play(layers.Overlay, data.level)
 	end,
 	purchase = function(key: string)
 		Bridge.sound:Fire("purchase")

@@ -381,7 +381,7 @@ local function housingGift(colony: Colony): { id: string, count: number }?
 		math.ceil(missing / ((fit.workers :: number) * data.derived.workerMult)),
 		Economy.room(data, fit)
 	)
-	BuildingService.addItem(colony, fit.id, count)
+	BuildingService.addItem(colony, fit.id, count, true)
 	return { id = fit.id, count = count }
 end
 

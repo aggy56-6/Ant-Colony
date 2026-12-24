@@ -556,6 +556,7 @@ function Hud.mount(layer: Instance): Hud
 	-- New-player protection: only there while it lasts
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
 	local gamesChip: { button: TextButton, label: TextLabel }? = nil -- only there while one of the Ant Games is ready
+	local prestigeChip: { button: TextButton, label: TextLabel }? = nil -- only there once it is not far off
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
 	for i, boost in Shop.boosts do
 		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
@@ -612,6 +613,21 @@ function Hud.mount(layer: Instance): Hud
 		if gamesChip then
 			gamesChip.label.Text = `{games} ready`
 		end
+		local rising = Prestige.near(me()) or Walkthroughs.current(me()) == Walkthroughs.byId.prestige
+		if rising and not prestigeChip then
+			local button, label = chip(3, "prestige", open("prestige"))
+			button.Name = "Prestige"
+			Guide.mark("chip:prestige", button)
+			prestigeChip = { button = button, label = label }
+		elseif prestigeChip and not rising then
+			prestigeChip.button:Destroy()
+			prestigeChip = nil
+		end
+		if prestigeChip then
+			local ready = Prestige.ready(me())
+			prestigeChip.label.Text = if ready then "Prestige!" else Facts.pct(Prestige.share(me()))
+			prestigeChip.label.TextColor3 = if ready then Color3.fromRGB(255, 222, 110) else Theme.white
+		end
 		local safe = me().derived.protectedUntil
 		if safe and not shieldChip then
 			local button, label = chip(0, "shield", aboutProtection)
@@ -625,7 +641,7 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = known and (not compact or not (gamesChip or safe) or event.id ~= nil)
+		eventChip.Visible = known and (not compact or not (gamesChip or safe or prestigeChip) or event.id ~= nil)
 	end)
 
 	local purseRows: { Frame } = {}

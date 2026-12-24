@@ -71,6 +71,7 @@ local CLIPS: { [string]: Clip } = {
 	raid = { volume = 0.65, stand = "alarm", gap = 4 },
 	evolve = { volume = 0.5, stand = "mutate", gap = 4 },
 	festive = { volume = 0.5, stand = "weather", gap = 3 },
+	prestige = { volume = 0.7, stand = "queen" },
 	-- lessons and Amber
 	step = { volume = 0.5, stand = "reward" },
 	invite = { volume = 0.45, stand = "notify", gap = 2 },

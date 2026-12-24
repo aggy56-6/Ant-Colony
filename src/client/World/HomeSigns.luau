@@ -16,7 +16,7 @@ local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
 
 export type Who =
-	{ id: number, name: string, username: string?, color: Color3, mine: boolean, safe: boolean? }
+	{ id: number, name: string, username: string?, color: Color3, mine: boolean, safe: boolean?, prestige: number? }
 type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: BillboardGui, anchor: BasePart }
 
 local MINE, OTHERS = 210, 110 -- pixels on a screen 900 high
@@ -125,7 +125,7 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			Parent = parent,
 		})
 	end
-	line(who.name, 60, if who.mine then 0.69 else 0.64, 0.2, Theme.white)
+	line((if who.prestige then `★{who.prestige} ` else "") .. who.name, 60, if who.mine then 0.69 else 0.64, 0.2, Theme.white)
 	if who.username and who.username ~= who.name then
 		line("@" .. who.username, 36, if who.mine then 0.88 else 0.83, 0.12, Color3.fromRGB(216, 228, 242))
 	end
@@ -176,7 +176,7 @@ local function sync()
 		local player = Players:GetPlayerByUserId(id :: any)
 		local name = plot.ownerName or (player and player.DisplayName) or "Someone"
 		local username = if player then player.Name else nil
-		local key = `{id}\0{name}\0{username}\0{plot.color}\0{plot.protectedUntil ~= nil}`
+		local key = `{id}\0{name}\0{username}\0{plot.color}\0{plot.protectedUntil ~= nil}\0{plot.prestige}`
 		if not signs[slot] or signs[slot].key ~= key then
 			remove(slot)
 			put(slot, key, {
@@ -186,6 +186,7 @@ local function sync()
 				color = Palette.colony[plot.color or 1] or Palette.colony[1],
 				mine = plot.owner == tostring(me.UserId),
 				safe = plot.protectedUntil ~= nil,
+				prestige = plot.prestige,
 			})
 		end
 	end

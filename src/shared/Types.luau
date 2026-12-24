@@ -294,6 +294,8 @@ export type Profile = {
 	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
+	prestige: { level: number, earned: number, built: number }, -- stats.earn and stats.build when it was last done; see Logic/Prestige
+	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash
 	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
 }
 
@@ -475,6 +477,7 @@ export type PublicPlot = {
 	protectedUntil: number?, -- a new player lives here; see Logic/Protection
 	level: number?, -- of a wild colony that has learned: 2 and up, see Config/Raids
 	beatenTill: number?, -- this base was beaten lately and has nothing to take until then
+	prestige: number?, -- how often its owner started over
 	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },

@@ -29,7 +29,7 @@ function DailyService.Start()
 		end
 		local building = if instead then nil else day.building
 		if building then
-			BuildingService.addItem(colony, building, 1)
+			BuildingService.addItem(colony, building, 1, true)
 		end
 		local have = if day.star then Daily.set(day, data) else nil
 		return true, { index = index, sugar = sugar, amber = amber, building = building, have = have }
