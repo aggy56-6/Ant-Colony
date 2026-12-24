@@ -73,7 +73,7 @@ return {
 		-- run id, number of the first input, the inputs; result { played, outcome? }
 		GameMoves = { args = { T.str(16), T.int(0, 1e6), T.bytes(Minigames.BATCH) }, rate = 6 },
 		GameStop = { args = { T.str(16) }, rate = 2 }, -- result MinigameService.Outcome
-		SpinWheel = { args = {}, rate = 2 }, -- hands over minigames.spin; result Types.WheelSlice, what was given
+		SpinWheel = { args = {}, rate = 2 }, -- hands over minigames.spin; result { Types.WheelSlice }, what was given
 		-- social
 		RequestAlly = { args = { T.str(20) }, rate = 2 }, -- user id; accepting = requesting back
 		BreakAlly = { args = { T.str(20), T.optional(T.bool) }, rate = 2 }, -- false = without telling them; also declines a request

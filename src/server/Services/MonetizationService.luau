@@ -113,7 +113,7 @@ local function applyBoosts(colony: Colony)
 	colony:setSource("boosts", list)
 end
 
-local function addBoost(colony: Colony, key: string, seconds: number)
+function MonetizationService.addBoost(colony: Colony, key: string, seconds: number)
 	local now = Clock.now()
 	colony:set({ "boosts", key }, math.max(now, colony.data.boosts[key] or 0) + seconds)
 	applyBoosts(colony)
@@ -181,7 +181,7 @@ local function grant(colony: Colony, product: Shop.Product)
 		BuildingService.addItem(colony, id, count)
 	end
 	for key, seconds in g.boosts or {} :: { [string]: number } do
-		addBoost(colony, key, seconds)
+		MonetizationService.addBoost(colony, key, seconds)
 	end
 	if g.finish == "dig" then
 		given = BuildingService.finishDigging(colony)
@@ -290,7 +290,7 @@ function MonetizationService.Start()
 			BuildingService.addItem(colony, id, count)
 		end
 		for key, seconds in gift.boosts :: { [string]: number } do
-			addBoost(colony, key, seconds)
+			MonetizationService.addBoost(colony, key, seconds)
 		end
 		Bus.giftOpened:Fire(colony)
 		return true, gift

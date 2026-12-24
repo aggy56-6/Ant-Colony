@@ -1,19 +1,18 @@
 --!strict
--- "Last Ant Standing": when the mound is open, the runs under way and what they pay. One run for each opening. A player's device plays Logic/Trial
+-- "Last Ant Standing", one of the Ant Games: the runs under way and what they pay. A player's device plays Logic/Trial
 -- at once and sends its inputs; the same fight is played again here, never faster than the clock, and only this one
 -- counts. When the two differ, the device gets the state from here and goes on with that.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
 local Config = require(Shared.Config.Trial)
-local Territories = require(Shared.Config.Territories)
+local Units = require(Shared.Config.Units)
 local Trial = require(Shared.Logic.Trial)
 local Patch = require(Shared.Net.Patch)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
-local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
-local HourlyService = require(script.Parent.HourlyService)
+local MinigameService = require(script.Parent.MinigameService)
 local UnitService = require(script.Parent.UnitService)
 type Colony = ColonyService.Colony
 
@@ -26,19 +25,17 @@ export type Outcome = {
 	amber: number,
 	record: boolean, -- better than ever before
 	full: boolean, -- the day's most has been reached
-	unused: boolean, -- over before the first enemy came: the run of this opening is still to be had
+	unused: boolean, -- over before the first enemy came: the game is still ready
 }
 type Run = {
 	id: string,
 	state: Trial.State,
-	opening: number,
-	begun: boolean, -- the first wave has come, so the run of this opening is used up
+	begun: boolean, -- the first wave has come, so the run is used up
 	played: number, -- inputs so far
 	budget: number, -- ticks it may play now
 	budgetAt: number,
 	heardAt: number,
 	movedAt: number,
-	free: () -> (), -- gives the avatar back
 }
 
 local TrialService = {}
@@ -46,7 +43,6 @@ local random = Random.new()
 local runs: { [Colony]: Run } = {}
 local last: { [Colony]: { id: string, outcome: Outcome } } = {}
 local serial = 0
-local forced = 0 -- until then the mound follows a developer and not the clock
 
 ---------------------------------------------------------------- the end of a run
 
@@ -74,7 +70,6 @@ local function pay(colony: Colony, run: Run): Outcome
 	colony:set({ "trial" }, {
 		score = math.max(mine.score, s.score),
 		wave = math.max(mine.wave, s.wave),
-		opening = run.opening,
 		lastWave = s.wave,
 		lastAmber = amber,
 		day = day,
@@ -84,10 +79,6 @@ local function pay(colony: Colony, run: Run): Outcome
 		colony:give("amber", amber)
 	end
 	Bus.metric:Fire(colony, "trial", 1)
-	local trial = World.root.trial
-	if run.opening == trial.opening and (not trial.best or s.score > trial.best.score) then
-		World.set({ "trial", "best" }, { name = colony.displayName, score = s.score, wave = s.wave })
-	end
 	return outcome
 end
 
@@ -97,32 +88,10 @@ local function finish(colony: Colony): Outcome?
 		return nil
 	end
 	runs[colony] = nil -- first, so that nothing can pay it twice
-	run.free()
+	MinigameService.leave(colony)
 	local outcome = pay(colony, run)
 	last[colony] = { id = run.id, outcome = outcome }
 	return outcome
-end
-
----------------------------------------------------------------- the avatar waits at the mound
-
--- Holds the avatar where it stands, so that nothing can push it about. Its death or a reset ends the run.
-local function hold(colony: Colony, character: Model): (() -> ())?
-	local root = (character:FindFirstChild("HumanoidRootPart") :: any) :: BasePart?
-	local humanoid = (character:FindFirstChildOfClass("Humanoid") :: any) :: Humanoid?
-	if not root or not humanoid or humanoid.Health <= 0 then
-		return nil
-	end
-	root.Anchored = true
-	local function over()
-		finish(colony)
-	end
-	local died = humanoid.Died:Connect(over)
-	local going = colony.player.CharacterRemoving:Connect(over)
-	return function()
-		died:Disconnect()
-		going:Disconnect()
-		root.Anchored = false
-	end
 end
 
 ---------------------------------------------------------------- playing
@@ -153,52 +122,43 @@ end
 local function count(colony: Colony, run: Run)
 	if not run.begun and run.state.tick >= Config.wave.start then
 		run.begun = true
+		MinigameService.count(colony, "last_ant")
 		local mine = table.clone(colony.data.trial)
-		mine.opening, mine.lastWave, mine.lastAmber = run.opening, run.state.wave, 0
+		mine.lastWave, mine.lastAmber = run.state.wave, 0
 		colony:set({ "trial" }, mine)
 	end
 end
 
+-- Her majesty, or one that is lent to a colony without a queen.
 local function start(colony: Colony, queen: string): (boolean, any?)
-	if HourlyService.learning(colony) then
-		return false, "Finish your first lessons, then come back and fight!"
-	elseif not World.root.trial.open then
-		return false, "The mound is closed. It opens again soon!"
-	elseif next(colony.data.queens.owned) == nil then
-		return false, "You need a queen to enter. The Queen's Court brings you one!"
-	elseif not colony.data.queens.owned[queen] then
+	local owned = colony.data.queens.owned
+	if not (if next(owned) then owned[queen] else queen == Config.LENT) then
 		return false, "She hasn't visited you yet"
 	end
-	finish(colony) -- whatever the device forgot about
-	if colony.data.trial.opening == World.root.trial.opening then
-		return false, "One fight each time the mound opens. Come back for the next!"
-	end
-	local character = colony.player.Character
-	if
-		not character
-		or (character:GetPivot().Position - Territories.MOUND.Position).Magnitude > Config.DOOR
-	then
-		return false, "Come to the ant mound beside the Night Market"
-	end
-	local free = hold(colony, character)
-	if not free then
-		return false, "Get back on your feet first"
+	local problem = MinigameService.enter(colony, "last_ant", function()
+		finish(colony)
+	end)
+	if problem then
+		return false, problem
 	end
 	serial += 1
 	local seed = random:NextInteger(1, 2 ^ 30)
-	local entry = Trial.entry(queen, UnitService.strength(colony), UnitService.squads(colony))
+	local squads = UnitService.squads(colony)
+	if #squads == 0 then -- nobody fights alone
+		local def = Units.byId[Config.helpers.unit]
+		squads = { { unit = def.id, count = Config.helpers.count, hp = def.hp, damage = def.damage } }
+	end
+	local entry = Trial.entry(queen, UnitService.strength(colony), squads)
 	local now = os.clock()
 	local run: Run = {
 		id = tostring(serial),
 		state = Trial.new(seed, entry),
-		opening = World.root.trial.opening,
 		begun = false,
 		played = 0,
 		budget = Config.AHEAD,
 		budgetAt = now,
 		heardAt = now,
 		movedAt = now,
-		free = free,
 	}
 	runs[colony] = run
 	return true, { id = run.id, seed = seed, entry = entry }
@@ -234,45 +194,6 @@ local function moves(colony: Colony, id: string, from: number, bytes: buffer, ma
 	return true, { played = run.played }
 end
 
----------------------------------------------------------------- opening hours
-
--- Whoever is inside when it closes may finish.
-local function show(opening: number, open: boolean, changesAt: number)
-	local before = World.root.trial
-	World.set({ "trial" }, {
-		opening = opening,
-		open = open,
-		changesAt = changesAt,
-		best = if before and before.opening == opening then before.best else nil,
-	})
-end
-
-local function byClock()
-	local now = Clock.now()
-	local opening, open, changesAt = Config.opening(now)
-	local trial = World.root.trial
-	if now >= forced and (not trial or trial.opening ~= opening or trial.open ~= open) then
-		show(opening, open, changesAt)
-	end
-end
-
--- For developers and tests: opens the mound now, as an opening of its own, or closes it until the clock opens it.
-function TrialService.set(open: boolean)
-	local now = Clock.now()
-	if open then
-		forced = now + Config.OPEN
-		show(now, true, forced)
-	else
-		local _, inside, changesAt = Config.opening(now)
-		forced = if inside then changesAt else now
-		show(
-			World.root.trial.opening,
-			false,
-			if inside then changesAt - Config.OPEN + Config.PERIOD else changesAt
-		)
-	end
-end
-
 -- The fight a colony is in, if any.
 function TrialService.peek(colony: Colony): Trial.State?
 	local run = runs[colony]
@@ -280,11 +201,9 @@ function TrialService.peek(colony: Colony): Trial.State?
 end
 
 function TrialService.Start()
-	byClock()
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			byClock()
 			local now = os.clock()
 			for colony, run in table.clone(runs) do
 				if now - run.heardAt > Config.SILENCE or now - run.movedAt > Config.PAUSE then
@@ -294,7 +213,6 @@ function TrialService.Start()
 		end
 	end)
 	Bus.leaving:Connect(function(colony: Colony)
-		finish(colony)
 		last[colony] = nil
 	end)
 	ColonyService.handle("TrialStart", start)

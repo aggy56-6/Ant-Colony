@@ -44,7 +44,7 @@ local Minigames = {
 	SILENCE = 20, -- seconds without a message that end a run
 	PAUSE = 180, -- seconds a run may stand still
 
-	AMBER_PER_DAY = 60, -- most Amber from the wheel in one UTC day; after that its Amber slices hold Sugar
+	AMBER_PER_DAY = 40, -- most Amber from the wheel in one UTC day; after that its Amber slices hold Sugar
 	OWNED = 3, -- buildings of a rarity that make it one the colony "has"
 
 	games = {
@@ -158,9 +158,9 @@ for _, game in Minigames.games do
 	Minigames.byId[game.id] = game
 end
 
--- Which of the five wheels a score earns. Everybody who plays spins at least the first.
+-- Which of the five wheels a score earns; 0 for none, below the first threshold.
 function Minigames.tier(game: Game, score: number): number
-	local tier = 1
+	local tier = 0
 	for i, from in game.tiers do
 		if score >= from then
 			tier = i

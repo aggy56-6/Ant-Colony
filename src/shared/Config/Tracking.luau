@@ -211,6 +211,7 @@ local Tracking = {
 		HourlyService = { sku = "hourly_quests", kind = "Gameplay" },
 		ChallengeService = { sku = "challenges", kind = "Gameplay" },
 		GoalService = { sku = "goals", kind = "Gameplay" },
+		MinigameService = { sku = "prize_wheel", kind = "Gameplay" },
 		TrialService = { sku = "last_ant_standing", kind = "Gameplay" },
 		BonusService = { sku = "amber_drops", kind = "Gameplay" },
 		EventService = { sku = "bosses", kind = "Gameplay" },

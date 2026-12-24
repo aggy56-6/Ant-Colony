@@ -1,6 +1,6 @@
 --!strict
--- "Last Ant Standing": the mound beside the Night Market opens for a while, and whoever goes in steers one of their
--- queens, with a copy of their own soldiers around her, against waves without end. The rules are in Logic/Trial. After
+-- "Last Ant Standing", one of the Ant Games: the player steers one of their queens, with a copy of their own soldiers
+-- around her, against waves without end. The rules are in Logic/Trial. After
 -- changing a number here run `lune run tools/trial`.
 local Rarity = require(script.Parent.Rarity)
 local Queens = require(script.Parent.Queens)
@@ -67,11 +67,8 @@ local Trial = {
 	RADIUS = 60, -- studs, of the open floor of the arena
 	TICKS = TICKS, -- a second
 
-	-- The mound opens by the clock, at the same moment on every server: in the first OPEN seconds of each PERIOD.
-	PERIOD = 2400,
-	OPEN = 480,
-
-	DOOR = 60, -- studs from the mound within which one can go in
+	LENT = "nettle", -- the queen who fights for a colony that has none yet
+	helpers = { unit = "soldier", count = 3 }, -- beside a queen without an army
 
 	-- How much a player's own device may be ahead of, or behind, the server.
 	AHEAD = 15, -- ticks before the server's clock says so
@@ -82,7 +79,7 @@ local Trial = {
 	PAUSE = 240, -- seconds a run may stand still
 	LONGEST = 15 * 60 * TICKS, -- no run is longer than this
 
-	-- Amber by the wave that was reached, in a straight line between two rows. One run an opening. Measured against
+	-- Amber by the wave that was reached, in a straight line between two rows. One run each cooldown (Config/Minigames). Measured against
 	-- everything else that is free with `lune run tools/amber`.
 	pay = {
 		{ wave = 1, amber = 4 },
@@ -94,7 +91,7 @@ local Trial = {
 		{ wave = 32, amber = 100 },
 	},
 	GIVEN = 4, -- waves that count for each one fought through: who starts late and just stands there gets next to nothing
-	PER_DAY = 160, -- most Amber from it in one UTC day
+	PER_DAY = 120, -- most Amber from it in one UTC day
 
 	-- From an army to a wave. Strength is UnitService.strength; twice the strength is good for two more waves.
 	army = {
@@ -551,17 +548,4 @@ function Trial.noble(queen: string): number
 	return 1 + Trial.hero.noble * ((table.find(Rarity.order, Queens.byId[queen].rarity) or 1) - 1)
 end
 
--- Which opening a moment belongs to, whether the mound is open then, and when that changes.
-function Trial.opening(now: number): (number, boolean, number)
-	local n = now // Trial.PERIOD
-	local from = n * Trial.PERIOD
-	if now < from + Trial.OPEN then
-		return n, true, from + Trial.OPEN
-	end
-	return n, false, from + Trial.PERIOD
-end
--- When the mound opens the next time, whatever it does now.
-function Trial.again(now: number): number
-	return (now // Trial.PERIOD + 1) * Trial.PERIOD
-end
 return Trial
