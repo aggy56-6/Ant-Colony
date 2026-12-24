@@ -1,5 +1,6 @@
 -- The passes: a tab of the Shop, and a card that suggests one now and then without getting in the way. Also what
 -- analytics hears of them, of the first hour, and of how a visit ended.
+local roblox = require("@lune/roblox")
 local Harness = require("../harness")
 local CLIENT = "StarterPlayer/StarterPlayerScripts/Client/"
 
@@ -79,6 +80,11 @@ return {
 		t.eq(card.Title.Text, "Auto Sell")
 		h:advance(5, 0.5)
 		t.ok(w.colony.data.settings.passCards:find("^S%x%x$"), w.colony.data.settings.passCards)
+		h:fire(h:service("UserInputService"), "InputChanged", { -- a player who is not away
+			KeyCode = roblox.Enum.KeyCode.ButtonL3,
+			UserInputType = roblox.Enum.UserInputType.MouseMovement,
+			Position = roblox.Vector3.new(),
+		}, false)
 		h:fire(card.See, "Activated")
 		h:advance(6, 0.1)
 		t.eq(w.card(), nil)

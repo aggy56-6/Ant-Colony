@@ -25,8 +25,8 @@ So tomorrow is a release to 16+. Start ID and 2-Step today, and spend the first 
 | 9 | **Must** | Name, description, icon and thumbnails, below. | |
 | 10 | **Must** | Sounds and pictures: open the *published* game on your phone. If sounds or icons are missing, open each file on the website > Permissions > add the game. | All there in the app |
 | 10b | Done | All eleven picture sheets are uploaded. | The picture icons look crisp on a phone |
-| 11 | *Can wait* | Passes and products, `docs/PRODUCTS.md`. Best on day one: Starter Pack, Auto Collect, Double Sugar, Auto Sell, two Amber and two Sugar packs, the boosts. | Prices show in the game |
-| 12 | *Can wait* | Badges, `docs/BADGES.md`. Five a day are free, so start today. | |
+| 11 | *Can wait* | Products, `docs/PRODUCTS.md` (the passes are done). Best on day one: Starter Pack, two Amber and two Sugar packs, the boosts. | Prices show in the game |
+| 12 | *Can wait* | Badges, `docs/BADGES.md`. The first five are done; five a day are free. | |
 | 13 | **Must** | Launch check, in the command bar with the place open: `require(game.ServerScriptService.Server.LaunchCheck).run()` | No line starts with FIX |
 | 14 | **Must** | `docs/STUDIO_CHECKLIST.md`: the first five minutes, two players, a phone, speed. The engine has never run this code for long. | Nothing red |
 | 15 | **Must** | A closed test: keep the game private, invite 5 to 10 friends (File > Invite early testers), play together for an hour. Leave, come back, buy one thing for 5 Robux. | Everything is still there |
@@ -84,7 +84,7 @@ Avoid "Ants", "Ant Simulator", "Ant Tycoon", "Ant World" and "Ants Empire": take
 
 ## Launch day and the day after
 1. Join the live game yourself, on a computer and on a phone. Sell something, leave, come back.
-2. Website > Analytics > **View Events**: "Tutorial" and "Visit" should appear within minutes (`docs/ANALYTICS.md`).
+2. Website > Analytics > **View Events**: "FirstMinutes" and "Visit" should appear within minutes (`docs/ANALYTICS.md`).
 3. Error report: anything that repeats goes to us with its text.
 4. **Publishing an update**: after publishing, Configurations > Server management > **Restart servers**, *only outdated versions*, with a few minutes' delay. Players keep everything; the game saves before it closes. Never do it in the busiest hour.
 5. "Your colony is still being saved by another yard" for more than a few minutes means that a server crashed; it clears itself within ten minutes.
