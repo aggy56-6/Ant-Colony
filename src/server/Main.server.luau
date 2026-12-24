@@ -28,6 +28,7 @@ local ORDER = {
 	"ProtectionService",
 	"TerritoryService",
 	"ArmyService",
+	"SpellService",
 	"EventService",
 	"SupercolonyService",
 	"BotService",

@@ -276,6 +276,7 @@ export type Profile = {
 	challenges: { claimed: { [string]: number }, best: { [string]: number }, day: number }, -- steps paid; see Config/Challenges; last UTC day counted
 	trial: Trial,
 	minigames: Minigames,
+	spells: { readyAt: number, cast: number }, -- when the next one can be cast, server time; how many ever were
 	bonus: { day: number, drops: number, land: boolean }, -- of UTC `day`: amber drops picked up, first capture paid
 	shop: ShopState,
 	armies: { [string]: ArmySlot }, -- "1".."4"

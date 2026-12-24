@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Raids = require(Shared.Config.Raids)
+local Spells = require(Shared.Config.Spells)
 local Units = require(Shared.Config.Units)
 
 export type Zone = {
@@ -70,6 +71,9 @@ export type Unit = {
 	powerAt: number, -- when it may be used next
 	pinnedTill: number, -- glued to the ground
 	freeTill: number, -- can't be glued again before this
+	slow: number, -- times its usual speed until `slowTill`
+	slowTill: number,
+	conjured: boolean, -- called by a spell for a while: it takes no land
 	hidden: boolean, -- nobody can target it
 	shield: number, -- damage it soaks up
 	shieldTill: number,
@@ -103,6 +107,7 @@ export type Spec = {
 	master: Unit?,
 	fadesAt: number?,
 	raider: boolean?,
+	conjured: boolean?,
 }
 export type Turret = {
 	owner: string,
@@ -126,6 +131,10 @@ type Cloud = { source: Unit, x: number, z: number, radius: number, damage: numbe
 
 local C = Units.combat
 local AURAS, NO_AIR = Units.auras, Units.noAirTarget
+local BOOSTS: { [string]: { [string]: number } } = { rally = Spells.rally.stats } -- what a buff of this name adds
+for id, aura in AURAS do
+	BOOSTS[id] = aura.stats
+end
 local CELL = 14 -- a separation query touches at most 3x3 cells
 local ROW = 4096
 local THINK, SENSE = 4, 5 -- ticks between target choices and between zone scans
@@ -332,6 +341,9 @@ function Combat.spawn(self: Combat, spec: Spec): Unit
 		powerAt = 0,
 		pinnedTill = 0,
 		freeTill = 0,
+		slow = 1,
+		slowTill = 0,
+		conjured = spec.conjured == true,
 		hidden = power ~= nil and power.kind == "ambush",
 		shield = 0,
 		shieldTill = 0,
@@ -462,7 +474,7 @@ local function buffed(u: Unit, stat: string, tick: number): number
 	end
 	local total = 1
 	for id, untilTick in buffs do
-		local pct = AURAS[id].stats[stat]
+		local pct = BOOSTS[id][stat]
 		if pct and untilTick >= tick then
 			total += pct
 		end
@@ -854,6 +866,78 @@ local function strike(self: Combat, u: Unit, target: Unit, distance: number, dt:
 	end
 end
 
+---------------------------------------------------------------- spells
+
+-- Whom a spell of this owner may hurt inside a circle: exactly those its soldiers could fight if they had been sent to
+-- `goal`, the place aimed at. Hidden ones too, as with any blow that hits a whole area.
+function Combat.prey(self: Combat, owner: string, goal: Zone?, x: number, z: number, radius: number): { Unit }
+	local caster = ({ owner = owner, player = true, guard = false, goal = goal } :: any) :: Unit
+	local out: { Unit } = {}
+	for _, v in around(self, x, z, radius) do
+		if hostile(self, caster, v) then
+			table.insert(out, v)
+		end
+	end
+	return out
+end
+
+-- Whom it helps there.
+function Combat.friends(self: Combat, owner: string, x: number, z: number, radius: number): { Unit }
+	local out: { Unit } = {}
+	for _, v in around(self, x, z, radius) do
+		if v.player and serves(self, owner, v.owner) then
+			table.insert(out, v)
+		end
+	end
+	return out
+end
+
+-- Damage without a soldier behind it, so nobody runs after anyone. Returns how much health it took.
+function Combat.wound(self: Combat, v: Unit, amount: number, owner: string): number
+	return hurt(self, v, amount, owner, nil)
+end
+
+function Combat.mend(_: Combat, v: Unit, share: number)
+	v.hp = min(v.maxHp, v.hp + share * v.maxHp)
+end
+
+function Combat.cover(self: Combat, v: Unit, share: number, seconds: number)
+	v.shield = max(if v.shieldTill > self.time then v.shield else 0, share * v.maxHp)
+	v.shieldTill = max(v.shieldTill, self.time + seconds)
+end
+
+function Combat.rally(self: Combat, v: Unit, seconds: number)
+	local buffs = v.buffs or {}
+	v.buffs = buffs
+	buffs.rally = self.tick + floor(seconds * 10)
+end
+
+-- Holds it where it is, like a web does.
+function Combat.hold(self: Combat, v: Unit, seconds: number)
+	if not v.alive or self.time < v.freeTill then
+		return
+	end
+	v.pinnedTill = self.time + (if v.def.tier >= BOSS then seconds * Spells.BOSS_HOLD else seconds)
+	v.freeTill = v.pinnedTill + (POWERS.bolas_spider.rest :: number)
+	v.air = false
+end
+
+function Combat.hinder(self: Combat, v: Unit, slow: number, seconds: number)
+	if v.def.tier < BOSS then
+		v.slow, v.slowTill = slow, self.time + seconds
+	end
+end
+
+-- Towards a point, or away from it for a distance below 0. Bosses stand too firmly.
+function Combat.drag(self: Combat, v: Unit, x: number, z: number, distance: number)
+	local dx, dz = x - v.x, z - v.z
+	local d = sqrt(dx * dx + dz * dz)
+	if v.alive and v.def.tier < BOSS and d > 0.5 then
+		local k = min(distance, d * 0.8) / d
+		moveTo(self, v, v.x + dx * k, v.z + dz * k)
+	end
+end
+
 ---------------------------------------------------------------- movement
 
 local function walk(self: Combat, u: Unit, tx: number, tz: number, step: number, detour: boolean)
@@ -927,6 +1011,7 @@ end
 ---------------------------------------------------------------- the tick
 
 local function act(self: Combat, u: Unit, dt: number)
+	local pace = if self.time < u.slowTill then u.speed * u.slow else u.speed
 	local target = u.target
 	if target and not target.alive then
 		target = nil
@@ -947,7 +1032,7 @@ local function act(self: Combat, u: Unit, dt: number)
 				strike(self, u, target, max(0, edge), dt)
 			end
 		elseif u.pinnedTill == 0 then
-			walk(self, u, target.x, target.z, min(u.speed * dt, edge - range * 0.9), false)
+			walk(self, u, target.x, target.z, min(pace * dt, edge - range * 0.9), false)
 		end
 		return
 	end
@@ -959,7 +1044,7 @@ local function act(self: Combat, u: Unit, dt: number)
 		u.walking = false
 	end
 	if u.walking and u.pinnedTill == 0 then
-		walk(self, u, u.postX, u.postZ, u.speed * dt, not u.guard)
+		walk(self, u, u.postX, u.postZ, pace * dt, not u.guard)
 	end
 	if u.hp < u.maxHp and self.time - u.foughtAt >= C.restDelay then
 		if u.guard then

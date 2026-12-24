@@ -65,6 +65,8 @@ return {
 		QueueConquest = { args = { T.str(1), T.array(id, 10), T.optional(T.bool) }, rate = 2 }, -- needs feature:auto_conquer; true as above
 		EndProtection = { args = {}, rate = 1 }, -- gives up new-player protection for good
 		GiveUpTerritory = { args = { id }, rate = 2 }, -- territory id; only land the player holds
+		-- a crowned queen, where to in the yard; true = go even if that ends the player's new-player protection. See SpellService
+		CastSpell = { args = { id, T.num(-1000, 1000), T.num(-1000, 1000), T.optional(T.bool) }, rate = 2 },
 		-- Last Ant Standing, see TrialService
 		TrialStart = { args = { id }, rate = 1 }, -- queen id; result { id, seed, entry } for Logic/Trial
 		-- run id, number of the first input, the inputs, Logic/Trial.mark after them; result { played, state?, outcome? }
@@ -114,6 +116,7 @@ return {
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
 		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
+		-- "spell" { queen, x, z, homeX, homeZ, by = plot slot }: it lands Config/Spells.DELAY seconds later, for everyone to see
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
 		Units = {}, -- (spawns: buffer?, deaths: buffer?, marks: buffer?) see Net/UnitCodec
 		UnitMoves = { unreliable = true }, -- buffer

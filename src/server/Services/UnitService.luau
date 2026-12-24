@@ -9,6 +9,7 @@ local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
 local Mutations = require(Shared.Config.Mutations)
+local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Grid = require(Shared.Logic.Grid)
@@ -537,6 +538,50 @@ function UnitService.yardStrength(): (number, number)
 		end
 	end
 	return dps, health / math.max(1, count)
+end
+
+-- Helpers a spell calls: `count` that share this much strength and leave after `seconds`. They fill no barracks and no
+-- soldier cap, take no land, and beating them earns nothing.
+function UnitService.conjure(
+	colony: Colony,
+	unit: string,
+	count: number,
+	strength: number,
+	seconds: number,
+	x: number,
+	z: number,
+	goal: Zone?
+)
+	local def = Units.byId[unit]
+	local master = ({ alive = false, raised = count } :: any) :: Unit -- nobody: they follow the spell
+	local each = strength / count
+	for i = 1, count do
+		local a = i / count * 2 * math.pi
+		local nid = newNid()
+		local u = sim:spawn({
+			nid = nid,
+			owner = colony.id,
+			player = true,
+			slot = tonumber(colony.slot) :: number,
+			def = def,
+			stats = {
+				hp = each * Spells.TOUGH,
+				damage = each / Spells.TOUGH * def.cooldown,
+				range = def.range,
+				speed = def.speed,
+			},
+			x = x + math.cos(a) * 6,
+			z = z + math.sin(a) * 6,
+			yaw = a,
+			seat = i,
+			goal = goal,
+			master = master,
+			conjured = true,
+			fadesAt = sim.time + seconds,
+		})
+		byNid[nid] = u
+		table.insert(spawnQueue, u)
+	end
 end
 
 -- The fallen gets up on the side of the wasp that stung it, for a few seconds. It fills no barracks and no soldier cap.
