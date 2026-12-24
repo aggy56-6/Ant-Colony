@@ -217,7 +217,8 @@ local function court(ctx: Window.Context)
 		Size = UDim2.new(1, -16, 1, -52),
 		Parent = odds,
 	}, { Ui.list("y", 6), Ui.pad(2, 4, 6, 2) })
-	local row = 80
+	local tall = if View.compact then 66 else 46 -- her boosts: up to three lines on a phone
+	local row = 34 + tall
 	local chances: { [string]: TextLabel } = {}
 	local names: { [string]: TextLabel } = {}
 	local words: { [string]: TextLabel } = {}
@@ -234,13 +235,13 @@ local function court(ctx: Window.Context)
 			21,
 			{ Position = UDim2.fromOffset(PORTRAIT, 6), Size = UDim2.new(1, -PORTRAIT - 108, 0, 23) }
 		)
-		local boosts = Ui.fit("", 19, {
+		local boosts = Ui.fit("", 20, {
 			FontFace = Theme.body,
 			TextColor3 = Theme.text,
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Position = UDim2.fromOffset(PORTRAIT, 31),
-			Size = UDim2.new(1, -PORTRAIT - 12, 0, 44),
+			Size = UDim2.new(1, -PORTRAIT - 12, 0, tall),
 		})
 		local _, body = Ui.pressable({
 			Name = queen.id,
@@ -337,7 +338,8 @@ local SELL = 128 -- width of that button
 local ASK_FROM = 4 -- rarities from Epic on are never sold without a question
 local function collection(ctx: Window.Context)
 	local head = Ui.fit("", 25, { Size = UDim2.new(1, 0, 0, 32), Parent = ctx.body })
-	local TALL = 268 + View.touch - 54
+	local lines = if View.compact then 66 else 44 -- her boosts: up to three lines on a phone
+	local TALL = 224 + lines + View.touch - 54
 	local columns = math.max(2, math.floor((ctx.width + 12) / 262))
 	local cell = math.floor((ctx.width - 26 - 12 * (columns - 1)) / columns)
 	local grid = Ui.scroll({
@@ -382,7 +384,7 @@ local function collection(ctx: Window.Context)
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextColor3 = Theme.text,
 			Position = UDim2.fromOffset(10, 153),
-			Size = UDim2.new(1, -20, 0, 44),
+			Size = UDim2.new(1, -20, 0, lines),
 		})
 		local pane = Ui.frame({ Size = UDim2.new(1, 0, 0, 122) })
 		-- a crowned queen is alive, the others are pictures
@@ -427,7 +429,7 @@ local function collection(ctx: Window.Context)
 			}, 2.5),
 			words,
 		})
-		Ui.pill(queen.rarity, 18, Ui.shade(color, -0.35), {
+		Ui.pill(queen.rarity, 20, Ui.shade(color, -0.35), {
 			Position = UDim2.fromOffset(7, 7),
 			ZIndex = 3,
 			Parent = pane,
