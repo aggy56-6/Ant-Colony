@@ -2092,14 +2092,18 @@ function Harness.new(options)
 		mount(h, "src/shared", h.services.ReplicatedStorage, "Shared")
 		mount(h, "src/server", h.services.ServerScriptService, "Server")
 		mount(h, "src/client", starter, "Client")
-		mount(h, "src/first", h:service("ReplicatedFirst"), "First")
+		if options.loading or options.fresh then -- the loading screen takes five seconds; most specs do without
+			mount(h, "src/first", h:service("ReplicatedFirst"), "First")
+		end
 	end
 	-- Most specs want a colony with workers from the first second; `fresh` starts one the way a new player gets it.
 	if options.project ~= false and not options.fresh then
 		local Template = h:serverModule("Data/Template")
 		local new = Template.new
 		Template.new = function(now)
-			return new(now, true)
+			local profile = new(now, true)
+			profile.inventory.crumb_pile = 2
+			return profile
 		end
 	end
 	if options.bots == false then
