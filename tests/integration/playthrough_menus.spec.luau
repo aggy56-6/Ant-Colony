@@ -315,4 +315,50 @@ return {
 		t.eq(box.Text, "Night Watch")
 		h:assertClean()
 	end,
+
+	["prestige: the chip, the window, the held button, the question, and a new mound for everyone to see"] = function(
+		t
+	)
+		local h, seat = boot()
+		local w, other = seat("Ann", 1), seat("Ben", 2)
+		local data = w.colony.data
+		w.dev("/learn", "/item seed_mill")
+		h:advance(1)
+		w.colony:set({ "settings", "tutorial" }, 100)
+		w.raise("egg_chamber", 34, 14)
+		local old = tostring(data.nextUid - 1)
+		t.ok(other.State.world.plots[w.colony.slot].buildings[old])
+		local hud = w.player.PlayerGui.Hud
+		t.eq(hud:FindFirstChild("Prestige", true), nil, "far off yet")
+		w.colony:set({ "stats", "earn" }, h:shared("Logic/Prestige").need(0))
+		h:advance(1)
+		h:fire(t.ok(hud:FindFirstChild("Prestige", true), "the chip"), "Activated")
+		h:advance(0.5)
+		local hold = t.ok(w.find("Hold to prestige"), "the button")
+		h:fire(hold, "MouseButton1Down")
+		h:advance(1)
+		h:fire(hold, "MouseButton1Up")
+		h:advance(1.5)
+		t.eq(w.player.PlayerGui.Overlay.Root:FindFirstChild("Glint", true), nil, "one second is not enough")
+		h:fire(hold, "MouseButton1Down")
+		h:advance(2.3)
+		t.eq(data.prestige.level, 0, "asked once more first")
+		for _, d in w.player.PlayerGui.Overlay:GetDescendants() do
+			if d:IsA("TextLabel") and d.Text == "Prestige!" then
+				h:fire(d:FindFirstAncestorWhichIsA("TextButton"), "Activated")
+				break
+			end
+		end
+		h:advance(4)
+		t.eq(data.prestige.level, 1, table.concat(w.toasts, "; "))
+		t.eq(w.State.me.buildings[old], nil)
+		t.eq(w.State.me.prestige.level, 1)
+		t.eq(other.State.world.plots[w.colony.slot].prestige, 1)
+		t.eq(other.State.world.plots[w.colony.slot].buildings[old], nil)
+		t.eq(w.player.PlayerGui.Hud:FindFirstChild("Prestige", true), nil, "the chip is gone")
+		local ok, why = h:request(w.player, "Place", "crumb_pile", 34, 14, 0)
+		t.ok(ok, why)
+		h:advance(10)
+		h:assertClean()
+	end,
 }

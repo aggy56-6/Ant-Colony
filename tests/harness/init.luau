@@ -356,6 +356,10 @@ function Mock.__index(inst, key)
 			return if parent and parent._info.isa.BasePart
 				then (parent.CFrame * inst.CFrame).Position
 				else inst.CFrame.Position
+		elseif key == "IsLoaded" and class == "Sound" then
+			-- h.silent holds the files Roblox would refuse to play
+			local id = inst.SoundId
+			return id ~= "" and not inst._h.silent[id]
 		elseif key == "WorldPivot" and info.isa.Model then
 			return inst:GetPivot()
 		elseif key == "AbsoluteSize" then
@@ -903,6 +907,42 @@ ClassMethods.Player = {
 		return 0
 	end,
 }
+-- h.groups["<user>:<group>"] = true makes a member; h.groupsDown = Roblox doesn't answer. A player's own answer is kept
+-- for the visit, as in the engine.
+ClassMethods.Player.IsInGroupAsync = function(self, group)
+	local h = self._h
+	h:_at(h.time + 0.1, coroutine.running())
+	coroutine.yield()
+	assert(not h.groupsDown, "HTTP 503")
+	local key = self.UserId .. ":" .. group
+	h.groupAnswers = h.groupAnswers or {}
+	if h.groupAnswers[key] == nil then
+		h.groupAnswers[key] = (h.groups or {})[key] == true
+	end
+	return h.groupAnswers[key]
+end
+ClassMethods.GroupService = {
+	GetGroupsAsync = function(self, user)
+		local h = self._h
+		h:_at(h.time + 0.1, coroutine.running())
+		coroutine.yield()
+		assert(not h.groupsDown, "HTTP 503")
+		local list = {}
+		for key in h.groups or {} do
+			local who, group = key:match("^(%d+):(%d+)$")
+			if tonumber(who) == user then
+				table.insert(list, { Id = tonumber(group), Name = "Group " .. group })
+			end
+		end
+		return list
+	end,
+	PromptJoinAsync = function(self, group)
+		local h = self._h
+		h.groups = h.groups or {}
+		h.groups[h:service("Players"):GetPlayers()[1].UserId .. ":" .. group] = true -- the only one here
+		return roblox.Enum.GroupMembershipStatus.Joined
+	end,
+}
 ClassMethods.Player.LoadCharacter = ClassMethods.Player.LoadCharacterAsync
 ClassMethods.Humanoid = {
 	TakeDamage = function(self, n)
@@ -1184,6 +1224,9 @@ ClassMethods.MarketplaceService = {
 	PromptGamePassPurchase = function(self, player, id)
 		table.insert(self._h.prompts, { player = player, pass = id })
 	end,
+	PromptRobloxSubscriptionPurchase = function(self, player)
+		table.insert(self._h.prompts, { player = player, subscription = true })
+	end,
 	PromptProductPurchase = function(self, player, id)
 		table.insert(self._h.prompts, { player = player, product = id })
 	end,
@@ -1413,7 +1456,12 @@ end
 -- Read up front: Lune's file API yields to its own scheduler, which would stall a game thread mid-require.
 local sources = {}
 local function source(path)
-	sources[path] = sources[path] or fs.readFile(path)
+	if not sources[path] then
+		sources[path] = fs.readFile(path)
+		if path:find("ProductIds") or path:find("BadgeIds") then
+			sources[path] = sources[path]:gsub("= %d+,", "= 0,") -- this Roblox sells nothing until a test says so
+		end
+	end
 	return path
 end
 
@@ -2049,6 +2097,7 @@ function Harness.new(options)
 		errors = {},
 		warnings = {},
 		unimplemented = {},
+		silent = {},
 		services = {},
 		envs = {},
 		clients = {},

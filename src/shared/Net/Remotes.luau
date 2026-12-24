@@ -52,11 +52,15 @@ return {
 		ClaimHourlyBonus = { args = {}, rate = 2 }, -- for all of this hour's quests
 		ClaimChallenges = { args = { T.optional(id) }, rate = 5 }, -- every step reached, of one challenge or of all
 		TakeDrop = { args = { T.str(16) }, rate = 5 }, -- derived.drop.id, standing near it
+		TakeRain = { args = { T.bytes(64) }, rate = 8 }, -- tokens of the Amber Rain run over, Logic/Rain.encodeIds; result = own tokens
 		RedeemCode = { args = { T.str(24) }, rate = 1 },
 		ClaimDaily = { args = {}, rate = 1 },
+		ClaimGroupGift = { args = {}, rate = 1 }, -- beside the gate; result { sugar, prizes, first }, or false and "join"
+		ClaimMember = { args = {}, rate = 1 }, -- today's gift for subscribers; result = Amber
 		ClaimWelcome = { args = {}, rate = 1 },
 		TutorialGive = { args = { T.str(10) }, rate = 1 }, -- kind of building a beginner has none of and can't afford
 		ClaimGoal = { args = { id }, rate = 2 }, -- the current goal from Config/Goals, once it is reached
+		Prestige = { args = {}, rate = 1 }, -- starts over for good; result { level }
 		-- war
 		-- army key, territory id; nil = come home. true = go even if that ends the player's new-player protection
 		SendArmy = { args = { T.str(1), T.optional(id), T.optional(T.bool) }, rate = 5 },
@@ -65,6 +69,8 @@ return {
 		QueueConquest = { args = { T.str(1), T.array(id, 10), T.optional(T.bool) }, rate = 2 }, -- needs feature:auto_conquer; true as above
 		EndProtection = { args = {}, rate = 1 }, -- gives up new-player protection for good
 		GiveUpTerritory = { args = { id }, rate = 2 }, -- territory id; only land the player holds
+		-- a crowned queen, where to in the yard; true = go even if that ends the player's new-player protection. See SpellService
+		CastSpell = { args = { id, T.num(-1000, 1000), T.num(-1000, 1000), T.optional(T.bool) }, rate = 2 },
 		-- Last Ant Standing, see TrialService
 		TrialStart = { args = { id }, rate = 1 }, -- queen id; result { id, seed, entry } for Logic/Trial
 		-- run id, number of the first input, the inputs, Logic/Trial.mark after them; result { played, state?, outcome? }
@@ -98,7 +104,7 @@ return {
 		-- misc
 		SetSetting = { args = { T.str(24), T.setting }, rate = 10 },
 		SetIdentity = { args = { T.str(60), T.int(1, 10), T.str(16) }, rate = 1 },
-		Track = { args = { T.oneOf({ "device", "doing", "offer" }), T.str(40) }, rate = 4 }, -- for analytics; see Config/Tracking
+		Track = { args = { T.oneOf({ "device", "doing", "offer", "card", "walk" }), T.str(40) }, rate = 4 }, -- for analytics; see Config/Tracking
 		Teleport = { args = { T.oneOf({ "home", "market", "picnic", "trial" }) }, rate = 1 },
 		Visit = { args = { id }, rate = 1 }, -- a territory (home_<slot> = that base) or a termite outpost; result = where one stands
 	} :: { [string]: Request },
@@ -106,16 +112,19 @@ return {
 	-- Server -> client. `unreliable` ones may drop or reorder and must stay under ~900 bytes.
 	events = {
 		State = {}, -- batched patches, see Net/Patch
-		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"reward", text: string); quiet = info that has its own sound elsewhere
+		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"war"|"reward", text: string); quiet = info that has its own sound elsewhere; war = somebody attacks
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
 		-- "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
 		-- "queenRoll" QueenService.Roll, "allyRequest" { from = user id, name }, "purchase" product key,
-		-- "drip" { uid, amber } from an Amber Seep
+		-- "drip" { uid, amber } from an Amber Seep, "prestige" { from, level }
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
 		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },
+		-- "rainOver" { tokens, amber, bonus, total, goal, top = { Types.RainRow } } when the Amber Rain ends
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
+		-- "spell" { queen, x, z, homeX, homeZ, by = plot slot }: it lands Config/Spells.DELAY seconds later, for everyone to see
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
 		Units = {}, -- (spawns: buffer?, deaths: buffer?, marks: buffer?) see Net/UnitCodec
+		Rain = {}, -- (new tokens: buffer?, numbers of those taken: buffer?) see Logic/Rain
 		UnitMoves = { unreliable = true }, -- buffer
 		UnitShots = { unreliable = true }, -- buffer
 	} :: { [string]: { unreliable: boolean? } },

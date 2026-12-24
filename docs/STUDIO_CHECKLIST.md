@@ -115,7 +115,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 ## Good times and the shop's promises
 
 - `/event digging`, `lucky`, `helpers`, `sugar`, `shower`. Good: each has its own light and its own things in the air (brown clods, green and gold sparks, seeds, white sugar, falling amber), and the day looks normal afterwards.
-- During the shower: glowing amber lands a short run away, on open ground, up to 15 times. Report any that can't be reached.
+- `/event shower`: the sky turns amber, coins rain in waves for two and a half minutes, a beam shows where a jackpot lands, and a card at the end turns tokens into Amber (28 at most). Report any that can't be reached, and whether a phone stays smooth in the finale. The output must not name a sound file.
 - Shop: tap "Wish" on something that is not there. The line under the clock names it and counts down; tapping the line goes to its tab.
 
 ## The small games (Ant Race, Leaf Catch, Tunnel Dash)
@@ -127,7 +127,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 
 ## Raids
 
-- `/bots 2`, build a barracks, then `/bots raid` and `/bots push`. Good: a small card says who is coming and for what, with a countdown; a red mark bounces over the place and can be found from anywhere; the raiders walk out of the wild mound and arrive about when the countdown ends.
+- `/bots 2`, build a barracks, then `/bots raid` and `/bots push`. Good: a small card (you need land of your own for one to come) says who is coming and for what, with a countdown; a red mark bounces over the place and can be found from anywhere; the raiders walk out of the wild mound and arrive about when the countdown ends.
 - Tap "Defend!" and "Go there". Good: the army sets out, the card leaves; you land beside the fight. Report: whether the card or the mark is in the way on a phone, and whether raids feel too many or too hard.
 - Hold the Picnic for ten minutes. Good: wild ants climb out of the ground and fight for it.
 
@@ -140,7 +140,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 
 ## Owner console and new sounds
 
-- Settings > Owner console: give yourself Sugar, start an Amber Shower, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
+- Settings > Owner console: give yourself Sugar, start an Amber Rain, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
 - After uploading (`AUDIO.md`): each Ant Game, the events and a boss have their own tune, which starts and stops with them. Report a tune that jumps where it loops, or is too loud: the volumes are in `SoundController`.
 
 ## Walkthroughs

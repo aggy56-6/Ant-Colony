@@ -47,7 +47,7 @@ local Bots = {
 	SOLDIER_CAP = 14, -- far below a player's
 
 	-- Building
-	DIG_WORK = { 12, 45 }, -- digger-seconds, whatever the catalogue says; two or three diggers share it
+	DIG_WORK = { 30, 115 }, -- digger-seconds, whatever the catalogue says; all five diggers share it
 	DIG_FIRST = 4,
 	DIG_GAPS = {
 		{ count = 7, gap = { 7, 15 } },
@@ -74,6 +74,10 @@ local Bots = {
 	MOUND_BONUS = { floor = 1000, minutes = 4 } :: Bonus,
 	BONUS_GAP = 180,
 	BONUS_PER_HOUR = 4,
+
+	-- A colony of the top level (Raids.level.MOST) whose mound a player takes is gone from this yard for good. Its plot
+	-- stays free of wild colonies this long, and there is one fewer of them; whoever comes then is a stranger of level I.
+	wiped = { EMPTY = 1800, bonus = { floor = 5000, minutes = 20 } :: Bonus },
 
 	tempers = {} :: { Temper },
 	names = {

@@ -4,11 +4,16 @@
 -- unreadable: only add at the end. Limits: 10 funnels (FunnelService's onboarding counts as one), 100 event names, three
 -- custom fields. How to read the charts: docs/ANALYTICS.md.
 local Types = require(script.Parent.Parent.Types)
+local Goals = require(script.Parent.Goals)
 
 -- What a step may look at: the colony's state, the world, and what the player has open.
 export type Look = { me: Types.PlayerState, world: Types.WorldState, doing: string }
 export type Step = { name: string, reached: (Look) -> boolean }
 export type Flow = { sku: string, kind: string }
+
+-- Systems that may not be there yet: looked up by name, so that this file does not depend on them.
+local prestige: any = script.Parent.Parent.Logic:FindFirstChild("Prestige")
+local Prestige: any = if prestige then (require :: any)(prestige) else nil
 
 local function has(map: { [any]: any }): boolean
 	return next(map) ~= nil
@@ -32,6 +37,37 @@ local function standing(id: string): (Look) -> boolean
 		end
 		return false
 	end
+end
+
+-- How often this colony started over.
+local function prestiges(least: number): (Look) -> boolean
+	return function(look)
+		local mine = (look.me :: any).prestige
+		return mine ~= nil and mine.level >= least
+	end
+end
+local function played(minutes: number): (Look) -> boolean
+	return stat("play", minutes * 60)
+end
+local function goal(look: Look): boolean
+	for _, def in Goals.list do
+		if look.me.claims[Goals.claimKey(def.id)] then
+			return true
+		end
+	end
+	return false
+end
+local function crewed(least: number): (Look) -> boolean
+	return function(look)
+		local n = 0
+		for _, b in look.me.buildings do
+			n += if b.built and b.worker == true then 1 else 0
+		end
+		return n >= least
+	end
+end
+local function skilled(look: Look): boolean
+	return has(look.me.research.done)
 end
 
 local Tracking = {
@@ -65,6 +101,44 @@ local Tracking = {
 
 	-- Once in a colony's life each, in this order; TrackService looks every few seconds.
 	funnels = {
+		-- What comes after the tutorial. A colony counts at a step as soon as it is there or at a later one.
+		FirstHour = {
+			{
+				name = "tutorial_over",
+				reached = function(look)
+					return look.me.settings.tutorial == 100
+				end,
+			},
+			{ name = "second_forager_works", reached = crewed(2) },
+			{ name = "first_goal_claimed", reached = goal },
+			{ name = "first_skill", reached = skilled },
+			{ name = "second_place", reached = stat("capture", 2) },
+			{ name = "played_30_minutes", reached = played(30) },
+			{ name = "played_60_minutes", reached = played(60) },
+		},
+		Prestige = {
+			{
+				name = "in_sight",
+				reached = function(look)
+					return Prestige ~= nil and Prestige.near(look.me)
+				end,
+			},
+			{
+				name = "can_prestige",
+				reached = function(look)
+					return Prestige ~= nil and Prestige.ready(look.me)
+				end,
+			},
+			{
+				name = "opened_it_ready",
+				reached = function(look)
+					return look.doing == "prestige" and Prestige ~= nil and Prestige.ready(look.me)
+				end,
+			},
+			{ name = "did_it", reached = prestiges(1) },
+			{ name = "did_it_twice", reached = prestiges(2) },
+			{ name = "did_it_five_times", reached = prestiges(5) },
+		},
 		FirstWar = {
 			{ name = "built_barracks", reached = stat("build:barracks", 1) },
 			{
@@ -136,17 +210,76 @@ local Tracking = {
 	-- Every visit to the Robux shop is a run of its own.
 	SHOP = "RobuxShop",
 	shop = { "opened", "looked", "prompt", "bought" },
+	SHOPS = { premium = true, passes = true } :: { [string]: boolean }, -- what counts as that shop in `doing`
 	LOOKED = 3, -- seconds in the shop that count as looking
+	-- Every card that suggests a pass, too; its third field is the pass.
+	CARD = "PassCard",
+	card = { "shown", "tapped", "prompt", "bought" },
+
+	-- Things worth knowing the moment of: once in a colony's life each, with the minutes played until then. Unlike the
+	-- steps of a funnel none of them stands for another.
+	milestones = {
+		{ name = "goal claimed", reached = goal },
+		{ name = "five buildings bought", reached = stat("buy", 5) },
+		{ name = "skill learned", reached = skilled },
+		{ name = "second place", reached = stat("capture", 2) },
+		{ name = "boss beaten", reached = stat("boss", 1) },
+		{ name = "Ant Game played", reached = stat("game", 1) },
+		{
+			name = "queen met",
+			reached = function(look)
+				return has(look.me.queens.met)
+			end,
+		},
+		{
+			name = "spell cast",
+			reached = function(look)
+				local spells = (look.me :: any).spells
+				return spells ~= nil and spells.cast >= 1
+			end,
+		},
+		{
+			name = "supercolony joined",
+			reached = function(look)
+				return look.me.supercolony.id ~= nil
+			end,
+		},
+		{ name = "prestige", reached = prestiges(1) },
+		{
+			name = "group gift opened",
+			reached = function(look)
+				return look.me.groupGift.count > 0
+			end,
+		},
+		{
+			name = "member",
+			reached = function(look)
+				return look.me.derived.member
+			end,
+		},
+	} :: { Step },
 
 	events = {
 		visit = "Visit", -- value: days since the first visit; fields: device, stage, age
 		quit = "SessionEnd", -- value: minutes; fields: doing, stage, length
 		lost = "LeftWhileLoading", -- value: seconds waited
+		moments = "LastMoments", -- sent with SessionEnd, same value; fields: trouble, last thing done, length
+		firstEnd = "FirstVisitEnd", -- value: minutes; fields: step of FirstHour reached, length, device
+		second = "SecondVisit", -- the first one on another day. value: days since the first; fields: the same, of that first visit
+		milestone = "Milestone", -- value: minutes played; fields: name, device
+		walk = "Walkthrough", -- value: steps done; fields: which one, what happened, device
+		rain = "AmberRain", -- value: Amber got; fields: "saw it" | "collected", how far, device
 		skipped = "TutorialSkipped", -- value: seconds since joining; fields: step, device
 		offered = "OfferShown", -- the next three have the price as value; fields: product, stage, device
 		bought = "OfferBought",
 		refused = "OfferClosed",
+		prestige = "Prestiged", -- value: the level reached; fields: hours of play (as the save counts them), device
 	},
+
+	walks = { "offered", "started", "finished", "put_off" }, -- what may happen to a walkthrough
+	TROUBLE_SECONDS = 180, -- after this long something bad is forgotten
+	-- Requests that are no deed of the player's
+	silent = { Track = true, Ready = true, SetSetting = true, Admin = true } :: { [string]: boolean },
 
 	-- What the client may say the player has open or is busy with. "tutorial_<step>" is allowed too. A screen that is not
 	-- listed is not counted; a test compares this with UI/Screens.
@@ -168,7 +301,9 @@ local Tracking = {
 		"index",
 		"inventory",
 		"nightMarket",
+		"passes", -- that tab of the shop
 		"premium",
+		"prestige",
 		"queens",
 		"quests",
 		"research",
@@ -216,9 +351,12 @@ local Tracking = {
 		MinigameService = { sku = "prize_wheel", kind = "Gameplay" },
 		TrialService = { sku = "last_ant_standing", kind = "Gameplay" },
 		BonusService = { sku = "amber_drops", kind = "Gameplay" },
+		RainService = { sku = "amber_rain", kind = "Gameplay" },
 		EventService = { sku = "bosses", kind = "Gameplay" },
 		BotService = { sku = "wild_colonies", kind = "Gameplay" },
 		DailyService = { sku = "calendar", kind = "TimedReward" },
+		GroupGiftService = { sku = "group_gift", kind = "TimedReward" },
+		MemberService = { sku = "member_gift", kind = "TimedReward" },
 		ProductionService = { sku = "amber_seeps", kind = "TimedReward" },
 		QueenService = { sku = "duplicate_queens", kind = "Gameplay" },
 		queen_sold = { sku = "sold_queens", kind = "Shop" },

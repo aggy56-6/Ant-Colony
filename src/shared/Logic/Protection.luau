@@ -9,7 +9,7 @@ local Territories = require(Shared.Config.Territories)
 local P = Game.PROTECTION
 local TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over
 
-local Protection = {}
+local Protection = { ENDS = "Attacking a player ends your protection" } -- why a request was refused that would
 
 function Protection.on(data: Types.Profile): boolean
 	return data.protection > 0

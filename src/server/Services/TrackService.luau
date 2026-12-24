@@ -15,6 +15,9 @@ local Game = require(Shared.Config.Game)
 local Shop = require(Shared.Config.Shop)
 local Territories = require(Shared.Config.Territories)
 local Tracking = require(Shared.Config.Tracking)
+local Walkthroughs = require(Shared.Config.Walkthroughs)
+local Economy = require(Shared.Logic.Economy)
+local Production = require(Shared.Logic.Production)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local Every = require(Server.Every)
@@ -29,12 +32,20 @@ local AT_HOME = Game.PLOT_TILES * Game.TILE / 2 + 40 -- studs
 local AT_MARKET, AT_PICNIC = 90, 130
 local TUTORIAL_DONE = 100
 local DEVICE_WAIT = 10 -- seconds
+-- In `data.track`, beside the funnels
+local FIRST_LOAD = 300 -- seconds from the making of a save to the end of its first loading, at most
+local FIRST_REACHED, FIRST_MINUTES, SECOND = "firstReached", "firstMinutes", "secondVisit"
 
-type ShopRun = { id: string, step: number, offer: string? }
+type Run = { id: string, step: number, offer: string? }
 type Visit = {
 	doing: string,
 	device: string,
-	shop: ShopRun?, -- the current or last visit to the Robux shop
+	shop: Run?, -- the current or last visit to the Robux shop
+	card: Run?, -- the last card that suggested a pass; `offer` is the pass
+	deed: string, -- the last request that was accepted
+	trouble: string?, -- the last thing that went wrong, and when
+	troubleAt: number,
+	rained: boolean, -- the Amber Rain that falls now was counted
 	money: { [string]: { currency: string, out: boolean, flow: Tracking.Flow, amount: number } },
 	sendAt: number, -- when `money` is due
 }
@@ -55,8 +66,10 @@ for _, item in Shop.products do
 	offers[item.key] = item.robux
 	keyOf[item.id] = item.key
 end
+local isPass: { [string]: boolean } = {}
 for _, item in Shop.passes do
 	offers[item.key] = item.robux
+	isPass[item.key] = true
 end
 
 ---------------------------------------------------------------- sending
@@ -146,6 +159,63 @@ local function tutorialOver(colony: Colony)
 	end
 end
 
+local function trouble(colony: Colony?, what: string)
+	local visit = if colony then visits[colony] else nil
+	if visit then
+		visit.trouble, visit.troubleAt = what, Clock.now()
+	end
+end
+
+-- What bothers a colony without anybody saying so.
+local function bothers(colony: Colony)
+	for _, raid in World.root.raids do
+		if raid.victim == colony.id then
+			trouble(colony, "attacked")
+		end
+	end
+	local data = colony.data
+	local waiting = Production.waiting(data.buildings, data.derived.output, Clock.now())
+	for material, cap in data.derived.carry do
+		if
+			(data.materials[material] or 0) + (waiting[material] or 0)
+				>= Economy.limit(data.derived.carry, material)
+			and cap > 0
+		then
+			trouble(colony, "stores full")
+			return
+		end
+	end
+end
+
+local function milestones(colony: Colony, seen: Tracking.Look)
+	for _, mark in Tracking.milestones do
+		local key = "at:" .. mark.name
+		if not colony.data.track[key] and mark.reached(seen) then
+			local minutes = (colony.data.stats.play or 0) // 60
+			if
+				event(
+					colony.player,
+					Tracking.events.milestone,
+					minutes,
+					fields(mark.name, visits[colony].device)
+				)
+			then
+				colony:set({ "track", key }, 1)
+			end
+		end
+	end
+end
+
+local function rain(colony: Colony, amber: number?)
+	local visit = visits[colony]
+	event(
+		colony.player,
+		Tracking.events.rain,
+		amber or 0,
+		fields(if amber then "collected" else "saw it", stage(colony), visit.device)
+	)
+end
+
 local function look(colony: Colony)
 	local visit = visits[colony]
 	if not visit or not colony.ready or not colony.data.track[Tracking.TUTORIAL] then
@@ -162,34 +232,67 @@ local function look(colony: Colony)
 		end)
 	end
 	tutorialOver(colony)
+	milestones(colony, seen)
+	bothers(colony)
+	local falls = (World.root :: any).rain ~= nil
+	if falls and not visit.rained then
+		rain(colony)
+	end
+	visit.rained = falls
 end
 
 ---------------------------------------------------------------- the Robux shop
 
-local function shopStep(colony: Colony, visit: Visit, step: number)
-	local mine: ShopRun = visit.shop or { id = HttpService:GenerateGUID(false), step = 0 }
-	visit.shop = mine
-	for n = mine.step + 1, step do
+local function newRun(offer: string?): Run
+	return { id = HttpService:GenerateGUID(false), step = 0, offer = offer }
+end
+
+-- One run through a funnel that starts anew each time.
+local function advance(
+	colony: Colony,
+	visit: Visit,
+	funnel: string,
+	names: { string },
+	run: Run,
+	step: number,
+	third: string?
+)
+	for n = run.step + 1, step do
 		send(function()
 			AnalyticsService:LogFunnelStepEvent(
 				colony.player,
-				Tracking.SHOP,
-				mine.id,
+				funnel,
+				run.id,
 				n,
-				Tracking.shop[n],
-				fields(visit.device, stage(colony))
+				names[n],
+				fields(visit.device, stage(colony), third)
 			)
 		end)
-		mine.step = n
+		run.step = n
 	end
 end
 
-local function offer(colony: Colony, name: string, key: string, robux: number?)
+local function shopStep(colony: Colony, visit: Visit, step: number)
+	local mine: Run = visit.shop or newRun()
+	visit.shop = mine
+	advance(colony, visit, Tracking.SHOP, Tracking.shop, mine, step)
+end
+
+-- From `from` on, so that a pass bought without tapping its card is not the card's doing.
+local function cardStep(colony: Colony, visit: Visit, key: string, from: number)
+	local mine = visit.card
+	if mine and mine.offer == key and mine.step == from then
+		advance(colony, visit, Tracking.CARD, Tracking.card, mine, from + 1, key)
+	end
+end
+
+-- `how`: "card" when it was only suggested.
+local function offer(colony: Colony, name: string, key: string, robux: number?, how: string?)
 	event(
 		colony.player,
 		name,
 		robux or offers[key],
-		fields(key, stage(colony), visits[colony] and visits[colony].device)
+		fields(if how then `{how}: {key}` else key, stage(colony), visits[colony] and visits[colony].device)
 	)
 end
 
@@ -199,16 +302,50 @@ local function busyWith(colony: Colony, visit: Visit, doing: string)
 	local step = stepOf[doing:match("^tutorial_(.+)$") or ""]
 	if step then
 		tutorial(colony, step)
-	elseif doing == "premium" and before ~= "premium" then
+	elseif Tracking.SHOPS[doing] and not Tracking.SHOPS[before] then
 		visit.shop = nil
 		shopStep(colony, visit, 1)
 		local run = visit.shop
 		task.delay(Tracking.LOOKED, function()
-			if visits[colony] == visit and visit.shop == run and visit.doing == "premium" then
+			if visits[colony] == visit and visit.shop == run and Tracking.SHOPS[visit.doing] then
 				shopStep(colony, visit, 2)
 			end
 		end)
 	end
+end
+
+-- "<pass> shown", "tapped" or "closed"
+local function onCard(colony: Colony, visit: Visit, value: string): boolean
+	local key, what = value:match("^(%S+) (%a+)$")
+	if not key or not isPass[key] then
+		return false
+	elseif what == "shown" then
+		visit.card = newRun(key)
+		cardStep(colony, visit, key, 0)
+		offer(colony, Tracking.events.offered, key, nil, "card")
+	elseif what == "tapped" then
+		cardStep(colony, visit, key, 1)
+	elseif what == "closed" then
+		offer(colony, Tracking.events.refused, key, nil, "card")
+	else
+		return false
+	end
+	return true
+end
+
+-- "<walkthrough> <what happened> <steps done>"
+local function onWalk(colony: Colony, visit: Visit, value: string): boolean
+	local id, what, steps = value:match("^(%S+) ([%a_]+) ?(%d*)$")
+	if not id or not Walkthroughs.byId[id] or not what or not table.find(Tracking.walks, what) then
+		return false
+	end
+	event(
+		colony.player,
+		Tracking.events.walk,
+		math.min(tonumber(steps) or 0, 99),
+		fields(id, what, visit.device)
+	)
+	return true
 end
 
 -- What a client reports. All of it only colours charts, so a lie harms nobody; the rate limit keeps it small.
@@ -232,6 +369,11 @@ local function report(colony: Colony, kind: string, value: string): (boolean, an
 			visit.shop.offer = value
 		end
 		offer(colony, Tracking.events.offered, value)
+		cardStep(colony, visit, value, 2)
+	elseif
+		kind == "card" and onCard(colony, visit, value) or kind == "walk" and onWalk(colony, visit, value)
+	then
+		return true
 	else
 		return false, "Unknown"
 	end
@@ -246,6 +388,9 @@ local function onWallet(colony: Colony, currency: string, amount: number, why: s
 		return
 	end
 	local out = amount < 0
+	if why == "RainService" and not out then
+		rain(colony, amount)
+	end
 	local flow = if out then Tracking.sinks[why] else Tracking.sources[why]
 	if out and why == "ShopService" and currency == "amber" then
 		flow = { sku = "night_market", kind = "Shop" }
@@ -301,6 +446,43 @@ local function whereabouts(colony: Colony): string
 		else "out in the yard"
 end
 
+local function hourStep(n: number): string
+	local step = Tracking.funnels.FirstHour[n]
+	return if step then step.name else "in the tutorial"
+end
+
+-- Remembers how far the very first visit got, to tell later whether those who got further come back more often.
+local function firstVisitOver(colony: Colony, visit: Visit, value: number, length: string)
+	local track = colony.data.track
+	if track[FIRST_REACHED] or colony.joinedAt - colony.data.createdAt > FIRST_LOAD then
+		return
+	end
+	local reached = track.FirstHour or 0
+	colony:set({ "track", FIRST_REACHED }, reached)
+	colony:set({ "track", FIRST_MINUTES }, value)
+	event(colony.player, Tracking.events.firstEnd, value, fields(hourStep(reached), length, visit.device))
+end
+
+-- The first visit on another day (UTC, like Roblox's own retention).
+local function cameBack(colony: Colony, visit: Visit)
+	local track = colony.data.track
+	local days = Clock.now() // 86400 - colony.data.createdAt // 86400
+	if not track[FIRST_REACHED] or track[SECOND] or days < 1 then
+		return
+	end
+	colony:set({ "track", SECOND }, days)
+	event(
+		colony.player,
+		Tracking.events.second,
+		days,
+		fields(
+			hourStep(track[FIRST_REACHED]),
+			Tracking.band(Tracking.lengths, track[FIRST_MINUTES] or 0),
+			visit.device
+		)
+	)
+end
+
 local function onLeaving(colony: Colony)
 	local visit = visits[colony]
 	if not visit then
@@ -313,19 +495,34 @@ local function onLeaving(colony: Colony)
 	end
 	sendMoney(colony, visit)
 	local minutes = math.max(0, Clock.now() - colony.joinedAt) / 60
+	local value = math.floor(minutes * 10 + 0.5) / 10
+	local length = Tracking.band(Tracking.lengths, minutes)
 	event(
 		colony.player,
 		Tracking.events.quit,
-		math.floor(minutes * 10 + 0.5) / 10,
+		value,
 		fields(
 			if not colony.ready
 				then "loading"
 				elseif visit.doing == "walking" then whereabouts(colony)
 				else visit.doing,
 			stage(colony),
-			Tracking.band(Tracking.lengths, minutes)
+			length
 		)
 	)
+	event(
+		colony.player,
+		Tracking.events.moments,
+		value,
+		fields(
+			if visit.trouble and Clock.now() - visit.troubleAt < Tracking.TROUBLE_SECONDS
+				then visit.trouble or "nothing"
+				else "nothing",
+			visit.deed,
+			length
+		)
+	)
+	firstVisitOver(colony, visit, value, length)
 	visits[colony] = nil
 end
 
@@ -337,6 +534,9 @@ function TrackService.Init()
 		visits[colony] = {
 			doing = "walking",
 			device = "unknown",
+			deed = "nothing",
+			troubleAt = 0,
+			rained = false,
 			money = {},
 			sendAt = Clock.now() + Tracking.MONEY_SECONDS,
 		}
@@ -345,12 +545,50 @@ function TrackService.Init()
 		end
 	end)
 	Bus.leaving:Connect(onLeaving)
+	Bus.metric:Connect(function(colony: Colony, metric: string)
+		local visit = visits[colony]
+		if metric == "prestige" and visit then
+			local hours = (colony.data.stats.play or 0) // 3600
+			event(
+				colony.player,
+				Tracking.events.prestige,
+				colony.data.prestige.level,
+				fields(tostring(math.min(500, hours // 5 * 5)), visit.device)
+			)
+		end
+	end)
 	Bus.wallet:Connect(onWallet)
+	Bus.asked:Connect(function(colony: Colony, name: string, ok: boolean, answer: any)
+		local visit = visits[colony]
+		if not visit or Tracking.silent[name] then
+			return
+		elseif ok then
+			visit.deed = name
+		elseif type(answer) == "string" then
+			local missing = answer:match("^Not enough (%a+)")
+			if missing then
+				trouble(
+					colony,
+					"not enough " .. (if missing == "Sugar" or missing == "Amber" then missing else "goods")
+				)
+			elseif Clock.now() - visit.troubleAt >= Tracking.TROUBLE_SECONDS then
+				trouble(colony, "was refused") -- says little, so it takes nothing's place
+			end
+		end
+	end)
+	Bus.territoryChanged:Connect(function(_: string, new: string?, old: string?)
+		if new and old and new ~= old then
+			trouble(ColonyService.byId(old), "lost land")
+		end
+	end)
 	Bus.purchased:Connect(function(colony: Colony, key: string, robux: number)
 		offer(colony, Tracking.events.bought, key, robux)
 		local visit = visits[colony]
 		if visit and visit.shop and visit.shop.offer == key then
 			shopStep(colony, visit, 4)
+		end
+		if visit then
+			cardStep(colony, visit, key, 3)
 		end
 	end)
 end
@@ -384,6 +622,7 @@ function TrackService.Start()
 			return
 		end
 		tutorial(colony, 2)
+		cameBack(colony, visit)
 		local age = (Clock.now() - colony.data.createdAt) // 86400
 		event(
 			colony.player,

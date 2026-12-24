@@ -62,6 +62,7 @@ return {
 		calendar = "dew",
 		book = "dew",
 		supercolony = "plum",
+		prestige = "honey",
 	} :: { [string]: string },
 
 	-- Chunky rounded face for titles, numbers and buttons; the body face stays legible at small sizes.

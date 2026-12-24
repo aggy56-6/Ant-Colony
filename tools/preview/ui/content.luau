@@ -353,10 +353,16 @@ return {
 		end
 	end),
 	film("all_bars", function(w)
-		return { shared(w, "Config/Buildings").byId.golden_vault, {} }
+		return { shared(w, "Config/Buildings").byId.golden_vault, {}, { spell = true } }
 	end, function(w, def, i)
 		local ContextBar = client(w, "World/ContextBar")
-		if i % 2 == 1 then
+		if def.spell then
+			w.Bridge.cancel:Fire()
+			ContextBar.show("mode", "Unseen Strike: 188 enemies in the circle", {
+				{ text = "Cast here", key = "E", pad = "A", tone = "leaf", run = function() end },
+				{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = function() end },
+			})
+		elseif i % 2 == 1 then
 			w.placement().Init()
 			w.Bridge.place:Fire(def.id)
 		else
@@ -367,7 +373,11 @@ return {
 	end),
 	film("all_questions", function()
 		return {
-			{ "Sell it?", "Sell this Golden Honeypot Vault for 999.9Qa Sugar? It's gone for good.", "Sell" },
+			{
+				"Sell it?",
+				"Sell this Golden Honeypot Vault for 999.9Qa Sugar? It's gone for good.",
+				"Sell for 999.9Qa",
+			},
 			{
 				"Stash it?",
 				"It isn't finished yet. Digging starts over the next time you place it.",
@@ -446,6 +456,13 @@ return {
 	{ "all_sell_auto", opens("sell", "auto"), rich },
 	{ "all_armies", opens("colony", "armies"), rich },
 	{ "all_land", opens("colony", "land"), rich },
+	film("all_spells", configured("Queens"), function(w, queen, i)
+		w.State.me.queens.equipped = { queen.id }
+		w.State.me.spells.readyAt = if i % 2 == 0 then w.h.epoch + w.h.time + 239 else 0
+		w.Bridge.open:Fire(nil)
+		w.h:advance(0.3)
+		w.Bridge.open:Fire("colony", "spells")
+	end),
 	{ "all_digs", opens("colony", "digs"), rich },
 	{ "all_craft", opens("craft"), stocked },
 	{ "all_allies", opens("allies"), rich },

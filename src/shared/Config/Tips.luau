@@ -496,6 +496,23 @@ Tips.list = {
 			return has(seen, "open:colony", 3)
 		end,
 	},
+	{
+		id = "member",
+		code = "C",
+		icon = "queens",
+		text = {
+			mouse = "Roblox Plus and Premium give gifts here: Shop, then Passes",
+			touch = "Roblox Plus and Premium give gifts here: Shop, then Passes",
+			gamepad = "Roblox Plus and Premium give gifts here: Shop, then Passes",
+		},
+		learn = { "ClaimMember" },
+		done = function(me)
+			return me.member.day > 0
+		end,
+		ready = function(_, seen)
+			return has(seen, "played", 1500)
+		end,
+	},
 } :: { Tip }
 
 local function noted(me: Types.PlayerState, setting: string, tip: Tip): boolean

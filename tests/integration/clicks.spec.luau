@@ -116,6 +116,55 @@ return {
 			w.h:assertClean()
 		end
 	end,
+	["the yard map is dragged and zoomed, a drag selects nothing, and a turned phone keeps what was selected"] = function(
+		t
+	)
+		for i, kind in { Enum.UserInputType.MouseButton1, Enum.UserInputType.Touch } do
+			local w = boot(SIZES[i])
+			w.Bridge.open:Fire("colony", "map")
+			w.h:advance(2, 1 / 30)
+			local function at(name)
+				return w.windows:FindFirstChild(name, true)
+			end
+			local function titled(text)
+				for _, d in w.windows:GetDescendants() do
+					if d:IsA("TextLabel") and d.Text == text then
+						return true
+					end
+				end
+				return false
+			end
+			local ground, scale = at("Ground"), at("Ground"):FindFirstChildOfClass("UIScale")
+			t.ok(at("You") and at("Here").Visible, "you are on the map")
+			local began = scale.Scale
+			w.h:fire(at("ZoomIn"), "Activated")
+			w.h:advance(1, 1 / 30)
+			t.ok(scale.Scale > began * 1.3, `closer: {scale.Scale}`)
+			t.near(at("You"):FindFirstChildOfClass("UIScale").Scale * scale.Scale, 1, 0.01)
+			local pointer = Pointer.new(w.h, w.player)
+			local picnic = at("picnic")
+			local from = picnic.AbsolutePosition + picnic.AbsoluteSize / 2
+			local name = w.h:shared("Config/Territories").byId.picnic.name
+			if i == 1 then
+				local before = ground.Position
+				pointer.press(from, from + V2.new(60, 30), kind)
+				w.h:advance(0.3)
+				t.ok(ground.Position ~= before, "dragged by a place")
+				t.eq(titled(name), false, "which is not selected by that")
+			end
+			w.h:fire(picnic, "Activated")
+			w.h:advance(0.2)
+			t.ok(titled(name), "a press selects it")
+			w.h:fire(at("Recenter"), "Activated")
+			w.h:advance(2, 1 / 30)
+			t.ok(scale.Scale <= 1.01, "all of it again")
+			w.Bridge.open:Fire(nil)
+			w.Bridge.open:Fire("colony", "map")
+			w.h:advance(0.5)
+			t.ok(titled(name), "remembered for a moment")
+			w.h:assertClean()
+		end
+	end,
 	["questions, rewards, the welcome and the minigame's door let nothing through"] = function(t)
 		for _, size in SIZES do
 			local w = boot(size)

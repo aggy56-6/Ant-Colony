@@ -180,7 +180,7 @@ local function pay(colony: Colony): { Types.WheelSlice }?
 	elseif slice.kind == "building" and Buildings.byId[id] then -- it may have left the game since it was won
 		local def = Buildings.get(id)
 		if Economy.room(colony.data, def) >= 1 then
-			BuildingService.addItem(colony, id, 1)
+			BuildingService.addItem(colony, id, 1, true)
 			table.insert(given, slice)
 		else
 			sugar(math.floor(def.cost * Game.SELL_BACK))
@@ -221,6 +221,7 @@ local function payForgotten(colony: Colony)
 		colony:toast("reward", `Your prize from the Ant Games: {describe(given)}!`)
 	end
 end
+MinigameService.settlePrize = payForgotten
 
 ---------------------------------------------------------------- the end of a run
 

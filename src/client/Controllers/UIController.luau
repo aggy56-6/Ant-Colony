@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local UI = Client.UI
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Daily = require(Shared.Config.Daily)
@@ -18,16 +19,20 @@ local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
+local GroupGift = require(Client.World.GroupGift)
 local Actions = require(UI.Actions)
+local Ascend = require(UI.Ascend)
 local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
 local Chat = require(UI.Chat)
 local Facts = require(UI.Facts)
+local GroupCard = require(UI.GroupCard)
 local Hud = require(UI.Hud)
 local Loot = require(UI.Loot)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
+local RainCard = require(UI.RainCard)
 local Reveal = require(UI.Reveal)
 local Store = require(UI.Store)
 local SupercolonyInvites = require(UI.SupercolonyInvites)
@@ -136,6 +141,9 @@ local function open(name: string?, detail: any?)
 			Motion.menu = false
 		end)
 		Motion.menu = true
+		if name == "games" then
+			Bridge.sound:Fire("gameopen")
+		end
 	end
 end
 
@@ -191,7 +199,9 @@ end
 
 -- During the tutorial only what went wrong is said here: the card has the floor.
 local function toast(kind: string, text: string)
-	if playing then
+	if kind == "war" and Calm.guided then
+		return -- nobody is called away from a lesson
+	elseif playing then
 		Bridge.aside:Fire(kind, text)
 	elseif
 		toasts and (kind == "bad" or (tonumber(State.me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE)
@@ -262,6 +272,16 @@ local handlers: { [string]: (any) -> () } = {
 			`{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
 			{ { icon = "amber", text = `+{data.amber}` } }
 		)
+	end,
+	rainOver = function(over)
+		while playing do -- one of the Ant Games: afterwards
+			task.wait(0.5)
+		end
+		RainCard.result(layers.Overlay, over)
+	end,
+	prestige = function(data)
+		Bridge.open:Fire(nil)
+		Ascend.play(layers.Overlay, data.level)
 	end,
 	purchase = function(key: string)
 		Bridge.sound:Fire("purchase")
@@ -351,6 +371,10 @@ function UIController.Start()
 			build() -- so it swings in now, not unseen behind the film
 		end
 	end)
+	-- Aiming a spell needs the whole view; its own bar has all there is to press.
+	Bridge.mode:Connect(function(mode: string?)
+		guis.Hud.Enabled = mode ~= "spell" and guis.Windows.Enabled
+	end)
 	Bridge.play:Connect(function(on: boolean)
 		playing = on
 		for _, name in { "Hud", "Windows", "Overlay" } do
@@ -373,6 +397,15 @@ function UIController.Start()
 			end
 		end
 		Popups.rewards(layers.Overlay, "Free gift!", "gift", "All yours. Welcome to the yard!", items)
+	end)
+	Bridge.groupGift:Connect(function(got: any)
+		if got then
+			GroupCard.reward(layers.Overlay, got)
+		else
+			GroupCard.ask(layers.Overlay, function()
+				GroupGift.open(true)
+			end)
+		end
 	end)
 	Bridge.daily:Connect(function(index: number, haul: any, have: number?)
 		local intro = "Thanks for coming by today!"

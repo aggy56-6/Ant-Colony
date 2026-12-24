@@ -247,12 +247,14 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 			face.Rotation = goal % 360
 			pointer.Rotation = 45
 			hub.Rotation = 0
+			Bridge.sound:Fire("wheelstop")
 			done()
 		end
 		if Motion.still() then
 			stopped()
 			return
 		end
+		Bridge.sound:Fire("wheelspin")
 		local age, passed, kick = 0, 0, 0
 		Motion.run(root, function(dt)
 			age = math.min(SECONDS, age + dt)

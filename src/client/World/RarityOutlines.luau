@@ -11,7 +11,8 @@ local Layers = require(Shared.Models.World.Layers)
 local BuildingView = require(script.Parent.BuildingView)
 
 export type RarityOutlines = {
-	update: (views: { [string]: BuildingView.View }, near: Vector3) -> (),
+	-- `except`: one that wears an outline of another kind
+	update: (views: { [string]: BuildingView.View }, near: Vector3, except: string?) -> (),
 	destroy: () -> (),
 }
 
@@ -35,7 +36,7 @@ local function lay(parent: Instance, v: BuildingView.View): Tile
 	return { rim = rim, face = face, at = CFrame.identity }
 end
 
-return function(parent: Instance): RarityOutlines
+return function(parent: Instance, most: number?): RarityOutlines
 	local folder = Instance.new("Folder")
 	folder.Name = "RarityOutlines"
 	folder.Parent = parent
@@ -47,7 +48,7 @@ return function(parent: Instance): RarityOutlines
 
 	return {
 		-- Call as the ghost moves and as models are rebuilt.
-		update = function(views, near)
+		update = function(views, near, except)
 			local list: { { view: BuildingView.View, far: number } } = {}
 			for v, tile in tiles do
 				if views[v.uid] ~= v or v.hidden or not v.model then
@@ -68,6 +69,9 @@ return function(parent: Instance): RarityOutlines
 						tile.rim.CFrame = v.cframe * CFrame.new(0, Layers.MARK - THICK / 2, 0)
 						tile.face.CFrame = v.cframe * CFrame.new(0, Layers.MARK + Layers.STEP - THICK / 2, 0)
 					end
+					if v.uid == except then
+						continue
+					end
 					table.insert(list, { view = v, far = (v.cframe.Position - near).Magnitude })
 				end
 			end
@@ -76,7 +80,7 @@ return function(parent: Instance): RarityOutlines
 			end)
 			-- a highlight stays on its building while that is still near, or they would all flicker as the order changes
 			local wanted: { [Instance]: BuildingView.View } = {}
-			for i = 1, math.min(MOST, #list) do
+			for i = 1, math.min(most or MOST, #list) do
 				wanted[list[i].view.model :: Model] = list[i].view
 			end
 			local idle: { Highlight } = {}

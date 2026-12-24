@@ -249,6 +249,38 @@ return {
 		t.eq(w.h:service("Workspace"):FindFirstChildOfClass("Highlight"), nil)
 		w.h:assertClean()
 	end,
+	["move mode says what every building is, and takes it all away again"] = function(t)
+		local w = boot()
+		local world = w.h:service("Workspace")
+		local function tags()
+			local n, full = 0, 0
+			for _, gui in w.player.PlayerGui:GetChildren() do
+				if gui.Name == "BuildingTag" then
+					n += 1
+					full += if gui:FindFirstChild("Does", true) then 1 else 0
+				end
+			end
+			return n, full
+		end
+		w.aim(41, 17)
+		w.h:advance(1)
+		t.eq(tags(), 0)
+		for _, key in { Enum.KeyCode.Two, Enum.KeyCode.F } do -- looking around, then with one in the hand
+			w.h:input(key, "Begin")
+			w.h:advance(0.5)
+			local n, full = tags()
+			t.ok(n >= 1, "tags")
+			t.eq(full, 1, "the one it is about says more")
+			t.ok(world:FindFirstChild("RarityTiles"), "in the colours of their rarity")
+		end
+		t.eq(w.Placement.mode(), "move")
+		w.Bridge.cancel:Fire()
+		w.h:advance(0.5)
+		t.eq(tags(), 0)
+		t.eq(world:FindFirstChild("RarityTiles"), nil)
+		t.eq(world:FindFirstChild("RarityOutlines"), nil)
+		w.h:assertClean()
+	end,
 	["foragers are emptied by hand: a tap on the panel, or E next to one, never by walking past"] = function(
 		t
 	)

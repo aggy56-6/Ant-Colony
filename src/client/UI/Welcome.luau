@@ -52,7 +52,9 @@ local function busy(): Note?
 			first = b.doneAt
 			note = {
 				icon = "shovel",
-				text = `Your diggers are busy with the {Buildings.get(b.id).name}: {Format.time(first - now)} to go`,
+				text = `Your diggers are busy with the {Buildings.get(b.id).name}: ready in {Format.time(
+					first - now
+				)}`,
 			}
 		end
 	end
@@ -80,10 +82,11 @@ local function advice(summary: Summary): Note?
 	if not foragers then
 		return { icon = "gift", text = "Foragers keep working while you are away. Build one!" }
 	elseif summary.limit then
-		-- the instinct and the pass share a name, and both help
-		local longer = if not me.research.done.offline_1 or not me.passes.night_shift
-			then " Longer with Night Shift!"
+		-- the instinct and the pass share a name
+		local longer = if not me.research.done.offline_1
+			then " Longer with the Night Shift instinct!"
 			elseif not me.research.done.offline_2 then ` Longer with {Research.byId.offline_2.name}!`
+			elseif not me.passes.night_shift then " The Night Shift pass doubles it!"
 			else ""
 		return {
 			icon = "night",
@@ -91,6 +94,8 @@ local function advice(summary: Summary): Note?
 		}
 	elseif summary.full and not granary then
 		return { icon = "stash", text = "No room was left. A Granary next to your foragers makes more!" }
+	elseif summary.full and not me.passes.night_shift then
+		return { icon = "stash", text = "No room was left. The Night Shift pass gives you twice as much!" }
 	elseif summary.full then
 		return { icon = "stash", text = "No room was left. Sell your goods before you leave!" }
 	elseif me.derived.employed < me.derived.jobs then

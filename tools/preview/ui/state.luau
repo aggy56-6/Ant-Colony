@@ -180,6 +180,10 @@ return function(h, shared)
 			toadstool = true,
 		},
 		protection = 0,
+		prestige = { level = 0, earned = 0, built = 0 },
+		member = { day = 0, was = false },
+		groupGift = { readyAt = 0, count = 0 },
+		kept = {},
 		supercolony = {
 			seq = 0,
 			outbox = {},
@@ -208,6 +212,7 @@ return function(h, shared)
 			armySlots = 3,
 			incomeMult = 1.62,
 			friendBoost = 0.1,
+			member = false,
 			researchSlots = 1,
 			queenSlots = 1,
 			craftSlots = 1,
@@ -310,6 +315,7 @@ return function(h, shared)
 		},
 	}
 	me.trial = { score = 3120, wave = 8, lastWave = 8, lastAmber = 24, day = 0, today = 24 }
+	me.spells = { readyAt = 0, cast = 3 }
 	me.minigames =
 		{ ready = { ant_race = now + 750 }, best = { ant_race = 412, leaf_catch = 95 }, day = 0, today = 0 }
 	return me, world

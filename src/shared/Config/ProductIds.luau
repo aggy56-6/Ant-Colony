@@ -2,17 +2,17 @@
 -- Ids from the Creator Dashboard. 0 = not created yet: the game then hides the product. See docs/PRODUCTS.md.
 return {
 	passes = {
-		swift = 0, -- Swift Legs, 19 Robux
-		auto_collect = 0, -- Auto Collect, 25 Robux
-		auto_sell = 0, -- Auto Sell, 35 Robux
-		custom_colony = 0, -- Custom Colony, 39 Robux
-		night_shift = 0, -- Night Shift, 39 Robux
-		double_workers = 0, -- Bigger Clutches, 49 Robux
-		fast_dig = 0, -- Fast Diggers, 59 Robux
-		fast_mind = 0, -- Quick Minds, 69 Robux
-		double_speed = 0, -- Busy Foragers, 129 Robux
-		double_sugar = 0, -- Double Sugar, 149 Robux
-		extra_queen = 0, -- Third Throne, 149 Robux
+		swift = 2131700089, -- Swift Legs, 19 Robux
+		auto_collect = 2130704033, -- Auto Collect, 49 Robux
+		auto_sell = 2132902598, -- Auto Sell, 49 Robux
+		custom_colony = 2132749598, -- Custom Colony, 25 Robux
+		night_shift = 2130260245, -- Night Shift, 39 Robux
+		double_workers = 2133032431, -- Bigger Clutches, 59 Robux
+		fast_dig = 2132962500, -- Fast Diggers, 79 Robux
+		fast_mind = 2132822166, -- Quick Minds, 79 Robux
+		double_speed = 2132870729, -- Busy Foragers, 149 Robux
+		double_sugar = 2132858692, -- Double Sugar, 149 Robux
+		extra_queen = 2131604055, -- Third Throne, 149 Robux
 	},
 	products = {
 		starter_pack = 0, -- Starter Pack, 9 Robux

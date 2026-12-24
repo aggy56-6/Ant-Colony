@@ -52,7 +52,7 @@ export type Doings = {
 }
 
 -- A button that has to be held for a moment while it fills up. `act` runs once.
-local function holding(button: Ui.Button, act: () -> ()): (boolean) -> ()
+local function holding(button: Ui.Button, act: () -> (), seconds: number?): (boolean) -> ()
 	local on, done, taps = false, false, 0
 	local since: number? = nil
 	local text = ""
@@ -79,7 +79,7 @@ local function holding(button: Ui.Button, act: () -> ()): (boolean) -> ()
 			button.setText(HELD)
 			task.spawn(function()
 				while since == mine and button.root.Parent do
-					local share = math.min(1, (os.clock() - mine) / HOLD)
+					local share = math.min(1, (os.clock() - mine) / (seconds or HOLD))
 					fill.Size = UDim2.fromScale(share, 1)
 					if share >= 1 then
 						finish()
@@ -135,6 +135,8 @@ local function holding(button: Ui.Button, act: () -> ()): (boolean) -> ()
 end
 
 local Lesson = {}
+
+Lesson.holding = holding -- for other things not to be pressed by accident
 
 -- `leaving`: the words on the way out; with a second one it asks once more. `beside`: the way out hangs on the card, because
 -- the corner is taken.
@@ -405,7 +407,11 @@ function Lesson.mount(
 			local tone = Theme.tones[if kind then kind.tone else "honey"]
 			rim.Color = tone.light
 			plateColor.Color = ColorSequence.new(tone.lip, Theme.paper)
-			tag.Visible = kind ~= nil
+			tag.Visible = kind ~= nil or new.goal ~= nil
+			if new.goal then
+				tag.BackgroundColor3 = Theme.tones.leaf.face
+				tagText.Text = `GOAL: {new.goal}`
+			end
 			if kind then
 				tag.BackgroundColor3 = tone.face
 				tagText.Text = `{string.upper(kind.name)}: {string.lower(kind.makes)}`

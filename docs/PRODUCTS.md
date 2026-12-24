@@ -3,30 +3,34 @@
 Everything is built and tested in code. A product shows up in the game as soon as its id is filled in; until then it is hidden or says "Coming soon". Start with as few as you like.
 
 1. Publish the game, then open it on [create.roblox.com](https://create.roblox.com) and go to **Monetization**.
-2. **Passes**: create each pass in the first table. **Developer Products**: create each product in the second.
+2. **Developer Products**: create each product in the second table. (The passes are done.)
 3. Copy each id into `src/shared/Config/ProductIds.luau`, replacing the 0 beside the same key.
 
 You can change a price on the website at any time: the game shows whatever Roblox charges. Every item needs a picture there, see below.
 
-"Now" is the price in the code, "Advice" is what we would ask at launch; bold where they differ. Nothing was changed: you set the price on the website, and `src/shared/Config/Shop.luau` only holds what is shown until Roblox answers and what the launch check compares with.
+For the products, "Now" is the price in the code, "Advice" is what we would ask at launch; bold where they differ. Nothing was changed: you set the price on the website, and `src/shared/Config/Shop.luau` only holds what is shown until Roblox answers and what the launch check compares with.
 
 ## Passes (bought once, kept for ever)
 
-| Name | Now | Advice | What it does | Why | Key |
+**Done:** all 11 are created and their ids and prices are in the code. They are sold in the Shop window, tab **Passes**.
+
+| Name | Robux | Id | What it does | Why | Key |
 | --- | --- | --- | --- | --- | --- |
-| Swift Legs | 19 | 19 | Walk half again as fast. | A small first pass; keep it in reach | `swift` |
-| Auto Collect | 25 | **49** | Haulers empty every forager for you, and there is room for half as many goods again. | The most wanted comfort in this kind of game; others ask 49 to 299 | `auto_collect` |
-| Auto Sell | 35 | **49** | Sells for you above a price you choose, so you never run out of room. | Pairs with Auto Collect; others ask 99 | `auto_sell` |
-| Custom Colony | 39 | **25** | Give your colony a name of your own, on its flag for everyone to see. | Only the name needs the pass; colour and emblem are free for all | `custom_colony` |
-| Night Shift | 39 | 39 | Twice the room for goods made while you are away. Auto Collect with Auto Sell goes on for 12 hours, not 2. | Fair; useful to everyone, most with Granaries or both Auto passes | `night_shift` |
-| Bigger Clutches | 49 | **59** | Twice as many workers in every chamber, and room for them all. | Similar passes cost 69 | `double_workers` |
-| Fast Diggers | 59 | **79** | Build twice as fast, forever. | Similar passes cost 179; a one-hour boost is 15 | `fast_dig` |
-| Quick Minds | 69 | **79** | Research twice as fast, forever. | Similar passes cost 199 | `fast_mind` |
-| Busy Foragers | 129 | **149** | Every forager works twice as fast, forever. | As strong as Double Sugar, so the same price | `double_speed` |
-| Double Sugar | 149 | 149 | Every sale pays double, forever. | Others ask 150 to 400. Raise it to 199 once people buy it | `double_sugar` |
-| Third Throne | 149 | 149 | +1 crowned queen. | For late players; fine | `extra_queen` |
+| Swift Legs | 19 | 2131700089 | Walk half again as fast. | A small first pass; keep it in reach | `swift` |
+| Auto Collect | 49 | 2130704033 | Haulers empty every forager for you, and there is room for half as many goods again. | The most wanted comfort in this kind of game; others ask 49 to 299 | `auto_collect` |
+| Auto Sell | 49 | 2132902598 | Sells for you above a price you choose, so you never run out of room. | Pairs with Auto Collect; others ask 99 | `auto_sell` |
+| Custom Colony | 25 | 2132749598 | Give your colony a name of your own, on its flag for everyone to see. | Only the name needs the pass; colour and emblem are free for all | `custom_colony` |
+| Night Shift | 39 | 2130260245 | Twice the offline storage: ants gather twice as much while the player is away. With Auto Collect and Auto Sell together, they also sell for twice as long (4 hours, not 2). | One plain promise; useful to everyone | `night_shift` |
+| Bigger Clutches | 59 | 2133032431 | Twice as many workers in every chamber, and room for them all. | Similar passes cost 69 | `double_workers` |
+| Fast Diggers | 79 | 2132962500 | Build twice as fast, forever. | Similar passes cost 179; a one-hour boost is 15 | `fast_dig` |
+| Quick Minds | 79 | 2132822166 | Research twice as fast, forever. | Similar passes cost 199 | `fast_mind` |
+| Busy Foragers | 149 | 2132870729 | Every forager works twice as fast, forever. | As strong as Double Sugar, so the same price | `double_speed` |
+| Double Sugar | 149 | 2132858692 | Every sale pays double, forever. | Others ask 150 to 400. Raise it to 199 once people buy it | `double_sugar` |
+| Third Throne | 149 | 2131604055 | +1 crowned queen. | For late players; fine | `extra_queen` |
 
 ## Developer products (can be bought again)
+
+**Missing:** none of these exists on Roblox yet, so the Honey Pot shows "Coming soon" on them. If you make only a few first, take the five Sugar and five Amber packs: the + beside both counters leads there.
 
 | Name | Now | Advice | What it does | Why | Key |
 | --- | --- | --- | --- | --- | --- |

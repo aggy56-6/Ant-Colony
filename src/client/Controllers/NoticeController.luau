@@ -9,6 +9,7 @@ local Minigames = require(Shared.Config.Minigames)
 local Territories = require(Shared.Config.Territories)
 local Clock = require(Shared.Util.Clock)
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Facts = require(Client.UI.Facts)
 local GamesNotice = require(Client.UI.GamesNotice)
@@ -77,7 +78,7 @@ local function think()
 	local now = Clock.now()
 	local s = showing
 	if s then
-		if film or run or near() or now - s.since > SHOW then
+		if film or run or Calm.guided or near() or now - s.since > SHOW then
 			put()
 		elseif View.scale ~= s.scale then -- the phone was turned: the same card, drawn anew
 			s.gui:Destroy()

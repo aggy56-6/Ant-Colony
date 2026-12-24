@@ -193,7 +193,7 @@ export type EventDef = {
 	modifiers: { Modifier }, -- applied to every colony while active
 	marketShift: number, -- added to every price, 0.25 = +25%
 	boss: string?, -- unit id of the boss placed at the Picnic
-	drops: boolean?, -- Amber rains all over the yard, see Config/Bonus.shower
+	drops: boolean?, -- the Amber Rain, see Config/Rain
 	outposts: number?, -- event outposts held by enemies
 	sky: string, -- key into Models/World/Sky
 }
@@ -276,6 +276,7 @@ export type Profile = {
 	challenges: { claimed: { [string]: number }, best: { [string]: number }, day: number }, -- steps paid; see Config/Challenges; last UTC day counted
 	trial: Trial,
 	minigames: Minigames,
+	spells: { readyAt: number, cast: number }, -- when the next one can be cast, server time; how many ever were
 	bonus: { day: number, drops: number, land: boolean }, -- of UTC `day`: amber drops picked up, first capture paid
 	shop: ShopState,
 	armies: { [string]: ArmySlot }, -- "1".."4"
@@ -294,6 +295,10 @@ export type Profile = {
 	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
+	prestige: { level: number, earned: number, built: number }, -- stats.earn and stats.build when it was last done; see Logic/Prestige
+	groupGift: { readyAt: number, count: number }, -- the gift beside the gate, see Config/GroupGift; 0 = not started
+	member: { day: number, was: boolean }, -- UTC day of the last gift for subscribers; whether the player was one last time
+	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash
 	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
 }
 
@@ -416,6 +421,8 @@ export type Derived = {
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
 	friendBoost: number,
 	researchSlots: number,
+	member: boolean, -- subscribed to Roblox Plus or Premium, see Config/Members
+	giftGroup: number?, -- Roblox group the gift beside the gate is for; 0 = none needed (Studio), nil = no gift
 	admin: boolean?, -- the owner of the game, who may open the console; the server checks again at every request
 	noInvites: boolean?, -- Roblox forbids paid random items where this player lives, so no queen can be invited
 	queenSlots: number,
@@ -475,6 +482,8 @@ export type PublicPlot = {
 	protectedUntil: number?, -- a new player lives here; see Logic/Protection
 	level: number?, -- of a wild colony that has learned: 2 and up, see Config/Raids
 	beatenTill: number?, -- this base was beaten lately and has nothing to take until then
+	prestige: number?, -- how often its owner started over
+	member: boolean?, -- its owner subscribes to Roblox Plus or Premium
 	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },
@@ -498,7 +507,6 @@ export type PublicRaid = {
 	slot: string?, -- plot of the wild colony that sent it; nil = wild ants
 	big: boolean,
 	arrives: number, -- when they get there, or climb out of the ground
-	loot: number?, -- 0..1 at a mound nobody defends: at 1 they make off with goods
 }
 export type LeaderRow = {
 	name: string,
@@ -518,6 +526,10 @@ export type WorldState = {
 	allies: { [string]: { [string]: boolean } }, -- symmetric
 	raids: { [string]: PublicRaid }, -- on their way to a player, or there
 	leaders: { [string]: LeaderRow },
+	rain: RainState?, -- while the Amber Rain falls
 }
+-- Worth of the tokens the yard has collected, and wants to; the best collectors, best first.
+export type RainState = { goal: number, total: number, top: { RainRow } }
+export type RainRow = { id: string, name: string, tokens: number }
 
 return nil

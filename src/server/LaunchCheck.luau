@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage.Shared.Config
 local Badges = require(Config.Badges)
 local Game = require(Config.Game)
+local GroupGift = require(Config.GroupGift)
 local Shop = require(Config.Shop)
 local WorldModel = require(ReplicatedStorage.Shared.Models.World)
 
@@ -35,6 +36,17 @@ function LaunchCheck.report(): { string }
 		version == WorldModel.VERSION,
 		"The saved map is up to date",
 		"The map is missing or old: run the map command, see docs/STUDIO_SETUP.md, then save"
+	)
+
+	check(
+		game.PlaceId == GroupGift.PLACE or game.GameId == GroupGift.PLACE,
+		"This is the game the group gift was made for",
+		`This place is {game.PlaceId}, but Config/GroupGift says {GroupGift.PLACE}`
+	)
+	check(
+		GroupGift.GROUP ~= 0 or game.CreatorType == Enum.CreatorType.Group,
+		"The group gift knows its group",
+		"The group gift is hidden: put the group's id in Config/GroupGift"
 	)
 
 	local usedBy: { [number]: string } = {}
@@ -74,6 +86,15 @@ function LaunchCheck.report(): { string }
 	end
 	for _, product in Shop.products do
 		item("product", product, priceOf(product.id, Enum.InfoType.Product), product.robux)
+	end
+	for _, currency in { "sugar", "amber" } do -- the + beside both counters leads to these
+		local live = false
+		for _, product in Shop.products do
+			live = live or (product.group == currency and product.id ~= 0)
+		end
+		if not live then
+			say("LATER", `the + beside {currency} shows only "Coming soon": create one of its packs`)
+		end
 	end
 	for _, badge in Badges do
 		item("badge", badge, function()

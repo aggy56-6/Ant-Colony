@@ -60,6 +60,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 - Hourly quests (`Config/Hourly`, `HourlyService`): the clock's hour picks three themes for everybody; the targets come from the colony's income, goods and army. A task that isn't possible is never given. What was finished but not claimed is paid when the hour turns, or at the next visit.
 - Challenges (`Config/Challenges`, `ChallengeService`): tracks of five steps, paid once each. `challenges.best` only ever rises, so losing something takes no step away.
 - Drops and the first capture of the day (`Config/Bonus`, `BonusService`): the server picks a drop's time, tile and amount, and wants the avatar beside it. `derived.drop` shows it to its owner, `World/AmberDrop` draws it.
+- The Amber Rain (the `shower` event, `Config/Rain`, `Logic/Rain`, `RainService`): a minigame for the whole yard. Waves of tokens fall around every player; the server makes them as rows in a table and sends 7 bytes each (`Rain` event). `World/AmberRain` draws them from a pool, shows a pick-up at once and sends the numbers in bundles (`TakeRain`); the server wants the right moment, the avatar near by and not anchored, and hands a small token to the first who asks, a jackpot to everybody. Tokens are points. Only `RainService` turns them into Amber: 1 for 20, at most 23, plus 5 when the yard reaches its goal; whoever leaves early is paid at once. `UI/RainCard` is the counter and the card at the end.
 - Ant Games and Last Ant Standing: see their sections below.
 - Amber Seep: `Game.AMBER_SEEP`. It drips while its owner plays (`drip` effect) and fills up to `pool` while they are away; two at most. About 160 Amber a day each for an active player (4 h) and 60 for a casual one (1 h), so it pays for itself in 1 to 3 days.
 - These count `Bus.feat`, not `Bus.metric`: feats leave out whatever could be repeated for nothing. A place counts once an hour, soldiers of players up to `Hourly.DUELS` an hour, goods collected for time away not at all. Placing a stashed building again fires no "build" metric.
@@ -77,9 +78,15 @@ A counter whose second number is not something to buy up to says it in words (`F
 
 The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is three nests on a canvas. `Config/ResearchLayout` says where each chamber lies and how its tunnel winds; a new instinct needs a place there, and `research_layout.spec` checks that nothing runs through anything else. `Tree/Canvas` is the view: drag, flick, pinch, wheel, stick, soft edges. `Tree/Nest` builds what comes near the view, rests what is out of it and shows the state as light. Nothing on the canvas is ever turned, because `ClipsDescendants` does not cut turned things: tunnels and ants are rows of round pieces, and slanted edges are squares half faded by a gradient (`Tree/Shapes`).
 
+## Members and the group's gift
+
+- **Members** (`Config/Members`, `MemberService`, `UI/Members`): Roblox Plus and the older Premium count the same. 10% more Sugar from sales, 10% more offline storage, 25 Amber a day (claimed on the card on top of Passes, or with the calendar) and a crown by the name. Never better queen odds, soldiers or digging. Studio always says no: `/member on`.
+- **The group's gift** (`Config/GroupGift`, `GroupGiftService`, `World/GroupGift`, `UI/GroupCard`): an ant with a present beside each player's own gate, drawn on their device alone, from the end of the tutorial. Five minutes to the first gift, then half an hour, also while away. The server checks the group, the wait and the avatar's place. Roblox tells no game who liked it, so the card asks for the like and doesn't claim to know.
+- Without `GROUP` the gift uses the group that owns the game, and if a person owns it there is none in the published game. In Studio there always is one: `/gift` makes it ready.
+
 ## The first minutes
 
-**Loading** (`src/first/Loading.client.luau`) uses nothing that has to load. It stays at least 4.6 s, so its few words can be read; someone who has finished the tutorial may tap it away as soon as the game is ready (`Main.client` sets the player attributes `ClientReady` and `Returning`). When it starts to fade it sets `Entering`; the film stands still on its first picture until then, and the tutorial waits too.
+**Loading** (`src/first/Loading.client.luau`) uses nothing that has to load. It fills the whole glass (`ScreenInsets.None`), with its words inside the safe area, and stays at least 5.6 s, so its few words can be read; someone who has finished the tutorial may tap it away as soon as the game is ready (`Main.client` sets the player attributes `ClientReady` and `Returning`). When it starts to fade it sets `Entering`; the film stands still on its first picture until then, and the tutorial waits too.
 
 **The film** (`World/Cutscene`, 7 s) never plays for someone who has played or uses reduced motion. It ends on the game camera's own view and melts into it; skipping closes its bars like an eye and opens them at home.
 
@@ -95,16 +102,30 @@ The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is thr
 
 The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with the first staffed forager), and the Soldier Den in `Shop.welcomeGift`, without which the first battle is lost. `tests/integration/tutorial.spec.luau` plays it with a player who only does what is lit; `tools/preview/ui/walk.sh <dir> [WxH[t]]` turns that into a picture and the exact words for each step. `FunnelService` reports to Roblox's onboarding funnel, `Tracking.tutorial` each card; never renumber either: a changed funnel gets a new name. Most specs start with workers; `Harness.new({ fresh = true })` starts like a new player.
 
+- The hotbar's tools arrive one by one: `Facts.tools` says how many (Move, Army), and buildings take the free places from slot 2 on, for `Hud` and `InputController` alike.
+
 ## Walkthroughs
 
-`Config/Walkthroughs` holds short lessons ("How do I get a queen?"), each with the moment to offer it (`ready`), one line saying why, and steps that say what they wait for in the saved state. So a lesson can be left and taken up again, and a part already done is skipped.
+`Config/Walkthroughs` holds short lessons ("How do I get a queen?"), each with a `goal` that stays on the card, the moment to offer it (`ready`), one line saying why, and steps that say what they wait for in the saved state. So a lesson can be left and taken up again, and a part already done is skipped.
 
 - `WalkController` offers one at a time at a quiet moment (`client/Calm`), at least `GAP` apart. The invitation starts by itself after ten seconds. "Later" brings it back once. Only `urgent` ones (land under attack) skip the queue, and only `fight` ones go on during a battle.
-- A step with `wait` shows its card for a few seconds and the lesson goes on when it is done; one with `leave` ends it for now, and it is offered again when `ready` says so. Nothing is marked as seen by that.
+- `wait` says how many seconds are left: a short wait counts down on the card, a long one lets the lesson sleep. A step with `leave` lets it sleep too, until its `done` holds.
+- No step may ask for what the player can't do: whoever owns it already passes (`done`), and whoever lacks money or finds nothing on the shelf meets a `leave` step first. `walkthroughs.spec` plays every lesson with a very rich and a very poor save.
+- Once on, a lesson is not broken off: windows, films and games only hide it, raid cards and toasts of the kind `war` are held back, and `RaidService` keeps attacks waiting for up to `LESSON` seconds. When it has to wait longer than `SHORT`, or the player left, it sleeps, and asks before it goes on; no answer ends it.
 - Saved in three settings: `walk` (the letter of the one that is on and its last step done by reading), `walksDone`, `walksLater`. Letters are never reused.
 - Settings > Help starts any of them (`Bridge.walk`), and so does pressing a goal with a `walk`. In this mode the dark lets presses through after eight seconds, and "Stop" is always there.
 - To point at something new: `Guide.mark` it. `Guide.wish` tells a window what to show when its button is pressed; `Guide.item` puts a building first on the hotbar.
 - **The first queen.** `royal_court` is cheap and quick on purpose, and `QueenService.giveCourt` gives the Queen's Court once (`claims.queens_court`), also to old saves without one. It is `keep`: never sold, only stashed, and dug before everything else. Where Roblox forbids paid random items (`derived.noInvites`) the lesson is not offered.
+
+## Prestige
+
+A player who sold enough goods since the last time may start over for lasting boosts. `Config/Prestige` has the numbers, `Logic/Prestige` the rules for both sides, `lune run tools/prestige` plays through several (first one after about 10 h of play, then about as long each time).
+
+- `Data/Rebirth.fate` decides for every field of the save: "keep", "new" or "some". A new saved field needs a line there; `prestige.spec` fails without.
+- `PrestigeService.perform` does it: `ColonyService.startOver` fires `vacating`, rewrites the data without a pause and settles the colony in again, so everything in the yard cleans up as if the player had left. Then it is saved at once. A service that keeps something of its own per colony from `joined` to `leaving` must cope with buildings, goods and land being gone in between.
+- What stays in the Stash: buildings nobody can buy for Sugar or craft (`Prestige.always`), and as many of the others as `data.kept` counts. **Whatever hands out a building for Robux or as a reward passes `gift = true` to `BuildingService.addItem`.** Older saves get their count from `Prestige.fromOldSave`: gifts exactly, and one building for each purchase, the dearest first.
+- Boosts are the modifier source "prestige". Queen luck goes through `queen.luck`, so the odds on the screen stay the real ones; luck only pushes out Commons, so even without end a Titan queen stays under 0.05% an invite.
+- The window opens from a chip over the wallet that is there from a quarter of the way on. Studio: `/prestige`.
 
 ## Tips
 
@@ -128,6 +149,10 @@ There is one limit for each kind of goods, for all a colony has of it: carried, 
 - Crafting uses goods in granaries too (`Economy.owned`). `tests/integration/stores.spec` checks that every recipe fits into a colony of its time.
 - Goods that Auto Sell sells are gone in the same haul that brought them.
 
+**Diggers add up.** `Digging.speed` is the number of diggers times `build.speed`: five on a site are five times as fast. Nobody stands idle while anything is left to dig; the queue shares them evenly, the first sites getting the odd ones. Countdowns show the work left (`Facts.digLeft`), so it runs down five a second with five diggers; `doneAt` stays the real time. `Digging.crews` works out on the client who is where, for the label over the site, the building's card and Army > Digs.
+
+Move mode (the hammer, and a building in the hand) looks like building: the tile grid, `World/RarityOutlines`, and `World/Tags` with name, rarity and kind over each building through the same `Crowding`; the one pointed at or held has a full card. The labels of `World/Stores` rest meanwhile.
+
 Labels over the player's buildings (`World/Labels`, decided five times a second by `World/Stores`) grow and shrink with distance only between two limits. `World/Crowding` picks who shows whole (nearest first), who shrinks to a round picture and who gives way, with some hold so nothing flips. Round pictures show from the whole plot, from above (War Table), and full ones from the market. What can be fetched and is over `Facts.NEAR` of its limit also gets a pillar of light (`World/Glow`, ten at most, moved by TweenService). `walk.sh <dir> <size> colony` draws a grown base.
 
 `UI/Chat` keeps Roblox's chat clear: closed at the start, narrowed to the room beside the top buttons, hidden while a window is open. While it is open the HUD's left column stands under it, smaller; on phones it leaves until the chat is closed.
@@ -148,7 +173,7 @@ A colony from before these numbers gets fitting chambers once (`housingGift`, `c
 
 - **Digging.** Only buildings that had diggers when the player left are finished, at the time their countdown said; those diggers then rest. What waited in the queue starts at the return (`BuildingService.digAway`). It reads the saved `doneAt` alone, so after a crash it continues from the last autosave. Wild colonies never leave.
 - **Research** works alike: what was being learned finishes, the queue goes on (and is paid) at the return.
-- **Foragers** work until the limit for their goods is reached, one dug meanwhile from the moment it was finished (`ProductionService.onOpen`). The limit counts `offline.room` times for that (instincts, and twice with the Night Shift pass). With Auto Collect and Auto Sell together goods are sold as they are made, for `offline.minutes`.
+- **Foragers** work until the limit for their goods is reached, one dug meanwhile from the moment it was finished (`ProductionService.onOpen`). The limit counts `offline.room` times for that (instincts). With Auto Collect and Auto Sell together goods are sold as they are made, for `offline.minutes`. The Night Shift pass doubles both.
 - **The welcome window** (`UI/Welcome`) greets everyone who was away for `AWAY_GREET` seconds, in the tutorial too. What it says is state, `derived.away`, and stays until claimed: it used to be a one-shot effect, which arrived together with the first snapshot, before the interface existed, and was dropped. Never send news of joining as an effect. Its Claim button (`ClaimAway`) empties every forager and granary into the player's hands; closed any other way, the goods wait where they are and are offered again next time. Services add to `ProductionService.away(colony)` in `Bus.joined`. It is the only window that opens by itself at joining: the daily reward is a button in it.
 
 ## Ants in the base
@@ -161,6 +186,8 @@ A colony from before these numbers gets fitting chambers once (`housingGift`, `c
 
 ## Night Market
 
+`EventController` announces events, bosses and the Night Market with one big card in the middle (`UI/EventPopup`). It watches `World`, so who joins later is not told; cards queue, wait for windows, films, games and lessons, and are dropped when stale. A boss event has one card, a termite invasion one for the outposts and one for the king. Look and icon of a new event: `LOOKS`.
+
 While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/World/Sky`); an event at night only adds its rain, embers or lightning. `World/Keepers` moves the four shopkeepers and flies the moth in and out. The yard's `Models/World/Market` gives them named, hinged pieces; an older saved yard still opens, but its keepers stand still.
 
 - **Stock.** `Shop.nightMarket.shelves`: each night draws a fixed number from every shelf (one great hunter, two hunters, one helper, mound upgrades, a curio), so there is something to want at every stage. A row missed `wait` nights in a row goes first (counted per server). The stock is the yard's, first come, first served. Prices: `lune run tools/amber`.
@@ -169,6 +196,14 @@ While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/Wo
 - A `champion` (Peacock Spider) has at least `share` times the health and damage of its colony's best other soldier, so a daily reward is strong at any stage. Champions are left out when the best is looked for, so two never lift each other. They keep their place at the cap like supports.
 - Supports have at least `SUPPORT_SHARE` of the health of their colony's toughest soldier and never make room for a fighter at the cap.
 - On screen: `World/Spells` (web, bubble, raised), `UnitRenderer` (hidden, grounded, the rig's `special` move), `EffectsController.power`. `night_fight` and `night_spells` are the preview scenes.
+
+## Queens' spells
+
+Every queen in `Config/Queens` has a spell in `Config/Spells` (a spec insists), put together from a few acts. Army > Spells lists those of the crowned queens; all share one wait (`data.spells.readyAt`, a moment on the clock, so it goes on while away).
+
+- **Strength.** Damage is a share of an army as strong as the caster's (`UnitService.strength`), spread over everybody it hits; healing and shields are shares of each soldier's health. A spec keeps the damage of one spell, at the highest level, under a quarter of such an army. Bosses and the guards of the Picnic feel much less, and one spell alone never earns a boss reward.
+- **Server.** `SpellService` turns the parts into moments after `DELAY`; `Combat.prey` asks the same `hostile` as for soldiers sent to the place aimed at, so allies, new players and calm wild colonies are safe by the same rules. An attack on a player asks before it ends one's own protection (`Protection.ENDS`). Called helpers are `conjured`: no barracks, no cap, no land, no reward for beating them.
+- **Client.** `Bridge.aim` starts it. `SpellController` runs the mode in `PlacementController`, so windows, death and Cancel end it like any other, and `CameraController.eagle` borrows the overhead view. The circle is always the middle of the view; a tap brings the view there. `Effects/Casts` shows the warning and the spell to the whole yard from the same parts. Preview: the scene `spells`, the shots `colony_spells` and `spell_aim`.
 
 ## Ant Games
 
@@ -202,9 +237,11 @@ One of the Ant Games: a single-player survival fight. The player steers one of t
 
 Avatars appear on an invisible pad at their gate (`CharacterService`); the engine places a new character only after `CharacterAdded`, so never move one in that event. The server owns the walking speed (`walk.speed`, sent as the `Walk` attribute); `SprintController` multiplies it by `Game.SPRINT` on the player's own device.
 
+The war map (`Screens/colony`, first tab) lies on a `Tree/Canvas` like the skill tree, so dragging, pinching, the wheel and the stick work the same, with `Tree/Controls` for the buttons. Nothing on it may be turned. Places grow and shrink half as much as the ground; "YOU" at the player's base and the blue dot where the avatar stands keep their size.
+
 "Go there" on a card of the war map (`UI/Travel`, request `Visit`) takes the avatar to any place, base or termite outpost once the tutorial is over; `Game.TRAVEL` holds the pause and the distance. The client sends only an id. `CharacterService.arrival` picks the spot: outside the ring, on a trail, looking in, the same in every sector; `travel.spec` checks that each is free, so run it after changing the yard. `Bridge.arrived` makes the camera look where the avatar looks. Every teleport refuses while the avatar is anchored, which only a run of the Ant Games does.
 
-`SoundController` is the only code that plays anything. A game asks for its own tune with `Bridge.tune:Fire("race")` and ends it with nil; events have theirs in `PARTIES`. A sound with `stand` lives in `effects_more.ogg` and borrows an older one until that is uploaded. The interface asks with `Bridge.sound:Fire(name, pitch?)` and the world with `Bridge.soundAt:Fire(name, position)`; its `CLIPS` table holds every name with its volume and how often it may repeat. A clip may borrow another's `slice` and play it as a few `notes`, like `restock`, which `Hud` rings with the Buy button (that toast has the kind `quiet`, so nothing sounds twice). Fighting near the camera builds up "heat", which starts the battle music. Effects are slices of one uploaded file (`Config/SoundMap`, written by `tools/audio/build.py`); ids live in `Config/SoundIds`, and while one is 0 its sound falls back to a built-in clip or stays silent. Uploading and licence: `docs/AUDIO.md`.
+`SoundController` is the only code that plays anything. A game asks for its own tune with `Bridge.tune:Fire("race")` and ends it with nil; events have theirs in `PARTIES`. A sound with `stand` lives in `effects_more.ogg` or `effects_new.ogg` and borrows an older one until that file is there. Roblox does not say when it refuses a file, so each is tried out at the start: only what has loaded is used, the rest is stood in for and named in one line in the output. Tunes fall back the same way (`INSTEAD`, then the day's). The interface asks with `Bridge.sound:Fire(name, pitch?)` and the world with `Bridge.soundAt:Fire(name, position)`; its `CLIPS` table holds every name with its volume and how often it may repeat. A clip may borrow another's `slice` and play it as a few `notes`, like `restock`, which `Hud` rings with the Buy button (that toast has the kind `quiet`, so nothing sounds twice). Fighting near the camera builds up "heat", which starts the battle music. Effects are slices of three uploaded files (`Config/SoundMap`, written by `tools/audio/build.py`); ids live in `Config/SoundIds`, 0 = not uploaded. Uploading and licence: `docs/AUDIO.md`.
 
 ## Supercolonies
 
@@ -261,6 +298,7 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - `BotService` decides how many there are, whom they leave alone and what beating them pays; `Bots/Builder` what they dig; `Bots/Warlord` where their one army goes (rest, expand, defend, raid). Buildings cost them nothing: they come on a schedule, and `Builder` tunes the soldiers to a share of the players' `UnitService.strength`.
 - **Peace.** `sim.calm` holds players with new-player protection or in the tutorial. Wild soldiers neither target their land nor fight their soldiers, except on wild land those soldiers were sent to. The one army of a wild colony raids only other wild colonies; players get war parties, see below.
 - **They learn** (`Raids.level`). A mound or land taken from one and a raid of it beaten give points, points give levels (I to V, in its name and on its plot): a stronger army, new tricks in big pushes, more Sugar for beating it. Raids it wins take levels away. `BotService` remembers it by name for as long as the server lives, and one that was driven out is the next to move in.
+- **Wiped out** (`Bots.wiped`). When a player takes the mound of a colony of level V it is removed at once and its name never returns to that server. Everybody hears who did it. Its plot stays free of wild colonies for half an hour and there is one fewer of them meanwhile; then a stranger of level I may come.
 - **People come first.** `PlayerAdded` makes room before the save has loaded, and `ColonyService` evicts one itself should every plot be taken.
 - On clients the plot has `wild = true` and an owner id that is not a number.
 
@@ -268,9 +306,8 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 
 Numbers: `Config/Raids`, and `retake` per kind of land in `Config/Territories`.
 
-- `RaidService` has a clock for every player past the peace: one raid every 2 to 4 minutes, each fourth a big push, two at once only for strong ones, sized as a share of the victim's strength (`Raids.share`). After a loss comes a long pause and weaker raids. Not during a run in the mound; nobody offline is ever raided.
+- `RaidService` has a clock for every player past the peace: one raid every 4 to 8 minutes, always on land and never on their own mound, each fourth a big push, two at once only for strong ones, sized as a share of the victim's strength (`Raids.share`). After a loss comes a long pause and weaker raids. Not during a run in the mound; nobody offline is ever raided.
 - **A war party** consists of units with `raider = true`: they march from the mound of a wild colony and are owned by it, but belong to no barracks. Beating a colony's mound stops its parties. With no wild colony free, wild ants (`neutral`) climb out of the ground at the place instead.
-- **At a mound** nothing is captured. With no defender in the ring for `LOOT_TIME` they take a capped share of waiting goods (`BuildingService.rob`). Resting soldiers rally there, and Thorn Towers take a fixed share of a raider's health.
 - **Winning back.** The Picnic and the Stump Forts have a clock each while a player holds them. `TerritoryService.assault` spawns wild ants there, stronger after every attempt that was beaten; alone in the ring they lower the flag (`reclaim`) and the garrison returns.
 - `World.raids` is what clients know. `RaidController` shows a card ("Defend!", "Go there") and a mark over the place; the war map lists it too.
 - `SpoilsService`: beating another player's base brings Sugar for a share of the goods waiting there, capped by the winner's own income, and better sales for a while. Nothing for undefended, much weaker, allied or lately beaten bases, or for the same pair over and over. The loser gets the right to one revenge, which pays more. `Facts.spoils` says so on the map before the attack.
@@ -296,6 +333,8 @@ Numbers: `Config/Queens`. Rules: `Logic/Court`, read by both sides. Amber can be
 ## Analytics and badges
 
 - `FunnelService` keeps the onboarding funnel. `TrackService` sends everything else: funnels with conditions polled from the save (`Config/Tracking.funnels`, highest step sent in `data.track`), the Robux shop (a run for each visit), custom events, and where each session ended. The client's `TrackController` only watches and sends one word through the `Track` remote when it changes. A new screen or tutorial step must be added to `Config/Tracking`; a test fails until it is.
+- Passes are a tab of the Shop (`UI/Passes`); open one from anywhere with `Bridge.open:Fire("shop", { pass = key })`. `PassController` suggests one now and then with a card over the hotbar: what fits when and how rarely is in `Config/PassCards`, moments when it must not come in `client/Calm`. `UI/Plus` is the + beside a counter.
+- `Bus.asked` tells of every request and its answer; TrackService keeps the last deed and the last trouble from it for `LastMoments`. A client controller reports with `Bridge.track:Fire("walk" | "card", text)`. In tests every product and badge id is 0 until the test sets one.
 - Money: `colony:give` and `spend` fire `Bus.wallet` with the calling service, or with the `why` passed to them. Amounts are added up and sent every five minutes and on leaving. All events share one limiter below Roblox's limit.
 - `BadgeService` polls `Config/Badges` against the save, so badges reach old saves; awarded ones are in `data.badges`. `stats` also counts by kind (`capture:Picnic`, `boss:<unit>`) and Night Market purchases (`night`).
 - `LaunchCheck` is run from Studio's command bar and compares ids, prices, server size and the saved map with the code.

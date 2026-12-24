@@ -14,6 +14,7 @@ local Trove = require(Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
+local Plus = require(script.Parent.Plus)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -48,6 +49,7 @@ export type Screen = {
 	height: number?,
 	tabOf: ((any) -> string?)?, -- the tab that shows a detail
 	bare: boolean?, -- covers the whole wall itself, so there is no point in decorating it
+	spends: string?, -- the currency paid with here; its counter is the big one
 	build: (Context) -> (),
 }
 export type Window = {
@@ -59,6 +61,7 @@ export type Window = {
 
 local HEADER = 72
 local RAIL = 158
+local LEAST_TAB = 66 -- height of a tab that a thumb still hits
 local PAD = 14
 local TICK = 0.25
 local PER_FRAME = 3 -- jobs of `later` done in one frame
@@ -66,24 +69,25 @@ local DIM = 0.75 -- the game stays easy to see around the window
 local LEAVE = 0.18 -- seconds to drop out of sight
 local TAB_TONES = { "honey", "dew", "berry", "plum", "leaf", "bark" }
 
-local function walletPill(icon: string, color: Color3): (Frame, TextLabel)
-	local label = Ui.label("0", 24, {
+local function walletPill(icon: string, color: Color3, big: boolean): (Frame, TextLabel)
+	local label = Ui.label("0", if big then 38 else 24, {
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 40),
+		Size = UDim2.fromOffset(0, if big then 54 else 40),
 		TextColor3 = color,
 		TextTruncate = Enum.TextTruncate.None,
 		LayoutOrder = 2,
-	}, 2.5)
+	}, if big then 3.5 else 2.5)
 	local pill = Ui.frame({
+		Name = "Wallet",
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 42),
+		Size = UDim2.fromOffset(0, if big then 56 else 42),
 		BackgroundColor3 = Theme.soilDark,
 	}, {
 		Ui.round(),
-		Ui.stroke(3),
+		if big then Ui.stroke(4, color) else Ui.stroke(3),
 		Ui.pad(0, 16, 0, 8),
 		Ui.list("x", 6),
-		Icons.at(icon, 36, { LayoutOrder = 1 }),
+		Icons.at(icon, if big then 52 else 36, { LayoutOrder = 1 }),
 		label,
 	})
 	return pill, label
@@ -238,8 +242,20 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		Parent = panel,
 	}, { Ui.list("x", 12, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
 	for _, currency in { "amber", "sugar" } do
-		local pill, label = walletPill(currency, if currency == "amber" then Theme.amber else Theme.sugar)
+		local pill, label = walletPill(
+			currency,
+			if currency == "amber" then Theme.amber else Theme.sugar,
+			screen.spends == currency
+		)
 		pill.Parent = wallet
+		if Plus.wanted(State.me) then
+			local spot = Ui.frame({ LayoutOrder = 3, Size = UDim2.fromOffset(32, 32), Parent = pill })
+			Plus.button(currency :: any, 32, Vector2.new(66, HEADER), {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Parent = spot,
+			})
+		end
 		local shown: number? = nil
 		frameTrove:add(State.observe("me." .. currency, function(value: number)
 			Motion.roll(label, shown or value, value, 0.5, function(n)
@@ -297,6 +313,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 
 	local self = {} :: Window
 	local tabButtons: { [string]: (boolean) -> () } = {}
+	local reveal: ((number) -> ())? = nil -- scrolls to a tab, where they do not all fit
 
 	local function clearTab()
 		if tabTrove then
@@ -324,6 +341,9 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		decorate(id)
 		for tabId, paint in tabButtons do
 			paint(tabId == id)
+		end
+		if reveal then
+			reveal(place(id))
 		end
 		local trove = Trove.new()
 		tabTrove = trove
@@ -424,12 +444,25 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		local room = height - HEADER - 26
 		local gap = 8
 		local tall = math.min(92, (room - gap * (#tabs - 1)) / #tabs)
-		local rail = Ui.frame({
+		local place = {
 			Name = "Tabs",
 			Position = UDim2.fromOffset(12, HEADER + 14),
 			Size = UDim2.new(0, RAIL - 12, 1, -HEADER - 26),
 			Parent = panel,
-		}, { Ui.list("y", gap) })
+		}
+		local crowded = tall < LEAST_TAB -- more tabs than a phone has room for: then they scroll
+		tall = math.max(tall, LEAST_TAB)
+		local rail: any = if crowded
+			then Ui.scroll(place, { Ui.list("y", gap) })
+			else Ui.frame(place, { Ui.list("y", gap) })
+		if crowded then
+			rail.ScrollBarThickness = 0
+			reveal = function(at: number)
+				local top = (at - 1) * (tall + gap)
+				rail.CanvasPosition =
+					Vector2.new(0, math.clamp(rail.CanvasPosition.Y, math.max(0, top + tall - room), top))
+			end
+		end
 		for i, t in tabs do
 			local button, face = Ui.pressable(
 				{ LayoutOrder = i, Size = UDim2.new(1, -8, 0, tall) },

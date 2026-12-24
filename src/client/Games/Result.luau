@@ -45,6 +45,11 @@ local function stars(parent: Instance, tier: number, width: number, y: number)
 		}, 3.5)
 		if i <= tier then
 			Motion.arrive(star, Vector2.new(0, -60), i * 0.12)
+			task.delay(i * 0.12, function()
+				if star.Parent then
+					Bridge.sound:Fire("star", 0.9 + i * 0.1)
+				end
+			end)
 		end
 	end
 end

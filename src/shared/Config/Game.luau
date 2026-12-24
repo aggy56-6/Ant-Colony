@@ -76,9 +76,6 @@ local Game = {
 	AWAY_GREET = 60, -- seconds away from which a returning player is welcomed back
 	CARRY_LOOSE = 100, -- at least this much of goods no forager here makes, such as gifts
 	SELL_BACK = 0.1, -- share of cost returned when a building is sold
-	MAX_DIGGERS_PER_JOB = 3,
-	EXTRA_DIGGER_SPEED = 0.6, -- 2nd digger adds 60%, 3rd adds 36%
-	CROWD_DIGGER_SPEED = 0.36, -- what each one after that adds, when all are sent to one job
 
 	MARKET_INTERVAL = 180,
 	MARKET_MIN = 0.7,

@@ -526,7 +526,7 @@ local function go(queen: string)
 	session, entering = s, false
 	bind(trove)
 	trove:add(Bridge.aside:Connect(function(kind: string, text: string)
-		if kind == "bad" or kind == "reward" then
+		if kind == "bad" or kind == "war" or kind == "reward" then
 			screen.news(kind, text)
 		end
 	end))

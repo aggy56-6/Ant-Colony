@@ -7,9 +7,11 @@ local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
 local Materials = require(Shared.Config.Materials)
+local PrestigeConfig = require(Shared.Config.Prestige)
 local Grid = require(Shared.Logic.Grid)
 local Digging = require(Shared.Logic.Digging)
 local Economy = require(Shared.Logic.Economy)
+local Prestige = require(Shared.Logic.Prestige)
 local Production = require(Shared.Logic.Production)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
@@ -31,13 +33,26 @@ local sites: { [Colony]: Site } = {}
 
 local KEEP = "There is only one of these. Stash it instead!"
 
-function BuildingService.addItem(colony: Colony, id: string, count: number)
-	Buildings.get(id)
+-- `gift` = paid for with Robux or given as a reward, so that a prestige leaves it to the player.
+function BuildingService.addItem(colony: Colony, id: string, count: number, gift: boolean?)
+	local def = Buildings.get(id)
 	local left = (colony.data.inventory[id] or 0) + count
 	assert(left >= 0, "inventory would go negative")
 	colony:set({ "inventory", id }, if left > 0 then left else nil)
+	if gift and not Prestige.always(def) then
+		colony:set({ "kept", id }, (colony.data.kept[id] or 0) + count)
+	end
 	if count > 0 then
 		Bus.itemGained:Fire(colony, id)
+	end
+end
+
+-- After copies were sold or used up: no more can be kept than there are. Those bought with Sugar go first.
+function BuildingService.countKept(colony: Colony, id: string)
+	local kept = colony.data.kept[id]
+	local left = Economy.placed(colony.data, id) + (colony.data.inventory[id] or 0)
+	if kept and kept > left then
+		colony:set({ "kept", id }, if left > 0 then left else nil)
 	end
 end
 
@@ -185,7 +200,7 @@ function BuildingService.take(colony: Colony, uid: string): number
 	return amount
 end
 
--- Raiders carry off a share of everything that waits in foragers and granaries. Returns what is gone, by material. What
+-- Whoever beats a base carries off a share of everything that waits in foragers and granaries. Returns what is gone, by material. What
 -- the player carries and the buildings themselves are never touched.
 function BuildingService.rob(colony: Colony, share: number): { [string]: number }
 	local gone: { [string]: number } = {}
@@ -618,7 +633,8 @@ local function place(colony: Colony, id: string, x: number, z: number, rot: numb
 		return false, problem
 	end
 	BuildingService.addItem(colony, id, -1)
-	local quick = (data.stats.build or 0) + #data.digQueue < Game.QUICK_DIGS
+	local free = if data.prestige.level > 0 then PrestigeConfig.QUICK_DIGS else Game.QUICK_DIGS
+	local quick = (data.stats.build or 0) - data.prestige.built + #data.digQueue < free
 	local work = if quick then math.min(def.buildTime, Game.QUICK_DIG_TIME) else def.buildTime
 	return true, dig(colony, def, x, z, rot, work)
 end
@@ -755,6 +771,7 @@ function BuildingService.Start()
 		end
 		local sugar, amber = Economy.sellBack(def)
 		remove(colony, uid)
+		BuildingService.countKept(colony, def.id)
 		colony:give("sugar", sugar)
 		colony:give("amber", amber)
 		return true, { sugar = sugar, amber = amber }
@@ -767,6 +784,7 @@ function BuildingService.Start()
 			return false, KEEP
 		end
 		BuildingService.addItem(colony, id, -count)
+		BuildingService.countKept(colony, id)
 		if again[colony] and again[colony][id] then
 			again[colony][id] = math.min(again[colony][id], colony.data.inventory[id] or 0)
 		end

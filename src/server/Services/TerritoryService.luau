@@ -62,7 +62,6 @@ local TerritoryService = {}
 local sim = UnitService.sim
 local states: { [string]: State } = {}
 local list: { State } = {}
-local alarms: { [string]: boolean } = {} -- colonies whose own mound raiders are heading for
 local rng = Random.new()
 
 for _, def in Territories.list do
@@ -464,11 +463,6 @@ end
 
 ---------------------------------------------------------------- raids, for RaidService
 
--- Calls the resting soldiers of a colony onto its mound for as long as raiders are on their way there.
-function TerritoryService.alarm(id: string, on: boolean)
-	alarms[id] = (if on then true else nil) :: any
-end
-
 -- What a player's colony could field at its best lately, and how much of it flies.
 function TerritoryService.peak(id: string): (number, number)
 	local peak = peaks[id]
@@ -629,7 +623,7 @@ local function finish(state: State, winner: string)
 	if host and state.def.kind == "Home" then
 		place = host.data.identity.name
 		host:toast(
-			"bad",
+			"war",
 			`{nameOf(winner)} has taken over your mound. March soldiers to its centre to win it back!`
 		)
 	end
@@ -658,10 +652,10 @@ local function lower(state: State, by: string)
 		put(state, "capturer", nil)
 		host:toast("good", "Your mound is yours again!")
 		if loser then
-			loser:toast("bad", `{nameOf(by)} drove you out of their mound`)
+			loser:toast("war", `{nameOf(by)} drove you out of their mound`)
 		end
 	elseif loser then
-		loser:toast("bad", `{nameOf(by)} took down your flag at {state.def.name}`)
+		loser:toast("war", `{nameOf(by)} took down your flag at {state.def.name}`)
 	end
 end
 
@@ -679,7 +673,7 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 			local raider = ColonyService.resident(leader)
 			if owner and not (raider and raider.wild) then -- raids are announced by RaidService
 				local place = if state.def.kind == "Home" then "the mound you occupy" else state.def.name
-				owner:toast("bad", `{nameOf(leader)} is attacking {place}!`)
+				owner:toast("war", `{nameOf(leader)} is attacking {place}!`)
 			end
 		end
 		put(state, "progress", math.max(0, pub.progress - step))
@@ -696,7 +690,7 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 		put(state, "capturer", leader)
 		local host = resident(state)
 		if host and state.def.kind == "Home" then
-			host:toast("bad", `{nameOf(leader)} is raiding your mound!`)
+			host:toast("war", `{nameOf(leader)} is raiding your mound!`)
 		end
 	end
 	put(state, "progress", math.min(1, pub.progress + step))
@@ -718,7 +712,7 @@ local function reclaim(state: State, dt: number)
 		setOwner(state, nil)
 		garrison(state)
 		if loser then
-			loser:toast("bad", `The wild ants took back {state.def.name}`)
+			loser:toast("war", `The wild ants took back {state.def.name}`)
 		end
 	end
 end
@@ -903,7 +897,7 @@ local function step(dt: number)
 	local intruders: { [string]: number } = {}
 	for _, u in sim.units do
 		local zone = u.zone
-		if not u.alive then
+		if not u.alive or u.conjured then
 			continue
 		end
 		local goal = u.goal
@@ -941,10 +935,7 @@ local function step(dt: number)
 		update(state, crowds[id] or {}, enemies[id] or 0, armies[id], intruders[id] or 0, dt)
 		local host = if state.def.kind == "Home" then resident(state) else nil
 		if host then
-			UnitService.setRally(
-				host,
-				state.pub.owner ~= nil or state.pub.capturer ~= nil or alarms[host.id] == true
-			)
+			UnitService.setRally(host, state.pub.owner ~= nil or state.pub.capturer ~= nil)
 		end
 	end
 end
@@ -985,7 +976,7 @@ function TerritoryService.canTarget(colony: Colony, id: string, defy: boolean?):
 		end
 	end
 	if not defy and sim.shielded[colony.id] and Protection.isAttack(World.root, colony.id, id) then
-		return false, "Attacking a player ends your protection"
+		return false, Protection.ENDS
 	end
 	return true
 end

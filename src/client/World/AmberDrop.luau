@@ -1,6 +1,6 @@
 --!strict
 -- Amber that fell on the player's own land (derived.drop): a spinning gem under a shaft of light. A tap from nearby or
--- running over it picks it up. The server decides where it lies and what it holds; this only draws it and asks.
+-- running over it picks it up. The tokens of the Amber Rain are in AmberRain. The server decides where it lies and what it holds; this only draws it and asks.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -49,13 +49,14 @@ type Shown = {
 	triedAt: number,
 }
 local shown: Shown? = nil
-local template: Model? = nil
+local templates: { [number]: Model } = {}
 
-local function gem(): Model
-	if not template then
+-- The gem around the origin, `across` studs wide.
+function AmberDrop.gem(across: number): Model
+	if not templates[across] then
 		local m = Icons.model("amber")
 		local middle, size = m:GetBoundingBox()
-		local k = SIZE / math.max(size.X, size.Y, size.Z)
+		local k = across / math.max(size.X, size.Y, size.Z)
 		for _, d in m:GetDescendants() do
 			if d:IsA("BasePart") then
 				local part = d :: BasePart
@@ -66,9 +67,9 @@ local function gem(): Model
 				part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 			end
 		end
-		template = m
+		templates[across] = m
 	end
-	return (template :: Model):Clone() :: Model
+	return templates[across]:Clone() :: Model
 end
 
 local function gapTo(at: Vector3): number
@@ -175,7 +176,7 @@ local function show(drop: Types.AmberDrop?)
 	local at = (Territories.plotCFrame(tonumber(slot) :: number) * Grid.tileCFrame(drop.x, drop.z)).Position
 	local folder = Instance.new("Folder")
 	folder.Name = "AmberDrop"
-	local model = gem()
+	local model = AmberDrop.gem(SIZE)
 	model.Parent = folder
 	local own: { BasePart }, offsets: { CFrame } = {}, {}
 	for _, d in model:GetDescendants() do

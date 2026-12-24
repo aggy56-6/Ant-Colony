@@ -27,6 +27,8 @@ export type Options = {
 	bounds: Bounds, -- of what is on the ground
 	least: number, -- zoom
 	most: number,
+	name: string?, -- of the view, "Tree" if not given
+	lesson: string, -- what Bridge.did hears when the player moves it
 	covered: (Vector2) -> boolean, -- is something of ours over this point of the screen?
 	tapped: (Vector2) -> (), -- on this point of the ground; a button there hears of it as well, before or after
 	moved: () -> (), -- the view has changed
@@ -45,7 +47,7 @@ export type Canvas = {
 local Canvas = {}
 function Canvas.new(o: Options): Canvas
 	local view = Ui.frame({
-		Name = "Tree",
+		Name = o.name or "Tree",
 		Size = UDim2.fromOffset(o.width, o.height),
 		ClipsDescendants = true,
 		Parent = o.parent,
@@ -206,7 +208,7 @@ function Canvas.new(o: Options): Canvas
 		return (at - view.AbsolutePosition - view.AbsoluteSize / 2) / unit, unit
 	end
 	function canvas.zoom(factor, around)
-		Bridge.did:Fire("tree")
+		Bridge.did:Fire(o.lesson)
 		local from = if around then toView(around) else Vector2.new(-cover / 2, 0)
 		local old = pin
 		local want = math.clamp((if old then old.zoom else zoom) * factor, o.least, o.most)
@@ -309,7 +311,7 @@ function Canvas.new(o: Options): Canvas
 				return
 			end
 			dragging = true
-			Bridge.did:Fire("tree")
+			Bridge.did:Fire(o.lesson)
 			before = first :: Vector2 -- so the ground catches up with the hand
 		end
 		local after, now = middle()

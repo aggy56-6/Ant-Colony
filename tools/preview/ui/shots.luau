@@ -42,6 +42,18 @@ local function sheltered(me, world, h)
 		end
 	end
 end
+local function raining(_, world, h)
+	world.event = { id = "shower", endsAt = h.epoch + h.time + 40, nextAt = 0 }
+	world.rain = {
+		goal = 1080,
+		total = 842,
+		top = {
+			{ id = "4", name = "Commander_Longshanks", tokens = 1410 },
+			{ id = "1", name = "Maple", tokens = 1284 },
+			{ id = "3", name = "pixelbee", tokens = 975 },
+		},
+	}
+end
 -- A supercolony with every role, run by the player
 local function belong(me, _, h, shared)
 	local Logic = shared("Logic/Supercolony")
@@ -213,6 +225,13 @@ local function fresh(part)
 		end
 	end
 end
+-- So far on the way to the prestige after `level`
+local function rising(share, level)
+	return function(me, _, _, shared)
+		me.prestige.level = level
+		me.stats.earn = shared("Logic/Prestige").need(level) * share
+	end
+end
 -- The real layout happens in the browser, after this; what an arrow points at needs its place already now.
 local function locate(w, target)
 	arrange(w.h, w.player)
@@ -250,6 +269,22 @@ local function tip(deeds, mark)
 		if target then
 			locate(w, target)
 		end
+	end
+end
+-- The card that suggests a pass
+local function offer(key)
+	return function(w)
+		local Cards = w.h:shared("Config/PassCards", w.env)
+		Cards.PLAYED, Cards.FIRST, Cards.EARLY, Cards.CALM, Cards.SHOW = 0, 0, 0, 0, 60
+		for _, card in Cards.list do
+			card.ready = function()
+				return card.pass == key
+			end
+		end
+		local controller = w.offers()
+		w.env.spawn(controller.Init)
+		w.env.spawn(controller.Start)
+		w.h:advance(3, 1 / 30)
 	end
 end
 -- Nobody fights, and of all tips only this one is new
@@ -325,6 +360,37 @@ local SHOTS = {
 			me.settings.tutorial, me.stats.play = 100, 1e6
 		end,
 		bar = 164,
+	},
+	{
+		"rain_card", -- the counter of the Amber Rain, just as a new wave begins
+		function(w)
+			local card = w.h:find("StarterPlayer/StarterPlayerScripts/Client/UI/RainCard", w.env)
+			card.show(w.State.world.event.endsAt)
+			w.h:advance(0.5)
+			card.count(1284, 17)
+			w.h:shared("Config/Rain", w.env)
+			w.h:advance(2, 1 / 30)
+			w.env.spawn(function()
+				w.env.genv.task.wait(1.5)
+				card.shout("FINALE! Grab it all!")
+			end)
+		end,
+		raining,
+	},
+	{
+		"rain_result",
+		function(w)
+			w.effect("rainOver", {
+				tokens = 1284,
+				amber = 23,
+				bonus = 5,
+				total = 4210,
+				goal = 1080,
+				top = w.State.world.rain.top,
+			})
+			w.h:advance(4, 1 / 30)
+		end,
+		raining,
 	},
 	{ "hud_protected", function() end, sheltered },
 	{
@@ -442,6 +508,46 @@ local SHOTS = {
 						copy.Parent = box
 					end
 				end
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
+		"move_tags", -- move mode's plates and the countdown over a site, drawn flat
+		function(w)
+			local Labels = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/Labels", w.env)
+			local byId = w.h:shared("Config/Buildings", w.env).byId
+			local new = w.env.genv.Instance.new
+			local gui = new("ScreenGui")
+			gui.DisplayOrder = 50
+			local function put(label, x, y, wide, tall)
+				local box = new("Frame")
+				box.BackgroundTransparency = 1
+				box.Position, box.Size = roblox.UDim2.fromOffset(x, y), roblox.UDim2.fromOffset(wide, tall)
+				box.Parent = gui
+				for _, child in label.gui:GetChildren() do
+					child.Parent = box
+				end
+			end
+			local left = w.h:service("Workspace").CurrentCamera.ViewportSize.X * 0.16
+			for i, id in { "crumb_pile", "honeypot_vault", "eclipse_hall" } do
+				for j, form in { "dot", "plate", "full" } do
+					local wide, tall = Labels.tagSize(form)
+					local at = if j == 1 then 0 elseif j == 2 then 24 else 64
+					put(
+						Labels.tag(roblox.Vector3.zero, byId[id], form),
+						left + (i - 1) * Labels.tagSize("full") * 1.08,
+						90 + at * (wide / tall > 1 and tall / (if j == 2 then 40 else 72) or 1),
+						wide,
+						tall
+					)
+				end
+			end
+			for i, crew in { 0, 1, 5, 14 } do
+				local dig = Labels.dig(roblox.Vector3.zero)
+				dig.set(if crew == 0 then "In line" else "12:45", crew / 16, "ok")
+				dig.crew(crew)
+				put(dig, left + (i - 1) * 130, 250, 118, 25)
 			end
 			gui.Parent = w.player.PlayerGui
 		end,
@@ -567,7 +673,69 @@ local SHOTS = {
 	{ "inventory", screen("inventory") },
 	{ "colony_map", screen("colony", "pebble_1") },
 	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
+	{
+		"colony_spells",
+		screen("colony", "spells"),
+		function(me)
+			me.queens.equipped, me.derived.queenSlots = { "marigold", "umbra" }, 2
+		end,
+	},
+	{
+		"colony_spells_none",
+		screen("colony", "spells"),
+		function(me)
+			me.queens.owned, me.queens.equipped = {}, {}
+		end,
+	},
+	{
+		"spell_aim", -- from above: only its own bar is left
+		function(w)
+			w.placement().Init()
+			w.player:LoadCharacter()
+			w.h:advance(0.5)
+			w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/SpellController", w.env).Init()
+			w.Bridge.aim:Fire("umbra")
+		end,
+		function(me)
+			me.queens.equipped = { "umbra" }
+		end,
+	},
 	{ "colony_wild", screen("colony", "stump_1") },
+	{
+		"colony_last", -- a wild colony that can be wiped out
+		screen("colony", "home_6"),
+		function(_, world)
+			world.plots["6"].level, world.plots["6"].name = 5, "Wild Hollowroot V"
+		end,
+	},
+	{
+		"colony_whole", -- all of the yard
+		screen("colony", "map"),
+		nil,
+		{
+			2,
+			function(w, i)
+				if i == 1 then
+					w.h:fire(find(w.player, "Windows", "Recenter"), "Activated")
+				end
+			end,
+			1,
+		},
+	},
+	{
+		"colony_near", -- zoomed in
+		screen("colony", "map"),
+		nil,
+		{
+			2,
+			function(w, i)
+				if i <= 2 then
+					w.h:fire(find(w.player, "Windows", "ZoomIn"), "Activated")
+				end
+			end,
+			1,
+		},
+	},
 	{
 		"colony_go", -- on the way to a place
 		screen("colony", "stump_1"),
@@ -765,6 +933,8 @@ local SHOTS = {
 		tip({}, "menu:research"),
 		only("line"),
 	},
+	{ "live_offer", offer("auto_collect"), only("") },
+	{ "live_offer_long", offer("double_speed"), only("") },
 	{ "premium", screen("premium") },
 	{ "premium_deals", live("premium", "deals") },
 	{
@@ -782,7 +952,23 @@ local SHOTS = {
 	{ "premium_boosts", live("premium", "boosts"), boosted },
 	{ "premium_sugar", live("premium", "sugar") },
 	{ "premium_amber", live("premium", "amber") },
-	{ "premium_passes", live("premium", "passes") },
+	{ "soon_sugar", screen("premium", "sugar") }, -- before the products have ids
+	{ "soon_amber", screen("premium", "amber") },
+	{ "live_shop_passes", live("shop", "passes") },
+	{
+		"live_shop_member", -- the subscriber's card with today's gift
+		live("shop", "passes"),
+		function(me)
+			me.derived.member = true
+		end,
+	},
+	{
+		"live_shop_pass_found",
+		live("shop", { pass = "double_sugar" }),
+		function(me)
+			me.passes.swift = true
+		end,
+	},
 	{ "shop_robux", live("shop", "barracks") },
 	{ "live_hud", function() end, boosted },
 	{
@@ -825,6 +1011,29 @@ local SHOTS = {
 		end,
 	},
 	{
+		"event_popup",
+		function(w)
+			local events =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/EventController", w.env)
+			w.State.world.event = { endsAt = 0, nextAt = 0 }
+			w.State.world.nightMarket.open = false
+			w.env.spawn(events.Start)
+			w.State.world.event = { id = "bloom", endsAt = w.h.epoch + w.h.time + 480, nextAt = 0 }
+		end,
+	},
+	{
+		"event_boss",
+		function(w)
+			local events =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/EventController", w.env)
+			w.State.world.event = { endsAt = 0, nextAt = 0 }
+			w.State.world.nightMarket.open = false
+			w.env.spawn(events.Start)
+			w.State.world.event = { id = "mantis", endsAt = w.h.epoch + w.h.time + 900, nextAt = 0 }
+			w.State.world.boss = { unit = "boss_mantis", name = "The Old Mantis", hp = 900, maxHp = 1000 }
+		end,
+	},
+	{
 		"raid_card",
 		function(w)
 			local raid =
@@ -846,6 +1055,17 @@ local SHOTS = {
 	},
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
+	{ "prestige", screen("prestige"), rising(0.62, 0) },
+	{ "prestige_chip", function() end, rising(1.2, 0) },
+	{ "prestige_ready", screen("prestige"), rising(1.2, 12) },
+	{
+		"prestige_done",
+		function(w)
+			w.effect("prestige", { from = 0, level = 1 })
+			w.h:advance(3, 1 / 30)
+		end,
+		rising(0, 1),
+	},
 	{ "allies", screen("allies") },
 	{
 		"allies_break",
@@ -948,6 +1168,29 @@ local SHOTS = {
 			w.Bridge.daily:Fire(1, { sugar = 1500 })
 		end,
 	},
+	{
+		"group_ask",
+		function(w)
+			w.Bridge.groupGift:Fire(nil)
+		end,
+		function(me)
+			me.derived.giftGroup = 5
+		end,
+	},
+	{
+		"group_first",
+		function(w)
+			w.Bridge.groupGift:Fire({
+				sugar = 48200,
+				first = true,
+				prizes = {
+					{ amber = 75 },
+					{ building = "pebble_mine" },
+					{ boost = "sugar", seconds = 1800 },
+				},
+			})
+		end,
+	},
 	{ "index", screen("index") },
 	{
 		"building_forager",
@@ -1017,7 +1260,7 @@ local SHOTS = {
 		function(w)
 			w.Bridge.selected:Fire("4")
 			w.h:advance(1)
-			w.h:fire(find(w.player, "Building", "Sell"), "Activated")
+			w.h:fire(find(w.player, "Building", "SellBuilding"), "Activated")
 		end,
 	},
 	{
@@ -1193,6 +1436,7 @@ end
 -- idle motion, which takes a third of the time and leaves every word in the same place.
 local function stage(shot, size, still)
 	local h = Harness.new({
+		loading = true,
 		motion = not still or shot.moving == true,
 		viewport = roblox.Vector2.new(size[1], size[2]),
 	})
@@ -1231,7 +1475,7 @@ local function stage(shot, size, still)
 	end
 	local sheets = h:shared("Config/Pictures", env).sheets
 	for i in sheets do
-		sheets[i] = i -- as if they were uploaded
+		sheets[i] = if sheets[i] > 0 then i else 0 -- the uploaded ones; the rest is drawn live, as in the game
 	end
 	State.ready = true
 	local UI = h:find(client .. "Controllers/UIController", env)
@@ -1255,6 +1499,9 @@ local function stage(shot, size, still)
 		end,
 		tutorial = function()
 			return h:find(client .. "Controllers/TutorialController", env)
+		end,
+		offers = function()
+			return h:find(client .. "Controllers/PassController", env)
 		end,
 		tips = function()
 			return h:find(client .. "Controllers/TipsController", env)

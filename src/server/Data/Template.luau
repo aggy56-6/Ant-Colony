@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Challenges = require(Shared.Config.Challenges)
 local Game = require(Shared.Config.Game)
+local Prestige = require(Shared.Logic.Prestige)
 local Protection = require(Shared.Logic.Protection)
 local Queens = require(Shared.Config.Queens)
 
@@ -56,6 +57,7 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 		bonus = { day = 0, drops = 0, land = false },
 		trial = { score = 0, wave = 0, lastWave = 0, lastAmber = 0, day = 0, today = 0 },
 		minigames = { ready = {}, best = {}, day = 0, today = 0 },
+		spells = { readyAt = 0, cast = 0 },
 		shop = { restockAt = 0, items = {}, tier = 1, since = {}, wishSince = 0 },
 		armies = { ["1"] = { name = "Army 1" } },
 		assign = {},
@@ -82,6 +84,10 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 			extra = 0,
 			places = {},
 		},
+		prestige = { level = 0, earned = 0, built = 0 },
+		member = { day = 0, was = false },
+		groupGift = { readyAt = 0, count = 0 },
+		kept = {},
 		protection = Game.PROTECTION.SECONDS,
 	}
 end
@@ -107,10 +113,14 @@ local RECORDS = {
 	"bonus",
 	"trial",
 	"minigames",
+	"spells",
 	"shop",
 	"identity",
 	"supercolony",
 	"daily",
+	"prestige",
+	"member",
+	"groupGift",
 }
 
 -- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it
@@ -128,6 +138,7 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 		saved.version = v + 1
 	end
 	local challenged, sheltered = saved.challenges ~= nil, saved.protection ~= nil
+	local counted = saved.kept ~= nil
 	local introduced = saved.queens ~= nil and saved.queens.met ~= nil
 	for key, value in fresh :: any do
 		if saved[key] == nil then
@@ -147,6 +158,9 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 			saved.queens.met[id] = true
 			saved.queens.owned[id] = math.min(copies, Queens.LEVELS)
 		end
+	end
+	if not counted then
+		saved.kept = Prestige.fromOldSave(saved)
 	end
 	if not challenged then
 		saved.challenges.best = Challenges.fromOldSave(saved)

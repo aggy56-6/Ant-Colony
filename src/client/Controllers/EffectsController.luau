@@ -18,6 +18,7 @@ local UnitCodec = require(Shared.Net.UnitCodec)
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Casts = require(Client.Effects.Casts)
 local Movers = require(Client.Effects.Movers)
 local Particles = require(Client.Effects.Particles)
 local Shake = require(Client.Effects.Shake)
@@ -352,6 +353,8 @@ local function onEffect(name: string, payload: any)
 				crumbs(spot, if payload.elite then 12 else 7, SOIL, 1.1, 16)
 			end
 		end
+	elseif name == "spell" then
+		Casts.play(payload, tonumber(payload.by) == mySlot())
 	elseif name == "bossDefeated" then
 		local at = Territories.byId.picnic.position + Vector3.new(0, 4, 0)
 		Movers.ring(at, 60, GOLD, 1.2, 0, 0.4)
@@ -510,6 +513,7 @@ end
 function EffectsController.Start()
 	State.observe("me.settings.lowDetail", function(value: any)
 		lowDetail = value == true
+		Casts.low = lowDetail
 	end)
 	State.observe("world.territories", watchTerritories)
 	State.observe("me.buildings", watchBuildings)

@@ -107,6 +107,12 @@ local function player(ctx: Window.Context)
 		{ text = "Instant digging", tone = "leaf", what = "rush" },
 		{ text = "Drop Amber", tone = "leaf", what = "drop" },
 		{ text = "Games ready", tone = "leaf", what = "games" },
+		{
+			text = "Prestige",
+			tone = "berry",
+			what = "prestige",
+			sure = "The plot, the Sugar and the soldiers start over. Rewards for it are kept.",
+		},
 		{ text = "Shield 30 min", tone = "dew", what = "shield", detail = "30" },
 		{ text = "Shield off", tone = "dew", what = "shield", detail = "off" },
 		{ text = "Raid", tone = "plum", what = "bots", detail = "raid" },

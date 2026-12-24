@@ -69,7 +69,7 @@ special({ id = "swap_post", name = "Swap Post", rarity = "Rare", cost = 0, amber
 special({ id = "mutation_pool", name = "Mutation Pool", rarity = "Mythic", cost = 25000000, buildTime = 21600, size = { 8, 8 }, limit = 2, tag = "mutate",
 	desc = "2% a minute to mutate a building nearby: 70% Dewkissed, 25% Gilded, 5% Luminous.", aura = { radius = 12, stat = "mutate", pct = 0.02 } })
 special({ id = "thorn_wall", name = "Thorn Tower", rarity = "Rare", cost = 60000, buildTime = 300, size = { 4, 4 }, limit = 8, tag = "turret",
-	desc = "Lashes out at raiders near your mound." })
+	desc = "Lashes out at enemies near your mound." })
 special({ id = "resin_dome", name = "Resin Dome", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 9 }, limit = 1, shop = false,
 	desc = "Everything hatched under it is 25% tougher.", aura = { radius = 20, stat = "unit.hp", pct = 0.25 } })
 special({ id = "council_hill", name = "Council Hill", rarity = "Epic", cost = 250000, buildTime = 900, size = { 9, 9 }, limit = 1, tag = "supercolony",

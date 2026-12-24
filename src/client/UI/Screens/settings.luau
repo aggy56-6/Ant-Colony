@@ -113,6 +113,7 @@ local function general(ctx: Window.Context)
 	switch("showHealth", "berry", "heart", "Health bars", "Over soldiers and bosses")
 	switch("notifications", "leaf", "quests", "News", "Small messages on top")
 	switch("tips", "honey", "book", "Show tips", "Handy tricks, one now and then")
+	switch("offers", "leaf", "robux", "Suggest passes", "A small card, now and then")
 end
 
 local function identity(ctx: Window.Context)
@@ -190,7 +191,7 @@ local function identity(ctx: Window.Context)
 			Size = UDim2.fromOffset(172, View.touch),
 			Parent = line,
 		}, function()
-			Bridge.open:Fire("premium", "passes")
+			Bridge.open:Fire("shop", { pass = "custom_colony" })
 		end)
 	end
 	input:GetPropertyChangedSignal("Text"):Connect(function()

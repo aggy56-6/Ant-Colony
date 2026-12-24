@@ -59,7 +59,7 @@ local function back(h, gap, options)
 		h2:advance(options.late)
 	end
 	h2:runScripts("client", p)
-	h2:advance(options.wait or 6.5)
+	h2:advance(options.wait or 7.5) -- the loading screen takes 5.6 s and fades
 	local c = colonyOf(h2, p)
 	local w = { h = h2, player = p, colony = c, data = c.data, gui = p.PlayerGui }
 	function w.find(text)
@@ -225,7 +225,7 @@ return {
 		t.ok(w.waiting().crumbs > 25)
 		w.h:assertClean()
 	end,
-	["Night Shift: twice the room for goods made while away, and twelve hours of both Auto passes"] = function(
+	["Night Shift: everything that limits offline earnings is doubled, room and the time of both Auto passes"] = function(
 		t
 	)
 		local function night(...)
@@ -257,8 +257,8 @@ return {
 		t.eq(w.data.derived.away.limit, 2 * HOUR)
 		t.ok(w.data.derived.away.sugar > 0.6 * 2 * HOUR * price * 0.6)
 		local long = night("auto_collect", "auto_sell", "night_shift")
-		t.eq(long.data.derived.away.limit, 12 * HOUR)
-		t.ok(long.data.derived.away.sugar > w.data.derived.away.sugar * 3)
+		t.eq(long.data.derived.away.limit, 4 * HOUR)
+		t.ok(long.data.derived.away.sugar > w.data.derived.away.sugar * 1.5)
 	end,
 	["a forager that stands still says why"] = function(t)
 		local w = back(visit(pile), HOUR)

@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Daily = require(Shared.Config.Daily)
@@ -16,8 +17,10 @@ local Goals = require(Shared.Config.Goals)
 local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Shop = require(Shared.Config.Shop)
+local Spells = require(Shared.Config.Spells)
 local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Economy = require(Shared.Logic.Economy)
+local Prestige = require(Shared.Logic.Prestige)
 local Protection = require(Shared.Logic.Protection)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
@@ -34,9 +37,11 @@ local Kinds = require(script.Parent.Kinds)
 local Market = require(script.Parent.Market)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
+local Plus = require(script.Parent.Plus)
 local Ranking = require(script.Parent.Ranking)
 local SupercolonyInvites = require(script.Parent.SupercolonyInvites)
 local Store = require(script.Parent.Store)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local GamesNotice = require(script.Parent.GamesNotice)
 local Ui = require(script.Parent.Ui)
@@ -340,7 +345,9 @@ function Hud.mount(layer: Instance): Hud
 			message.Text = `{who} occupies your mound! Send an army home`
 			message.TextColor3 = Color3.fromRGB(255, 138, 120)
 		elseif home and home.capturer and home.capturer ~= localId then
-			Bridge.sound:Fire("alarm") -- it holds itself back to one every few seconds
+			if not Calm.guided then
+				Bridge.sound:Fire("alarm") -- it holds itself back to one every few seconds
+			end
 			message.Text = "Your mound is under attack!"
 			message.TextColor3 = Color3.fromRGB(255, 138, 120)
 		elseif def then
@@ -502,7 +509,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Wallet",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, MARGIN, 1, -8),
-		Size = UDim2.fromOffset(420, if compact then 246 else 208),
+		Size = UDim2.fromOffset(420, if compact then 268 else 208),
 		Parent = root,
 	}, { Ui.list("y", if compact then 2 else 6, { VerticalAlignment = Enum.VerticalAlignment.Bottom }) })
 
@@ -556,12 +563,9 @@ function Hud.mount(layer: Instance): Hud
 	-- New-player protection: only there while it lasts
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
 	local gamesChip: { button: TextButton, label: TextLabel }? = nil -- only there while one of the Ant Games is ready
+	local spellChip: { button: TextButton, label: TextLabel }? = nil -- only when a queen's spell is ready, or nearly
+	local prestigeChip: { button: TextButton, label: TextLabel }? = nil -- only there once it is not far off
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
-	for i, boost in Shop.boosts do
-		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
-		label.TextColor3 = Color3.fromRGB(255, 240, 130)
-		boostChips[boost.key] = { button = button, label = label }
-	end
 	local function aboutProtection()
 		Bridge.ask:Fire({
 			title = "You're protected",
@@ -584,8 +588,18 @@ function Hud.mount(layer: Instance): Hud
 		})
 	end
 	tick(function()
-		for key, c in boostChips do
-			local endsAt = me().boosts[key]
+		for i, boost in Shop.boosts do
+			local endsAt = me().boosts[boost.key]
+			local c = boostChips[boost.key]
+			if not c then
+				if not endsAt then
+					continue -- not even built before the first one
+				end
+				local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
+				label.TextColor3 = Color3.fromRGB(255, 240, 130)
+				c = { button = button, label = label }
+				boostChips[boost.key] = c
+			end
 			local tip: any = root:FindFirstChild("Hint")
 			local hinting = compact and tip and tip.Visible -- no room for both
 			c.button.Visible = endsAt ~= nil and not hinting
@@ -612,6 +626,34 @@ function Hud.mount(layer: Instance): Hud
 		if gamesChip then
 			gamesChip.label.Text = `{games} ready`
 		end
+		local rest = me().spells.readyAt - Clock.now()
+		local spell = Facts.met(me()) >= 10 and me().queens.equipped[1] ~= nil and rest < Spells.SOON
+		if spell and not spellChip then
+			local button, label = chip(2, "queens", open("colony", "spells"))
+			button.Name = "Spell"
+			spellChip = { button = button, label = label }
+		elseif spellChip and not spell then
+			spellChip.button:Destroy()
+			spellChip = nil
+		end
+		if spellChip then
+			spellChip.label.Text = if rest > 0 then Format.time(math.ceil(rest)) else "Spell!"
+		end
+		local rising = Prestige.near(me()) or Walkthroughs.current(me()) == Walkthroughs.byId.prestige
+		if rising and not prestigeChip then
+			local button, label = chip(3, "prestige", open("prestige"))
+			button.Name = "Prestige"
+			Guide.mark("chip:prestige", button)
+			prestigeChip = { button = button, label = label }
+		elseif prestigeChip and not rising then
+			prestigeChip.button:Destroy()
+			prestigeChip = nil
+		end
+		if prestigeChip then
+			local ready = Prestige.ready(me())
+			prestigeChip.label.Text = if ready then "Prestige!" else Facts.pct(Prestige.share(me()))
+			prestigeChip.label.TextColor3 = if ready then Color3.fromRGB(255, 222, 110) else Theme.white
+		end
 		local safe = me().derived.protectedUntil
 		if safe and not shieldChip then
 			local button, label = chip(0, "shield", aboutProtection)
@@ -625,7 +667,15 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = known and (not compact or not (gamesChip or safe) or event.id ~= nil)
+		eventChip.Visible = known
+			and (not compact or not (gamesChip or spellChip or prestigeChip or safe) or event.id ~= nil)
+		if spellChip and compact then
+			local others = 0
+			for _, c in chips:GetChildren() :: { any } do
+				others += if c:IsA("GuiObject") and c.Name ~= "Spell" and c.Visible then 1 else 0
+			end
+			spellChip.button.Visible = others < 4
+		end
 	end)
 
 	local purseRows: { Frame } = {}
@@ -637,7 +687,7 @@ function Hud.mount(layer: Instance): Hud
 		}, 3.5)
 		purseRows[order] = Ui.frame({
 			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, size * 1.25),
+			Size = UDim2.new(1, 0, 0, if compact then size + 20 else size * 1.25), -- a phone's need room to press the +
 			Parent = purse,
 		}, {
 			Icons.view(icon, { Size = UDim2.fromOffset(size * 1.35, size * 1.3) }, 0.1) :: GuiObject,
@@ -650,6 +700,30 @@ function Hud.mount(layer: Instance): Hud
 	local sugarLabel = purseRow(3, "sugar", if compact then 42 else 50, Theme.sugar)
 	observe("me.amber", function(value: number)
 		amberLabel.Text = Format.commas(value)
+	end)
+	-- The + right behind each number, built once the tutorial is some minutes back. It moves in steps, so a rolling
+	-- counter does not make it tremble.
+	local offered = false
+	tick(function()
+		if offered or Facts.met(me()) < 10 or not Plus.wanted(me()) then
+			return
+		end
+		offered = true
+		for currency, label in { amber = amberLabel, sugar = sugarLabel } :: { [string]: TextLabel } do
+			local row = label.Parent :: Frame
+			local hit = if compact then Vector2.one * View.touch else Vector2.new(44, row.Size.Y.Offset)
+			local plus = Plus.button(currency :: any, if compact then 34 else 32, hit, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Parent = row,
+			})
+			local function follow()
+				local wide = TextFit.width(label.Text, label.TextSize)
+				local x = label.Position.X.Offset + math.ceil((wide + 14) / 14) * 14
+				plus.Position = UDim2.new(0, x + 17, 0.5, 0)
+			end
+			label:GetPropertyChangedSignal("Text"):Connect(follow)
+			follow()
+		end
 	end)
 	Motion.flow(sugarLabel, "leaf", 4)
 	Motion.flow(amberLabel, "amber", 4)
@@ -810,7 +884,7 @@ function Hud.mount(layer: Instance): Hud
 		if me().passes.auto_collect then
 			Bridge.toast:Fire("good", "Haulers are emptying your foragers")
 		else
-			Bridge.open:Fire("premium", "passes")
+			Bridge.open:Fire("shop", { pass = "auto_collect" })
 		end
 	end)
 	local function paintAuto()
@@ -1093,7 +1167,9 @@ function Hud.mount(layer: Instance): Hud
 		nil,
 		Icons.view("swarm", nil, nil, colonyColor()),
 		nil,
-		open("colony", "map")
+		function()
+			Bridge.open:Fire("colony", Guide.wanted("colony") or "map") -- a lesson has a place in mind
+		end
 	)
 
 	Guide.mark("menu:stash", stash)
@@ -1103,8 +1179,9 @@ function Hud.mount(layer: Instance): Hud
 	local itemKey = ""
 	local function paintItems()
 		local data = me()
-		local ids = Facts.hotbar(data, itemSlots, Guide.item)
-		local key = ""
+		local tools = Facts.tools(data) -- until Move and Army are there, buildings take their places
+		local ids = Facts.hotbar(data, itemSlots + 2 - tools, Guide.item)
+		local key = `{tools} `
 		for _, id in ids do
 			key ..= `{id}:{data.inventory[id]} `
 		end
@@ -1119,7 +1196,7 @@ function Hud.mount(layer: Instance): Hud
 		for i, id in ids do
 			local def = Buildings.byId[id]
 			local button = slot(
-				3 + i,
+				1 + tools + i,
 				Rarity.color[def.rarity],
 				def.name,
 				def,
@@ -1135,10 +1212,10 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end
 	observe("me.inventory", paintItems)
-	local wanted: string? = nil
+	local wanted: string?, known_ = nil, Facts.tools(me())
 	tick(function()
-		if Guide.item ~= wanted then
-			wanted = Guide.item
+		if Guide.item ~= wanted or Facts.tools(me()) ~= known_ then
+			wanted, known_ = Guide.item, Facts.tools(me())
 			paintItems()
 		end
 	end)

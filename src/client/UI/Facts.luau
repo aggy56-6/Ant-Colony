@@ -14,8 +14,10 @@ local Queens = require(Shared.Config.Queens)
 local Quests = require(Shared.Config.Quests)
 local Raids = require(Shared.Config.Raids)
 local Research = require(Shared.Config.Research)
+local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
+local Digging = require(Shared.Logic.Digging)
 local Economy = require(Shared.Logic.Economy)
 local Lineup = require(Shared.Logic.Lineup)
 local Production = require(Shared.Logic.Production)
@@ -49,7 +51,9 @@ function Facts.chamber(me: Types.PlayerState, def: Types.BuildingDef): string
 		return `+{Format.short(more)} workers for new foragers`
 	elseif room <= 0 then
 		local learn = Facts.raises(me, "workers.cap")
-		return if learn then `No room! Learn {learn.name}` else "Your colony is full of workers"
+		return if learn
+			then `+{Format.short(more)} workers. No room! Learn {learn.name}`
+			else `+{Format.short(more)} workers. No room left!`
 	end
 	local gain = Production.gain(me.buildings, derived.output, math.min(more, room)) or 0
 	return `+{Format.short(more)} workers: {if gain < 0.01 then "a bit" else Facts.pct(gain)} more goods`
@@ -112,14 +116,18 @@ function Facts.power(def: Types.BuildingDef): string?
 	return if power then `{power.name}: {power.text}` else nil
 end
 
+-- Sugar a minute from a forager with all its workers, at the usual price.
+function Facts.earns(def: Types.BuildingDef): number
+	return if def.material and def.rate then Materials.byId[def.material].price * def.rate * 6 else 0
+end
+
 -- Everything worth knowing about a building, for its details panel.
 function Facts.building(def: Types.BuildingDef): { Fact }
 	local out: { Fact } = { Facts.headline(def) }
 	if def.material and def.rate then
-		local material = Materials.byId[def.material]
 		table.insert(out, {
 			icon = "sugar",
-			text = `{Format.short(material.price * def.rate * 6)} Sugar / min`,
+			text = `{Format.short(Facts.earns(def))} Sugar / min`,
 		})
 		table.insert(out, { icon = "worker", text = `Needs {def.jobs or 1} workers` })
 		table.insert(out, {
@@ -364,6 +372,19 @@ function Facts.diggers(derived: { [string]: any }): string
 	return `Diggers: {derived.diggers}, {math.max(0, derived.diggers - derived.diggersBusy)} free`
 end
 
+-- The countdown of a site: the work left. It runs as many times faster than a clock as there are diggers on it.
+function Facts.digLeft(b: Types.Building, now: number): string?
+	return if b.doneAt then Format.time(Digging.left(b, now)) else nil
+end
+
+-- What the diggers on one site mean, for its card.
+function Facts.digSpeed(count: number, all: boolean): string
+	if count <= 1 then
+		return "1 digger works here. Send more to go faster!"
+	end
+	return `{if all then "All " else ""}{count} diggers work here: {count} times as fast`
+end
+
 -- Where to get more of what this building gives, once there are as many of it as may be.
 function Facts.others(me: Types.PlayerState, def: Types.BuildingDef): string?
 	local modifier = if def.modifiers then def.modifiers[1] else nil
@@ -559,9 +580,21 @@ function Facts.spoils(
 	local owner = plot.owner :: string
 	if plot.wild then
 		local sugar = Facts.prize(me, Bots.MOUND_BONUS) * Raids.richer(plot.level or 1)
+		if (plot.level or 1) >= Raids.level.MOST then
+			return {
+				{ icon = "swarm", text = "Beat it once more: gone for good!" },
+				{
+					icon = "sugar",
+					text = `Wipe it out: {Format.short(math.floor(sugar + Facts.prize(me, Bots.wiped.bonus)))} Sugar`,
+				},
+			}
+		end
 		return {
 			{ icon = "sugar", text = `Beat it: about {Format.short(math.floor(sugar))} Sugar` },
-			{ icon = "swarm", text = "It comes back stronger, and pays more" },
+			{
+				icon = "swarm",
+				text = `Stronger each time. Wipe it out at {Raids.numerals[Raids.level.MOST]}`,
+			},
 		}
 	end
 	if plot.protectedUntil or friend then
@@ -587,6 +620,17 @@ function Facts.spoils(
 			text = if avenging then "They beat you. Hit back!" else "Only if they fight back",
 		},
 	}
+end
+
+-- Why this queen can't cast her spell right now; nil when she can.
+function Facts.spellTrouble(me: Types.PlayerState, queen: string, now: number): string?
+	local wait = me.spells.readyAt - now
+	if not table.find(me.queens.equipped, queen) or not Spells.byQueen[queen] then
+		return "Only a crowned queen casts spells"
+	elseif wait > 0 then
+		return `Your spell is ready in {Format.time(math.ceil(wait))}`
+	end
+	return nil
 end
 
 -- Soldiers that the barracks of one army can field.
@@ -637,6 +681,15 @@ function Facts.target(world: Types.WorldState, id: string): Target?
 	return nil
 end
 
+-- How many of the hotbar's own tools there are yet: Move, then Army. Until then buildings take their places, so the first
+-- building stands in slot 2 + Facts.tools(me). Slot 1 is always the Stash.
+function Facts.tools(me: Types.PlayerState): number
+	if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then
+		return 0
+	end
+	return math.clamp(Facts.met(me) - 9, 0, 2)
+end
+
 -- Hotbar order: pinned buildings first, then whatever else is in the stash, cheapest last.
 Facts.PINS = { "pin4", "pin5", "pin6", "pin7", "pin8" } -- settings keys, named after the hotbar slot
 -- `first`: the one a lesson wants to be placed now goes before all others.
@@ -680,8 +733,12 @@ function Facts.stashed(def: Types.BuildingDef, b: Types.Building?): string
 end
 
 -- What the merchant pays for `count` of a building.
-function Facts.payback(def: Types.BuildingDef, count: number): string
+-- `bare`: the number alone, for beside a picture of the coin.
+function Facts.payback(def: Types.BuildingDef, count: number, bare: boolean?): string
 	local sugar, amber = Economy.sellBack(def)
+	if bare then
+		return Format.short((if amber > 0 then amber else sugar) * count)
+	end
 	return if amber > 0 then `{Format.short(amber * count)} Amber` else `{Format.short(sugar * count)} Sugar`
 end
 Facts.TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over or skipped
@@ -766,6 +823,7 @@ export type Step = {
 	point: string?, -- marked part of the screen to press for that, or to get to the window `open`
 	deed: string?, -- done as soon as the player did this, by the names Bridge.did sends
 	-- only in walkthroughs, see Config/Walkthroughs
+	goal: string?, -- what all this is for
 	detail: string?, -- what that window should show
 	press: string?, -- the marked thing to press in it
 	lead: Vector3?, -- a place in the yard to walk to

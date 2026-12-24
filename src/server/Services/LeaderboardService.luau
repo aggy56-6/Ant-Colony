@@ -21,9 +21,11 @@ local function update(colony: Colony)
 		return
 	end
 	local data = colony.data
-	local tag = World.root.plots[colony.slot].tag
+	local tag, level = World.root.plots[colony.slot].tag, data.prestige.level
 	local row = {
-		name = if tag then `[{tag}] {colony.player.DisplayName}` else colony.player.DisplayName,
+		name = (if level > 0 then `★{level} ` else "")
+			.. (if tag then `[{tag}] ` else "")
+			.. colony.player.DisplayName,
 		sugar = math.floor(data.sugar),
 		kills = data.stats.kill or 0,
 		conquered = data.derived.conquered,

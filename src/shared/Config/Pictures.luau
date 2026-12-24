@@ -13,10 +13,13 @@ local Pictures = {
 		95880353539279,
 		85335851758294,
 		113477837649360,
-		72155066742106, -- called sheet_9 on Roblox
+		-- The queens and five Night Market barracks. The copy on Roblox (72155066742106, called sheet_9) lost its
+		-- transparency: black boxes. Drawn live until the sheet is uploaded again; put the new id here.
+		0,
 		86774177879431, -- called one barracks on Roblox
 		87337526615618,
 		90383401584713, -- called two icons on Roblox
+		0, -- the prestige icon, not uploaded yet
 	} :: { number },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows

@@ -5,6 +5,7 @@ local ORDER = {
 	"ColonyService",
 	"CharacterService",
 	-- economy
+	"MemberService", -- first, so that the time away is worked out with its benefits
 	"BuildingService",
 	"IndexService",
 	"MarketService",
@@ -20,14 +21,18 @@ local ORDER = {
 	"SocialService",
 	"HourlyService",
 	"BonusService",
+	"GroupGiftService",
+	"RainService",
 	"ChallengeService",
 	"MinigameService",
 	"TrialService",
+	"PrestigeService",
 	-- war
 	"UnitService",
 	"ProtectionService",
 	"TerritoryService",
 	"ArmyService",
+	"SpellService",
 	"EventService",
 	"SupercolonyService",
 	"BotService",

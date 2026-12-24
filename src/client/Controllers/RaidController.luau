@@ -13,6 +13,7 @@ local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Actions = require(Client.UI.Actions)
 local Facts = require(Client.UI.Facts)
@@ -53,7 +54,7 @@ end
 
 local function when(raid: Types.PublicRaid): string
 	local left = raid.arrives - Clock.now()
-	return if left > 0 then Format.time(math.ceil(left)) elseif raid.loot then "Stealing!" else "Fight!"
+	return if left > 0 then Format.time(math.ceil(left)) else "Fight!"
 end
 
 local function mark(id: string, raid: Types.PublicRaid)
@@ -174,64 +175,37 @@ local function helper(place: string): string?
 	return best
 end
 
-local function awayFromHome(): { string }
-	local keys = {}
-	for key, army in State.me.armies do
-		if army.target and Facts.squad(State.me, key) > 0 then
-			table.insert(keys, key)
-		end
-	end
-	return keys
-end
-
 local function announce(id: string, raid: Types.PublicRaid)
 	local def = Territories.byId[raid.place]
-	local home = def.kind == "Home"
-	local name = if home then "your base" else def.name
 	local acts: { RaidCard.Act } = {}
 	local function done()
 		Bridge.sound:Fire("horn")
-		Bridge.toast:Fire(
-			"good",
-			if home then "Your soldiers are coming home!" else `Your soldiers march to {name}!`
-		)
+		Bridge.toast:Fire("good", `Your soldiers march to {def.name}!`)
 		put()
 	end
-	local away: { string } = if home then awayFromHome() else {}
-	local key = if home then nil else helper(raid.place)
-	if key or #away > 0 then
+	local key = helper(raid.place)
+	if key then
 		table.insert(acts, {
 			name = "Defend",
 			text = "Defend!",
 			tone = "berry",
 			press = function(button)
-				if key then
-					Actions.send(button, done, "SendArmy", key, raid.place)
-					return
-				end
-				for i, one in away do
-					Actions.send(
-						if i == 1 then button else nil,
-						if i == 1 then done else nil,
-						"SendArmy",
-						one
-					)
-				end
+				Actions.send(button, done, "SendArmy", key, raid.place)
 			end,
 		})
 	end
 	table.insert(acts, {
 		name = "Go",
-		text = if home then "Go home" else "Go there",
+		text = "Go there",
 		tone = "dew",
 		press = function(button)
-			Travel.to(button, raid.place, if home then "Home" else def.name, "swarm")
+			Travel.to(button, raid.place, def.name, "swarm")
 			put()
 		end,
 	})
 	show(id, {
 		icon = "swarm",
-		title = `{raid.by} {if raid.by == "Wild ants" then "are" else "is"} coming for {name}!`,
+		title = `{raid.by} {if raid.by == "Wild ants" then "are" else "is"} coming for {def.name}!`,
 		tone = "berry",
 		acts = acts,
 	}, function()
@@ -280,7 +254,7 @@ local function think()
 	local s = showing
 	if s then
 		local line = s.line()
-		if not line or film or run or Clock.now() >= s.ends then
+		if not line or film or run or Calm.guided or Clock.now() >= s.ends then
 			put()
 		elseif View.scale ~= s.scale then -- the phone was turned: the same news again, drawn anew
 			told[s.id] = nil
@@ -290,8 +264,8 @@ local function think()
 		end
 		return
 	end
-	if film or run or windowOpen() then
-		return
+	if film or run or windowOpen() or Calm.guided or Calm.learning() then
+		return -- a lesson is not broken off for this: the mark over the place is enough
 	end
 	local first: string?, soonest = nil, math.huge
 	for id, raid in State.world.raids do

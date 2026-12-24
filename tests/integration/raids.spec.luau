@@ -83,31 +83,39 @@ local function boot(options)
 end
 
 return {
-	["an established player is raided every two to four minutes, a new one never, and no building is lost"] = function(
+	["the land of an established player is raided every four to eight minutes, a new one never, and no building is lost"] = function(
 		t
 	)
 		local g = boot({ seed = 2 })
 		local me, new = g.join(1, STRONG), g.join(2, STRONG, true)
 		new.data.protection = 5000
 		g.Bots.set(3)
+		-- they hold it whatever comes
+		me:setSource("test", {
+			{ stat = "unit.damage", op = "mult", value = 20 },
+			{ stat = "unit.hp", op = "mult", value = 20 },
+		})
+		g.own(me, "dew_1")
+		g.h:request(me.player, "SendArmy", "1", "dew_1")
 		local first, last, seen, count = nil, 0, {}, 0
-		for _ = 1, 1500 do
+		for _ = 1, 2400 do
 			g.h:advance(1)
 			local now = 0
 			for id, raid in g.World.root.raids do
 				now += 1
 				t.eq(raid.victim, "1")
+				t.eq(raid.place, "dew_1", "never the mound")
 				if not seen[id] then
 					seen[id] = true
 					first, last = first or g.h.time, g.h.time
 					count += 1
 				end
 			end
-			t.ok(now <= 1, "one at a time for a small colony")
+			t.ok(now <= 2)
 		end
 		t.ok(first > 180, "a moment of peace after joining")
 		local gap = (last - first) / (count - 1)
-		t.ok(gap >= 110 and gap <= 240, `one every {gap} s`)
+		t.ok(gap >= 235 and gap <= 480, `one every {gap} s`)
 		t.ok(g.heard(me, "^You beat .+ Sugar$"))
 		local left = 0
 		for uid in me.data.buildings do
@@ -118,10 +126,24 @@ return {
 		g.h:assertClean()
 	end,
 
+	["an attack waits for a walkthrough, but not for ever"] = function(t)
+		local g = boot({ bots = false })
+		local me = g.join(1, STRONG)
+		me.joinedAt -= 1000
+		g.own(me, "dew_1")
+		me.data.settings.walk = "a1"
+		local waited = 0
+		while not g.raid() and waited < 500 do
+			g.h:advance(2)
+			waited += 2
+		end
+		t.ok(waited >= 300 and waited < 450, `{waited} s`)
+		g.h:assertClean()
+	end,
+
 	["land nobody defends is lost, can be won back, and a pause follows"] = function(t)
 		local g = boot()
 		local me, p = g.join(1, STRONG)
-		g.Config.MOUND = 0
 		g.Bots.set(1)
 		me.joinedAt -= 1000 -- has been here for a while
 		g.h:advance(40)
@@ -149,33 +171,71 @@ return {
 		g.h:assertClean()
 	end,
 
-	["raiders at an empty mound take a small share of what waits"] = function(t)
+	["a player's own mound is never attacked"] = function(t)
 		local g = boot()
-		local me, p = g.join(1, STRONG)
-		local store = g.fill(me, 1000)
-		g.own(me, "dew_4")
-		g.Bots.set(1)
-		g.h:request(p, "SendArmy", "1", "dew_4")
-		g.h:advance(100)
-		g.Config.MOUND = 1
-		g.Config.LOOT_MINUTES = 1e9 -- its share is what is looked at here
-		-- without an income there would be no limit in minutes to speak of
-		g.h:shared("Logic/Economy", g.h:env("server")).packSugar = function()
-			return 1e9
+		local me = g.join(1, STRONG)
+		g.Bots.set(3)
+		me.joinedAt -= 1000
+		g.h:advance(40)
+		t.eq(g.Raids.now(me, true), false, "nothing to win from someone without land")
+		for _ = 1, 600 do
+			g.h:advance(1)
+			t.eq(g.raid(), nil)
+			t.eq(g.land("home_1").capturer, nil)
 		end
-		t.ok(g.Raids.now(me, false))
-		t.eq(g.raid().place, "home_1")
-		g.h:advance(100)
-		t.ok(g.heard(me, "carried off some of your goods"))
-		local left = store.goods.crumbs
-		t.ok(left < 1000 and left >= 1000 * (1 - g.Config.LOOT_SHARE) - 1, `{left} left`)
-		t.eq(g.land("home_1").owner, nil)
+		g.h:assertClean()
+	end,
+
+	["a colony of level V whose mound falls is wiped out: a prize, an empty plot, and later a stranger"] = function(
+		t
+	)
+		local g = boot()
+		local me, other = g.join(1, STRONG), g.join(2, STRONG)
+		g.Bots.set(1)
+		g.h:advance(40)
+		local L, W = g.Config.level, g.h:shared("Config/Bots").wiped
+		local first = g.Bots.senders()[1]
+		local id, slot, name = first.colony.id, first.colony.slot, first.name
+		local function fall()
+			local home = "home_" .. slot
+			g.World.set({ "territories", home, "owner" }, me.id)
+			g.Bus.territoryChanged:Fire(home, me.id, nil)
+			g.h:advance(0.2)
+		end
+		for level = 1, L.MOST - 1 do -- each fall teaches it something
+			t.eq(g.Bots.senders()[1].level, level)
+			fall()
+			t.ok(g.Colonies.resident(id), "it lives on")
+			g.World.set({ "territories", "home_" .. slot, "owner" }, nil)
+			g.h:advance(200)
+			if not g.Colonies.resident(id) then
+				error("gone too early")
+			end
+		end
+		local V = g.Bots.senders()[1]
+		t.eq(V.level, L.MOST)
+		local sugar = me.data.sugar
+		fall()
+		t.eq(g.Colonies.resident(id), nil, "gone")
+		t.eq(g.World.root.plots[slot].owner, nil)
+		t.eq(g.land("home_" .. slot).owner, nil)
+		t.ok(me.data.sugar >= sugar + W.bonus.floor)
+		t.ok(g.heard(me, `^You wiped out {name} V for good`))
+		t.ok(g.heard(other, `wiped out {name} V! It is gone for good`), "everybody hears it")
+		g.h:advance(W.EMPTY - 60)
+		t.eq(g.Bots.count(), 0, "a long quiet")
+		g.h:advance(300)
+		t.eq(g.Bots.count(), 1)
+		local new = g.Bots.senders()[1] or t.ok(nil, "somebody new")
+		t.eq(new.level, 1)
+		t.ok(new.name ~= name)
 		g.h:assertClean()
 	end,
 
 	["wild ants come back for the Picnic: held it pays, empty it is lost"] = function(t)
 		local g = boot({ bots = false })
 		local me, p = g.join(1, STRONG)
+		g.World.set({ "event", "nextAt" }, g.h.epoch + 1e6) -- a boss at the Picnic keeps its garrison away
 		g.own(me, "picnic")
 		g.h:request(p, "SendArmy", "1", "picnic")
 		local Territory = g.h:serverModule("Services/TerritoryService")
@@ -295,7 +355,6 @@ return {
 		g.h:advance(8)
 		g.own(me, "dew_1")
 		g.Bots.set(1)
-		g.Config.MOUND = 0
 		g.h:advance(40)
 		t.ok(g.Raids.now(me, true))
 		g.h:advance(1)

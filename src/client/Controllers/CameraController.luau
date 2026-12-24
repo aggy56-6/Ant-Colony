@@ -1,5 +1,5 @@
 --!strict
--- The War Table's overhead view. The normal third-person camera is Roblox's own; it is only turned the way the avatar
+-- The War Table's overhead view, which also serves to aim spells, from higher above and straighter down. The normal third-person camera is Roblox's own; it is only turned the way the avatar
 -- faces after a spawn or a teleport, which Roblox does not do by itself.
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -20,6 +20,8 @@ local Pointer = require(Client.World.Pointer)
 local PITCH = math.rad(62)
 local NEAR, FAR = 110, 950 -- camera distance from the point it looks at
 local START = 420
+local EAGLE_PITCH, EAGLE_START = math.rad(80), 270 -- to aim a spell
+local GLIDE = 7 -- how fast the view follows a tap, per second
 local PAN = 0.9 -- view distances per second
 local EDGE = 14 -- pixels from the screen edge that scroll the view
 local BLEND = 0.55 -- seconds
@@ -41,6 +43,11 @@ type Overhead = {
 	yaw: number,
 	distance: number,
 	wantDistance: number,
+	pitch: number,
+	wantPitch: number,
+	glideTo: Vector3?, -- where a tap wants the middle of the view
+	eagle: boolean, -- something is being aimed
+	before: number?, -- how far away the War Table was when that began; nil = it was not in use
 }
 local overhead: Overhead? = nil
 local stick = Vector3.zero -- left thumbstick
@@ -78,14 +85,19 @@ end
 local function view(o: Overhead): CFrame
 	return CFrame.new(o.focus)
 		* CFrame.Angles(0, o.yaw, 0)
-		* CFrame.Angles(-PITCH, 0, 0)
+		* CFrame.Angles(-o.pitch, 0, 0)
 		* CFrame.new(0, 0, o.distance)
 end
 
-local function moveFocus(o: Overhead, offset: Vector3)
-	local p = o.focus + CFrame.Angles(0, o.yaw, 0):VectorToWorldSpace(offset)
+local function clamped(p: Vector3): Vector3
 	local flat = Vector3.new(p.X, 0, p.Z)
-	o.focus = if flat.Magnitude > BOUND then flat.Unit * BOUND else flat
+	return if flat.Magnitude > BOUND then flat.Unit * BOUND else flat
+end
+
+local function moveFocus(o: Overhead, offset: Vector3)
+	o.glideTo = nil
+	local p = o.focus + CFrame.Angles(0, o.yaw, 0):VectorToWorldSpace(offset)
+	o.focus = clamped(p)
 end
 
 local function finish(o: Overhead)
@@ -139,11 +151,16 @@ local function step(o: Overhead, dt: number)
 	if push.Magnitude > 0 then
 		moveFocus(o, push * o.distance * PAN * dt)
 	end
+	local glide = o.glideTo
+	if glide then
+		o.focus = o.focus:Lerp(glide, 1 - math.exp(-GLIDE * dt))
+	end
+	o.pitch += (o.wantPitch - o.pitch) * (1 - math.exp(-6 * dt))
 	o.distance += (o.wantDistance - o.distance) * (1 - math.exp(-10 * dt))
 	camera.CFrame = if o.blend < 1 then o.from:Lerp(view(o), ease) else view(o)
 end
 
-local function enter()
+local function enter(eagle: boolean)
 	if overhead then
 		return
 	end
@@ -165,8 +182,11 @@ local function enter()
 		leaving = false,
 		focus = Vector3.zero,
 		yaw = math.atan2(-home.LookVector.X, -home.LookVector.Z), -- own plot at the bottom, Picnic ahead
-		distance = START,
-		wantDistance = START,
+		distance = if eagle then EAGLE_START else START,
+		wantDistance = if eagle then EAGLE_START else START,
+		pitch = if eagle then EAGLE_PITCH else PITCH,
+		wantPitch = if eagle then EAGLE_PITCH else PITCH,
+		eagle = eagle,
 	}
 	overhead, stick = o, Vector3.zero
 	setControls(false)
@@ -252,7 +272,7 @@ local function enter()
 			* o.distance
 			* math.tan(math.rad(camera.FieldOfView) / 2)
 			/ math.max(1, camera.ViewportSize.Y)
-		moveFocus(o, Vector3.new(-delta.X, 0, -delta.Y / math.sin(PITCH)) * perPixel)
+		moveFocus(o, Vector3.new(-delta.X, 0, -delta.Y / math.sin(o.pitch)) * perPixel)
 	end
 	bind("OverheadTouch", function(state, input)
 		if state == Enum.UserInputState.Begin then
@@ -317,6 +337,9 @@ local function enter()
 	o.trove:add(function()
 		RunService:UnbindFromRenderStep("Overhead")
 	end)
+	if eagle then
+		return -- SpellController has a bar of its own
+	end
 	ContextBar.show("overhead", "Tap a territory to give orders", {
 		{
 			text = "Back down",
@@ -328,6 +351,49 @@ local function enter()
 			end,
 		},
 	})
+end
+
+-- The view a spell is aimed from: high above this spot, movable like the War Table's. Nil gives the camera and the avatar
+-- back, or the War Table if that was where it began.
+function CameraController.eagle(at: Vector3?)
+	local o = overhead
+	if not at then
+		if o and o.eagle then
+			local before = o.before
+			o.eagle, o.before = false, nil
+			if before then
+				o.wantPitch, o.wantDistance = PITCH, before
+			else
+				leave()
+			end
+		end
+		return
+	end
+	if o and o.leaving then
+		finish(o)
+		o = nil
+	end
+	if o then
+		o.before, o.eagle = o.wantDistance, true
+		o.wantPitch, o.wantDistance = EAGLE_PITCH, EAGLE_START
+		o.glideTo = clamped(at)
+	else
+		enter(true)
+		local new = overhead :: any
+		new.focus = clamped(at)
+	end
+end
+
+-- Moves the middle of the view there, until the player moves it.
+function CameraController.glide(at: Vector3)
+	if overhead then
+		overhead.glideTo = clamped(at)
+	end
+end
+
+-- The spot on the ground the middle of the overhead view is on.
+function CameraController.focus(): Vector3?
+	return if overhead and not overhead.leaving then overhead.focus else nil
 end
 
 -- What an arriving player sees: over the avatar's shoulder, looking slightly down.
@@ -391,7 +457,7 @@ function CameraController.Init()
 	followArrivals()
 	Bridge.warCamera:Connect(function(on)
 		if on and State.ready then
-			enter()
+			enter(false)
 		elseif not on then
 			leave()
 		end

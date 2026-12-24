@@ -23,6 +23,7 @@ local Icons = require(UI.Icons)
 local Kinds = require(UI.Kinds)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
+local Passes = require(UI.Passes)
 local Store = require(UI.Store)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -46,6 +47,7 @@ local TONE: { [string]: string } = {
 	barracks = "berry",
 	special = "plum",
 	decor = "dew",
+	passes = "berry",
 	codes = "bark",
 }
 local PLACE: { [string]: string } = {
@@ -266,6 +268,12 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	local facts = Facts.building(def)
 	if def.workers then
 		facts[1] = { icon = "worker", text = Facts.chamber(State.me, def) }
+	end
+	if def.jobs then -- who has to work there and what it brings, before what it makes
+		table.sort(facts, function(a, b)
+			local at: { [string]: number } = { worker = 1, sugar = 2, stash = 4, shovel = 5 }
+			return (at[a.icon] or 3) < (at[b.icon] or 3)
+		end)
 	end
 	local row = Ui.frame({
 		Position = UDim2.fromOffset(HERO, 76),
@@ -640,6 +648,8 @@ local function department(ctx: Window.Context)
 				)
 			end)
 		end
+		-- with Auto and a Robux price beside it there is only room for the price
+		local short: ((number?) -> ())? = if auto and product then nil else Cards.short(buyButton)
 		card.root.Parent = grid
 		return function()
 			local me = State.me
@@ -689,6 +699,13 @@ local function department(ctx: Window.Context)
 				buyButton.setTone(if wished then "stone" else "plum")
 			else
 				buyButton.setTone(if me.sugar >= cost(def) then "leaf" else "berry")
+			end
+			if short then
+				short(
+					if not (locked or full or absent) and me.sugar < cost(def)
+						then cost(def) - me.sugar
+						else nil
+				)
 			end
 			if robux then
 				robux.setEnabled(not locked and not full) -- sold out does not matter to it
@@ -763,6 +780,8 @@ end
 local function build(ctx: Window.Context)
 	if ctx.tab == "codes" then
 		codes(ctx)
+	elseif ctx.tab == "passes" then
+		Passes.build(ctx)
 	else
 		department(ctx)
 	end
@@ -771,13 +790,18 @@ end
 return {
 	title = "Shop",
 	icon = "shop",
+	spends = "sugar",
 	tabs = {
 		{ id = "foragers", tone = TONE.foragers, sign = "•", label = "Foragers", icon = "m:seeds" },
 		{ id = "chambers", tone = TONE.chambers, sign = "o", label = "Chambers", icon = "home" },
 		{ id = "barracks", tone = TONE.barracks, sign = "x", label = "Barracks", icon = "soldier" },
 		{ id = "special", tone = TONE.special, sign = "*", label = "Special", icon = "queens" },
 		{ id = "decor", tone = TONE.decor, sign = "+", label = "Decor", icon = "m:leaves" },
+		{ id = "passes", tone = TONE.passes, sign = "x", label = "Passes", icon = "robux" },
 		{ id = "codes", tone = TONE.codes, sign = "?", label = "Codes", icon = "gift" },
 	},
+	tabOf = function(detail) -- { pass = key } shows that pass
+		return if type(detail) == "table" and detail.pass then "passes" else nil
+	end,
 	build = build,
 } :: Window.Screen
