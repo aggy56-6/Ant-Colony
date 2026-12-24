@@ -1,21 +1,24 @@
 --!strict
--- A new player's first two minutes: the opening film, then the tutorial. Facts.tutorial decides what comes next; this
--- shows the way there with arrows, puts the next building in the player's hands, and cheers.
+-- A new player's first minutes: the opening film, then the tutorial. Facts.tutorial decides what comes next; this shows
+-- it: the card with its sentence or question (UI/Lesson), a light on the one thing to press with the rest darkened, an
+-- arrow, a trail in the yard, and a cheer when it is done.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
-local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
 local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Shake = require(Client.Effects.Shake)
+local Actions = require(Client.UI.Actions)
 local Facts = require(Client.UI.Facts)
 local Guide = require(Client.UI.Guide)
+local Lesson = require(Client.UI.Lesson)
 local Motion = require(Client.UI.Motion)
 local Ui = require(Client.UI.Ui)
 local View = require(Client.UI.View)
@@ -26,21 +29,29 @@ local BuildingRenderer = require(script.Parent.BuildingRenderer)
 
 local THINK = 0.1 -- seconds between looks at the state
 local HOME_REACH = Game.PLOT_TILES * Game.TILE / 2 + 40 -- studs from the plot's centre that still count as home
-local SETTLE = 0.35 -- a breath before the next building jumps into the player's hands
+local PAD = 14 -- pixels of light around a button
+local DARK, DUSK = 0.62, 0.42 -- around a button; around a place in the yard, where one still has to see and walk
+local LABEL = 7 -- studs over a building that its label takes
+local LOST = 0.7 -- share of the screen from which on a "spot" is no spot any more
+local PATIENCE = 25 -- seconds on one step after which the dark lets presses through, whatever went wrong
+local RIGHT = 0.9 -- seconds a right answer stays on the screen
+local HELP = 14 -- seconds, or
+local WRONG = 2 -- wrong answers, after which the arrow shows the right one
 
 -- What is called out when a step is finished.
 local CHEERS: { [string]: string } = {
 	place = "Nice!",
 	dig = "Nice!",
+	digChamber = "They work!",
 	collect = "Yum!",
 	sell = "Cha-ching!",
-	barracks = "To arms!",
-	place2 = "More goods!",
+	hatch = "To arms!",
 	camp = "Charge!",
 	march = "Camp captured!",
-	placeChamber = "More workers!",
+	place2 = "More goods!",
+	placeThird = "Great colony!",
 }
-local BIG = { sell = true, march = true, placeChamber = true }
+local BIG = { digChamber = true, sell = true, march = true, placeThird = true }
 
 local TutorialController = {}
 
@@ -49,23 +60,13 @@ local function gui(name: string): Instance?
 	return if screen then screen:FindFirstChild("Root") else nil
 end
 
--- A window or a dialog is up, so nothing new should start.
-local function busy(): boolean
+-- What lies over the game: a dialog, a window, or nothing.
+local function covering(): string?
 	local windows, overlay = gui("Windows"), gui("Overlay")
-	if windows and windows:FindFirstChild("Shade") then
-		return true
-	elseif overlay and overlay:FindFirstChild("Dialog", true) then
-		return true
-	end
-	return false
-end
-
-local function firstForager(): Beacon.Target?
-	for uid, b in State.me.buildings do
-		local v = if Buildings.byId[b.id].material then BuildingRenderer.view(uid) else nil
-		if v then
-			return { at = v.cframe.Position, height = v.height + 5.5, radius = v.half + 1.5 }
-		end
+	if overlay and overlay:FindFirstChild("Dialog", true) then
+		return "dialog"
+	elseif windows and windows:FindFirstChild("Shade") then
+		return "window"
 	end
 	return nil
 end
@@ -79,23 +80,79 @@ local function guide(slot: string)
 	screen.DisplayOrder = 15 -- over the windows, under dialogs and toasts
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	screen.ClipToDeviceSafeArea = false -- the dark covers the edges beside a notch too
 	local scale = Instance.new("UIScale")
 	local layer = Ui.frame({ Name = "Root", Parent = screen }, { scale })
 	screen.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-	local arrow, note = Guide.pointer(layer), Guide.note(layer)
+	local arrow = Guide.pointer(layer)
 	local beacon = Beacon(Workspace)
 
 	local mode: string? = nil
 	local step: Facts.Step? = nil
-	local tried: { [string]: boolean } = {}
-	local since = 0
+	local lesson: Lesson.Lesson? = nil
+	local since, wrong, answered = 0, 0, false
+
+	local light = Guide.light(layer, function()
+		if lesson then
+			lesson.shake()
+		end
+		Bridge.sound:Fire("hover")
+	end)
+
+	-- Marks something read, answered or pressed, once the step is still the one it was meant for.
+	local function learn(s: Facts.Step, button: Ui.Button?)
+		if step and step.key == s.key and s.lesson then
+			Actions.send(button, nil, "SetSetting", "tutorial", s.lesson)
+		end
+	end
+	local doings: Lesson.Doings = {
+		skip = function()
+			Actions.setting("tutorial", Facts.TUTORIAL_DONE)
+		end,
+		answer = function(_kind: string, right: boolean)
+			local s = step
+			if not s then
+				return
+			elseif right then
+				answered = true
+				task.delay(RIGHT, learn, s)
+			else
+				wrong += 1
+			end
+		end,
+		act = function(button: Ui.Button)
+			local s = step
+			if not s then
+				return
+			elseif s.lesson then
+				learn(s, button)
+			elseif s.key == "gift" then
+				Actions.send(button, function(gift: any)
+					Bridge.gift:Fire(gift)
+				end, "ClaimWelcome")
+			elseif s.give then
+				Actions.send(button, function()
+					Bridge.sound:Fire("reward")
+				end, "TutorialGive", s.give)
+			elseif s.key == "camp" then
+				Actions.send(button, function()
+					Bridge.sound:Fire("horn")
+				end, "SendArmy", "1", "twig_" .. slot)
+			end
+		end,
+	}
 	local connections = {
 		Bridge.mode:Connect(function(value: string?)
 			mode = value
 		end),
-		-- The first tap on a pile should only gather it, not open a card full of numbers.
+		Bridge.did:Connect(function(name: string)
+			if step and step.point == "count:" .. name then
+				learn(step)
+			end
+		end),
+		-- A tap on a pile should only gather it, not open a card full of numbers.
 		Bridge.selected:Connect(function(uid: string?)
-			if uid and step and step.part <= 2 then
+			if uid and step and step.part <= 3 then
 				task.defer(function()
 					Bridge.selected:Fire(nil)
 				end)
@@ -111,11 +168,11 @@ local function guide(slot: string)
 	end
 
 	local function change(old: Facts.Step?, new: Facts.Step?)
-		since = 0
+		since, wrong, answered = 0, 0, false
 		if not old then
 			return
 		end
-		if old.open or old.key == "sell" then
+		if old.open then
 			Bridge.open:Fire(nil) -- done in that window
 		end
 		local word = CHEERS[old.key]
@@ -126,35 +183,109 @@ local function guide(slot: string)
 		end
 	end
 
-	-- What the arrow in the interface and the one in the yard show for this step.
+	-- The button to press now, and the place in the yard to look at or walk to.
 	local function targets(s: Facts.Step): (string?, Beacon.Target?)
-		if s.place then
+		local function home(): (string?, Beacon.Target?)
+			if Guide.find("home") then
+				return "home", nil
+			end
+			return nil, { at = plot.Position, height = 14, radius = 12 } -- the button is not there yet
+		end
+		if s.answer then
+			return if not answered and (wrong >= WRONG or since > HELP) then "answer:" .. s.answer else nil,
+				nil
+		elseif s.place then
 			if mode == "place" then
 				return if Pointer.kind() == "mouse" then nil else "confirm", nil
 			elseif not atHome() then
-				return "home", nil
+				return home()
 			end
 			return "item:" .. s.place, nil
-		elseif s.key == "collect" then
-			if atHome() then
-				return nil, firstForager()
+		elseif s.building then
+			local v = if atHome() then BuildingRenderer.view(s.building) else nil
+			if not v then
+				return home()
 			end
-			return "home", nil
+			return nil, { at = v.cframe.Position, height = v.height + LABEL - 1.5, radius = v.half + 1.5 }
 		elseif s.key == "sell" then
 			-- to the market first, and there the merchant's own button
 			return if Guide.find("sellAll") then "sellAll" else "sell", nil
 		elseif s.action then
-			return "action", nil
+			return if s.hold then nil else "action", nil
 		elseif s.buy then
 			local button = "buy:" .. s.buy
 			return if Guide.find(button) then button else "buy", nil
+		elseif s.point then
+			return s.point, nil
 		elseif s.key == "march" then
 			return nil, { at = camp.position, height = 16, radius = camp.radius }
 		end
 		return nil, nil
 	end
 
+	-- Where a building and its label are on the screen. Nil when they are out of view, or so close that they fill it.
+	local function sight(uid: string): Guide.Box?
+		local v = BuildingRenderer.view(uid)
+		local camera = Workspace.CurrentCamera :: Camera
+		if not v then
+			return nil
+		end
+		local at, side = v.cframe.Position, camera.CFrame.RightVector * (v.half + 1)
+		local left, right, top, bottom = math.huge, -math.huge, math.huge, -math.huge
+		for _, up in { 0, v.height + LABEL } do
+			for _, across in { side * -1, side } do
+				local p, seen = camera:WorldToScreenPoint(at + across + Vector3.new(0, up, 0))
+				if p.Z <= 0 then
+					return nil
+				elseif not seen and up == 0 then
+					return nil
+				end
+				left, right = math.min(left, p.X), math.max(right, p.X)
+				top, bottom = math.min(top, p.Y), math.max(bottom, p.Y)
+			end
+		end
+		local origin, k = layer.AbsolutePosition, View.scale
+		local box = {
+			x = (left - origin.X) / k - PAD,
+			y = (top - origin.Y) / k - PAD,
+			w = (right - left) / k + PAD * 2,
+			h = (bottom - top) / k + PAD * 2,
+		}
+		return if box.w < View.width * LOST and box.h < View.height * LOST then box else nil
+	end
+
+	local bright: string? = nil -- the button in the light
+	local shown: Beacon.Target? = nil
+	local over: string? = nil
+	local laid = "" -- the measures the card was made for
 	local waited = THINK
+
+	-- What to leave bright, how dark the rest is, and whether the dark takes presses.
+	local function lighting(s: Facts.Step): (Guide.Box?, number, boolean)
+		local strict = since < PATIENCE
+		if over == "dialog" or mode then
+			return nil, 0, false -- a question has its own shade, and building needs the whole view
+		elseif s.answer or s.hold then
+			return if s.building then sight(s.building) else nil, DARK, strict
+		end
+		local button = if bright then Guide.find(bright) else nil
+		if button then
+			local box = Guide.box(layer, button)
+			if not box then
+				Guide.reveal(button)
+				return nil, 0, false
+			end
+			local own = bright == "action"
+			return if own and lesson
+				then lesson.box()
+				else { x = box.x - PAD, y = box.y - PAD, w = box.w + PAD * 2, h = box.h + PAD * 2 },
+				if own then DUSK else DARK,
+				strict and not own
+		end
+		local box = if s.building and shown then sight(s.building) else nil
+		return box, if box then DUSK else 0, false
+	end
+
 	while true do
 		local dt = RunService.RenderStepped:Wait()
 		local t = os.clock()
@@ -165,37 +296,50 @@ local function guide(slot: string)
 			local now = Facts.tutorial(State.me, State.world, slot)
 			if (now and now.key) ~= (step and step.key) then
 				change(step, now)
-				step = now
 			end
+			step = now
 			if not now then
 				break
 			end
-			if scale.Scale ~= View.scale or layer.Size.X.Scale == 0 then
+			local measures = `{View.scale} {View.width} {View.height} {View.compact}`
+			if laid ~= measures then -- first of all, and whenever a phone is turned
+				laid = measures
 				scale.Scale = View.scale
 				layer.Size = UDim2.fromScale(1 / View.scale, 1 / View.scale)
+				if lesson then
+					lesson.destroy()
+				end
+				lesson = Lesson.mount(layer, doings)
 			end
-			local blocked = busy()
-			if
-				now.place
-				and not tried[now.key]
-				and since > SETTLE
-				and not mode
-				and not blocked
-				and atHome()
-			then
-				tried[now.key] = true
-				Bridge.place:Fire(now.place)
-			end
+			over = covering()
 			local button, place = targets(now)
-			if blocked and button and not ((now.open or button == "sellAll") and Guide.find(button)) then
-				button = nil -- something else has the floor
+			if over == "dialog" or over == "window" and button and not (now.open and Guide.find(button)) then
+				button, place = nil, nil -- something else has the floor
 			end
+			bright, shown = button, place
 			arrow.aim(button)
-			note.aim(if blocked then nil else now.point)
-			beacon.aim(place)
+			beacon.aim(if over then nil else place)
+			local card = lesson :: Lesson.Lesson
+			if over == "dialog" then
+				card.hide()
+			else
+				card.show(now, Pointer.kind(), over == "window")
+				local spot: Lesson.Spot = if over then "bottom" elseif mode then "top" else "low"
+				card.place(spot, if mode or button == "action" then nil else light.hole())
+			end
+			if Pointer.kind() == "gamepad" and not GuiService.SelectedObject and not mode then
+				local pick = if now.answer then "answer:forager" elseif now.hold then "action" else button
+				local target = if pick then Guide.find(pick) else nil
+				if target then
+					GuiService.SelectedObject = target
+				end
+			end
 		end
-		arrow.step(t)
-		note.step(t)
+		if step then
+			light.aim(lighting(step))
+		end
+		light.step(dt)
+		arrow.step(t, if lesson and lesson.root.Visible and bright ~= "action" then lesson.box() else nil)
 		beacon.step(t)
 	end
 	for _, connection in connections do
@@ -203,10 +347,22 @@ local function guide(slot: string)
 	end
 	beacon.destroy()
 	arrow.aim(nil)
-	note.aim(nil)
-	note.step(0)
-	task.wait(3) -- the last cheer
+	if lesson then
+		lesson.destroy()
+	end
+	light.aim(nil, 0, false)
+	local leaving = os.clock()
+	while os.clock() - leaving < 3 do -- the last cheer, and the light comes back
+		light.step(RunService.RenderStepped:Wait())
+	end
 	screen:Destroy()
+end
+
+-- Whether the loading screen still covers everything. It says so itself when it begins to fade.
+local function loading(): boolean
+	local player = Players.LocalPlayer :: Player
+	return player:WaitForChild("PlayerGui"):FindFirstChild("Loading") :: any ~= nil
+		and player:GetAttribute("Entering") ~= true
 end
 
 function TutorialController.Start()
@@ -219,8 +375,13 @@ function TutorialController.Start()
 	if first.part == 1 and (State.me.stats.play or 0) == 0 and not Motion.still() then
 		Cutscene.play(
 			Territories.plotCFrame(tonumber(slot) :: number),
-			Palette.colony[State.me.identity.color]
+			Palette.colony[State.me.identity.color],
+			loading
 		)
+	else
+		while loading() do
+			task.wait()
+		end
 	end
 	guide(slot)
 end

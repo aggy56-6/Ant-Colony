@@ -993,12 +993,19 @@ ClassMethods.Workspace = {
 		return {}
 	end,
 }
+local function project(camera, point)
+	local size, p = camera.ViewportSize, camera.CFrame:PointToObjectSpace(point)
+	local depth = -p.Z
+	local k = size.Y / 2 / math.tan(math.rad(camera.FieldOfView) / 2) / math.max(0.01, math.abs(depth))
+	local x, y = size.X / 2 + p.X * k, size.Y / 2 - p.Y * k
+	return roblox.Vector3.new(x, y, depth), depth > 0 and x >= 0 and y >= 0 and x <= size.X and y <= size.Y
+end
 ClassMethods.Camera = {
-	WorldToViewportPoint = function(_, p)
-		return roblox.Vector3.new(960, 540, 10), true
+	WorldToViewportPoint = function(self, p)
+		return project(self, p)
 	end,
-	WorldToScreenPoint = function(_, p)
-		return roblox.Vector3.new(960, 540, 10), true
+	WorldToScreenPoint = function(self, p) -- there is no top bar here to leave out
+		return project(self, p)
 	end,
 	ViewportPointToRay = function(self, x, y)
 		local cf = self.CFrame
@@ -2085,6 +2092,14 @@ function Harness.new(options)
 		mount(h, "src/server", h.services.ServerScriptService, "Server")
 		mount(h, "src/client", starter, "Client")
 		mount(h, "src/first", h:service("ReplicatedFirst"), "First")
+	end
+	-- Most specs want a colony with workers from the first second; `fresh` starts one the way a new player gets it.
+	if options.project ~= false and not options.fresh then
+		local Template = h:serverModule("Data/Template")
+		local new = Template.new
+		Template.new = function(now)
+			return new(now, true)
+		end
 	end
 	if options.bots == false then
 		-- for tests of an empty yard; the plots stay free

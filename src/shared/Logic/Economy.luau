@@ -107,6 +107,44 @@ function Economy.unlocked(data: Types.Profile, def: Types.BuildingDef): boolean
 	return def.requires == nil or data.research.done[def.requires] == true
 end
 
+-- How many of a kind the player has, standing or in the Stash; for barracks how many soldiers those keep.
+function Economy.has(data: Types.Profile, kind: string): number
+	local n = 0
+	local function add(id: string, count: number)
+		local def = Buildings.byId[id]
+		if def and def.kind == kind then
+			n += count * (if kind == "barracks" then def.squad or 1 else 1)
+		end
+	end
+	for _, b in data.buildings do
+		add(b.id, 1)
+	end
+	for id, count in data.inventory do
+		add(id, count)
+	end
+	return n
+end
+
+-- The cheapest building of a kind that is on the shelf and can be paid for right now.
+function Economy.cheapest(data: Types.Profile, kind: string): Types.BuildingDef?
+	local best: Types.BuildingDef? = nil
+	for _, item in data.shop.items do
+		local def = Buildings.byId[item.id]
+		if
+			def
+			and def.kind == kind
+			and item.stock > 0
+			and def.cost <= data.sugar
+			and Economy.unlocked(data, def)
+			and Economy.room(data, def) > 0
+			and (not best or def.cost < best.cost)
+		then
+			best = def
+		end
+	end
+	return best
+end
+
 -- Uncommon is the floor of a rotating slot, so luck lifts everything above it.
 function Economy.shopWeight(rarity: string, luck: number): number
 	local weight = Rarity.shopWeight[rarity] or 0

@@ -37,31 +37,32 @@ end
 local Tracking = {
 	-- The tutorial, step by step: `key` in UI/Facts, counted when the player is shown it. Its own funnel, so that the
 	-- onboarding funnel stays as it is.
-	TUTORIAL = "Tutorial",
+	TUTORIAL = "FirstMinutes", -- "Tutorial" was the one from before workers had to move in
 	tutorial = {
 		"arrived", -- the save is loaded
 		"game_ready", -- the loading screen is over
 		"place",
 		"dig",
+		"still", -- which building brings workers?
+		"placeChamber",
+		"digChamber",
 		"collect",
 		"sell",
 		"gift",
+		"whichArmy", -- which building hatches soldiers?
 		"barracks",
-		"learn_diggers",
-		"place2",
 		"hatch",
-		"learn_soldiers",
 		"camp",
 		"march",
 		"learn_conquered",
-		"learn_workers",
-		"chamber",
-		"placeChamber",
+		"place2",
+		"buyThird",
+		"placeThird",
 		"done", -- the last card
 		"finished",
 	},
 	-- Detours of a step above
-	alias = { buyForager = "place", buyBarracks = "barracks" } :: { [string]: string },
+	alias = { buyForager = "place", chamber = "placeChamber", buyBarracks = "barracks", give = "arrived" } :: { [string]: string },
 
 	-- Once in a colony's life each, in this order; TrackService looks every few seconds.
 	funnels = {

@@ -340,30 +340,44 @@ local function allocate(colony: Colony, site: Site)
 	colony:derive("diggersBusy", busy)
 end
 
--- Nothing gathered yet, and no other forager to gather it.
-local function firstForager(colony: Colony, uid: string): boolean
+-- The first forager anyone works at has something ready at once. That moment comes with the forager, or with the first
+-- chamber when the forager stood there before it.
+local function firstHaul(colony: Colony)
 	local data = colony.data
-	if not Buildings.isForager(Buildings.get(data.buildings[uid].id)) or (data.stats.collect or 0) > 0 then
-		return false
+	if (data.stats.collect or 0) > 0 then
+		return
 	end
-	for other, b in data.buildings do
-		if other ~= uid and b.built and Buildings.isForager(Buildings.get(b.id)) then
-			return false
+	local forager: string?, housed = nil, false
+	for uid, b in data.buildings do
+		if b.built then
+			local def = Buildings.get(b.id)
+			if Buildings.isForager(def) then
+				if forager then
+					return
+				end
+				forager = uid
+			end
+			housed = housed or def.workers ~= nil
 		end
 	end
-	return true
+	if forager and housed then
+		local b = data.buildings[forager]
+		b.stored = math.max(b.stored or 0, Game.FIRST_HAUL)
+		colony:touch({ "buildings", forager })
+	end
 end
 
 local function finish(colony: Colony, uid: string, at: number)
 	local b = colony.data.buildings[uid]
 	b.built, b.work, b.doneAt, b.queued = true, nil, nil, nil
-	b.stored, b.lastTick = if firstForager(colony, uid) then Game.FIRST_HAUL else 0, at
+	b.stored, b.lastTick = 0, at
 	local i = table.find(colony.data.digQueue, uid)
 	if i then
 		table.remove(colony.data.digQueue, i)
 		colony:touch({ "digQueue" })
 	end
 	colony:touch({ "buildings", uid })
+	firstHaul(colony)
 	publish(colony, uid)
 	if Buildings.get(b.id).modifiers then
 		applyModifiers(colony)

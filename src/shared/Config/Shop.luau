@@ -505,6 +505,10 @@ return {
 		FIRSTDIG = { amber = 50 },
 		SUGARRUSH = { sugar = 2500 },
 	} :: { [string]: { amber: number?, sugar: number? } },
+	-- What a beginner who has none of a kind and can't buy one is given, so nobody is stuck in the tutorial.
+	tutorialGive = { forager = "crumb_pile", chamber = "egg_chamber", barracks = "soldier_den" } :: {
+		[string]: string,
+	},
 	-- Handed over during the tutorial. The den matters: its two soldiers are what makes the first battle a win.
 	welcomeGift = { amber = 25, buildings = { soldier_den = 1 }, boosts = { sugar = 600 } },
 }

@@ -1,6 +1,7 @@
 --!strict
 -- The opening: seven seconds from the Picnic, over the yard and down to the player's own mound, ending exactly where the
--- game camera takes over. Any button skips it. It only ever plays for a colony that has done nothing yet.
+-- game camera takes over. Any button skips it: the bars close like an eye and open again at home, so there is never a cut.
+-- It only ever plays for a colony that has done nothing yet.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,7 +25,9 @@ type Key = { t: number, at: Vector3, look: Vector3, fov: number }
 
 local Cutscene = {}
 Cutscene.LENGTH = 7
-local HOLD = 0.35 -- the first picture waits while the loading screen fades
+local HOLD = 0.3 -- seconds the first picture stands still while the loading screen fades
+local BLINK = 0.3 -- seconds the bars take to close, and to open again
+local EASE = 0.5 -- seconds in which the game's own camera takes over
 local SLOWEST = 1 / 20 -- a hitch slows the film instead of cutting a piece out of it
 
 -- In the plot's own frame: the Picnic is at z = -620, the Twig Camp at -205, the plot's front edge at -96.
@@ -119,7 +122,7 @@ end
 
 ---------------------------------------------------------------- bars, words and the skip button
 
-type Curtain = { step: (number) -> (), leave: () -> () }
+type Curtain = { step: (number) -> (), close: () -> (), leave: () -> () }
 local function curtain(trove: Trove.Trove, skip: () -> ()): Curtain
 	local player = Players.LocalPlayer :: Player
 	local gui = trove:add(Instance.new("ScreenGui"))
@@ -138,14 +141,17 @@ local function curtain(trove: Trove.Trove, skip: () -> ()): Curtain
 	)
 	local tall = View.height * 0.11
 	local bars: { Motion.Spring } = {}
+	local lids: { Frame } = {}
 	for _, top in { true, false } do
 		local bar = Ui.frame({
 			AnchorPoint = Vector2.new(0, if top then 0 else 1),
 			Position = UDim2.fromScale(0, if top then 0 else 1),
 			Size = UDim2.new(1, 0, 0, tall),
 			BackgroundColor3 = Theme.ink,
+			ZIndex = 4,
 			Parent = root,
 		})
+		table.insert(lids, bar)
 		table.insert(
 			bars,
 			Motion.spring(bar, 1, 2.2, 1, function(k)
@@ -211,6 +217,19 @@ local function curtain(trove: Trove.Trove, skip: () -> ()): Curtain
 				Bridge.sound:Fire("queen")
 			end
 		end,
+		-- Both bars meet in the middle. Yields until they have.
+		close = function()
+			button.root.Visible = false
+			for _, lid in lids do
+				Ui.tween(lid, BLINK, { Size = UDim2.new(1, 0, 0.5, 2) })
+			end
+			task.wait(BLINK)
+			title.Visible, line.Text = false, ""
+			for i, lid in lids do
+				lid.Size = UDim2.new(1, 0, 0.5, 2)
+				bars[i].set(View.height * 0.5 / tall)
+			end
+		end,
 		leave = function()
 			button.root.Visible = false
 			line.Text = ""
@@ -224,11 +243,11 @@ end
 
 ---------------------------------------------------------------- playing it
 
--- Yields until it has ended or was skipped.
-function Cutscene.play(plot: CFrame, colony: Color3?)
+-- Yields until it has ended or was skipped. The first picture waits for as long as `covered` says that nobody sees it.
+function Cutscene.play(plot: CFrame, colony: Color3?, covered: (() -> boolean)?)
 	local trove = Trove.new()
 	local camera = Workspace.CurrentCamera :: Camera
-	local home, homeFov = CameraController.arrival(plot), camera.FieldOfView
+	local homeFov = camera.FieldOfView
 	local over = false
 	local function skip()
 		over = true
@@ -247,22 +266,27 @@ function Cutscene.play(plot: CFrame, colony: Color3?)
 		folder
 	)
 	local show = curtain(trove, skip)
+	local t, seen, horn = 0, 0, false
 	trove:add(UserInputService.InputBegan:Connect(function(input: InputObject)
 		local key = input.KeyCode
 		if
-			key == Enum.KeyCode.Space
-			or key == Enum.KeyCode.Return
-			or key == Enum.KeyCode.ButtonA
-			or key == Enum.KeyCode.ButtonB
+			seen > 0
+			and (
+				key == Enum.KeyCode.Space
+				or key == Enum.KeyCode.Return
+				or key == Enum.KeyCode.ButtonA
+				or key == Enum.KeyCode.ButtonB
+			)
 		then
 			skip()
 		end
 	end))
 
-	local t, waited, horn = 0, 0, false
 	RunService:BindToRenderStep("Cutscene", Enum.RenderPriority.Camera.Value + 1, function(dt)
-		waited += dt
-		if waited > HOLD then
+		if seen > 0 or not covered or not covered() then
+			seen += dt
+		end
+		if seen > HOLD then
 			t += math.min(dt, SLOWEST)
 		end
 		if t > CUT and not horn then
@@ -270,6 +294,8 @@ function Cutscene.play(plot: CFrame, colony: Color3?)
 			Bridge.sound:Fire("horn")
 		end
 		camera.CameraType = Enum.CameraType.Scriptable -- a spawning avatar takes it back
+		-- asked every time: the avatar may only arrive while the film is running
+		local home = CameraController.arrival(plot)
 		camera.CFrame, camera.FieldOfView = Cutscene.view(plot, home, homeFov, math.min(t, Cutscene.LENGTH))
 		march(t)
 		show.step(t)
@@ -277,10 +303,25 @@ function Cutscene.play(plot: CFrame, colony: Color3?)
 	while not over and t < Cutscene.LENGTH do
 		task.wait()
 	end
+	if t < Cutscene.LENGTH and not Motion.still() then
+		show.close()
+	end
 	RunService:UnbindFromRenderStep("Cutscene")
-	camera.CFrame, camera.FieldOfView = home, homeFov
+	local last = CameraController.arrival(plot)
+	camera.CFrame, camera.FieldOfView = last, homeFov
 	camera.CameraType = Enum.CameraType.Custom
 	CameraController.hold(false)
+	-- Roblox's camera stands a little differently, so the film's last view melts into it.
+	local eased = 0
+	RunService:BindToRenderStep("CutsceneEnd", Enum.RenderPriority.Camera.Value + 1, function(dt)
+		eased += dt / EASE
+		if eased >= 1 then
+			RunService:UnbindFromRenderStep("CutsceneEnd")
+			return
+		end
+		local k = eased * eased * (3 - 2 * eased)
+		camera.CFrame = last:Lerp(camera.CFrame, k)
+	end)
 	show.leave()
 	Bridge.cinema:Fire(false)
 	task.delay(0.9, function()

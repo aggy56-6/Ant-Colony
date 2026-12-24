@@ -49,6 +49,7 @@ return {
 		RedeemCode = { args = { T.str(24) }, rate = 1 },
 		ClaimDaily = { args = {}, rate = 1 },
 		ClaimWelcome = { args = {}, rate = 1 },
+		TutorialGive = { args = { T.str(10) }, rate = 1 }, -- kind of building a beginner has none of and can't afford
 		ClaimGoal = { args = { id }, rate = 2 }, -- the current goal from Config/Goals, once it is reached
 		-- war
 		SendArmy = { args = { T.str(1), T.optional(id) }, rate = 5 }, -- army key, territory id; nil = come home

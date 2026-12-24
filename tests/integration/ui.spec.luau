@@ -722,7 +722,6 @@ return {
 		w.h:advance(0.5)
 		local hud = w.gui.Hud.Root.Hud
 		t.eq(hud.Goal.Visible, false)
-		t.ok(hud.Hint.Visible)
 		w.colony:set({ "settings", "tutorial" }, 100)
 		w.h:advance(0.5)
 		t.ok(hud.Goal.Visible)

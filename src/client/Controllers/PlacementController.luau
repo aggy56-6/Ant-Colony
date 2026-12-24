@@ -313,7 +313,9 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 				end
 			end
 		end)
-		if (State.me.inventory[def.id] or 0) - pendingCount(def.id) <= 0 then
+		-- one building at a time while learning: the tutorial has something to say after each
+		local learning = (tonumber(State.me.settings.tutorial) or 0) < 100
+		if learning or (State.me.inventory[def.id] or 0) - pendingCount(def.id) <= 0 then
 			exit()
 		else
 			recheck()
