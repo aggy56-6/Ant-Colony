@@ -89,6 +89,8 @@ return {
 		h:advance(6, 0.1)
 		t.eq(w.card(), nil)
 		local panel = w.player.PlayerGui.Windows.Root.Panel
+		local plus = panel:FindFirstChild("Plus", true)
+		t.ok(plus:FindFirstChild("Body"), "a + that nobody can see")
 		local wanted = panel:FindFirstChild("Wanted", true)
 		t.ok(wanted, "the shop does not show the pass")
 		t.eq(steps(h, "PassCard"), { "shown", "tapped" })

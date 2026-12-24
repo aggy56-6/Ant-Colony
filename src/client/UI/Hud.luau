@@ -559,11 +559,6 @@ function Hud.mount(layer: Instance): Hud
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
 	local gamesChip: { button: TextButton, label: TextLabel }? = nil -- only there while one of the Ant Games is ready
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
-	for i, boost in Shop.boosts do
-		local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
-		label.TextColor3 = Color3.fromRGB(255, 240, 130)
-		boostChips[boost.key] = { button = button, label = label }
-	end
 	local function aboutProtection()
 		Bridge.ask:Fire({
 			title = "You're protected",
@@ -586,8 +581,18 @@ function Hud.mount(layer: Instance): Hud
 		})
 	end
 	tick(function()
-		for key, c in boostChips do
-			local endsAt = me().boosts[key]
+		for i, boost in Shop.boosts do
+			local endsAt = me().boosts[boost.key]
+			local c = boostChips[boost.key]
+			if not c then
+				if not endsAt then
+					continue -- not even built before the first one
+				end
+				local button, label = chip(3 + i, boost.icon, open("premium", "boosts"))
+				label.TextColor3 = Color3.fromRGB(255, 240, 130)
+				c = { button = button, label = label }
+				boostChips[boost.key] = c
+			end
 			local tip: any = root:FindFirstChild("Hint")
 			local hinting = compact and tip and tip.Visible -- no room for both
 			c.button.Visible = endsAt ~= nil and not hinting

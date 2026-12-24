@@ -24,7 +24,12 @@ function Plus.button(currency: "sugar" | "amber", size: number, hit: Vector2, pr
 	}, function()
 		Bridge.open:Fire("premium", currency)
 	end)
-	Ui.apply(body, { Size = UDim2.fromOffset(size, size), BackgroundTransparency = 0 }, {
+	Ui.apply(body, {
+		Size = UDim2.fromOffset(size, size),
+		BackgroundColor3 = Theme.tones.leaf.face,
+		BackgroundTransparency = 0,
+		Parent = button,
+	}, {
 		Ui.corner(size * 0.3),
 		Ui.stroke(3),
 		Ui.label("+", size * 0.88, {
@@ -32,7 +37,6 @@ function Plus.button(currency: "sugar" | "amber", size: number, hit: Vector2, pr
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}, 2.5),
 	})
-	body.BackgroundColor3 = Theme.tones.leaf.face
 	Ui.apply(button, props)
 	return button
 end
