@@ -52,7 +52,7 @@ local function busy(): Note?
 			first = b.doneAt
 			note = {
 				icon = "shovel",
-				text = `Your diggers are busy with the {Buildings.get(b.id).name}: {Format.time(first - now)} to go`,
+				text = `Your diggers are busy with the {Buildings.get(b.id).name}: ready in {Format.time(first - now)}`,
 			}
 		end
 	end

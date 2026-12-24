@@ -51,6 +51,7 @@ type Shown = {
 	level: Labels.Level,
 	stored: number, -- what a tap would bring
 	distance: number,
+	diggers: number?, -- at work on this site
 }
 Bridge.mode:Connect(function(value: string?)
 	mode = value
@@ -246,11 +247,13 @@ function Stores.update(views: { [string]: View })
 	local nearest: View?, nearestGap = nil, REACH
 	local output = State.me.derived.output
 	local waiting = Production.waiting(State.me.buildings, output, now)
+	local crews = Digging.crews(State.me)
+	local planning = mode == "hammer" or mode == "move" -- World/Tags has the space over the buildings
 	local said: { [string]: Shown } = {}
 	local glowing: { Glow.Spot } = {}
 	for uid, v in views do
 		local b = State.me.buildings[uid]
-		if not b or v.hidden or away or Stores.only and Stores.only ~= uid then
+		if not b or v.hidden or away or planning or Stores.only and Stores.only ~= uid then
 			continue
 		end
 		local s: Shown = {
@@ -266,9 +269,8 @@ function Stores.update(views: { [string]: View })
 		if not v.built then
 			s.share = Digging.progress(b, v.def, now)
 			BuildingView.setProgress(v, s.share)
-			if b.doneAt then
-				s.text = Format.time(b.doneAt - now)
-			end
+			s.text = Facts.digLeft(b, now) or s.text
+			s.diggers = if b.doneAt then crews[uid] else 0
 		elseif v.def.material then
 			s.stored = Production.stored(b, output[uid], now)
 			forager(s, output[uid], waiting)
@@ -356,6 +358,9 @@ function Stores.update(views: { [string]: View })
 			local label = want(uid, s.view, s.kind)
 			if s.view.built and s.view.def.material then
 				staff(uid, label :: Labels.Forager)
+			end
+			if s.kind == "dig" then
+				(label :: Labels.Dig).crew(s.diggers or 0)
 			end
 			show(label, s.text, s.share, s.level)
 		end

@@ -294,7 +294,7 @@ return {
 		t.ok(h:request(p, "FocusDig", uids[3]))
 		t.eq(c.data.digFocus, uids[3])
 		t.ok(b[uids[1]].queued and b[uids[2]].queued, "the others wait")
-		t.near(b[uids[3]].doneAt - (h.epoch + h.time), 300 / (1.96 + 0.72), 3)
+		t.near(b[uids[3]].doneAt - (h.epoch + h.time), 300 / 5, 3)
 		t.ok(h:request(p, "FocusDig", uids[3]), "again")
 		t.eq(c.data.digFocus, nil)
 		t.ok(b[uids[1]].doneAt and b[uids[2]].doneAt, "everyone back to work")
@@ -388,7 +388,7 @@ return {
 		t.near(b[uids[1]].lastTick, due, 0.1, "done when its countdown said")
 		t.ok(not b[uids[6]].built, "waited")
 		-- three sites for five diggers, so the first gets two
-		t.near(b[uids[6]].doneAt, now - 1 + 15 / 1.6, 0.2, "and starts now, from the beginning")
+		t.near(b[uids[6]].doneAt, now - 1 + 15 / 2, 0.2, "and starts now, from the beginning")
 		t.ok(not b[uids[7]].built and not b[uids[8]].built)
 		local built, starting = h2:serverModule("Services/BuildingService").dugAway(c2)
 		t.eq({ built, starting }, { { nursery = 5 }, 3 })

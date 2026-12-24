@@ -41,7 +41,7 @@ local function build(ctx: Window.Context)
 		{ Parent = ctx.body }
 	)
 
-	type Entry = { card: Cards.Card, buy: Ui.Button }
+	type Entry = { card: Cards.Card, buy: Ui.Button, short: (number?) -> () }
 	local entries: { [string]: Entry } = {}
 	local function paint()
 		local market = State.world.nightMarket
@@ -51,21 +51,19 @@ local function build(ctx: Window.Context)
 			present[item.id] = true
 			if not entries[item.id] then
 				local card = Cards.building(def, i, cell, true)
-				entries[item.id] = {
-					card = card,
-					buy = Ui.button(
-						tostring(item.amber),
-						"plum",
-						{ TextSize = 28, Parent = card.footer },
-						function(button)
-							Actions.send(button, function()
-								Bridge.sound:Fire("reward")
-								Bridge.toast:Fire("good", `{def.name} is in your Stash`)
-							end, "BuyNightItem", item.id)
-						end,
-						Icons.at("amber", 36)
-					),
-				}
+				local buy = Ui.button(
+					tostring(item.amber),
+					"plum",
+					{ TextSize = 28, Parent = card.footer },
+					function(button)
+						Actions.send(button, function()
+							Bridge.sound:Fire("reward")
+							Bridge.toast:Fire("good", `{def.name} is in your Stash`)
+						end, "BuyNightItem", item.id)
+					end,
+					Icons.at("amber", 36)
+				)
+				entries[item.id] = { card = card, buy = buy, short = Cards.short(buy) }
 				card.root.Parent = grid
 			end
 			local full = Economy.room(State.me, def) < 1
@@ -79,7 +77,9 @@ local function build(ctx: Window.Context)
 				entry.card.setStamp(nil)
 			end
 			entry.buy.setEnabled(item.stock > 0 and not full)
-			entry.buy.setTone(if State.me.amber >= item.amber then "plum" else "berry")
+			local short = item.amber - State.me.amber
+			entry.buy.setTone(if short <= 0 then "plum" else "berry")
+			entry.short(if short > 0 and item.stock > 0 and not full then short else nil)
 		end
 		for id, entry in entries do
 			if not present[id] then
@@ -94,4 +94,4 @@ local function build(ctx: Window.Context)
 	ctx.observe("me.inventory", paint)
 end
 
-return { title = "Night Market", icon = "night", width = 1140, build = build } :: Window.Screen
+return { title = "Night Market", icon = "night", width = 1140, spends = "amber", build = build } :: Window.Screen

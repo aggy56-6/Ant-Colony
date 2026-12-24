@@ -1281,15 +1281,19 @@ local function digs(ctx: Window.Context)
 		{ Parent = ctx.body }
 	)
 	local rowHeight = View.touch + 26
-	type Row = { root: Frame, first: Ui.Button, bar: Ui.Bar, def: Types.BuildingDef }
+	type Row = { root: Frame, first: Ui.Button, bar: Ui.Bar, crew: Frame, def: Types.BuildingDef }
 	local rows: { [string]: Row } = {}
 	local function paintBars()
+		local crews = Digging.crews(me())
 		for uid, row in rows do
+			local n = crews[uid] or 0
+			row.crew.Visible = n > 0;
+			(row.crew:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = `x{n}`
 			local b = me().buildings[uid]
 			if b then
 				row.bar.set(
 					Digging.progress(b, row.def, Clock.now()),
-					if b.doneAt then Format.time(b.doneAt - Clock.now()) else "Waiting for a digger"
+					Facts.digLeft(b, Clock.now()) or "Waiting for a digger"
 				)
 			end
 		end
@@ -1305,6 +1309,14 @@ local function digs(ctx: Window.Context)
 					Position = UDim2.new(0, rowHeight + 14, 1, -40),
 					Size = UDim2.new(1, -rowHeight - 194, 0, 28),
 				}, 19)
+				local crewed = Ui.frame({
+					Name = "Diggers",
+					Position = UDim2.new(1, -262, 0, 6),
+					Size = UDim2.fromOffset(82, 34),
+				}, {
+					Icons.at("shovel", 34) :: any,
+					Ui.fit("", 26, { Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -36, 1, 0) }, 2.5),
+				})
 				local root = Art.row(
 					Cards.tint(def.rarity),
 					ctx.width - 16,
@@ -1316,14 +1328,16 @@ local function digs(ctx: Window.Context)
 					{
 						Ui.fit(def.name, 27, {
 							Position = UDim2.fromOffset(rowHeight + 14, 8),
-							Size = UDim2.new(1, -rowHeight - 194, 0, 30),
+							Size = UDim2.new(1, -rowHeight - 280, 0, 30),
 						}, 2.5) :: GuiObject,
+						crewed,
 						bar.root,
 					}
 				)
 				rows[uid] = {
 					root = root,
 					bar = bar,
+					crew = crewed,
 					def = def,
 					first = Ui.button("Dig first", "leaf", {
 						AnchorPoint = Vector2.new(1, 0.5),

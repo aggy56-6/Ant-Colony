@@ -128,6 +128,8 @@ There is one limit for each kind of goods, for all a colony has of it: carried, 
 - Crafting uses goods in granaries too (`Economy.owned`). `tests/integration/stores.spec` checks that every recipe fits into a colony of its time.
 - Goods that Auto Sell sells are gone in the same haul that brought them.
 
+Move mode (the hammer, and a building in the hand) looks like building: the tile grid, `World/RarityOutlines`, and `World/Tags` with name, rarity and kind over each building through the same `Crowding`; the one pointed at or held has a full card. The labels of `World/Stores` rest meanwhile.
+
 Labels over the player's buildings (`World/Labels`, decided five times a second by `World/Stores`) grow and shrink with distance only between two limits. `World/Crowding` picks who shows whole (nearest first), who shrinks to a round picture and who gives way, with some hold so nothing flips. Round pictures show from the whole plot, from above (War Table), and full ones from the market. What can be fetched and is over `Facts.NEAR` of its limit also gets a pillar of light (`World/Glow`, ten at most, moved by TweenService). `walk.sh <dir> <size> colony` draws a grown base.
 
 `UI/Chat` keeps Roblox's chat clear: closed at the start, narrowed to the room beside the top buttons, hidden while a window is open. While it is open the HUD's left column stands under it, smaller; on phones it leaves until the chat is closed.
@@ -146,6 +148,7 @@ A colony from before these numbers gets fitting chambers once (`housingGift`, `c
 
 ## Away and back
 
+- **Diggers add up.** `Digging.speed` is the number of diggers times `build.speed`: five on a site are five times as fast. Nobody stands idle while anything is left to dig; the queue shares them evenly, the first sites getting the odd ones. Countdowns show the work left (`Facts.digLeft`), so it runs down five a second with five diggers; `doneAt` stays the real time. `Digging.crews` works out on the client who is where, for the label over the site, the building's card and Army > Digs.
 - **Digging.** Only buildings that had diggers when the player left are finished, at the time their countdown said; those diggers then rest. What waited in the queue starts at the return (`BuildingService.digAway`). It reads the saved `doneAt` alone, so after a crash it continues from the last autosave. Wild colonies never leave.
 - **Research** works alike: what was being learned finishes, the queue goes on (and is paid) at the return.
 - **Foragers** work until the limit for their goods is reached, one dug meanwhile from the moment it was finished (`ProductionService.onOpen`). The limit counts `offline.room` times for that (instincts, and twice with the Night Shift pass). With Auto Collect and Auto Sell together goods are sold as they are made, for `offline.minutes`.

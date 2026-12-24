@@ -215,7 +215,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		if not b.built then
 			bar.set(
 				Digging.progress(b, def, Clock.now()),
-				if b.doneAt then Format.time(b.doneAt - Clock.now()) else "Waiting for a digger"
+				Facts.digLeft(b, Clock.now()) or "Waiting for a digger"
 			)
 		elseif def.material then
 			local output = State.me.derived.output[uid]
@@ -268,8 +268,18 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				)
 			end
 			local focused = State.me.digFocus == uid
-			if focused then
-				line("shovel", "All diggers work here", Theme.good)
+			local crew = Digging.crews(State.me)[uid] or 0
+			if crew > 0 then
+				local working = line("shovel", Facts.digSpeed(crew, focused), if crew > 1 then Theme.good else nil)
+				working.Name = "Working"
+				Ui.fit(`x{crew}`, 24, {
+					Name = "Diggers",
+					Position = UDim2.fromOffset(38, 0),
+					Size = UDim2.new(0, 50, 1, 0),
+					Parent = working.Parent,
+				}, 2.5)
+				working.Position += UDim2.fromOffset(50, 0)
+				working.Size -= UDim2.fromOffset(50, 0)
 			end
 			Ui.button(
 				named(if focused then "Spread diggers out" else "All diggers here", "T"),
@@ -444,16 +454,16 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		)
 		if not def.keep then
 			Ui.button(
-				named("Sell", "X"),
+				named(`Sell for {Facts.payback(def, 1, true)}`, "X"),
 				"berry",
-				{ LayoutOrder = 3, Size = wide(3), Parent = holder },
+				{ Name = "SellBuilding", LayoutOrder = 3, Size = wide(3), Parent = holder },
 				function()
 					local price = Facts.payback(def, 1)
 					Popups.confirm(dialogs, {
 						title = "Sell it?",
 						icon = "sell",
 						text = `Sell this {def.name} for {price}? It's gone for good.`,
-						yes = "Sell",
+						yes = `Sell for {Facts.payback(def, 1, true)}`,
 						tone = "berry",
 						onYes = function()
 							Actions.send(nil, function()
@@ -475,7 +485,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local output = State.me.derived.output[uid]
 			local crew, jobs = Facts.crew(State.me, uid)
 			local key =
-				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}`
+				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}{Digging.crews(State.me)[uid]}`
 			for _, pile in Facts.granary(b) do
 				key ..= `{pile.id}{math.floor(pile.amount)}`
 			end
@@ -488,6 +498,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	trove:add(State.observe("me.buildings." .. uid, refresh))
 	trove:add(State.observe("me.assign", refresh))
 	trove:add(State.observe("me.digFocus", refresh))
+	trove:add(State.observe("me.digQueue", refresh))
 	trove:add(State.observe("me.derived", refresh))
 	trove:add(task.spawn(function()
 		while true do

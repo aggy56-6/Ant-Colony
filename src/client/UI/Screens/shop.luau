@@ -267,6 +267,12 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	if def.workers then
 		facts[1] = { icon = "worker", text = Facts.chamber(State.me, def) }
 	end
+	if def.jobs then -- who has to work there and what it brings, before what it makes
+		table.sort(facts, function(a, b)
+			local at: { [string]: number } = { worker = 1, sugar = 2, stash = 4, shovel = 5 }
+			return (at[a.icon] or 3) < (at[b.icon] or 3)
+		end)
+	end
 	local row = Ui.frame({
 		Position = UDim2.fromOffset(HERO, 76),
 		Size = UDim2.fromOffset(textWidth, 84),
@@ -640,6 +646,8 @@ local function department(ctx: Window.Context)
 				)
 			end)
 		end
+		-- with Auto and a Robux price beside it there is only room for the price
+		local short = if auto and product then function() end else Cards.short(buyButton)
 		card.root.Parent = grid
 		return function()
 			local me = State.me
@@ -690,6 +698,9 @@ local function department(ctx: Window.Context)
 			else
 				buyButton.setTone(if me.sugar >= cost(def) then "leaf" else "berry")
 			end
+			short(
+				if not (locked or full or absent) and me.sugar < cost(def) then cost(def) - me.sugar else nil
+			)
 			if robux then
 				robux.setEnabled(not locked and not full) -- sold out does not matter to it
 			end
@@ -771,6 +782,7 @@ end
 return {
 	title = "Shop",
 	icon = "shop",
+	spends = "sugar",
 	tabs = {
 		{ id = "foragers", tone = TONE.foragers, sign = "•", label = "Foragers", icon = "m:seeds" },
 		{ id = "chambers", tone = TONE.chambers, sign = "o", label = "Chambers", icon = "home" },

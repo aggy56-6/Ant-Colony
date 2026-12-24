@@ -47,7 +47,7 @@ local Bots = {
 	SOLDIER_CAP = 14, -- far below a player's
 
 	-- Building
-	DIG_WORK = { 12, 45 }, -- digger-seconds, whatever the catalogue says; two or three diggers share it
+	DIG_WORK = { 30, 115 }, -- digger-seconds, whatever the catalogue says; all five diggers share it
 	DIG_FIRST = 4,
 	DIG_GAPS = {
 		{ count = 7, gap = { 7, 15 } },
