@@ -50,7 +50,7 @@ local window: Window.Window? = nil
 local openName: string? = nil
 local panel: (() -> ())? = nil
 local panelUid: string? = nil
-local playing = false -- Last Ant Standing has the screen
+local playing = false -- one of the Ant Games has the screen
 local away: Welcome.Summary? = nil -- being shown, so that turning the phone meanwhile does not lose it
 local greeted = false -- once for each visit
 

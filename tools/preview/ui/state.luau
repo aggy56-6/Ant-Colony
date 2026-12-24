@@ -307,12 +307,8 @@ return function(h, shared)
 			{ id = "snail_shell", amber = 25, stock = 3 },
 		},
 	}
-	world.trial = {
-		opening = 1,
-		open = true,
-		changesAt = now + 312,
-		best = { name = "KoalaKing", score = 7420, wave = 13 },
-	}
-	me.trial = { score = 3120, wave = 8, opening = 0, lastWave = 8, lastAmber = 24, day = 0, today = 24 }
+	me.trial = { score = 3120, wave = 8, lastWave = 8, lastAmber = 24, day = 0, today = 24 }
+	me.minigames =
+		{ ready = { ant_race = now + 750 }, best = { ant_race = 412, leaf_catch = 95 }, day = 0, today = 0 }
 	return me, world
 end

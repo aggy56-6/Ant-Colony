@@ -1,5 +1,6 @@
 --!strict
--- The sign over the moth's pad: how long the Night Market stays, or when it is back. The mound beside it has one too.
+-- The sign over the moth's pad: how long the Night Market stays, or when it is back. The mound of the Ant Games
+-- beside it has one too, with when the next game is ready.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -10,8 +11,8 @@ local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
 
 export type NightSign = {
-	-- `distance`: studs from the camera; `seconds`: until the market opens or closes
-	update: (distance: number, open: boolean, seconds: number) -> (),
+	-- `distance`: studs from the camera; `seconds`: until the market opens or closes, nil = that is not foreseen
+	update: (distance: number, open: boolean, seconds: number?) -> (),
 }
 local REACH = 220
 local LAST_CALL = 60 -- seconds
@@ -40,17 +41,17 @@ local LOOKS = {
 		name = "Trial",
 		tone = "berry",
 		icon = "trial",
-		here = "Challenge open!",
-		away = "Zzz... zzz...",
-		leaves = "Closes in",
-		back = "Wakes in",
+		here = "Ant Games",
+		away = "Ant Games",
+		leaves = "Come and play!",
+		back = "Next game in",
 	},
 } :: { [string]: Look }
 
 local NightSign = {}
 
 -- Everything is in shares of the parent, so the sign shrinks with distance like the stall under it.
-function NightSign.draw(parent: Instance, which: string?): (open: boolean, seconds: number) -> ()
+function NightSign.draw(parent: Instance, which: string?): (open: boolean, seconds: number?) -> ()
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.24, 0)
 	local look = LOOKS[which or "night"]
@@ -94,13 +95,19 @@ function NightSign.draw(parent: Instance, which: string?): (open: boolean, secon
 		Parent = plate,
 	}, { well :: any, time })
 	return function(open, seconds)
-		local text = `{if open then look.leaves else look.back} {Format.time(seconds)}`
+		local text = if open then look.leaves else look.back
+		if seconds then
+			text ..= " " .. Format.time(seconds)
+		end
 		if time.Text == text then
 			return
 		end
 		time.Text = text
 		title.Text = if open then look.here else look.away
-		time.TextColor3 = if not open then AWAY elseif seconds <= LAST_CALL then WARNING else Theme.white
+		time.TextColor3 = if not open
+			then AWAY
+			elseif seconds and seconds <= LAST_CALL then WARNING
+			else Theme.white
 		plate.BackgroundColor3 = if open then Theme.white else Color3.fromRGB(150, 142, 164) -- dims the gradient
 	end
 end
@@ -124,7 +131,7 @@ function NightSign.new(at: Vector3, which: string?): NightSign
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
-	local write: ((open: boolean, seconds: number) -> ())? = nil -- painted when somebody first comes near
+	local write: ((open: boolean, seconds: number?) -> ())? = nil -- painted when somebody first comes near
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui") -- not in a folder, which a respawn would empty
 	return {
 		update = function(distance, open, seconds)

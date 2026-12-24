@@ -11,7 +11,6 @@ local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
 local Grid = require(Shared.Logic.Grid)
 local Clock = require(Shared.Util.Clock)
-local World = require(script.Parent.Parent.World)
 local Template = require(script.Parent.Parent.Data.Template)
 local Bus = require(script.Parent.Parent.Bus)
 local BonusService = require(script.Parent.BonusService)
@@ -19,8 +18,8 @@ local BotService = require(script.Parent.BotService)
 local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
 local EventService = require(script.Parent.EventService)
+local MinigameService = require(script.Parent.MinigameService)
 local ProtectionService = require(script.Parent.ProtectionService)
-local TrialService = require(script.Parent.TrialService)
 type Colony = ColonyService.Colony
 
 local SUFFIX = { k = 1e3, m = 1e6, b = 1e9, t = 1e12 } :: { [string]: number }
@@ -155,11 +154,11 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 				else "Your protection is over"
 		end,
 	},
-	trial = {
-		help = "/trial (opens or closes the ant mound)",
-		run = function()
-			TrialService.set(not World.root.trial.open)
-			return if World.root.trial.open then "The mound is open" else "The mound is closed"
+	games = {
+		help = "/games (every game at the ant mound is ready again)",
+		run = function(colony)
+			MinigameService.rest(colony)
+			return "All games are ready"
 		end,
 	},
 	event = {

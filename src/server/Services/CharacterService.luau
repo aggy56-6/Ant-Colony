@@ -117,7 +117,7 @@ local function moveTo(colony: Colony, target: CFrame): (boolean, string?)
 	local humanoid = (character:FindFirstChildOfClass("Humanoid") :: any) :: Humanoid?
 	if humanoid and humanoid.Health <= 0 then
 		return false, "Get back on your feet first"
-	elseif root and root.Anchored then -- TrialService holds it at the mound for as long as a run lasts
+	elseif root and root.Anchored then -- MinigameService holds it at the mound for as long as a run lasts
 		return false, "Finish your fight first"
 	end
 	character:PivotTo(target)

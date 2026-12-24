@@ -13,7 +13,6 @@ local root: Types.WorldState = {
 	market = { prices = {}, nextAt = 0 },
 	event = { endsAt = 0, nextAt = 0 },
 	nightMarket = { open = false, changesAt = 0, items = {} },
-	trial = { opening = 0, open = false, changesAt = 0 },
 	allies = {},
 	leaders = {},
 }

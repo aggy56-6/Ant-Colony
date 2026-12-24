@@ -3,6 +3,7 @@
 -- nothing reaches a service unless every argument passes. Add here first, then implement.
 local Game = require(script.Parent.Parent.Config.Game)
 local Trial = require(script.Parent.Parent.Config.Trial)
+local Minigames = require(script.Parent.Parent.Config.Minigames)
 local T = require(script.Parent.Guard)
 
 export type Request = { args: { T.Check }, rate: number } -- calls per second (burst = 2x)
@@ -68,6 +69,12 @@ return {
 		-- run id, number of the first input, the inputs, Logic/Trial.mark after them; result { played, state?, outcome? }
 		TrialMoves = { args = { T.str(16), T.int(0, 1e6), T.bytes(Trial.BATCH), T.int(0, 2 ^ 31) }, rate = 5 },
 		TrialStop = { args = { T.str(16) }, rate = 2 }, -- result TrialService.Outcome
+		-- The other games at the ant mound, see MinigameService
+		GameStart = { args = { id }, rate = 1 }, -- game id; result { id, seed } for Logic/Games
+		-- run id, number of the first input, the inputs; result { played, outcome? }
+		GameMoves = { args = { T.str(16), T.int(0, 1e6), T.bytes(Minigames.BATCH) }, rate = 6 },
+		GameStop = { args = { T.str(16) }, rate = 2 }, -- result MinigameService.Outcome
+		SpinWheel = { args = {}, rate = 2 }, -- hands over minigames.spin; result { Types.WheelSlice }, what was given
 		-- social
 		RequestAlly = { args = { T.str(20) }, rate = 2 }, -- user id; accepting = requesting back
 		BreakAlly = { args = { T.str(20), T.optional(T.bool) }, rate = 2 }, -- false = without telling them; also declines a request

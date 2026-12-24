@@ -60,7 +60,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 - Hourly quests (`Config/Hourly`, `HourlyService`): the clock's hour picks three themes for everybody; the targets come from the colony's income, goods and army. A task that isn't possible is never given. What was finished but not claimed is paid when the hour turns, or at the next visit.
 - Challenges (`Config/Challenges`, `ChallengeService`): tracks of five steps, paid once each. `challenges.best` only ever rises, so losing something takes no step away.
 - Drops and the first capture of the day (`Config/Bonus`, `BonusService`): the server picks a drop's time, tile and amount, and wants the avatar beside it. `derived.drop` shows it to its owner, `World/AmberDrop` draws it.
-- Last Ant Standing: see its section below.
+- Ant Games and Last Ant Standing: see their sections below.
 - These count `Bus.feat`, not `Bus.metric`: feats leave out whatever could be repeated for nothing. A place counts once an hour, soldiers of players up to `Hourly.DUELS` an hour, goods collected for time away not at all. Placing a stashed building again fires no "build" metric.
 - `lune run tools/amber [days] [seed] [army]` measures Amber a day by source for a casual and an active player. Run it after changing any reward.
 
@@ -151,27 +151,35 @@ While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/Wo
 - Supports have at least `SUPPORT_SHARE` of the health of their colony's toughest soldier and never make room for a fighter at the cap.
 - On screen: `World/Spells` (web, bubble, raised), `UnitRenderer` (hidden, grounded, the rig's `special` move), `EffectsController.power`. `night_fight` and `night_spells` are the preview scenes.
 
+## Ant Games
+
+The mound beside the Night Market is a hub of small games, open to everybody who has finished the tutorial. `Config/Minigames` holds the games, their cooldowns, the scores for one to five stars and the wheel for each number of stars.
+
+- **Who may play.** `MinigameService.enter` answers for every game, Last Ant Standing included: tutorial done, rested, standing at the mound, one run at a time. It anchors the avatar; `leave` frees it. `data.minigames.ready[id]` is a moment on the clock, so a game also rests while the player is away. The small games count from their first tick, Last Ant Standing from the first enemy.
+- **A small game** is `Config/Games/<id>` (tiers, seconds), `Logic/Games/<id>` (`new`, `step`, `score`, `done`; whole numbers only, one byte a tick) and `client/Games/<id>` (`start(run, host)`, see `Games/Host`). The device plays at once and sends its inputs (`GameMoves`); the server plays them again no faster than the clock and only its score counts. There are no corrections, so the rules must not depend on rounding.
+- **The visit.** Menu `UI/Screens/games` -> `Bridge.game` -> `GameController` (curtain, camera, keys, pause, sending) or `TrialController`. `Games/Result` shows the stars and the wheel.
+- **The wheel.** `Logic/Wheel.slices` turns a tier into eight slices for this player: Sugar by minutes of income, goods, a boost, Amber, buildings around the best rarity of which the colony has three. Only buildings that are unlocked and below their limit; a slice that can't be had is Sugar. The server draws at the end of the run and keeps it in `minigames.spin`; `SpinWheel` hands it over. A spin nobody turned is paid at the next visit or the next game. `AMBER_PER_DAY` caps wheel Amber. Spins can't be bought.
+- **In the yard.** `client/World/GameHost` lays the plug aside, brings the host and switches the prompt on; its sign counts for this player. `NoticeController` shows `UI/GamesNotice` when every game is ready, at most every 40 minutes; the chip in `Hud` exists only while one is. In Studio `/games` makes all of them ready.
+
 ## Last Ant Standing
 
-A single-player survival fight behind the mound beside the Night Market. The player steers one of their queens; copies of their soldiers fight beside her. Numbers: `Config/Trial`.
+One of the Ant Games: a single-player survival fight. The player steers one of their queens; copies of their soldiers fight beside her. Numbers: `Config/Trial`.
 
 - **One fight, played twice.** `Logic/Trial` is a pure simulation at 30 ticks a second: one byte of input a tick, its own random numbers, no `math.sin`, positions rounded after every step. `TrialController` runs it at once; `TrialService` replays the inputs (`TrialMoves`, every half second) no faster than the clock allows, and only its state counts. Each batch carries a mark of the state; if it differs, the server's whole state comes back and the client goes on from there. So the state must stay plain data without holes, and `Trial.step` must not read anything but its arguments and the config.
 - **Who goes in.** `Trial.entry(queen, strength, squads)` turns the army (`UnitService.squads`, nobody leaves the yard) into at most 14 ants that share its strength, once, on the server; it travels with the seed. Health and damage grow with `strength ^ army.weight` and enemies by `wave.grow` a wave, so twice the strength is worth two waves at any stage. Strong armies begin in a later wave.
 - **Abilities.** `Config/Trial.abilities`, one for each queen in `Config/Queens` (a spec insists), put together from the acts in `Logic/Trial` (`nova`, `field`, `bolt`...). A new queen needs a row there and a cast in `Models/Trial/Moves`.
-- **Schedule.** `world.trial = { opening, open, changesAt, best? }` follows the wall clock, so every server has the same opening. A run may finish after the mound has closed.
-- **Pay.** One run an opening: `data.trial.opening` is set when the first enemy comes, not when the card is opened. `Trial.amber(wave)`, up to `PER_DAY` a day. Any end pays what was reached: death, leaving, a reset, a lost connection. `data.trial` remembers.
+- **Without a queen or soldiers.** `Trial.LENT` fights for a colony that has no queen, `Trial.helpers` beside a queen without an army.
+- **Pay.** One run each cooldown, which begins when the first enemy comes, not when the card is opened. `Trial.amber(wave)`, up to `PER_DAY` a day. Any end pays what was reached: death, leaving, a reset, a lost connection. `data.trial` remembers.
 - **The avatar** is anchored at the mound by the server for as long as a run lasts. `Bridge.play` hides the yard's interface; toasts go to `Bridge.aside` meanwhile. `CameraController.lend` keeps the controls and lets go of the camera.
-- **Drawing.** `client/Trial/View` builds the arena far from the yard, only during a visit, glides between two ticks and reuses creatures; `client/Trial/Screen` is the interface and `client/Trial/Door` the card at the mound.
+- **Drawing.** `client/Trial/View` builds the arena far from the yard, only during a visit, glides between two ticks and reuses creatures; `client/Trial/Screen` is the interface and `client/Trial/Door` the card where one picks a queen.
 - **Models.** `Models/Trial`: `rig` (foes, the host), `queen`, `soldier`, all moved by one `pose`; a disc under each says whose side it is on, the queen has a ring. Abilities are seven shapes in `Trial/Powers`, shown like the warnings in `Trial/Pieces` with `show(cf, k)`.
-- **In the yard.** `Models/World/Mound` is part of the map (`World.mound`; a saved yard without one gets it at boot). `client/World/TrialHost` plays the host from `world.trial.open` alone, so all players see the same, and switches the prompt on once he is out; `AmbientController` sends the prompt to `TrialController.enter`.
-- **News.** `NoticeController` shows `UI/TrialNotice` once per opening, where the tips appear (each waits for the other), never in the tutorial, a film or a run, nor to someone whose run is used. The countdown in `Hud` exists only while one can go in.
-- `lune run tools/trial [runs]` lets scripted players take armies of seven ages in (`queens` after it compares the queens); run it after changing a number, and `tools/amber` after changing the pay. Pictures: the scene `trial_live` and the interface shots `trial_*`. In Studio `/trial` opens the mound.
+- `lune run tools/trial [runs]` lets scripted players take armies of seven ages in (`queens` after it compares the queens); run it after changing a number, and `tools/amber` after changing the pay. Pictures: the scene `trial_live` and the interface shots `trial_*`.
 
 ## Sound
 
 Avatars appear on an invisible pad at their gate (`CharacterService`); the engine places a new character only after `CharacterAdded`, so never move one in that event. The server owns the walking speed (`walk.speed`, sent as the `Walk` attribute); `SprintController` multiplies it by `Game.SPRINT` on the player's own device.
 
-"Go there" on a card of the war map (`UI/Travel`, request `Visit`) takes the avatar to any place, base or termite outpost once the tutorial is over; `Game.TRAVEL` holds the pause and the distance. The client sends only an id. `CharacterService.arrival` picks the spot: outside the ring, on a trail, looking in, the same in every sector; `travel.spec` checks that each is free, so run it after changing the yard. `Bridge.arrived` makes the camera look where the avatar looks. Every teleport refuses while the avatar is anchored, which only a run of Last Ant Standing does.
+"Go there" on a card of the war map (`UI/Travel`, request `Visit`) takes the avatar to any place, base or termite outpost once the tutorial is over; `Game.TRAVEL` holds the pause and the distance. The client sends only an id. `CharacterService.arrival` picks the spot: outside the ring, on a trail, looking in, the same in every sector; `travel.spec` checks that each is free, so run it after changing the yard. `Bridge.arrived` makes the camera look where the avatar looks. Every teleport refuses while the avatar is anchored, which only a run of the Ant Games does.
 
 `SoundController` is the only code that plays anything. The interface asks with `Bridge.sound:Fire(name, pitch?)` and the world with `Bridge.soundAt:Fire(name, position)`; its `CLIPS` table holds every name with its volume and how often it may repeat. A clip may borrow another's `slice` and play it as a few `notes`, like `restock`, which `Hud` rings with the Buy button (that toast has the kind `quiet`, so nothing sounds twice). Fighting near the camera builds up "heat", which starts the battle music. Effects are slices of one uploaded file (`Config/SoundMap`, written by `tools/audio/build.py`); ids live in `Config/SoundIds`, and while one is 0 its sound falls back to a built-in clip or stays silent. Uploading and licence: `docs/AUDIO.md`.
 
@@ -282,3 +290,12 @@ Numbers: `Config/Queens`. Rules: `Logic/Court`, read by both sides. Amber can be
 ## Verified how
 
 Type-checked against the Roblox API, unit- and integration-tested headlessly, models rendered with three.js. **Not yet run in Roblox Studio**: physics, real rendering, input feel, performance and DataStores need a Studio pass.
+
+## The small games
+
+Ant Race, Leaf Catch and Tunnel Dash, one-thumb games of about a minute at the ant mound. Who may play when, and what it earns: `Config/Minigames`.
+
+- **Rules.** `Logic/Games/<id>`, numbers in `Config/Games/<id>`. Pure like `Logic/Trial` but in whole numbers only (a stud is 1000), so device and server cannot disagree and nothing needs correcting. Bytes: 1 left, 2 right, 4 the button.
+- **Drawing.** `client/Games/<id>` builds a scene from `Models/Games`; `client/Games/Stage` does the rest for all three: ticks, controls, countdown and picture of what to do, score, banners, light, shake. All of it lives far from the yard and is gone after `stop`.
+- **Trying them.** `lune run tools/games [runs] [id]` for scores by skill (scripted players in `tests/support/gamers`), `tools/preview/ui/games.sh` for pictures.
+- **A fourth one** needs those four files, a row in `Config/Minigames` and a scripted player.
