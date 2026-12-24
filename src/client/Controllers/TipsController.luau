@@ -119,7 +119,7 @@ local function covered(): boolean
 			end
 		end
 	end
-	return if gui and gui:FindFirstChild("Notice") then true else false
+	return gui ~= nil and (gui:FindFirstChild("Notice") or gui:FindFirstChild("Raid")) ~= nil
 end
 
 local function atWar(): boolean
@@ -127,6 +127,11 @@ local function atWar(): boolean
 		return true
 	end
 	local id = tostring((Players.LocalPlayer :: Player).UserId)
+	for _, raid in State.world.raids do
+		if raid.victim == id then
+			return true
+		end
+	end
 	for _, t in State.world.territories do
 		if t.capturer and (t.capturer == id or t.owner == id) then
 			return true

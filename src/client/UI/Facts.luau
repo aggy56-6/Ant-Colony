@@ -5,12 +5,14 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Goals = require(Shared.Config.Goals)
+local Bots = require(Shared.Config.Bots)
 local Buildings = require(Shared.Config.Buildings)
 local Challenges = require(Shared.Config.Challenges)
 local Hourly = require(Shared.Config.Hourly)
 local Materials = require(Shared.Config.Materials)
 local Queens = require(Shared.Config.Queens)
 local Quests = require(Shared.Config.Quests)
+local Raids = require(Shared.Config.Raids)
 local Research = require(Shared.Config.Research)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
@@ -516,6 +518,64 @@ function Facts.slotOf(world: Types.WorldState, userId: string): string?
 		end
 	end
 	return nil
+end
+
+-- Sugar of a prize that follows the player's income.
+function Facts.prize(me: Types.PlayerState, prize: { floor: number, minutes: number }): number
+	return Economy.packSugar(me, prize.floor, prize.minutes / 60)
+end
+
+-- What beating somebody's base brings, said before the player attacks.
+function Facts.spoils(
+	me: Types.PlayerState,
+	world: Types.WorldState,
+	plot: Types.PublicPlot,
+	friend: boolean
+): { Fact }
+	local S = Raids.spoils
+	local owner = plot.owner :: string
+	if plot.wild then
+		local sugar = Facts.prize(me, Bots.MOUND_BONUS) * Raids.richer(plot.level or 1)
+		return {
+			{ icon = "sugar", text = `Beat it: about {Format.short(math.floor(sugar))} Sugar` },
+			{ icon = "swarm", text = "It comes back stronger, and pays more" },
+		}
+	end
+	if plot.protectedUntil or friend then
+		return {}
+	end
+	local revenge = me.derived.revenge
+	local avenging = revenge ~= nil and revenge.id == owner
+	local row = world.leaders[owner]
+	if row and me.derived.power > Game.BULLY * math.max(Game.BULLY_FLOOR, row.power or 0) then
+		return { { icon = "no", text = "Far weaker than you: no prize" } }
+	elseif plot.beatenTill and not avenging then
+		return { { icon = "no", text = "Beaten lately: no prize right now" } }
+	end
+	local most = Facts.prize(me, S.prize) * if avenging then S.REVENGE_TIMES else 1
+	return {
+		{
+			icon = "sugar",
+			text = `{if avenging then "Revenge" else "Beat them"}: up to {Format.short(math.floor(most))} Sugar`,
+		},
+		{ icon = "sell", text = `And +{math.round(S.BOOST * 100)}% on sales for {S.BOOST_TIME // 60} min` },
+		{
+			icon = "soldier",
+			text = if avenging then "They beat you. Hit back!" else "Only if they fight back",
+		},
+	}
+end
+
+-- Soldiers that the barracks of one army can field.
+function Facts.squad(me: Types.PlayerState, key: string): number
+	local n = 0
+	for uid, b in me.buildings do
+		local def = Buildings.byId[b.id]
+		if def.unit and b.built and (me.assign[uid] or "1") == key then
+			n += def.squad or 1
+		end
+	end
+	return n
 end
 
 export type Target = {

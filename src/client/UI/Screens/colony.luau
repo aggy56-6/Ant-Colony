@@ -95,17 +95,19 @@ local function researchFor(unlock: string): string
 	end
 	return ""
 end
+-- The enemies on their way to this place, if it is the player who has to stop them.
+local function raidOn(id: string): Types.PublicRaid?
+	for _, raid in State.world.raids do
+		if raid.place == id and raid.victim == localId() then
+			return raid
+		end
+	end
+	return nil
+end
 local AUTO_CONQUER = researchFor("feature:auto_conquer")
 
 local function squad(key: string): number
-	local n = 0
-	for uid, b in me().buildings do
-		local def = Buildings.byId[b.id]
-		if def.unit and b.built and (me().assign[uid] or "1") == key then
-			n += def.squad or 1
-		end
-	end
-	return n
+	return Facts.squad(me(), key)
 end
 
 local function bonusText(kind: Types.TerritoryKindDef): string
@@ -584,6 +586,24 @@ local function map(ctx: Window.Context, focus: string?)
 				line("swarm", "Their strength follows your army's")
 			end
 		end
+		local raid = raidOn(target.id)
+		if raid then
+			local label = line("swarm", "", Theme.bad)
+			label.LayoutOrder = 0
+			local function count()
+				local left = raid.arrives - Clock.now()
+				label.Text = `{raid.by}: {if left > 0
+					then "here in " .. Format.time(math.ceil(left))
+					else "attacking now!"}`
+			end
+			count()
+			sideTrove:add(task.spawn(function()
+				while true do
+					task.wait(0.5)
+					count()
+				end
+			end))
+		end
 		if target.defenders > 0 then
 			local count = line("shield", `{target.defenders} defending now`)
 			if territory then
@@ -592,6 +612,21 @@ local function map(ctx: Window.Context, focus: string?)
 					count.Text = `{n or 0} defending now`
 				end))
 			end
+		end
+		if resident and resident.owner and resident.owner ~= localId() then
+			local own = Facts.slotOf(State.world, localId())
+			local tag = if own then State.world.plots[own].tag else nil
+			local allies = State.world.allies[localId()]
+			local friend = (allies ~= nil and allies[resident.owner] == true)
+				or (tag ~= nil and tag == resident.tag)
+			for _, fact in Facts.spoils(me(), State.world, resident, friend) do
+				line(fact.icon, fact.text)
+			end
+		end
+		local retake = if kind then kind.retake else nil
+		if retake and owner == localId() then
+			line("swarm", "Wild ants will come to win it back!")
+			line("sugar", `Beat them: about {Format.short(Facts.prize(me(), retake.prize))} Sugar`)
 		end
 		local prize = if resident and resident.owner then TrophyHunt.worth()[resident.owner] else nil
 		if resident and prize then
@@ -750,6 +785,7 @@ local function map(ctx: Window.Context, focus: string?)
 			node.disc.BackgroundColor3 = if owner or not def then color else Theme.paperDim
 			node.stroke.Color = if id == selected
 				then Theme.white
+				elseif raidOn(id) then Theme.bad
 				elseif territory and territory.capturer then ownerColor(territory.capturer)
 				else Theme.ink
 			node.stroke.Thickness = if id == selected then 6 else 3.5
@@ -798,7 +834,10 @@ local function map(ctx: Window.Context, focus: string?)
 		for id in nodes do
 			local t = State.world.territories[id]
 			if t then
-				table.insert(parts, `{id}{t.owner}/{t.capturer}/{t.protectedUntil ~= nil}`)
+				table.insert(
+					parts,
+					`{id}{t.owner}/{t.capturer}/{t.protectedUntil ~= nil}/{raidOn(id) ~= nil}`
+				)
 			end
 		end
 		for id in TrophyHunt.worth() do
@@ -811,7 +850,7 @@ local function map(ctx: Window.Context, focus: string?)
 		local t = State.world.territories[selected]
 		local prize = TrophyHunt.worth()[residentOf(selected) or ""] ~= nil
 		return if t
-			then `{t.owner}/{(t.defenders or 0) > 0}/{full()}/{me().derived.leftLand[selected] ~= nil}/{prize}/{TrophyHunt.land(
+			then `{t.owner}/{(t.defenders or 0) > 0}/{full()}/{raidOn(selected) ~= nil}/{me().derived.leftLand[selected] ~= nil}/{prize}/{TrophyHunt.land(
 				selected
 			)}`
 			else ""
@@ -822,6 +861,7 @@ local function map(ctx: Window.Context, focus: string?)
 			"world.territories",
 			"world.plots",
 			"world.allies",
+			"world.raids",
 			"me.supercolony",
 			"me.derived.parted",
 			"me.derived.conquered",
