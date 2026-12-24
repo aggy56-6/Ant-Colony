@@ -115,11 +115,12 @@ function BuildingService.addMaterial(
 	outside: boolean?
 ): number
 	local moved = if outside then math.min(amount, BuildingService.room(colony, material)) else amount
-	local left = (colony.data.materials[material] or 0) + moved
+	local had = colony.data.materials[material] or 0
+	local left = had + moved
 	assert(left >= 0, "materials would go negative")
 	colony:set({ "materials", material }, if left > 0 then left else nil)
 	local most = limit(colony, material)
-	if told[colony] and left < most * 0.9 then
+	if told[colony] and had < most * 0.9 then
 		told[colony][material] = nil
 	end
 	if amount > 0 and left >= most and not checking[colony] then

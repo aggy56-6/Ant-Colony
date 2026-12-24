@@ -160,6 +160,8 @@ local function greet()
 	welcome(summary)
 end
 
+UIController.welcome = welcome -- for the previews and tests
+
 local function build()
 	local reopen, tab = openName, if window then window.tab() else nil
 	if window then

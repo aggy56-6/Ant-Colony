@@ -15,64 +15,29 @@ local function building(id, x, z, extra)
 	end
 	return b
 end
-local RATES = { rate = 1, flat = 0, cap = 1 }
+local RATES = { rate = 1, flat = 0 }
 
 return {
-	["granaries share their room fairly, whatever the order"] = function(t)
-		local function total(shares, by)
-			local n = 0
-			for uid, list in shares do
-				for g, amount in list do
-					n += if by == nil or by == uid or by == g then amount else 0
-				end
-			end
-			return n
-		end
-		local both = { ["1"] = { "8", "9" }, ["2"] = { "8" }, ["3"] = { "8", "9" } }
-		-- room for everybody
-		local out = Production.share({ ["1"] = 7, ["2"] = 6, ["3"] = 5 }, both, { ["8"] = 100, ["9"] = 100 })
-		t.eq({ total(out, "1"), total(out, "2"), total(out, "3") }, { 7, 6, 5 })
-		-- one short granary: everyone gets the same share of what they offer
-		local one = { ["1"] = { "8" }, ["2"] = { "8" }, ["3"] = { "8" } }
-		out = Production.share({ ["1"] = 6000, ["2"] = 3000, ["3"] = 3000 }, one, { ["8"] = 1000 })
-		t.eq(total(out, "8"), 1000, "no room wasted")
-		t.near(total(out, "1"), 500, 3)
-		t.near(total(out, "2"), 250, 3)
-		t.near(total(out, "3"), 250, 3)
-		-- who reaches a second granary leaves room for the one who does not
-		out = Production.share({ ["1"] = 900, ["2"] = 900 }, both, { ["8"] = 1000, ["9"] = 1000 })
-		t.eq(total(out), 1800)
-		-- never more than offered or than there is room for, and only whole units
+	["foragers stop together, at whole units that add up to exactly the room there is"] = function(t)
+		t.eq(Production.caps(720, { 0 }, { 0.6 }), { 720 })
+		t.eq(Production.caps(300, { 0, 0 }, { 1, 2 }), { 100, 200 }, "the fast one makes more")
+		t.eq(Production.caps(130, { 100, 0 }, { 1, 1 }), { 115, 15 }, "both go on for as long")
+		t.eq(Production.caps(100, { 90.7, 40 }, { 1, 1 }), { 90, 40 }, "nothing more once there is too much")
+		t.eq(Production.caps(-5, { 3.5 }, { 1 }), { 3 })
+		t.eq(Production.caps(11, { 5.9, 5.1 }, { 1, 1 }), { 6, 5 }, "not one short")
 		local random = h:env("server").genv.Random.new(4)
 		for _ = 1, 300 do
-			local offers, haulers, room = {}, {}, {}
-			for g = 1, random:NextInteger(1, 4) do
-				room["g" .. g] = random:NextInteger(0, 3) * random:NextInteger(0, 4000)
+			local stored, rates, whole = {}, {}, 0
+			for i = 1, random:NextInteger(1, 12) do
+				stored[i], rates[i] = random:NextNumber() * 500, random:NextNumber() * 9 + 0.01
+				whole += math.floor(stored[i])
 			end
-			for uid = 1, random:NextInteger(1, 12) do
-				offers[tostring(uid)] = random:NextInteger(0, 5000)
-				haulers[tostring(uid)] = {}
-				for g in room do
-					if random:NextNumber() < 0.6 then
-						table.insert(haulers[tostring(uid)], g)
-					end
-				end
+			local room, sum = random:NextInteger(0, 9000), 0
+			for i, cap in Production.caps(room, stored, rates) do
+				t.ok(cap % 1 == 0 and cap >= math.floor(stored[i]))
+				sum += cap
 			end
-			out = Production.share(offers, haulers, room)
-			for uid, list in out do
-				t.ok(total(out, uid) <= offers[uid])
-				for g, n in list do
-					t.ok(n >= 0 and n % 1 == 0 and table.find(haulers[uid], g))
-				end
-				if total(out, uid) < offers[uid] then
-					for _, g in haulers[uid] do
-						t.eq(total(out, g), room[g], "whoever keeps something reaches only full granaries")
-					end
-				end
-			end
-			for g in room do
-				t.ok(total(out, g) <= room[g])
-			end
+			t.eq(sum, math.max(room, whole))
 		end
 	end,
 	["diggers spread out first, then double up from the front"] = function(t)
@@ -86,7 +51,8 @@ return {
 	end,
 	["output is capped, but a shrinking cap destroys nothing"] = function(t)
 		local out = Production.output(Buildings.get("crumb_pile"), RATES, 0, nil, false)
-		t.eq(out, { rate = 0.6, cap = 360, crew = 2, jobs = 2 })
+		t.eq(out, { rate = 0.6, cap = 0, crew = 2, jobs = 2 })
+		out.cap = 360
 		local b = building("crumb_pile", 0, 0)
 		t.eq(Production.stored(b, out, 100), 60)
 		t.eq(Production.stored(b, out, 1e6), 360)
@@ -134,7 +100,6 @@ return {
 		t.eq(best, "10", "the most valuable is full")
 		t.near(out["10"].rate, 0.6 * 1.5, 1e-9, "and has the major")
 		t.near(out["2"].rate, 0.3, 1e-9, "half a crew, half the goods")
-		t.eq(out["2"].cap, 360, "in a basket of the usual size")
 		t.eq(out["9"].rate, 0)
 		out = Production.outputs(set, 99, 0, RATES)
 		t.near(out["9"].rate, 1.2, 1e-9, "gilded doubles")

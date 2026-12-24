@@ -117,8 +117,9 @@ end
 
 -- Tells every forager where to stop, so that all goods of its kind together reach the colony's limit and not one more.
 -- Collecting and hauling only move goods about, so they need none of this. What did not change is not written again.
+-- `anew` shares the room out again although it is the same as before: somebody else is at work, or at another speed.
 -- `extra` is times the limit, for the time away: nobody has been told where to stop yet, and lastTick is when they began.
-local function settle(colony: Colony, extra: number?)
+local function settle(colony: Colony, anew: boolean?, extra: number?)
 	local data, now = colony.data, Clock.now()
 	local outputs = data.derived.output
 	local waiting = Production.waiting(data.buildings, outputs, now)
@@ -145,7 +146,7 @@ local function settle(colony: Colony, extra: number?)
 		local elsewhere = math.ceil(data.materials[material] or 0) + waiting[material] - group.whole
 		local limit = math.floor(Economy.limit(data.derived.carry, material) * (extra or 1))
 		local room = limit - elsewhere
-		if group.caps == room then
+		if group.caps == room and not anew then
 			continue
 		end
 		for i, cap in Production.caps(room, group.stored, group.rates) do
@@ -196,7 +197,7 @@ local function refresh(colony: Colony)
 		end
 	end
 	updateReach(colony)
-	settle(colony)
+	settle(colony, true)
 end
 
 -- Hands over everything that waits. Returns it by material.
@@ -358,7 +359,7 @@ local function onOpen(colony: Colony)
 	for uid, output in outputs do
 		setOutput(colony, uid, output)
 	end
-	settle(colony, colony:stat("offline.room"))
+	settle(colony, true, colony:stat("offline.room"))
 	for uid, output in outputs do
 		local b = data.buildings[uid]
 		b.stored, b.lastTick = Production.stored(b, output, now), now
