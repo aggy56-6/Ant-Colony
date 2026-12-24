@@ -1150,7 +1150,10 @@ end
 -- Boots the interface for one shot. `w.frame()` moves it on and says whether there was another one. `still`: without
 -- idle motion, which takes a third of the time and leaves every word in the same place.
 local function stage(shot, size, still)
-	local h = Harness.new({ motion = not still, viewport = roblox.Vector2.new(size[1], size[2]) })
+	local h = Harness.new({
+		motion = not still or shot.moving == true,
+		viewport = roblox.Vector2.new(size[1], size[2]),
+	})
 	local player = h:join("Maple", 1)
 	local Net = h:shared("Net")
 	h:env("server").spawn(function()

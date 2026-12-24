@@ -25,8 +25,7 @@ function TrialNotice.travel(button: Ui.Button?, arrived: (() -> ())?)
 	end, "Teleport", "trial")
 end
 
--- `queen` = the player has one, without which nobody gets in.
-function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: () -> ()): Notice
+function TrialNotice.show(layer: Frame, seconds: number, done: () -> ()): Notice
 	local compact = View.compact
 	local tall = if compact then 104 else 98
 	local wide = 600
@@ -65,11 +64,11 @@ function TrialNotice.show(layer: Frame, seconds: number, queen: boolean, done: (
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
 			ZIndex = 3,
 		}, 3),
-		Ui.fit(if queen then "Bring your queen and swarm!" else "You need a queen to enter", 21, {
+		Ui.fit("Bring your queen and swarm!", 21, {
 			Name = "Hint",
 			Position = UDim2.fromOffset(left, tall / 2 - 10),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
-			TextColor3 = if queen then Theme.white else Theme.bad,
+			TextColor3 = Theme.white,
 			ZIndex = 3,
 		}, 2.5),
 		time,

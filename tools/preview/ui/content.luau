@@ -252,6 +252,25 @@ return {
 		w.State.world.territories[t.id].owner = t.owner
 		w.Bridge.open:Fire("colony", t.id)
 	end),
+	{ "all_queens_court", opens("queens"), stocked },
+	{
+		"all_travel", -- on the way to the place with the longest name
+		function(w)
+			local longest = ""
+			for _, def in shared(w, "Config/Territories").list do
+				longest = if #def.name > #longest then def.name else longest
+			end
+			w.h:env("server").spawn(function()
+				w.h:shared("Net").handle("Visit", function()
+					coroutine.yield() -- never there
+					return false, ""
+				end)
+			end)
+			w.env.spawn(client(w, "UI/Travel").to, { setBusy = function() end }, "home_2", longest, "event")
+		end,
+		rich,
+		moving = true, -- without motion there is no sheet
+	},
 	film("all_reveals", configured("Queens"), function(w, queen)
 		local Reveal = client(w, "UI/Reveal")
 		local layer = w.player.PlayerGui.Overlay.Root
@@ -339,6 +358,23 @@ return {
 				"Stash it?",
 				"It isn't finished yet. Digging starts over the next time you place it.",
 				"Stash",
+			},
+			{ "Sell Primordia?", "She gives up her crown and leaves for 9999 Amber.", "Sell" },
+			{ "Sell Primordia?", "One copy goes for 9999 Amber. She drops to level 4.", "Sell" },
+			{
+				"End your protection?",
+				"This attacks another player, so your protection ends for good. Then everyone can attack you too.",
+				"Attack!",
+			},
+			{
+				"You're protected",
+				"Players can't attack you, your base or the camp and garrison in front of it. It only counts down while you play.",
+				"Give it up",
+			},
+			{
+				"Are you sure?",
+				"Other players can attack you at once, and you can't get it back.",
+				"Give it up",
 			},
 			{ "Dig further?", "Claim this patch of ground for 999.9Qa Sugar?", "Claim it" },
 		}
