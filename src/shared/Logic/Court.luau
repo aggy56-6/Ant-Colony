@@ -88,7 +88,7 @@ function Court.modifiers(queen: Def, level: number): { Types.Modifier }
 	return out
 end
 
--- { what it is of, what it is }: neighbours with the same number share it, "+10% unit damage and health"
+-- { what it is of, what it is }: neighbours with the same percentage share it, "+10% unit damage and health"
 local WORDS: { [string]: { string } } = {
 	["forage.rate"] = { "", "forage speed" },
 	["income"] = { "", "sale income" },
@@ -119,7 +119,7 @@ function Court.words(queen: Def, level: number): string
 		local word = WORDS[parts[1]]
 		local of = if parts[2] then parts[2] .. " " else word[1]
 		local last = groups[#groups]
-		if last and last.amount == amount then
+		if last and last.amount == amount and m.op == "pct" then
 			table.insert(last.names, (if last.of == of then "" else of) .. word[2])
 			last.of = of
 		else

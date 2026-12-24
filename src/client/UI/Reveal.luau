@@ -29,6 +29,12 @@ local LAND = 23 -- the cell that wins
 local SECONDS = 3.4
 
 export type Roll = { id: string, duplicate: boolean, level: number, amber: number, full: boolean } -- see QueenService
+local current: Instance? = nil
+-- Whether a reveal is on: the Queens screen behind it must not give away who comes.
+function Reveal.busy(): boolean
+	return if current and current.Parent then true else false
+end
+
 -- Plays over everything and returns a function that ends it at once.
 function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	local trove = Trove.new()
@@ -46,6 +52,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	shade.ZIndex = 40
 	shade.SelectionImageObject = Ui.frame() -- no rim around the whole screen
 	shade.Parent = layer
+	current = shade
 	local selected = GuiService.SelectedObject
 	if selected then
 		GuiService.SelectedObject = shade -- or A would press "Invite" again behind it

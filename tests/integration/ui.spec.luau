@@ -473,6 +473,78 @@ return {
 		w.h:assertClean()
 	end,
 
+	["a queen who comes again: keep or refund in her reveal or in the court, also with a controller"] = function(
+		t
+	)
+		local w = boot()
+		local Gui = w.h:service("GuiService")
+		local queens = w.colony.data.queens
+		local function comes(duplicate)
+			w.colony:set({ "queens" }, {
+				owned = { clove = 1 },
+				met = { clove = true },
+				equipped = {},
+				rolls = 9,
+				freeRollUsed = true,
+				pending = if duplicate then { id = "clove", refund = 62 } else nil,
+			})
+			queens = w.colony.data.queens
+			w.h:shared("Net").fire(
+				w.player,
+				"Effect",
+				"queenRoll",
+				{ id = "clove", duplicate = duplicate, level = 2, amber = 62, full = false }
+			)
+		end
+		w.open("queens")
+		w.h.lastInputType = roblox.Enum.UserInputType.Gamepad1
+		local invite = w.gui.Windows:FindFirstChild("Glint", true)
+		Gui.SelectedObject = invite
+		comes(true)
+		w.h:advance(1)
+		t.ok(Gui.SelectedObject ~= invite, "A must not invite another one behind the reveal")
+		t.ok(not w.has("Windows", "came again"), "the court gives nothing away")
+		w.h:advance(5)
+		t.ok(Gui.SelectedObject:IsDescendantOf(w.gui.Overlay))
+		w.press("Overlay", "Keep her")
+		w.h:advance(0.5)
+		t.eq(queens.owned.clove, 2)
+		t.eq(queens.pending, nil)
+		t.ok(not w.has("Overlay", "Clove"), "closed")
+		t.ok(Gui.SelectedObject == invite, "back where it was")
+		-- the same question without the reveal, as after a lost connection
+		w.colony:set({ "queens", "pending" }, { id = "clove", refund = 62 })
+		w.h:advance(0.6)
+		t.ok(w.has("Windows", "Clove came again"))
+		w.press("Windows", "Refund 62")
+		t.eq(w.colony.data.amber, 62)
+		t.eq(queens.owned.clove, 2)
+		t.ok(not w.has("Windows", "came again"))
+		t.ok(w.has("Windows", "Invite: 125"))
+		w.h:assertClean()
+	end,
+
+	["queens are sold in their menu: a rare or last one asks first"] = function(t)
+		local w = boot()
+		w.colony:set({ "queens", "owned" }, { clove = 2, umbra = 1 })
+		w.colony:set({ "queens", "met" }, { clove = true, umbra = true })
+		w.open("queens", "queens")
+		w.press("Windows", "Sell 20")
+		t.eq(w.colony.data.queens.owned.clove, 1, "a spare one goes at once")
+		t.eq(w.colony.data.amber, 20)
+		w.press("Windows", "Sell 20")
+		t.eq(w.colony.data.queens.owned.clove, 1)
+		t.ok(w.has("Overlay", "Sell Clove?"))
+		w.press("Overlay", "Sell")
+		t.eq(w.colony.data.queens.owned.clove, nil)
+		w.h:advance(0.3)
+		t.ok(w.has("Windows", "Not here now"))
+		w.press("Windows", "Sell 40")
+		w.press("Overlay", "Cancel")
+		t.eq(w.colony.data.queens.owned.umbra, 1)
+		w.h:assertClean()
+	end,
+
 	["the welcome window: every kind of news, on a turned phone, with a controller"] = function(t)
 		local w = boot()
 		local Net = w.h:shared("Net")

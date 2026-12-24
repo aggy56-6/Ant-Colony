@@ -17,6 +17,7 @@ local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
 local QueenView = require(UI.QueenView)
+local Reveal = require(UI.Reveal)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -40,7 +41,7 @@ local function hasCourt(): boolean
 end
 
 local PARADE = 7 -- seconds each guest has on the stand
-local FAVOUR = 112 -- height of the card that shows it
+local FAVOUR = 137 -- height of the card that shows it
 local PORTRAIT = 86 -- where the name begins beside a queen in the list
 local function court(ctx: Window.Context)
 	local oddsWidth = math.min(470, ctx.width * 0.42)
@@ -177,7 +178,7 @@ local function court(ctx: Window.Context)
 	local keep, refund = answer(1, "leaf", true), answer(2, "honey", false, Icons.at("amber", 32))
 
 	-- How long until each rarity is certain
-	local BAR, GAP = 28, 8
+	local BAR, GAP = 26, 6
 	local favour = Ui.card({
 		Name = "Favour",
 		AnchorPoint = Vector2.new(1, 0),
@@ -191,13 +192,13 @@ local function court(ctx: Window.Context)
 		}) :: any,
 	})
 	local bars: { Ui.Bar } = {}
-	local barWidth = (oddsWidth - 28 - 2 * GAP) / 3
+	local barWidth = (oddsWidth - 28 - GAP) / 2
 	for i, step in Queens.favour do
 		bars[i] = Ui.bar(Cards.tint(step.rarity), {
-			Position = UDim2.fromOffset(14 + (i - 1) % 3 * (barWidth + GAP), 39 + (i - 1) // 3 * (BAR + GAP)),
+			Position = UDim2.fromOffset(14 + (i - 1) % 2 * (barWidth + GAP), 37 + (i - 1) // 2 * (BAR + GAP)),
 			Size = UDim2.fromOffset(barWidth, BAR),
 			Parent = favour,
-		}, 17)
+		}, 20)
 	end
 
 	local odds = Ui.card({
@@ -216,7 +217,7 @@ local function court(ctx: Window.Context)
 		Size = UDim2.new(1, -16, 1, -52),
 		Parent = odds,
 	}, { Ui.list("y", 6), Ui.pad(2, 4, 6, 2) })
-	local row = math.max(56, View.touch)
+	local row = 80
 	local chances: { [string]: TextLabel } = {}
 	local names: { [string]: TextLabel } = {}
 	local words: { [string]: TextLabel } = {}
@@ -224,7 +225,7 @@ local function court(ctx: Window.Context)
 		local color = Cards.tint(queen.rarity)
 		local chance = Ui.fit("", 21, {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -10, 0, 13),
+			Position = UDim2.new(1, -12, 0, 6),
 			Size = UDim2.fromOffset(92, 24),
 			TextXAlignment = Enum.TextXAlignment.Right,
 		})
@@ -233,11 +234,13 @@ local function court(ctx: Window.Context)
 			21,
 			{ Position = UDim2.fromOffset(PORTRAIT, 6), Size = UDim2.new(1, -PORTRAIT - 108, 0, 23) }
 		)
-		local boosts = Ui.fit("", 18, {
+		local boosts = Ui.fit("", 19, {
 			FontFace = Theme.body,
 			TextColor3 = Theme.text,
-			Position = UDim2.fromOffset(PORTRAIT, 29),
-			Size = UDim2.new(1, -PORTRAIT - 108, 0, 20),
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Position = UDim2.fromOffset(PORTRAIT, 31),
+			Size = UDim2.new(1, -PORTRAIT - 12, 0, 44),
 		})
 		local _, body = Ui.pressable({
 			Name = queen.id,
@@ -275,6 +278,7 @@ local function court(ctx: Window.Context)
 		names[queen.id] = name
 		words[queen.id] = boosts
 	end
+	local waiting: { id: string, refund: number }? = nil -- the guest to answer, once her reveal is over
 	local function paint()
 		local me = State.me
 		local queens = me.queens
@@ -293,9 +297,10 @@ local function court(ctx: Window.Context)
 			)
 		end
 		local ready = hasCourt()
-		local guest = queens.pending
+		waiting = if queens.pending then waiting else nil
+		local guest = waiting
 		roll.root.Visible, answers.Visible = guest == nil, guest ~= nil
-		roll.setEnabled(ready)
+		roll.setEnabled(ready and queens.pending == nil)
 		roll.setText(if not queens.freeRollUsed then "First one free!" else `Invite: {Game.QUEEN_ROLL_COST}`)
 		if guest then
 			keep.setText(`Keep: level {(queens.owned[guest.id] or 0) + 1}`)
@@ -317,6 +322,12 @@ local function court(ctx: Window.Context)
 			elseif sure then `The next guest is {sure} or better for sure!`
 			else `{first.rarity} or better within {Court.left(queens.rolls, first.every)} invites`
 	end
+	ctx.tick(function()
+		if waiting ~= State.me.queens.pending and not Reveal.busy() then
+			waiting = State.me.queens.pending
+			paint()
+		end
+	end)
 	ctx.observe("me.queens", paint)
 	ctx.observe("me.buildings", paint)
 	ctx.observe("me.derived.queenLuck", paint)
@@ -416,7 +427,7 @@ local function collection(ctx: Window.Context)
 			}, 2.5),
 			words,
 		})
-		Ui.pill(queen.rarity, 16, Ui.shade(color, -0.35), {
+		Ui.pill(queen.rarity, 18, Ui.shade(color, -0.35), {
 			Position = UDim2.fromOffset(7, 7),
 			ZIndex = 3,
 			Parent = pane,
@@ -443,7 +454,7 @@ local function collection(ctx: Window.Context)
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -9, 1, -9),
 			Size = UDim2.fromOffset(SELL, View.touch),
-			TextSize = 19,
+			TextSize = 20,
 			Parent = root,
 		}, function(self)
 			local queens = State.me.queens

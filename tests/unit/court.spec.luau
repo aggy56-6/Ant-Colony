@@ -93,6 +93,7 @@ return {
 		t.eq(Court.words(Queens.byId.marigold, 1), "+18% sale income, +100 worker cap, +1 daily quest")
 		t.eq(Court.words(Queens.byId.primordia, 1), "+100% forage speed, +80% unit damage and health")
 		t.eq(Court.words(Queens.byId.ember, 2), "+42% artillery damage and health")
+		t.eq(Court.words(Queens.byId.mirage, 1), "+5 territory cap, +5 diggers, +50% sale income")
 		t.eq(Court.words(Queens.byId.sorrel, 5), "+5 diggers, +27% dig speed")
 		t.eq(Court.modifiers(Queens.byId.sage, 5)[1].value, 1, "slots stay as they are")
 		for _, q in Queens.list do
