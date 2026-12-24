@@ -19,6 +19,7 @@ local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
+local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
@@ -98,7 +99,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			}, 3),
 			Ui.frame({
 				Position = UDim2.fromOffset(120, 54),
-				Size = UDim2.fromOffset(112, 30),
+				Size = UDim2.fromOffset(if View.compact then 98 else 112, 30),
 				BackgroundColor3 = Theme.ink,
 				BackgroundTransparency = 0.35,
 				ZIndex = 3,
@@ -111,6 +112,14 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					TextXAlignment = Enum.TextXAlignment.Center,
 				}, 2),
 			}),
+			Kinds.tag(
+				def,
+				if View.compact then 98 else 126,
+				{ -- a phone's close button reaches down beside it
+					Position = UDim2.fromOffset(if View.compact then 223 else 238, 56),
+					ZIndex = 3,
+				}
+			),
 			closing.root,
 		} :: { any }
 	)

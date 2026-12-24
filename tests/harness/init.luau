@@ -1304,6 +1304,16 @@ ClassMethods.ContextActionService = {
 		end
 	end,
 }
+ClassMethods.StarterGui = {
+	SetCore = function(self, name, value)
+		self._core = self._core or {}
+		self._core[name] = value
+	end,
+	GetCore = function(self, name)
+		return self._core and self._core[name]
+	end,
+	SetCoreGuiEnabled = function() end,
+}
 ClassMethods.GuiService = {
 	GetGuiInset = function()
 		return roblox.Vector2.new(0, 58), roblox.Vector2.zero
@@ -2112,6 +2122,9 @@ function Harness.new(options)
 	end
 	-- Idle animation is thousands of property writes a second; only previews and the motion test ask for it.
 	h:service("GuiService")._props.ReducedMotionEnabled = not options.motion
+	-- what Roblox's own buttons leave of its bar; a preview may put some at the left
+	h:service("GuiService")._props.TopbarInset =
+		roblox.Rect.new(0, 0, (options.viewport or roblox.Vector2.new(1920, 1080)).X, 58)
 	return h
 end
 

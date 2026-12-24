@@ -10,6 +10,7 @@ local State = require(Client.State)
 local Materials = require(Shared.Config.Materials)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Art = require(script.Parent.Art)
+local Chat = require(script.Parent.Chat)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local TextFit = require(script.Parent.TextFit)
@@ -20,7 +21,7 @@ local View = require(script.Parent.View)
 local TOAST_SECONDS = 3.5
 local TOAST_MAX = 3
 local TOAST_TEXT = 20
-local TOAST_WIDE = 560
+local TOAST_WIDE, TOAST_SLIM = 560, 370 -- beside the open chat of a phone
 local Popups = {}
 
 local toneOf: { [string]: { tone: string, icon: string } } = {
@@ -35,12 +36,13 @@ local toneOf: { [string]: { tone: string, icon: string } } = {
 -- long for one line gets a second one.
 local function toastSize(text: string): UDim2
 	local letters = math.max(TOAST_TEXT, View.least)
+	local most = if View.compact and Chat.bottom() then TOAST_SLIM else TOAST_WIDE
 	local wide = TextFit.width(text, letters) / TextFit.WIDE + 56
-	if wide <= TOAST_WIDE then
+	if wide <= most then
 		return UDim2.fromOffset(math.max(130, wide), 36)
 	end
-	local lines = TextFit.lines(text, letters, (TOAST_WIDE - 52) * TextFit.WIDE)
-	return UDim2.fromOffset(TOAST_WIDE, math.ceil(lines * letters / TextFit.TALL) + 10)
+	local lines = TextFit.lines(text, letters, (most - 52) * TextFit.WIDE)
+	return UDim2.fromOffset(most, math.ceil(lines * letters / TextFit.TALL) + 10)
 end
 
 export type Toasts = { show: (string, string) -> () }

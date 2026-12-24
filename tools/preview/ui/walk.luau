@@ -1,4 +1,5 @@
--- lune run tools/preview/ui/walk <out dir> [WxH[t]] [bare, or a pattern of step names]
+-- lune run tools/preview/ui/walk <out dir> [WxH[t]] [bare, or a pattern of step names, or "colony"]
+-- "colony": no tutorial, but a grown base with labels, glow and hotbar, from several places.
 -- Plays the first minutes for real, server and client together in the real yard, the way someone would who does what the
 -- screen asks. Writes what is on the screen at every step (<n>_<step>.ui.json), the yard behind it (.world.json), the
 -- camera (.camera) and every word that can be read (.txt). tools/preview/ui/walk.sh turns that into pictures.
@@ -59,6 +60,78 @@ local function settle(seconds) -- lets the interface come to rest, with everythi
 		arrange(h, p)
 		h:advance(seconds / 3, 1 / 30)
 	end
+end
+local function colony()
+	local own = h:serverModule("Services/ColonyService").get(p)
+	own:set({ "settings", "tutorial" }, 100)
+	own:set({ "sugar" }, 2e6)
+	own:set(
+		{ "inventory" },
+		{ crumb_pile = 2, egg_chamber = 1, soldier_den = 3, granary = 1, thorn_wall = 2, daisy = 1 }
+	)
+	local Building = h:serverModule("Services/BuildingService")
+	local Grid = h:shared("Logic/Grid")
+	for x = 0, Grid.CHUNKS - 1 do
+		for z = 0, Grid.CHUNKS - 1 do
+			Building.openLand(own, x, z)
+		end
+	end
+	local byId = h:shared("Config/Buildings").byId
+	for row, ids in
+		{
+			{ "crumb_pile", "seed_cache", "clay_pit", "leaf_station", "crumb_pile", "larva_nook" },
+			{ "aphid_ranch", "honeypot_vault", "seed_mill", "granary", "seed_mill", "soldier_den" },
+			{ "aphid_ranch", "clay_pit", "seed_cache", "honeypot_vault", "nursery", "nursery" },
+			{ "nursery", "nursery", "nursery", "nursery", "nursery", "nursery" },
+		}
+	do
+		for i, id in ids do
+			own:set({ "inventory", id }, 1)
+			local made = Building.digWild(own, id, 4 + i * 12, 16 + row * 14, 0, 1)
+			if not made then
+				print("no room for " .. id)
+			end
+		end
+	end
+	for _, b in own.data.buildings do
+		b.work = 0
+	end
+	h:serverModule("Bus").modifiers:Fire(own)
+	h:advance(40, 1 / 10)
+	Building.finishDigging(own)
+	h:advance(4, 1 / 10)
+	local output = State.me.derived.output
+	local turn = 0
+	for uid, b in own.data.buildings do
+		local o = output[uid]
+		if o and byId[b.id].material then
+			turn += 1
+			own:set({ "buildings", uid, "stored" }, o.cap * ({ 0.3, 0.85, 1, 0.1 })[turn % 4 + 1])
+		elseif b.id == "granary" then
+			own:set({ "buildings", uid, "goods" }, { crumbs = 420, seeds = 90 })
+		end
+	end
+	h:advance(1, 1 / 10)
+	local home = h:shared("Config/Territories", env).plotCFrame(1)
+	for name, view in
+		{
+			near = { V3.new(0, 16, 30), V3.new(8, 3, -12) },
+			walk = { V3.new(-10, 26, 84), V3.new(4, 0, 0) },
+			far = { V3.new(-30, 60, 230), V3.new(0, 0, 0) },
+			table = { V3.new(0, 370, 200), V3.new(0, 0, 0) },
+		}
+	do
+		camera.CFrame = roblox.CFrame.lookAt(home * view[1], home * view[2])
+		settle(1.5)
+		camera.CFrame = roblox.CFrame.lookAt(home * view[1], home * view[2])
+		h:advance(0.6, 1 / 30)
+		shot(name)
+	end
+end
+if only == "colony" then
+	only = nil
+	h:advance(14, 1 / 10)
+	return colony()
 end
 h:advance(2.6, 1 / 30)
 shot("loading")

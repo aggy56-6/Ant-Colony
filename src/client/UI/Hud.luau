@@ -24,10 +24,12 @@ local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
+local Chat = require(script.Parent.Chat)
 local Facts = require(script.Parent.Facts)
 local Guide = require(script.Parent.Guide)
 local Goods = require(script.Parent.Goods)
 local Icons = require(script.Parent.Icons)
+local Kinds = require(script.Parent.Kinds)
 local Market = require(script.Parent.Market)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
@@ -226,7 +228,9 @@ function Hud.mount(layer: Instance): Hud
 
 	---------------------------------------------------------------- travel
 	local tall = if compact then 74 else 72
-	local wide = if compact then 176 else 230
+	-- Roblox's own round buttons stand at the left of its bar; on a phone ours are in the same line and stay clear of them.
+	local taken = GuiService.TopbarInset.Min.X / View.scale + 8
+	local wide = if compact then math.clamp((View.width / 2 - taken - 29) * 2 / 3, 130, 176) else 230
 	local travel = Ui.frame({
 		Name = "Travel",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -381,6 +385,27 @@ function Hud.mount(layer: Instance): Hud
 		Size = UDim2.fromOffset(blockWidth, tile * 3 + gap * 2 + (if compact then 0 else gap + smallTile)),
 		Parent = root,
 	}, if compact then { block } else { block, slim })
+	-- While Roblox's chat is open the column waits under it, as large as there is room. A phone has none, so there the
+	-- menus are back once the chat is closed.
+	local leftScale = Instance.new("UIScale")
+	leftScale.Parent = left
+	local leftTop = left.Position.Y.Offset
+	local leftRoom = View.height - 8 - (if compact then 246 else 270) -- above the wallet and the goods
+	local under = 0 -- how far down the chat reached when the column was last put somewhere
+	tick(function()
+		Chat.look(Motion.menu)
+		local chat = Chat.bottom() or 0
+		if math.abs(chat - under) < 1 then
+			return
+		end
+		under = chat
+		local top = if chat > 0 then math.max(leftTop, chat + 14) else leftTop
+		local share = if chat > 0 then math.min(1, (leftRoom - 14 - top) / left.Size.Y.Offset) else 1
+		local fits = share >= 0.45
+		leftScale.Scale = if fits then share else 1
+		left.Position =
+			UDim2.fromOffset(if fits then MARGIN else -blockWidth - 60, if fits then top else leftTop)
+	end)
 	local ranking = Ranking.mount(trove)
 	ranking.root.Parent = root
 	local menus: { { icon: string, text: string, tone: string, screen: string, small: boolean? } } = {
@@ -955,27 +980,37 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- hotbar
 	local slotSize = if compact then 88 else 96
 	local itemSlots = if compact then 3 else 6
+	local KIND = 14 -- a building's tile is this much taller, for the band that says what sort of building it is
 	local hotbar = Ui.frame({
 		Name = "Hotbar",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -8),
-		Size = UDim2.fromOffset((slotSize + 8) * (3 + itemSlots), slotSize),
+		Size = UDim2.fromOffset((slotSize + 8) * (3 + itemSlots), slotSize + KIND),
 		Parent = root,
-	}, { Ui.list("x", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+	}, {
+		Ui.list("x", 8, {
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		}),
+	})
 
 	local function slot(
 		index: number,
 		tone: Color3,
 		label: string,
-		labelTop: boolean,
+		def: Types.BuildingDef?,
 		picture: Frame,
 		count: string?,
 		onPress: () -> ()
 	): TextButton
+		local labelTop = def ~= nil
+		local tall = slotSize + (if def then KIND else 0)
 		local button, body = Ui.pressable(
-			{ LayoutOrder = index, Size = UDim2.fromOffset(slotSize, slotSize), Parent = hotbar },
+			{ LayoutOrder = index, Size = UDim2.fromOffset(slotSize, tall), Parent = hotbar },
 			onPress
 		)
+		local band = if def then Kinds.tag(def, slotSize - 8, nil, true) else nil
+		local foot = if band then band.Size.Y.Offset else 0
 		local plate = Ui.frame({
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = Theme.white,
@@ -988,11 +1023,11 @@ function Hud.mount(layer: Instance): Hud
 			lamp(if labelTop then 0.56 else 0.44),
 			shelf(17, labelTop),
 		})
-		Art.bricks(plate, slotSize / 5, slotSize, slotSize)
+		Art.bricks(plate, slotSize / 5, slotSize, tall)
 		Ui.apply(picture, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, if labelTop then 0.56 else 0.44),
-			Size = UDim2.fromScale(0.86, 0.86),
+			Position = UDim2.fromScale(0.5, if labelTop then 0.48 else 0.44),
+			Size = UDim2.fromOffset(slotSize * 0.86, slotSize * 0.86),
 			ZIndex = 3,
 			Parent = plate,
 		})
@@ -1008,7 +1043,7 @@ function Hud.mount(layer: Instance): Hud
 		}, 2.5)
 		if UserInputService.KeyboardEnabled then
 			Ui.frame({
-				Position = if labelTop then UDim2.new(0, 5, 1, -29) else UDim2.fromOffset(5, 5),
+				Position = if labelTop then UDim2.new(0, 5, 1, -29 - foot) else UDim2.fromOffset(5, 5),
 				Size = UDim2.fromOffset(24, 24),
 				BackgroundColor3 = Theme.ink,
 				BackgroundTransparency = 0.25,
@@ -1023,10 +1058,19 @@ function Hud.mount(layer: Instance): Hud
 				}),
 			})
 		end
+		if band then
+			Ui.apply(band, {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -3),
+				Size = UDim2.new(1, -8, 0, foot),
+				ZIndex = 5,
+				Parent = plate,
+			})
+		end
 		if count then
 			Ui.label(count, 22, {
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -7, 1, -5),
+				Position = UDim2.new(1, -7, 1, -5 - foot),
 				Size = UDim2.fromOffset(60, 24),
 				TextXAlignment = Enum.TextXAlignment.Right,
 				ZIndex = 5,
@@ -1035,12 +1079,12 @@ function Hud.mount(layer: Instance): Hud
 		end
 		return button
 	end
-	local stash = slot(1, Theme.tones.dew.face, "Stash", false, Icons.view("stash"), nil, open("inventory"))
+	local stash = slot(1, Theme.tones.dew.face, "Stash", nil, Icons.view("stash"), nil, open("inventory"))
 	local mandibles = slot(
 		2,
 		Theme.tones.honey.face,
 		"Mandibles",
-		false,
+		nil,
 		Icons.view("mandibles"),
 		nil,
 		function()
@@ -1052,7 +1096,7 @@ function Hud.mount(layer: Instance): Hud
 		3,
 		Theme.tones.leaf.face,
 		"Swarm",
-		false,
+		nil,
 		Icons.view("swarm", nil, nil, colonyColor()),
 		nil,
 		open("colony", "map")
@@ -1084,7 +1128,7 @@ function Hud.mount(layer: Instance): Hud
 				3 + i,
 				Rarity.color[def.rarity],
 				def.name,
-				true,
+				def,
 				Model3D.building(id, colonyColor()),
 				"x" .. data.inventory[id],
 				function()
@@ -1351,7 +1395,7 @@ function Hud.mount(layer: Instance): Hud
 		hotbar.Visible = not selected or not compact
 		local part = if lesson then lesson.part else Facts.met(me())
 		roomy = not crowded or not compact
-		message.Visible = roomy and part >= 10
+		message.Visible = roomy and part >= 10 and not (compact and Chat.bottom()) -- the chat reaches into it
 		ranking.root.Visible = (not selected or not compact) and part >= 11
 		gifts.Visible = not crowded and lesson == nil
 		if not compact then

@@ -86,6 +86,7 @@ The Instinct Tree (`Screens/research`, `UI/Tree`) is three nests on a canvas. `C
 
 - `Facts.tutorial` works out the current step from saved state alone, so it survives leaving halfway and can never be out of order. What was answered or pressed moves the `tutorial` setting up (10, 20, 30; 100 = over). Saves from the older tutorial skip what they don't need. Who has none of a kind and can't buy one gets it (`TutorialGive`).
 - `Facts.kinds` has the name, colour, picture and role of foragers, chambers and barracks: on the card, on the answers to the two questions, and in the shop.
+- `UI/Kinds` says the kind of every building (`Kinds.of`: name, colour, icon, what it does) and draws the coloured tag (`Kinds.tag`) on the hotbar, cards, loot, index and building card. A new special `tag` that opens something needs a line in its `BY_TAG`; the others are Helpers.
 - `Controllers/TutorialController` decides what is lit: `Guide.light` darkens everything around one marked button (`Guide.mark`) or one building. Around a button the dark takes the presses that miss; around a building it lets them through, since one has to walk. It lifts when there is nothing to show, during a dialog or placing, and stops taking presses after 25 s on one step. A gamepad's selection goes to the target. `World/Beacon` shows the way in the yard.
 - `World/Closeup` takes the camera to the building a step is about and gives it back as soon as the player walks. Only that building shows its label (`Stores.only`). When the next thing to do is at home, the player is brought there.
 - `UI/Lesson` is the card. It moves out of the way of what is lit. Skip sits alone in the corner and asks a second time; the last button wants to be held (or pressed three times).
@@ -114,6 +115,10 @@ There is one limit for each kind of goods, for all a colony has of it: carried, 
 - `BuildingService.addMaterial` is the only way into the player's hands. Goods from the colony's own buildings always fit; pass `outside` for others, of which only what there is room for comes. A save with more than the limit keeps it, and work goes on once enough is sold.
 - Crafting uses goods in granaries too (`Economy.owned`). `tests/integration/stores.spec` checks that every recipe fits into a colony of its time.
 - Goods that Auto Sell sells are gone in the same haul that brought them.
+
+Labels over the player's buildings (`World/Labels`, decided five times a second by `World/Stores`) grow and shrink with distance only between two limits. `World/Crowding` picks who shows whole (nearest first), who shrinks to a round picture and who gives way, with some hold so nothing flips. Round pictures show from the whole plot, from above (War Table), and full ones from the market. What can be fetched and is over `Facts.NEAR` of its limit also gets a pillar of light (`World/Glow`, ten at most, moved by TweenService). `walk.sh <dir> <size> colony` draws a grown base.
+
+`UI/Chat` keeps Roblox's chat clear: closed at the start, narrowed to the room beside the top buttons, hidden while a window is open. While it is open the HUD's left column stands under it, smaller; on phones it leaves until the chat is closed.
 
 `derived.carry` and `derived.storageCap` tell the client; `Facts.fill` and `Facts.stash` turn them into the text, the bar and the colour used everywhere. After a change to caps, rates or offline time run `lune run tools/pacing`: its goods/s column says how long a cap lasts.
 

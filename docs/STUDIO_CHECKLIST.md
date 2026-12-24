@@ -130,3 +130,10 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - `/bots 2`, build a barracks, then `/bots raid` and `/bots push`. Good: a small card says who is coming and for what, with a countdown; a red mark bounces over the place and can be found from anywhere; the raiders walk out of the wild mound and arrive about when the countdown ends.
 - Tap "Defend!" and "Go there". Good: the army sets out, the card leaves; you land beside the fight. Report: whether the card or the mark is in the way on a phone, and whether raids feel too many or too hard.
 - Hold the Picnic for ten minutes. Good: wild ants climb out of the ground and fight for it.
+
+## Labels, glow and chat
+
+- Walk through a full base, turn the camera and zoom: labels keep a steady size, never lie over each other, don't blink. From the edge of the plot and from the War Table there are round pictures; a tap on one collects.
+- A forager over 80% has a soft gold pillar of light, a full one a stronger orange one, by day and by night; it goes right after collecting. If it is too strong or too weak: `LOOKS` in `World/Glow`.
+- Open Roblox's chat on a computer: the menus move under it, smaller. On a phone they leave until it is closed. Buy starts right of Roblox's round buttons. The chat must not cover Buy or the goal (`UI/Chat` guesses its size until Roblox tells it).
+- With the chat open, open the Shop: the chat hides and comes back afterwards, also with a half-written message.

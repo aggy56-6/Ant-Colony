@@ -10,6 +10,7 @@ local Types = require(Shared.Types)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
+local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Scenery = require(script.Parent.Scenery)
@@ -231,6 +232,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		overlay,
 		model,
 		Ui.pill(def.rarity, 16, Ui.shade(color, -0.45), { Position = UDim2.fromOffset(4, 4), ZIndex = 6 }) :: any,
+		Kinds.tag(def, wellWidth * 0.62, { Position = UDim2.fromOffset(4, 34), ZIndex = 6 }),
 		badge,
 		Ui.fit(def.name, if wide then 33 else 27, {
 			Position = UDim2.fromOffset(textX, textY),

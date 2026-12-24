@@ -531,7 +531,7 @@ return {
 				local def = shared(w, "Config/Buildings").byId[id]
 				for _, wide in { 300, 100 } do
 					local label = Labels.forager(V3.zero, def, function() end)
-					label.set("999.9Qa/999.9Qa", 0.8, false)
+					label.set("999.9Qa/999.9Qa", 0.8, "near")
 					label.key("E")
 					if def.material then
 						label.crew(0, 88)
@@ -540,7 +540,7 @@ return {
 				end
 			end
 			local dig = Labels.dig(V3.zero)
-			dig.set("Waiting for a digger", 0.5, false)
+			dig.set("Waiting for a digger", 0.5, "ok")
 			table.insert(boxes, { 220, 220 * 1.9 / 9, contents(dig.gui) })
 			local draw = client(w, "World/Keepers/NightSign").draw
 			table.insert(boxes, {
