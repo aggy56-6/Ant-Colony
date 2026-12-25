@@ -80,7 +80,7 @@ local function build(): Showing
 		BackgroundTransparency = 0.2,
 		Parent = layer,
 	}, { Ui.corner(18), Ui.stroke(4, Theme.tones.honey.face) })
-	Icons.view("amber", {
+	Icons.view("token", { -- not a gem: these are tokens, and become Amber only at the end
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(18, 32),
 		Size = UDim2.fromOffset(76, 76),
@@ -272,7 +272,7 @@ function RainCard.result(layer: Instance, over: Over)
 			Parent = body,
 		}, 5)
 	end
-	local coins = big(nil, "tokens", 0.25, "silver")
+	local coins = big("token", "Tokens", 0.25, "silver")
 	coins.Name = "Tokens"
 	local gems = big("amber", "Amber", 0.75, "gold")
 	gems.Name = "Gems"

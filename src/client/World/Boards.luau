@@ -39,7 +39,7 @@ local function cell(
 		Position = UDim2.fromScale(x, 0.04),
 		Size = UDim2.fromScale(w, 0.92),
 		TextXAlignment = align,
-		TextColor3 = Theme.cream,
+		TextColor3 = Theme.text,
 		Parent = parent,
 	})
 end
@@ -47,7 +47,7 @@ end
 function Boards.change(multiplier: number): (string, Color3)
 	local pct = math.round((multiplier - 1) * 100)
 	if pct == 0 then
-		return "=", Theme.paperEdge
+		return "=", Theme.textDim
 	end
 	return string.format("%+d%%", pct), if pct > 0 then Theme.sugar else Theme.tones.berry.light
 end
@@ -64,7 +64,7 @@ function Boards.prices(part: BasePart)
 		Position = UDim2.fromScale(0.66, 0.025),
 		Size = UDim2.fromScale(0.31, 0.065),
 		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = Theme.paperEdge,
+		TextColor3 = Theme.textDim,
 		Parent = gui,
 	})
 	local perColumn = math.ceil(#Materials.list / 2)
@@ -129,9 +129,10 @@ function Boards.leaders(part: BasePart)
 		Parent = gui,
 	})
 	local columns = {
-		{ title = "Colony", x = 0.13, w = 0.36, align = Enum.TextXAlignment.Left },
-		{ title = "Sugar", x = 0.5, w = 0.19, align = Enum.TextXAlignment.Right },
-		{ title = "Kills", x = 0.7, w = 0.13, align = Enum.TextXAlignment.Right },
+		{ title = "Colony", x = 0.13, w = 0.27, align = Enum.TextXAlignment.Left },
+		{ title = "Prestige", x = 0.41, w = 0.15, align = Enum.TextXAlignment.Right },
+		{ title = "Sugar", x = 0.57, w = 0.14, align = Enum.TextXAlignment.Right },
+		{ title = "Kills", x = 0.72, w = 0.12, align = Enum.TextXAlignment.Right },
 		{ title = "Land", x = 0.84, w = 0.13, align = Enum.TextXAlignment.Right },
 	}
 	local head = Ui.frame({
@@ -140,7 +141,7 @@ function Boards.leaders(part: BasePart)
 		Parent = gui,
 	})
 	for _, c in columns do
-		cell(c.title, 32, c.x, c.w, c.align, head).TextColor3 = Theme.paperEdge
+		cell(c.title, 32, c.x, c.w, c.align, head).TextColor3 = Theme.textDim
 	end
 	type Line = { root: Frame, cells: { TextLabel } }
 	local lines: { Line } = {} -- one per place, reused: the ranking changes all the time
@@ -164,8 +165,14 @@ function Boards.leaders(part: BasePart)
 		for i, row in ranked do
 			local line = lines[i] or lineAt(i)
 			line.root.Visible = true
-			local values =
-				{ row.name, Format.short(row.sugar), Format.short(row.kills), tostring(row.conquered) }
+			local level = row.prestige or 0
+			local values = {
+				row.name,
+				if level > 0 then `★{level}` else "-",
+				Format.short(row.sugar),
+				Format.short(row.kills),
+				tostring(row.conquered),
+			}
 			for j, value in values do
 				line.cells[j].Text = value
 			end

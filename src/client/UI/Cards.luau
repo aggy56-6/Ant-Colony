@@ -119,7 +119,21 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		else Facts.headline(def).text
 	local chipRoom = if wide then width * 0.54 - 68 else width - PAD * 2 - 40
 	local chipHeight = math.clamp(Ui.room(sentence, chipRoom, "body") + 7, 29, if wide then 64 else 90)
-	wellHeight -= if wide then 0 else chipHeight - 29
+	-- Two facts share a row; both get a second line when the narrow one needs it.
+	local rowHeight = chipHeight
+	if
+		not wide
+		and not View.compact
+		and not def.workers
+		and not def.jobs
+		and chipHeight == 29
+		and width >= 260
+	then
+		local other = Facts.building(def)[2]
+		local room = (width - PAD * 2 - 2) * 0.44 - 18
+		rowHeight = if other then math.clamp(Ui.room(other.text, room, "body") + 7, 29, 50) else 29
+	end
+	wellHeight -= if wide then 0 else rowHeight - 29
 	-- A forager says on a line of its own who has to work there: that is part of its price.
 	if def.jobs and not wide then
 		wellHeight -= ROW
@@ -255,7 +269,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 			textX,
 			if roomy then textY + 122 elseif wide then textY + 40 + descHeight + 4 else textY + 32
 		),
-		Size = UDim2.fromOffset(textWidth, if wide then 64 elseif def.jobs then 29 + ROW else chipHeight),
+		Size = UDim2.fromOffset(textWidth, if wide then 64 elseif def.jobs then 29 + ROW else rowHeight),
 		ZIndex = 2,
 	}, { Ui.list(if wide or def.jobs then "y" else "x", if def.jobs then ROW - 29 else 6) })
 	local pitch: Frame
@@ -288,13 +302,23 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 	else
 		pitch = Art.chip(if chipHeight > 29 then nil else first.icon, first.text, {
 			LayoutOrder = 1,
-			Size = UDim2.new(if second and not wide then 0.56 else 1, 0, 0, chipHeight),
+			Size = UDim2.new(
+				if second and not wide then 0.56 else 1,
+				0,
+				0,
+				if wide then chipHeight else rowHeight
+			),
 			Parent = chips,
 		})
 		if second then
 			Art.chip(if wide then second.icon else nil, second.text, {
 				LayoutOrder = 2,
-				Size = UDim2.new(if wide then 1 else 0.44, if wide then 0 else -6, 0, 29),
+				Size = UDim2.new(
+					if wide then 1 else 0.44,
+					if wide then 0 else -6,
+					0,
+					if wide then 29 else rowHeight
+				),
 				Parent = chips,
 			})
 		end

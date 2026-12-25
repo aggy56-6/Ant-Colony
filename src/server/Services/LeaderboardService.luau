@@ -13,7 +13,7 @@ type Colony = ColonyService.Colony
 
 local INTERVAL = 2
 local LeaderboardService = {}
-local boards: { [string]: { sugar: StringValue, conquered: IntValue } } = {}
+local boards: { [string]: { prestige: IntValue, sugar: StringValue, conquered: IntValue } } = {}
 
 local function update(colony: Colony)
 	local board = boards[colony.id]
@@ -21,11 +21,10 @@ local function update(colony: Colony)
 		return
 	end
 	local data = colony.data
-	local tag, level = World.root.plots[colony.slot].tag, data.prestige.level
+	local tag = World.root.plots[colony.slot].tag
 	local row = {
-		name = (if level > 0 then `★{level} ` else "")
-			.. (if tag then `[{tag}] ` else "")
-			.. colony.player.DisplayName,
+		name = (if tag then `[{tag}] ` else "") .. colony.player.DisplayName,
+		prestige = data.prestige.level,
 		sugar = math.floor(data.sugar),
 		kills = data.stats.kill or 0,
 		conquered = data.derived.conquered,
@@ -36,6 +35,7 @@ local function update(colony: Colony)
 	if
 		not old
 		or old.name ~= row.name
+		or old.prestige ~= row.prestige
 		or old.sugar ~= row.sugar
 		or old.kills ~= row.kills
 		or old.conquered ~= row.conquered
@@ -44,6 +44,7 @@ local function update(colony: Colony)
 	then
 		World.set({ "leaders", colony.id }, row)
 	end
+	board.prestige.Value = row.prestige
 	board.sugar.Value = Format.short(row.sugar)
 	board.conquered.Value = row.conquered
 end
@@ -52,6 +53,9 @@ function LeaderboardService.Init()
 	Bus.joined:Connect(function(colony: Colony)
 		local folder = Instance.new("Folder")
 		folder.Name = "leaderstats" -- the name Roblox looks for
+		local prestige = Instance.new("IntValue")
+		prestige.Name = "Prestige"
+		prestige.Parent = folder
 		local sugar = Instance.new("StringValue")
 		sugar.Name = "Sugar"
 		sugar.Parent = folder
@@ -59,7 +63,7 @@ function LeaderboardService.Init()
 		conquered.Name = "Conquered"
 		conquered.Parent = folder
 		folder.Parent = colony.player
-		boards[colony.id] = { sugar = sugar, conquered = conquered }
+		boards[colony.id] = { prestige = prestige, sugar = sugar, conquered = conquered }
 		update(colony)
 	end)
 	Bus.leaving:Connect(function(colony: Colony)

@@ -15,6 +15,7 @@ local Bus = require(Server.Bus)
 local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
+local WellService = require(script.Parent.WellService)
 type Colony = ColonyService.Colony
 
 local TUTORIAL_DONE = 100
@@ -91,11 +92,12 @@ local function findItem(colony: Colony, id: string): Types.ShopItem?
 	return nil
 end
 
-local function restock(colony: Colony)
+-- `boost` = the luck the yard threw into the wishing well
+local function restock(colony: Colony, boost: number?)
 	local shop = colony.data.shop
 	shop.tier = Stock.tier(colony.data)
 	local slots, steps = math.floor(colony:stat("shop.slots")), math.floor(colony:stat("shop.steps"))
-	local new = Stock.restock(colony.data, colony:stat("shop.luck"), slots, steps, roll)
+	local new = Stock.restock(colony.data, colony:stat("shop.luck"), slots, steps, roll, boost)
 	local there = shop.wish ~= nil and findItem(colony, shop.wish) ~= nil
 	colony:set({ "shop" }, {
 		restockAt = nextDelivery(),
@@ -188,7 +190,9 @@ local function tell(text: string, kind: ("info" | "quiet")?)
 end
 
 -- For a colony that has just begun again.
-ShopService.newShelves = restock
+function ShopService.newShelves(colony: Colony)
+	restock(colony)
+end
 
 function ShopService.Start()
 	ColonyService.handle("TutorialGive", function(colony: Colony, kind: string)
@@ -243,12 +247,18 @@ function ShopService.Start()
 			while Clock.now() < due do
 				task.wait(due - Clock.now())
 			end
+			local luck = WellService.empty()
 			for _, colony in ColonyService.all() do
 				if Clock.now() >= colony.data.shop.restockAt then
-					task.spawn(restock, colony)
+					task.spawn(restock, colony, luck)
 				end
 			end
-			tell("Shop has restocked!", "quiet") -- the Buy button rings
+			tell( -- the Buy button rings
+				if luck > 0
+					then `Shop has restocked, {math.max(1, math.floor(luck * 100))}% luckier!`
+					else "Shop has restocked!",
+				"quiet"
+			)
 		end
 	end)
 

@@ -16,6 +16,7 @@ local root: Types.WorldState = {
 	allies = {},
 	raids = {},
 	leaders = {},
+	well = { coins = 0 },
 }
 for slot = 1, Game.MAX_PLAYERS do
 	root.plots[tostring(slot)] = { land = {}, buildings = {} }

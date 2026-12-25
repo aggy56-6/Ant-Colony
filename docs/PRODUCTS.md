@@ -30,7 +30,7 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 
 ## Developer products (can be bought again)
 
-**Created on 25 December 2026**, at the advised prices; the ids are in `ProductIds.luau`. Still missing there: Starter Pack and Forager Pack. Full Shelves was created too but is no longer in the game, so take it off sale.
+**Created on 25 December 2026**, at the advised prices; the ids are in `ProductIds.luau`. All 31 are there. Full Shelves was created too but is no longer in the game, so take it off sale.
 
 | Name | Now | Advice | What it does | Why | Key |
 | --- | --- | --- | --- | --- | --- |

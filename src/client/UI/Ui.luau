@@ -13,6 +13,8 @@ local Kit = require(ReplicatedStorage.Shared.Models.Kit)
 export type Props = { [string]: any }
 export type Children = { any } -- Instances; `any` because Luau infers a literal's element type from its first entry
 
+local COMFORT = 17 -- pixels of letters on a computer, in the interface's own
+
 local Ui = { shade = Kit.shade }
 
 local function apply<T>(inst: T, props: Props?, children: Children?): T
@@ -173,13 +175,10 @@ function Ui.body(text: string, wanted: number, props: Props?): TextLabel
 	return l
 end
 
--- How high a box this wide has to be for the text at the smallest size that can still be read here. 0 on a computer,
--- where the letters are big enough to shrink: `math.max(usual height, Ui.room(...))`.
+-- How high a box this wide has to be for the text at the smallest size that can be read without leaning in: a sentence
+-- gets another line before its letters get small. Use it as `math.max(usual height, Ui.room(...))`.
 function Ui.room(text: string, width: number, face: TextFit.Face?): number
-	if not View.compact then
-		return 0
-	end
-	local size = View.least
+	local size = if View.compact then View.least else COMFORT
 	return math.ceil(TextFit.lines(text, size, width * TextFit.WIDE, face) * size / TextFit.TALL)
 end
 
@@ -556,6 +555,30 @@ function Ui.bar(color: Color3, props: Props?, textSize: number?): Bar
 	}
 end
 
+-- Roblox measures an automatic canvas while the window is still springing open, and may stay with what it saw then: a
+-- list that does not scroll until it is opened again. So its length is also written down here, by its layout.
+local function measured(list: ScrollingFrame, layout: any)
+	local pad = list:FindFirstChildWhichIsA("UIPadding") :: any
+	local around = if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0
+	local function write()
+		local scale = 1
+		local at: Instance? = list
+		while at and at:IsA("GuiObject") do
+			local zoom = at:FindFirstChildWhichIsA("UIScale") :: any
+			scale *= if zoom then zoom.Scale else 1
+			at = at.Parent
+		end
+		if scale > 0.05 then
+			local tall = math.ceil(layout.AbsoluteContentSize.Y / scale) + around
+			if math.abs(list.CanvasSize.Y.Offset - tall) >= 1 then
+				list.CanvasSize = UDim2.fromOffset(0, tall)
+			end
+		end
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(write)
+	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(write)
+end
+
 -- Vertical scroll area whose canvas grows with its layout.
 function Ui.scroll(props: Props?, children: Children?): ScrollingFrame
 	local s = Instance.new("ScrollingFrame")
@@ -569,7 +592,12 @@ function Ui.scroll(props: Props?, children: Children?): ScrollingFrame
 	s.ScrollBarImageColor3 = Theme.soilLight
 	s.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	s.Selectable = false
-	return apply(s, props, children)
+	apply(s, props, children)
+	local layout = s:FindFirstChildWhichIsA("UIListLayout") or s:FindFirstChildWhichIsA("UIGridLayout")
+	if layout and s.AutomaticCanvasSize == Enum.AutomaticSize.Y then
+		measured(s, layout)
+	end
+	return s
 end
 
 export type Toggle = { root: TextButton, set: (boolean) -> () }

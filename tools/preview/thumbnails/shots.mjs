@@ -2,6 +2,27 @@
 // shift: moves the picture without turning the camera, in frames (0.3 = the middle lands 30 % further left).
 const BLUE = ["#1f8dff", "#7fd0ff", "#d8f3ff"], INK = "#160d12";
 export const shots = {
+  // round 5
+  fall: { set: "fall", eye: [0, 12, -78], look: [0, 15, 0], fov: 36, span: 60, sun: [.5, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.06,
+    outline: { hero: [.12, INK], poor: [.1, INK], gold: [.08, "#7a3a02"], stone: [.08, "#15181f"] }, rim: { "*": ["#fff0b0", .6] }, cut: ["hero", "poor", "gold", "stone"] },
+  noob: { set: "noob", eye: [0, 12, -84], look: [0, 14.2, 0], fov: 36, span: 60, sun: [.4, 1, -.9], sky: BLUE, sat: 1.25, exposure: 1.08,
+    outline: { noob: [.11, INK], pro: [.11, INK], hacker: [.11, "#041a08"], base: [.1, INK] }, rim: { hacker: ["#4aff5a", 1.4], "*": ["#ffffff", .5] }, cut: ["noob", "pro", "hacker", "base"] },
+  pov: { set: "pov", eye: [0, 13, -78], look: [0, 13, 0], fov: 46, span: 60, sun: [.6, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.06,
+    outline: { boss: [.14, INK], army: [.07, INK], food: [.04, INK], hands: [.05, INK], back: [.16, INK] }, rim: { "*": ["#ffffff", .5] }, cut: ["boss", "army", "food", "hands", "back"], fog: ["#cfeefa", 110, 520] },
+  iconbroke: { set: "iconbroke", eye: [0, 2, -9.2], look: [0, 2.15, -1], fov: 27, span: 8, sun: [.5, 1, -.9], sky: BLUE, sat: 1.25, outline: { hero: [.04, INK] }, cut: ["hero"], size: [1024, 1024] },
+  iconking: { set: "iconking", eye: [0, 2, -9.2], look: [0, 2.15, -1], rim: { "*": ["#fff0a0", 1] }, fov: 27, span: 8, sun: [.5, 1, -.9], sky: BLUE, sat: 1.25, outline: { hero: [.04, INK] }, cut: ["hero"], size: [1024, 1024] },
+  iconscream: { set: "iconscream", eye: [.1, 1.9, -8.6], look: [-.1, 1.95, -1], rim: { "*": ["#ffe0a0", .8] }, fov: 29.5, span: 8, sun: [.5, 1, -.9], sky: BLUE, sat: 1.25, outline: { hero: [.04, INK] }, cut: ["hero"], size: [1024, 1024] },
+  iconqueen: { set: "iconqueen", eye: [0, 3.6, -9.6], look: [0, 4.4, -1], rim: { "*": ["#8af0ff", 1] }, fov: 30, span: 8, sun: [.5, 1, -.9], sky: BLUE, sat: 1.25, outline: { hero: [.04, INK] }, cut: ["hero"], size: [1024, 1024] },
+  iconvenom: { set: "iconvenom", eye: [0, 1.9, -8], look: [0, 2.1, -1], rim: { "*": ["#4aff5a", 1.3] }, fov: 30, span: 8, sun: [.5, 1, -.9], sky: BLUE, sat: 1.25, outline: { hero: [.04, INK] }, cut: ["hero"], size: [1024, 1024] },
+  // round 4
+  future: { set: "future", eye: [0, 11, -78], look: [0, 17, 0], fov: 36, span: 60, sun: [.6, 1, -.8], sky: ["#003d2c", "#00a45c", "#c8f04a"], fill: "#c8ffd8", sat: 1.25, exposure: 1.06,
+    outline: { hero: [.08, INK], giant: [.16, "#3a1602"], hill: [.06, "#7a3a02"] }, rim: { giant: ["#fff0a0", 1.1], "*": ["#ffffff", .5] }, cut: ["hero", "giant", "hill"], fog: ["#6fd86a", 110, 520] },
+  grow: { set: "grow", eye: [0, 11, -78], look: [0, 16, 0], fov: 36, span: 60, sun: [.6, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.06,
+    outline: { hero: [.1, INK], royal: [.1, "#5a2c06"] }, rim: { "*": ["#fff0b0", .6] }, cut: ["hero", "royal"], fog: ["#cfeefa", 110, 520] },
+  storm: { set: "storm", eye: [0, 10, -78], look: [0, 16, 0], fov: 36, span: 60, sun: [.6, 1, -.8], sky: ["#0a0638", "#4a1ab0", "#e040d0"], fill: "#b8a8ff", sat: 1.25, exposure: 1.1,
+    outline: { queen: [.13, INK], flung: [.08, INK], army: [.06, INK] }, rim: { queen: ["#8af0ff", 1.3], "*": ["#8af0ff", 1.1] }, cut: ["queen", "flung", "army"], fog: ["#8a3ad8", 90, 460], lights: [[[-18, 14, -14], "#9af4ff", 260, 60]] },
+  rivals: { set: "rivals", eye: [0, 11, -78], look: [0, 16, 0], fov: 36, span: 60, sunPower: 2.3, fillPower: 2.5, env: .4, sun: [.2, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.06,
+    outline: { hero: [.13, INK], rival: [.13, INK], army: [.06, INK] }, rim: { "*": ["#ffffff", .6] }, cut: ["hero", "rival", "army"], fog: ["#cfeefa", 110, 520] },
   // round 3
   treasure: { set: "treasure", eye: [0, 10, -78], look: [0, 16.5, 0], fov: 34, span: 50, sun: [.6, 1, -.8], sky: ["#2a0f86", "#5a2be0", "#38b6ff"], fill: "#b9a8ff", sat: 1.25, exposure: 1.08,
     outline: { hero: [.12, INK], egg: [.13, "#1c1440"] }, rim: { egg: ["#fff0a0", 1.2], "*": ["#ffd45a", 1.2] }, cut: ["hero", "egg"], fog: ["#4a50e8", 90, 420], lights: [[[-8, 16, -10], "#ffc83a", 260, 60]] },

@@ -9,12 +9,12 @@ local Eggs = require(Shared.Config.Eggs)
 local Daily = require(Shared.Config.Daily)
 local Game = require(Shared.Config.Game)
 local Quests = require(Shared.Config.Quests)
+local Rarity = require(Shared.Config.Rarity)
 local Recipes = require(Shared.Config.Recipes)
 local Shop = require(Shared.Config.Shop)
 local Format = require(Shared.Util.Format)
 
 local TUTORIAL_DONE = 100
-local WHEEL_SHARE = 0.1 -- of the spins before gifts were counted that are taken for a building
 
 local Prestige = {}
 
@@ -150,9 +150,8 @@ function Prestige.stays(data: Types.Profile): { [string]: number }
 	return out
 end
 
--- Where a building came from was not written down before `kept`. Gifts can be worked out exactly. Of purchases only their
--- number is known, so for each one the building picked before paying stays, what the bundles held, and one more of the
--- dearest: rather too much than anything that was paid for.
+-- Where a building came from was not written down before `kept`. Gifts can be worked out exactly, and nothing was sold for
+-- Robux in those days.
 function Prestige.fromOldSave(saved: Types.Profile): { [string]: number }
 	local have = owned(saved)
 	local kept: { [string]: number } = {}
@@ -180,40 +179,47 @@ function Prestige.fromOldSave(saved: Types.Profile): { [string]: number }
 			keep(tier.building, math.max(0, (saved.quests.tierClaimed - i) // #Quests.tiers + 1))
 		end
 	end
+	return kept
+end
 
-	local bought = #saved.receipts
-	local more = bought + math.ceil((saved.stats.wheel or 0) * WHEEL_SHARE)
-	if bought > 0 then
-		for _, id in saved.wishes do
-			keep(id, bought)
-		end
-		for _, product in Shop.products do
-			for id, count in product.grant.buildings or {} :: { [string]: number } do
-				if not product.once then
-					keep(id, count * bought)
-				elseif saved.claims[product.key] then
-					keep(id, count)
-				end
+-- `kept` used to be guessed for older saves: some of the dearest buildings bought with Sugar became permanent. Of Mythic
+-- and rarer ones from the shop only the pick of each prestige can be right, the most valuable first; what a calendar gives
+-- is known. Returns the ids whose number went down.
+function Prestige.unguess(kept: { [string]: number }, level: number): { string }
+	local gifts: { [string]: boolean } = {}
+	for _, list in { Daily.days, Quests.tiers } :: { { any } } do
+		for _, prize in list do
+			if prize.building then
+				gifts[prize.building] = true
 			end
 		end
 	end
-	local dearest: { string } = {}
-	for id in have do
-		if Buildings.byId[id] and not Prestige.always(Buildings.byId[id]) then
-			table.insert(dearest, id)
+	local from = table.find(Rarity.order, "Mythic") :: number
+	local doubtful: { string } = {}
+	for id in kept do
+		local def = Buildings.byId[id]
+		if
+			def
+			and not gifts[id]
+			and not Prestige.always(def)
+			and (table.find(Rarity.order, def.rarity) or 0) >= from
+		then
+			table.insert(doubtful, id)
 		end
 	end
-	table.sort(dearest, function(a, b)
+	table.sort(doubtful, function(a, b)
 		local x, y = Buildings.byId[a].cost, Buildings.byId[b].cost
 		return if x == y then a < b else x > y
 	end)
-	for _, id in dearest do
-		local n = math.min(more, have[id] - (kept[id] or 0))
-		if n > 0 then
-			keep(id, n)
-			more -= n
+	local picks, changed = level, {}
+	for _, id in doubtful do
+		local stay = math.min(kept[id], picks)
+		picks -= stay
+		if stay < kept[id] then
+			kept[id] = (if stay > 0 then stay else nil) :: any
+			table.insert(changed, id)
 		end
 	end
-	return kept
+	return changed
 end
 return Prestige

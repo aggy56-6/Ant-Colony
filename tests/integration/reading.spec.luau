@@ -26,7 +26,10 @@ local OFTEN = { -- shown to everybody, or full of their own words
 	"^shop_codes",
 }
 
-local function check(patterns)
+local LARGE = { 1920, 1080, false } -- a computer: letters may not shrink below 14 pixels there
+
+local function check(patterns, size)
+	size = size or PHONE
 	return function(t)
 		local wrong, n = {}, 0
 		for _, shot in shots.list do
@@ -39,14 +42,14 @@ local function check(patterns)
 				continue
 			end
 			n += 1
-			for _, f in readings(shot, PHONE) do
+			for _, f in readings(shot, size) do
 				table.insert(wrong, `{f.kind} ({f.much}): "{f.text}" at {f.path} on the screen "{name}"`)
 			end
 		end
 		t.ok(n > 0, "no such shot")
 		if #wrong > 0 then
 			error(
-				`{#wrong} texts cannot be read at 667x375:\n  {table.concat(
+				`{#wrong} texts cannot be read at {size[1]}x{size[2]}:\n  {table.concat(
 					wrong,
 					"\n  ",
 					1,
@@ -103,5 +106,14 @@ return {
 		"^all_settings",
 		"^all_premium",
 	}),
+	["cards, boards and names on a computer"] = check({
+		"^all_shop",
+		"^all_index",
+		"^all_stash",
+		"^all_ranking",
+		"^all_hourly",
+		"^well_card",
+		"^gift_notice",
+	}, LARGE),
 	["the screens as they are most of the time"] = check(OFTEN),
 }

@@ -519,6 +519,15 @@ icon("robux", { yaw = 14, pitch = 8 }, function(m) -- generic premium token, not
 	disc(m, CF(0, 0, -0.3), 0.14, 1.85, shade(GOLD, 0.4))
 	leaf(m, CF(0, 0, -0.42), 1.3, rgb(230, 130, 20))
 end)
+icon(
+	"token",
+	{ yaw = 18, pitch = 8 },
+	function(m) -- of the Amber Rain: a pale coin like those that fall, no gem
+		disc(m, CF(0, 0, 0), 0.5, 2.5, rgb(92, 36, 8))
+		disc(m, CF(0, 0, -0.2), 0.3, 2.1, rgb(255, 244, 178))
+		leaf(m, CF(0, 0, -0.4), 1.25, rgb(92, 36, 8))
+	end
+)
 icon("speed", { yaw = 14, pitch = 8 }, function(m)
 	for i = 0, 1 do
 		for _, s in { -1, 1 } do

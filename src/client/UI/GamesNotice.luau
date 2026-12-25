@@ -1,5 +1,6 @@
 --!strict
--- "The Ant Games are ready!": a small see-through card over the hotbar, where tips appear too, with the way there.
+-- "The Ant Games are ready!", "Your group gift is ready!": a small see-through card over the hotbar, where tips appear too,
+-- with the way there.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Minigames = require(ReplicatedStorage.Shared.Config.Minigames)
 local Clock = require(ReplicatedStorage.Shared.Util.Clock)
@@ -13,6 +14,15 @@ local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
 export type Notice = { leave: () -> () }
+export type News = {
+	name: string,
+	title: string,
+	hint: string,
+	prize: string,
+	icon: string,
+	tone: string,
+	travel: (Ui.Button?, (() -> ())?) -> (), -- the way there
+}
 local GamesNotice = {}
 local LEAVE = 0.18
 
@@ -33,15 +43,42 @@ function GamesNotice.travel(button: Ui.Button?, arrived: (() -> ())?)
 	end, "Teleport", "trial")
 end
 
-function GamesNotice.show(layer: Frame, done: () -> ()): Notice
+GamesNotice.GAMES = {
+	name = "GamesNotice",
+	title = `The {Minigames.NAME} are ready!`,
+	hint = "Play and win prizes!",
+	prize = "Then spin the wheel!",
+	icon = "trial",
+	tone = "honey",
+	travel = GamesNotice.travel,
+} :: News
+GamesNotice.GIFT = {
+	name = "GiftNotice",
+	title = "Your group gift is ready!",
+	hint = "It waits beside your gate.",
+	prize = "Free, every 30 minutes!",
+	icon = "gift",
+	tone = "berry",
+	travel = function(button, arrived)
+		Actions.send(button, function()
+			Bridge.sound:Fire("travel")
+			Bridge.open:Fire(nil)
+			if arrived then
+				arrived()
+			end
+		end, "Teleport", "gift")
+	end,
+} :: News
+
+function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 	local compact = View.compact
 	local tall = if compact then 104 else 98
 	local wide = 600
 	local cross = if compact then View.touch else 44 -- the area to tap; the mark itself is small
 	local go = 184
-	local tone = Theme.tones.honey
+	local tone = Theme.tones[news.tone]
 	local root = Ui.frame({
-		Name = "GamesNotice",
+		Name = news.name,
 		AnchorPoint = Vector2.new(0.5, 1),
 		-- a little to the right, clear of the row of countdowns
 		Position = if compact then UDim2.new(0.5, 90, 1, -112) else UDim2.new(0.5, 200, 1, -122),
@@ -50,7 +87,7 @@ function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 	local pop = Instance.new("UIScale")
 	pop.Parent = root
 	local left = tall + 10
-	local prize = Ui.label("Then spin the wheel!", 20, {
+	local prize = Ui.label(news.prize, 20, {
 		Name = "Prize",
 		Position = UDim2.fromOffset(left, tall / 2 + 17),
 		Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
@@ -66,13 +103,13 @@ function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 	}, {
 		Ui.corner(22),
 		Ui.stroke(3, tone.light, 0.1),
-		Ui.fit(`The {Minigames.NAME} are ready!`, 27, {
+		Ui.fit(news.title, 27, {
 			Name = "Title",
 			Position = UDim2.fromOffset(left, tall / 2 - 43),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
 			ZIndex = 3,
 		}, 3),
-		Ui.fit("Play and win prizes!", 21, {
+		Ui.fit(news.hint, 21, {
 			Name = "Hint",
 			Position = UDim2.fromOffset(left, tall / 2 - 10),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
@@ -81,9 +118,9 @@ function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 		}, 2.5),
 		prize,
 	})
-	-- the host looks out over the edge
+	-- the host, or the present, looks out over the edge
 	local size = tall + 22
-	Icons.view("trial", {
+	Icons.view(news.icon, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0, tall / 2 + 2, 1, -2),
 		Size = UDim2.fromOffset(size, size),
@@ -117,7 +154,7 @@ function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 		ZIndex = 3,
 		Parent = plate,
 	}, function(button)
-		GamesNotice.travel(button, done)
+		news.travel(button, done)
 	end)
 	local close, mark = Ui.pressable({
 		Name = "Close",

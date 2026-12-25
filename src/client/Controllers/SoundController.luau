@@ -63,6 +63,9 @@ local CLIPS: { [string]: Clip } = {
 	lost = { volume = 0.5, gap = 1 },
 	bite = { volume = 0.35, gap = 0.07, spread = 0.18 },
 	spit = { volume = 0.35, gap = 0.08, spread = 0.15 },
+	-- the ants beside the player in the challenge: up to a dozen of them, so quieter and never in a rush
+	helpbite = { volume = 0.26, slice = "bite", gap = 0.11, spread = 0.26 },
+	helpspit = { volume = 0.24, slice = "spit", gap = 0.13, spread = 0.22 },
 	splat = { volume = 0.5, gap = 0.1, spread = 0.12 },
 	zap = { volume = 0.32, gap = 0.08, spread = 0.15 },
 	heal = { volume = 0.3, gap = 0.2, spread = 0.08 },
@@ -101,6 +104,13 @@ local CLIPS: { [string]: Clip } = {
 	star = { volume = 0.45, stand = "collect", gap = 0.03, spread = 0 },
 	wheelspin = { volume = 0.5, stand = "travel" },
 	wheelstop = { volume = 0.6, stand = "built" },
+	-- the group's gift: ready, the ant beside it says hello, the box hops, and opens
+	giftready = { volume = 0.5, slice = "coin", file = PING, spread = 0, notes = { 1, 1.26, 1.5, 2 } },
+	gifthop = { volume = 0.22, slice = "place", file = SNAP, speed = 1.5, gap = 0.4, spread = 0.12 },
+	-- the wishing well: a coin leaves the hand, the water takes it, and more luck
+	wellthrow = { volume = 0.35, slice = "travel", file = SWOOSH, speed = 1.5, spread = 0.12 },
+	wellcoin = { volume = 0.4, slice = "coin", file = PING, speed = 1.3, spread = 0.08 },
+	giftopen = { volume = 0.6, slice = "built", file = SNAP, speed = 0.9 },
 	-- the Amber Rain
 	rainstart = { volume = 0.6, stand = "festive", gap = 3 },
 	tokenland = { volume = 0.22, stand = "tick", speed = 1.5, gap = 0.07, spread = 0.2 },

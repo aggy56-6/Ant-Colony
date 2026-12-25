@@ -1,6 +1,6 @@
 --!strict
 -- Lights the yard and makes sure there is one. A yard saved into the place wins, so it can be edited by hand; one from
--- before the challenge gets its mound added.
+-- before the challenge or the wishing well gets them added.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -18,6 +18,9 @@ function WorldService.Init()
 	end
 	if not saved:FindFirstChild("Mound") then
 		WorldModel.mound(saved)
+	end
+	if not saved:FindFirstChild("Well") then
+		WorldModel.well(saved)
 	end
 	local version = saved:GetAttribute("Version")
 	if RunService:IsStudio() and version and version ~= WorldModel.VERSION then

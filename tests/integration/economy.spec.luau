@@ -521,9 +521,9 @@ return {
 		c:set({ "claims" }, {})
 		local h2, p2, c2 = rejoin(h, p, 60)
 		local out = c2.data.derived.output
-		t.eq({ out[vat].crew, out[vat].jobs }, { 8, 70 }, "the best one gets everybody there is")
+		t.eq({ out[vat].crew, out[vat].jobs }, { 8, 81 }, "the best one gets everybody there is")
 		t.ok(out[vat].rate > 0)
-		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 29 })
+		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 33 })
 		t.ok(c2.data.buildings[vault].stored >= 50, "what was made is still there")
 		t.eq(c2.data.materials.honey, 5)
 		t.ok(h2:request(p2, "Collect", vault))

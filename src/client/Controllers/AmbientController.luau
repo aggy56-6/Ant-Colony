@@ -18,6 +18,7 @@ local Keepers = require(Client.World.Keepers)
 local GameHost = require(Client.World.GameHost)
 local Walkers = require(Client.World.Walkers)
 local Weather = require(Client.World.Weather)
+local WishingWell = require(Client.World.WishingWell)
 
 local FLYING_WEATHER = { seeds = true, petals = true, pollen = true }
 local AmbientController = {}
@@ -41,6 +42,8 @@ local function arrived(piece: Instance)
 		openMarket(piece)
 	elseif piece.Name == "Mound" then
 		GameHost.open(piece :: Model)
+	elseif piece.Name == "Well" then
+		WishingWell.attach(piece :: Model)
 	end
 end
 
@@ -69,7 +72,9 @@ function AmbientController.Start()
 	State.observe("world.nightMarket.open", sky)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		local screen = prompt:GetAttribute("Screen")
-		if type(screen) == "string" then
+		if screen == "well" then
+			WishingWell.open()
+		elseif type(screen) == "string" then
 			Bridge.open:Fire(screen)
 		end
 	end)

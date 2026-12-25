@@ -371,6 +371,7 @@ local Tracking = {
 		BuildingService = { sku = "land", kind = "Shop" },
 		ResearchService = { sku = "research", kind = "Shop" },
 		CraftService = { sku = "crafting", kind = "Shop" },
+		WellService = { sku = "wishing_well", kind = "Shop" },
 		QueenService = { sku = "queens", kind = "Shop" },
 		SupercolonyService = { sku = "supercolony", kind = "Shop" },
 	} :: { [string]: Flow },

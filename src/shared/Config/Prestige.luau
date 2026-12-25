@@ -28,7 +28,7 @@ local Prestige = {
 	HOLD = 2, -- seconds to hold the button
 
 	-- What a level multiplies, again and again, up to `most`
-	SHOP_LUCK = { each = 1.15, most = 10 },
+	SHOP_LUCK = { each = 1.25, most = 20 },
 	QUEEN_LUCK = { each = 1.15, most = 10 },
 	-- What a level adds to 1 or to nothing, for `most` levels
 	INCOME = { each = 0.25, most = 100 },

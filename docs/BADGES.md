@@ -11,7 +11,7 @@ Twenty badges, easiest first. The code is finished: a badge starts working as so
 **Cost:** five a day are free for each game (the day starts at midnight GMT); each one after that costs 100 Robux. Do five a day as in the "Day" column and all twenty are free. All at once would cost 1,500 Robux. [Roblox's page](https://create.roblox.com/docs/production/publishing/badges)
 
 ## The list
-**Done:** the five of day 1, ids filled in. **Missing:** the 15 of days 2 to 4.
+**Done:** the ten of days 1 and 2, ids filled in. **Missing:** the ten of days 3 and 4.
 
 | Day | Name | Description | Icon idea | Level | Key |
 | --- | --- | --- | --- | --- | --- |

@@ -812,7 +812,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Right",
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -MARGIN, 1, -8 - View.jump),
-		Size = UDim2.fromOffset(300, 330),
+		Size = UDim2.fromOffset(326, 330),
 		Parent = root,
 	}, {
 		Ui.list("y", if compact then 5 else 8, {

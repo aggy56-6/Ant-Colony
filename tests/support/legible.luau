@@ -5,6 +5,7 @@ local layout = require("./layout")
 local TextFit, get = layout.TextFit, layout.get
 
 local LEGIBLE = { mouse = 9.5, touch = 9 } -- pixels of the screen; a phone's are finer
+local LARGE = 14 / 1080 -- of the height of a large screen: people sit further from those
 local SAFE_WIDE, SAFE_TALL = TextFit.WIDE, TextFit.TALL -- Roblox rounds letters, so words need a little room to spare
 local FAR = 1e6
 local SHIFT = { Left = 0, Center = 0.5, Right = 1, Top = 0, Bottom = 1 }
@@ -26,7 +27,7 @@ end
 
 return function(h, player, touch)
 	local found = {}
-	local least = if touch then LEGIBLE.touch else LEGIBLE.mouse
+	local least = if touch then LEGIBLE.touch else math.max(LEGIBLE.mouse, h.viewport.Y * LARGE)
 	local screen = { 0, 0, h.viewport.X, h.viewport.Y }
 	for _, gui in layout(h, player) do
 		local things = {} -- in the order they are painted

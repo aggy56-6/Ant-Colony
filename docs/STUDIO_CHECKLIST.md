@@ -162,3 +162,11 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - `/gift`, then walk to your gate. Good: the keeper waves and the box hops.
 - `/bots 3`. Good: a badge with a number stands over each wild base, on the map and in the ranking.
 - When your land is attacked, press Defend. Good: every army goes.
+
+## Wishing well and the fixes around it
+
+- Walk to the well beside the shop and press the prompt. Good: the camera glides to the water, every coin flies in with a splash, fast throwing pulls the camera closer, the tenth coin lights the well up. Leave: camera and buttons are back. Report: anything that stays hidden, or a camera that is stuck.
+- Throw ten Sugar coins, then wait for the restock. Good: each one is dearer, the message says how much luckier the shop is, and the price starts over.
+- Open the Night Market, the shop and the Stash five times each and scroll at once. Report: any list that doesn't move.
+- Play the Ant Race. Good: some ants are always near you, and you can still win.
+- Last Ant Standing with helpers: you hear their bites. Group gift: a chime and a card with Teleport when it is ready, a thump at each hop, a cheer when it opens.

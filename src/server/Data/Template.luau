@@ -89,6 +89,7 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 		eggs = {},
 		member = { day = 0, was = false },
 		groupGift = { readyAt = 0, count = 0 },
+		well = { round = 0, thrown = 0, base = 0 },
 		kept = {},
 		dug = {},
 		everBuilt = {},
@@ -103,6 +104,19 @@ local migrations: { [number]: (any) -> () } = {
 	[1] = function(saved)
 		for _, b in saved.buildings or {} do
 			b.x, b.z = math.floor(b.x * 1.5), math.floor(b.z * 1.5)
+		end
+	end,
+	-- Buildings bought with Sugar had been guessed into the permanent stash. They stay, as ordinary ones. Written before
+	-- the first Robux product was on sale, so nothing anybody paid for can be among them.
+	[2] = function(saved)
+		if not saved.kept then
+			return -- worked out below, without a guess
+		end
+		local level = if saved.prestige then saved.prestige.level or 0 else 0
+		for _, id in Prestige.unguess(saved.kept, level) do
+			if saved.dug then
+				Permanent.settle(saved, id)
+			end
 		end
 	end,
 }
@@ -125,6 +139,7 @@ local RECORDS = {
 	"prestige",
 	"member",
 	"groupGift",
+	"well",
 }
 
 -- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it

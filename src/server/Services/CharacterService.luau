@@ -1,8 +1,9 @@
 --!strict
--- Avatar spawning, walk speed, the Home / Market / Picnic / challenge teleports and the visits from the war map.
+-- Avatar spawning, walk speed, the Home / Market / Picnic / challenge / group gift teleports and the visits from the war map.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
+local Gift = require(Shared.Config.GroupGift)
 local Territories = require(Shared.Config.Territories)
 local Game = require(Shared.Config.Game)
 local Types = require(Shared.Types)
@@ -154,6 +155,16 @@ function CharacterService.Start()
 			return moveTo(
 				colony,
 				Territories.MOUND * CFrame.new(0, HEIGHT, -28) * CFrame.Angles(0, math.pi, 0)
+			)
+		end
+		if where == "gift" then -- before the present beside their own gate, facing it
+			return moveTo(
+				colony,
+				Territories.plotCFrame(tonumber(colony.slot) :: number)
+					* CFrame.new(Gift.AT)
+					* CFrame.Angles(0, Gift.TURN, 0)
+					* CFrame.new(0, HEIGHT, -11)
+					* CFrame.Angles(0, math.pi, 0)
 			)
 		end
 		return moveTo(colony, CFrame.new(0, HEIGHT, 70))

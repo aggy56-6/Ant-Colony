@@ -35,6 +35,12 @@ local function fit(t: number): (number, number)
 	return 0, if turn < 1 then sin(turn * pi) * 1.3 elseif turn < 2 then sin((turn - 1) * pi) * 0.7 else 0
 end
 
+-- How many times it has come down from a hop until then: a step up is a landing, to be heard.
+function GiftPoses.landings(t: number): number
+	local k = t % ROUND
+	return t // ROUND * 2 + (if k >= RATTLE + HOP * 2 then 2 elseif k >= RATTLE + HOP then 1 else 0)
+end
+
 function GiftPoses.present(rig: Rig.Rig, t: number, senses: Senses): CFrame
 	local party = senses.party
 	local rattle, hop = fit(t)

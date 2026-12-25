@@ -10,6 +10,7 @@ local ORDER = {
 	"IndexService",
 	"MarketService",
 	"ProductionService",
+	"WellService",
 	"ShopService",
 	"ResearchService",
 	"QueenService",

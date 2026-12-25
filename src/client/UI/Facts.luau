@@ -77,7 +77,7 @@ function Facts.headline(def: Types.BuildingDef): Fact
 	elseif def.tag == "storage" then
 		return {
 			icon = "stash",
-			text = `Room for {Format.short(Game.BASE["storage.cap"])} more goods, more with research`,
+			text = `Room for {Format.short(Game.BASE["storage.cap"])} goods`,
 		}
 	elseif def.aura then
 		return { icon = "speed", text = `Reaches {def.aura.radius} tiles` }
@@ -94,7 +94,7 @@ end
 function Facts.compare(def: Types.BuildingDef): Fact?
 	local power = Units.powers[def.unit or ""]
 	if power and power.kind == "champion" then
-		return { icon = "mandibles", text = "Always beats your best soldier" }
+		return { icon = "mandibles", text = "Beats your best soldier" }
 	elseif not def.unit or not def.amber then
 		return nil
 	elseif Units.byId[def.unit].class == "support" then
@@ -218,16 +218,16 @@ function Facts.building(def: Types.BuildingDef, mutation: Mutations.MutationDef?
 		})
 	end
 	if def.majors and def.majors > 0 then
-		table.insert(out, { icon = "worker", text = `Room for {def.majors} majors` })
+		table.insert(out, { icon = "worker", text = `{def.majors} can be super workers` })
 	end
 	if def.prestige and def.aura then
 		local more = pct(def.aura.pct)
 		table.insert(out, {
 			icon = "speed",
 			text = if def.aura.stat == "forage.rate"
-				then `Foragers nearby work {more} faster`
-				elseif def.aura.stat == "unit.hp" then `Soldiers from nearby are {more} tougher`
-				else `Soldiers from nearby hit {more} harder`,
+				then `{more} faster foragers`
+				elseif def.aura.stat == "unit.hp" then `{more} tougher soldiers`
+				else `{more} stronger hits`,
 		})
 	end
 	if def.tag == "storage" and def.aura then

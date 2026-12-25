@@ -314,8 +314,9 @@ return {
 	["a yard saved into the place is kept"] = function(t)
 		local w = boot()
 		local added = w.workspace.World:GetChildren()
-		t.eq(#added, 1, "only the mound of the challenge, which older yards lack")
+		t.eq(#added, 2, "only the mound of the challenge and the well, which older yards lack")
 		t.eq(added[1].Name, "Mound")
+		t.eq(added[2].Name, "Well")
 	end,
 	["six grown colonies stay inside the part budget, nearest in full detail"] = function(t)
 		local w = boot({ bots = false }) -- wild ones would dig on in the same plots

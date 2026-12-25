@@ -313,6 +313,7 @@ export type Profile = {
 	prestige: { level: number, earned: number, built: number, paid: number },
 	eggs: { [string]: number }, -- queen eggs waiting to be hatched, by kind from Config/Eggs
 	groupGift: { readyAt: number, count: number }, -- the gift beside the gate, see Config/GroupGift; 0 = not started
+	well: { round: number, thrown: number, base: number }, -- coins thrown for Sugar until the restock at `round`, see Logic/Well
 	member: { day: number, was: boolean }, -- UTC day of the last gift for subscribers; whether the player was one last time
 	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash
 	dug: { [string]: number }, -- permanent copies that were finished once and stand at once from then on; see Logic/Permanent
@@ -529,6 +530,7 @@ export type PublicRaid = {
 }
 export type LeaderRow = {
 	name: string,
+	prestige: number?, -- how often they started over
 	sugar: number,
 	kills: number,
 	conquered: number,
@@ -546,7 +548,10 @@ export type WorldState = {
 	raids: { [string]: PublicRaid }, -- on their way to a player, or there
 	leaders: { [string]: LeaderRow },
 	rain: RainState?, -- while the Amber Rain falls
+	well: WellState,
 }
+-- The wishing well: coins of the whole yard since the last restock, and who threw the last one (user id, name).
+export type WellState = { coins: number, by: string?, name: string? }
 -- Worth of the tokens the yard has collected, and wants to; the best collectors, best first.
 export type RainState = { goal: number, total: number, top: { RainRow } }
 export type RainRow = { id: string, name: string, tokens: number }

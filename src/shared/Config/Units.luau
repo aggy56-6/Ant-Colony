@@ -28,7 +28,7 @@ local rows: { { any } } = {
 	{ "dragonfly", "Dragonfly", "flying", 6, 1900, 240, 0.8, 20, 42, 3, 0, true, true, "spit", 0, "dragonfly", 1.6 },
 	{ "stag_beetle", "Stag Beetle", "heavy", 7, 4200, 380, 1.3, 7, 15, 3.6, 5, false, true, "melee", 0, "stag", 1.7 },
 	{ "firefly", "Firefly Lancer", "flying", 7, 3400, 300, 0.7, 28, 28, 2.2, 0, true, true, "beam", 0, "firefly", 1.5 },
-	{ "banner_major", "Banner Major", "support", 7, 5200, 180, 1.2, 6, 14, 3, 0, false, true, "melee", 0, "major", 1.8 },
+	{ "banner_major", "Banner Bearer", "support", 7, 5200, 180, 1.2, 6, 14, 3, 0, false, true, "melee", 0, "major", 1.8 },
 	{ "scorpion", "Scorpion", "artillery", 8, 4600, 900, 2.6, 60, 12, 4, 10, true, true, "glob", 0, "scorpion", 1.7 },
 	{ "mantis", "Mantis", "heavy", 8, 7500, 820, 1.0, 10, 20, 3.6, 0, true, true, "melee", 0, "mantis", 1.7 },
 	{ "tarantula", "Tarantula", "heavy", 9, 13500, 1250, 1.2, 9, 17, 5, 8, false, true, "sting", 0, "spider", 1.8 },

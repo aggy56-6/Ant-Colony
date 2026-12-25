@@ -2,6 +2,7 @@
 -- Assembles the whole static yard. Deterministic: the same map on every server.
 local Types = require(script.Parent.Parent.Types)
 local Territories = require(script.Parent.Parent.Config.Territories)
+local Well = require(script.Parent.Parent.Config.Well)
 local Kit = require(script.Parent.Kit)
 local Layout = require(script.Layout)
 local Ground = require(script.Ground)
@@ -10,6 +11,7 @@ local Clutter = require(script.Clutter)
 local Scatter = require(script.Scatter)
 local Market = require(script.Market)
 local Mound = require(script.Mound)
+local WishingWell = require(script.WishingWell)
 
 type Site = (Model, number, Random) -> () -- built around the origin, -Z pointing away from the Picnic
 local sites: { [string]: Site } = {
@@ -22,7 +24,7 @@ local sites: { [string]: Site } = {
 }
 
 -- Raise it with every change to the yard: places keep a saved copy, and this tells them theirs is old.
-local VERSION = 3
+local VERSION = 4
 
 local World = { Layout = Layout, VERSION = VERSION }
 
@@ -49,6 +51,14 @@ function World.mound(parent: Instance)
 	mound.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	mound:PivotTo(Territories.MOUND)
 	mound.Parent = parent
+end
+
+-- The wishing well beside the shop. The same goes for it.
+function World.well(parent: Instance)
+	local well = WishingWell.build()
+	well.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	well:PivotTo(Territories.MARKET * Well.SPOT)
+	well.Parent = parent
 end
 
 function World.build(parent: Instance)
@@ -83,6 +93,7 @@ function World.build(parent: Instance)
 	market:PivotTo(Territories.MARKET)
 	market.Parent = parent
 	World.mound(parent)
+	World.well(parent)
 	layer("Scatter", false, Scatter)
 end
 
