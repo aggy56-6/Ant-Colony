@@ -335,7 +335,7 @@ return {
 		end
 	end,
 	["mutations are told in plain words and in the building's own numbers, all from Config"] = function(t)
-		local h, Facts, me = setup()
+		local Facts, me, _, h = setup()
 		local Mutations, Buildings = h:shared("Config/Mutations"), h:shared("Config/Buildings")
 		local all, gilded = 0, Mutations.byId.gilded
 		for _, m in Mutations.list do
@@ -344,7 +344,10 @@ return {
 		t.near(all, 1, 1e-9)
 		local pile, den = Buildings.get("crumb_pile"), Buildings.get("soldier_den")
 		t.eq(Facts.mutated(pile, gilded), `Gilded: makes {gilded.mult}x the goods`)
-		t.eq(Facts.mutated(den, gilded), `Gilded: soldiers {math.round((gilded.soldiers - 1) * 100)}% stronger`)
+		t.eq(
+			Facts.mutated(den, gilded),
+			`Gilded: soldiers {math.round((gilded.soldiers - 1) * 100)}% stronger`
+		)
 		me.buildings = {
 			["1"] = { id = "mutation_pool", x = 10, z = 10, rot = 0, built = true },
 			["2"] = { id = "crumb_pile", x = 20, z = 10, rot = 0, built = true },
