@@ -6,12 +6,22 @@ Read this first in a new chat, then `ARCHITECTURE.md`. The [Miro board](https://
 
 A Roblox game where every player runs an ant colony in a shared yard for six. Inspired by Mini War, with original names, art, text and code. The owner tests in Roblox Studio on Windows; code is written in the cloud and arrives through GitHub and Rojo.
 
-## Where it stands (December 24, 2026)
+## Where it stands (December 25, 2026)
 
-Pull requests 1 to 8 are merged into `research/mini-war`. Pull request 10, prestige, spells and release polish, is the newest (check whether it is merged). The game is not released; the owner wants to launch within days.
+Pull requests 1 to 10 are merged into `research/mini-war`. Pull request 12, launch polish, is the newest (check whether it is merged). The game is not released; the owner wants to launch within days.
+
+Pull request 12 brought (details in `ARCHITECTURE.md`):
+- **Prestige roadmap** (`Config/Prestige.NEEDS`, `ROADMAP`): ten levels from 5B to 25 Quadrillion Sugar, about 140 h of play in all by simulation, each with a reward of its own: seven buildings nobody else has (`Config/Rebirths`) and queen eggs (`Config/Eggs`: Silver = Rare or better, Golden = Epic, Diamond = Legendary). A film plays (`World/PrestigeFilm`). `/prestige` and `/egg golden` in Studio.
+- **Permanent stash** (`Logic/Permanent`, `UI/KeepPicker`): a tab in the Stash. One building may be picked at each prestige; what was built once stands at once.
+- **Shop**: Legendary and better come one at a time and rarely, whatever the player's tier; luck counts for less (`lune run tools/stock`).
+- **Ant Games**: Last Ant Standing needs a queen; the other three share one rest of 25 minutes. The wheel gives more Sugar and Amber, half as many buildings. The race's other ants keep up.
+- **Amber Rain**: an amber sky and fog, its own tune over all others, 110 seconds.
+- **Wild colonies**: levels I to III are weaker, IV and V as before. A badge shows the level everywhere (`UI/WildBadge`).
+- "YOUR COLONY WORKS OFFLINE" around Roblox's own menu (`OfflineController`), Defend sends every army, smaller circles on the yard map, the Mutation Pool explains itself, a new keeper for the group's gift.
+- The group's id is set. Codes: `CODES.md`.
 
 Pull request 10 brought (details in `ARCHITECTURE.md`):
-- **Prestige** (`Config/Prestige`, `PrestigeService`, `Data/Rebirth`): from 10B Sugar of sales, then 4 times as much each time; about 2 to 3 days at 4 hours a day. Skills, queens, Amber and everything paid for or given stay. Each level multiplies shop and queen luck by 1.15. `/prestige` in Studio. New saved fields need a line in `Rebirth.fate`; new gifts of buildings pass `gift = true` to `BuildingService.addItem`.
+- **Prestige** (`Config/Prestige`, `PrestigeService`, `Data/Rebirth`): start over for lasting boosts. Skills, queens, Amber and everything paid for or given stay. Each level multiplies shop and queen luck by 1.15. `/prestige` in Studio. New saved fields need a line in `Rebirth.fate`; new gifts of buildings pass `gift = true` to `BuildingService.addItem`.
 - **Spells** (`Config/Spells`, `SpellService`, `SpellController`): one for each queen, 4 minutes of rest for all together.
 - **Amber Rain** (`Config/Rain`, `RainService`, `World/AmberRain`): tokens for the whole yard, at most 28 Amber for a player.
 - Events, bosses and the Night Market have a big popup (`EventController`). Raids and their notices wait for lessons; every lesson has a `goal`, and a spec plays all of them on a poor and a rich save.
@@ -44,12 +54,11 @@ Before that, pull request 7 brought:
 - An owner console (Settings > Owner console): gifts, events, raids, messages to one or all servers, kick, ban. `AdminService` checks every request against the owner of the game on Roblox; in Studio everybody may use it.
 - The changelog for testers: `docs/changelogs/2026-12-24.md`.
 
-**Nothing of pull requests 5, 7 and 10 has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`.
+**Nothing of pull requests 5, 7, 10 and 12 has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`.
 
 Waiting for the owner:
 - Sound: `effects_more` and the newer music stay silent in the game although their ids are in. Probably a missing permission on Roblox: steps in `AUDIO.md`. `effects_new.ogg` has to be uploaded.
 - Pictures: `sheet_8.png` has to be uploaded again (the copy on Roblox lost its transparency; until then those models are drawn live) and `sheet_12.png` for the first time. The other sheets must not change (`PICTURES.md`).
-- The Roblox group's id for `Config/GroupGift.GROUP`. Until then the gift is hidden in the published game, unless the group owns the game.
 - Create the products and the other 15 badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 

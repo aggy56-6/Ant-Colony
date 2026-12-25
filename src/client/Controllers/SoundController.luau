@@ -117,6 +117,9 @@ local CLIPS: { [string]: Clip } = {
 	spellhit = { volume = 0.75, stand = "slam", speed = 0.8, gap = 0.1 },
 	spellready = { volume = 0.45, stand = "notify", spread = 0 },
 	prestige = { volume = 0.75, stand = "queen", spread = 0 },
+	rebirth = { volume = 0.75, stand = "prestige", spread = 0 }, -- the whole of the prestige film
+	eggcrack = { volume = 0.55, stand = "dig", gap = 0.1 },
+	egghatch = { volume = 0.7, stand = "queen", spread = 0 },
 }
 local FALLBACK = PING -- if a client ever stops shipping one of the others
 local MIN_GAP = 0.05 -- the same sound twice in one frame is only louder
@@ -130,6 +133,8 @@ local FIGHT = { bite = 1, spit = 1, splat = 2, zap = 1, slam = 3, poof = 1 } :: 
 local HEAT_BATTLE, HEAT_FADE, HEAT_MAX = 14, 2, 30 -- how much fighting starts battle music, and how fast it is forgotten
 local BATTLE_LEAST = 14 -- seconds
 local CROSSFADE = 2.5
+local CUT = 0.4 -- seconds: the Amber Rain's tune takes over at once
+local TAKEOVER = "shower"
 local MUSIC_VOLUME, AMBIENCE_VOLUME = 0.55, 0.5
 
 local SoundController = {}
@@ -256,7 +261,7 @@ local function track(name: string, group: SoundGroup): Track?
 	return { sound = sound, length = Map.lengths[name] or 60, tween = nil }
 end
 
-local function fade(t: Track, volume: number)
+local function fade(t: Track, volume: number, seconds: number)
 	if t.tween then
 		t.tween:Cancel()
 	end
@@ -264,7 +269,7 @@ local function fade(t: Track, volume: number)
 		t.sound.TimePosition = 0
 		t.sound:Play()
 	end
-	local tween = TweenService:Create(t.sound, TweenInfo.new(CROSSFADE), { Volume = volume })
+	local tween = TweenService:Create(t.sound, TweenInfo.new(seconds), { Volume = volume })
 	t.tween = tween
 	tween.Completed:Connect(function(state)
 		if state == Enum.PlaybackState.Completed and volume == 0 then
@@ -275,23 +280,23 @@ local function fade(t: Track, volume: number)
 end
 
 -- Plays one of its tracks at a time, sliding from one to the next.
-local function deck(names: { string }, group: SoundGroup, volume: number): (string) -> ()
+local function deck(names: { string }, group: SoundGroup, volume: number): (string, number?) -> ()
 	local tracks: { [string]: Track } = {}
 	for _, name in names do
 		tracks[name] = track(name, group) :: any
 	end
 	local current = ""
-	return function(name: string)
+	return function(name: string, seconds: number?)
 		if name == current then
 			return
 		end
 		local from, to = tracks[current], tracks[name]
 		current = name
 		if from then
-			fade(from, 0)
+			fade(from, 0, seconds or CROSSFADE)
 		end
 		if to then
-			fade(to, volume)
+			fade(to, volume, seconds or CROSSFADE)
 		end
 	end
 end
@@ -311,7 +316,10 @@ local gameTune: string? = nil -- the tune of the game being played
 
 -- What the music should be about right now.
 function SoundController.mood(world: any, fighting: boolean): string
-	if gameTune then
+	local event = world.event and world.event.id
+	if event == TAKEOVER and here.music_amber then
+		return "amber" -- over a game, a battle, a boss and the night
+	elseif gameTune then
 		return gameTune
 	elseif world.boss then
 		return "boss"
@@ -320,7 +328,7 @@ function SoundController.mood(world: any, fighting: boolean): string
 	elseif world.nightMarket and world.nightMarket.open then
 		return "night"
 	end
-	return PARTIES[(world.event and world.event.id) or ""] or "day"
+	return PARTIES[event or ""] or "day"
 end
 
 function SoundController.weather(world: any): string
@@ -371,14 +379,14 @@ local function conduct(music: SoundGroup, ambience: SoundGroup)
 			end
 			tune(if here[day] then day elseif here.music_day1 then "music_day1" else "music_day2")
 		else
-			tune("music_" .. mood)
+			tune("music_" .. mood, if mood == "amber" then CUT else nil)
 		end
 		local weather = SoundController.weather(State.world)
 		air(if here[weather] then weather else "ambience_meadow")
-		for _ = 1, 4 do -- a game's tune starts and ends with it
-			local was = gameTune
+		local was, event = gameTune, State.world.event.id
+		for _ = 1, 4 do -- the tune of a game or an event starts and ends with it
 			task.wait(0.25)
-			if gameTune ~= was then
+			if gameTune ~= was or State.world.event.id ~= event then
 				break
 			end
 		end

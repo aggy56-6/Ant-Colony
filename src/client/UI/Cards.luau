@@ -8,6 +8,7 @@ local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
+local Bridge = require(script.Parent.Parent.Bridge)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
@@ -23,6 +24,7 @@ export type Card = {
 	root: Frame,
 	footer: Frame, -- holds the action buttons, View.touch high
 	setBadge: (string?, Color3?) -> (), -- top right, e.g. stock
+	setNote: (string?, string?, string?) -> (), -- over the foot of the picture: words, icon, tone
 	setPitch: (string) -> (), -- the line that sells it, made for this player
 	setStamp: (string?, string?, string?) -> (), -- why it cannot be had: words, tone, and a line underneath
 	cheer: (string) -> (), -- jumps and spins, with a word flying up
@@ -33,8 +35,12 @@ local SPARKLES =
 	{ Epic = 2, Legendary = 3, Mythic = 4, Secret = 4, Divine = 5, Titan = 5 } :: { [string]: number }
 local RAINBOW = { Mythic = true, Secret = true, Divine = true, Titan = true } :: { [string]: boolean }
 -- Rarity colours as cards wear them. Common is grey everywhere else, which looks switched off at this size.
-local TINT =
-	{ Common = Color3.fromRGB(150, 172, 222), Secret = Color3.fromRGB(92, 84, 128) } :: { [string]: Color3 }
+-- Rebirth is no rarity but a page of the Index.
+local TINT = {
+	Common = Color3.fromRGB(150, 172, 222),
+	Secret = Color3.fromRGB(92, 84, 128),
+	Rebirth = Color3.fromRGB(255, 116, 48),
+} :: { [string]: Color3 }
 local GAP = 14
 local PAD = 9
 local ROW = 32 -- a line of facts and the gap under it
@@ -78,6 +84,23 @@ function Cards.short(button: Ui.Button): (number?) -> ()
 		line.Visible = missing ~= nil
 		line.Text = if missing then `Need {Format.short(math.ceil(missing))} more` else ""
 		row.Size = UDim2.new(1, 0, 1, if missing then -line.Size.Y.Offset + 3 else 0)
+	end
+end
+
+-- "What?" on the building whose sentence is not enough: the whole story, before anyone pays for it.
+function Cards.explain(def: Types.BuildingDef, props: Ui.Props)
+	if def.tag == "mutate" then
+		local button = Ui.button("What?", "plum", {
+			Name = "Mutations",
+			Size = UDim2.fromOffset(
+				if View.compact then 110 else 84,
+				if View.compact then View.touch else 40
+			),
+			TextSize = 23,
+		}, function()
+			Bridge.mutations:Fire()
+		end)
+		Ui.apply(button.root, props)
 	end
 end
 
@@ -175,7 +198,31 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		ZIndex = 4,
 	}, { Ui.corner(13) })
 
+	local NOTE = math.max(26, View.least + 11)
+	local noteText = Ui.label("", math.max(19, View.least), {
+		LayoutOrder = 2,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.new(0, 0, 1, 0),
+		TextTruncate = Enum.TextTruncate.None,
+	}, 2.5)
+	local note = Ui.frame({
+		Name = "Note",
+		AutomaticSize = Enum.AutomaticSize.X,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromOffset(PAD + wellWidth + 4, PAD + wellHeight + 1),
+		BackgroundColor3 = Theme.white,
+		Size = UDim2.fromOffset(0, NOTE),
+		Visible = false,
+		ZIndex = 6,
+	}, { Ui.round(), Ui.stroke(2.5), Ui.pad(0, 10, 0, 4), Ui.list("x", 3), noteText })
+
 	local overlay = Ui.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 4 })
+	Cards.explain(def, {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromOffset(PAD + wellWidth - 4, PAD + wellHeight - 4),
+		ZIndex = 7,
+		Parent = overlay,
+	})
 	local footer = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, if wide then textX else PAD, 1, -PAD),
@@ -298,6 +345,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		chips,
 		footer,
 		stamp,
+		note,
 	})
 	if wide then
 		Ui.fit(
@@ -348,6 +396,23 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 			badge.Visible = text ~= nil
 			badgeText.Text = text or ""
 			badge.BackgroundColor3 = tint or Theme.soil
+		end,
+		setNote = function(text: string?, icon: string?, tone: string?)
+			local key = `{text}|{icon}|{tone}`
+			if note:GetAttribute("Key") == key then
+				return
+			end
+			note:SetAttribute("Key", key)
+			note.Visible = text ~= nil
+			noteText.Text = text or ""
+			note.BackgroundColor3 = Theme.tones[tone or "plum"].lip
+			local old = note:FindFirstChild("Icon")
+			if old then
+				old:Destroy()
+			end
+			if icon then
+				Icons.at(icon, NOTE - 2, { Name = "Icon", LayoutOrder = 1, Parent = note })
+			end
 		end,
 		-- Swaps the line that sells it for what it would do for this player.
 		setPitch = function(text: string)

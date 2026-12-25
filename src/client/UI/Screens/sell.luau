@@ -10,6 +10,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
 local Rarity = require(Shared.Config.Rarity)
 local Economy = require(Shared.Logic.Economy)
+local Permanent = require(Shared.Logic.Permanent)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
@@ -234,7 +235,7 @@ local function buildingsTab(ctx: Window.Context)
 			local have = stashed(def.id)
 			local _, uid = standing(def.id)
 			-- a spare cheap one goes at once; a dear one, or one in use, asks for a second press
-			if (have == 0 or rank >= 3) and not certain("one") then
+			if (have == 0 or rank >= 3 or Permanent.loses(State.me, def.id, 1)) and not certain("one") then
 				return
 			end
 			if have > 0 then
@@ -270,11 +271,24 @@ local function buildingsTab(ctx: Window.Context)
 			local have = stashed(def.id)
 			local badge = if have > 0 then `x{have}` else `{standing(def.id)} placed`
 			card.setBadge(badge, Theme.tones[if have > 0 then "dew" else "bark"].lip)
+			if Permanent.copies(State.me, def.id).count > 0 then
+				card.setNote("Permanent", "prestige", "plum")
+			else
+				card.setNote(nil)
+			end
 			all.root.Visible = have > 1
 			one.root.Size = UDim2.fromScale(if have > 1 then 0.64 else 1, 1)
-			one.setText(if armed == "one" then "Sure? Sell it" else `Sell for {Facts.payback(def, 1, true)}`)
+			local lost = Permanent.loses(State.me, def.id, if armed == "all" then have else 1)
+			one.setText(
+				if armed == "one" and lost
+					then "Permanent! Sell?"
+					elseif armed == "one" then "Sure? Sell it"
+					else `Sell for {Facts.payback(def, 1, true)}`
+			)
 			one.setTone(if armed == "one" then "berry" else "honey")
-			all.setText(if armed == "all" then "Sure?" else `Sell all {have}`)
+			all.setText(
+				if armed == "all" then (if lost then "Permanent!" else "Sure?") else `Sell all {have}`
+			)
 			all.setTone(if armed == "all" then "berry" else "bark")
 		end
 		return { card = card, paint = paint }

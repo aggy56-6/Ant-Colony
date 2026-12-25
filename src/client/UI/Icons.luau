@@ -363,6 +363,12 @@ icon("prestige", { yaw = 18, pitch = 12 }, function(m) -- a star rising out of t
 		end
 	end
 end)
+icon("egg", { yaw = 20, pitch = 12 }, function(m) -- a queen's egg in its nest
+	Kit.cylinder(m, CF(0, -1.25, 0), 0.7, 2.7, { color = rgb(164, 100, 44) })
+	Kit.cylinder(m, CF(0, -0.95, 0), 0.4, 3, { color = rgb(214, 148, 74) })
+	egg(m, CF(0, 0.15, 0), V(2.1, 2.9, 2.1), rgb(228, 238, 255))
+	crown(m, CF(0, 1.25, 0), 0.62)
+end)
 icon("sell", { yaw = 20, pitch = 14 }, function(m) -- sack of sugar
 	egg(m, CF(0, -0.35, 0), V(2.5, 2.3, 2.2), rgb(222, 168, 100))
 	Kit.cylinder(m, CF(0, 0.75, 0), 0.24, 1.25, { color = RED })

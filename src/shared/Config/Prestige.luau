@@ -1,12 +1,29 @@
 --!strict
 -- Starting over with better odds: how far one has to come, and what each level gives. The rules are in Logic/Prestige, what
--- stays and what goes field by field in the server's Data/Rebirth. The first one is meant to come after two to three days
--- of four hours; `lune run tools/prestige` plays through several.
+-- stays and what goes field by field in the server's Data/Rebirth. `lune run tools/prestige 10` plays through all ten.
+
+-- What a level brings on top of the boosts: buildings into the Stash and eggs for the Queens window
+export type Reward = { buildings: { [string]: number }?, eggs: { [string]: number }? }
+
 local Prestige = {
-	-- Sugar from sales since the last prestige that the next one asks for, and how many times more each one after it asks:
-	-- skills stay learned and boosts add up, so the same time brings far more.
-	FIRST = 1e10,
-	GROWTH = 4,
+	-- Sugar from sales since the last prestige that each one asks for, and how many times more every one after the last.
+	-- Skills stay learned and boosts add up, so the same time brings far more. Three bots needed about 9 h of play for the
+	-- first, 12 to 15 h for most and 20 h for the tenth; luck with the shop moves a single one by half.
+	NEEDS = { 5e9, 3e10, 1.1e11, 5e11, 4e12, 4e13, 2.5e14, 3e15, 1.2e16, 2.5e16 },
+	GROWTH = 1.15, -- a full yard earns evenly, so from there on time grows nearly as fast as the price
+	-- One for each of the first ten levels, paid once
+	ROADMAP = {
+		{ eggs = { silver = 1 } },
+		{ buildings = { ember_garden = 1 } },
+		{ buildings = { ashwing_roost = 1 } },
+		{ eggs = { golden = 1 } },
+		{ buildings = { sunheart_forge = 1 } },
+		{ buildings = { phoenix_nest = 1 } },
+		{ eggs = { golden = 1 } },
+		{ buildings = { starfall_well = 1 } },
+		{ buildings = { umbra_gate = 1 } },
+		{ eggs = { diamond = 1 }, buildings = { eternal_crown = 1 } },
+	} :: { Reward },
 	SHOW = 0.25, -- share of the way from which the interface speaks of it
 	HOLD = 2, -- seconds to hold the button
 

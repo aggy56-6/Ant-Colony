@@ -254,6 +254,12 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	end)
 	Motion.twinkle(card, 4)
 	Kinds.tag(def, HERO, { Position = UDim2.fromOffset(9, 9), ZIndex = 5, Parent = card })
+	Cards.explain(def, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -10),
+		ZIndex = 6,
+		Parent = card,
+	})
 	local textWidth = width - HERO - SIDE - 34
 	Art.ribbon(words[1], TONE[ctx.tab], 236, {
 		Position = UDim2.fromOffset(HERO + 10, -13),
@@ -450,7 +456,7 @@ local function promises(ctx: Window.Context, height: number, parent: Instance)
 		if wish then
 			ctx.select(tabOf(wish))
 		else
-			Bridge.toast:Fire("info", "Tap Wish on any building. The shop will bring it soon!")
+			Bridge.toast:Fire("info", "Tap Wish on any building. The shop brings it sooner!")
 		end
 	end)
 	ctx.tick(function()
@@ -609,7 +615,7 @@ local function department(ctx: Window.Context)
 					Bridge.sound:Fire("place")
 					Bridge.toast:Fire(
 						"good",
-						if wished then "No wish any more" else `The shop will bring {def.name} soon!`
+						if wished then "No wish any more" else `The shop brings {def.name} sooner!`
 					)
 				end, "WishItem", if wished then nil else def.id)
 				return

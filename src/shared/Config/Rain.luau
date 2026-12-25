@@ -19,14 +19,14 @@ return {
 	} :: { Kind },
 	-- Seconds since the event began; its length is in Config/Events. `jackpots` = when they show up, one for each group.
 	waves = {
-		{ from = 5, rate = 4, big = 1, name = "Here it comes!" },
-		{ from = 37, rate = 1, big = 1 },
-		{ from = 43, rate = 5.5, big = 1, name = "More!", jackpots = { 56 } },
-		{ from = 76, rate = 1, big = 1 },
-		{ from = 82, rate = 7, big = 1.2, name = "Even more!", jackpots = { 94 } },
-		{ from = 113, rate = 0.7, big = 1 },
-		{ from = 119, rate = 11, big = 1.5, name = "FINALE! Grab it all!", jackpots = { 121, 132 } },
-		{ from = 143, rate = 0, big = 1 },
+		{ from = 4, rate = 5.4, big = 1, name = "Here it comes!" },
+		{ from = 27, rate = 1.4, big = 1 },
+		{ from = 31, rate = 7.4, big = 1, name = "More!", jackpots = { 40 } },
+		{ from = 55, rate = 1.4, big = 1 },
+		{ from = 59, rate = 9.4, big = 1.2, name = "Even more!", jackpots = { 68 } },
+		{ from = 82, rate = 1, big = 1 },
+		{ from = 86, rate = 13, big = 1.5, name = "FINALE! Grab it all!", jackpots = { 87, 96 } },
+		{ from = 104, rate = 0, big = 1 },
 	} :: { Wave },
 	fall = {
 		near = 5, -- studs from a player
@@ -40,11 +40,11 @@ return {
 	reach = 28, -- the same as the server sees it: sprinters are ahead of their own news
 	perSecond = 12, -- tokens one player can pick up, whatever their device claims
 	pay = {
-		per = 20, -- tokens' worth for one Amber
+		per = 16, -- tokens' worth for one Amber
 		most = 23, -- Amber from one's own tokens
-		goal = 180, -- worth the whole yard must collect, for each player there at the start
+		goal = 145, -- worth the whole yard must collect, for each player there at the start
 		bonus = 5, -- Amber for everybody who helped, when it does
-		helped = 10, -- worth that counts as helping
+		helped = 8, -- worth that counts as helping
 	},
 	top = 3, -- collectors named on the card
 }

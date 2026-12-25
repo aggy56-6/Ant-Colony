@@ -1,7 +1,9 @@
 --!strict
 -- Utility buildings, auras and decorations.
 local Types = require(script.Parent.Parent.Types)
+local Mutations = require(script.Parent.Mutations)
 type Def = Types.BuildingDef
+local BEST = Mutations.list[#Mutations.list]
 
 local list: { Def } = {}
 local function special(def: any)
@@ -67,7 +69,7 @@ special({ id = "amber_seep", name = "Amber Seep", rarity = "Legendary", cost = 0
 special({ id = "swap_post", name = "Swap Post", rarity = "Rare", cost = 0, amber = 180, buildTime = 600, size = { 6, 6 }, limit = 1, tag = "trade",
 	desc = "Send materials to an ally by moth courier." })
 special({ id = "mutation_pool", name = "Mutation Pool", rarity = "Mythic", cost = 25000000, buildTime = 21600, size = { 8, 8 }, limit = 2, tag = "mutate",
-	desc = "2% a minute to mutate a building nearby: 70% Dewkissed, 25% Gilded, 5% Luminous.", aura = { radius = 12, stat = "mutate", pct = 0.02 } })
+	desc = `Changes buildings nearby for good: up to {BEST.mult}x the goods or {math.round((BEST.soldiers - 1) * 100)}% stronger soldiers!`, aura = { radius = 12, stat = "mutate", pct = 0.02 } })
 special({ id = "thorn_wall", name = "Thorn Tower", rarity = "Rare", cost = 60000, buildTime = 300, size = { 4, 4 }, limit = 8, tag = "turret",
 	desc = "Lashes out at enemies near your mound." })
 special({ id = "resin_dome", name = "Resin Dome", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 9 }, limit = 1, shop = false,

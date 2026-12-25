@@ -25,15 +25,17 @@ return {
 		{ kind = "puddle", from = 0.2, weight = 3 },
 		{ kind = "spider", from = 0.33, weight = 3 },
 	},
-	-- skill: how many things in 1000 they get over; pace: their top speed in thousandths of hers
+	-- skill: how many things in 1000 they get over; tempo: their top speed in thousandths of hers, for each third of the way.
+	-- Bolt is the one to beat. The others stay together behind him, so that there is always somebody to overtake: Rosie is
+	-- off like a shot and tires, Pip runs evenly, Snooze wakes up at the end.
+	-- wait: how many thousandths slower they are when 100 studs ahead of her, or more; less far ahead, less of it
 	rivals = {
-		{ name = "Bolt", skill = 965, pace = 1130 },
-		{ name = "Rosie", skill = 900, pace = 1070 },
-		{ name = "Pip", skill = 820, pace = 1010 },
-		{ name = "Snooze", skill = 700, pace = 950 },
+		{ name = "Bolt", skill = 965, tempo = { 1130, 1130, 1130 }, wait = 80 },
+		{ name = "Rosie", skill = 920, tempo = { 1150, 1080, 1050 }, wait = 250 },
+		{ name = "Pip", skill = 860, tempo = { 1080, 1070, 1050 }, wait = 550 },
+		{ name = "Snooze", skill = 790, tempo = { 1000, 1040, 1100 }, wait = 900 },
 	},
-	-- who is far ahead takes it easy, who is behind tries harder: thousandths a stud, and the most of it
-	elastic = { each = 1, most = 60 },
+	hurry = 60, -- and how much faster when 100 studs behind her
 	score = { places = { 600, 440, 300, 170, 60 }, par = 80, second = 8, sugar = 5 },
 	outro = 2.2, -- seconds the others keep running after her finish
 }

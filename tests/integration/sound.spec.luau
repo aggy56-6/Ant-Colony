@@ -95,7 +95,8 @@ return {
 				more, seen = clips:match("\n\t" .. more .. ' = {[^\n]-stand = "(%w+)"'), seen + 1
 			end
 			t.ok(seen < 9, name .. " goes round in circles")
-			t.ok(slice[2] > slice[1] and slice[2] - slice[1] < 4, name)
+			local longest = if name == "rebirth" then 7 else 4 -- that one goes with a film
+			t.ok(slice[2] > slice[1] and slice[2] - slice[1] < longest, name)
 		end
 	end,
 	["music and ambience follow the world"] = function(t)
@@ -113,6 +114,34 @@ return {
 		t.eq(Sound.mood(quiet, false), "day")
 		t.eq(Sound.weather(quiet), "ambience_meadow")
 		t.eq(Sound.weather({ nightMarket = { open = false }, event = { id = "rain" } }), "ambience_rain")
+		h:assertClean()
+	end,
+	["the Amber Rain's tune replaces every other at once, and the right one comes back"] = function(t)
+		local h, client, service = boot(true)
+		local World = h:serverModule("World")
+		local function heard()
+			local names = {}
+			for _, sound in service.Music:GetChildren() do
+				if sound.Volume > 0.01 then
+					table.insert(names, sound.Name)
+				end
+			end
+			return table.concat(names, " ")
+		end
+		client("Bridge").tune:Fire("race")
+		h:advance(5, 0.1)
+		t.eq(heard(), "music_race")
+		World.set({ "event", "endsAt" }, 1e12)
+		World.set({ "event", "id" }, "shower")
+		World.set({ "nightMarket", "open" }, true)
+		h:advance(1, 0.1)
+		t.eq(heard(), "music_amber")
+		World.set({ "event", "id" }, nil)
+		h:advance(5, 0.1)
+		t.eq(heard(), "music_race")
+		client("Bridge").tune:Fire(nil)
+		h:advance(5, 0.1)
+		t.eq(heard(), "music_night")
 		h:assertClean()
 	end,
 	["a file Roblox refuses to play is stood in for, and named in the output"] = function(t)

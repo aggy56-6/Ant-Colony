@@ -157,9 +157,12 @@ local function measure()
 	end
 	local average = math.exp(logs / count)
 	for i, bot in bots do
-		bot.target = (if i == 1 then weakest else average)
-			* bot.temper.strength
-			* Raids.stronger(levelOf(bot.name))
+		bot.target = math.max(
+			Bots.LEAST,
+			(if i == 1 then weakest else average)
+				* bot.temper.strength
+				* Raids.rank(levelOf(bot.name)).strength
+		)
 	end
 end
 
@@ -228,6 +231,14 @@ local function freshName(): string?
 	return lastName
 end
 
+local function tell(kind: "info" | "good", text: string)
+	for _, colony in ColonyService.all() do
+		if not Protection.learning(colony.data) then
+			colony:toast(kind, text)
+		end
+	end
+end
+
 ---------------------------------------------------------------- learning
 
 -- Its level shows in its name and on its plot.
@@ -236,7 +247,7 @@ local function wear(bot: Bot)
 	local name = Bots.colonyName(bot.name, level)
 	colony.displayName, colony.data.identity.name = name, name
 	ColonyService.publishIdentity(colony)
-	World.set({ "plots", colony.slot, "level" }, if level > 1 then level else nil)
+	World.set({ "plots", colony.slot, "level" }, level)
 end
 
 -- Beaten, it gets points and in the end a level; winning takes both away again. See Config/Raids.
@@ -258,6 +269,12 @@ function BotService.learn(id: string, points: number)
 	end
 	if row.level ~= before then
 		wear(bot)
+		if row.level > before then
+			tell(
+				"info",
+				`{bot.name} evolved to level {Raids.numerals[row.level]}: {Raids.rank(row.level).word}! It is stronger and pays more`
+			)
+		end
 	end
 end
 
@@ -292,14 +309,6 @@ local function chooseTemper(): Bots.Temper
 	return Bots.tempers[rng:NextInteger(1, #Bots.tempers)]
 end
 
-local function tell(kind: "info" | "good", text: string)
-	for _, colony in ColonyService.all() do
-		if not Protection.learning(colony.data) then
-			colony:toast(kind, text)
-		end
-	end
-end
-
 local function arrive(): boolean
 	local slot = choosePlot()
 	local name = if slot then freshName() else nil
@@ -324,7 +333,7 @@ local function arrive(): boolean
 		temper = temper,
 		builder = Builder.new(now),
 		war = Warlord.new(now),
-		target = Bots.MIN_REFERENCE * temper.strength,
+		target = Bots.LEAST,
 	}
 	Builder.start(colony, bot.builder)
 	table.insert(bots, bot)
@@ -332,8 +341,8 @@ local function arrive(): boolean
 	tell(
 		"info",
 		if level > 1
-			then `{Bots.shortName(name, level)} is back, and stronger!`
-			else `{identity.name} moved into an empty plot. No player runs it: its land is yours to take`
+			then `{Bots.shortName(name, level)} is back! {Raids.rank(level).word} this time`
+			else `{identity.name} moved in. No player runs it. Beat it and it evolves!`
 	)
 	return true
 end

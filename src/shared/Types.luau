@@ -33,6 +33,7 @@ export type BuildingDef = {
 	limit: number?, -- max owned per colony
 	keep: boolean?, -- given once and never again, so it can be stashed but not sold
 	requires: string?, -- research id
+	prestige: number?, -- given by the prestige of this level and by nothing else; see Config/Rebirths
 	-- kind-specific
 	material: string?, -- forager
 	rate: number?, -- forager: units per 10 s with every job filled
@@ -54,7 +55,18 @@ export type MaterialDef = { id: string, name: string, price: number, color: Colo
 export type UnitClass = "infantry" | "heavy" | "flying" | "artillery" | "support" | "titan"
 -- What a unit nobody can buy with Sugar does beyond fighting; see Config/Units.
 export type Power = {
-	kind: "aura" | "mend" | "web" | "ambush" | "drain" | "raise" | "cloud" | "eclipse" | "champion",
+	kind: "aura"
+		| "mend"
+		| "web"
+		| "ambush"
+		| "drain"
+		| "raise"
+		| "cloud"
+		| "eclipse"
+		| "champion"
+		| "burn"
+		| "reborn"
+		| "pull",
 	name: string,
 	text: string, -- one sentence for its card
 	worth: number?, -- see Units.worth
@@ -69,6 +81,7 @@ export type Power = {
 	most: number?,
 	radius: number?,
 	every: number?,
+	speed: number?,
 }
 export type UnitDef = {
 	id: string,
@@ -213,6 +226,7 @@ export type Building = {
 	worker: boolean, -- somebody works here
 	mutation: string?,
 	goods: { [string]: number }?, -- granary: what haulers brought in, by material, until its owner collects it
+	stays: boolean?, -- a copy of the permanent stash; see Logic/Permanent
 	work: number?, -- unfinished only: digger-seconds left at `lastTick`
 }
 
@@ -295,10 +309,14 @@ export type Profile = {
 	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
-	prestige: { level: number, earned: number, built: number }, -- stats.earn and stats.build when it was last done; see Logic/Prestige
+	-- stats.earn and stats.build when it was last done, and the levels whose reward was handed out; see Logic/Prestige
+	prestige: { level: number, earned: number, built: number, paid: number },
+	eggs: { [string]: number }, -- queen eggs waiting to be hatched, by kind from Config/Eggs
 	groupGift: { readyAt: number, count: number }, -- the gift beside the gate, see Config/GroupGift; 0 = not started
 	member: { day: number, was: boolean }, -- UTC day of the last gift for subscribers; whether the player was one last time
 	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash
+	dug: { [string]: number }, -- permanent copies that were finished once and stand at once from then on; see Logic/Permanent
+	everBuilt: { [string]: boolean }, -- building ids of which any copy was ever finished; one picked at a prestige then counts as dug
 	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
 }
 
@@ -504,6 +522,7 @@ export type PublicRaid = {
 	place: string, -- territory id
 	victim: string, -- owner id of the player it is against
 	by: string, -- "Amberjaw II"
+	level: number?, -- of the wild colony that sent it
 	slot: string?, -- plot of the wild colony that sent it; nil = wild ants
 	big: boolean,
 	arrives: number, -- when they get there, or climb out of the ground

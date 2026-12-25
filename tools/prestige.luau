@@ -1,11 +1,11 @@
 -- lune run tools/prestige [prestiges] [seed]   How long each prestige takes a sensible player who plays four hours a day.
--- Read it after changing Config/Prestige, prices or rates. Aim: two to three days for the first, then about as long or a
--- little longer each time.
+-- Read it after changing Config/Prestige, prices or rates. Aim: 8 to 10 h for the first, then gently more each time, at
+-- most 25 h for the tenth.
 local process = require("@lune/process")
 local Bot = require("../tests/support/bot")
 
 local WANTED = tonumber(process.args[1]) or 4
-local DAYS = 25
+local DAYS = 60
 -- Four hours a day: two in the afternoon, two in the evening
 local visits = {}
 for day = 0, DAYS - 1 do
@@ -46,7 +46,8 @@ local ok, problem = pcall(Bot.play, {
 			)
 		end
 		if Prestige.ready(colony.data) then
-			assert(h:request(p, "Prestige"))
+			local best = h:shared("Logic/Permanent").choices(colony.data)[1]
+			assert(h:request(p, "Prestige", if best then best.id else nil))
 			h:advance(1)
 			level += 1
 			print(string.format("%5d %14.1f h %16.1f h   %s", level, played - since, played, sugar(earned)))

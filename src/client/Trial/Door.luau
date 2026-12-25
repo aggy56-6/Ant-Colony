@@ -77,24 +77,6 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Parent = body,
 	}, 2.5)
-	local mine = Door.court(State.me)
-	if #mine == 0 then
-		Ui.label(
-			"You have no queen yet, so she helps you today. Get a queen of your own and she can fight here too!",
-			25,
-			{
-				Name = "Lent",
-				Position = UDim2.fromOffset(10, side + 18),
-				Size = UDim2.new(1, -20, 0, 80),
-				TextWrapped = true,
-				TextTruncate = Enum.TextTruncate.None,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextColor3 = Theme.spark,
-				Parent = body,
-			},
-			2.5
-		)
-	end
 	local row = Ui.scroll({
 		Name = "Court",
 		Position = UDim2.fromOffset(0, side + 10),
@@ -102,10 +84,9 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 6,
-		Visible = #mine > 0,
 		Parent = body,
 	}, { Ui.list("x", 10), Ui.pad(5, 6, 9, 6) })
-	for i, id in mine do
+	for i, id in Door.court(State.me) do
 		local color = Cards.tint(Queens.byId[id].rarity)
 		local _, tile = Ui.pressable({
 			Name = id,
@@ -145,9 +126,10 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 	)
 end
 
--- `enter` gets the queen to go in with.
+-- `enter` gets the queen to go in with. Without a queen there is no way in.
 function Door.open(enter: (string) -> ())
-	if close then
+	local chosen = Door.court(State.me)[1]
+	if close or not chosen then
 		return
 	end
 	local gui = Instance.new("ScreenGui")
@@ -164,7 +146,6 @@ function Door.open(enter: (string) -> ())
 		{ Name = "Root", Size = UDim2.fromScale(1 / View.scale, 1 / View.scale), Parent = gui },
 		{ scale }
 	)
-	local chosen = Door.court(State.me)[1] or Config.LENT
 	local drop: (() -> ())? = nil
 	local function shut()
 		if drop then

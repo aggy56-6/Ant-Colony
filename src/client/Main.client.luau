@@ -27,6 +27,7 @@ local ORDER = {
 	"RaidController",
 	"TrialController",
 	"GameController",
+	"OfflineController",
 }
 
 local loaded: { any } = {}

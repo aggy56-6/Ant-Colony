@@ -40,7 +40,9 @@ local BLINK = 3 -- seconds before one fades
 local HOME = 0.13 -- seconds it takes to fly to the player
 local FLAT = Vector3.new(1, 0, 1)
 local PARK = CFrame.new(0, -500, 0)
-local HONEY, GOLD, DEEP = Kit.rgb(255, 166, 38), Kit.rgb(255, 216, 84), Kit.rgb(196, 92, 12)
+local HONEY, GOLD = Kit.rgb(255, 166, 38), Kit.rgb(255, 216, 84)
+-- Everything around is amber while it rains, so tokens and marks stand out by being far lighter, with a dark rim.
+local PALE, RIM = Kit.rgb(255, 244, 178), Kit.rgb(92, 36, 8)
 local HOVER = { 2.1, 3, 6 }
 
 type Body = { kind: number, parts: { BasePart }, offsets: { CFrame }, shown: boolean, mark: Mark? }
@@ -67,14 +69,17 @@ local function shape(kind: number): Model
 	if kind == JACKPOT then
 		return AmberDrop.gem(10)
 	end
-	-- a coin on edge, facing Z: small ones honey, big ones twice as wide and gold with an amber heart
+	-- a coin on edge, facing Z: small ones plain, big ones twice as wide with a gold rim and an amber heart
 	local m = Kit.model("Token")
 	local wide = if kind == 1 then 2.7 else 5
 	local thick = wide * 0.24
 	local edge = CFrame.Angles(math.pi / 2, 0, 0)
-	Kit.cylinder(m, edge, thick, wide, { color = if kind == 1 then DEEP else GOLD, shadow = false })
+	Kit.cylinder(m, edge, thick, wide, { color = RIM, shadow = false })
+	if kind == 2 then
+		Kit.cylinder(m, edge, thick * 1.06, wide * 0.9, { color = GOLD, shadow = false })
+	end
 	Kit.cylinder(m, edge, thick * 1.12, wide * 0.72, {
-		color = HONEY,
+		color = PALE,
 		material = Enum.Material.Neon,
 		shadow = false,
 	})
@@ -83,14 +88,14 @@ local function shape(kind: number): Model
 			m,
 			CFrame.Angles(0, 0, math.pi / 4),
 			Vector3.new(wide * 0.3, wide * 0.3, thick * 1.3),
-			{ color = GOLD, material = Enum.Material.Neon, shadow = false }
+			{ color = HONEY, material = Enum.Material.Neon, shadow = false }
 		)
 	end
 	return m
 end
 
 local function marker(): Mark
-	local light = { color = HONEY, material = Enum.Material.Neon, shadow = false, transparency = 0.45 }
+	local light = { color = PALE, material = Enum.Material.Neon, shadow = false, transparency = 0.45 }
 	local beam = Kit.cylinder(folder, PARK, 150, 3.4, light)
 	local disc = Kit.cylinder(folder, PARK, 0.12, 1, light)
 	local gui = Instance.new("BillboardGui")

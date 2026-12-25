@@ -591,6 +591,30 @@ local SHOTS = {
 		end,
 	},
 	{
+		"wild_signs", -- the five levels of a wild colony, near and as small as they get
+		function(w)
+			local Signs = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/HomeSigns", w.env)
+			local new = w.env.genv.Instance.new
+			local gui = new("ScreenGui")
+			for level, name in { "Amberjaw", "Mosscap", "Hollowroot", "Flintmaw", "Gravelback" } do
+				for row, side in { 130, 84 } do
+					local box = new("Frame")
+					box.BackgroundTransparency = 1
+					box.Position = roblox.UDim2.new((level - 0.5) / 5, -side / 2, 0.15 + (row - 1) * 0.4, 0)
+					box.Size = roblox.UDim2.fromOffset(side, side)
+					box.Parent = gui
+					Signs.draw(box, {
+						id = 0,
+						name = name,
+						color = w.h:shared("Config/Raids", w.env).rank(level).color,
+						level = level,
+					})
+				end
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
 		"notices", -- short, long and stacked ones over the full interface
 		function(w)
 			w.Bridge.toast:Fire("info", "Shop has restocked!")
@@ -671,6 +695,24 @@ local SHOTS = {
 		end,
 	},
 	{ "inventory", screen("inventory") },
+	{
+		"inventory_permanent",
+		screen("inventory", "permanent"),
+		function(me)
+			me.inventory.spore_archive = 2
+			me.inventory.moonwell, me.dug.moonwell = 1, 1
+			me.buildings["6"].stays = true
+			me.buildings["10"].stays = true
+		end,
+	},
+	{
+		"inventory_permanent_empty",
+		screen("inventory", "permanent"),
+		function(me)
+			me.kept, me.inventory, me.buildings["8"] = {}, {}, nil
+			me.buildings["7"] = nil
+		end,
+	},
 	{ "colony_map", screen("colony", "pebble_1") },
 	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
 	{
@@ -865,6 +907,25 @@ local SHOTS = {
 		end,
 	},
 	{ "queens", screen("queens") },
+	{
+		"queens_eggs",
+		screen("queens", "eggs"),
+		function(me)
+			me.eggs = { silver = 1, golden = 2 }
+		end,
+	},
+	{
+		"queens_hatching",
+		function(w)
+			w.env.genv.task.delay(0.6, function() -- three seconds go by before the picture
+				w.effect(
+					"queenRoll",
+					{ id = "aurora", duplicate = false, level = 1, amber = 0, full = false, egg = "golden" }
+				)
+			end)
+		end,
+		moving = true,
+	},
 	{ "queens_mine", screen("queens", "queens") },
 	{
 		"queens_reveal",
@@ -999,6 +1060,13 @@ local SHOTS = {
 		},
 	},
 	{
+		"games_menu_new",
+		screen("games"),
+		function(me)
+			me.queens.owned, me.minigames.ready = {}, {}
+		end,
+	},
+	{
 		"games_notice",
 		function(w)
 			local notice =
@@ -1034,6 +1102,22 @@ local SHOTS = {
 		end,
 	},
 	{
+		"leaving", -- Roblox's own menu is open; the grey panel stands for it
+		function(w)
+			local controller =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/OfflineController", w.env)
+			w.env.spawn(controller.Start)
+			w.h:fire(w.h:service("GuiService"), "MenuOpened")
+			local menu = w.env.genv.Instance.new("ScreenGui")
+			menu.DisplayOrder, menu.Parent = 1001, w.player.PlayerGui
+			local panel = w.env.genv.Instance.new("Frame")
+			local size = w.h:service("Workspace").CurrentCamera.ViewportSize
+			panel.Size = roblox.UDim2.fromOffset(math.min(820, size.X * 0.95), math.min(680, size.Y * 0.95))
+			panel.AnchorPoint, panel.Position = roblox.Vector2.new(0.5, 0.5), roblox.UDim2.fromScale(0.5, 0.5)
+			panel.BackgroundColor3, panel.Parent = roblox.Color3.fromRGB(38, 40, 46), menu
+		end,
+	},
+	{
 		"raid_card",
 		function(w)
 			local raid =
@@ -1046,6 +1130,7 @@ local SHOTS = {
 					place = "dew_1",
 					victim = "1",
 					by = "Amberjaw II",
+					level = 2,
 					slot = "2",
 					big = true,
 					arrives = h.epoch + h.time + 41,
@@ -1056,15 +1141,51 @@ local SHOTS = {
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "prestige", screen("prestige"), rising(0.62, 0) },
+	{
+		"prestige_pick",
+		function(w)
+			w.Bridge.open:Fire("prestige")
+			w.h:advance(0.3, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "Prestige!"), "Activated")
+			w.h:advance(0.5, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "wasp_nest"), "Activated")
+			w.h:advance(0.5, 1 / 30)
+		end,
+		rising(1.2, 1),
+	},
 	{ "prestige_chip", function() end, rising(1.2, 0) },
 	{ "prestige_ready", screen("prestige"), rising(1.2, 12) },
+	{ "prestige_middle", screen("prestige"), rising(0.4, 4) },
+	{ "prestige_changes", screen("prestige", "changes"), rising(0.4, 2) },
+	{
+		"prestige_confirm",
+		function(w)
+			w.Bridge.open:Fire("prestige")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Prestige!"), "Activated")
+			w.h:advance(0.5, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "wasp_nest"), "Activated")
+			w.h:advance(0.3, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "Keep Wasp Nest"), "Activated")
+		end,
+		rising(1.2, 2),
+	},
 	{
 		"prestige_done",
 		function(w)
 			w.effect("prestige", { from = 0, level = 1 })
-			w.h:advance(3, 1 / 30)
+			w.h:advance(10, 1 / 30)
 		end,
 		rising(0, 1),
+	},
+	{
+		"prestige_film",
+		function(w)
+			w.effect("prestige", { from = 2, level = 3 })
+			w.h:advance(3.6, 1 / 30)
+		end,
+		rising(0, 3),
+		moving = true,
 	},
 	{ "allies", screen("allies") },
 	{
@@ -1253,6 +1374,69 @@ local SHOTS = {
 		"building_barracks",
 		function(w)
 			w.Bridge.selected:Fire("7")
+		end,
+		function(me)
+			me.buildings["7"].stays = true
+		end,
+	},
+	{
+		"building_pool",
+		function(w)
+			w.Bridge.selected:Fire("30")
+		end,
+		function(me)
+			me.buildings["30"] =
+				{ id = "mutation_pool", x = 14, z = 12, rot = 0, built = true, stored = 0, lastTick = 0 }
+		end,
+	},
+	{
+		"building_near_pool", -- a forager that may still change
+		function(w)
+			w.Bridge.selected:Fire("4")
+		end,
+		function(me)
+			me.buildings["4"].mutation = nil
+			me.buildings["30"] =
+				{ id = "mutation_pool", x = 14, z = 12, rot = 0, built = true, stored = 0, lastTick = 0 }
+		end,
+	},
+	{
+		"building_changed", -- a barracks with a mutation
+		function(w)
+			w.Bridge.selected:Fire("7")
+		end,
+		function(me)
+			me.buildings["7"].mutation = "gilded"
+		end,
+	},
+	{
+		"popup_mutations",
+		function(w)
+			w.Bridge.mutations:Fire()
+		end,
+	},
+	{
+		"popup_mutated",
+		function(w)
+			w.effect("mutation", { uid = "4", mutation = "gilded", from = 0.6, to = 1.2 })
+		end,
+	},
+	{
+		"shop_pool",
+		screen("shop", "special"),
+		function(me)
+			me.sugar = 1e9
+			me.shop.items = { { id = "mutation_pool", stock = 1 }, { id = "thorn_wall", stock = 3 } }
+		end,
+	},
+	{
+		"shop_poolcard",
+		function(w)
+			w.Bridge.open:Fire("shop", "special")
+			w.scroll("Windows", 1040)
+		end,
+		function(me)
+			me.shop.items = { { id = "mutation_pool", stock = 1 }, { id = "thorn_wall", stock = 3 } }
 		end,
 	},
 	{

@@ -66,7 +66,7 @@ return {
 			local colony = Palette.colony[5]
 			local model = Models.build(def.id, colony)
 			local list = parts(model)
-			local budget = if def.kind == "decor" then 14 else BUDGET[def.rarity]
+			local budget = if def.kind == "decor" and not def.prestige then 14 else BUDGET[def.rarity]
 			t.ok(#list <= budget, `{def.id}: {#list} parts, budget {budget}`)
 			local hw, hd = def.size[1] * Game.TILE / 2, def.size[2] * Game.TILE / 2
 			local owned, solid, top = false, false, 0
@@ -95,7 +95,7 @@ return {
 			end
 		end)
 		t.ok(#problems == 0, table.concat(problems, "\n"))
-		t.eq(count, 65)
+		t.eq(count, 72)
 		h:assertClean()
 	end,
 	["emblems stay within eight parts and their size"] = function(t)

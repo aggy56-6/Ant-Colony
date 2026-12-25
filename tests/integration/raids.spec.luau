@@ -195,7 +195,7 @@ return {
 		g.h:advance(40)
 		local L, W = g.Config.level, g.h:shared("Config/Bots").wiped
 		local first = g.Bots.senders()[1]
-		local id, slot, name = first.colony.id, first.colony.slot, first.name
+		local id, slot, name = first.colony.id, first.colony.slot, (first.name:gsub(" I$", ""))
 		local function fall()
 			local home = "home_" .. slot
 			g.World.set({ "territories", home, "owner" }, me.id)
@@ -228,7 +228,7 @@ return {
 		t.eq(g.Bots.count(), 1)
 		local new = g.Bots.senders()[1] or t.ok(nil, "somebody new")
 		t.eq(new.level, 1)
-		t.ok(new.name ~= name)
+		t.ok(new.name ~= name .. " I")
 		g.h:assertClean()
 	end,
 
@@ -288,10 +288,11 @@ return {
 		local function sender()
 			return g.Bots.senders()[1]
 		end
-		local id, slot, name = sender().colony.id, sender().colony.slot, sender().name
+		local id, slot, name = sender().colony.id, sender().colony.slot, (sender().name:gsub(" I$", ""))
 		t.eq(sender().level, 1)
 		g.Bots.learn(id, L.mound)
 		t.eq(sender().name, name .. " II")
+		t.ok(g.heard(me, `{name} evolved to level II: Medium!`))
 		t.eq(g.World.root.plots[slot].name, `Wild {name} II`)
 		t.eq(g.World.root.plots[slot].level, 2)
 		for _ = 1, 20 do
@@ -308,7 +309,7 @@ return {
 		g.h:advance(g.h:shared("Config/Bots").MOVED_ON + 5)
 		t.eq(g.Colonies.resident(id), nil)
 		g.h:advance(200)
-		t.ok(g.heard(me, `{name} II is back, and stronger`))
+		t.ok(g.heard(me, `{name} II is back! Medium this time`))
 		g.h:assertClean()
 	end,
 
@@ -348,12 +349,21 @@ return {
 		g.h:assertClean()
 	end,
 
-	["the player sees who is coming, and one tap sends the army there"] = function(t)
+	["the player sees who is coming, and one tap sends every army there"] = function(t)
 		local g = boot()
 		local me, p = g.join(1, STRONG)
 		g.h:runScripts("client", p)
 		g.h:advance(8)
 		g.own(me, "dew_1")
+		-- a second army somewhere else, and a third without soldiers
+		me:setSource("test", { { stat = "army.slots", op = "add", value = 2 } })
+		g.h:advance(0.5)
+		for uid, b in me.data.buildings do
+			if b.id == "soldier_den" then
+				t.ok(g.h:request(p, "AssignBarracks", uid, "2"))
+			end
+		end
+		t.ok(g.h:request(p, "SendArmy", "2", "twig_1"))
 		g.Bots.set(1)
 		g.h:advance(40)
 		t.ok(g.Raids.now(me, true))
@@ -366,6 +376,17 @@ return {
 		g.h:fire(card:FindFirstChild("Defend", true), "Activated")
 		g.h:advance(2)
 		t.eq(me.data.armies["1"].target, "dew_1")
+		t.eq(me.data.armies["2"].target, "dew_1", "the other one too")
+		t.eq(me.data.armies["3"].target, nil, "nobody in it")
+		local told = false
+		for _, d in p.PlayerGui:GetDescendants() do
+			told = told
+				or d:IsA("TextLabel") and d.Text:find("All 2 armies march to Drip Well!", 1, true) ~= nil
+		end
+		t.ok(told, "the toast")
+		t.eq(g.h:request(p, "Defend", "nowhere"), false)
+		t.ok(g.h:request(p, "Defend", "home_1"))
+		t.eq(me.data.armies["2"].target, nil, "to one's own mound they come home")
 		t.eq(p.PlayerGui:FindFirstChild("Raid"), nil, "answered")
 		g.h:assertClean()
 	end,

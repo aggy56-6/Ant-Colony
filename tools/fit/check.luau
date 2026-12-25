@@ -8,7 +8,16 @@ local SPILL = 0.05
 
 -- A cluster with one of these in it is meant to float: the client bobs it, or it is an effect. So is anything
 -- see-through: drops, smoke, bubbles.
-local AFLOAT = { Bob = true, Bead = true, Drip = true, Ring = true, Shield = true, Cloud = true }
+local AFLOAT = {
+	Bob = true,
+	Orbit = true,
+	Float = true,
+	Bead = true,
+	Drip = true,
+	Ring = true,
+	Shield = true,
+	Cloud = true,
+}
 
 local function describe(s)
 	local c = s.color

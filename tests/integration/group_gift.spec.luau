@@ -106,6 +106,7 @@ return {
 	["without a group there is no gift in the published game"] = function(t)
 		local h = Harness.new({ bots = false })
 		h.studio = false
+		h:shared("Config/GroupGift").GROUP = 0
 		h:runScripts("server")
 		h:advance(0.1)
 		local p, c = join(h)
@@ -150,6 +151,57 @@ return {
 		press("Great!")
 		h:advance(1)
 		t.ok(gui():FindFirstChild("State", true).Text ~= "Ready to collect!")
+		h:assertClean()
+	end,
+	["its keeper waves to whoever comes, cheers when it is opened, and rests out of sight"] = function(t)
+		local h = boot({ motion = true })
+		local p, c = join(h)
+		h.groups["7:77"] = true
+		h:runScripts("client", p)
+		h:advance(2)
+		local genv = h:env("client", p).genv
+		local camera = h:service("Workspace").CurrentCamera
+		local at = h:shared("Config/Territories").plotCFrame(tonumber(c.slot))
+			* genv.CFrame.new(h:shared("Config/GroupGift").AT)
+		local function look(far)
+			camera.CFrame = genv.CFrame.lookAt(
+				at * genv.Vector3.new(0, 9, -far),
+				(at * genv.CFrame.new(0, 6, 0)).Position
+			)
+		end
+		local stand = camera:FindFirstChild("GroupGift").GroupGift
+		local function part(name)
+			return stand:FindFirstChild(name, true):FindFirstChildWhichIsA("BasePart")
+		end
+		local function highest(name, seconds)
+			local top = -math.huge
+			for _ = 1, seconds * 15 do
+				look(30)
+				h:advance(1 / 15, 1 / 30)
+				top = math.max(top, part(name).Position.Y)
+			end
+			return top
+		end
+		p.Character:PivotTo(at * genv.CFrame.new(0, 3, -80))
+		h:advance(15) -- it said hello when they came out of the gate
+		local low = highest("HandL", 0.2)
+		walk(h, p, c)
+		t.ok(highest("HandL", 3) > low + 3, "waves")
+		h:serverModule("Services/GroupGiftService").ready(c)
+		h:advance(1)
+		c:set({ "groupGift", "count" }, 1)
+		h:advance(1)
+		walk(h, p, c)
+		h:fire(p.PlayerGui.GroupGift:FindFirstChild("Open", true), "Activated")
+		highest("Lid", 1)
+		t.ok(part("Lid").CFrame.UpVector.Y < 0.7, "the lid flies open")
+		t.eq(c.data.groupGift.count, 2)
+		h:advance(4)
+		look(400)
+		h:advance(0.2, 1 / 30)
+		local before = part("Head").CFrame
+		h:advance(1, 1 / 30)
+		t.eq(part("Head").CFrame, before, "nobody sees it")
 		h:assertClean()
 	end,
 }

@@ -36,6 +36,7 @@ local Controls = require(UI.Tree.Controls)
 local TrophyHunt = require(UI.TrophyHunt)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
+local WildBadge = require(UI.WildBadge)
 local Window = require(UI.Window)
 
 local ARMIES = { "1", "2", "3", "4" }
@@ -48,7 +49,7 @@ local ARMY_COLORS = {
 local MAP_REACH = 725 -- studs from the middle to the edge of the map
 local MAX_PLAN = 10
 local SLACK = 0.62 -- how far the view may go, in sizes of the map from its middle
-local FINGER = 32 -- pixels from the middle of a place at which a tap still means it
+local FINGER, FINGERTIP = 32, 22 -- how far from the middle of a place a tap still means it: at least so many real pixels
 local STEP = 17 -- between two dots of a trail
 local AGAIN = 1 -- seconds in which a map that opens again is the same one: the phone was turned
 local SPECKS = {
@@ -69,7 +70,9 @@ local KIND_ICON: { [string]: string } = {
 	Home = "home",
 }
 local SHINE = Ui.gradient(Theme.white, Color3.fromRGB(150, 140, 165)) -- shades any colour a disc gets
-local NODE_SIZE: { [string]: number } = { Picnic = 72, Home = 60, TwigCamp = 48 }
+local NODE_SIZE: { [string]: number } = { Picnic = 56, Home = 46, TwigCamp = 38 } -- drawn; taps reach further, see FINGER
+local PLACE, PLACE_PHONE = 42, 57 -- any other place, and the least on a phone
+local LAND = 166 -- studs, the disc under a mound
 
 local function me(): Types.PlayerState
 	return State.me
@@ -297,7 +300,7 @@ local function map(ctx: Window.Context, focus: string?)
 		end
 		local plot = State.world.plots[tostring(slot)]
 		local color = if plot.owner then ownerColor(plot.owner) else Palette.neutral
-		local wide = math.round(212 * perStud)
+		local wide = math.round(LAND * perStud)
 		Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = spot,
@@ -419,7 +422,9 @@ local function map(ctx: Window.Context, focus: string?)
 			}, 3.5) :: any,
 			Ui.fit(
 				if resident
-					then resident.ownerName or "Empty plot"
+					then (if resident.owner and resident.wild
+						then WildBadge.words(resident.level or 1)
+						else resident.ownerName or "Empty plot")
 					else (if kind then kind.difficulty .. " to take" else "Event outpost"),
 				21,
 				{
@@ -731,6 +736,8 @@ local function map(ctx: Window.Context, focus: string?)
 		step: TextLabel,
 		prize: Frame?,
 		safe: Frame?,
+		badge: Frame?, -- the level of the wild colony that lives there
+		level: number?,
 		at: Vector2, -- on the ground
 		size: number,
 		scale: UIScale,
@@ -822,14 +829,19 @@ local function map(ctx: Window.Context, focus: string?)
 				def.position,
 				KIND_ICON[def.kind],
 				if View.compact
-					then math.max(View.touch, NODE_SIZE[def.kind] or 0)
-					else NODE_SIZE[def.kind] or 54
+					then math.max(PLACE_PHONE, NODE_SIZE[def.kind] or 0)
+					else NODE_SIZE[def.kind] or PLACE
 			)
 		end
 	end
 	local outposts: { [string]: Types.EventOutpost } = State.world.event.outposts or {}
 	for id, outpost in outposts do
-		addNode(id, Vector3.new(outpost.x, 0, outpost.z), "event", 54)
+		addNode(
+			id,
+			Vector3.new(outpost.x, 0, outpost.z),
+			"event",
+			if View.compact then PLACE_PHONE else PLACE
+		)
 	end
 
 	---------------------------------------------------------------- you
@@ -918,7 +930,8 @@ local function map(ctx: Window.Context, focus: string?)
 	end
 	function tapped(at)
 		local _, _, zoom = canvas.at()
-		local best: string?, nearest = nil, FINGER / zoom
+		local reach = math.max(FINGER, FINGERTIP / (View.scale * View.windowZoom))
+		local best: string?, nearest = nil, reach / zoom
 		for id, node in nodes do
 			local gap = (node.at - at).Magnitude
 			if gap < node.size / 2 * node.scale.Scale then
@@ -969,6 +982,24 @@ local function map(ctx: Window.Context, focus: string?)
 				elseif territory and territory.capturer then ownerColor(territory.capturer)
 				else Theme.ink
 			node.stroke.Thickness = if id == selected then 6 else 3.5
+			local level = if def and def.kind == "Home"
+				then WildBadge.level(State.world.plots[tostring(def.homeSlot)])
+				else nil
+			if level ~= node.level then
+				node.level = level
+				if node.badge then
+					node.badge:Destroy()
+				end
+				node.badge = if level
+					then WildBadge.build(level, {
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.94, 0.12),
+						Size = UDim2.fromScale(0.8, 0.8),
+						ZIndex = 7,
+						Parent = node.disc.Parent,
+					})
+					else nil
+			end
 			if node.prize then
 				node.prize.Visible = worth[residentOf(id) or ""] ~= nil
 			end
@@ -1016,7 +1047,9 @@ local function map(ctx: Window.Context, focus: string?)
 			if t then
 				table.insert(
 					parts,
-					`{id}{t.owner}/{t.capturer}/{t.protectedUntil ~= nil}/{raidOn(id) ~= nil}`
+					`{id}{WildBadge.level(State.world.plots[id:match("^home_(%d+)$") or ""])}{t.owner}/{t.capturer}/{t.protectedUntil ~= nil}/{raidOn(
+						id
+					) ~= nil}`
 				)
 			end
 		end

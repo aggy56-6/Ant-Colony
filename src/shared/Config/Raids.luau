@@ -60,7 +60,15 @@ local Raids = {
 		land = 2,
 		raid = 1,
 		win = -2,
-		STRONGER = 0.07, -- per level above the first: its army and its raids
+		-- What each level is like. `strength` multiplies its army and its raids: the first two are for learning how to win,
+		-- the last two stay a real fight. Word and colour are the same wherever a wild colony is named (UI/WildBadge).
+		ranks = {
+			{ strength = 0.65, word = "Easy", color = Color3.fromRGB(112, 196, 84) },
+			{ strength = 0.85, word = "Medium", color = Color3.fromRGB(240, 196, 52) },
+			{ strength = 1.05, word = "Hard", color = Color3.fromRGB(246, 138, 40) },
+			{ strength = 1.21, word = "Brutal", color = Color3.fromRGB(226, 58, 58) },
+			{ strength = 1.28, word = "Deadly", color = Color3.fromRGB(150, 66, 214) },
+		},
 		RICHER = 0.25, -- and what beating it pays
 		SIEGE = 2, -- from this level on its big pushes bring one that hits groups,
 		AIR = 3, -- a flier, if the player can hit fliers,
@@ -86,20 +94,24 @@ local Raids = {
 	},
 }
 
-function Raids.stronger(level: number): number
-	return 1 + Raids.level.STRONGER * (level - 1)
+function Raids.rank(level: number): { strength: number, word: string, color: Color3 }
+	return Raids.level.ranks[math.clamp(level, 1, Raids.level.MOST)]
 end
 
 function Raids.richer(level: number): number
 	return 1 + Raids.level.RICHER * (level - 1)
 end
 
--- Share of a player's strength that a raid has. `losses` = lost in a row.
-function Raids.share(size: Size, strength: number, losses: number, level: number): number
+-- Share of a player's strength that a raid has. `losses` = lost in a row; `level` of the colony that sends it, nil for
+-- wild ants, who belong to none.
+function Raids.share(size: Size, strength: number, losses: number, level: number?): number
 	local span = math.log(Raids.HARD_AT / Raids.EASY_AT)
 	local hard = math.clamp(math.log(math.max(1, strength) / Raids.EASY_AT) / span, 0, 1)
 	local mercy = math.max(Raids.MERCY_LEAST, Raids.MERCY ^ losses)
-	return math.min(Raids.MOST, size.share * (1 + Raids.HARDER * hard) * Raids.stronger(level)) * mercy
+	return math.min(
+		Raids.MOST,
+		size.share * (1 + Raids.HARDER * hard) * (if level then Raids.rank(level).strength else 1)
+	) * mercy
 end
 
 function Raids.pause(losses: number): number

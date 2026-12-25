@@ -40,6 +40,7 @@ return {
 		StartResearch = { args = { id }, rate = 5 },
 		QueueResearch = { args = { id, T.bool }, rate = 5 }, -- true adds it to the end of the queue, false takes it out
 		RollQueen = { args = {}, rate = 2 },
+		HatchEgg = { args = { id }, rate = 2 }, -- kind of egg, see Config/Eggs; result as for RollQueen
 		AnswerQueen = { args = { T.bool }, rate = 3 }, -- the guest in queens.pending: true keeps her, false takes the Amber
 		EquipQueen = { args = { id, T.bool }, rate = 5 },
 		SellQueen = { args = { id }, rate = 4 }, -- one copy; the last one steps down first. Result = Amber
@@ -60,10 +61,12 @@ return {
 		ClaimWelcome = { args = {}, rate = 1 },
 		TutorialGive = { args = { T.str(10) }, rate = 1 }, -- kind of building a beginner has none of and can't afford
 		ClaimGoal = { args = { id }, rate = 2 }, -- the current goal from Config/Goals, once it is reached
-		Prestige = { args = {}, rate = 1 }, -- starts over for good; result { level }
+		-- starts over for good; the building for the permanent stash, or Permanent.NOTHING; result { level }
+		Prestige = { args = { T.optional(id) }, rate = 1 },
 		-- war
 		-- army key, territory id; nil = come home. true = go even if that ends the player's new-player protection
 		SendArmy = { args = { T.str(1), T.optional(id), T.optional(T.bool) }, rate = 5 },
+		Defend = { args = { id }, rate = 2 }, -- every army with living soldiers marches to this place; result = how many armies
 		AssignBarracks = { args = { uid, T.str(1) }, rate = 12 },
 		RenameArmy = { args = { T.str(1), T.str(20) }, rate = 1 },
 		QueueConquest = { args = { T.str(1), T.array(id, 10), T.optional(T.bool) }, rate = 2 }, -- needs feature:auto_conquer; true as above
@@ -114,7 +117,7 @@ return {
 		State = {}, -- batched patches, see Net/Patch
 		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"war"|"reward", text: string); quiet = info that has its own sound elsewhere; war = somebody attacks
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
-		-- "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
+		-- "mutation" { uid, mutation, from, to } (goods a second), "autoBuy" { [buildingId] = count },
 		-- "queenRoll" QueenService.Roll, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "drip" { uid, amber } from an Amber Seep, "prestige" { from, level }
 		-- "supercolonyInvite" { id, name, tag, from = colony name }

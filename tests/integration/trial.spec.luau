@@ -93,7 +93,7 @@ local function toEnd(w, d, seconds)
 end
 
 return {
-	["With a queen one owns, or one that is lent to a colony without any, and three helpers"] = function(t)
+	["Only with a queen of one's own, and three helpers for whoever has no army"] = function(t)
 		local w = setup()
 		w.colonies[1]:set({ "queens", "owned" }, { fern = 1 })
 		for _, id in { "nettle", "nobody" } do
@@ -104,13 +104,12 @@ return {
 		local fine, run = w.h:request(w.players[1], "TrialStart", "fern")
 		t.eq(fine, true)
 		t.eq(run.entry.queen, "fern")
-		w.colonies[1]:set({ "queens", "owned" }, {})
-		w.h:advance(2)
-		t.eq((w.h:request(w.players[1], "TrialStart", "fern")), false)
-		w.h:advance(2)
-		fine, run = w.h:request(w.players[1], "TrialStart", w.Config.LENT)
-		t.ok(fine, run)
 		t.eq(#run.entry.ants, w.Config.helpers.count)
+		w.colonies[1]:set({ "queens", "owned" }, {})
+		for _, id in { "fern", "nettle" } do
+			w.h:advance(2)
+			t.eq((w.h:request(w.players[1], "TrialStart", id)), false)
+		end
 		w.h:assertClean()
 	end,
 

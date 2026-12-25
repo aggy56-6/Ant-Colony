@@ -116,6 +116,7 @@ local Pose = {
 		Feeler = 15, -- the bent outer half of an antenna
 		Load = 16, -- whatever is being carried
 		Bolas = 17, -- a weight on a thread
+		Halo = 19, -- a wheel behind the back, turning all the time
 		Orb = 18, -- a ball on the ground, rolling as far as its owner walks; amp = its radius
 	},
 	STRIKE_AT = Curves.STRIKE_AT, -- attack progress at which the blow lands
@@ -541,6 +542,8 @@ function Pose.apply(rig: Rig, root: CFrame, t: number, state: State, out: { CFra
 				* Angles(0, round, 0)
 				* Angles(c.whirl, 0, 0)
 				* Angles(0, -round, 0)
+		elseif kind == K.Halo then
+			local_ = Angles(c.middle * j.amp, 0, t * j.rate * alive + c.whirl)
 		elseif kind == K.Orb then
 			-- the ground it has covered, and what it is pushed on top of that
 			local far = gait * rig.stride * (state.advance or 1) + c.orb

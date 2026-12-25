@@ -112,6 +112,41 @@ return {
 		data.shop.since.Mythic = Rarity.sure.Mythic[1] - 1
 		t.ok(has(Stock.restock(data, 1, 0, 1, unlucky).items, "stag_arena"))
 	end,
+	["treasures come alone and stay rare, whatever the tier and the luck"] = function(t)
+		local ROUNDS = 1500
+		local treasure = table.find(Rarity.order, "Legendary")
+		for _, tier in { "Legendary", "Mythic", "Titan" } do
+			local rank, last = table.find(Rarity.order, tier), 0
+			for _, luck in { 1, 1000 } do -- far more than all boosts together give
+				local data, roll, own = colony(tier), dice(5), 0
+				data.research.done.unlock_elder = true
+				for _ = 1, ROUNDS do
+					local new, treasures = Stock.restock(data, luck, 11, 1, roll), 0
+					for _, item in new.items do
+						local at = table.find(Rarity.order, Buildings.get(item.id).rarity)
+						treasures += if at >= treasure then 1 else 0
+						own += if at >= rank then 1 else 0
+					end
+					t.ok(treasures <= 1, "one at a time")
+					keep(data, new)
+				end
+				t.ok(own > last, "luck helps")
+				last = own
+			end
+			t.ok(last < ROUNDS * 0.65, `{tier}: {last} of {ROUNDS}`)
+			t.ok(rank < 6 or last < ROUNDS / 3, `{tier}: {last} of {ROUNDS}`)
+		end
+	end,
+	["a beginner soon finds something better than Common"] = function(t)
+		local found, rare = 0, 0
+		for seed = 1, 200 do
+			local best = rarest(Stock.restock(colony("Common"), 1, 8, 1, dice(seed)).items)
+			found += if best >= 2 then 1 else 0
+			rare += if best >= 3 then 1 else 0
+		end
+		t.eq(found, 200)
+		t.ok(rare > 100, rare)
+	end,
 	["double steps halve the wait"] = function(t)
 		local data, n = colony("Mythic"), 0
 		repeat

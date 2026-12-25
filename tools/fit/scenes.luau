@@ -332,6 +332,21 @@ function Scenes.new()
 		end
 	end
 
+	------------------------------------------------------------ the mound of a wild colony at each level
+	for level = 2, 5 do
+		scene("wild_mound/" .. level, {
+			build = function()
+				local mound = Kit.model("Mound")
+				Kit.block(mound, C(0, -5, 0), V(110, 10, 110), MOSS) -- hides its underside, as in the yard
+				shared("Models/World/Ground").mound(mound, mound, C(), g.Random.new(level))
+				return { mound, shared("Models/WildMound").build(level) }
+			end,
+			limit = function()
+				return FAR
+			end,
+		})
+	end
+
 	------------------------------------------------------------ Last Ant Standing: the arena, its fighters, its host
 	local Trial = shared("Models/Trial")
 	scene("trial/arena", {
@@ -359,6 +374,35 @@ function Scenes.new()
 				})
 			end
 		end
+	end
+
+	------------------------------------------------------------ the group's gift beside the gate, in all its moods
+	local Gift = shared("Models/GroupGift")
+	local GiftRig, GiftPoses = client("World/Keepers/Rig"), client("World/GiftPoses")
+	for name, moods in
+		{
+			rest = {},
+			polish = { near = 1, ready = 0 },
+			ready = { near = 1, ready = 1 },
+			party = { near = 1, ready = 0, party = 0.4 },
+		}
+	do
+		scene(`gift/{name}`, {
+			build = function()
+				local model = Gift.build()
+				if moods.near then
+					moods.yaw = 0
+					for _, piece in { "Present", "Ant" } do
+						local rig = GiftRig.new(model[piece])
+						GiftRig.place(rig, GiftPoses[piece:lower()](rig, 1.3, moods))
+					end
+				end
+				return { model }
+			end,
+			limit = function()
+				return 60
+			end,
+		})
 	end
 
 	------------------------------------------------------------ flags and the interface's own models

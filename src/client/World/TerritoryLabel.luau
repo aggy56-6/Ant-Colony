@@ -12,6 +12,7 @@ local Territories = require(Shared.Config.Territories)
 local Protection = require(Shared.Logic.Protection)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
+local WildBadge = require(Client.UI.WildBadge)
 
 type Goal = { flag: string?, base: string?, by: string?, fill: number, raised: number }
 type Plots = { [string]: Types.PublicPlot }
@@ -73,7 +74,9 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 	if goal.base then
 		holder = if goal.base == mine then "Yours" else `Held by {nameOf(goal.base)}`
 		if def.kind == "Home" and not pub.owner then
-			holder = if holderPlot and holderPlot.wild then "No player here" else nameOf(goal.base)
+			holder = if holderPlot and holderPlot.wild
+				then WildBadge.words(holderPlot.level or 1)
+				else nameOf(goal.base)
 		end
 		color = if holderPlot and holderPlot.color then Palette.colony[holderPlot.color] else nil
 	elseif pub.defenders > 0 then

@@ -12,7 +12,14 @@ local Scaffold = require(script.Parent.Scaffold)
 local Templates = require(script.Parent.Templates)
 
 export type Tier = number -- 0 unloaded, 1 far, 2 middle, 3 near
-type Moving = { part: BasePart, base: CFrame, kind: string, phase: number, clear: number }
+type Moving = {
+	part: BasePart,
+	base: CFrame,
+	kind: string,
+	phase: number,
+	clear: number,
+	late: number, -- half a beat behind when its hinge is on the building's right, so two hammers take turns
+}
 type Bounce = "drop" | "finish" | "collect" | "boost"
 type Still = { part: BasePart, base: CFrame }
 
@@ -53,7 +60,17 @@ local BOUNCE: { [string]: { time: number, size: number, swings: number } } = {
 	boost = { time = 0.9, size = 0.17, swings = 2.5 },
 }
 local FALL, FALL_FROM = 0.3, 5 -- share of a drop spent in the air, and from how high
-local ANIMATED = { Spin = true, Bob = true, Glow = true, Wave = true, Hang = true }
+local ANIMATED = {
+	Spin = true,
+	Bob = true,
+	Glow = true,
+	Wave = true,
+	Hang = true,
+	Orbit = true,
+	Float = true,
+	Flap = true,
+	Strike = true,
+}
 local TAU = 2 * math.pi
 
 local View = {}
@@ -158,6 +175,7 @@ local function load(v: View)
 					kind = if smoke then "Puff" else part.Name,
 					phase = (#v.moving * 1.7 + v.cframe.X) % (2 * math.pi),
 					clear = part.Transparency,
+					late = if v.cframe:PointToObjectSpace(part:GetPivot().Position).X > 0 then 0.5 else 0,
 				}
 				table.insert(v.moving, moving)
 			elseif d:IsA("Light") then
@@ -337,6 +355,17 @@ local function squash(v: View, frames: { CFrame }, first: number, tall: number, 
 	end
 end
 
+-- A hammer: hauled up, let go, a short bounce. 0 = down, 1 = up.
+local function hammer(k: number): number
+	if k < 0.6 then
+		local u = k / 0.6
+		return u * u * (3 - 2 * u)
+	elseif k < 0.74 then
+		return 1 - ((k - 0.6) / 0.14) ^ 2
+	end
+	return 0.13 * math.sin(math.min(1, (k - 0.74) / 0.16) * math.pi)
+end
+
 -- One animation step for a near building. Moves are appended to `parts`/`frames` so the caller can apply them in bulk.
 function View.animate(v: View, now: number, glow: boolean, parts: { BasePart }, frames: { CFrame })
 	local model = v.model
@@ -404,6 +433,25 @@ function View.animate(v: View, now: number, glow: boolean, parts: { BasePart }, 
 				then CFrame.Angles(0, 0.3 * swing + 0.06 * math.sin(now * 8.3 + phase), 0.05 * swing)
 				else CFrame.Angles(0.11 * swing, 0, 0.015 * swing)
 			table.insert(frames, base * hinge * turn * hinge:Inverse())
+		elseif kind == "Orbit" or kind == "Float" then
+			-- all of a building's rise and fall as one, whether they circle or not
+			local lift = Vector3.new(0, 0.45 * math.sin(now * 1.1 + v.cframe.X), 0)
+			if kind == "Float" then
+				table.insert(frames, base + lift)
+			else
+				local hinge = m.part.PivotOffset
+				local centre = base * hinge
+				local round = centre * CFrame.Angles(0, now * 0.6 % TAU, 0) * hinge:Inverse()
+				-- a wheel that stands upright is held by its building, and what lies on the ground stays there
+				local free = centre.UpVector.Y > 0.7 and centre.Position.Y > v.cframe.Position.Y + 4
+				table.insert(frames, if free then round + lift else round)
+			end
+		elseif kind == "Flap" or kind == "Strike" then
+			local hinge = m.part.PivotOffset
+			local angle = if kind == "Flap"
+				then 0.13 * math.sin(now * 1.5 + v.cframe.X) + 0.03 * math.sin(now * 3.7)
+				else 0.95 * hammer((now * 0.55 + m.late) % 1)
+			table.insert(frames, base * hinge * CFrame.Angles(0, 0, angle) * hinge:Inverse())
 		else
 			table.insert(frames, base + Vector3.new(0, math.sin(now * 1.8 + phase) * 0.35, 0))
 		end

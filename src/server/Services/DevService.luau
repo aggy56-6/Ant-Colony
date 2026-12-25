@@ -7,6 +7,7 @@ local TextChatService = game:GetService("TextChatService")
 local Players = game:GetService("Players")
 local Shared = ReplicatedStorage.Shared
 local Buildings = require(Shared.Config.Buildings)
+local Eggs = require(Shared.Config.Eggs)
 local Events = require(Shared.Config.Events)
 local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
@@ -174,6 +175,17 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 			colony:set({ "settings", "tutorial" }, 100)
 			local ok, result = PrestigeService.perform(colony, true)
 			return if ok then `Prestige {(result :: any).level}` else tostring(result)
+		end,
+	},
+	egg = {
+		help = "/egg silver | golden | diamond",
+		run = function(colony, args)
+			local kind = args[1] or ""
+			if not Eggs.byId[kind] then
+				return "Try /egg silver"
+			end
+			colony:set({ "eggs", kind }, (colony.data.eggs[kind] or 0) + 1)
+			return `One more {Eggs.byId[kind].name}`
 		end,
 	},
 	shield = {

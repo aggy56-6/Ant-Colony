@@ -78,7 +78,7 @@ return {
 		t.ok((at - (w.ground * Mound.STAGE).Position).Magnitude < 10, "on his stage")
 		local title, line = w.sign()
 		t.eq(title, "Ant Games")
-		t.ok(line:find("^Next game in 19:"), line)
+		t.ok(line:find("^Next game in 24:"), line)
 		w.Games.rest(w.colony)
 		w.h:advance(1)
 		t.eq(select(2, w.sign()), "Come and play!")
@@ -148,7 +148,9 @@ return {
 			return w.player.PlayerGui.Hud:FindFirstChild("Games", true)
 		end
 		t.eq(chip(), nil)
-		w.colony:set({ "minigames", "ready", "ant_race" }, nil)
+		local resting = w.colony.data.minigames.ready.last_ant
+		w.colony:set({ "queens", "owned" }, { nettle = 1 })
+		w.colony:set({ "minigames", "ready" }, { last_ant = resting })
 		w.h:advance(0.5)
 		t.eq(chip():FindFirstChildWhichIsA("TextLabel", true).Text, "1 ready")
 		w.h:fire(chip(), "Activated")

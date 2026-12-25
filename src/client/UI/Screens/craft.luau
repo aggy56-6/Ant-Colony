@@ -11,6 +11,7 @@ local Recipes = require(Shared.Config.Recipes)
 local Research = require(Shared.Config.Research)
 local Types = require(Shared.Types)
 local Economy = require(Shared.Logic.Economy)
+local Permanent = require(Shared.Logic.Permanent)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
@@ -248,9 +249,25 @@ local function build(ctx: Window.Context)
 			Parent = root,
 		}, function(button)
 			if tierOpen(recipe.tier) then
-				Actions.send(button, function()
-					Bridge.sound:Fire("place")
-				end, "Craft", recipe.id)
+				local function make()
+					Actions.send(button, function()
+						Bridge.sound:Fire("place")
+					end, "Craft", recipe.id)
+				end
+				for id, amount in recipe.buildings do
+					if Permanent.loses(State.me, id, amount) then
+						Bridge.ask:Fire({
+							title = "Use it up?",
+							icon = "craft",
+							text = `This uses up a permanent {Buildings.get(id).name}. It won't come back!`,
+							yes = "Make it",
+							tone = "berry",
+							onYes = make,
+						})
+						return
+					end
+				end
+				make()
 			else
 				Actions.send(button, function()
 					Bridge.sound:Fire("reward")

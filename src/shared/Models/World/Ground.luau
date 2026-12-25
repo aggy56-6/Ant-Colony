@@ -138,7 +138,7 @@ function Ground.lanes(model: Model, rng: Random)
 end
 
 -- The mound: storeys of packed soil with a doorway, lit windows, planted ledges and a crater on top.
-local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
+function Ground.mound(model: Model, fine: Instance, mound: CFrame, rng: Random)
 	Kit.cylinder(model, mound * C(0, 10, 0), 20, 48, { transparency = 1, collide = true, shadow = false })
 	local soil = rgb(172, 126, 84)
 	local widths = { 82, 70, 58, 46, 34, 24 }
@@ -376,7 +376,7 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 		Props.mushroom(model, post * C(0, 10.4, 0), 6.4, rgb(226, 88, 66), true)
 		Props.grass(fine, post * C(if x < 0 then -3 else 3, 0, 1), rng, 7, 3)
 	end
-	home(model, fine, plot * C(0, 0, half + 46), rng)
+	Ground.mound(model, fine, Layout.mound(slot), rng)
 end
 
 function Ground.plots(model: Model, rng: Random)

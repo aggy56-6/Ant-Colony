@@ -1,6 +1,7 @@
 --!strict
 -- Who lives where: the owner's face and name over every player's base, to be seen from anywhere in the yard. Your own
--- is bigger, says so, and steps aside once you are in the middle of your base.
+-- is bigger, says so, and steps aside once you are in the middle of your base. A wild colony has its level instead of a
+-- face, and how hard it is under its name.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,12 +9,14 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Palette = require(Shared.Config.Palette)
+local Raids = require(Shared.Config.Raids)
 local Territories = require(Shared.Config.Territories)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Icons = require(Client.UI.Icons)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
+local WildBadge = require(Client.UI.WildBadge)
 
 export type Who = {
 	id: number,
@@ -24,6 +27,7 @@ export type Who = {
 	safe: boolean?,
 	prestige: number?,
 	member: boolean?,
+	level: number?, -- of a wild colony
 }
 type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: BillboardGui, anchor: BasePart }
 
@@ -79,6 +83,19 @@ function HomeSigns.draw(parent: Instance, who: Who)
 		BackgroundColor3 = who.color,
 		Parent = parent,
 	}, { Ui.stroke(4) })
+	if who.level then
+		local rank = Raids.rank(who.level)
+		WildBadge.build(who.level, {
+			AnchorPoint = centre,
+			Position = UDim2.fromScale(0.5, -0.02),
+			Size = UDim2.fromScale(0.64, 0.64),
+			ZIndex = 2,
+			Parent = parent,
+		})
+		line(who.name, 60, 0.62, 0.2, Theme.white)
+		line(rank.word, 44, 0.81, 0.17, Ui.shade(rank.color, 0.3))
+		return
+	end
 	Ui.frame({
 		Name = "Face",
 		AnchorPoint = centre,
@@ -201,7 +218,22 @@ end
 local function sync()
 	local me = Players.LocalPlayer :: Player
 	for slot, plot in State.world.plots do
-		local id = if plot.owner and not plot.wild then tonumber(plot.owner) else nil
+		local level = WildBadge.level(plot)
+		if level then
+			local key = `{plot.name}\0{level}`
+			if not signs[slot] or signs[slot].key ~= key then
+				remove(slot)
+				put(slot, key, {
+					id = 0,
+					name = ((plot.name or "Colony"):gsub("^Wild ", ""):gsub(" [IV]+$", "")),
+					color = Raids.rank(level).color,
+					mine = false,
+					level = level,
+				})
+			end
+			continue
+		end
+		local id = if plot.owner then tonumber(plot.owner) else nil
 		if not id then
 			remove(slot)
 			continue

@@ -316,7 +316,7 @@ return {
 		h:assertClean()
 	end,
 
-	["prestige: the chip, the window, the held button, the question, and a new mound for everyone to see"] = function(
+	["prestige: the chip, the window, the pick, the held button, and a new mound for everyone to see"] = function(
 		t
 	)
 		local h, seat = boot()
@@ -334,25 +334,41 @@ return {
 		h:advance(1)
 		h:fire(t.ok(hud:FindFirstChild("Prestige", true), "the chip"), "Activated")
 		h:advance(0.5)
+		t.ok(w.player.PlayerGui.Windows:FindFirstChild("Station1", true), "the roadmap")
+		w.press("Prestige!")
+		h:fire(t.ok(w.find("Keep nothing"), "the picker"), "Activated")
+		h:advance(0.5)
+		t.eq(data.prestige.level, 0, "that is asked about too")
+		h:fire(
+			t.ok(w.player.PlayerGui.Windows:FindFirstChild("egg_chamber", true), "the chamber to keep"),
+			"Activated"
+		)
+		h:advance(0.5)
+		h:fire(t.ok(w.find("Keep Egg Chamber"), "the button"), "Activated")
+		h:advance(0.5)
+		w.press("Back")
+		w.press("Prestige!")
+		h:fire(w.player.PlayerGui.Windows:FindFirstChild("egg_chamber", true), "Activated")
+		h:advance(0.5)
+		w.press("Keep Egg Chamber")
+		t.eq(data.prestige.level, 0, "and now it wants to be held")
 		local hold = t.ok(w.find("Hold to prestige"), "the button")
 		h:fire(hold, "MouseButton1Down")
 		h:advance(1)
 		h:fire(hold, "MouseButton1Up")
 		h:advance(1.5)
-		t.eq(w.player.PlayerGui.Overlay.Root:FindFirstChild("Glint", true), nil, "one second is not enough")
+		t.eq(data.prestige.level, 0, "one second is not enough")
 		h:fire(hold, "MouseButton1Down")
 		h:advance(2.3)
-		t.eq(data.prestige.level, 0, "asked once more first")
-		for _, d in w.player.PlayerGui.Overlay:GetDescendants() do
-			if d:IsA("TextLabel") and d.Text == "Prestige!" then
-				h:fire(d:FindFirstAncestorWhichIsA("TextButton"), "Activated")
-				break
-			end
-		end
 		h:advance(4)
 		t.eq(data.prestige.level, 1, table.concat(w.toasts, "; "))
 		t.eq(w.State.me.buildings[old], nil)
 		t.eq(w.State.me.prestige.level, 1)
+		t.eq(w.State.me.kept.egg_chamber, 1)
+		w.open("inventory", "permanent")
+		t.ok(w.find("Place"), "it waits in the permanent stash")
+		w.Bridge.open:Fire(nil)
+		h:advance(0.5)
 		t.eq(other.State.world.plots[w.colony.slot].prestige, 1)
 		t.eq(other.State.world.plots[w.colony.slot].buildings[old], nil)
 		t.eq(w.player.PlayerGui.Hud:FindFirstChild("Prestige", true), nil, "the chip is gone")

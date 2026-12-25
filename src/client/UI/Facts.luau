@@ -10,6 +10,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Challenges = require(Shared.Config.Challenges)
 local Hourly = require(Shared.Config.Hourly)
 local Materials = require(Shared.Config.Materials)
+local Mutations = require(Shared.Config.Mutations)
 local Queens = require(Shared.Config.Queens)
 local Quests = require(Shared.Config.Quests)
 local Raids = require(Shared.Config.Raids)
@@ -20,6 +21,7 @@ local Units = require(Shared.Config.Units)
 local Digging = require(Shared.Logic.Digging)
 local Economy = require(Shared.Logic.Economy)
 local Lineup = require(Shared.Logic.Lineup)
+local Permanent = require(Shared.Logic.Permanent)
 local Production = require(Shared.Logic.Production)
 local Format = require(Shared.Util.Format)
 
@@ -121,8 +123,88 @@ function Facts.earns(def: Types.BuildingDef): number
 	return if def.material and def.rate then Materials.byId[def.material].price * def.rate * 6 else 0
 end
 
--- Everything worth knowing about a building, for its details panel.
-function Facts.building(def: Types.BuildingDef): { Fact }
+---------------------------------------------------------------- mutations
+
+-- The server never touches a building that has one: nothing is replaced and nothing gets worse.
+Facts.POOL_WHAT = "A mutation makes a building better for good. This pool mutates those in reach, one by one."
+Facts.POOL_KEEPS = "Each building mutates only once, never for the worse. After that you can't stash it."
+
+-- 0..1
+function Facts.mutationChance(mutation: Mutations.MutationDef): number
+	local all = 0
+	for _, m in Mutations.list do
+		all += m.weight
+	end
+	return mutation.weight / all
+end
+
+-- What a mutation does for this building, in plain words.
+function Facts.mutated(def: Types.BuildingDef, mutation: Mutations.MutationDef): string
+	return if def.unit
+		then `{mutation.name}: soldiers {pct(mutation.soldiers - 1)} stronger`
+		else `{mutation.name}: makes {mutation.mult}x the goods`
+end
+
+-- How long one pool needs for one building, on average.
+function Facts.poolPace(pool: Types.BuildingDef): string
+	local seconds = Game.MUTATE_SECONDS / (pool.aura :: Types.Aura).pct
+	return `About one mutation every {math.round(seconds / 60)} minutes.`
+end
+
+local function canMutate(def: Types.BuildingDef): boolean
+	return Buildings.isForager(def) or def.unit ~= nil
+end
+-- Buildings in reach of this pool: how many are still to change, and how many have.
+function Facts.poolReach(me: Types.PlayerState, uid: string): (number, number)
+	local left, done = 0, 0
+	for _, b in me.buildings do
+		if b.built and canMutate(Buildings.get(b.id)) and Production.inReach(me.buildings[uid], b) then
+			if b.mutation then
+				done += 1
+			else
+				left += 1
+			end
+		end
+	end
+	return left, done
+end
+
+-- What a pool near by may make of this building, in its own numbers; nil if there is none or it has changed already.
+function Facts.mayMutate(me: Types.PlayerState, uid: string): string?
+	local b = me.buildings[uid]
+	local def = Buildings.get(b.id)
+	if not b.built or b.mutation or not canMutate(def) then
+		return nil
+	end
+	local near = false
+	for _, pool in me.buildings do
+		local aura = Buildings.get(pool.id).aura
+		near = near or (aura ~= nil and aura.stat == "mutate" and Production.inReach(pool, b))
+	end
+	if not near then
+		return nil
+	end
+	local output = me.derived.output[uid]
+	local now = if def.unit then Units.byId[def.unit].hp elseif output then output.rate * 60 else 0
+	local values = {}
+	for i, m in Mutations.list do
+		values[i] = if now > 0
+			then Format.short(now * (if def.unit then m.soldiers else m.mult))
+			else `{m.mult}x`
+	end
+	local last = table.remove(values)
+	local all = `{table.concat(values, ", ")} or {last}`
+	return if def.unit
+		then `Mutation: {Format.short(now)} health becomes {all}`
+		elseif now > 0 then `Mutation: {Format.short(now)} becomes {all}`
+		else `Mutation: makes {all} the goods`
+end
+
+----------------------------------------------------------------
+
+-- Everything worth knowing about a building, for its details panel. `mutation` = the one it has.
+function Facts.building(def: Types.BuildingDef, mutation: Mutations.MutationDef?): { Fact }
+	local stronger = if mutation then mutation.soldiers else 1
 	local out: { Fact } = { Facts.headline(def) }
 	if def.material and def.rate then
 		table.insert(out, {
@@ -138,6 +220,16 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 	if def.majors and def.majors > 0 then
 		table.insert(out, { icon = "worker", text = `Room for {def.majors} majors` })
 	end
+	if def.prestige and def.aura then
+		local more = pct(def.aura.pct)
+		table.insert(out, {
+			icon = "speed",
+			text = if def.aura.stat == "forage.rate"
+				then `Foragers nearby work {more} faster`
+				elseif def.aura.stat == "unit.hp" then `Soldiers from nearby are {more} tougher`
+				else `Soldiers from nearby hit {more} harder`,
+		})
+	end
 	if def.tag == "storage" and def.aura then
 		table.insert(out, { icon = "speed", text = `Reaches {def.aura.radius} tiles` })
 	end
@@ -147,12 +239,12 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 	end
 	if def.unit then
 		local unit = Units.byId[def.unit]
-		table.insert(out, { icon = "heart", text = `{Format.short(unit.hp)} health` })
+		table.insert(out, { icon = "heart", text = `{Format.short(unit.hp * stronger)} health` })
 		if unit.damage > 0 then
-			table.insert(
-				out,
-				{ icon = "mandibles", text = `{Format.short(unit.damage / unit.cooldown)} damage / s` }
-			)
+			table.insert(out, {
+				icon = "mandibles",
+				text = `{Format.short(unit.damage * stronger / unit.cooldown)} damage / s`,
+			})
 		end
 		table.insert(out, { icon = "clock", text = `Hatches every {Format.time(def.spawnInterval or 0)}` })
 	end
@@ -593,7 +685,7 @@ function Facts.spoils(
 			{ icon = "sugar", text = `Beat it: about {Format.short(math.floor(sugar))} Sugar` },
 			{
 				icon = "swarm",
-				text = `Stronger each time. Wipe it out at {Raids.numerals[Raids.level.MOST]}`,
+				text = `Beat it and it evolves. Wipe it out at {Raids.numerals[Raids.level.MOST]}`,
 			},
 		}
 	end
@@ -730,6 +822,18 @@ function Facts.stashed(def: Types.BuildingDef, b: Types.Building?): string
 	return if b and not b.built
 		then `{def.name} is in your Stash. Digging starts over`
 		else `{def.name} is back in your Stash`
+end
+
+-- What to ask before `count` copies are given up for `price`.
+function Facts.sellWarning(
+	me: Types.PlayerState,
+	def: Types.BuildingDef,
+	count: number,
+	price: string
+): string
+	return if Permanent.loses(me, def.id, count)
+		then `{def.name} is permanent! Sell it for {price} and it won't come back.`
+		else `Sell this {def.name} for {price}? It's gone for good.`
 end
 
 -- What the merchant pays for `count` of a building.

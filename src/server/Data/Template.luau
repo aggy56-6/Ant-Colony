@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Challenges = require(Shared.Config.Challenges)
 local Game = require(Shared.Config.Game)
+local Permanent = require(Shared.Logic.Permanent)
 local Prestige = require(Shared.Logic.Prestige)
 local Protection = require(Shared.Logic.Protection)
 local Queens = require(Shared.Config.Queens)
@@ -84,10 +85,13 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 			extra = 0,
 			places = {},
 		},
-		prestige = { level = 0, earned = 0, built = 0 },
+		prestige = { level = 0, earned = 0, built = 0, paid = 0 },
+		eggs = {},
 		member = { day = 0, was = false },
 		groupGift = { readyAt = 0, count = 0 },
 		kept = {},
+		dug = {},
+		everBuilt = {},
 		protection = Game.PROTECTION.SECONDS,
 	}
 end
@@ -138,7 +142,7 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 		saved.version = v + 1
 	end
 	local challenged, sheltered = saved.challenges ~= nil, saved.protection ~= nil
-	local counted = saved.kept ~= nil
+	local counted, noted = saved.kept ~= nil, saved.dug ~= nil
 	local introduced = saved.queens ~= nil and saved.queens.met ~= nil
 	for key, value in fresh :: any do
 		if saved[key] == nil then
@@ -161,6 +165,9 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 	end
 	if not counted then
 		saved.kept = Prestige.fromOldSave(saved)
+	end
+	if not noted then
+		Permanent.fromOldSave(saved)
 	end
 	if not challenged then
 		saved.challenges.best = Challenges.fromOldSave(saved)

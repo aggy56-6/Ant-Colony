@@ -2172,6 +2172,7 @@ function Harness.new(options)
 		h:shared("Config/Bots").MAX = 0
 	end
 	-- Idle animation is thousands of property writes a second; only previews and the motion test ask for it.
+	h:service("GuiService")._props.MenuIsOpen = false
 	h:service("GuiService")._props.ReducedMotionEnabled = not options.motion
 	-- what Roblox's own buttons leave of its bar; a preview may put some at the left
 	h:service("GuiService")._props.TopbarInset =

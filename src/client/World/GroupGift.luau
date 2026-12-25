@@ -1,6 +1,6 @@
 --!strict
--- The group's gift beside the player's own gate: an ant with a big present. While it is ready it hops under a shaft of
--- light and says so; otherwise it counts down. Drawn on this device alone; the server decides (GroupGiftService).
+-- The group's gift beside the player's own gate: a present on a small stand and the ant who looks after it. While it is
+-- ready it hops under a shaft of light and says so; otherwise it counts down and the ant polishes it, or dozes. Drawn on this device alone; the server decides (GroupGiftService).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,29 +10,37 @@ local Client = script.Parent.Parent
 local Gift = require(Shared.Config.GroupGift)
 local Territories = require(Shared.Config.Territories)
 local Kit = require(Shared.Models.Kit)
-local build = require(Shared.Models.GroupGift)
+local Stand = require(Shared.Models.GroupGift)
 local Net = require(Shared.Net)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Particles = require(Client.Effects.Particles)
+local Pace = require(Client.Pace)
 local Facts = require(Client.UI.Facts)
 local Motion = require(Client.UI.Motion)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
+local GiftPoses = require(script.Parent.GiftPoses)
+local Rig = require(script.Parent.Keepers.Rig)
 local Sight = require(script.Parent.Sight)
 
 local GLOW = Color3.fromRGB(255, 206, 84)
 local LIGHT = { color = GLOW, material = Enum.Material.Neon, shadow = false, transparency = 0.6 }
-local TALL = 14 -- studs up to the bow
+local TALL = 16 -- studs up to the hat
 local WIDE, HIGH = 270, 84 -- the label, in pixels on a screen 900 high
 local FAR = 460
+local REACH, REACH_LOW = 220, 110 -- studs from the camera within which it moves
+local NOTICE, GREET, FORGET = 44, 26, 36 -- studs to the player: looks up, says hello, may do so again
+local HELLO, MANNERS = 2.6, 14 -- seconds a greeting lasts, and before the next one
+local PARTY, PEEK = 3, 0.8 -- seconds of joy, and of them before the card with the prizes covers it
 
 local GroupGift = {}
 type Shown = {
 	slot: string,
-	model: Model,
+	ant: Rig.Rig,
+	present: Rig.Rig,
 	folder: Folder,
 	shaft: BasePart,
 	pool: BasePart,
@@ -41,7 +49,11 @@ type Shown = {
 	gui: BillboardGui,
 	label: TextLabel,
 	ready: boolean?,
-	moved: boolean,
+	rested: boolean, -- stands as it was built
+	senses: GiftPoses.Senses,
+	near: boolean,
+	greetedAt: number,
+	partyAt: number,
 }
 local shown: Shown? = nil
 local busy = false
@@ -66,7 +78,12 @@ function GroupGift.open(asked: boolean?)
 		local ok, got = Net.request("ClaimGroupGift")
 		busy = false
 		if ok then
-			Particles.burst("spark", (s.at * CFrame.new(0, 9, 0)).Position, GLOW, 28, 2.4)
+			s.partyAt = os.clock()
+			local over = (s.at * Stand.PRESENT * CFrame.new(0, Stand.TALL, 0)).Position
+			Particles.burst("spark", over, GLOW, 28, 2.4)
+			if not Motion.still() then
+				task.wait(PEEK)
+			end
 			Bridge.groupGift:Fire(got)
 		elseif got == "join" then
 			Bridge.groupGift:Fire(nil)
@@ -95,13 +112,13 @@ local function put(slot: string)
 		* CFrame.Angles(0, Gift.TURN, 0)
 	local folder = Instance.new("Folder")
 	folder.Name = "GroupGift"
-	local model = build()
+	local model = Stand.build()
 	model:PivotTo(at)
 	model.Parent = folder
-	local shaft = Kit.cylinder(folder, at * CFrame.new(0, 60, 0), 90, 3, LIGHT) :: BasePart
-	local pool = Kit.cylinder(folder, at * CFrame.new(0, 0.3, 0), 0.12, 15, LIGHT) :: BasePart
+	local shaft = Kit.cylinder(folder, at * Stand.PRESENT * CFrame.new(0, 45, 0), 90, 3, LIGHT) :: BasePart
+	local pool = Kit.cylinder(folder, at * CFrame.new(0, 0.3, 0.4), 0.12, 21, LIGHT) :: BasePart
 	local handle =
-		Kit.block(folder, at * CFrame.new(0, 6, -3), Vector3.one, { transparency = 1, shadow = false })
+		Kit.block(folder, at * CFrame.new(0, 6, -5), Vector3.one, { transparency = 1, shadow = false })
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ObjectText = "Group gift"
 	prompt.ActionText = "Open"
@@ -117,7 +134,7 @@ local function put(slot: string)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "GroupGift"
 	gui.Adornee = handle
-	gui.StudsOffsetWorldSpace = Vector3.new(0, TALL - 1, 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, TALL - 6, 0)
 	gui.SizeOffset = Vector2.new(0, 0.5)
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
@@ -159,7 +176,8 @@ local function put(slot: string)
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 	shown = {
 		slot = slot,
-		model = model,
+		ant = Rig.new(model:FindFirstChild("Ant") :: Model),
+		present = Rig.new(model:FindFirstChild("Present") :: Model),
 		folder = folder,
 		shaft = shaft,
 		pool = pool,
@@ -168,7 +186,11 @@ local function put(slot: string)
 		gui = gui,
 		label = label,
 		ready = nil,
-		moved = false,
+		rested = true,
+		senses = { yaw = 0, near = 0, ready = 0 },
+		near = false,
+		greetedAt = -math.huge,
+		partyAt = -math.huge,
 	}
 end
 
@@ -209,24 +231,64 @@ local function look()
 	s.gui.Enabled = not hidden
 end
 
--- It hops while it waits to be opened.
-local function step()
+-- Eases from one mood to another and notices the player; they alone can see any of this.
+local function feel(s: Shown, t: number, dt: number)
+	local senses = s.senses
+	local character = (Players.LocalPlayer :: Player).Character
+	local to = if character
+		then (s.at * Stand.ANT):PointToObjectSpace(character:GetPivot().Position)
+		else Vector3.new(0, 0, math.huge)
+	local far = to.Magnitude
+	local yaw = math.atan2(-to.X, -to.Z)
+	local seen = far < NOTICE and math.abs(yaw) < 1.9 -- not somebody behind its back
+	local k = math.min(1, dt * 4)
+	senses.yaw += ((if seen then math.clamp(yaw, -0.9, 0.9) else 0) - senses.yaw) * k
+	senses.near += ((if seen then 1 else 0) - senses.near) * k
+	senses.ready += ((if s.ready then 1 else 0) - senses.ready) * k
+	if s.near then
+		s.near = far < FORGET
+	elseif seen and far < GREET then
+		s.near = true
+		if t - s.greetedAt > MANNERS then
+			s.greetedAt = t
+		end
+	end
+	local hello, party = (t - s.greetedAt) / HELLO, (t - s.partyAt) / PARTY
+	senses.hello = if hello < 1 then hello else nil
+	senses.party = if party < 1 then party else nil
+end
+
+local frame, late = 0, 0
+local function step(dt: number)
 	local s = shown
-	if not s or not s.ready and not s.moved then
+	if not s or hidden then
 		return
 	end
-	local eye = Sight.look()
-	if (s.at.Position - eye).Magnitude > FAR or not Sight.sees(s.at.Position + Vector3.new(0, 8, 0), 14) then
+	if Motion.still() then
+		if not s.rested then
+			s.rested = true
+			Rig.rest(s.ant)
+			Rig.rest(s.present)
+		end
 		return
 	end
-	local hop, tilt = 0, 0
-	if s.ready and not Motion.still() then
-		local t = Clock.now() % 1000
-		hop = math.abs(math.sin(t * 4)) * 1.6 * (if t % 3.2 < 1.57 then 1 else 0)
-		tilt = math.sin(t * 9) * 0.05 * (if hop > 0 then 1 else 0)
+	local middle = s.at.Position + Vector3.new(0, 7, 0)
+	local far = (middle - Sight.look()).Magnitude
+	local lowDetail = State.me.settings.lowDetail == true
+	if far > (if lowDetail then REACH_LOW else REACH) or not Sight.sees(middle, 14) then
+		return
 	end
-	s.moved = hop > 0
-	s.model:PivotTo(s.at * CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, tilt))
+	frame += 1
+	late += dt
+	if frame % (if far > Pace.smooth then 3 elseif lowDetail then 2 else 1) ~= 0 then
+		return
+	end
+	local t = os.clock()
+	feel(s, t, late)
+	late = 0
+	s.rested = false
+	Rig.place(s.present, GiftPoses.present(s.present, t, s.senses))
+	Rig.place(s.ant, GiftPoses.ant(s.ant, t, s.senses))
 end
 
 function GroupGift.Start()
@@ -236,7 +298,7 @@ function GroupGift.Start()
 	Bridge.cinema:Connect(function(on)
 		hidden = on
 	end)
-	RunService.Heartbeat:Connect(step)
+	RunService.PreRender:Connect(step)
 	task.spawn(function()
 		while true do
 			look()

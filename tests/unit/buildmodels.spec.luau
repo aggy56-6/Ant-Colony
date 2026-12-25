@@ -19,6 +19,8 @@ local BUDGET = {
 	Titan = 85,
 }
 
+local AFLOAT = { Bob = true, Orbit = true, Float = true } -- the client keeps these in the air
+
 -- Half-extents of a part along the world axes, exact for its shape.
 local function extents(part)
 	local cf, half = part.CFrame, part.Size / 2
@@ -80,7 +82,7 @@ local function check(t, def)
 		end
 	end
 	for i, a in parts do
-		t.ok(settled[i] or a.part.Name == "Bob", `{def.id}: {a.part.Name} #{i} floats at {a.p}`)
+		t.ok(settled[i] or AFLOAT[a.part.Name], `{def.id}: {a.part.Name} #{i} floats at {a.p}`)
 	end
 end
 

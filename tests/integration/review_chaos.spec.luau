@@ -143,12 +143,13 @@ local function run(t, minutes, seed)
 
 	local trialRuns, gameRuns = {}, {} -- [seat] = run id
 	local Prestige = h:shared("Logic/Prestige")
+	local Permanent = h:shared("Logic/Permanent")
 	local actions = {
 		Prestige = function(i, data)
 			if chance(0.05) then
 				data.stats.earn = data.prestige.earned + Prestige.need(data.prestige.level)
 			end
-			request(i, "Prestige")
+			request(i, "Prestige", if chance(0.2) then "none" else anyKey(data.inventory))
 		end,
 		Place = function(i, data)
 			local id = anyKey(data.inventory) or "crumb_pile"
@@ -405,6 +406,9 @@ local function run(t, minutes, seed)
 				if chance(0.8) then pick(TARGETS) else nil
 			)
 		end,
+		Defend = function(i)
+			request(i, "Defend", pick(TARGETS))
+		end,
 		AssignBarracks = function(i, data)
 			request(i, "AssignBarracks", anyKey(data.buildings) or "1", tostring(rng:NextInteger(0, 5)))
 		end,
@@ -587,6 +591,20 @@ local function run(t, minutes, seed)
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end
 			if not c.wild then
+				local owns = census(data)
+				for id, n in data.kept do
+					t.ok(n >= 1 and n <= (owns[id] or 0), `{who} keeps {n} {id}`)
+				end
+				for id in owns do
+					local copies = Permanent.copies(data, id)
+					t.ok(
+						copies.placed <= copies.count and copies.stashed + copies.placed == copies.count,
+						`{who}: a permanent {id} is nowhere`
+					)
+				end
+				for id, n in data.dug do
+					t.ok(n >= 1 and n <= Permanent.copies(data, id).count, `{who} has dug {n} {id}`)
+				end
 				for uid, b in data.buildings do
 					for id, n in b.goods or {} do
 						t.ok(n > 0 and n % 1 == 0, `{who}: granary {uid} has {n} {id}`)

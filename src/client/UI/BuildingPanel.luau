@@ -11,6 +11,7 @@ local Materials = require(Shared.Config.Materials)
 local Game = require(Shared.Config.Game)
 local Mutations = require(Shared.Config.Mutations)
 local Digging = require(Shared.Logic.Digging)
+local Permanent = require(Shared.Logic.Permanent)
 local Production = require(Shared.Logic.Production)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -22,6 +23,7 @@ local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
+local MutationTable = require(script.Parent.MutationTable)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
 local Store = require(script.Parent.Store)
@@ -151,6 +153,20 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	local base = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 	base:Destroy() -- the ink stroke replaces the card's paper edge
 
+	local mark = Ui.fit("Permanent", 18, {
+		Name = "Permanent",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 5, 1, -4),
+		Size = UDim2.fromOffset(110, 25),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Theme.tones.plum.lip,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+		Parent = hero,
+	}, 2)
+	Ui.round().Parent = mark
+	Ui.pad(2, 6).Parent = mark
+
 	local function line(icon: string, text: string, tint: Color3?, height: number?): TextLabel
 		local tall = math.max(height or 34, Ui.room(text, width - 70, "body") + 8)
 		local label = Ui.fit(text, 22, {
@@ -242,6 +258,9 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		Ui.clear(info)
 		Ui.clear(actions)
 		bar, room = nil, nil
+		mark.Visible = Permanent.is(b)
+		local mutation = if b.mutation then Mutations.byId[b.mutation] else nil
+		local chance = Facts.mayMutate(State.me, uid)
 		if not b.built then
 			local made = Ui.bar(
 				Theme.tones.honey.face,
@@ -293,7 +312,6 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		elseif def.material then
 			local output = State.me.derived.output[uid]
 			local material = Materials.byId[def.material]
-			local mutation = if b.mutation then Mutations.byId[b.mutation] else nil
 			local crew, jobs = Facts.crew(State.me, uid)
 			local short = crew < jobs
 			line(
@@ -323,7 +341,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				about.TextColor3 = if full then Theme.bad else Theme.text
 			end
 			if mutation then
-				line("speed", `{mutation.name}: {mutation.mult}x output`, Ui.shade(mutation.color, 0.25))
+				line("speed", Facts.mutated(def, mutation), Ui.shade(mutation.color, 0.25))
 			end
 			local made =
 				Ui.bar(material.color, { LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 30), Parent = info }, 20)
@@ -368,10 +386,29 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				20
 			)
 			collect(row(1), 1).setEnabled(total >= 1)
+		elseif def.tag == "mutate" then
+			line("craft", Facts.POOL_WHAT, nil, 56)
+			MutationTable.new({ LayoutOrder = #info:GetChildren(), Parent = info })
+			local left, done = Facts.poolReach(State.me, uid)
+			if left > 0 then
+				line("clock", Facts.poolPace(def))
+			end
+			line(
+				if left > 0 then "yes" else "no",
+				if left > 0
+					then `In reach: {left} to mutate, {done} done`
+					elseif done > 0 then `All {done} in reach are done. Move it to new ones!`
+					else "Nothing in reach! Move it beside foragers or barracks.",
+				if left > 0 then nil else Theme.tones.honey.light
+			)
 		else
 			local power = Facts.power(def)
-			for _, fact in Facts.building(def) do
-				if not power or fact.icon ~= "shovel" then -- it is dug already, and the power needs the room
+			if mutation then
+				line("speed", Facts.mutated(def, mutation), Ui.shade(mutation.color, 0.25))
+			end
+			for _, fact in Facts.building(def, mutation) do
+				-- it is dug already, and the power needs the room; so does what a pool nearby may do
+				if not power or (fact.icon ~= "shovel" and not (chance and fact.icon == "clock")) then
 					line(fact.icon, fact.text)
 				end
 			end
@@ -395,6 +432,9 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			elseif def.kind == "special" then
 				line("flag", def.desc)
 			end
+		end
+		if chance then
+			line("craft", chance, Theme.tones.plum.light)
 		end
 		if b.built and def.unit then
 			local slots = State.me.derived.armySlots
@@ -463,7 +503,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					Popups.confirm(dialogs, {
 						title = "Sell it?",
 						icon = "sell",
-						text = `Sell this {def.name} for {price}? It's gone for good.`,
+						text = Facts.sellWarning(State.me, def, 1, price),
 						yes = `Sell for {Facts.payback(def, 1, true)}`,
 						tone = "berry",
 						onYes = function()
@@ -486,7 +526,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local output = State.me.derived.output[uid]
 			local crew, jobs = Facts.crew(State.me, uid)
 			local key =
-				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}{Digging.crews(
+				`{b.built}{b.mutation}{b.stays}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}{Digging.crews(
 					State.me
 				)[uid]}{b.doneAt ~= nil}`
 			for _, pile in Facts.granary(b) do

@@ -123,10 +123,8 @@ function GameHost.open(mound: Model)
 		local now = Clock.now()
 		if now >= nextScan then
 			nextScan = now + SCAN
-			local wait = math.huge
-			for _, game in Minigames.games do
-				wait = math.min(wait, (State.me.minigames.ready[game.id] or 0) - now)
-			end
+			local _, _, soonest = Minigames.runs(State.me.minigames.ready, State.me.queens.owned, now)
+			local wait = soonest - now
 			sign.update(far, wait <= 0, if wait > 0 then wait else nil)
 			scan(now)
 		end

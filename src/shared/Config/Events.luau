@@ -83,7 +83,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "lucky",
 		name = "Lucky Shop",
-		desc = "Rare finds come much more often. Look each time the shop refills!",
+		desc = "Rare finds come more often. Look each time the shop refills!",
 		chance = 20,
 		duration = 900, -- three restocks, whenever it starts
 		modifiers = {
@@ -121,7 +121,7 @@ local defs: { Types.EventDef } = {
 		name = "Amber Rain",
 		desc = "Run over the falling tokens! At the end they turn into Amber",
 		chance = 20,
-		duration = 150, -- the waves are in Config/Rain
+		duration = 110, -- the waves are in Config/Rain
 		modifiers = {},
 		marketShift = 0,
 		drops = true,
