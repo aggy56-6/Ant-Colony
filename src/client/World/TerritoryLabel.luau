@@ -80,7 +80,7 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 		end
 		color = if holderPlot and holderPlot.color then Palette.colony[holderPlot.color] else nil
 	elseif pub.defenders > 0 then
-		holder = `{Territories.kinds[def.kind].difficulty}, {pub.defenders} guarding`
+		holder = if pub.defenders == 1 then "1 guard" else `{pub.defenders} guards`
 	else
 		holder = "Unclaimed"
 	end

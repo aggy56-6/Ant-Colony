@@ -97,11 +97,12 @@ return {
 		new.h:assertClean()
 	end,
 
-	["until Move and Army are there, buildings start in slot 2 and the keys do nothing else"] = function(t)
+	["Army and Move are there right after the tutorial; until then buildings start in slot 2"] = function(t)
 		local w = boot({
 			before = function(_, data)
-				data.stats.play = 0
+				data.stats.play = 60
 				data.claims = {}
+				data.settings.tutorial = 0
 				data.inventory = { crumb_pile = 2 }
 			end,
 		})
@@ -132,9 +133,14 @@ return {
 			return nil
 		end
 		t.eq(number(), 2)
-		w.h:serverModule("Services/ColonyService").get(w.player):set({ "stats", "play" }, 4000)
+		w.h:serverModule("Services/ColonyService").get(w.player):set({ "settings", "tutorial" }, 100)
 		w.h:advance(1)
 		t.eq(Facts.tools(State.me), 2)
+		t.eq(Facts.met(State.me), 9, "nothing else has come yet")
+		t.ok(w.client("UI/Guide").find("menu:swarm"), "the button shows")
+		w.h:input(Enum.KeyCode.Three, "Begin")
+		w.h:advance(0.2)
+		t.eq(opened, "colony")
 		t.eq(Input.itemIn(4), "crumb_pile", "and move over when they come")
 		t.eq(Input.itemIn(2), nil)
 		w.h:assertClean()

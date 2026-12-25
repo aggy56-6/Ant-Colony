@@ -374,6 +374,14 @@ local function onJoin(player: Player)
 	pending -= 1
 
 	local data = result :: any
+	-- for the loading screen, which has to know before anything else is there; a save is always later than its start
+	player:SetAttribute(
+		"Visit",
+		if data.lastSeen <= data.createdAt
+			then "first"
+			elseif World.root.nightMarket.open then "night"
+			else "day"
+	)
 	if data.identity.name == "" then
 		local index = tonumber(slot) :: number
 		data.identity = {

@@ -298,6 +298,29 @@ local function only(id)
 	end
 end
 
+-- A beginner's army at its first fort, and the cards about it
+local function storming(me, world)
+	me.stats.capture, me.stats["capture:TwigCamp"] = 1, 1
+	me.armies["1"].target = "pebble_1"
+	me.derived.power = 12
+	world.raids, world.event = {}, { nextAt = 0 }
+	local fort = world.territories.pebble_1
+	fort.owner, fort.capturer, fort.progress, fort.contested = nil, "1", 0.4, true
+end
+local function warLesson(effect, retreat)
+	return function(w)
+		local war = w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/WarController", w.env)
+		w.env.spawn(war.Init)
+		w.env.spawn(war.Start)
+		w.h:advance(0.5, 1 / 30)
+		w.effect(effect, { territory = "pebble_1", x = 0, z = -300, left = 1, count = 3, unit = "soldier" })
+		w.h:advance(2, 1 / 30)
+		if retreat then
+			w.h:fire(w.guide().find("action"), "Activated")
+		end
+	end
+end
+
 -- The goal under the top buttons: which one, folded or not, and how far along `n` 0..1 the player is
 local function goal(id, small, n)
 	return function(me, _, _, shared)
@@ -316,16 +339,29 @@ local function goal(id, small, n)
 	end
 end
 
--- name, action, state tweak, film: { frames, what happens at each frame, seconds between them }
-local SHOTS = {
-	{
-		"loading",
+-- The loading screen `at` seconds after it began, on the player's "first" visit, by "day" or by "night".
+local function loading(name, visit, at)
+	return {
+		name,
 		function(w)
 			w.h:shared("Net", w.env)
+			w.player:SetAttribute("Visit", visit)
+			w.player:SetAttribute("ClientReady", true)
 			w.env.spawn(w.env.load(w.h:service("ReplicatedFirst"):FindFirstChild("Loading", true)))
-			w.h:advance(8, 1 / 30)
+			w.h:advance(at, 1 / 30)
 		end,
-	},
+		exact = true,
+	}
+end
+
+-- name, action, state tweak, film: { frames, what happens at each frame, seconds between them }
+local SHOTS = {
+	loading("loading", "first", 1.4),
+	loading("loading_early", "first", 0.3),
+	loading("loading_late", "first", 2.95),
+	loading("moonlight", "night", 1.4),
+	loading("moonlight_early", "night", 0.3),
+	loading("moonlight_late", "night", 2.95),
 	{ "hud", function() end },
 	{
 		"hud_chat", -- a grey box where Roblox's chat window opens, and its round buttons in the bar
@@ -638,13 +674,13 @@ local SHOTS = {
 		end,
 	},
 	-- the tutorial itself: walk.sh
-	{ "goal_open", function() end, goal("soldiers_5", false, 0.6) },
+	{ "goal_open", function() end, goal("power", false, 0.6) },
 	{ "goal_long", function() end, goal("legendary", false, 0) },
-	{ "goal_small", function() end, goal("soldiers_5", true, 0.6) },
+	{ "goal_small", function() end, goal("power", true, 0.6) },
 	{ "goal_small_most", function() end, goal("mythic", true, 0) },
 	{ "goal_ready", function() end, goal("mythic", false, 1) },
 	{ "goal_small_ready", function() end, goal("mythic", true, 1) },
-	{ "goal_small_shop", screen("shop"), goal("soldiers_5", true, 0.6) },
+	{ "goal_small_shop", screen("shop"), goal("power", true, 0.6) },
 	{
 		"hud_boss",
 		function() end,
@@ -1067,6 +1103,14 @@ local SHOTS = {
 		end,
 	},
 	{
+		"games_locked", -- too little Power yet
+		screen("games"),
+		function(me)
+			me.queens.owned, me.minigames.ready, me.minigames.best, me.trial.score = {}, {}, {}, 0
+			me.stats.power = 222
+		end,
+	},
+	{
 		"games_notice",
 		function(w)
 			local notice =
@@ -1163,6 +1207,9 @@ local SHOTS = {
 			}
 		end,
 	},
+	{ "tutorial_wave", warLesson("reinforcements"), storming },
+	{ "tutorial_beaten", warLesson("beaten"), storming },
+	{ "tutorial_stronger", warLesson("beaten", true), storming },
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "prestige", screen("prestige"), rising(0.62, 0) },
@@ -1732,7 +1779,7 @@ local function stage(shot, size, still)
 	}
 	shot[2](w)
 	local film = shot[4]
-	h:advance(if film then 0.02 else 3, 1 / 30)
+	h:advance(if film or shot.exact then 0.02 else 3, 1 / 30)
 	local count = if film then film[1] else 1
 	local frames, at = if type(count) == "function" then count(w) else count, 0
 	function w.frame()

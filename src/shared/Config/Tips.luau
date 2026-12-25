@@ -212,7 +212,7 @@ Tips.list = {
 		text = {
 			mouse = "Point at a Granary or Marker to see its reach",
 			touch = "Tap a Granary or Marker to see its reach",
-			gamepad = "Press Move on a Granary or Marker show its reach",
+			gamepad = "Press Move on a Granary or Marker: see its reach",
 		},
 		learn = { "reach" },
 		ready = function(me)
@@ -368,7 +368,7 @@ Tips.list = {
 		icon = "queens",
 		text = {
 			mouse = "Click the top of the leaderboard to fold it away",
-			touch = "Tap the crown to see the richest colonies",
+			touch = "Tap the crown to see everyone's Power",
 			gamepad = "Choose the top of the leaderboard to fold it away",
 		},
 		learn = { "ranking" },

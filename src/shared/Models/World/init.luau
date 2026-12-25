@@ -11,6 +11,7 @@ local Clutter = require(script.Clutter)
 local Scatter = require(script.Scatter)
 local Market = require(script.Market)
 local Mound = require(script.Mound)
+local Props = require(script.Props)
 local WishingWell = require(script.WishingWell)
 
 type Site = (Model, number, Random) -> () -- built around the origin, -Z pointing away from the Picnic
@@ -24,7 +25,7 @@ local sites: { [string]: Site } = {
 }
 
 -- Raise it with every change to the yard: places keep a saved copy, and this tells them theirs is old.
-local VERSION = 4
+local VERSION = 5
 
 local World = { Layout = Layout, VERSION = VERSION }
 
@@ -61,6 +62,27 @@ function World.well(parent: Instance)
 	well.Parent = parent
 end
 
+-- No tall grass where the camera goes round the well. Saved yards have some there, so they get this at every boot.
+function World.trim(parent: Instance)
+	local at = (Territories.MARKET * Well.SPOT).Position
+	local green: { [string]: boolean } = {}
+	for _, color in Props.GRASS do
+		green[color:ToHex()] = true
+	end
+	for _, part in parent:GetDescendants() do
+		if not part:IsA("WedgePart") then
+			continue
+		end
+		local blade = part :: WedgePart
+		if blade.Size.Y > 5 and green[blade.Color:ToHex()] then
+			local away = blade.Position - at
+			if Vector2.new(away.X, away.Z).Magnitude < Well.CLEAR then
+				blade:Destroy()
+			end
+		end
+	end
+end
+
 function World.build(parent: Instance)
 	local function layer(name: string, persistent: boolean, build: (Model, Random) -> ())
 		local model = Kit.model(name)
@@ -95,6 +117,7 @@ function World.build(parent: Instance)
 	World.mound(parent)
 	World.well(parent)
 	layer("Scatter", false, Scatter)
+	World.trim(parent)
 end
 
 return World

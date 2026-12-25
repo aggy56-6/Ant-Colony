@@ -75,17 +75,16 @@ local function autoTab(ctx: Window.Context)
 		ZIndex = 4,
 		Parent = card,
 	}, 4.5)
-	local words =
-		Ui.body("Sells each material by itself whenever its price reaches the level you pick.", 23, {
-			Position = UDim2.fromOffset(150, 76),
-			Size = UDim2.new(1, -300, 0, 68),
-			BackgroundColor3 = Theme.ink,
-			BackgroundTransparency = 0.3,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextYAlignment = Enum.TextYAlignment.Center,
-			ZIndex = 4,
-			Parent = card,
-		})
+	local words = Ui.body("Sells your goods for you when their price reaches the level you pick.", 23, {
+		Position = UDim2.fromOffset(150, 76),
+		Size = UDim2.new(1, -300, 0, 68),
+		BackgroundColor3 = Theme.ink,
+		BackgroundTransparency = 0.3,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		ZIndex = 4,
+		Parent = card,
+	})
 	Ui.corner(14).Parent = words
 	Ui.pad(2, 10).Parent = words
 	if not State.me.passes.auto_sell then

@@ -34,7 +34,7 @@ local function buy(colony: Colony, item: Types.ShopItem, count: number): (boolea
 	if item.stock < count then
 		return false, if item.stock == 0 then "Sold out until the next restock" else `Only {item.stock} left`
 	elseif not Economy.unlocked(colony.data, def) then
-		return false, "Needs more research first"
+		return false, "Learn it in Skills first"
 	elseif Economy.room(colony.data, def) < count then
 		return false, `Only {def.limit} allowed`
 	elseif not colony:spend("sugar", price) then

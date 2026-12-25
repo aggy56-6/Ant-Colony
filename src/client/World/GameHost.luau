@@ -77,7 +77,7 @@ function GameHost.open(mound: Model)
 	local yaw, wants = 0, 0
 	local near, greetedAt = false, -math.huge
 
-	prompt.ObjectText, prompt.ActionText = Minigames.NAME, "Play"
+	prompt.ObjectText, prompt.ActionText = Minigames.NAME, "Look"
 	prompt:SetAttribute("Screen", "games")
 	prompt.Enabled = true
 	local board = mound:FindFirstChild("Sign")
@@ -125,7 +125,13 @@ function GameHost.open(mound: Model)
 			nextScan = now + SCAN
 			local _, _, soonest = Minigames.runs(State.me.minigames.ready, State.me.queens.owned, now)
 			local wait = soonest - now
-			sign.update(far, wait <= 0, if wait > 0 then wait else nil)
+			local unlocked = Minigames.unlocked(State.me)
+			prompt.ActionText = if unlocked then "Play" else "Look"
+			if unlocked then
+				sign.update(far, wait <= 0, if wait > 0 then wait else nil)
+			else
+				sign.update(far, false, nil, `Reach {Minigames.POWER} Power`)
+			end
 			scan(now)
 		end
 		Sight.look()

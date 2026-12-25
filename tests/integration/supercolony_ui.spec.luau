@@ -210,7 +210,7 @@ return {
 		t.eq(land("stump_4"), { 0, false })
 		t.eq(Hunt.worth(), {})
 		ada.open("trophies")
-		t.ok(ada.shows("Lately in your group"))
+		t.ok(ada.shows("Was in your clan lately"))
 		h:assertClean()
 	end,
 }

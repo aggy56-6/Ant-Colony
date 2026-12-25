@@ -183,7 +183,7 @@ local function entries(): { Entry }
 			cap = Config.VICTIM_CAP,
 			note = if rival.ally
 				then "Your ally. Allies don't fight"
-				elseif rival.parted then "Lately in your group. No trophies"
+				elseif rival.parted then "Was in your clan lately. No trophies"
 				elseif rival.safe then (if State.me.derived.protectedUntil
 					then "Not while you're protected"
 					else "New here: safe for now")

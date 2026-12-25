@@ -234,7 +234,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			if def.limit and Economy.placed(State.me, def.id) + pendingCount(def.id) >= def.limit then
 				return `Only {def.limit} allowed`
 			elseif not Economy.unlocked(State.me, def) then
-				return "Needs more research first"
+				return "Learn it in Skills first"
 			end
 		end
 		return Grid.blocked(Buildings.byId, State.me.land, occupied(), def, x, z, rot, uid)

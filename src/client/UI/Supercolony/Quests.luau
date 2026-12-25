@@ -98,7 +98,10 @@ local function list(page: Frame, doc: Types.Supercolony, width: number, top: num
 	for i, quest in Config.quests(week) do
 		local progress = if doc.week.id == week then doc.week.progress[quest.id] or 0 else 0
 		local done = progress >= quest.target
-		local target = Format.short(quest.target)
+		local function amount(n: number): string -- time is counted in seconds, which nobody reads
+			return if quest.metric == "play" then `{math.floor(n / 360) / 10} hours` else Format.short(n)
+		end
+		local target = amount(quest.target)
 		local tone = Theme.tones[if done then "leaf" else TONES[(i - 1) % #TONES + 1]]
 		local left = rowHeight + 14
 		local bar = Ui.bar(tone.face, {
@@ -106,7 +109,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number, top: num
 			Position = UDim2.new(0, left, 1, -11),
 			Size = UDim2.new(1, -left - 180, 0, 26),
 		}, 19)
-		bar.set(progress / quest.target, if done then "Done!" else `{Format.short(progress)} / {target}`)
+		bar.set(progress / quest.target, if done then "Done!" else `{amount(progress)} / {target}`)
 		Art.row(
 			tone.face,
 			width - 16,

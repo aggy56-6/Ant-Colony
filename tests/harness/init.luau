@@ -2056,6 +2056,7 @@ function Harness:settle(player)
 	data.settings.tutorial = 100
 	data.stats.build, data.stats.collect = 10, 1
 	data.stats.play = math.max(data.stats.play or 0, 3600) -- has met the whole interface
+	data.stats.power = math.max(data.stats.power or 0, self:shared("Config/Minigames").POWER) -- and the Ant Games
 end
 function Harness:leave(player)
 	if player._props.Parent == nil then

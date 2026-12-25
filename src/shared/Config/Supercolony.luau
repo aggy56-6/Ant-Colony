@@ -132,34 +132,34 @@ Supercolony.perks = {
 		costs = { 5e5, 2e7, 1e9, 1e11 } },
 	{ id = "digging", name = "Dig Parties", desc = "Building goes 5% faster", icon = "shovel", stat = "build.speed", op = "pct", step = 0.05,
 		costs = { 1e5, 5e6, 2.5e8, 1e10 } },
-	{ id = "memory", name = "Pooled Memory", desc = "Research goes 5% faster", icon = "research", stat = "research.speed", op = "pct", step = 0.05,
+	{ id = "memory", name = "Pooled Memory", desc = "Skills are learned 5% faster", icon = "research", stat = "research.speed", op = "pct", step = 0.05,
 		costs = { 1e6, 1e8, 2e10 } },
-	{ id = "front", name = "United Front", desc = "+1 territory cap", icon = "flag", stat = "conquer.cap", op = "add", step = 1,
+	{ id = "front", name = "United Front", desc = "Hold 1 more place in the yard", icon = "flag", stat = "conquer.cap", op = "add", step = 1,
 		costs = { 5e7, 5e10 } },
 }
 
 -- One quest per slot each week, taking turns. A slot's quests share their XP, so every week adds up to the same.
 local slots: { { xp: number, options: { { any } } } } = {
 	{ xp = 1000, options = {
-		{ "kills_s", "kill", 1000, "Defeat %s enemy units" },
+		{ "kills_s", "kill", 1000, "Defeat %s enemy soldiers" },
 		{ "builds", "build", 100, "Finish %s buildings" },
 	} },
 	{ xp = 1000, options = {
-		{ "research", "research", 15, "Finish %s research projects" },
+		{ "research", "research", 15, "Learn %s skills" },
 		{ "gifts_s", "donate", 250000, "Donate %s Sugar" },
 		{ "crafts", "craft", 5, "Craft %s buildings" },
 	} },
 	{ xp = 1500, options = {
-		{ "captures", "capture", 40, "Capture %s territories" },
-		{ "play", "play", 36000, "Spend %s seconds in the yard" },
+		{ "captures", "capture", 40, "Capture %s places" },
+		{ "play", "play", 36000, "Play for %s together" },
 	} },
 	{ xp = 1500, options = {
 		{ "gifts_m", "donate", 5000000, "Donate %s Sugar" },
 		{ "boss", "bossDamage", 500000, "Deal %s damage to bosses" },
 	} },
 	{ xp = 2000, options = {
-		{ "kills_l", "kill", 5000, "Defeat %s enemy units" },
-		{ "captures_l", "capture", 120, "Capture %s territories" },
+		{ "kills_l", "kill", 5000, "Defeat %s enemy soldiers" },
+		{ "captures_l", "capture", 120, "Capture %s places" },
 	} },
 }
 -- stylua: ignore end

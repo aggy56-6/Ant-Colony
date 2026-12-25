@@ -44,6 +44,7 @@ Territories.war = {
 	ELITE = 1.35, -- boosted beyond this, a soldier is drawn bigger and darker
 	MEMORY = 900, -- seconds a colony counts as strong as it was, so that stashing barracks hides nothing
 	SIEGE_MEMORY = 0.75, -- an army counts as at least this share of the most it was during this siege
+	BEATEN = 0.1, -- share of the attackers of a wild place that may still live when their attack counts as beaten
 	FOUGHT = 300, -- seconds for which soldiers fallen over a held place count as its defence
 	REFRESH = 0.12, -- an idle garrison is changed once its strength is this far off
 	LOOK = 5, -- seconds between looks at who is the strongest

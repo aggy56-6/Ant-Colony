@@ -746,6 +746,7 @@ return {
 			local h, View = w.h, w.client("UI/View")
 			local goal = w.gui.Hud.Root.Hud.Goal
 			local first = h:shared("Config/Goals").list[1]
+			w.colony:set({ "stats", "power" }, 150) -- the next one is still to be reached
 			local function pile(i)
 				w.colony:set({ "buildings", "g" .. i }, {
 					id = "crumb_pile",

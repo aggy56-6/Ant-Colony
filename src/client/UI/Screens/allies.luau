@@ -213,8 +213,8 @@ local function send(ctx: Window.Context)
 			if hasPost then "meadow" else "court",
 			if hasPost then "allies" else "night",
 			if hasPost
-				then "Make an ally first, then you can send them materials."
-				else "Build a Swap Post to send materials by moth courier. The Night Market sells them.",
+				then "Make an ally first, then you can send them goods."
+				else "Build a Swap Post to send goods to allies. The Night Market sells them.",
 			{ Parent = ctx.body }
 		)
 		return

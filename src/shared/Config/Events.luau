@@ -73,7 +73,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "digging",
 		name = "Digging Day",
-		desc = "Everything is dug 2 times faster",
+		desc = "You build twice as fast",
 		chance = 22,
 		duration = 600,
 		modifiers = { { stat = "build.speed", op = "mult", value = 2 } },
@@ -83,7 +83,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "lucky",
 		name = "Lucky Shop",
-		desc = "Rare finds come more often. Look each time the shop refills!",
+		desc = "Rare buildings come more often. Look each time the shop restocks!",
 		chance = 20,
 		duration = 900, -- three restocks, whenever it starts
 		modifiers = {

@@ -47,7 +47,7 @@ local function craft(colony: Colony, id: string): (boolean, any?)
 	end
 	for building, amount in recipe.buildings do
 		if (data.inventory[building] or 0) < amount then
-			return false, `Needs a {Buildings.get(building).name} in your inventory`
+			return false, `Needs a {Buildings.get(building).name} in your Stash`
 		end
 	end
 	if not colony:spend("sugar", recipe.sugar) then

@@ -166,6 +166,10 @@ local function run(walk: Walk, opening: Opening)
 			local now = os.clock()
 			if over or asked or not l then
 				return nil
+			elseif Calm.beaten and walk.id == "outpost" then
+				over = true
+				rest(walk) -- WarController asks what to do now; it can be offered again
+				return nil
 			elseif Calm.away then
 				awayAt = awayAt or now
 				if opening ~= "go" then
@@ -319,6 +323,9 @@ local function think()
 	local now = os.clock()
 	if not l or Calm.learning() then
 		return
+	elseif Calm.guided then
+		quietAt = now + WAKE -- a lesson of the war: no other one right after it
+		return
 	elseif nextAt == math.huge then
 		nextAt, urgentAt = now + Walkthroughs.FIRST, now + Walkthroughs.URGENT
 	end
@@ -327,6 +334,7 @@ local function think()
 		asked = nil
 		Bridge.open:Fire(nil)
 		Bridge.cancel:Fire()
+		Calm.guided = true
 		task.wait(OPENING)
 		begin(wanted)
 		run(wanted, "go")

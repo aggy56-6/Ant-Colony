@@ -1,12 +1,13 @@
 --!strict
 -- Tells a player that the Ant Games can be played: on arriving, and again when everything they may play has rested. And that
--- the group's gift is ready, each time. It waits until the way is clear, goes by itself, and never comes during the
+-- the group's gift is ready, each time. And once that there is enough Power for the games. It waits until the way is clear, goes by itself, and never comes during the
 -- tutorial, a film or a run.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Gift = require(Shared.Config.GroupGift)
+local Minigames = require(Shared.Config.Minigames)
 local Territories = require(Shared.Config.Territories)
 local Clock = require(Shared.Util.Clock)
 local Bridge = require(Client.Bridge)
@@ -36,6 +37,7 @@ type Showing = {
 local NoticeController = {}
 local showing: Showing? = nil
 local told = -math.huge -- when the games were announced last
+local locked, opened = false, false -- the games were locked a moment ago; they have opened, and nobody was told yet
 local gift = -1 -- which gift was: the moment it became ready
 local film, run, mode = false, false, nil :: string?
 
@@ -93,6 +95,12 @@ end
 
 local function think()
 	local now = Clock.now()
+	if not Minigames.unlocked(State.me) then
+		-- the Power of an older save is counted when it arrives: that is no news
+		locked = Minigames.power(State.me) > 0
+	elseif locked then
+		locked, opened = false, true
+	end
 	local s = showing
 	if s then
 		if film or run or Calm.guided or near(s.news) or now - s.since > SHOW then
@@ -109,7 +117,9 @@ local function think()
 		return
 	end
 	local news: GamesNotice.News? = nil
-	if giftReady(now) and gift ~= State.me.groupGift.readyAt then
+	if opened then
+		news = GamesNotice.OPENED
+	elseif giftReady(now) and gift ~= State.me.groupGift.readyAt then
 		news = GamesNotice.GIFT
 	elseif now - told > EVERY and Facts.met(State.me) >= MET and select(2, GamesNotice.ready()) then
 		news = GamesNotice.GAMES
@@ -118,11 +128,11 @@ local function think()
 		if news == GamesNotice.GIFT then
 			gift = State.me.groupGift.readyAt
 		else
-			told = now
+			told, opened = now, false
 		end
 		if not near(news) then
 			show(news, now)
-			Bridge.sound:Fire("invite")
+			Bridge.sound:Fire(if news == GamesNotice.OPENED then "reward" else "invite")
 		end
 	end
 end

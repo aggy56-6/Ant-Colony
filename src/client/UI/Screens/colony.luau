@@ -138,7 +138,7 @@ local function giveUp(id: string)
 	end
 	local kind = target.kind
 	local text = if kind.kind == "Home"
-		then "You stop skimming its sales."
+		then "You no longer get a share of its sales."
 		else `You lose {(bonusText(kind):gsub("%+", ""):gsub(", ", " and "))}.`
 	for _, key in ARMIES do
 		local army = me().armies[key]
@@ -425,7 +425,7 @@ local function map(ctx: Window.Context, focus: string?)
 					then (if resident.owner and resident.wild
 						then WildBadge.words(resident.level or 1)
 						else resident.ownerName or "Empty plot")
-					else (if kind then kind.difficulty .. " to take" else "Event outpost"),
+					else (if kind then `Sends you {kind.workers} workers` else "Event outpost"),
 				21,
 				{
 					Position = UDim2.fromOffset(left, 54),
@@ -608,6 +608,20 @@ local function map(ctx: Window.Context, focus: string?)
 				if kind.matches then
 					line("picnic", "As strong as the best colony here")
 				end
+				local waves, least, most = #kind.reinforcements, math.huge, 0
+				for _, wave in kind.reinforcements do
+					local n = Lineup.count(wave.units)
+					least, most = math.min(least, n), math.max(most, n)
+				end
+				local size = if least == most then `{most}` else `{least} to {most}`
+				local ahead = line(
+					"swarm",
+					`{Lineup.count(guards or kind.defenders)} guards, then {waves} {if waves == 1
+						then "wave"
+						else "waves"} of {size}`
+				)
+				local row = ahead.Parent :: Frame
+				row.LayoutOrder = 0 -- right under the odds: to be seen before anybody is sent
 				for _, guard in Facts.guards(guards or kind.defenders) do
 					local note = if guard.elite
 						then ", elite"
@@ -615,14 +629,7 @@ local function map(ctx: Window.Context, focus: string?)
 						else ""
 					line("soldier", `{guard.count}x {guard.unit.name}{note}`)
 				end
-				local waves, least, most = #kind.reinforcements, math.huge, 0
-				for _, wave in kind.reinforcements do
-					local n = Lineup.count(wave.units)
-					least, most = math.min(least, n), math.max(most, n)
-				end
-				local size = if least == most then `{most}` else `{least} to {most}`
-				line("swarm", `Then {waves} {if waves == 1 then "wave" else "waves"} of {size} come to help`)
-				line("swarm", "Their strength follows your army's")
+				line("swarm", "A stronger army meets stronger waves")
 			end
 		end
 		local raid = raidOn(target.id)

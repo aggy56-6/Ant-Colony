@@ -5,7 +5,7 @@ local arrange = require("../support/layout")
 local PHONE = roblox.Vector2.new(812, 375)
 local Enum = roblox.Enum
 
-local LOADING = 5.6 -- seconds the loading screen stays at least
+local LOADING = 3 -- seconds the loading screen stays at least
 local function boot(options)
 	options = options or {}
 	options.viewport = options.viewport or PHONE
@@ -70,6 +70,9 @@ local function obey(w)
 	elseif now.hold then
 		h:fire(w.Guide.find("action"), "MouseButton1Down")
 		return "hold"
+	elseif now.show then
+		h:fire(w.Guide.find("action"), "Activated")
+		return "action"
 	elseif w.Guide.aimed then
 		local name = w.Guide.aimed
 		if name == "run" then
@@ -194,6 +197,7 @@ return {
 				"camp",
 				"learn_conquered",
 				"buyNext",
+				"power",
 			}
 		do
 			t.ok(reached[met], `meets {met}`)
@@ -211,7 +215,8 @@ return {
 		t.eq(w.gui:FindFirstChild("BeaconArrow"), nil)
 		t.ok(w.gui.Hud.Root.Hud.Goal.Visible, "a goal takes over")
 		t.ok(w.gui.Hud.Root.Hud.Left.Visible, "with the first menus")
-		t.eq(w.gui.Hud.Root.Hud.Ranking.Visible, false, "the rest comes later")
+		t.ok(w.gui.Hud.Root.Hud.Ranking.Visible, "the leaderboard stays, with the Power it told of")
+		t.eq(w.gui.Hud.Root.Hud.Message.Visible, false, "the rest comes later")
 		h:assertClean()
 	end,
 
@@ -241,10 +246,10 @@ return {
 			end
 			return table.concat(names, " ")
 		end
-		for _, name in { "Travel", "Left", "Gifts", "Goal" } do
+		for _, name in { "Travel", "Left", "Gifts", "Goal", "Ranking" } do
 			t.eq(hud[name].Visible, true, name)
 		end
-		for _, name in { "Ranking", "MoreLand", "Message" } do
+		for _, name in { "MoreLand", "Message" } do
 			t.eq(hud[name].Visible, false, `{name} waits`)
 		end
 		t.eq(menus(), "Shop Quests")
@@ -428,7 +433,7 @@ return {
 			local h = w.h
 			local scene = t.ok(w.gui:FindFirstChild("Loading"))
 			t.eq(w.player:GetAttribute("ClientReady"), true)
-			h:advance(2, 1 / 30)
+			h:advance(1, 1 / 30)
 			h:input(Enum.UserInputType.Touch, "Begin")
 			h:input(Enum.UserInputType.Touch, "End")
 			h:advance(1.2, 1 / 30)
@@ -439,7 +444,7 @@ return {
 				t.ok(scene.CanvasGroup.GroupTransparency == 0)
 				t.eq(film(w), true, "the film waits behind it")
 				local at = w.camera.CFrame
-				h:advance(1, 1 / 30)
+				h:advance(0.5, 1 / 30)
 				t.eq(w.camera.CFrame, at, "on its first picture")
 				h:advance(2.5, 1 / 30)
 				t.eq(w.gui:FindFirstChild("Loading"), nil)

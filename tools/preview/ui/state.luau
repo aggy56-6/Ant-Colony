@@ -152,7 +152,7 @@ return function(h, shared)
 			["3"] = { name = "Army 3", target = "flower_1" },
 		},
 		assign = { ["6"] = "2", ["7"] = "3" },
-		stats = { earn = 5000000, collect = 26000000, craft = 2, drop = 41, hourly = 12 },
+		stats = { earn = 5000000, collect = 26000000, craft = 2, drop = 41, hourly = 12, power = 9565 },
 		settings = { tutorial = 100, pin4 = "wasp_nest" },
 		identity = { name = "Maple's Mound", color = 1, emblem = "mandible" },
 		passes = {},
@@ -263,6 +263,7 @@ return function(h, shared)
 			kills = 12,
 			conquered = tonumber(o[1]),
 			soldiers = 7 * tonumber(o[1]),
+			power = 1.23 * 10 ^ (tonumber(o[1]) + 1),
 			prestige = (tonumber(o[1]) or 0) * 3 % 7,
 		}
 	end

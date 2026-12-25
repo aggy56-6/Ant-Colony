@@ -563,7 +563,7 @@ function Hud.mount(layer: Instance): Hud
 		local def = if event.id then Events.byId[event.id] else nil
 		Bridge.toast:Fire(
 			"info",
-			if def then `{def.name}: {def.desc}` else "The weather may turn when this runs out"
+			if def then `{def.name}: {def.desc}` else "The weather may change when this runs out"
 		)
 	end)
 	eventLabel = eventText
@@ -891,7 +891,7 @@ function Hud.mount(layer: Instance): Hud
 		Parent = right,
 	}, function()
 		if me().passes.auto_collect then
-			Bridge.toast:Fire("good", "Haulers are emptying your foragers")
+			Bridge.toast:Fire("good", "Auto Collect is emptying your foragers")
 		else
 			Bridge.open:Fire("shop", { pass = "auto_collect" })
 		end
@@ -1390,13 +1390,16 @@ function Hud.mount(layer: Instance): Hud
 		local tall_ = PILL_TALL + (TALL - PILL_TALL) * math.clamp((width - PILL) / (WIDE - PILL), 0, 1)
 		goalPlate.Size = UDim2.new(1, 0, 0, tall_)
 	end)
+	local wider = 0 -- room for a count like 150/500
 	function shape()
 		local now = if not small or os.clock() < peekUntil then "open" elseif reached then "claim" else "pill"
-		goalText.Size = UDim2.new(1, if reached then -66 else -132, 1, -8)
+		goalText.Size = UDim2.new(1, if reached then -66 else -132 - wider, 1, -8)
 		goalText.TextXAlignment = if reached then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 		goalText.Visible = reached or now == "open"
 		goalCount.Visible = not reached
 		goalPrize.Visible = now == "pill"
+		goalPrize.Position = UDim2.fromOffset(98 + wider, 0)
+		goalPrize.Size = UDim2.new(1, -98 - wider, 1, 0)
 		shine(reached)
 		if reached and GuiService.SelectedObject == (foldButton :: GuiObject) then
 			GuiService.SelectedObject = goalButton
@@ -1405,7 +1408,7 @@ function Hud.mount(layer: Instance): Hud
 		if now == form then
 			return
 		end
-		local width = if now == "open" then WIDE elseif now == "claim" then CLAIM else PILL
+		local width = if now == "open" then WIDE elseif now == "claim" then CLAIM else PILL + wider
 		if form == "" then
 			goalSize.set(width)
 		else
@@ -1413,8 +1416,10 @@ function Hud.mount(layer: Instance): Hud
 		end
 		form = now
 		foldMark.Text = if now == "pill" then "+" else "-"
-		goalCount.Position = if now == "pill" then UDim2.fromOffset(50, 4) else UDim2.new(1, -78, 0, 4)
-		goalCount.Size = UDim2.new(0, if now == "pill" then 44 else 56, 1, -8)
+		goalCount.Position = if now == "pill"
+			then UDim2.fromOffset(50, 4)
+			else UDim2.new(1, -78 - wider, 0, 4)
+		goalCount.Size = UDim2.new(0, (if now == "pill" then 44 else 56) + wider, 1, -8)
 		goalCount.TextXAlignment = if now == "pill"
 			then Enum.TextXAlignment.Center
 			else Enum.TextXAlignment.Right
@@ -1433,6 +1438,8 @@ function Hud.mount(layer: Instance): Hud
 			goalId = goal.id
 			most = have
 			reached = false
+			wider = if goal.need >= 100 then 36 else 0
+			form = "" -- shaped anew
 			goalAmber.Text = tostring(goal.amber)
 			Ui.clear(goalIcon)
 			Icons.view(goal.icon, { Parent = goalIcon }, nil, colonyColor())
@@ -1458,7 +1465,6 @@ function Hud.mount(layer: Instance): Hud
 	from(4, travel, Vector2.new(0, -160))
 	from(10, message)
 	from(9, left, Vector2.new(-360, 0))
-	from(11, ranking.root, Vector2.new(0, -160))
 	if landTile then
 		from(10, landTile, Vector2.new(0, -160))
 	end
@@ -1468,8 +1474,8 @@ function Hud.mount(layer: Instance): Hud
 	from(11, autoSell.root)
 	from(11, autoCollect.root)
 	from(9, stash)
-	from(10, mandibles)
-	from(11, swarm)
+	from(9, mandibles, Vector2.new(0, 160)) -- both at once, so that no key ever changes its meaning
+	from(9, swarm, Vector2.new(0, 160))
 
 	-- The building card opens on the right, so what lives there steps aside.
 	-- So does it all for the leaderboard on a phone, which opens over the same place.
@@ -1485,7 +1491,14 @@ function Hud.mount(layer: Instance): Hud
 		local part = if lesson then lesson.part else Facts.met(me())
 		roomy = not crowded or not compact
 		message.Visible = roomy and part >= 10 and not (compact and Chat.bottom()) -- the chat reaches into it
-		ranking.root.Visible = (not selected or not compact) and part >= 11
+		-- the last steps of the tutorial show the player's Power there, and it stays
+		local told = if lesson then lesson.key == "power" or lesson.key == "done" else part >= 9
+		ranking.force(lesson ~= nil and lesson.key == "power")
+		local ranked = told and (not selected or not compact)
+		if ranked and lesson and not ranking.root.Visible then
+			Motion.arrive(ranking.root, Vector2.new(0, -160))
+		end
+		ranking.root.Visible = ranked
 		gifts.Visible = not crowded and lesson == nil
 		if not compact then
 			gifts.Position = UDim2.new(1, -MARGIN, 0, 10 + ranking.height() + 28)

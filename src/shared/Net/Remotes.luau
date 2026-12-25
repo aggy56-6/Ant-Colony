@@ -122,7 +122,7 @@ return {
 		-- "queenRoll" QueenService.Roll, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "drip" { uid, amber } from an Amber Seep, "prestige" { from, level }
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
-		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "bossDefeated" { unit, share, amber },
+		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "beaten" { territory }: nearly all who attacked that wild place fell, once per attack, "bossDefeated" { unit, share, amber },
 		-- "rainOver" { tokens, amber, bonus, total, goal, top = { Types.RainRow } } when the Amber Rain ends
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
 		-- "spell" { queen, x, z, homeX, homeZ, by = plot slot }: it lands Config/Spells.DELAY seconds later, for everyone to see

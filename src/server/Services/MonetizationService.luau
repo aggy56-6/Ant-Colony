@@ -303,7 +303,7 @@ function MonetizationService.Start()
 		if not def or not product then
 			return false, "Not for sale"
 		elseif not Economy.unlocked(colony.data, def) then
-			return false, "Needs more research first"
+			return false, "Learn it in Skills first"
 		elseif Economy.room(colony.data, def) < 1 then
 			return false, `Only {def.limit} allowed`
 		elseif def.tag == "mutate" and not mayBuyChance(colony) then

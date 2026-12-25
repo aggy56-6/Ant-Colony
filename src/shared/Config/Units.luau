@@ -108,7 +108,7 @@ local Units = {
 			worth = 1.5,
 			kind = "drain",
 			name = "Blood feast",
-			text = "Half of the damage it deals heals it. When it is full, it heals your other ants.",
+			text = "Half of the damage it deals heals it. At full health it heals your other ants.",
 			share = 0.5,
 		},
 		jewel_wasp = {
@@ -144,7 +144,7 @@ local Units = {
 			worth = 1.75, -- it hits a crowd; three of them made the Picnic easier than other late armies find it (tools/war)
 			kind = "champion",
 			name = "Star of the show",
-			text = "Grows with your colony: always at least half again as strong as your best soldier.",
+			text = "Grows with your colony: always at least 50% stronger than your best soldier.",
 			share = 1.5, -- of the health and the damage of the colony's best other fighter
 		},
 		ashwing = {

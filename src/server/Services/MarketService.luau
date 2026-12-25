@@ -137,7 +137,10 @@ function MarketService.Start()
 			return false, "Nothing to sell"
 		end
 		if sale.tribute > 0 then
-			colony:toast("bad", `Occupiers skimmed {Format.short(sale.tribute)} Sugar. Retake your mound!`)
+			colony:toast(
+				"bad",
+				`The colony on your mound took {Format.short(sale.tribute)} Sugar. Win your mound back!`
+			)
 		end
 		return true, sale
 	end)

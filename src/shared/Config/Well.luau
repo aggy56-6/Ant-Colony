@@ -5,6 +5,7 @@ return {
 	NAME = "Wishing Well",
 	SPOT = CFrame.new(-68, 0, -32) * CFrame.Angles(0, -0.75, 0), -- in the market's frame; its front is towards -Z
 	REACH = 45, -- studs from it within which one can throw
+	CLEAR = 34, -- studs around it without tall grass: the camera flies there
 	AMBER = 5, -- a coin, always
 	-- The first coin of a restock costs the most of these: a share of an hour's income, a share of the Sugar at hand, and
 	-- the floor. Each further one costs `grows` times as much, until the shop restocks.

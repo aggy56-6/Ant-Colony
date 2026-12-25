@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Goals = require(Shared.Config.Goals)
+local Minigames = require(Shared.Config.Minigames)
 local Bots = require(Shared.Config.Bots)
 local Buildings = require(Shared.Config.Buildings)
 local Challenges = require(Shared.Config.Challenges)
@@ -100,16 +101,24 @@ function Facts.compare(def: Types.BuildingDef): Fact?
 	elseif Units.byId[def.unit].class == "support" then
 		return { icon = "heart", text = "Grows with your army" }
 	end
-	local name, gap, share = nil :: string?, math.huge, 1
+	local name, squad, gap, share = nil :: string?, 1, math.huge, 1
 	for _, other in Buildings.list do
 		if other.unit and other.shop and other.rarity == def.rarity then
 			local ratio = might(def) / might(other)
 			if math.abs(math.log(ratio)) < gap then
-				name, gap, share = Units.byId[other.unit].name, math.abs(math.log(ratio)), ratio
+				name, squad = Units.byId[other.unit].name, other.squad or 1
+				gap, share = math.abs(math.log(ratio)), ratio
 			end
 		end
 	end
-	return if name then { icon = "mandibles", text = `{pct(share)} of a {name}` } else nil
+	if not name then
+		return nil
+	end
+	-- the whole squad beside the whole squad there; short, a phone has one line for it
+	return {
+		icon = "mandibles",
+		text = `{if share < 0.95 then "Almost" else "Like"} {if squad == 1 then "a" else `{squad}x`} {name}`,
+	}
 end
 
 -- The power of the ant that hatches here, in one sentence.
@@ -264,10 +273,10 @@ function Facts.bonuses(kind: Types.TerritoryKindDef): { Fact }
 		table.insert(out, { icon = "sugar", text = `+{pct(kind.income)} income` })
 	end
 	if kind.research > 0 then
-		table.insert(out, { icon = "research", text = `+{pct(kind.research)} research` })
+		table.insert(out, { icon = "research", text = `+{pct(kind.research)} learning speed` })
 	end
 	if kind.kind == "Home" then
-		table.insert(out, { icon = "sugar", text = `Skims {pct(Game.HOME_TRIBUTE)} of its sales` })
+		table.insert(out, { icon = "sugar", text = `You get {pct(Game.HOME_TRIBUTE)} of its sales` })
 	end
 	return out
 end
@@ -685,7 +694,7 @@ function Facts.spoils(
 			{ icon = "sugar", text = `Beat it: about {Format.short(math.floor(sugar))} Sugar` },
 			{
 				icon = "swarm",
-				text = `Beat it and it evolves. Wipe it out at {Raids.numerals[Raids.level.MOST]}`,
+				text = `It evolves when beaten. Beat level {Raids.numerals[Raids.level.MOST]}: gone for good`,
 			},
 		}
 	end
@@ -773,13 +782,10 @@ function Facts.target(world: Types.WorldState, id: string): Target?
 	return nil
 end
 
--- How many of the hotbar's own tools there are yet: Move, then Army. Until then buildings take their places, so the first
--- building stands in slot 2 + Facts.tools(me). Slot 1 is always the Stash.
+-- How many of the hotbar's own tools there are yet: Move and Army, right after the tutorial. Until then buildings take
+-- their places, so the first building stands in slot 2 + Facts.tools(me). Slot 1 is always the Stash.
 function Facts.tools(me: Types.PlayerState): number
-	if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then
-		return 0
-	end
-	return math.clamp(Facts.met(me) - 9, 0, 2)
+	return if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then 0 else 2
 end
 
 -- Hotbar order: pinned buildings first, then whatever else is in the stash, cheapest last.
@@ -925,6 +931,7 @@ export type Step = {
 	answer: string?, -- a question: the kind of building that is right
 	lesson: number?, -- done by an answer or a press: what the "tutorial" setting becomes
 	point: string?, -- marked part of the screen to press for that, or to get to the window `open`
+	show: string?, -- marked part of the screen to look at before pressing the card's own button
 	deed: string?, -- done as soon as the player did this, by the names Bridge.did sends
 	-- only in walkthroughs, see Config/Walkthroughs
 	goal: string?, -- what all this is for
@@ -1138,8 +1145,9 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 					key = "march",
 					part = 7,
 					icon = "flag",
-					text = if camp.progress > 0
-						then "You won! Your flag goes up. Stay here!"
+					text = if camp.progress > 0 and camp.contested
+						then "More bugs came! Beat them, then your flag goes up again."
+						elseif camp.progress > 0 then "You won! Your flag goes up. Stay here!"
 						else "Run with your soldiers! Hold Shift.",
 					on = if camp.progress > 0
 						then nil
@@ -1217,11 +1225,24 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			buy = new.id,
 		}
 	end
+	if read < 40 then
+		return {
+			key = "power",
+			part = 8,
+			icon = "soldier",
+			text = "This is your Power! More soldiers, more Power.",
+			action = "Got it!",
+			lesson = 40,
+			show = "power",
+		}
+	end
 	return {
 		key = "done",
 		part = 8,
-		icon = "queens",
-		text = "Make goods, sell them, build more. I will help you again later. Have fun!",
+		icon = "trial",
+		text = if Minigames.unlocked(me)
+			then "Make goods, sell them, build more. I will help you again later. Have fun!"
+			else `Reach {Minigames.POWER} Power to play the {Minigames.NAME}! Sell goods and build barracks. Have fun!`,
 		action = "Hold to play!",
 		hold = true,
 		lesson = Facts.TUTORIAL_DONE,

@@ -808,7 +808,7 @@ return {
 		t.ok(g.falls("twig_1", "1", 60))
 		g.ask(1, "SendArmy", "1", "pebble_1")
 		t.eq(g.falls("pebble_1", "1", 100), false, "full")
-		t.ok(g.heard(1, "Give one up in the war room"), "it leads there")
+		t.ok(g.heard(1, "Give one up in Army"), "it leads there")
 		t.eq(g.ask(1, "GiveUpTerritory", "twig_1"), true)
 		t.eq(colony.data.armies["1"].target, "pebble_1", "an army elsewhere stays")
 		t.ok(g.falls("pebble_1", "1", 100), "and now it can be taken")

@@ -99,24 +99,24 @@ end
 
 -- { what it is of, what it is }: neighbours with the same percentage share it, "+10% unit damage and health"
 local WORDS: { [string]: { string } } = {
-	["forage.rate"] = { "", "forage speed" },
-	["income"] = { "", "sale income" },
+	["forage.rate"] = { "", "forager speed" },
+	["income"] = { "", "Sugar from sales" },
 	["workers.mult"] = { "", "workers in chambers" },
-	["soldiers.cap"] = { "", "soldier cap" },
-	["storage.cap"] = { "", "granary room" },
+	["soldiers.cap"] = { "", "soldier room" },
+	["storage.cap"] = { "", "Granary room" },
 	["diggers"] = { "", "diggers" },
 	["build.speed"] = { "", "dig speed" },
 	["quest.slots"] = { "", "daily quest" },
-	["research.slots"] = { "", "research slot" },
-	["research.speed"] = { "", "research speed" },
-	["conquer.cap"] = { "", "territory cap" },
-	["conquer.points"] = { "", "capture at once" },
+	["research.slots"] = { "", "skill learned at once" },
+	["research.speed"] = { "", "learning speed" },
+	["conquer.cap"] = { "", "places to hold" },
+	["conquer.points"] = { "", "place captured at once" },
 	["conquer.speed"] = { "", "capture speed" },
 	["walk.speed"] = { "", "walk speed" },
-	["unit.damage"] = { "unit ", "damage" },
-	["unit.hp"] = { "unit ", "health" },
-	["unit.range"] = { "unit ", "range" },
-	["unit.speed"] = { "unit ", "speed" },
+	["unit.damage"] = { "soldier ", "damage" },
+	["unit.hp"] = { "soldier ", "health" },
+	["unit.range"] = { "soldier ", "range" },
+	["unit.speed"] = { "soldier ", "speed" },
 }
 
 -- Her boosts at a level in words, for example "+18% sale income, +10% workers in chambers, +1 daily quest".

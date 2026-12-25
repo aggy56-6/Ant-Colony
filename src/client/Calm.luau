@@ -9,7 +9,8 @@ local State = require(Client.State)
 local Facts = require(Client.UI.Facts)
 
 local Calm = {
-	guided = false, -- a walkthrough has the floor
+	guided = false, -- a walkthrough or a lesson of the war has the floor
+	beaten = false, -- the army just lost at a wild place, and there is a card about it to come
 	offering = false, -- a card about a pass is up, where tips would be
 	away = false, -- a film or a minigame is on
 }

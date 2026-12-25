@@ -4,6 +4,7 @@
 local Types = require(script.Parent.Parent.Types)
 local Buildings = require(script.Parent.Buildings)
 local Game = require(script.Parent.Game)
+local Minigames = require(script.Parent.Minigames)
 local Rarity = require(script.Parent.Rarity)
 
 export type Goal = {
@@ -60,6 +61,16 @@ local list: { Goal } = {
 		have = foragers("Common"),
 	},
 	{
+		id = "power", -- opens the Ant Games
+		text = `Reach {Minigames.POWER} Power`,
+		icon = "soldier",
+		open = "shop",
+		tab = "barracks",
+		need = Minigames.POWER,
+		amber = 10,
+		have = Minigames.power,
+	},
+	{
 		id = "learn_1",
 		text = "Learn a skill",
 		icon = "research",
@@ -78,18 +89,6 @@ local list: { Goal } = {
 		need = 1,
 		amber = 10,
 		have = foragers("Uncommon"),
-	},
-	{
-		id = "soldiers_5",
-		text = "Get 5 soldiers",
-		icon = "soldier",
-		open = "shop",
-		tab = "barracks",
-		need = 5,
-		amber = 10,
-		have = function(me)
-			return me.derived.soldiers
-		end,
 	},
 	{
 		id = "queen_1",
