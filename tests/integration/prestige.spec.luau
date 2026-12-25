@@ -19,6 +19,14 @@ end
 local function rich(h, c)
 	c:set({ "stats", "earn" }, h:shared("Logic/Prestige").need(c.data.prestige.level) * 1.1)
 end
+-- Dug up and put back at the same place; returns whether it stood at once
+local function putBack(h, p, c, uid, x, z)
+	local id = c.data.buildings[uid].id
+	assert(h:request(p, "PickUp", uid))
+	local ok, new = h:request(p, "Place", id, x, z, 0)
+	assert(ok, tostring(new))
+	return c.data.buildings[new].built, new
+end
 local function count(map)
 	local n = 0
 	for _ in map do
@@ -80,10 +88,19 @@ return {
 		t.ok(h:request(p, "Place", "bullet_den", 26, 14, 0))
 		h:advance(400, 1)
 		t.ok(soldiers() > 0, "has soldiers")
+		Building.finishDigging(c)
 		c.data.shop.wish = "bullet_den"
 		rich(h, c)
 		local spawned = h.stores
-		local ok, result = h:request(p, "Prestige")
+		t.ok(not (h:request(p, "Prestige")), "there is something to choose")
+		for _, id in { "honeypot_vault", "bolas_den", "x" } do -- not owned, stays anyway, no building
+			h:advance(1.1)
+			local ok, why = h:request(p, "Prestige", id)
+			t.ok(not ok and why:find("keep"), why)
+		end
+		h:advance(1.1)
+		t.eq(d.prestige.level, 0)
+		local ok, result = h:request(p, "Prestige", "bullet_den")
 		t.ok(ok, tostring(result))
 		h:advance(2)
 
@@ -97,7 +114,9 @@ return {
 		t.eq(d.kept.glowworm_den, 1)
 		t.eq(d.inventory.bolas_den, 1, "it stood in the yard and came along")
 		t.eq(d.inventory.spore_archive, nil)
-		t.eq(d.inventory.bullet_den, nil)
+		t.eq(d.inventory.bullet_den, 1, "the one picked")
+		t.eq(d.kept.bullet_den, 1)
+		t.eq(d.dug, { bolas_den = 1, bullet_den = 1 }, "both were dug, the glowworms never")
 		t.ok(d.inventory.crumb_pile >= 1 and d.inventory.egg_chamber >= 1 and d.inventory.soldier_den >= 1)
 		t.ok(d.research.done.dig_1 and d.research.active.dig_2, "skills stay, learning goes on")
 		t.eq(#d.research.queue, 0)
@@ -125,6 +144,17 @@ return {
 		t.ok(d.sugar > before)
 		t.eq(d.derived.incomeMult, 1.25)
 		t.eq(d.derived.queenLuck, 1.15)
+
+		-- what was dug before stands at once, and is neither a dig nor one of the quick ones
+		local builds = d.stats.build
+		c:set({ "prestige", "built" }, builds - 100)
+		local there, uid = h:request(p, "Place", "bolas_den", 26, 14, 0)
+		t.ok(there, uid)
+		t.ok(d.buildings[uid].built and #d.digQueue == 0, "at once")
+		t.eq(d.stats.build, builds)
+		there, uid = h:request(p, "Place", "glowworm_den", 38, 14, 0)
+		t.ok(there, uid)
+		t.ok(not d.buildings[uid].built, "never dug before")
 		h:assertClean()
 
 		-- after a crash the new colony is there
@@ -203,12 +233,144 @@ return {
 		cb.data.armies["1"].target = "home_" .. ca.slot
 		local _ = Territory
 		rich(h, ca)
-		t.ok(h:request(a, "Prestige"))
+		t.ok(h:request(a, "Prestige", "none"))
 		h:advance(2)
 		t.eq(cb.data.armies["1"].target, nil, "the new base is sheltered")
 		for id, land in World.root.territories do
 			t.ok(land.owner ~= ca.id, id)
 		end
 		h:assertClean()
+	end,
+
+	["permanent: at once only for a copy that was finished before"] = function(t)
+		local h, Colonies = boot()
+		local p, c = join(h, Colonies, "A", 1)
+		local Building = h:serverModule("Services/BuildingService")
+		local Permanent = h:shared("Logic/Permanent")
+		local d = c.data
+		d.buildings, d.digQueue, d.inventory, d.kept, d.dug = {}, {}, {}, {}, {}
+		d.stats.build = 100
+		Building.addItem(c, "spore_archive", 2, true)
+		Building.addItem(c, "spore_archive", 2)
+		local function place(x, z)
+			local ok, uid = h:request(p, "Place", "spore_archive", x, z, 0)
+			t.ok(ok, uid)
+			return uid, d.buildings[uid].built
+		end
+
+		local a, built = place(26, 2)
+		t.ok(not built, "the first time it is dug")
+		t.ok(d.buildings[a].stays, "a permanent copy goes first")
+		built, a = putBack(h, p, c, a, 26, 2)
+		t.ok(not built, "half a dig counts for nothing")
+		t.eq(d.dug.spore_archive, nil)
+		Building.finishDigging(c)
+		t.eq(d.dug.spore_archive, 1)
+		local builds = d.stats.build
+		for _ = 1, 3 do
+			built, a = putBack(h, p, c, a, 26, 2)
+			t.ok(built, "dug before")
+		end
+		t.eq(d.stats.build, builds, "no quest counts it again")
+		t.eq(d.dug.spore_archive, 1)
+
+		local b, there = place(38, 2)
+		t.ok(not there, "one was dug, not two")
+		Building.finishDigging(c)
+		t.eq(d.dug.spore_archive, 2)
+		local o
+		o, there = place(50, 2)
+		t.ok(not there and not d.buildings[o].stays, "an ordinary one is always dug")
+		Building.finishDigging(c)
+		t.eq(d.dug.spore_archive, 2)
+		built, o = putBack(h, p, c, o, 50, 2)
+		t.ok(not built, "and dug again")
+		built = putBack(h, p, c, a, 26, 2)
+		t.ok(built, "a permanent one still stands at once beside it")
+
+		-- ordinary copies are sold first; then a permanent one takes its dig along
+		t.eq(Permanent.copies(d, "spore_archive"), { count = 2, stashed = 0, placed = 2, ready = 0 })
+		t.ok(not Permanent.loses(d, "spore_archive", 2) and Permanent.loses(d, "spore_archive", 3))
+		t.ok(h:request(p, "SellItem", "spore_archive", 1))
+		t.ok(h:request(p, "SellBuilding", b))
+		t.eq(d.kept.spore_archive, 2)
+		t.ok(d.buildings[o].stays, "the last ordinary one becomes the permanent one")
+		t.ok(h:request(p, "SellBuilding", o))
+		t.eq(d.kept.spore_archive, 1)
+		t.eq(d.dug.spore_archive, 1)
+		for uid in table.clone(d.buildings) do
+			t.ok(h:request(p, "SellBuilding", uid))
+		end
+		t.eq(d.kept.spore_archive, nil)
+		t.eq(d.dug.spore_archive, nil)
+		Building.addItem(c, "spore_archive", 1, true)
+		_, there = place(26, 2)
+		t.ok(not there, "a new gift is dug like any other")
+		h:advance(1)
+		t.eq(h:request(p, "Prestige"), false)
+		h:assertClean()
+	end,
+
+	["permanent: putting barracks back is no quicker way to a new soldier"] = function(t)
+		local h, Colonies = boot()
+		local p, c = join(h, Colonies, "A", 1)
+		local Building = h:serverModule("Services/BuildingService")
+		local force = h:serverModule("Services/UnitService").sim
+		local d = c.data
+		d.buildings, d.digQueue, d.inventory = {}, {}, {}
+		local function soldiers()
+			local n = 0
+			for _, u in force.units do
+				n += if u.owner == c.id then 1 else 0
+			end
+			return n
+		end
+		Building.addItem(c, "bullet_den", 1, true)
+		local ok, uid = h:request(p, "Place", "bullet_den", 26, 14, 0)
+		t.ok(ok, uid)
+		Building.finishDigging(c)
+		h:advance(2)
+		t.ok(soldiers() > 0)
+		local built = putBack(h, p, c, uid, 26, 14)
+		t.ok(built)
+		h:advance(2)
+		t.eq(soldiers(), 0, "it hatches at its own pace")
+		h:advance(h:shared("Config/Buildings").byId.bullet_den.spawnInterval + 1, 0.2)
+		t.ok(soldiers() > 0)
+	end,
+
+	["permanent: old saves count what stands finished"] = function(t)
+		local h = boot()
+		local Template = h:serverModule("Data/Template")
+		local saved = Template.new(0)
+		saved.dug = nil
+		saved.kept = { spore_archive = 1 }
+		saved.inventory = {}
+		local function b(id, built)
+			return { id = id, x = 0, z = 0, rot = 0, built = built, stored = 0, lastTick = 0, worker = false }
+		end
+		saved.buildings = {
+			["1"] = b("spore_archive", true),
+			["2"] = b("spore_archive", true),
+			["3"] = b("bolas_den", true),
+			["4"] = b("moonwell", false),
+		}
+		local up = Template.upgrade(saved, 100)
+		t.eq(up.dug, { spore_archive = 1, bolas_den = 1 })
+		t.eq((up.buildings["1"].stays and 1 or 0) + (up.buildings["2"].stays and 1 or 0), 1)
+	end,
+
+	["the pick: ordinary buildings only, the best first"] = function(t)
+		local h = boot()
+		local Permanent = h:shared("Logic/Permanent")
+		local d = h:serverModule("Data/Template").new(0)
+		d.inventory = { crumb_pile = 3, bullet_den = 1, bolas_den = 1, spore_archive = 1 }
+		d.kept = { spore_archive = 1 }
+		d.buildings = {}
+		local list = {}
+		for i, choice in Permanent.choices(d) do
+			list[i] = choice.id
+		end
+		t.eq(list, { "bullet_den", "crumb_pile" })
 	end,
 }

@@ -148,7 +148,7 @@ local function run(t, minutes, seed)
 			if chance(0.05) then
 				data.stats.earn = data.prestige.earned + Prestige.need(data.prestige.level)
 			end
-			request(i, "Prestige")
+			request(i, "Prestige", if chance(0.2) then "none" else anyKey(data.inventory))
 		end,
 		Place = function(i, data)
 			local id = anyKey(data.inventory) or "crumb_pile"

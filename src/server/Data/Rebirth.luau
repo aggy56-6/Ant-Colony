@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Config = require(Shared.Config.Prestige)
+local Permanent = require(Shared.Logic.Permanent)
 local Prestige = require(Shared.Logic.Prestige)
 local Template = require(script.Parent.Template)
 
@@ -54,12 +55,13 @@ Rebirth.fate = {
 	member = "keep",
 	groupGift = "keep",
 	kept = "some",
+	dug = "some",
 	protection = "some",
 } :: { [string]: "keep" | "new" | "some" }
 
 -- The fields that change, each as a new value; `data` itself is left alone, so whoever writes them can do it in one step.
--- `digFocus` is only cleared, see there.
-function Rebirth.changes(data: Types.PlayerState, now: number): { [string]: any }
+-- `digFocus` is only cleared, see there. `keep` = the building the player puts in the permanent stash.
+function Rebirth.changes(data: Types.PlayerState, now: number, keep: string?): { [string]: any }
 	local fresh = Template.new(now) :: any
 	local out: { [string]: any } = {}
 	for field, fate in Rebirth.fate do
@@ -71,10 +73,24 @@ function Rebirth.changes(data: Types.PlayerState, now: number): { [string]: any 
 	out.sugar = Prestige.startSugar(level)
 	out.prestige = { level = level, earned = data.stats.earn or 0, built = data.stats.build or 0 }
 
-	local stays = Prestige.stays(data)
-	out.kept = {}
-	for id, count in data.kept do
+	local after = table.clone(data)
+	after.kept, after.dug = table.clone(data.kept), table.clone(data.dug)
+	if keep then
+		after.kept[keep] = (after.kept[keep] or 0) + 1
+		for _, b in data.buildings do
+			if b.id == keep and b.built and not Permanent.is(b) then
+				after.dug[keep] = (after.dug[keep] or 0) + 1
+				break
+			end
+		end
+	end
+	local stays = Prestige.stays(after)
+	out.kept, out.dug = {}, {}
+	for id, count in after.kept do
 		out.kept[id] = if stays[id] then math.min(count, stays[id]) else nil
+	end
+	for id, count in after.dug do
+		out.dug[id] = if stays[id] then math.min(count, stays[id]) else nil
 	end
 	out.inventory = stays
 	for id, count in Config.STASH do
