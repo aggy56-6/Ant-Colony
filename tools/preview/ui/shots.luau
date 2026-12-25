@@ -1058,6 +1058,17 @@ local SHOTS = {
 	{ "prestige", screen("prestige"), rising(0.62, 0) },
 	{ "prestige_chip", function() end, rising(1.2, 0) },
 	{ "prestige_ready", screen("prestige"), rising(1.2, 12) },
+	{ "prestige_middle", screen("prestige"), rising(0.4, 4) },
+	{ "prestige_changes", screen("prestige", "changes"), rising(0.4, 2) },
+	{
+		"prestige_confirm",
+		function(w)
+			w.Bridge.open:Fire("prestige")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Prestige!"), "Activated")
+		end,
+		rising(1.2, 2),
+	},
 	{
 		"prestige_done",
 		function(w)

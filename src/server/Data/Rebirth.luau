@@ -51,6 +51,7 @@ Rebirth.fate = {
 	badges = "keep",
 	supercolony = "keep",
 	prestige = "some",
+	eggs = "keep",
 	member = "keep",
 	groupGift = "keep",
 	kept = "some",
@@ -69,7 +70,12 @@ function Rebirth.changes(data: Types.PlayerState, now: number): { [string]: any 
 	end
 	local level = data.prestige.level + 1
 	out.sugar = Prestige.startSugar(level)
-	out.prestige = { level = level, earned = data.stats.earn or 0, built = data.stats.build or 0 }
+	out.prestige = {
+		level = level,
+		earned = data.stats.earn or 0,
+		built = data.stats.build or 0,
+		paid = data.prestige.paid,
+	}
 
 	local stays = Prestige.stays(data)
 	out.kept = {}

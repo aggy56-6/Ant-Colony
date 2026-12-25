@@ -1,19 +1,23 @@
 --!strict
--- Starting over by choice: how far it is, what stays, what goes and what the next level gives. The button wants to be held,
--- and then asks once more.
+-- Starting over by choice: the roadmap of its rewards, how far the next one is, what stays, what goes and what a level
+-- gives. When it is earned: one building is picked to stay for ever, then a button wants to be held.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
 local Client = UI.Parent
-local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Buildings = require(Shared.Config.Buildings)
 local Config = require(Shared.Config.Prestige)
 local Prestige = require(Shared.Logic.Prestige)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
+local EggView = require(UI.EggView)
 local Icons = require(UI.Icons)
+local KeepPicker = require(UI.KeepPicker)
 local Lesson = require(UI.Lesson)
+local Model3D = require(UI.Model3D)
+local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -21,20 +25,273 @@ local Window = require(UI.Window)
 
 local GAP = 12
 local HEAD = 46 -- the title of a column
+local LAST = #Config.ROADMAP
 type Line = { icon: string, text: string }
 
-local function kept(): { Line }
+local function picture(prize: Prestige.Prize, props: Ui.Props): Frame
+	return if prize.kind == "egg"
+		then EggView.picture(prize.id, props)
+		else Model3D.building(prize.id, Theme.tones.berry.face, props, { zoom = 1.15 })
+end
+
+---------------------------------------------------------------- the roadmap
+
+local STEP = 158 -- from one station to the next
+local PLATE = 112
+local WAVE = 22 -- how far the path swings up and down
+local EDGE = 92 -- the first station from the edge of the path
+
+local function spot(level: number, height: number): Vector2
+	return Vector2.new(EDGE + (level - 1) * STEP, height / 2 - 12 - math.cos(level * math.pi) * WAVE)
+end
+
+local function roadmap(page: Frame, y: number, width: number, height: number)
+	local level = State.me.prestige.level
+	local side = math.floor(math.min(320, width * 0.34))
+	local card = Ui.frame({
+		Name = "Details",
+		Position = UDim2.fromOffset(0, y),
+		Size = UDim2.fromOffset(side, height),
+		Parent = page,
+	})
+	local rings: { Frame } = {}
+	local function show(which: number)
+		for i, ring in rings do
+			ring.Visible = i == which
+		end
+		Ui.clear(card)
+		local prizes = Prestige.prizes(which)
+		local tone = if which <= level then "leaf" elseif which == level + 1 then "honey" else "plum"
+		local plate = Art.banner({
+			width = side,
+			height = height,
+			tone = tone,
+			lightAt = Vector2.new(0.5, 0.42),
+		})
+		plate.Parent = card
+		Ui.fit(`Prestige {which}`, 30, {
+			Position = UDim2.fromOffset(12, 6),
+			Size = UDim2.new(1, -24, 0, 36),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 4,
+			Parent = plate,
+		}, 3.5)
+		local words = if View.compact then 60 else 74
+		local tall = height - 42 - 34 - words - 36
+		for i, prize in prizes do
+			Motion.bob(
+				picture(prize, {
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new((i - 0.5) / #prizes, 0, 0, 44),
+					Size = UDim2.fromOffset(math.min(side / #prizes, tall * 1.25), tall),
+					ZIndex = 3,
+					Parent = plate,
+				}),
+				3
+			)
+		end
+		local names: { string } = {}
+		for i, prize in prizes do
+			names[i] = prize.name
+		end
+		local function line(text: string, size: number, at: number, room: number, color: Color3)
+			Ui.fit(text, size, {
+				Position = UDim2.fromOffset(12, at),
+				Size = UDim2.new(1, -24, 0, room),
+				TextColor3 = color,
+				TextWrapped = room > 40,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 4,
+				Parent = plate,
+			}, 3)
+		end
+		line(table.concat(names, " + "), 26, height - 36 - words - 32, 32, Theme.tones.honey.light)
+		line(if prizes[1] then prizes[1].text else "", 21, height - 36 - words, words, Theme.white)
+		line(
+			if which <= level
+				then "It's yours!"
+				else `Sell for {Format.short(Prestige.need(which - 1))} Sugar`,
+			22,
+			height - 34,
+			28,
+			if which <= level then Theme.good else Theme.white
+		)
+	end
+
+	local frame = Art.banner({
+		width = width - side - GAP,
+		height = height,
+		tone = "dew",
+		lightAt = Vector2.new(0.5, 1),
+	})
+	frame.Name = "Roadmap"
+	frame.Position = UDim2.fromOffset(side + GAP, y)
+	frame.Parent = page
+	local long = EDGE * 2 + (LAST - 1) * STEP + 170
+	local list = Ui.scroll({
+		Name = "Path",
+		Position = UDim2.fromOffset(6, 4),
+		Size = UDim2.new(1, -12, 1, -8),
+		CanvasSize = UDim2.fromOffset(long, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.None,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		HorizontalScrollBarInset = Enum.ScrollBarInset.None,
+		VerticalScrollBarInset = Enum.ScrollBarInset.None,
+		ZIndex = 3,
+		Parent = frame,
+	})
+	local room = height - 8
+	-- stepping stones: golden where the colony has been
+	local STONES = 5
+	for i = 0, LAST do
+		local from, to = spot(i, room), spot(i + 1, room)
+		for k = 1, STONES do
+			local u = k / (STONES + 1)
+			local at = from:Lerp(to, u)
+			local gone = i < level
+			if at.X > 8 then
+				Ui.frame({
+					Name = "Stone",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromOffset(at.X, at.Y + math.sin(u * math.pi * 2) * 5),
+					Size = UDim2.fromOffset(15, 15),
+					BackgroundColor3 = if gone then Theme.tones.honey.light else Theme.tones.dew.lip,
+					Parent = list,
+				}, { Ui.round(), Ui.stroke(3) })
+			end
+		end
+	end
+	local marks: { GuiObject } = {}
+	for i = 1, LAST do
+		local at = spot(i, room)
+		local done, next = i <= level, i == level + 1
+		local tone = Theme.tones[if done then "leaf" elseif next then "honey" else "stone"]
+		local button, body = Ui.pressable({
+			Name = "Station" .. i,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(at.X, at.Y),
+			Size = UDim2.fromOffset(PLATE, PLATE),
+			ZIndex = 2,
+			Parent = list,
+		}, function()
+			show(i)
+		end)
+		local face = Ui.frame({
+			Name = "Face",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Theme.white,
+			Parent = body,
+		}, {
+			Ui.corner(26),
+			(if next then Ui.glow(6, "gold") else Ui.stroke(4)) :: any,
+			Ui.gradient(tone.light, if done or next then tone.face else tone.lip),
+		})
+		Art.rim(26, 4, 0.3).Parent = face
+		local ring = Ui.frame({
+			Name = "Ring",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 14, 1, 14),
+			Visible = false,
+			Parent = body,
+		}, { Ui.corner(32), Ui.stroke(4, Theme.white) })
+		rings[i] = ring
+		local prizes = Prestige.prizes(i)
+		for k, prize in prizes do
+			local size = if #prizes > 1 then 0.72 else 0.94
+			picture(prize, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(
+					if #prizes > 1 then 0.3 + (k - 1) * 0.4 else 0.5,
+					if #prizes > 1 then 0.62 - (k - 1) * 0.2 else 0.5
+				),
+				Size = UDim2.fromScale(size, size),
+				ZIndex = 5 - k,
+				Parent = face,
+			})
+		end
+		local badge = Ui.frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(12, 12),
+			Size = UDim2.fromOffset(42, 42),
+			BackgroundColor3 = Theme.white,
+			ZIndex = 6,
+			Parent = body,
+		}, {
+			Ui.round(),
+			Ui.stroke(3.5),
+			Ui.gradient(tone.light, tone.face),
+			Ui.fit(tostring(i), 28, {
+				Position = UDim2.fromOffset(3, 3),
+				Size = UDim2.new(1, -6, 1, -6),
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 2,
+			}, 3),
+		})
+		badge.Name = "Number"
+		if done or not next then
+			Icons.at(if done then "yes" else "lock", 40, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(1, -10, 1, -12),
+				ZIndex = 6,
+				Parent = body,
+			})
+		else
+			local throb = Instance.new("UIScale")
+			throb.Parent = face
+			Motion.pulse(throb, 0.04, 1.3)
+			local arrow = Icons.at("prestige", 46, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(1, -8, 0, 6),
+				ZIndex = 6,
+				Parent = body,
+			})
+			Motion.bob(arrow, 4, 1.2)
+		end
+		Ui.fit(if done then "Done!" elseif next then "Next!" else Format.short(Prestige.need(i - 1)), 23, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromOffset(at.X, at.Y + PLATE / 2 + 8),
+			Size = UDim2.fromOffset(STEP - 20, 28),
+			TextColor3 = if done then Theme.good elseif next then Theme.tones.honey.light else Theme.white,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 3,
+			Parent = list,
+		}, 3)
+		marks[i] = button
+	end
+	Ui.fit("And on! Every prestige after 10 makes your boosts better.", 22, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromOffset(spot(LAST, room).X + PLATE / 2 + 44, room / 2 - 10),
+		Size = UDim2.fromOffset(180, 120),
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = list,
+	}, 3)
+	local here = math.min(level + 1, LAST)
+	show(here)
+	local sight = width - side - GAP - 12
+	list.CanvasPosition =
+		Vector2.new(math.clamp(spot(here, room).X - sight * 0.42, 0, math.max(0, long - sight)), 0)
+end
+
+---------------------------------------------------------------- what stays, what goes, what gets better
+
+local function kept(pick: string?): { Line }
 	local gifts = 0
 	for _, count in Prestige.stays(State.me) do
 		gifts += count
 	end
-	return {
+	local list: { Line } = {
 		{ icon = "research", text = "All your skills" },
-		{ icon = "queens", text = "Queens and crowns" },
+		{ icon = "queens", text = "Queens, eggs and crowns" },
 		{ icon = "amber", text = "Amber and boosts" },
 		{ icon = "robux", text = "Passes, badges, clan" },
 		{ icon = "stash", text = `Paid and gift buildings: {gifts}` },
 	}
+	if pick then
+		table.insert(list, 1, { icon = "home", text = `{Buildings.get(pick).name}, your pick` })
+	end
+	return list
 end
 local LOST: { Line } = {
 	{ icon = "sugar", text = "Sugar and goods" },
@@ -44,30 +301,14 @@ local LOST: { Line } = {
 	{ icon = "craft", text = "Workshop and its levels" },
 }
 
-local function build(ctx: Window.Context)
-	local foot = View.touch + 10
-	local top = if View.compact then 78 else 96
-	local height = ctx.height - top - foot - GAP
-	local wide = math.floor((ctx.width - GAP * 2) * 0.36)
-	local side = math.floor((ctx.width - GAP * 2 - wide) / 2)
-
-	local title = Ui.title("", 34, "gold", {
-		Size = UDim2.new(1, 0, 0, 38),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = ctx.body,
-	}, 4)
-	local bar = Ui.bar(Theme.tones.honey.face, {
-		Name = "Way",
-		Position = UDim2.fromOffset(6, 40),
-		Size = UDim2.new(1, -12, 0, top - 40 - GAP),
-		Parent = ctx.body,
-	}, 24)
-
-	local function column(name: string, tone: string, x: number, width: number): Frame
+local function changes(page: Frame, y: number, width: number, height: number, pick: string?)
+	local wide = math.floor((width - GAP * 2) * 0.38)
+	local side = math.floor((width - GAP * 2 - wide) / 2)
+	local function column(name: string, tone: string, x: number, room: number): Frame
 		local card =
-			Art.banner({ width = width, height = height, tone = tone, lightAt = Vector2.new(0.5, 0.4) })
-		card.Position = UDim2.fromOffset(x, top)
-		card.Parent = ctx.body
+			Art.banner({ width = room, height = height, tone = tone, lightAt = Vector2.new(0.5, 0.4) })
+		card.Position = UDim2.fromOffset(x, y)
+		card.Parent = page
 		Ui.fit(name, 30, {
 			Position = UDim2.fromOffset(12, 6),
 			Size = UDim2.new(1, -24, 0, HEAD - 8),
@@ -77,27 +318,27 @@ local function build(ctx: Window.Context)
 		}, 3.5)
 		return card
 	end
-	local function lines(card: Frame, list: { Line }, width: number)
+	local function lines(card: Frame, list: { Line }, room: number)
 		local step = math.floor((height - HEAD - 8) / #list)
 		local size = math.min(step - 4, 52)
 		for i, line in list do
-			local y = HEAD + (i - 1) * step
+			local top = HEAD + (i - 1) * step
 			Icons.at(line.icon, size, {
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.fromOffset(10, y + step / 2),
+				Position = UDim2.fromOffset(10, top + step / 2),
 				ZIndex = 4,
 				Parent = card,
 			})
 			Ui.fit(line.text, 24, {
-				Position = UDim2.fromOffset(size + 18, y),
-				Size = UDim2.fromOffset(width - size - 28, step),
+				Position = UDim2.fromOffset(size + 18, top),
+				Size = UDim2.fromOffset(room - size - 28, step),
 				TextWrapped = true,
 				ZIndex = 4,
 				Parent = card,
 			}, 3)
 		end
 	end
-	lines(column("You keep", "leaf", 0, side), kept(), side)
+	lines(column("You keep", "leaf", 0, side), kept(pick), side)
 	lines(column("Starts over", "berry", side + GAP, side), LOST, side)
 
 	local level = State.me.prestige.level
@@ -106,19 +347,19 @@ local function build(ctx: Window.Context)
 	local step = math.floor((height - HEAD - 8) / #now)
 	local pic = math.min(step - 2, 46)
 	for i, perk in now do
-		local y = HEAD + (i - 1) * step
+		local top = HEAD + (i - 1) * step
 		Icons.at(perk.icon, pic, {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromOffset(10, y + step / 2),
+			Position = UDim2.fromOffset(10, top + step / 2),
 			ZIndex = 4,
 			Parent = gain,
 		})
 		local left = pic + 18
 		local room = wide - left - 12
-		local function cell(text: string, x: number, width: number, color: Color3, right: boolean)
+		local function cell(text: string, x: number, across: number, color: Color3, right: boolean)
 			Ui.fit(text, 23, {
-				Position = UDim2.fromOffset(left + x, y),
-				Size = UDim2.fromOffset(width, step),
+				Position = UDim2.fromOffset(left + x, top),
+				Size = UDim2.fromOffset(across, step),
 				TextColor3 = color,
 				TextXAlignment = if right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
 				ZIndex = 4,
@@ -130,57 +371,110 @@ local function build(ctx: Window.Context)
 		cell("→", room * 0.71, room * 0.08, Theme.textDim, true)
 		cell(next[i].value, room * 0.79, room * 0.21, Theme.good, true)
 	end
+end
 
-	local function ask()
-		Bridge.ask:Fire({
-			title = "Prestige now?",
-			icon = "prestige",
-			text = "Your Sugar, land and buildings start over. This can't be undone!",
-			yes = "Prestige!",
-			tone = "honey",
-			onYes = function()
-				Actions.send(nil, nil, "Prestige")
-			end,
-		})
+---------------------------------------------------------------- the window
+
+local function build(ctx: Window.Context)
+	local foot = View.touch + 10
+	local top = if View.compact then 78 else 92
+	local height = ctx.height - top - foot - GAP
+	local page: Frame
+	local function turn(): Frame
+		Ui.clear(ctx.body)
+		page = Ui.frame({ Name = "Page", Size = UDim2.fromScale(1, 1), Parent = ctx.body })
+		return page
 	end
-	local button: Ui.Button? = nil
-	local shown: boolean? = nil
-	local function paint()
-		local me = State.me
-		local earned, need = Prestige.earned(me), Prestige.need(me.prestige.level)
-		local ready = Prestige.ready(me)
-		title.Text = if ready
-			then "Your colony is ready to prestige!"
-			else `Sell goods for {Format.short(need)} Sugar`
-		bar.set(earned / need, `{Format.short(math.min(earned, need))} / {Format.short(need)}`)
-		if ready == shown then
-			return
-		end
-		shown = ready
-		if button then
-			button.root:Destroy()
-		end
-		local made = Ui.button(if ready then "Hold to prestige" else "Not yet", "honey", {
-			Name = if ready then "Glint" else "Wait",
+	local function heading(text: string): TextLabel
+		return Ui.title(text, 34, "gold", {
+			Size = UDim2.new(1, 0, 0, 38),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = page,
+		}, 4)
+	end
+	local function button(text: string, tone: string, x: number, width: number, act: () -> ()): Ui.Button
+		return Ui.button(text, tone, {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromScale(0.5, 1),
-			Size = UDim2.fromOffset(420, View.touch),
+			Position = UDim2.new(0.5, x, 1, 0),
+			Size = UDim2.fromOffset(width, View.touch),
 			TextSize = 32,
-			Parent = ctx.body,
-		}, function() end)
-		made.setEnabled(ready)
-		button = made
-		if ready then
-			local hold: (boolean) -> ()
-			hold = Lesson.holding(made, function()
-				ask()
-				shown = nil -- a fresh button, should they say no
-				paint()
-			end, Config.HOLD)
-			hold(true)
-		end
+			Parent = page,
+		}, act)
 	end
-	ctx.observe("me.stats.earn", paint)
+
+	local menu: () -> ()
+	local function confirm(pick: string?)
+		turn()
+		heading("Ready? This can't be undone!")
+		changes(page, 48, ctx.width, ctx.height - 48 - foot - GAP, pick)
+		button("Back", "bark", -270, 200, function()
+			menu()
+		end)
+		local hold = button("Hold to prestige", "honey", 110, 420, function() end)
+		hold.root.Name = "Glint"
+		local arm: (boolean) -> ()
+		arm = Lesson.holding(hold, function()
+			Actions.send(nil, nil, "Prestige", pick)
+			task.delay(1.5, function()
+				if hold.root.Parent then
+					arm(true) -- the server said no
+				end
+			end)
+		end, Config.HOLD)
+		arm(true)
+	end
+	local function choose()
+		local inside = table.clone(ctx)
+		inside.body = turn()
+		KeepPicker.build(inside, confirm)
+	end
+
+	local paint = function() end
+	menu = function()
+		local mine = turn()
+		local title = heading("")
+		local bar = Ui.bar(Theme.tones.honey.face, {
+			Name = "Way",
+			Position = UDim2.fromOffset(6, 40),
+			Size = UDim2.new(1, -12, 0, top - 40 - GAP),
+			Parent = page,
+		}, 24)
+		if ctx.tab == "changes" then
+			changes(page, top, ctx.width, height)
+		else
+			roadmap(page, top, ctx.width, height)
+		end
+		local go: Ui.Button? = nil
+		local shown: boolean? = nil
+		paint = function()
+			if mine ~= page then
+				return -- picking or confirming
+			end
+			local me = State.me
+			local earned, need = Prestige.earned(me), Prestige.need(me.prestige.level)
+			local ready = Prestige.ready(me)
+			title.Text = if ready
+				then "Your colony is ready to prestige!"
+				else `Sell goods for {Format.short(need)} Sugar`
+			bar.set(earned / need, `{Format.short(math.min(earned, need))} / {Format.short(need)}`)
+			if ready == shown then
+				return
+			end
+			shown = ready
+			if go then
+				go.root:Destroy()
+			end
+			go = button(if ready then "Prestige!" else "Not yet", "honey", 0, 420, choose)
+			local made = go :: Ui.Button
+			made.root.Name = if ready then "Glint" else "Wait"
+			made.setEnabled(ready)
+		end
+		paint()
+	end
+	menu()
+	ctx.observe("me.stats.earn", function()
+		paint()
+	end)
 end
 
 return {
@@ -188,5 +482,9 @@ return {
 	icon = "prestige",
 	width = 1100,
 	height = 660,
+	tabs = {
+		{ id = "roadmap", label = "Roadmap", icon = "gift", tone = "honey", sign = "*" },
+		{ id = "changes", label = "Changes", icon = "prestige", tone = "plum", sign = "+" },
+	},
 	build = build,
 } :: Window.Screen

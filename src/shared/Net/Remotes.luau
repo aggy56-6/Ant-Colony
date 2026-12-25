@@ -40,6 +40,7 @@ return {
 		StartResearch = { args = { id }, rate = 5 },
 		QueueResearch = { args = { id, T.bool }, rate = 5 }, -- true adds it to the end of the queue, false takes it out
 		RollQueen = { args = {}, rate = 2 },
+		HatchEgg = { args = { id }, rate = 2 }, -- kind of egg, see Config/Eggs; result as for RollQueen
 		AnswerQueen = { args = { T.bool }, rate = 3 }, -- the guest in queens.pending: true keeps her, false takes the Amber
 		EquipQueen = { args = { id, T.bool }, rate = 5 },
 		SellQueen = { args = { id }, rate = 4 }, -- one copy; the last one steps down first. Result = Amber
@@ -60,7 +61,7 @@ return {
 		ClaimWelcome = { args = {}, rate = 1 },
 		TutorialGive = { args = { T.str(10) }, rate = 1 }, -- kind of building a beginner has none of and can't afford
 		ClaimGoal = { args = { id }, rate = 2 }, -- the current goal from Config/Goals, once it is reached
-		Prestige = { args = {}, rate = 1 }, -- starts over for good; result { level }
+		Prestige = { args = { T.optional(id) }, rate = 1 }, -- starts over for good; the building id that joins the permanent stash; result { level }
 		-- war
 		-- army key, territory id; nil = come home. true = go even if that ends the player's new-player protection
 		SendArmy = { args = { T.str(1), T.optional(id), T.optional(T.bool) }, rate = 5 },

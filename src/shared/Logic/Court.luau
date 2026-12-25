@@ -32,10 +32,8 @@ function Court.left(rolls: number, every: number): number
 	return every - rolls % every
 end
 
--- True chance (0..1) of each queen to be the next guest. The server draws from this and the screen shows it.
-function Court.chances(rolls: number, luck: number, owned: Owned): { [string]: number }
-	local sure = Court.sure(rolls)
-	local least = if sure then RANK[sure] else 1
+-- `fresh` = queens who are not here yet come first
+local function draw(least: number, luck: number, owned: Owned, fresh: boolean): { [string]: number }
 	local total = 0
 	local weights: { [string]: number } = {}
 	for rarity, percent in Queens.chance do
@@ -47,7 +45,7 @@ function Court.chances(rolls: number, luck: number, owned: Owned): { [string]: n
 	local out: { [string]: number } = {}
 	for rarity, queens in Queens.byRarity do
 		local coming = queens
-		if sure then
+		if fresh then
 			local new: { Def } = {}
 			for _, queen in queens do
 				if not owned[queen.id] then
@@ -63,6 +61,17 @@ function Court.chances(rolls: number, luck: number, owned: Owned): { [string]: n
 		end
 	end
 	return out
+end
+
+-- True chance (0..1) of each queen to be the next guest. The server draws from this and the screen shows it.
+function Court.chances(rolls: number, luck: number, owned: Owned): { [string]: number }
+	local sure = Court.sure(rolls)
+	return draw(if sure then RANK[sure] else 1, luck, owned, sure ~= nil)
+end
+
+-- The same for an egg: a normal guest, only that nobody below `least` can be in it.
+function Court.eggChances(least: string, luck: number): { [string]: number }
+	return draw(RANK[least], luck, {}, false)
 end
 
 -- Boosts that count places or turns: a level never adds to them.
@@ -143,5 +152,10 @@ end
 -- Amber back for a guest one already has, from what this invite cost: nothing for the free one.
 function Court.refund(queen: Def, spent: number): number
 	return math.floor(spent * Queens.refund[queen.rarity])
+end
+
+-- Nothing was paid for an egg, so a guest from one brings no more than selling her would.
+function Court.eggRefund(queen: Def): number
+	return Queens.sell[queen.rarity]
 end
 return Court
