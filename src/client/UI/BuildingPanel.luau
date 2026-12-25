@@ -11,6 +11,7 @@ local Materials = require(Shared.Config.Materials)
 local Game = require(Shared.Config.Game)
 local Mutations = require(Shared.Config.Mutations)
 local Digging = require(Shared.Logic.Digging)
+local Permanent = require(Shared.Logic.Permanent)
 local Production = require(Shared.Logic.Production)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -151,6 +152,20 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	local base = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 	base:Destroy() -- the ink stroke replaces the card's paper edge
 
+	local mark = Ui.fit("Permanent", 18, {
+		Name = "Permanent",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 5, 1, -4),
+		Size = UDim2.fromOffset(110, 25),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Theme.tones.plum.lip,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+		Parent = hero,
+	}, 2)
+	Ui.round().Parent = mark
+	Ui.pad(2, 6).Parent = mark
+
 	local function line(icon: string, text: string, tint: Color3?, height: number?): TextLabel
 		local tall = math.max(height or 34, Ui.room(text, width - 70, "body") + 8)
 		local label = Ui.fit(text, 22, {
@@ -242,6 +257,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		Ui.clear(info)
 		Ui.clear(actions)
 		bar, room = nil, nil
+		mark.Visible = Permanent.is(b)
 		if not b.built then
 			local made = Ui.bar(
 				Theme.tones.honey.face,
@@ -463,7 +479,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					Popups.confirm(dialogs, {
 						title = "Sell it?",
 						icon = "sell",
-						text = `Sell this {def.name} for {price}? It's gone for good.`,
+						text = Facts.sellWarning(State.me, def, 1, price),
 						yes = `Sell for {Facts.payback(def, 1, true)}`,
 						tone = "berry",
 						onYes = function()
@@ -486,7 +502,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local output = State.me.derived.output[uid]
 			local crew, jobs = Facts.crew(State.me, uid)
 			local key =
-				`{b.built}{b.mutation}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}{Digging.crews(
+				`{b.built}{b.mutation}{b.stays}{State.me.assign[uid]}{output and output.rate}|{crew}/{jobs}|{State.me.derived.armySlots}{State.me.digFocus == uid}{Digging.crews(
 					State.me
 				)[uid]}{b.doneAt ~= nil}`
 			for _, pile in Facts.granary(b) do
