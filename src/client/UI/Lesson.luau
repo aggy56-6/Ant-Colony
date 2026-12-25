@@ -223,7 +223,7 @@ function Lesson.mount(
 		Name = "Skip",
 		AnchorPoint = Vector2.new(if beside then 1 else 0, if beside then 1 else 0),
 		Position = if beside then UDim2.new(1, -8, 0, 6) else UDim2.fromOffset(12, View.top + 8),
-		Size = UDim2.fromOffset(150, if compact then View.touch else 48),
+		Size = UDim2.fromOffset(if #leaving[1] > 12 then 250 else 150, if compact then View.touch else 48),
 		TextSize = if beside then 26 else 22,
 		Visible = false,
 		ZIndex = if beside then 0 else 3,

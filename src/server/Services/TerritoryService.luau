@@ -47,9 +47,11 @@ type State = {
 	left: { [string]: number }, -- owner ids that gave it up -> when they may take it again
 	from: string?, -- whose flag was taken down by force, until the next one flies or the garrison is back
 	fallen: { [string]: { count: number, at: number } }, -- killer -> soldiers its holder lost here, and when the last one
+	attacks: { [string]: Attack }, -- colonies that lost soldiers over this wild place, until their armies leave
 	gift: string?, -- who gave it up, while neither its garrison nor an attacker has made it a fight again
 }
 type Siege = { now: number, most: number, air: number } -- strength; `air` = share of it that flies
+type Attack = { party: { Unit }, size: number, told: boolean } -- who was sent, how many; those who hatch later don't count
 type Crowd = { [string]: number } -- owner id -> units standing in the zone
 type Force = { dps: number, health: number, flying: number } -- soldiers added up; `flying` = the fliers' health
 
@@ -86,6 +88,7 @@ for _, def in Territories.list do
 		refused = {},
 		left = {},
 		fallen = {},
+		attacks = {},
 	}
 	states[def.id] = state
 	table.insert(list, state)
@@ -890,6 +893,46 @@ local function update(
 	end
 end
 
+-- The first soldier lost over a wild place: from now on see whether the others live.
+local function mourn(state: State, id: string)
+	local colony = ColonyService.byId(id)
+	if state.attacks[id] or state.pub.owner or state.def.kind == "Home" or not colony or colony.wild then
+		return
+	end
+	local party: { Unit } = {}
+	for _, u in sim.units do
+		if u.alive and u.owner == id and u.goal == state.zone and not u.conjured and not u.master then
+			table.insert(party, u)
+		end
+	end
+	state.attacks[id] = { party = party, size = #party + 1, told = false }
+end
+
+-- Tells a colony when nearly everyone it sent to a wild place has fallen, once per attack.
+local function grieve(state: State)
+	for id, attack in state.attacks do
+		local colony = ColonyService.byId(id)
+		local ordered = false
+		if colony and not state.pub.owner then
+			for _, army in colony.data.armies do
+				ordered = ordered or army.target == state.def.id
+			end
+		end
+		if not colony or not ordered then
+			state.attacks[id] = nil
+		elseif not attack.told and attack.size > 1 and state.guardCount > 0 then
+			local left = 0
+			for _, u in attack.party do
+				left += if u.alive then 1 else 0
+			end
+			if left <= attack.size * WAR.BEATEN then
+				attack.told = true
+				colony:effect("beaten", { territory = state.def.id })
+			end
+		end
+	end
+end
+
 local function step(dt: number)
 	local armies: { [string]: { [string]: Force } } = {}
 	local crowds: { [string]: Crowd } = {}
@@ -932,6 +975,7 @@ local function step(dt: number)
 			end
 		end
 		local id = state.def.id
+		grieve(state)
 		update(state, crowds[id] or {}, enemies[id] or 0, armies[id], intruders[id] or 0, dt)
 		local host = if state.def.kind == "Home" then resident(state) else nil
 		if host then
@@ -989,6 +1033,10 @@ function TerritoryService.Init()
 			local row = at.fallen[killer]
 			local before = if row and now - row.at < WAR.FOUGHT then row.count else 0
 			at.fallen[killer] = { count = before + 1, at = now }
+		end
+		local besieged = if u.player and u.goal and not u.conjured then states[u.goal.id] else nil
+		if besieged then -- not one of an event's outposts
+			mourn(besieged, u.owner)
 		end
 		if u.owner == "neutral" and u.goal then
 			local state = states[u.goal.id]

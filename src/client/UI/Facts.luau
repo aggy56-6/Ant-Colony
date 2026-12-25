@@ -781,13 +781,10 @@ function Facts.target(world: Types.WorldState, id: string): Target?
 	return nil
 end
 
--- How many of the hotbar's own tools there are yet: Move, then Army. Until then buildings take their places, so the first
+-- How many of the hotbar's own tools there are yet: Move and Army, right after the tutorial. Until then buildings take their places, so the first
 -- building stands in slot 2 + Facts.tools(me). Slot 1 is always the Stash.
 function Facts.tools(me: Types.PlayerState): number
-	if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then
-		return 0
-	end
-	return math.clamp(Facts.met(me) - 9, 0, 2)
+	return if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then 0 else 2
 end
 
 -- Hotbar order: pinned buildings first, then whatever else is in the stash, cheapest last.
@@ -1146,8 +1143,9 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 					key = "march",
 					part = 7,
 					icon = "flag",
-					text = if camp.progress > 0
-						then "You won! Your flag goes up. Stay here!"
+					text = if camp.progress > 0 and camp.contested
+						then "More bugs came! Beat them, then your flag goes up again."
+						elseif camp.progress > 0 then "You won! Your flag goes up. Stay here!"
 						else "Run with your soldiers! Hold Shift.",
 					on = if camp.progress > 0
 						then nil

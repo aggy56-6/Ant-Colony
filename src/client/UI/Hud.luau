@@ -1468,8 +1468,8 @@ function Hud.mount(layer: Instance): Hud
 	from(11, autoSell.root)
 	from(11, autoCollect.root)
 	from(9, stash)
-	from(10, mandibles)
-	from(11, swarm)
+	from(9, mandibles, Vector2.new(0, 160)) -- both at once, so that no key ever changes its meaning
+	from(9, swarm, Vector2.new(0, 160))
 
 	-- The building card opens on the right, so what lives there steps aside.
 	-- So does it all for the leaderboard on a phone, which opens over the same place.

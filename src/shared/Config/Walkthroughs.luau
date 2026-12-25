@@ -937,7 +937,7 @@ local outpost: Walk = {
 	ready = function(l)
 		local id = "pebble_" .. l.slot
 		local power = l.me.derived.power
-		return l.met >= 11
+		return l.met >= 9
 			and stat(l, "capture") >= 1
 			and stat(l, "capture:PebbleGarrison") == 0
 			and l.world.territories[id].owner == nil
@@ -985,7 +985,12 @@ local outpost: Walk = {
 		{
 			key = "march",
 			icon = "flag",
-			text = "Run with your soldiers! They beat the guards, then your flag goes up.",
+			text = function(l)
+				local place = l.world.territories["pebble_" .. l.slot]
+				return if place.contested and place.progress > 0
+					then "More bugs came! Beat them, then your flag goes up again."
+					else "Run with your soldiers! They beat the guards, then your flag goes up."
+			end,
 			lead = function(l)
 				return Territories.byId["pebble_" .. l.slot].position
 			end,
@@ -1013,7 +1018,7 @@ local defend: Walk = {
 	fight = true,
 	urgent = true,
 	ready = function(l)
-		return l.met >= 11 and l.me.derived.soldiers >= 2 and threatened(l) ~= nil
+		return l.met >= 9 and l.me.derived.soldiers >= 2 and threatened(l) ~= nil
 	end,
 	steps = {
 		{

@@ -237,9 +237,12 @@ local handlers: { [string]: (any) -> () } = {
 			Bridge.sound:Fire("alarm")
 			Bridge.sound:Fire("horn", 0.7)
 			local lead = if data.elite then `, led by an elite {Units.byId[data.unit].name}` else ""
+			local waves = if data.left == 1 then "wave" else "waves"
 			toast(
 				"bad",
-				`{if data.left == 0 then "Last wave" else "Reinforcements"} at {def.name}! {data.count} soldiers{lead}`
+				if data.left == 0
+					then `Last wave at {def.name}! {data.count} bugs{lead}`
+					else `{data.count} bugs attack at {def.name}{lead}! {data.left} more {waves} after this`
 			)
 		end
 	end,

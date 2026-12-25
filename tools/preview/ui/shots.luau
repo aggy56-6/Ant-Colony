@@ -298,6 +298,29 @@ local function only(id)
 	end
 end
 
+-- A beginner's army at its first fort, and the cards about it
+local function storming(me, world)
+	me.stats.capture, me.stats["capture:TwigCamp"] = 1, 1
+	me.armies["1"].target = "pebble_1"
+	me.derived.power = 12
+	world.raids, world.event = {}, { nextAt = 0 }
+	local fort = world.territories.pebble_1
+	fort.owner, fort.capturer, fort.progress, fort.contested = nil, "1", 0.4, true
+end
+local function warLesson(effect, retreat)
+	return function(w)
+		local war = w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/WarController", w.env)
+		w.env.spawn(war.Init)
+		w.env.spawn(war.Start)
+		w.h:advance(0.5, 1 / 30)
+		w.effect(effect, { territory = "pebble_1", x = 0, z = -300, left = 1, count = 3, unit = "soldier" })
+		w.h:advance(2, 1 / 30)
+		if retreat then
+			w.h:fire(w.guide().find("action"), "Activated")
+		end
+	end
+end
+
 -- The goal under the top buttons: which one, folded or not, and how far along `n` 0..1 the player is
 local function goal(id, small, n)
 	return function(me, _, _, shared)
@@ -1163,6 +1186,9 @@ local SHOTS = {
 			}
 		end,
 	},
+	{ "tutorial_wave", warLesson("reinforcements"), storming },
+	{ "tutorial_beaten", warLesson("beaten"), storming },
+	{ "tutorial_stronger", warLesson("beaten", true), storming },
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "prestige", screen("prestige"), rising(0.62, 0) },

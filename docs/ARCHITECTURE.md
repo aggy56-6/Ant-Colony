@@ -108,6 +108,7 @@ The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with 
 
 `Config/Walkthroughs` holds short lessons ("How do I get a queen?"), each with a `goal` that stays on the card, the moment to offer it (`ready`), one line saying why, and steps that say what they wait for in the saved state. So a lesson can be left and taken up again, and a part already done is skipped.
 
+- `WarController` and `Config/WarLessons` accompany the first fights for wild land, until something bigger than a camp is taken: one card about the first wave, and "Keep attacking or retreat?" when the server says `beaten` (nearly all who were sent have fallen while guards still stand; `TerritoryService.grieve`, once per attack). Asked twice at most; the setting `warCards` remembers. Move and Army are on the hotbar right after the tutorial (`Facts.tools`).
 - `WalkController` offers one at a time at a quiet moment (`client/Calm`), at least `GAP` apart. The invitation starts by itself after ten seconds. "Later" brings it back once. Only `urgent` ones (land under attack) skip the queue, and only `fight` ones go on during a battle.
 - `wait` says how many seconds are left: a short wait counts down on the card, a long one lets the lesson sleep. A step with `leave` lets it sleep too, until its `done` holds.
 - No step may ask for what the player can't do: whoever owns it already passes (`done`), and whoever lacks money or finds nothing on the shelf meets a `leave` step first. `walkthroughs.spec` plays every lesson with a very rich and a very poor save.
