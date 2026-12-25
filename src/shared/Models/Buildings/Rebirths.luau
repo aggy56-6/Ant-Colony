@@ -295,11 +295,11 @@ function B.ashwing_roost(m, c)
 	Soil.door(m, C(0, 0, -7.2), 4.4, 4, coal.color :: Color3, c.colony)
 	Kit.block(m, C(0, 0.6, -9.8), V(6, 1, 3), solid(coal))
 	M.banner(m, C(-9.4, 8.4, -6.6) * A(0, 0.3, 0), 2.6, 6, c.colony)
-	Kit.cylinder(m, C(-9.2, 4.6, -5.8), 9.2, 0.6, M.barkDark)
+	Kit.cylinder(m, C(-9.4, 4.6, -6.16), 9.2, 0.6, M.barkDark)
 end
 
 function B.phoenix_nest(m, c)
-	local red, wine = look(rgb(226, 58, 44)), look(rgb(150, 34, 52))
+	local red = look(rgb(226, 58, 44))
 	local rock = look(rgb(134, 74, 66), Enum.Material.Slate)
 	local straw = { look(rgb(214, 150, 66), Enum.Material.Wood), look(rgb(164, 100, 52), Enum.Material.Wood) }
 	Soil.pad(m, 29.4, 29.4, rgb(112, 72, 56))

@@ -518,7 +518,7 @@ function Attacks.cleave(c: Frame, p: number, s: number, reach: number)
 	c.armLeft += -0.7 * w + 0.45 * h
 	c.pitch += 0.16 * w - 0.14 * h
 	c.headPitch += 0.1 * w - 0.2 * h
-	c.whirl += math.pi * Curves.smooth(p)
+	c.whirl += 2 * math.pi * Curves.smooth(p)
 	c.yaw += 0.1 * ring(p, 1.5)
 end
 -- Rises on its hind legs with open arms, then snatches everything around it to its chest.

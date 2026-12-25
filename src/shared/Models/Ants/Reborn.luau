@@ -147,7 +147,7 @@ local function phoenix(r: R)
 			headAt + V(x, 0.38, 0.1) + lean * V(0, tall / 2, 0),
 			V(0.26, tall, 0.34),
 			c,
-			nil,
+			if i == 2 then nil else "fine",
 			NEON,
 			lean
 		)

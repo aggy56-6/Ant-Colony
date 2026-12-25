@@ -100,7 +100,7 @@ return {
 				t.eq(#w.crew(), 0, `{def.id}, nobody there`)
 			end
 		end
-		t.eq(seen, 28)
+		t.eq(seen, 31)
 		w.h:assertClean()
 	end,
 	["crews work, in every colony, and everything about an empty forager stands still"] = function(t)

@@ -440,9 +440,11 @@ function View.animate(v: View, now: number, glow: boolean, parts: { BasePart }, 
 				table.insert(frames, base + lift)
 			else
 				local hinge = m.part.PivotOffset
-				local round = base * hinge * CFrame.Angles(0, now * 0.6 % TAU, 0) * hinge:Inverse()
-				-- a wheel that stands upright is held by its building
-				table.insert(frames, if (base * hinge).UpVector.Y > 0.7 then round + lift else round)
+				local centre = base * hinge
+				local round = centre * CFrame.Angles(0, now * 0.6 % TAU, 0) * hinge:Inverse()
+				-- a wheel that stands upright is held by its building, and what lies on the ground stays there
+				local free = centre.UpVector.Y > 0.7 and centre.Position.Y > v.cframe.Position.Y + 4
+				table.insert(frames, if free then round + lift else round)
 			end
 		elseif kind == "Flap" or kind == "Strike" then
 			local hinge = m.part.PivotOffset
