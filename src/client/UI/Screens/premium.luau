@@ -447,7 +447,7 @@ local function packs(ctx: Window.Context, currency: string)
 			amount.Text = "+"
 				.. (
 					if currency == "sugar"
-						then Format.short(Economy.packSugar(State.me, g.sugar, g.hours))
+						then Format.short(Economy.paidSugar(State.me, g, Clock.now()))
 						else Format.commas(g.amber or 0)
 				)
 		end

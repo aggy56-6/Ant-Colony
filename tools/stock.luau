@@ -54,7 +54,7 @@ end
 
 print("of 100 restocks hold  Rare  Epic  Leg.  Myth. Secr. Div.  Titan | things past Common")
 for _, s in STAGES do
-	for _, luck in { 1, 2, 4, 40 } do
+	for _, luck in { 1, 2, 5, 40, 300 } do -- 5 = every luck skill, 40 = and five prestiges, 300 = and ten
 		local data, _, slots = stage(s)
 		local with, things, rounds = {}, 0, 4000
 		for _ = 1, rounds do

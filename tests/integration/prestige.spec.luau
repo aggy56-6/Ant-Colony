@@ -143,7 +143,7 @@ return {
 		t.ok(h:request(p, "Sell"))
 		t.ok(d.sugar > before)
 		t.eq(d.derived.incomeMult, 1.25)
-		t.eq(d.derived.queenLuck, 1.15)
+		t.eq(d.derived.queenLuck, 1.56)
 
 		-- what was dug before stands at once, and is neither a dig nor one of the quick ones
 		local builds = d.stats.build
@@ -243,8 +243,8 @@ return {
 			end
 			return 1
 		end
-		t.near(luck(4) / luck(3), 1.15, 1e-6)
-		t.eq(luck(500), 10)
+		t.near(luck(4) / luck(3), 1.56, 1e-6)
+		t.eq(luck(500), h:shared("Config/Prestige").QUEEN_LUCK.most)
 		local chances = h:shared("Logic/Court").chances(0, luck(500) * 1.75, {})
 		local total, titans = 0, 0
 		for id, chance in chances do
@@ -252,7 +252,7 @@ return {
 			titans += if h:shared("Config/Queens").byId[id].rarity == "Titan" then chance else 0
 		end
 		t.near(total, 1, 1e-6)
-		t.ok(titans < 0.0005, "the rarest stay rare")
+		t.ok(titans < 0.02, "the rarest stay rare")
 		t.ok(Prestige.need(1) > Prestige.need(0))
 	end,
 

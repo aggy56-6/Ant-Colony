@@ -38,7 +38,7 @@ local function draw(least: number, luck: number, owned: Owned, fresh: boolean): 
 	local weights: { [string]: number } = {}
 	for rarity, percent in Queens.chance do
 		if RANK[rarity] >= least then
-			weights[rarity] = percent * (if rarity == "Common" then 1 else luck)
+			weights[rarity] = percent * luck ^ Queens.luck[rarity]
 			total += weights[rarity]
 		end
 	end

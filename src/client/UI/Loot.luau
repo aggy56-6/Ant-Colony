@@ -14,6 +14,7 @@ local Shop = require(Shared.Config.Shop)
 local Units = require(Shared.Config.Units)
 local Economy = require(Shared.Logic.Economy)
 local Ants = require(Shared.Models.Ants)
+local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Art = require(script.Parent.Art)
@@ -103,7 +104,7 @@ end
 function Loot.ofPack(product: Shop.Product): Haul
 	local g = product.grant
 	return {
-		sugar = if g.sugar then Economy.packSugar(State.me, g.sugar, g.hours) else nil,
+		sugar = if g.sugar then Economy.paidSugar(State.me, g, Clock.now()) else nil,
 		amber = g.amber,
 		buildings = g.buildings,
 		boosts = g.boosts,

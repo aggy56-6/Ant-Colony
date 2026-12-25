@@ -72,16 +72,16 @@ function Prestige.modifiers(level: number): { Types.Modifier }
 end
 
 export type Perk = { icon: string, name: string, value: string }
-local function times(value: number): string
-	return "x" .. (string.format("%.2f", value):gsub("%.?0+$", ""))
+local function more(value: number): string
+	return `+{Format.commas(math.round((value - 1) * 100))}%`
 end
 -- The same in words, for the screen.
 function Prestige.perks(level: number): { Perk }
 	return {
-		{ icon = "sugar", name = "Sale income", value = times(1 + added(Config.INCOME, level)) },
-		{ icon = "shop", name = "Shop luck", value = times(grown(Config.SHOP_LUCK, level)) },
-		{ icon = "queens", name = "Queen luck", value = times(grown(Config.QUEEN_LUCK, level)) },
-		{ icon = "shovel", name = "Dig speed", value = times(1 + added(Config.DIGGING, level)) },
+		{ icon = "sugar", name = "Sale income", value = more(1 + added(Config.INCOME, level)) },
+		{ icon = "shop", name = "Shop luck", value = more(grown(Config.SHOP_LUCK, level)) },
+		{ icon = "queens", name = "Queen luck", value = more(grown(Config.QUEEN_LUCK, level)) },
+		{ icon = "shovel", name = "Dig speed", value = more(1 + added(Config.DIGGING, level)) },
 		{ icon = "worker", name = "Free workers", value = `+{added(Config.WORKERS, level)}` },
 		{ icon = "sell", name = "Starting Sugar", value = Format.short(Prestige.startSugar(level)) },
 	}

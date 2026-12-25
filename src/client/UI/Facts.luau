@@ -1232,7 +1232,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			icon = "shop",
 			kind = "forager",
 			text = if free > 0
-				then `{free} workers have no job. Buy one more forager!`
+				then `{free} {if free == 1 then "worker has" else "workers have"} no job. Buy one more forager!`
 				else "Buy one more forager. You make more!",
 			inside = `Buy a {new.name}!`,
 			open = "shop",

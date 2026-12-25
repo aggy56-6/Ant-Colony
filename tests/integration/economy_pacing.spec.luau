@@ -27,6 +27,11 @@ return {
 		t.ok(longest <= 90, "never a long wait early on")
 		t.ok(rare > 10 and rare < 28, "Rare around 15-25 minutes")
 		t.ok(epic > 40, "Epic not before 40 minutes")
-		t.ok(log.marks[60].rate * 300 > 7e5, "Epic in sight after an hour")
+		-- luck with the shop makes one player four times as rich as another by then
+		local rates = log.marks[60].rate
+		for seed = 4, 5 do
+			rates += Bot.play({ seed = seed, hours = 1.01, marks = { 60 } }).marks[60].rate
+		end
+		t.ok(rates / 3 * 300 > 7e5, "Epic in sight after an hour")
 	end,
 }

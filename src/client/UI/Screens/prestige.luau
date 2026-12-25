@@ -298,7 +298,7 @@ local function kept(pick: string?): { Line }
 	end
 	local list: { Line } = {
 		{ icon = "research", text = "All your skills" },
-		{ icon = "queens", text = "Queens, eggs and crowns" },
+		{ icon = "queens", text = "Queens, eggs, crowns" },
 		{ icon = "amber", text = "Amber and boosts" },
 		{ icon = "robux", text = "Passes, badges, clan" },
 		{ icon = "stash", text = `Paid and gift buildings: {gifts}` },
@@ -317,7 +317,7 @@ local LOST: { Line } = {
 }
 
 local function changes(page: Frame, y: number, width: number, height: number, pick: string?)
-	local wide = math.floor((width - GAP * 2) * 0.38)
+	local wide = math.floor((width - GAP * 2) * 0.4)
 	local side = math.floor((width - GAP * 2 - wide) / 2)
 	local function column(name: string, tone: string, x: number, room: number): Frame
 		local card =
@@ -381,10 +381,10 @@ local function changes(page: Frame, y: number, width: number, height: number, pi
 				Parent = gain,
 			}, 3)
 		end
-		cell(perk.name, 0, room * 0.5, Theme.white, false)
-		cell(perk.value, room * 0.5, room * 0.2, Theme.textDim, true)
-		cell("→", room * 0.71, room * 0.08, Theme.textDim, true)
-		cell(next[i].value, room * 0.79, room * 0.21, Theme.good, true)
+		cell(perk.name, 0, room * 0.46, Theme.white, false)
+		cell(perk.value, room * 0.44, room * 0.26, Theme.textDim, true)
+		cell("→", room * 0.69, room * 0.06, Theme.textDim, true)
+		cell(next[i].value, room * 0.75, room * 0.25, Theme.good, true)
 	end
 end
 

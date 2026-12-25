@@ -39,7 +39,7 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 | Digger Pack | 19 | 19 | 1 Clay Flats (Rare, room for 45 workers), Sugar and an hour of double digging. | Fine | `digger_pack` |
 | Mega Pack | 79 | 79 | 1 Bumble Burrow (Legendary, four Bumblebees), three hours of every boost, a heap of Sugar and Amber. | Fine | `mega_pack` |
 | Double Sugar 15 min | 5 | 5 | Every sale pays double for a while. | Cheap way in | `boost_sugar_15` |
-| Double Sugar 1 hour | 9 | 9 | Every sale pays double for a while. | One hour of double sales is worth an hour of earnings; Sugar Pouch gives 1.25 hours for 9 | `boost_sugar_60` |
+| Double Sugar 1 hour | 9 | 9 | Every sale pays double for a while. | One hour of double sales is worth an hour of earnings; Sugar Pouch gives 0.6 hours for 9 | `boost_sugar_60` |
 | Double Speed 15 min | 5 | 5 | Foragers work twice as fast for a while. | Cheap way in | `boost_speed_15` |
 | Double Speed 1 hour | 9 | 9 | Foragers work twice as fast for a while. | Same reason | `boost_speed_60` |
 | Double Digging 15 min | 5 | 5 | Buildings are dug twice as fast for a while. | Cheap way in | `boost_dig_15` |

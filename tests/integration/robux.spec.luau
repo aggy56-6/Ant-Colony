@@ -39,6 +39,29 @@ local function now(h)
 end
 
 return {
+	["Sugar packs: hours of income without boosts, more for each Robux in a bigger pack"] = function(t)
+		local h = Harness.new({ bots = false })
+		local Shop, Economy = h:shared("Config/Shop"), h:shared("Logic/Economy")
+		local real, last = Economy.hourly, 0
+		Economy.hourly = function()
+			return 1e9
+		end
+		for _, product in Shop.products do
+			if product.group == "sugar" then
+				local me = { boosts = {} }
+				local plain = Economy.paidSugar(me, product.grant, 100)
+				t.near(plain, product.grant.hours * 1e9, 1)
+				t.ok(product.grant.hours <= 12, "never days of play")
+				t.ok(plain / product.robux > last, product.key)
+				last = plain / product.robux
+				me.boosts = { sugar = 200, speed = 50 }
+				t.near(Economy.paidSugar(me, product.grant, 100), plain / 2, 1, "a boost still running")
+			end
+		end
+		Economy.hourly = real
+		local broke = { boosts = {}, buildings = {}, derived = { output = {}, incomeMult = 1 } }
+		t.eq(Economy.paidSugar(broke, Shop.products[1].grant, 0), Shop.products[1].grant.sugar, "the floor")
+	end,
 	["boosts double, stack in time, run out, and wait for the player"] = function(t)
 		local h, _, Shop = boot()
 		local p, c = join(h, "A", 1)
@@ -96,7 +119,7 @@ return {
 		h:advance(20)
 		local uid = next(c.data.derived.output)
 		c.data.derived.output[uid].rate = 1000
-		local worth = h:shared("Logic/Economy").packSugar(c.data, 2500, 0.5)
+		local worth = h:shared("Logic/Economy").packSugar(c.data, 2500, 0.3)
 		t.ok(worth > 100000)
 		before = c.data.sugar
 		buy(h, Shop, "sugar_1")

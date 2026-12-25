@@ -8,7 +8,7 @@ local Queens = {
 	list = {} :: { Types.QueenDef },
 	byId = {} :: { [string]: Types.QueenDef },
 	byRarity = {} :: { [string]: { Types.QueenDef } },
-	-- Percent of a guest of each rarity before luck, shared by its queens. Luck multiplies every one past Common.
+	-- Percent of a guest of each rarity before luck, shared by its queens.
 	chance = {
 		Common = 42,
 		Uncommon = 29,
@@ -19,6 +19,19 @@ local Queens = {
 		Secret = 0.28,
 		Divine = 0.1,
 		Titan = 0.02,
+	} :: { [string]: number },
+	-- Luck multiplies the Titan's share, and the others' by luck ^ this: the rarer, the more it helps. All luck skills and
+	-- ten prestiges make 150, with which the Titan is 1.5% of the guests (tests/unit/court).
+	luck = {
+		Common = 0,
+		Uncommon = 0,
+		Rare = 0.15,
+		Epic = 0.3,
+		Legendary = 0.4,
+		Mythic = 0.53,
+		Secret = 0.62,
+		Divine = 0.75,
+		Titan = 1,
 	} :: { [string]: number },
 	-- Royal Favour: every `every`th invite brings at least this rarity, and somebody new if there is one. Each number is
 	-- a multiple of the one before, so counting invites is all there is to remember.
@@ -41,10 +54,10 @@ local Queens = {
 		Rare = 0.5,
 		Epic = 0.5,
 		Legendary = 0.5,
-		Mythic = 1.2,
-		Secret = 2.4,
-		Divine = 5.6,
-		Titan = 12,
+		Mythic = 0.9,
+		Secret = 1.8,
+		Divine = 4,
+		Titan = 9,
 	} :: { [string]: number },
 	-- Amber for a copy sold later. Below her refund, so nobody has to keep one just to sell her.
 	sell = {

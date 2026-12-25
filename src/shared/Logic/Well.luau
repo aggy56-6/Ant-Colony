@@ -24,15 +24,16 @@ function Well.base(data: Types.PlayerState, now: number): number
 	if data.well.round == Well.round(now) and data.well.base > 0 then
 		return data.well.base
 	end
-	local rule = Config.SUGAR
-	return math.ceil(math.max(rule.least, Economy.hourly(data, {}) * rule.hours, data.sugar * rule.purse))
+	local rule, hourly = Config.SUGAR, Economy.hourly(data, {})
+	local fair = math.clamp(hourly * rule.hours, data.sugar * rule.purse[1], data.sugar * rule.purse[2])
+	return math.ceil(math.max(rule.least, hourly * rule.floor, fair))
 end
 
 function Well.price(data: Types.PlayerState, now: number): number
 	return math.ceil(Well.base(data, now) * Config.SUGAR.grows ^ Well.thrown(data, now))
 end
 
--- By how much a restock is luckier with so many coins in the well: 0.2 = 20% more.
+-- By how much a restock is luckier with so many coins in the well: 1 = 100% more, twice the chance.
 function Well.luck(coins: number): number
 	return Config.LUCK.most * coins / (coins + Config.LUCK.coins)
 end

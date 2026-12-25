@@ -19,6 +19,8 @@ local CameraController = require(Client.Controllers.CameraController)
 local Movers = require(Client.Effects.Movers)
 local Particles = require(Client.Effects.Particles)
 local Motion = require(Client.UI.Motion)
+local Theme = require(Client.UI.Theme)
+local Ui = require(Client.UI.Ui)
 local WellCard = require(Client.UI.WellCard)
 
 local BLUE, GOLD, LUCKY =
@@ -30,6 +32,7 @@ local GEM: Movers.Style =
 local SEEN = 260 -- studs from the camera within which it lives
 local GLIDE, BACK = 0.9, 0.45 -- seconds to the water, and home again
 local FAR, CLOSE, OPEN = 25, 15, 62 -- studs from the water, calm and in a frenzy; field of view
+local SIGN = { high = 25, seen = 170, size = UDim2.new(12, 210, 3.4, 60) } -- studs, and pixels on top, so it can be read from the shop
 local BESIDE = 0.55 -- radians from its front: the shop stays in the picture
 local JUMP = 25 -- studs: whoever is that far from where they stood was taken elsewhere
 local PRIORITY = Enum.RenderPriority.Camera.Value + 2
@@ -41,6 +44,64 @@ local yard: Yard? = nil
 local glow, wanted = 0, 0 -- 0..1 with the luck in it
 local flash = -100
 local open: (() -> ())? = nil -- closes the view
+
+-- Over the clover, for whoever stands at the shop: what it is and what it is good for. Made here, so that saved yards
+-- have it too.
+local function sign(at: CFrame): (coins: number) -> ()
+	local anchor = Instance.new("Part")
+	anchor.Name = "WellAnchor"
+	anchor.Anchored = true
+	anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = false, false, false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.one * 0.2
+	anchor.Position = at * Vector3.new(0, SIGN.high, 0)
+	anchor.Parent = Workspace.CurrentCamera -- local, and never streamed
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "WellSign"
+	gui.Adornee = anchor
+	local big = math.clamp((Workspace.CurrentCamera :: Camera).ViewportSize.Y / 600, 1, 1.8)
+	local size = SIGN.size
+	gui.Size = UDim2.new(size.X.Scale, size.X.Offset * big, size.Y.Scale, size.Y.Offset * big)
+	gui.SizeOffset = Vector2.new(0, 0.5)
+	gui.AlwaysOnTop = true
+	gui.LightInfluence = 0
+	gui.MaxDistance = SIGN.seen
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ResetOnSpawn = false
+	local set = WishingWell.draw(gui)
+	Bridge.cinema:Connect(function(on)
+		gui.Enabled = not on
+	end)
+	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui") -- not in a folder, which a respawn would empty
+	return set
+end
+
+-- Draws the sign into a frame of any size; the answer writes how lucky the next restock is.
+function WishingWell.draw(parent: Instance): (coins: number) -> ()
+	local plate = Ui.frame({
+		Name = "Plate",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Theme.soilDark,
+		BackgroundTransparency = 0.15,
+		Parent = parent,
+	}, { Ui.corner(14), Ui.stroke(3, Theme.tones.honey.face) })
+	local function line(text: string, size: number, y: number, tall: number, color: Color3): TextLabel
+		return Ui.fit(text, size, {
+			Position = UDim2.fromScale(0.03, y),
+			Size = UDim2.fromScale(0.94, tall),
+			TextColor3 = color,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = plate,
+		}, 2.5)
+	end
+	line(Config.NAME, 60, 0.03, 0.5, Theme.spark)
+	local tells = line("", 44, 0.54, 0.4, Theme.white)
+	return function(coins)
+		tells.Text = if coins > 0
+			then `{WellCard.percent(coins)} luck at the next restock!`
+			else "Throw coins for better shop luck!"
+	end
+end
 
 local function later(seconds: number, run: () -> ())
 	task.delay(seconds, run)
@@ -243,9 +304,11 @@ end
 ---------------------------------------------------------------- in the yard
 
 local seen = 0 -- coins in it when this device looked last
+local tell: (coins: number) -> () = function() end
 local function changed(well: Types.WellState?)
 	local y = yard
 	local coins = if well then well.coins else 0
+	tell(coins)
 	wanted = math.clamp(coins / (coins + Config.LUCK.coins), 0, 1)
 	if y and well and coins > seen and well.by ~= tostring((Players.LocalPlayer :: Player).UserId) then
 		local thrower = Players:GetPlayerByUserId((tonumber(well.by) or 0) :: any)
@@ -278,6 +341,8 @@ function WishingWell.attach(model: Model)
 		top = at * Vector3.new(0, Model.WATER + 0.1, 0),
 	}
 	seen = State.world.well.coins
+	tell = sign(at)
+	tell(seen)
 	State.observe("world.well", changed)
 	local rest, wide, bubble = gleam.CFrame, gleam.Size, 0
 	RunService.PreRender:Connect(function(dt: number)
