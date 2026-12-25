@@ -450,7 +450,7 @@ local function promises(ctx: Window.Context, height: number, parent: Instance)
 		if wish then
 			ctx.select(tabOf(wish))
 		else
-			Bridge.toast:Fire("info", "Tap Wish on any building. The shop will bring it soon!")
+			Bridge.toast:Fire("info", "Tap Wish on any building. The shop brings it sooner!")
 		end
 	end)
 	ctx.tick(function()
@@ -609,7 +609,7 @@ local function department(ctx: Window.Context)
 					Bridge.sound:Fire("place")
 					Bridge.toast:Fire(
 						"good",
-						if wished then "No wish any more" else `The shop will bring {def.name} soon!`
+						if wished then "No wish any more" else `The shop brings {def.name} sooner!`
 					)
 				end, "WishItem", if wished then nil else def.id)
 				return

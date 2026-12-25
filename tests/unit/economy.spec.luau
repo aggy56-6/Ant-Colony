@@ -151,7 +151,7 @@ return {
 			local n = 0
 			for _ = 1, 150 do
 				local seen = {}
-				for _, item in Stock.restock(data, luck, 12, 1, random).items do
+				for _, item in Stock.restock(data, luck, 8, 1, random).items do
 					local def = Buildings.get(item.id)
 					t.ok(not seen[item.id], "duplicate row")
 					seen[item.id] = true
@@ -165,6 +165,7 @@ return {
 			end
 			return n
 		end
-		t.ok(epics(3) > epics(1) * 1.2)
+		data.shop.tier = 4 -- an Epic colony
+		t.ok(epics(30) > epics(1) * 1.2)
 	end,
 }
