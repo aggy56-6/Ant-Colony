@@ -87,6 +87,40 @@ local function pile(h, p, c)
 end
 
 return {
+	["Roblox's menu: the words are there in the same frame, tell what the colony makes, and leave at once"] = function(
+		t
+	)
+		local h = Harness.new({ viewport = require("@lune/roblox").Vector2.new(1920, 1080) })
+		h:runScripts("server")
+		h:advance(0.1)
+		local p = h:join("A", 1)
+		h:advance(0.5)
+		h:runScripts("client", p)
+		h:advance(2)
+		local gui, menu = t.ok(p.PlayerGui:FindFirstChild("Offline")), h:service("GuiService")
+		local function says(text)
+			for _, d in gui:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text:find(text, 1, true) then
+					return true
+				end
+			end
+			return false
+		end
+		t.eq(gui.Enabled, false)
+		h:fire(menu, "MenuOpened")
+		t.eq(gui.Enabled, true)
+		t.ok(says("YOUR COLONY WORKS OFFLINE"))
+		t.ok(says("Come back to a full base!"), "nothing works there yet")
+		h:fire(menu, "MenuClosed")
+		t.eq(gui.Enabled, false)
+		local State = h:find("StarterPlayer/StarterPlayerScripts/Client/State", h:env("client", p))
+		State.me.buildings.x =
+			{ id = "crumb_pile", built = true, stored = 0, lastTick = 0, x = 0, z = 0, rot = 0 }
+		State.me.derived.output.x = { rate = 100, cap = 10, crew = 1, jobs = 1 }
+		h:fire(menu, "MenuOpened")
+		t.ok(says("Sugar a minute"))
+		h:assertClean()
+	end,
 	["everyone who returns is greeted, however fast or slow their client is"] = function(t)
 		for _, late in { 0, 0.5, 5 } do
 			local w = back(visit(pile), 3 * HOUR, { late = if late > 0 then late else nil })

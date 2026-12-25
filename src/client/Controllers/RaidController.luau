@@ -160,37 +160,36 @@ local function show(id: string, info: RaidCard.Info, line: () -> string?, ends: 
 	showing = { id = id, gui = gui, card = card, scale = View.scale, line = line, ends = ends }
 end
 
--- The army to send: the biggest that has nothing to do, or else the biggest there is that isn't there already.
-local function helper(place: string): string?
-	local best: string?, most = nil, 0
+-- Is there an army with soldiers that isn't there already?
+local function canHelp(place: string): boolean
 	for key, army in State.me.armies do
-		local n = Facts.squad(State.me, key)
-		if army.target ~= place and n > 0 and (tonumber(key) :: number) <= State.me.derived.armySlots then
-			n += if army.target then 0 else 1000
-			if n > most then
-				best, most = key, n
-			end
+		if
+			army.target ~= place
+			and (tonumber(key) :: number) <= State.me.derived.armySlots
+			and Facts.squad(State.me, key) > 0
+		then
+			return true
 		end
 	end
-	return best
+	return false
 end
 
 local function announce(id: string, raid: Types.PublicRaid)
 	local def = Territories.byId[raid.place]
 	local acts: { RaidCard.Act } = {}
-	local function done()
+	local function done(armies: number)
 		Bridge.sound:Fire("horn")
-		Bridge.toast:Fire("good", `Your soldiers march to {def.name}!`)
+		local who = if armies > 1 then `All {armies} armies march` else "Your army marches"
+		Bridge.toast:Fire("good", `{who} to {def.name}!`)
 		put()
 	end
-	local key = helper(raid.place)
-	if key then
+	if canHelp(raid.place) then
 		table.insert(acts, {
 			name = "Defend",
 			text = "Defend!",
 			tone = "berry",
 			press = function(button)
-				Actions.send(button, done, "SendArmy", key, raid.place)
+				Actions.send(button, done, "Defend", raid.place)
 			end,
 		})
 	end

@@ -13,6 +13,7 @@ local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Daily = require(Shared.Config.Daily)
+local Materials = require(Shared.Config.Materials)
 local Mutations = require(Shared.Config.Mutations)
 local Shop = require(Shared.Config.Shop)
 local Territories = require(Shared.Config.Territories)
@@ -31,6 +32,7 @@ local Hud = require(UI.Hud)
 local Loot = require(UI.Loot)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
+local MutationTable = require(UI.MutationTable)
 local Popups = require(UI.Popups)
 local RainCard = require(UI.RainCard)
 local Reveal = require(UI.Reveal)
@@ -246,10 +248,22 @@ local handlers: { [string]: (any) -> () } = {
 	end,
 	mutation = function(data)
 		local b = State.me.buildings[data.uid]
-		local def = Mutations.byId[data.mutation]
+		local mutation = Mutations.byId[data.mutation]
 		Bridge.sound:Fire("mutate")
-		if b and def then
-			toast("reward", `Your {Buildings.get(b.id).name} is now {def.name}: {def.mult}x output!`)
+		if b and mutation then
+			local def = Buildings.get(b.id)
+			local change = ""
+			if def.unit then
+				local health = Units.byId[def.unit].hp
+				change = `Health {Format.short(health)} to {Format.short(health * mutation.soldiers)}`
+			elseif (tonumber(data.from) or 0) > 0 then
+				local goods = Materials.byId[def.material :: string].name
+				change = `{Format.short(data.from * 60)} to {Format.short(data.to * 60)} {goods} a minute`
+			end
+			toast("reward", `Your {def.name} is now {Facts.mutated(def, mutation)}!`)
+			if change ~= "" then
+				toast("reward", `{change}, for good!`)
+			end
 		end
 	end,
 	autoBuy = function(bought: { [string]: number })
@@ -433,6 +447,9 @@ function UIController.Start()
 		open("colony", id)
 	end)
 	Bridge.landTapped:Connect(landTapped)
+	Bridge.mutations:Connect(function()
+		MutationTable.explain(layers.Overlay)
+	end)
 	Bridge.ask:Connect(function(question: Popups.Question)
 		Popups.confirm(layers.Overlay, question)
 	end)

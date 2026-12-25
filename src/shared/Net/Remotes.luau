@@ -65,6 +65,7 @@ return {
 		-- war
 		-- army key, territory id; nil = come home. true = go even if that ends the player's new-player protection
 		SendArmy = { args = { T.str(1), T.optional(id), T.optional(T.bool) }, rate = 5 },
+		Defend = { args = { id }, rate = 2 }, -- every army with living soldiers marches to this place; result = how many armies
 		AssignBarracks = { args = { uid, T.str(1) }, rate = 12 },
 		RenameArmy = { args = { T.str(1), T.str(20) }, rate = 1 },
 		QueueConquest = { args = { T.str(1), T.array(id, 10), T.optional(T.bool) }, rate = 2 }, -- needs feature:auto_conquer; true as above
@@ -115,7 +116,7 @@ return {
 		State = {}, -- batched patches, see Net/Patch
 		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"war"|"reward", text: string); quiet = info that has its own sound elsewhere; war = somebody attacks
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
-		-- "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
+		-- "mutation" { uid, mutation, from, to } (goods a second), "autoBuy" { [buildingId] = count },
 		-- "queenRoll" QueenService.Roll, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "drip" { uid, amber } from an Amber Seep, "prestige" { from, level }
 		-- "supercolonyInvite" { id, name, tag, from = colony name }

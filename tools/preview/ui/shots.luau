@@ -1083,6 +1083,22 @@ local SHOTS = {
 		end,
 	},
 	{
+		"leaving", -- Roblox's own menu is open; the grey panel stands for it
+		function(w)
+			local controller =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/OfflineController", w.env)
+			w.env.spawn(controller.Start)
+			w.h:fire(w.h:service("GuiService"), "MenuOpened")
+			local menu = w.env.genv.Instance.new("ScreenGui")
+			menu.DisplayOrder, menu.Parent = 1001, w.player.PlayerGui
+			local panel = w.env.genv.Instance.new("Frame")
+			local size = w.h:service("Workspace").CurrentCamera.ViewportSize
+			panel.Size = roblox.UDim2.fromOffset(math.min(820, size.X * 0.95), math.min(680, size.Y * 0.95))
+			panel.AnchorPoint, panel.Position = roblox.Vector2.new(0.5, 0.5), roblox.UDim2.fromScale(0.5, 0.5)
+			panel.BackgroundColor3, panel.Parent = roblox.Color3.fromRGB(38, 40, 46), menu
+		end,
+	},
+	{
 		"raid_card",
 		function(w)
 			local raid =
@@ -1319,6 +1335,66 @@ local SHOTS = {
 		end,
 		function(me)
 			me.buildings["7"].stays = true
+		end,
+	},
+	{
+		"building_pool",
+		function(w)
+			w.Bridge.selected:Fire("30")
+		end,
+		function(me)
+			me.buildings["30"] =
+				{ id = "mutation_pool", x = 14, z = 12, rot = 0, built = true, stored = 0, lastTick = 0 }
+		end,
+	},
+	{
+		"building_near_pool", -- a forager that may still change
+		function(w)
+			w.Bridge.selected:Fire("4")
+		end,
+		function(me)
+			me.buildings["4"].mutation = nil
+			me.buildings["30"] =
+				{ id = "mutation_pool", x = 14, z = 12, rot = 0, built = true, stored = 0, lastTick = 0 }
+		end,
+	},
+	{
+		"building_changed", -- a barracks with a mutation
+		function(w)
+			w.Bridge.selected:Fire("7")
+		end,
+		function(me)
+			me.buildings["7"].mutation = "gilded"
+		end,
+	},
+	{
+		"popup_mutations",
+		function(w)
+			w.Bridge.mutations:Fire()
+		end,
+	},
+	{
+		"popup_mutated",
+		function(w)
+			w.effect("mutation", { uid = "4", mutation = "gilded", from = 0.6, to = 1.2 })
+		end,
+	},
+	{
+		"shop_pool",
+		screen("shop", "special"),
+		function(me)
+			me.sugar = 1e9
+			me.shop.items = { { id = "mutation_pool", stock = 1 }, { id = "thorn_wall", stock = 3 } }
+		end,
+	},
+	{
+		"shop_poolcard",
+		function(w)
+			w.Bridge.open:Fire("shop", "special")
+			w.scroll("Windows", 1040)
+		end,
+		function(me)
+			me.shop.items = { { id = "mutation_pool", stock = 1 }, { id = "thorn_wall", stock = 3 } }
 		end,
 	},
 	{

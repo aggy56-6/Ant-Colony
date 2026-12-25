@@ -406,6 +406,9 @@ local function run(t, minutes, seed)
 				if chance(0.8) then pick(TARGETS) else nil
 			)
 		end,
+		Defend = function(i)
+			request(i, "Defend", pick(TARGETS))
+		end,
 		AssignBarracks = function(i, data)
 			request(i, "AssignBarracks", anyKey(data.buildings) or "1", tostring(rng:NextInteger(0, 5)))
 		end,

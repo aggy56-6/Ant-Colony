@@ -171,6 +171,26 @@ function ArmyService.Init()
 		return ok, reason
 	end)
 
+	ColonyService.handle("Defend", function(colony, place: string)
+		local sent = 0
+		for key in UnitService.living(colony) do
+			if not armyFor(colony, key) then
+				continue
+			elseif colony.data.armies[key].target ~= place then
+				local ok, reason = ArmyService.send(colony, key, place)
+				if not ok then
+					return false, reason -- it is the same for all of them
+				end
+			end
+			sent += 1
+		end
+		if sent == 0 then
+			return false, "You have no soldiers right now"
+		end
+		Bus.armySent:Fire(colony)
+		return true, sent
+	end)
+
 	ColonyService.handle("QueueConquest", function(colony, key: string, targets: { string }, defy: boolean?)
 		if not colony:has(researchFor["feature:auto_conquer"]) then
 			return false, "Learn Instinctive Conquest in Skills first"
