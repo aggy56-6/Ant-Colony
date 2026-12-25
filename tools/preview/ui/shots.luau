@@ -671,6 +671,24 @@ local SHOTS = {
 		end,
 	},
 	{ "inventory", screen("inventory") },
+	{
+		"inventory_permanent",
+		screen("inventory", "permanent"),
+		function(me)
+			me.inventory.spore_archive = 2
+			me.inventory.moonwell, me.dug.moonwell = 1, 1
+			me.buildings["6"].stays = true
+			me.buildings["10"].stays = true
+		end,
+	},
+	{
+		"inventory_permanent_empty",
+		screen("inventory", "permanent"),
+		function(me)
+			me.kept, me.inventory, me.buildings["8"] = {}, {}, nil
+			me.buildings["7"] = nil
+		end,
+	},
 	{ "colony_map", screen("colony", "pebble_1") },
 	{ "colony_mine", screen("colony", "dew_1") }, -- land the player holds
 	{
@@ -1056,6 +1074,19 @@ local SHOTS = {
 	{ "live_research", live("research") },
 	{ "nightMarket", screen("nightMarket") },
 	{ "prestige", screen("prestige"), rising(0.62, 0) },
+	{
+		"prestige_pick",
+		function(w)
+			w.Bridge.open:Fire("prestige")
+			w.h:advance(0.3, 1 / 30)
+			local hold = find(w.player, "Windows", "Hold to prestige")
+			w.h:fire(hold, "MouseButton1Down")
+			w.h:advance(2.5, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "wasp_nest"), "Activated")
+			w.h:advance(0.5, 1 / 30)
+		end,
+		rising(1.2, 1),
+	},
 	{ "prestige_chip", function() end, rising(1.2, 0) },
 	{ "prestige_ready", screen("prestige"), rising(1.2, 12) },
 	{
@@ -1253,6 +1284,9 @@ local SHOTS = {
 		"building_barracks",
 		function(w)
 			w.Bridge.selected:Fire("7")
+		end,
+		function(me)
+			me.buildings["7"].stays = true
 		end,
 	},
 	{

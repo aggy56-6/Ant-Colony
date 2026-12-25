@@ -14,6 +14,7 @@ local Game = require(Shared.Config.Game)
 local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Economy = require(Shared.Logic.Economy)
+local Permanent = require(Shared.Logic.Permanent)
 local Digging = require(Shared.Logic.Digging)
 local Grid = require(Shared.Logic.Grid)
 local Production = require(Shared.Logic.Production)
@@ -756,7 +757,8 @@ function PlacementController.quick(what: string)
 			Bridge.toast:Fire(
 				"info",
 				if what == "sell"
-					then `Press X again to sell {def.name} for {Facts.payback(def, 1)}`
+					then (if Permanent.loses(State.me, def.id, 1) then "It's permanent! " else "")
+						.. `Press X again to sell {def.name} for {Facts.payback(def, 1)}`
 					else "Press C again to stash it. Digging starts over next time"
 			)
 			return

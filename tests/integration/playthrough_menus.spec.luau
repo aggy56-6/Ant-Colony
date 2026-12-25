@@ -342,6 +342,16 @@ return {
 		t.eq(w.player.PlayerGui.Overlay.Root:FindFirstChild("Glint", true), nil, "one second is not enough")
 		h:fire(hold, "MouseButton1Down")
 		h:advance(2.3)
+		h:fire(t.ok(w.find("Keep nothing"), "the picker"), "Activated")
+		h:advance(0.5)
+		t.eq(data.prestige.level, 0, "that is asked about too")
+		h:fire(
+			t.ok(w.player.PlayerGui.Windows:FindFirstChild("egg_chamber", true), "the chamber to keep"),
+			"Activated"
+		)
+		h:advance(0.5)
+		h:fire(t.ok(w.find("Keep Egg Chamber"), "the button"), "Activated")
+		h:advance(0.5)
 		t.eq(data.prestige.level, 0, "asked once more first")
 		for _, d in w.player.PlayerGui.Overlay:GetDescendants() do
 			if d:IsA("TextLabel") and d.Text == "Prestige!" then
@@ -353,6 +363,11 @@ return {
 		t.eq(data.prestige.level, 1, table.concat(w.toasts, "; "))
 		t.eq(w.State.me.buildings[old], nil)
 		t.eq(w.State.me.prestige.level, 1)
+		t.eq(w.State.me.kept.egg_chamber, 1)
+		w.open("inventory", "permanent")
+		t.ok(w.find("Place"), "it waits in the permanent stash")
+		w.Bridge.open:Fire(nil)
+		h:advance(0.5)
 		t.eq(other.State.world.plots[w.colony.slot].prestige, 1)
 		t.eq(other.State.world.plots[w.colony.slot].buildings[old], nil)
 		t.eq(w.player.PlayerGui.Hud:FindFirstChild("Prestige", true), nil, "the chip is gone")

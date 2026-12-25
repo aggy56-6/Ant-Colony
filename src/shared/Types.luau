@@ -213,6 +213,7 @@ export type Building = {
 	worker: boolean, -- somebody works here
 	mutation: string?,
 	goods: { [string]: number }?, -- granary: what haulers brought in, by material, until its owner collects it
+	stays: boolean?, -- a copy of the permanent stash; see Logic/Permanent
 	work: number?, -- unfinished only: digger-seconds left at `lastTick`
 }
 
@@ -299,6 +300,8 @@ export type Profile = {
 	groupGift: { readyAt: number, count: number }, -- the gift beside the gate, see Config/GroupGift; 0 = not started
 	member: { day: number, was: boolean }, -- UTC day of the last gift for subscribers; whether the player was one last time
 	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash
+	dug: { [string]: number }, -- permanent copies that were finished once and stand at once from then on; see Logic/Permanent
+	everBuilt: { [string]: boolean }, -- building ids of which any copy was ever finished; one picked at a prestige then counts as dug
 	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
 }
 

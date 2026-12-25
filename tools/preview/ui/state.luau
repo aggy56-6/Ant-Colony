@@ -183,7 +183,9 @@ return function(h, shared)
 		prestige = { level = 0, earned = 0, built = 0 },
 		member = { day = 0, was = false },
 		groupGift = { readyAt = 0, count = 0 },
-		kept = {},
+		kept = { honeypot_vault = 1, sentry_mound = 1, beetle_stable = 1, pebble_mine = 1, spore_archive = 2 },
+		dug = { honeypot_vault = 1, beetle_stable = 1, queens_court = 1 },
+		everBuilt = {},
 		supercolony = {
 			seq = 0,
 			outbox = {},

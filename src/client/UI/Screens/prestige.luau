@@ -13,6 +13,7 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Icons = require(UI.Icons)
+local KeepPicker = require(UI.KeepPicker)
 local Lesson = require(UI.Lesson)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -131,7 +132,7 @@ local function build(ctx: Window.Context)
 		cell(next[i].value, room * 0.79, room * 0.21, Theme.good, true)
 	end
 
-	local function ask()
+	local function ask(keep: string?)
 		Bridge.ask:Fire({
 			title = "Prestige now?",
 			icon = "prestige",
@@ -139,7 +140,7 @@ local function build(ctx: Window.Context)
 			yes = "Prestige!",
 			tone = "honey",
 			onYes = function()
-				Actions.send(nil, nil, "Prestige")
+				Actions.send(nil, nil, "Prestige", keep)
 			end,
 		})
 	end
@@ -173,6 +174,13 @@ local function build(ctx: Window.Context)
 		if ready then
 			local hold: (boolean) -> ()
 			hold = Lesson.holding(made, function()
+				if KeepPicker.needed() then
+					Ui.clear(ctx.body) -- `shown` stays, so nothing is drawn over the picker
+					KeepPicker.build(ctx, ask, function()
+						ctx.select(ctx.tab)
+					end)
+					return
+				end
 				ask()
 				shown = nil -- a fresh button, should they say no
 				paint()
