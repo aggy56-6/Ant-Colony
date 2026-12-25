@@ -77,7 +77,7 @@ PassCards.list = {
 	{
 		pass = "swift",
 		code = "L",
-		text = "That was a long walk! Swift Legs carry you half again as fast.",
+		text = "That was a long walk! Swift Legs make you 50% faster.",
 		ready = has("walked", 300),
 	},
 	{

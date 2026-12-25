@@ -16,8 +16,8 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 
 | Name | Robux | Id | What it does | Why | Key |
 | --- | --- | --- | --- | --- | --- |
-| Swift Legs | 19 | 2131700089 | Walk half again as fast. | A small first pass; keep it in reach | `swift` |
-| Auto Collect | 49 | 2130704033 | Haulers empty every forager for you, and there is room for half as many goods again. | The most wanted comfort in this kind of game; others ask 49 to 299 | `auto_collect` |
+| Swift Legs | 19 | 2131700089 | Walk 50% faster. | A small first pass; keep it in reach | `swift` |
+| Auto Collect | 49 | 2130704033 | Haulers empty every forager for you, and there is room for 50% more goods. | The most wanted comfort in this kind of game; others ask 49 to 299 | `auto_collect` |
 | Auto Sell | 49 | 2132902598 | Sells for you above a price you choose, so you never run out of room. | Pairs with Auto Collect; others ask 99 | `auto_sell` |
 | Custom Colony | 25 | 2132749598 | Give your colony a name of your own, on its flag for everyone to see. | Only the name needs the pass; colour and emblem are free for all | `custom_colony` |
 | Night Shift | 39 | 2130260245 | Twice the offline storage: ants gather twice as much while the player is away. With Auto Collect and Auto Sell together, they also sell for twice as long (4 hours, not 2). | One plain promise; useful to everyone | `night_shift` |

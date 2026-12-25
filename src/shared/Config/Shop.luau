@@ -39,7 +39,7 @@ local passes: { Pass } = {
 		id = Ids.passes.swift,
 		robux = 19,
 		name = "Swift Legs",
-		desc = "Walk half again as fast.",
+		desc = "Walk 50% faster.",
 		modifiers = { { stat = "walk.speed", op = "mult", value = 1.5 } },
 	},
 	{
@@ -47,7 +47,7 @@ local passes: { Pass } = {
 		id = Ids.passes.auto_collect,
 		robux = 49,
 		name = "Auto Collect",
-		desc = "Haulers empty every forager for you, and there is room for half as many goods again.",
+		desc = "Haulers empty every forager for you, and there is room for 50% more goods.",
 		modifiers = { { stat = "goods.carry", op = "mult", value = 1.5 } },
 	},
 	{
