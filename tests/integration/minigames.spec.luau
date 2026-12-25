@@ -86,6 +86,11 @@ return {
 			end
 			t.eq(#prizes, 8)
 			t.eq(sum, 100, "chances of wheel " .. tier)
+			local share = {}
+			for _, prize in prizes do
+				share[prize.kind] = (share[prize.kind] or 0) + prize.chance
+			end
+			t.ok(share.building <= 18 and share.sugar + share.amber >= 60, "a building is a treat " .. tier)
 		end
 	end,
 
