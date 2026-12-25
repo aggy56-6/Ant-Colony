@@ -32,7 +32,8 @@ return function(h, env, what, frames, move, seconds)
 			end
 		else
 			local View = h:find(client .. "BuildingView", env)
-			local b = { id = what or "soldier_den", x = 0, z = 0, rot = 0, built = move ~= "drop" }
+			local b =
+				{ id = what or "soldier_den", x = 0, z = 0, rot = 0, built = move ~= "drop", crew = 999 }
 			local v = View.new("u", "1", true, b, CF(), Palette.colony[2])
 			v.cframe = CF()
 			View.setTier(v, 3, model)

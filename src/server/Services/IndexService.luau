@@ -44,7 +44,7 @@ function IndexService.Start()
 			apply(colony)
 			colony:toast(
 				"reward",
-				`{Buildings.get(id).rarity} page complete! +{math.round((after - before) * 100)}% income for good`
+				`{Index.pageOf(Buildings.get(id))} page complete! +{math.round((after - before) * 100)}% income for good`
 			)
 		end
 	end)

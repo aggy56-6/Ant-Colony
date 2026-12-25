@@ -50,6 +50,10 @@ local rows: { { any } } = {
 	{ "moon_roller", "Moon Roller", "titan", 11, 70000, 3600, 1.3, 12, 12, 7, 12, true, true, "melee", 0, "roller", 2.2 },
 	-- the reward calendar's own; its power below makes it grow with the colony
 	{ "peacock_spider", "Peacock Spider", "heavy", 8, 4800, 560, 1.1, 7, 21, 2.8, 5, true, true, "melee", 0, "peacock", 1.7 },
+	-- what prestige hatches (Config/Rebirths)
+	{ "ashwing", "Ashwing", "flying", 5, 1250, 125, 0.9, 14, 33, 2.2, 0, true, true, "sting", 0, "ashwing", 1.4 },
+	{ "phoenix_ant", "Phoenix Ant", "flying", 7, 3100, 340, 1.0, 15, 30, 2.6, 5, true, true, "sting", 0, "phoenix", 1.6 },
+	{ "umbra_knight", "Umbra Knight", "heavy", 8, 7600, 760, 1.1, 9, 18, 3.6, 6, true, true, "melee", 0, "umbra", 1.8 },
 }
 -- stylua: ignore end
 
@@ -63,7 +67,7 @@ local Units = {
 		drummer = { radius = 25, stats = { ["unit.range"] = 0.15, ["unit.haste"] = 0.15 } },
 		banner_major = { radius = 25, stats = { ["unit.damage"] = 0.2 } },
 	} :: { [string]: { radius: number, stats: { [string]: number } } },
-	-- What the ants of the Night Market and the reward calendar can do and nobody else. Times in seconds, distances in studs. `worth`: a power
+	-- What the ants of the Night Market, the reward calendar and prestige can do and nobody else. Times in seconds, distances in studs. `worth`: a power
 	-- makes its owner count for this many times its plain damage and health when armies are weighed (tools/war).
 	powers = {
 		drummer = {
@@ -142,6 +146,32 @@ local Units = {
 			name = "Star of the show",
 			text = "Grows with your colony: always at least half again as strong as your best soldier.",
 			share = 1.5, -- of the health and the damage of the colony's best other fighter
+		},
+		ashwing = {
+			worth = 1.15,
+			kind = "burn",
+			name = "Hot ash",
+			text = "Whoever it hits keeps burning for 4 seconds, and nobody can heal them.",
+			seconds = 4,
+			share = 0.12, -- of the hit's damage, each second; a new hit starts it again
+		},
+		phoenix_ant = {
+			worth = 1.3,
+			kind = "reborn",
+			name = "Born again",
+			text = "When it falls, it rises from its ashes with 70% of its health.",
+			share = 0.7,
+			rest = 40, -- until it can do that again
+		},
+		umbra_knight = {
+			worth = 1.25,
+			kind = "pull",
+			name = "Dark sun",
+			text = "Every 9 seconds it drags all enemies nearby right up to its blades.",
+			every = 9,
+			seconds = 0.6,
+			radius = 26,
+			speed = 32, -- studs a second
 		},
 	} :: { [string]: Types.Power },
 	SUPPORT_SHARE = 0.4, -- supports have at least this much of the health of the colony's toughest soldier

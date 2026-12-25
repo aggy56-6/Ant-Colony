@@ -277,4 +277,11 @@ return {
 	"retired:79",
 	"retired:80",
 	"icon:prestige",
+	"building:ember_garden",
+	"building:sunheart_forge",
+	"building:starfall_well",
+	"building:ashwing_roost",
+	"building:phoenix_nest",
+	"building:umbra_gate",
+	"building:eternal_crown",
 } :: { string }

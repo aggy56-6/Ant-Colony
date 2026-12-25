@@ -238,6 +238,46 @@ function Idles.airUnroll(c: Frame, e: number, _: number, t: number)
 	c.wing += 0.14 * e
 end
 
+-- Ashwing: folds up and shakes the ash out of its feathers.
+function Idles.airShiver(c: Frame, e: number, f: number, t: number, s: number)
+	local on = bump(f, 0.15, 0.7) * e
+	c.wing += 0.55 * on + 0.1 * sin(t * 30) * on
+	c.beat -= 0.8 * on
+	c.roll += 0.08 * sin(t * 30) * on
+	c.headRoll -= 0.16 * sin(t * 30 - 0.8) * on
+	c.tailYaw += 0.14 * sin(t * 30 - 1.6) * on
+	c.hop -= 0.35 * s * on
+end
+-- Phoenix: lifts a wing and smooths the feathers underneath, then holds its head high.
+function Idles.airPreen(c: Frame, e: number, f: number, t: number, s: number)
+	local tidy, proud = bump(f, 0, 0.62) * e, bump(f, 0.5, 1) * e
+	c.headYaw += 0.85 * tidy
+	c.headPitch += (-0.35 + 0.1 * sin(t * 9)) * tidy + 0.4 * proud
+	c.roll -= 0.2 * tidy
+	c.wing += 0.35 * proud
+	c.pitch += 0.2 * proud
+	c.hop += 0.3 * s * proud
+end
+-- Umbra knight: crosses its blades, bows, and opens them again.
+function Idles.salute(c: Frame, e: number, f: number, _: number, s: number)
+	local cross = bump(f, 0.05, 0.6) * e
+	c.armYaw -= 0.5 * cross
+	c.armRight -= 0.5 * cross
+	c.armLeft -= 0.42 * cross
+	c.headPitch -= 0.3 * cross
+	c.y -= 0.12 * s * cross
+	c.armYaw += 0.35 * bump(f, 0.6, 1) * e
+	c.y += 0.1 * s * bump(f, 0.6, 1) * e
+end
+-- and lets the ring behind it spin up.
+function Idles.loom(c: Frame, e: number, f: number, _: number, s: number)
+	c.whirl += 2.4 * bump(f, 0, 1) * e
+	c.pitch += 0.1 * e
+	c.y += 0.16 * s * e
+	c.armYaw += 0.3 * e
+	c.headPitch -= 0.12 * e
+end
+
 -- Plays whatever this unit is up to at time t. `calm` 0..1 fades it out when there is something better to do.
 function Idles.play(c: Frame, list: { Gesture }, t: number, seed: number, calm: number, s: number)
 	local n = #list
