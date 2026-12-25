@@ -38,14 +38,16 @@ local Rarity = {
 		Uncommon = { 2, 2 },
 		Rare = { 5, 3 },
 		Epic = { 10, 5 },
-		Legendary = { 16, 10 },
+		Legendary = { 12, 8 },
 		Mythic = { 30, 18 },
 		Secret = { 60, 40 },
 		Divine = { 120, 90 },
 		Titan = { 240, 180 },
 	} :: { [string]: { number } },
 	wish = 4, -- times likelier than its neighbours, whenever one of its rarity comes
-	-- How much likelier a treasure is a building the player never had, and one they can pay for soon.
+	-- How much likelier a treasure is a forager (a colony lives on those), a building the player never had, and one they
+	-- can pay for soon.
+	forager = 2,
 	fresh = 3,
 	inReach = 4,
 	-- { min, max } copies when it appears

@@ -593,7 +593,7 @@ function Facts.spoils(
 			{ icon = "sugar", text = `Beat it: about {Format.short(math.floor(sugar))} Sugar` },
 			{
 				icon = "swarm",
-				text = `Stronger each time. Wipe it out at {Raids.numerals[Raids.level.MOST]}`,
+				text = `Beat it and it evolves. Wipe it out at {Raids.numerals[Raids.level.MOST]}`,
 			},
 		}
 	end

@@ -32,6 +32,11 @@ function Layout.flag(def: Types.TerritoryDef): (CFrame, number)
 	return Layout.frame(def), if def.kind == "StumpFort" then 44 else 28
 end
 
+-- Ground centre of the big mound behind a home's plot, its doorway facing -Z.
+function Layout.mound(slot: number): CFrame
+	return Territories.plotCFrame(slot) * CFrame.new(0, 0, PLOT_HALF + 46)
+end
+
 -- Point in a frame at `degrees` clockwise from -Z.
 function Layout.polar(degrees: number, radius: number): Vector3
 	local a = math.rad(degrees)

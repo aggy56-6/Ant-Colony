@@ -17,6 +17,7 @@ local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
+local WildBadge = require(UI.WildBadge)
 local Window = require(UI.Window)
 
 local SHARES = { 0.1, 0.5, 1 }
@@ -40,7 +41,7 @@ local function yard(ctx: Window.Context)
 		local isAlly, asked = allied(id), AllyRequests.pending(id)
 		local detail = if id == me
 			then "This is you"
-			elseif plot.wild then "No player runs it. Its land is yours to take"
+			elseif plot.wild then `{WildBadge.words(plot.level or 1)}. Beat it and it evolves!`
 			elseif isAlly then "Allied with you"
 			elseif asked then "Wants an alliance!"
 			elseif leader then `{Format.short(leader.sugar)} Sugar, holds {leader.conquered}`
@@ -80,6 +81,16 @@ local function yard(ctx: Window.Context)
 				),
 			}
 		)
+		local level = WildBadge.level(plot)
+		if level then
+			WildBadge.build(level, {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -20, 0.5, 0),
+				Size = UDim2.fromOffset(rowHeight - 12, rowHeight - 12),
+				ZIndex = 3,
+				Parent = row,
+			})
+		end
 		if id == me or plot.wild then
 			return
 		end

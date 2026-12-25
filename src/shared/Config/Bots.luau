@@ -123,12 +123,12 @@ Bots.tempers = {
 	},
 }
 
--- "Wild Amberjaw Colony", and "Wild Amberjaw II" once it has learned something.
+-- "Wild Amberjaw II": the level is part of the name, so every message about it tells how strong it is.
 function Bots.colonyName(name: string, level: number): string
-	return if level > 1 then `Wild {Bots.shortName(name, level)}` else `Wild {name} Colony`
+	return `Wild {Bots.shortName(name, level)}`
 end
 
 function Bots.shortName(name: string, level: number): string
-	return if level > 1 then `{name} {Raids.numerals[level]}` else name
+	return `{name} {Raids.numerals[level]}`
 end
 return Bots

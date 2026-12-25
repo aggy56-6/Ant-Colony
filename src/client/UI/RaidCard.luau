@@ -6,9 +6,10 @@ local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
+local WildBadge = require(script.Parent.WildBadge)
 
 export type Act = { name: string, text: string, tone: string, press: (Ui.Button) -> () }
-export type Info = { icon: string, title: string, tone: string, acts: { Act } }
+export type Info = { icon: string, level: number?, title: string, tone: string, acts: { Act } }
 export type Card = { root: Frame, line: (string) -> (), leave: () -> () }
 
 local LEAVE = 0.18
@@ -53,13 +54,16 @@ function RaidCard.show(layer: Frame, info: Info, done: () -> ()): Card
 		}, 3),
 		line,
 	})
-	local icon = Icons.view(info.icon, {
+	local place = {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, left / 2, 0.5, 0),
 		Size = UDim2.fromOffset(82, 82),
 		ZIndex = 3,
 		Parent = plate,
-	}, 0.08)
+	}
+	local icon: GuiObject = if info.level
+		then WildBadge.build(info.level, place)
+		else Icons.view(info.icon, place, 0.08)
 	Motion.add(icon, function(t)
 		icon.Rotation = 7 * math.sin(t * 5)
 	end)

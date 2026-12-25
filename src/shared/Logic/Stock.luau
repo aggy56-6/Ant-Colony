@@ -198,7 +198,8 @@ function Stock.restock(
 			add(wish)
 		else
 			add(Pick.weighted(pools[rarity], function(def)
-				return (if data.index[def.id] then 1 else Rarity.fresh)
+				return (if def.kind == "forager" then Rarity.forager else 1)
+					* (if data.index[def.id] then 1 else Rarity.fresh)
 					* (if def.cost <= means then Rarity.inReach else 1)
 			end, random()) :: Types.BuildingDef)
 		end
