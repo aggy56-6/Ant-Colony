@@ -6,7 +6,7 @@ export type Prize = { amber: number?, boost: string?, seconds: number?, building
 return {
 	-- The group's own id: the number in its link, roblox.com/communities/<id>. 0 = the group that owns the game, if one
 	-- does. Without either the gift isn't in the published game; in Studio it is, and everybody counts as a member.
-	GROUP = 0,
+	GROUP = 88437849,
 	PLACE = 99813846422853, -- the game's page, roblox.com/games/<id>; the launch check compares it
 
 	FIRST = 300, -- seconds from the first visit with it to the first gift
