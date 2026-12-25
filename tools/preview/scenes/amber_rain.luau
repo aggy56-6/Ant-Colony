@@ -30,7 +30,8 @@ return function(h, env)
 		end
 	end
 	h:find(client .. "World/AmberRain", env).Start()
-	h:service("Workspace").CurrentCamera.CFrame = g.CFrame.lookAt(g.Vector3.new(0, 45, 330), g.Vector3.new(0, 0, 200))
+	h:service("Workspace").CurrentCamera.CFrame =
+		g.CFrame.lookAt(g.Vector3.new(0, 45, 330), g.Vector3.new(0, 0, 200))
 	handler(Logic.encode(list))
 	h:advance(0.6, 1 / 30)
 	local yard = g.Instance.new("Folder")

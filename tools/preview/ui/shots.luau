@@ -1034,6 +1034,22 @@ local SHOTS = {
 		end,
 	},
 	{
+		"leaving", -- Roblox's own menu is open; the grey panel stands for it
+		function(w)
+			local controller =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/OfflineController", w.env)
+			w.env.spawn(controller.Start)
+			w.h:fire(w.h:service("GuiService"), "MenuOpened")
+			local menu = w.env.genv.Instance.new("ScreenGui")
+			menu.DisplayOrder, menu.Parent = 1001, w.player.PlayerGui
+			local panel = w.env.genv.Instance.new("Frame")
+			local size = w.h:service("Workspace").CurrentCamera.ViewportSize
+			panel.Size = roblox.UDim2.fromOffset(math.min(820, size.X * 0.95), math.min(680, size.Y * 0.95))
+			panel.AnchorPoint, panel.Position = roblox.Vector2.new(0.5, 0.5), roblox.UDim2.fromScale(0.5, 0.5)
+			panel.BackgroundColor3, panel.Parent = roblox.Color3.fromRGB(38, 40, 46), menu
+		end,
+	},
+	{
 		"raid_card",
 		function(w)
 			local raid =
