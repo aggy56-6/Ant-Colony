@@ -150,3 +150,15 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Let a wild colony attack your land: the invitation to defend comes during the fight and does not block walking or the camera.
 - The bigger arrow and card never cover what they point at.
 - Economy: stand by an Amber Seep for its drip: "+10" rises from it with sparks, and its card counts down. An old save is welcomed with a gift of chambers. A chamber's card in the shop says how much more goods it means for you, and it fits on a phone.
+
+**Prestige, stash, games and rain** (pull request 12)
+- `/prestige`. Good: the film plays for about 8 seconds (buildings turn to gold and fly into the mound, the level's number and the reward show), then camera and buttons are back. Again with Skip, and with a reset avatar in the middle. Report: any stutter on a phone.
+- Open Prestige. Good: the roadmap opens at your next level, slides, and a tap shows each reward. Place every prestige building and hatch its ants (`/item ember_garden`, `ashwing_roost`, `sunheart_forge`, `phoenix_nest`, `starfall_well`, `umbra_gate`, `eternal_crown`). Good: all of them move, nothing flickers.
+- `/egg silver`, `/egg golden`, `/egg diamond`, then Queens > Eggs. Good: the egg cracks and a queen comes out.
+- Stash > Permanent: place something there, let it finish, stash it, place it again. Good: the second time it stands at once.
+- `/event shower`, once by day and once at night. Good: everything turns amber with fog, its tune replaces the one before, tokens are easy to see, and all of it goes back afterwards.
+- Press Esc, on a computer and on a phone. Good: "YOUR COLONY WORKS OFFLINE" can be read around Roblox's menu. **The menu's size was guessed**, so send a screenshot of both; the numbers are at the top of `OfflineController`.
+- Play one of the three small Ant Games. Good: all three rest for 25 minutes together. Without a queen, Last Ant Standing is locked and says why.
+- `/gift`, then walk to your gate. Good: the keeper waves and the box hops.
+- `/bots 3`. Good: a badge with a number stands over each wild base, on the map and in the ranking.
+- When your land is attacked, press Defend. Good: every army goes.

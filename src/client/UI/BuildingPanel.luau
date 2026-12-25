@@ -407,7 +407,8 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				line("speed", Facts.mutated(def, mutation), Ui.shade(mutation.color, 0.25))
 			end
 			for _, fact in Facts.building(def, mutation) do
-				if not power or fact.icon ~= "shovel" then -- it is dug already, and the power needs the room
+				-- it is dug already, and the power needs the room; so does what a pool nearby may do
+				if not power or (fact.icon ~= "shovel" and not (chance and fact.icon == "clock")) then
 					line(fact.icon, fact.text)
 				end
 			end

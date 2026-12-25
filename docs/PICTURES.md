@@ -30,4 +30,4 @@ Everything keeps its place and new things go to the end, so only the sheets that
 2. Check it: put an ImageLabel with the new image on a white background. The queens must stand on white, not on black. If it is black, delete it and import again.
 3. Put the new id in place of the 0 in `sheets` in `src/shared/Config/Pictures.luau` (the eighth).
 
-Sheet 9 holds the sixth barracks (Moon Roller) and is uploaded. Sheet 10 holds the Peacock Stage and the Rainbow Falls of the daily rewards and is uploaded. Sheet 11 holds the challenge and trophy icons and is uploaded. Sheet 12 holds the prestige icon and waits to be uploaded.
+Sheet 9 holds the sixth barracks (Moon Roller) and is uploaded. Sheet 10 holds the Peacock Stage and the Rainbow Falls of the daily rewards and is uploaded. Sheet 11 holds the challenge and trophy icons and is uploaded. Sheet 12 holds the prestige and egg icons and the seven prestige buildings and waits to be uploaded.
