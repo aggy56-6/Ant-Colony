@@ -3,7 +3,7 @@
 -- stays and what goes field by field in the server's Data/Rebirth. `lune run tools/prestige 10` plays through all ten.
 
 -- What a level brings on top of the boosts: buildings into the Stash and eggs for the Queens window
-export type Reward = { buildings: { [string]: number }?, eggs: { [string]: number }?, title: string? }
+export type Reward = { buildings: { [string]: number }?, eggs: { [string]: number }? }
 
 local Prestige = {
 	-- Sugar from sales since the last prestige that each one asks for, and how many times more every one after the last.
@@ -22,7 +22,7 @@ local Prestige = {
 		{ eggs = { golden = 1 } },
 		{ buildings = { starfall_well = 1 } },
 		{ buildings = { umbra_gate = 1 } },
-		{ eggs = { diamond = 1 }, buildings = { eternal_crown = 1 }, title = "Eternal Crown" },
+		{ eggs = { diamond = 1 }, buildings = { eternal_crown = 1 } },
 	} :: { Reward },
 	SHOW = 0.25, -- share of the way from which the interface speaks of it
 	HOLD = 2, -- seconds to hold the button

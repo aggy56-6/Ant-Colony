@@ -71,15 +71,15 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 			Parent = plate,
 		}, 3.5)
 		-- on a phone the price only stands under the station
-		local words = if View.compact then 76 else 74
+		local words = if not View.compact then 74 elseif #prizes > 1 then 50 else 72
 		local foot = if View.compact then 6 else 36
 		local names = if #prizes > 1 then 54 else 34 -- two of them share the width
-		local tall = height - 42 - names - words - foot
+		local tall = height - 40 - names - words - foot + 14 -- names may lie over its foot
 		for i, prize in prizes do
 			Motion.bob(
 				Ascend.picture(prize, {
 					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new((i - 0.5) / #prizes, 0, 0, 44),
+					Position = UDim2.new((i - 0.5) / #prizes, 0, 0, 38),
 					Size = UDim2.fromOffset(math.min(side / #prizes - 8, tall * 1.25), tall),
 					ZIndex = 3,
 					Parent = plate,
