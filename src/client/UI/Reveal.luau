@@ -1,18 +1,21 @@
 --!strict
--- The queen roll: a spinning strip of candidates that slows onto the queen the server picked. One who is here already
+-- The queen roll: a spinning strip of candidates that slows onto the queen the server picked, or an egg that hatches. One who is here already
 -- asks "keep or refund?"; the question also waits in the Queens screen, so nothing is lost by leaving.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
+local Eggs = require(Shared.Config.Eggs)
 local Queens = require(Shared.Config.Queens)
 local Rarity = require(Shared.Config.Rarity)
 local Court = require(Shared.Logic.Court)
 local Trove = require(Shared.Util.Trove)
+local Types = require(Shared.Types)
 local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
+local EggView = require(script.Parent.EggView)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
@@ -28,53 +31,79 @@ local STRIP = 26 -- cells rolled past
 local LAND = 23 -- the cell that wins
 local SECONDS = 3.4
 
-export type Roll = { id: string, duplicate: boolean, level: number, amber: number, full: boolean } -- see QueenService
-local current: Instance? = nil
--- Whether a reveal is on: the Queens screen behind it must not give away who comes.
-function Reveal.busy(): boolean
-	return if current and current.Parent then true else false
+-- An egg on its way open: at `at` seconds it jumps and is cracked this far
+local KNOCKS = { { at = 0.6, open = 0.22 }, { at = 1.25, open = 0.45 }, { at = 1.8, open = 0.62 } }
+local BURST, HATCH = 2.3, 3.1 -- when it bursts, and when she is shown
+
+-- see QueenService
+export type Roll =
+	{ id: string, duplicate: boolean, level: number, amber: number, full: boolean, egg: string? }
+-- Rocks the egg, cracks it knock by knock and calls `done` once it is open.
+local function hatch(shade: GuiObject, kind: string, done: () -> ())
+	local color = Eggs.byId[kind].color
+	local nest = Ui.frame({
+		Name = "Egg",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(420, 420),
+		Parent = shade,
+	})
+	Motion.halo(nest, 900, Ui.shade(color, 0.3))
+	local egg = EggView.new(kind, { Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = nest })
+	Ui.title(Eggs.byId[kind].name, 44, "gold", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(620, 54),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = nest,
+	}, 5)
+	local pop = Instance.new("UIScale")
+	pop.Scale = 0.3
+	pop.Parent = nest
+	Ui.tween(pop, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+	local age, knock, open, burst = 0, 0, 0, false
+	Motion.run(nest, function(dt)
+		age += dt
+		local coming = KNOCKS[knock + 1]
+		if coming and age >= coming.at then
+			knock += 1
+			Bridge.sound:Fire("eggcrack")
+		elseif not burst and age >= BURST then
+			burst = true
+			Bridge.sound:Fire("egghatch")
+		end
+		local want = if burst
+			then (age - BURST) / (HATCH - BURST)
+			elseif knock > 0 then KNOCKS[knock].open
+			else 0
+		open = math.max(open, if burst then 0.62 + 0.38 * want else math.min(want, open + dt * 2.5))
+		egg.crack(math.min(1, open))
+		local since = age - (if knock > 0 then KNOCKS[knock].at else -9)
+		egg.root.Rotation = math.sin(since * 38) * 9 * math.max(0, 1 - since * 2.6)
+		return age >= HATCH
+	end, done)
 end
 
--- Plays over everything and returns a function that ends it at once.
-function Reveal.play(layer: Instance, roll: Roll): () -> ()
-	local trove = Trove.new()
-	local queen = Queens.byId[roll.id]
-	local color = Cards.tint(queen.rarity)
+-- The spinning strip. Returns the seconds until it has stopped at her.
+local function roulette(show: Frame, queen: Types.QueenDef): number
 	local rng = Random.new()
-
-	local shade = trove:add(Instance.new("TextButton"))
-	shade.Text = ""
-	shade.AutoButtonColor = false
-	shade.Modal = true
-	shade.BackgroundColor3 = Color3.fromRGB(30, 14, 44)
-	shade.BackgroundTransparency = 0.2
-	shade.Size = UDim2.fromScale(1, 1)
-	shade.ZIndex = 40
-	shade.SelectionImageObject = Ui.frame() -- no rim around the whole screen
-	shade.Parent = layer
-	current = shade
-	local selected = GuiService.SelectedObject
-	if selected then
-		GuiService.SelectedObject = shade -- or A would press "Invite" again behind it
-	end
-
 	local width = math.min(View.width - 60, CELL * 6)
 	local strip = Ui.frame({ Size = UDim2.fromOffset(CELL * STRIP, CELL + 40) })
-	local window = Ui.frame({
+	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(width, CELL + 40),
 		BackgroundColor3 = Theme.soilDark,
 		ClipsDescendants = true,
-		Parent = shade,
+		Parent = show,
 	}, { Ui.corner(20), Ui.stroke(5, Theme.tones.honey.face), strip })
-	local pointer = Ui.frame({
+	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(8, CELL + 76),
 		BackgroundColor3 = Theme.tones.honey.light,
 		ZIndex = 3,
-		Parent = shade,
+		Parent = show,
 	}, { Ui.round(), Ui.stroke(3) })
 	for i = 1, STRIP do
 		local shown = if i == LAND then queen else Queens.list[rng:NextInteger(1, #Queens.list)]
@@ -101,7 +130,53 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			}, 3),
 		})
 	end
+	local stop = -(LAND - 0.5) * CELL + width / 2 + rng:NextNumber(-0.3, 0.3) * CELL
+	strip.Position = UDim2.fromOffset(width / 2, 0)
+	local spin = Ui.tween(strip, SECONDS, { Position = UDim2.fromOffset(stop, 0) }, Enum.EasingStyle.Quint)
+	if spin then
+		-- A click for every queen that passes the pointer
+		local passed = 0
+		strip:GetPropertyChangedSignal("Position"):Connect(function()
+			local cell = math.floor((width / 2 - strip.Position.X.Offset) / CELL)
+			if cell ~= passed then
+				passed = cell
+				Bridge.sound:Fire("tick")
+			end
+		end)
+	end
+	return if spin then SECONDS + 0.5 else 0
+end
 
+local current: Instance? = nil
+-- Whether a reveal is on: the Queens screen behind it must not give away who comes.
+function Reveal.busy(): boolean
+	return if current and current.Parent then true else false
+end
+
+-- Plays over everything and returns a function that ends it at once.
+function Reveal.play(layer: Instance, roll: Roll): () -> ()
+	local trove = Trove.new()
+	local queen = Queens.byId[roll.id]
+	local color = Cards.tint(queen.rarity)
+
+	local shade = trove:add(Instance.new("TextButton"))
+	shade.Text = ""
+	shade.AutoButtonColor = false
+	shade.Modal = true
+	shade.BackgroundColor3 = Color3.fromRGB(30, 14, 44)
+	shade.BackgroundTransparency = 0.2
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.ZIndex = 40
+	shade.SelectionImageObject = Ui.frame() -- no rim around the whole screen
+	shade.Parent = layer
+	current = shade
+	local selected = GuiService.SelectedObject
+	if selected then
+		GuiService.SelectedObject = shade -- or A would press "Invite" again behind it
+	end
+
+	-- everything before the answer
+	local show = Ui.frame({ Name = "Show", Size = UDim2.fromScale(1, 1), Parent = shade })
 	local closed = false
 	local function close()
 		if not closed then
@@ -113,8 +188,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		end
 	end
 	local function result()
-		window:Destroy()
-		pointer:Destroy()
+		show:Destroy()
 		Bridge.sound:Fire("queen")
 		local pop = Instance.new("UIScale")
 		local asked = roll.duplicate and not roll.full
@@ -240,9 +314,6 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		pop.Scale = 0.5
 		Ui.tween(pop, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
-	local stop = -(LAND - 0.5) * CELL + width / 2 + rng:NextNumber(-0.3, 0.3) * CELL
-	strip.Position = UDim2.fromOffset(width / 2, 0)
-	local spin = Ui.tween(strip, SECONDS, { Position = UDim2.fromOffset(stop, 0) }, Enum.EasingStyle.Quint)
 	local done = false
 	local function finish()
 		if not done and not closed then
@@ -250,18 +321,14 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			result()
 		end
 	end
-	if spin then
-		-- A click for every queen that passes the pointer
-		local passed = 0
-		strip:GetPropertyChangedSignal("Position"):Connect(function()
-			local cell = math.floor((width / 2 - strip.Position.X.Offset) / CELL)
-			if cell ~= passed then
-				passed = cell
-				Bridge.sound:Fire("tick")
-			end
-		end)
+	if roll.egg and not Motion.still() then
+		hatch(show, roll.egg, finish)
+		trove:add(task.delay(HATCH + 1, finish)) -- the interface may stand still behind a film
+	elseif roll.egg then
+		finish()
+	else
+		trove:add(task.delay(roulette(show, queen), finish))
 	end
-	trove:add(task.delay(if spin then SECONDS + 0.5 else 0, finish))
 	shade.Activated:Connect(finish) -- tap to skip
 	return close
 end

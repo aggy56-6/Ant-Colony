@@ -5,6 +5,7 @@ local Shared = script.Parent.Parent
 local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
 local Config = require(Shared.Config.Prestige)
+local Eggs = require(Shared.Config.Eggs)
 local Daily = require(Shared.Config.Daily)
 local Game = require(Shared.Config.Game)
 local Quests = require(Shared.Config.Quests)
@@ -20,7 +21,8 @@ local Prestige = {}
 ---------------------------------------------------------------- the way there
 
 function Prestige.need(level: number): number
-	return Config.FIRST * Config.GROWTH ^ level
+	local needs = Config.NEEDS
+	return needs[level + 1] or needs[#needs] * Config.GROWTH ^ (level + 1 - #needs)
 end
 
 -- Sugar from sales since the last one. What was bought or given does not count.
@@ -83,6 +85,33 @@ function Prestige.perks(level: number): { Perk }
 		{ icon = "worker", name = "Free workers", value = `+{added(Config.WORKERS, level)}` },
 		{ icon = "sell", name = "Starting Sugar", value = Format.short(Prestige.startSugar(level)) },
 	}
+end
+
+-- The rewards of one level in words, for the screens.
+export type Prize = { kind: "building" | "egg", id: string, count: number, name: string, text: string }
+function Prestige.prizes(level: number): { Prize }
+	local out: { Prize } = {}
+	local reward = Config.ROADMAP[level]
+	if not reward then
+		return out
+	end
+	for id, count in reward.eggs or {} :: { [string]: number } do
+		local egg = Eggs.byId[id]
+		table.insert(out, {
+			kind = "egg",
+			id = id,
+			count = count,
+			name = egg.name,
+			text = `Hatch a queen: {egg.least} or better for sure!`,
+		})
+	end
+	for id, count in reward.buildings or {} :: { [string]: number } do
+		local def = Buildings.byId[id]
+		if def then
+			table.insert(out, { kind = "building", id = id, count = count, name = def.name, text = def.desc })
+		end
+	end
+	return out
 end
 
 ---------------------------------------------------------------- which buildings come along

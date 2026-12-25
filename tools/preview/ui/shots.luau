@@ -907,6 +907,25 @@ local SHOTS = {
 		end,
 	},
 	{ "queens", screen("queens") },
+	{
+		"queens_eggs",
+		screen("queens", "eggs"),
+		function(me)
+			me.eggs = { silver = 1, golden = 2 }
+		end,
+	},
+	{
+		"queens_hatching",
+		function(w)
+			w.env.genv.task.delay(0.6, function() -- three seconds go by before the picture
+				w.effect(
+					"queenRoll",
+					{ id = "aurora", duplicate = false, level = 1, amber = 0, full = false, egg = "golden" }
+				)
+			end)
+		end,
+		moving = true,
+	},
 	{ "queens_mine", screen("queens", "queens") },
 	{
 		"queens_reveal",
@@ -1127,9 +1146,8 @@ local SHOTS = {
 		function(w)
 			w.Bridge.open:Fire("prestige")
 			w.h:advance(0.3, 1 / 30)
-			local hold = find(w.player, "Windows", "Hold to prestige")
-			w.h:fire(hold, "MouseButton1Down")
-			w.h:advance(2.5, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "Prestige!"), "Activated")
+			w.h:advance(0.5, 1 / 30)
 			w.h:fire(find(w.player, "Windows", "wasp_nest"), "Activated")
 			w.h:advance(0.5, 1 / 30)
 		end,
@@ -1137,13 +1155,37 @@ local SHOTS = {
 	},
 	{ "prestige_chip", function() end, rising(1.2, 0) },
 	{ "prestige_ready", screen("prestige"), rising(1.2, 12) },
+	{ "prestige_middle", screen("prestige"), rising(0.4, 4) },
+	{ "prestige_changes", screen("prestige", "changes"), rising(0.4, 2) },
+	{
+		"prestige_confirm",
+		function(w)
+			w.Bridge.open:Fire("prestige")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Prestige!"), "Activated")
+			w.h:advance(0.5, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "wasp_nest"), "Activated")
+			w.h:advance(0.3, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "Keep Wasp Nest"), "Activated")
+		end,
+		rising(1.2, 2),
+	},
 	{
 		"prestige_done",
 		function(w)
 			w.effect("prestige", { from = 0, level = 1 })
-			w.h:advance(3, 1 / 30)
+			w.h:advance(10, 1 / 30)
 		end,
 		rising(0, 1),
+	},
+	{
+		"prestige_film",
+		function(w)
+			w.effect("prestige", { from = 2, level = 3 })
+			w.h:advance(3.6, 1 / 30)
+		end,
+		rising(0, 3),
+		moving = true,
 	},
 	{ "allies", screen("allies") },
 	{

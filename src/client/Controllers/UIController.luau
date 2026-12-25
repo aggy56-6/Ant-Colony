@@ -295,7 +295,10 @@ local handlers: { [string]: (any) -> () } = {
 	end,
 	prestige = function(data)
 		Bridge.open:Fire(nil)
-		Ascend.play(layers.Overlay, data.level)
+		Bridge.warCamera:Fire(false)
+		Ascend.play(function()
+			return layers.Overlay
+		end, data.level)
 	end,
 	purchase = function(key: string)
 		Bridge.sound:Fire("purchase")

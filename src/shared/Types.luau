@@ -309,7 +309,9 @@ export type Profile = {
 	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
-	prestige: { level: number, earned: number, built: number }, -- stats.earn and stats.build when it was last done; see Logic/Prestige
+	-- stats.earn and stats.build when it was last done, and the levels whose reward was handed out; see Logic/Prestige
+	prestige: { level: number, earned: number, built: number, paid: number },
+	eggs: { [string]: number }, -- queen eggs waiting to be hatched, by kind from Config/Eggs
 	groupGift: { readyAt: number, count: number }, -- the gift beside the gate, see Config/GroupGift; 0 = not started
 	member: { day: number, was: boolean }, -- UTC day of the last gift for subscribers; whether the player was one last time
 	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash

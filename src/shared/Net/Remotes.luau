@@ -40,6 +40,7 @@ return {
 		StartResearch = { args = { id }, rate = 5 },
 		QueueResearch = { args = { id, T.bool }, rate = 5 }, -- true adds it to the end of the queue, false takes it out
 		RollQueen = { args = {}, rate = 2 },
+		HatchEgg = { args = { id }, rate = 2 }, -- kind of egg, see Config/Eggs; result as for RollQueen
 		AnswerQueen = { args = { T.bool }, rate = 3 }, -- the guest in queens.pending: true keeps her, false takes the Amber
 		EquipQueen = { args = { id, T.bool }, rate = 5 },
 		SellQueen = { args = { id }, rate = 4 }, -- one copy; the last one steps down first. Result = Amber

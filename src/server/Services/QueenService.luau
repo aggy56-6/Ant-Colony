@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
+local Eggs = require(Shared.Config.Eggs)
 local Queens = require(Shared.Config.Queens)
 local Court = require(Shared.Logic.Court)
 local Economy = require(Shared.Logic.Economy)
@@ -17,8 +18,9 @@ local BuildingService = require(script.Parent.BuildingService)
 type Colony = ColonyService.Colony
 
 -- What the reveal shows. `level` is the one she has, or gets when she is kept; `amber` what a refund brings; `full` = she
--- had every level, so that was paid at once.
-export type Roll = { id: string, duplicate: boolean, level: number, amber: number, full: boolean }
+-- had every level, so that was paid at once; `egg` = the kind she hatched from.
+export type Roll =
+	{ id: string, duplicate: boolean, level: number, amber: number, full: boolean, egg: string? }
 
 local QueenService = {}
 local random = Random.new()
@@ -90,6 +92,40 @@ local function answer(colony: Colony, keep: boolean): (boolean, any?)
 	return true
 end
 
+local function draw(chances: { [string]: number }): Types.QueenDef
+	return Pick.weighted(Queens.list, function(q)
+		return chances[q.id]
+	end, random:NextNumber()) :: Types.QueenDef
+end
+
+-- She arrives: somebody new stays, one who is here already waits for an answer, and one with every level brings Amber.
+local function welcome(colony: Colony, queen: Types.QueenDef, worth: number, egg: string?): Roll
+	local queens = colony.data.queens
+	local copies = queens.owned[queen.id] or 0
+	local refund = if copies > 0 then worth else 0
+	local full = copies >= Queens.LEVELS
+	queens.met[queen.id] = true
+	if copies == 0 then
+		queens.owned[queen.id] = 1
+	elseif not full then
+		queens.pending = { id = queen.id, refund = refund }
+	end
+	colony:touch({ "queens" })
+	if full then
+		colony:give("amber", refund)
+	end
+	local result: Roll = {
+		id = queen.id,
+		duplicate = copies > 0,
+		level = math.min(copies + 1, Queens.LEVELS),
+		amber = refund,
+		full = full,
+		egg = egg,
+	}
+	colony:effect("queenRoll", result)
+	return result
+end
+
 local function rollQueen(colony: Colony): (boolean, any?)
 	local queens = colony.data.queens
 	if not BuildingService.hasBuilt(colony, "queens_court") then
@@ -108,34 +144,27 @@ local function rollQueen(colony: Colony): (boolean, any?)
 	if queens.pending then
 		answer(colony, true) -- who gets no answer stays: she can still be sold, a refund can't be undone
 	end
-	local chances = Court.chances(queens.rolls, colony:stat("queen.luck"), queens.owned)
-	local queen = Pick.weighted(Queens.list, function(q)
-		return chances[q.id]
-	end, random:NextNumber()) :: Types.QueenDef
-	local copies = queens.owned[queen.id] or 0
-	local refund = if copies > 0 then Court.refund(queen, cost) else 0
-	local full = copies >= Queens.LEVELS
+	local queen = draw(Court.chances(queens.rolls, colony:stat("queen.luck"), queens.owned))
 	queens.rolls += 1
-	queens.met[queen.id] = true
-	if copies == 0 then
-		queens.owned[queen.id] = 1
-	elseif not full then
-		queens.pending = { id = queen.id, refund = refund }
-	end
-	colony:touch({ "queens" })
-	if full then
-		colony:give("amber", refund)
-	end
 	Bus.metric:Fire(colony, "roll", 1, queen.id)
-	local result: Roll = {
-		id = queen.id,
-		duplicate = copies > 0,
-		level = math.min(copies + 1, Queens.LEVELS),
-		amber = refund,
-		full = full,
-	}
-	colony:effect("queenRoll", result)
-	return true, result
+	return true, welcome(colony, queen, Court.refund(queen, cost))
+end
+
+-- An egg is earned, so it needs no permission for paid random items, and it neither counts for Royal Favour nor uses it up.
+local function hatchEgg(colony: Colony, kind: string): (boolean, any?)
+	local egg = Eggs.byId[kind]
+	local count = colony.data.eggs[kind] or 0
+	if not egg or count < 1 then
+		return false, "You have no such egg"
+	elseif not BuildingService.hasBuilt(colony, "queens_court") then
+		return false, "Build a Queen's Court first"
+	end
+	if colony.data.queens.pending then
+		answer(colony, true)
+	end
+	colony:set({ "eggs", kind }, if count > 1 then count - 1 else nil)
+	local queen = draw(Court.eggChances(egg.least, colony:stat("queen.luck")))
+	return true, welcome(colony, queen, Court.eggRefund(queen), kind)
 end
 
 local function equip(colony: Colony, id: string, on: boolean): (boolean, any?)
@@ -205,6 +234,7 @@ function QueenService.Start()
 		end
 	end)
 	ColonyService.handle("RollQueen", rollQueen)
+	ColonyService.handle("HatchEgg", hatchEgg)
 	ColonyService.handle("AnswerQueen", answer)
 	ColonyService.handle("EquipQueen", equip)
 	ColonyService.handle("SellQueen", sell)

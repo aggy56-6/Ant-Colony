@@ -284,4 +284,5 @@ return {
 	"building:phoenix_nest",
 	"building:umbra_gate",
 	"building:eternal_crown",
+	"icon:egg",
 } :: { string }
