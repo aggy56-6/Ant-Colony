@@ -70,9 +70,11 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 			ZIndex = 4,
 			Parent = plate,
 		}, 3.5)
-		local words = if View.compact then 60 else 74
+		-- on a phone the price only stands under the station
+		local words = if View.compact then 76 else 74
+		local foot = if View.compact then 6 else 36
 		local names = if #prizes > 1 then 54 else 34 -- two of them share the width
-		local tall = height - 42 - names - words - 36
+		local tall = height - 42 - names - words - foot
 		for i, prize in prizes do
 			Motion.bob(
 				Ascend.picture(prize, {
@@ -116,15 +118,17 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 			)
 		end
 		line(if prizes[1] then prizes[1].text else "", 21, height - 36 - words, words, Theme.white)
-		line(
-			if which <= level
-				then "It's yours!"
-				else `Sell for {Format.short(Prestige.need(which - 1))} Sugar`,
-			22,
-			height - 34,
-			28,
-			if which <= level then Theme.good else Theme.white
-		)
+		if not View.compact then
+			line(
+				if which <= level
+					then "It's yours!"
+					else `Sell for {Format.short(Prestige.need(which - 1))} Sugar`,
+				22,
+				height - 34,
+				28,
+				if which <= level then Theme.good else Theme.white
+			)
+		end
 	end
 
 	local frame = Art.banner({

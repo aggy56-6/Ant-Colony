@@ -9,7 +9,7 @@ local Prestige = {
 	-- Sugar from sales since the last prestige that each one asks for, and how many times more every one after the last.
 	-- Skills stay learned and boosts add up, so the same time brings far more: about 9 h of play for the first, rising
 	-- gently to about 20 h.
-	NEEDS = { 1e10, 4e10, 1.6e11, 6.4e11, 2.6e12, 1e13, 4e13, 1.6e14, 6.4e14, 2.6e15 },
+	NEEDS = { 1e10, 6e10, 4e11, 2.5e12, 1.5e13, 9e13, 5e14, 3e15, 1.7e16, 1e17 },
 	GROWTH = 4,
 	-- One for each of the first ten levels, paid once
 	ROADMAP = {

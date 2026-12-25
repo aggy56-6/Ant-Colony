@@ -893,11 +893,12 @@ local SHOTS = {
 	{
 		"queens_hatching",
 		function(w)
-			w.effect(
-				"queenRoll",
-				{ id = "aurora", duplicate = false, level = 1, amber = 0, full = false, egg = "golden" }
-			)
-			w.h:advance(2.1, 1 / 30)
+			w.env.genv.task.delay(0.6, function() -- three seconds go by before the picture
+				w.effect(
+					"queenRoll",
+					{ id = "aurora", duplicate = false, level = 1, amber = 0, full = false, egg = "golden" }
+				)
+			end)
 		end,
 		moving = true,
 	},
@@ -1097,9 +1098,8 @@ local SHOTS = {
 		function(w)
 			w.Bridge.open:Fire("prestige")
 			w.h:advance(0.3, 1 / 30)
-			local hold = find(w.player, "Windows", "Hold to prestige")
-			w.h:fire(hold, "MouseButton1Down")
-			w.h:advance(2.5, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "Prestige!"), "Activated")
+			w.h:advance(0.5, 1 / 30)
 			w.h:fire(find(w.player, "Windows", "wasp_nest"), "Activated")
 			w.h:advance(0.5, 1 / 30)
 		end,
@@ -1115,6 +1115,10 @@ local SHOTS = {
 			w.Bridge.open:Fire("prestige")
 			w.h:advance(0.5)
 			w.h:fire(find(w.player, "Windows", "Prestige!"), "Activated")
+			w.h:advance(0.5, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "wasp_nest"), "Activated")
+			w.h:advance(0.3, 1 / 30)
+			w.h:fire(find(w.player, "Windows", "Keep Wasp Nest"), "Activated")
 		end,
 		rising(1.2, 2),
 	},
@@ -1130,7 +1134,7 @@ local SHOTS = {
 		"prestige_film",
 		function(w)
 			w.effect("prestige", { from = 2, level = 3 })
-			w.h:advance(6.6, 1 / 30)
+			w.h:advance(3.6, 1 / 30)
 		end,
 		rising(0, 3),
 		moving = true,
