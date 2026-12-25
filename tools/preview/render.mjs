@@ -1,4 +1,4 @@
-// node tools/preview/render.mjs in.json out.png [--cols N] [--cell 420] [--view iso|front|top|side|x,y,z] [--single] [--sky #hex] [--look x,y,z] [--fov 35] [--ground 0] [--w 1280 --h 800]
+// node tools/preview/render.mjs in.json out.png [--cols N] [--cell 420] [--view iso|front|top|side|x,y,z] [--single] [--sky #hex] [--look x,y,z] [--fov 35] [--ground 0] [--w 1280 --h 800] [--fog #hex,density] [--sun #hex,strength] [--tint #hex]
 // Contact sheet of every model in the export (or one big shot with --single). Approximates Roblox's look; not exact lighting.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -60,10 +60,12 @@ const ctx = canvas.getContext("2d"); renderer.setSize(cell, ch);
 const views = { iso:[-1,.8,-1.25], front:[0,.25,-1], side:[-1,.2,0], top:[0,1,-.001], back:[1,.8,1.25] };
 for (const [n, model] of list.entries()) {
   const scene = new T.Scene(); scene.background = new T.Color(opt.sky);
-  scene.add(new T.HemisphereLight(0xdfefff, 0x6b5a45, 1.5));
+  const [ray, force] = (opt.sun ?? "#fff1d6,1").split(",");
+  scene.add(opt.sun ? new T.HemisphereLight(ray, 0x6b4a25, 1.5 * force) : new T.HemisphereLight(0xdfefff, 0x6b5a45, 1.5));
+  if (opt.fog) scene.fog = new T.FogExp2(opt.fog.split(",")[0], +opt.fog.split(",")[1]);
   const box = build(model, scene); if (box.isEmpty()) box.set(new T.Vector3(-1,0,-1), new T.Vector3(1,1,1));
   const center = box.getCenter(new T.Vector3()), r = box.getBoundingSphere(new T.Sphere()).radius;
-  const sun = new T.DirectionalLight(0xfff1d6, 2.6); sun.position.copy(center).add(new T.Vector3(-.6,1.2,-.5).multiplyScalar(r*3)); sun.target.position.copy(center);
+  const sun = new T.DirectionalLight(ray, 2.6 * force); sun.position.copy(center).add(new T.Vector3(-.6,1.2,-.5).multiplyScalar(r*3)); sun.target.position.copy(center);
   sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-r*1.3,right:r*1.3,top:r*1.3,bottom:-r*1.3,near:.1,far:r*8}); sun.shadow.bias=-.0008; sun.shadow.normalBias=.03; scene.add(sun, sun.target);
   if (!opt.single) { const g = new T.Mesh(new T.PlaneGeometry(r*8,r*8).rotateX(-Math.PI/2), new T.MeshStandardMaterial({color:0x8fae6b,roughness:1})); g.position.y = opt.ground != null ? +opt.ground : Math.min(0,box.min.y)-.02; g.receiveShadow = true; scene.add(g); }
   for (const l of model.lights.slice(0,8)) { const p = new T.PointLight(new T.Color(...l.c), l.range*2, l.range*2); p.position.set(...l.p); scene.add(p); }
@@ -72,6 +74,7 @@ for (const [n, model] of list.entries()) {
   else { const v = new T.Vector3(...(views[opt.view] ?? opt.view.split(",").map(Number))).normalize(); cam.position.copy(center).add(v.multiplyScalar(r/Math.sin(+opt.fov*Math.PI/360)*(opt.single?.8:1.0))); cam.lookAt(center); }
   renderer.render(scene, cam);
   const x = (n%cols)*cell, y = Math.floor(n/cols)*ch; ctx.drawImage(renderer.domElement, x, y);
+  if (opt.tint) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = opt.tint; ctx.fillRect(x, y, cell, ch); ctx.globalCompositeOperation = "source-over"; }
   if (model.name) { ctx.font="600 15px sans-serif"; ctx.fillStyle="#0009"; ctx.fillRect(x,y+ch-24,cell,24); ctx.fillStyle="#fff"; ctx.fillText(model.name+"  ·  "+model.parts.length+" parts", x+8, y+ch-7); }
 }
 window.png = canvas.toDataURL("image/png");
