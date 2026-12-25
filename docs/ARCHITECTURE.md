@@ -81,7 +81,7 @@ The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is thr
 ## Members and the group's gift
 
 - **Members** (`Config/Members`, `MemberService`, `UI/Members`): Roblox Plus and the older Premium count the same. 10% more Sugar from sales, 10% more offline storage, 25 Amber a day (claimed on the card on top of Passes, or with the calendar) and a crown by the name. Never better queen odds, soldiers or digging. Studio always says no: `/member on`.
-- **The group's gift** (`Config/GroupGift`, `GroupGiftService`, `World/GroupGift`, `UI/GroupCard`): an ant with a present beside each player's own gate, drawn on their device alone, from the end of the tutorial. Five minutes to the first gift, then half an hour, also while away. The server checks the group, the wait and the avatar's place. Roblox tells no game who liked it, so the card asks for the like and doesn't claim to know.
+- **The group's gift** (`Config/GroupGift`, `GroupGiftService`, `World/GroupGift`, `UI/GroupCard`): a small stand with a present and its keeper beside each player's own gate, drawn on their device alone, from the end of the tutorial. The keeper is built like those of the Market Log (`Models/Keeper`, `World/Keepers/Rig`); `World/GiftPoses` holds his moods: dozing or polishing, showing off a present that rattles and hops, waving, cheering. Five minutes to the first gift, then half an hour, also while away. The server checks the group, the wait and the avatar's place. Roblox tells no game who liked it, so the card asks for the like and doesn't claim to know.
 - Without `GROUP` the gift uses the group that owns the game, and if a person owns it there is none in the published game. In Studio there always is one: `/gift` makes it ready.
 
 ## The first minutes

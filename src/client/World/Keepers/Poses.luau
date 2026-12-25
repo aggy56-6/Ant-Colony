@@ -27,6 +27,7 @@ Poses.smooth = smooth
 local function hold(k: number, ramp: number): number
 	return smooth(math.min(k, 1 - k) / ramp)
 end
+Poses.hold = hold
 
 local function noise(n: number): number
 	local x = sin(n * 12.9898) * 43758.5453
@@ -55,6 +56,7 @@ local function lids(rig: Rig.Rig, t: number, seed: number, eye: Vector3, closed:
 			else CFrame.identity
 	end
 end
+Poses.lids = lids
 
 -- Dusts his produce, cranes his eyes about and draws them in to blink.
 function Poses.Snail(rig: Rig.Rig, t: number, senses: Senses): CFrame
