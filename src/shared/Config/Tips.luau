@@ -342,8 +342,8 @@ Tips.list = {
 		code = "r",
 		icon = "shop",
 		text = {
-			mouse = "B opens the Shop, M the Army, N Skills",
-			gamepad = "D-pad up opens the Shop, down the Army",
+			mouse = "B goes to the Shop, M opens Army, N Skills",
+			gamepad = "D-pad up goes to the Shop, down opens Army",
 		},
 		keys = { mouse = "B", gamepad = "D-pad" },
 		learn = { "key:shop", "key:map", "key:research" },
@@ -494,6 +494,23 @@ Tips.list = {
 		learn = { "Visit" },
 		ready = function(_, seen)
 			return has(seen, "open:colony", 3)
+		end,
+	},
+	{
+		id = "booth",
+		code = "P",
+		icon = "flag",
+		text = {
+			mouse = "Want extra powers? See the Passes booth at the market!",
+			touch = "Want extra powers? See the Passes booth at the market!",
+			gamepad = "Want extra powers? See the Passes booth at the market!",
+		},
+		learn = { "booth" },
+		done = function(me)
+			return next(me.passes) ~= nil
+		end,
+		ready = function(_, seen)
+			return has(seen, "stall", 3)
 		end,
 	},
 	{

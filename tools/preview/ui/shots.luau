@@ -241,6 +241,25 @@ local function locate(w, target)
 	end
 	target._props.AbsolutePosition, target._props.AbsoluteSize = at, size
 end
+-- The tutorial when the goods are to be sold: at home, or already before the merchant
+local function toStall(there)
+	return function(w)
+		if there then
+			local body = w.env.genv.Instance.new("Model")
+			body.Parent = w.h:service("Workspace")
+			w.player.Character = body
+			local Kiosks = w.h:shared("Config/Kiosks", w.env)
+			w.player.Character:PivotTo(Kiosks.stand(Kiosks.byId.sell, 1))
+		end
+		local controller = w.tutorial()
+		w.env.spawn(controller.Start)
+		w.h:advance(4, 1 / 30)
+		local target = w.guide().find("sell")
+		if target and not there then
+			locate(w, target)
+		end
+	end
+end
 local function small(w)
 	return w.h:find("StarterPlayer/StarterPlayerScripts/Client/UI/View", w.env).compact
 end
@@ -1058,6 +1077,34 @@ local SHOTS = {
 	},
 	{ "live_offer", offer("auto_collect"), only("") },
 	{ "live_offer_long", offer("double_speed"), only("") },
+	{
+		"stall_plates", -- what stands over the counters of the market, for a keyboard and for a finger, laid out flat
+		function(w)
+			local client = "StarterPlayer/StarterPlayerScripts/Client/"
+			local Stalls = w.h:find(client .. "World/Stalls", w.env)
+			local new = w.env.genv.Instance.new
+			local gui = new("ScreenGui")
+			gui.Name = "Plates"
+			gui.DisplayOrder = 30
+			local zoom = new("UIScale")
+			zoom.Scale = w.h:find(client .. "UI/View", w.env).scale
+			zoom.Parent = gui
+			for i, kiosk in w.h:shared("Config/Kiosks", w.env).list do
+				for n = 1, 2 do
+					local box = new("Frame")
+					box.BackgroundTransparency = 1
+					box.Position = roblox.UDim2.fromOffset(n * 420 - 160, 120 + i * 105 - 100)
+					box.Size = roblox.UDim2.fromOffset(380, 92)
+					box.Parent = gui
+					Stalls.draw(box, kiosk.id, if n == 1 then "E" else nil)
+				end
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{ "tutorial_sell", toStall(false), fresh(3) },
+	{ "tutorial_stall", toStall(true), fresh(3) },
+	{ "premium_passes", live("premium", "passes") },
 	{ "premium", screen("premium") },
 	{ "premium_deals", live("premium", "deals") },
 	{

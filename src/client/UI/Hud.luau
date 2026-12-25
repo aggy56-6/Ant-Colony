@@ -232,6 +232,11 @@ function Hud.mount(layer: Instance): Hud
 			Bridge.open:Fire(name, detail or Guide.wanted(name))
 		end
 	end
+	local function lead(name: string, detail: any?): () -> ()
+		return function()
+			Market.lead(name, detail)
+		end
+	end
 
 	---------------------------------------------------------------- travel
 	local tall = if compact then 74 else 72
@@ -251,7 +256,7 @@ function Hud.mount(layer: Instance): Hud
 		tone: string,
 		extra: number,
 		place: string,
-		screen: string?
+		mark: string?
 	): Ui.Button
 		local own = Ui.button(text, tone, {
 			LayoutOrder = order,
@@ -259,23 +264,20 @@ function Hud.mount(layer: Instance): Hud
 			TextSize = if extra > 0 then 40 else 37,
 			Parent = travel,
 		}, function(button)
-			if screen == "sell" then
-				Market.sell(button) -- the window waits until they are there
+			if place ~= "home" then
+				Market.go(place, nil, button) -- to the stall; they open it themselves
 				return
 			end
 			Actions.send(button, function()
 				Bridge.sound:Fire("travel")
 			end, "Teleport", place)
-			if screen then
-				Bridge.open:Fire(screen, Guide.wanted(screen))
-			end
 		end)
-		Guide.mark(screen and (if screen == "shop" then "buy" else screen) or place, own.root)
+		Guide.mark(mark or place, own.root)
 		return own
 	end
-	local buy = travelButton(1, "Buy", "dew", 0, "market", "shop")
+	local buy = travelButton(1, "Buy", "dew", 0, "shop", "buy")
 	travelButton(2, "My Mound", "leaf", 30, "home")
-	travelButton(3, "Sell", "berry", 0, "market", "sell")
+	travelButton(3, "Sell", "berry", 0, "sell")
 
 	---------------------------------------------------------------- message line and boss
 	local below = tall + 20
@@ -567,7 +569,7 @@ function Hud.mount(layer: Instance): Hud
 		)
 	end)
 	eventLabel = eventText
-	local nightChip, nightLabel = chip(2, "night", open("nightMarket"))
+	local nightChip, nightLabel = chip(2, "night", lead("nightMarket"))
 	Guide.mark("night", nightChip)
 	-- New-player protection: only there while it lasts
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
@@ -1315,7 +1317,7 @@ function Hud.mount(layer: Instance): Hud
 		elseif goal.open == "land" then
 			Bridge.buyLand:Fire()
 		else
-			Bridge.open:Fire(goal.open, goal.tab)
+			Market.lead(goal.open, goal.tab)
 		end
 	end)
 	local goalScale = Instance.new("UIScale")

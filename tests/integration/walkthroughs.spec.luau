@@ -1,6 +1,7 @@
 -- Walkthroughs: a player who only does what the light shows gets a queen, and nobody is nagged or stuck.
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
+local stall = require("../support/stall")
 local PHONE = roblox.Vector2.new(812, 375)
 
 local function boot(options)
@@ -71,6 +72,8 @@ local function obey(w)
 	local action = named(w.gui.Guide.Root, "Action")
 	if w.Guide.aimed then
 		press(w, w.Guide.find(w.Guide.aimed))
+	elseif (card(w) or ""):find("shopkeeper", 1, true) then
+		stall(w.h, w.h:env("client", w.player), w.player)
 	elseif action then
 		press(w, action)
 	end

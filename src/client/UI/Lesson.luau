@@ -31,11 +31,16 @@ local PLACING: { [string]: string } = {
 	touch = "Drag it to a green spot. Then tap Place!",
 	gamepad = "Look at a free spot. Then press A!",
 }
+local STALL: { [string]: string } = {
+	mouse = "Press E to talk to the shopkeeper!",
+	touch = "Tap the shopkeeper!",
+	gamepad = "Press X to talk to the shopkeeper!",
+}
 
 export type Spot = "low" | "top" | "bottom" -- over the hotbar, under the top buttons, at the very bottom
 -- What the player is busy with, which changes the words: the window the step is about, putting the building down, or being
--- somewhere else than home.
-export type Situation = "inside" | "placing" | "away"
+-- somewhere else than home, or standing before the stall that has the window.
+export type Situation = "inside" | "placing" | "away" | "stall"
 export type Lesson = {
 	root: Frame,
 	show: (step: Facts.Step, device: string, situation: Situation?) -> (),
@@ -390,6 +395,8 @@ function Lesson.mount(
 				text = PLACING[device]
 			elseif situation == "away" then
 				text = AWAY
+			elseif situation == "stall" then
+				text = STALL[device]
 			end
 			if first or said ~= text then -- a wrong answer keeps its explanation
 				said = text

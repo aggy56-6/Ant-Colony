@@ -1,6 +1,7 @@
 -- The real interface on a live headless server: every screen, the main buttons, and nothing left behind.
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
+local stall = require("../support/stall")
 
 local PHONE = roblox.Vector2.new(812, 375)
 
@@ -75,6 +76,11 @@ local function boot(options)
 	function w.open(name, detail)
 		w.Bridge.open:Fire(name, detail)
 		h:advance(0.15)
+	end
+	function w.stall() -- presses the prompt they stand at
+		local id = stall(h, env, p)
+		h:advance(0.3)
+		return id
 	end
 	function w.panel()
 		return w.gui.Windows.Root:FindFirstChild("Panel")
@@ -368,6 +374,9 @@ return {
 		local w = boot()
 		local sugar = w.State.me.sugar
 		w.press("Hud", "Buy")
+		w.h:advance(0.5)
+		t.eq(w.panel(), nil, "the button only leads to the stall")
+		t.eq(w.stall(), "shop")
 		t.ok(w.has("Windows", "Crumb Pile"), "shop lists the Crumb Pile")
 		w.press("Windows", "150")
 		t.eq(w.last("BuyItem")[2], "crumb_pile")
@@ -400,8 +409,10 @@ return {
 		w.press("Windows", "Sell")
 		t.eq(w.State.me.materials.crumbs, 100, "not from home")
 		w.press("Windows", "Go to the Market Log to sell")
-		t.eq(w.last("Teleport")[2], "market")
+		t.eq(w.last("Teleport")[2], "sell")
 		w.h:advance(0.5)
+		t.eq(w.panel(), nil, "there the merchant is asked")
+		w.stall()
 		w.press("Windows", "Sell")
 		t.eq(w.last("Sell")[2], "crumbs")
 		t.eq(w.State.me.materials.crumbs or 0, 0)
@@ -635,8 +646,9 @@ return {
 		w.press("Overlay", "Go and sell!")
 		w.h:advance(0.5)
 		t.ok(not w.has("Overlay", "Welcome back!"), "closed")
-		t.eq(w.last("Teleport")[2], "market")
+		t.eq(w.last("Teleport")[2], "sell")
 		t.eq(w.State.me.materials.crumbs, 40, "nothing is sold from afar")
+		t.eq(w.stall(), "sell")
 		t.ok(w.panel(), "the merchant's window")
 		w.press("Windows", "Close")
 		Net.fire(
@@ -1251,6 +1263,8 @@ return {
 		t.ok(not w.has("Hud", "Get Chambers"), "nothing to fix")
 		staff(1)
 		w.press("Hud", "Get Chambers")
+		w.h:advance(0.5)
+		t.eq(w.stall(), "shop")
 		t.ok(w.has("Windows", "Egg Chamber"), "the chambers tab")
 		w.h:assertClean()
 	end,

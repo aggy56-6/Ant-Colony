@@ -1,8 +1,8 @@
 -- The yard saved into the place: `Map.save()` from Studio's command bar, and what boot does with the result.
 local Harness = require("../harness")
 
-local VERSION = 6
-local FINGERPRINT = "9940:634152010"
+local VERSION = 7
+local FINGERPRINT = "9982:424310179"
 
 local function setup()
 	local h = Harness.new({ world = true })
@@ -82,9 +82,11 @@ return {
 		h:find("ServerScriptService/Server/Services/WorldService", h:env("server")).Init()
 		t.eq(#yards(workspace), 1)
 		t.ok(yards(workspace)[1] == saved)
-		-- only the mound of the challenge, the well and what makes the home mounds solid are added, for yards saved
-		-- before there were any
-		t.eq(#saved:GetChildren(), 3)
+		-- only the mound of the challenge, the well, what makes the home mounds solid and the pass booth are added, for
+		-- yards saved before there were any
+		t.eq(#saved:GetChildren(), 4)
+		local booth = t.ok(saved:FindFirstChild("Passes"))
+		t.ok(booth:FindFirstChild("Mantis") and booth.Stall_passes:FindFirstChild("ProximityPrompt"))
 		local Territories = h:shared("Config/Territories")
 		t.near((saved.Mound:GetPivot().Position - Territories.MOUND.Position).Magnitude, 0, 1e-3)
 	end,
@@ -138,14 +140,15 @@ return {
 			t.ok(not solid(slot, 42, 3, 0) and not solid(slot, 36, 3, 36), "and so does the way round it")
 		end
 	end,
-	["a saved yard that has its mound and its well keeps them"] = function(t)
+	["a saved yard that has its mound, its well and its booth keeps them"] = function(t)
 		local h, _, workspace = setup()
 		local saved = h:instance("Folder", workspace, "World")
 		h:instance("Model", saved, "Mound")
 		h:instance("Model", saved, "Well")
 		h:instance("Model", saved, "SolidMounds")
+		h:instance("Model", saved, "Passes")
 		h:find("ServerScriptService/Server/Services/WorldService", h:env("server")).Init()
-		t.eq(#saved:GetChildren(), 3)
+		t.eq(#saved:GetChildren(), 4)
 		t.eq(#saved.Mound:GetChildren(), 0)
 	end,
 	["a place without a yard gets one at boot"] = function(t)

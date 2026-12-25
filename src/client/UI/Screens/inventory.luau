@@ -15,6 +15,7 @@ local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
 local Kinds = require(UI.Kinds)
+local Market = require(UI.Market)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Selling = require(UI.Selling)
@@ -436,7 +437,7 @@ local function buildingsTab(ctx: Window.Context)
 		Size = UDim2.fromOffset(260, View.touch),
 		Parent = empty,
 	}, function()
-		Bridge.open:Fire("shop")
+		Market.go("shop")
 	end)
 
 	type Shelf = { root: Frame, count: TextLabel, grid: Frame }
