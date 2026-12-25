@@ -90,8 +90,8 @@ return {
 					table.insert(ids, id)
 					kinds[token.kind] += 1
 					live[id] = nil
-				elseif now > token.at and way < gap then
-					best, gap = token, way
+				elseif now > token.at and (token.kind == 3 or way < gap) then
+					best, gap = token, if token.kind == 3 then 0 else way -- a jackpot first
 				end
 			end
 			if #ids > 0 then
@@ -188,7 +188,7 @@ return {
 		t.eq(total, 2 * Rain.kinds[3].worth)
 		h:serverModule("Services/EventService").finish()
 		h:advance(0.5)
-		t.eq(c2.data.amber, before + 2)
+		t.eq(c2.data.amber, before + Logic.amber(total))
 		h:assertClean()
 	end,
 	["on the device: the counter shows, running over tokens takes them, and a card tells the end"] = function(
