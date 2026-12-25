@@ -271,7 +271,7 @@ function Idles.salute(c: Frame, e: number, f: number, _: number, s: number)
 end
 -- and lets the ring behind it spin up.
 function Idles.loom(c: Frame, e: number, f: number, _: number, s: number)
-	c.whirl += TAU * Curves.smooth(f)
+	c.whirl += 2.4 * bump(f, 0, 1) * e
 	c.pitch += 0.1 * e
 	c.y += 0.16 * s * e
 	c.armYaw += 0.3 * e
