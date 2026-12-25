@@ -7,11 +7,11 @@ return {
 	first_camp = 844033287715570, -- Flag Planted
 	first_instinct = 3368473997543187, -- Bright Idea
 	together = 894838116068707, -- Better Together
-	night_market = 0, -- Night Owl
-	first_queen = 0, -- Royal Visit
-	first_boss = 0, -- Giant Slayer
-	millionaire = 0, -- Sugar Millionaire
-	collector = 0, -- Collector
+	night_market = 2894363161024807, -- Night Owl
+	first_queen = 2535764240027273, -- Royal Visit
+	first_boss = 87079193250052, -- Giant Slayer
+	millionaire = 1509438725433992, -- Sugar Millionaire
+	collector = 2447964171729697, -- Collector
 	week = 0, -- Seven Days Underground
 	supercolony = 0, -- Supercolony
 	picnic = 0, -- Lunch Is Served

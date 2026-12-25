@@ -15,8 +15,8 @@ return {
 		extra_queen = 2131604055, -- Third Throne, 149 Robux
 	},
 	products = {
-		starter_pack = 0, -- Starter Pack, 9 Robux
-		forager_pack = 0, -- Forager Pack, 19 Robux
+		starter_pack = 3751175099, -- Starter Pack, 9 Robux
+		forager_pack = 3751175140, -- Forager Pack, 19 Robux
 		digger_pack = 3751175179, -- Digger Pack, 19 Robux
 		mega_pack = 3751175219, -- Mega Pack, 79 Robux
 		boost_sugar_15 = 3751175261, -- Double Sugar 15 min, 5 Robux

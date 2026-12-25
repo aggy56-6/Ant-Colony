@@ -10,7 +10,7 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 Pull requests 1 to 13 are merged into `research/mini-war`. The game is not released; it launches very soon. **The owner has played it for hours nearly every day since the first version**, so it is well tested by hand, although nobody reported each check back.
 
-Pull request 13 brought 29 of 31 Robux product ids, the Owner button and thumbnails, and removed Full Shelves.
+Pull request 13 brought 29 of the 31 Robux product ids (the last two came in the next one), the Owner button and thumbnails, and removed Full Shelves.
 
 The pull request after 13 brings: the **wishing well** beside the shop (`Config/Well`), prestige on every leaderboard, a Teleport card and sounds for the group gift, bites of the helper ants in Last Ant Standing, race rivals that stay within reach (`near`, `wait`, `hurry` in `Config/Games/ant_race`), "super workers" instead of "majors", a token icon in the Amber Rain, save version 3 (Mythics that had been guessed into the permanent stash become ordinary), lists that write down their own length (`Ui.scroll`), about 15% more workers wanted by every forager after the first Commons, and larger small print (`Ui.room` now also counts on computers, at 17 pixels; `reading.spec` checks 1920x1080). **Publish the save change before anyone can buy with Robux**: it cannot tell a bought Mythic from a guessed one.
 
@@ -64,7 +64,7 @@ Waiting for the owner:
 - Sound: `effects_more` and the newer music stay silent in the game although their ids are in. Probably a missing permission on Roblox: steps in `AUDIO.md`. `effects_new.ogg` is uploaded.
 - Pictures: all twelve sheets are uploaded. Look once at the queens on a phone: no black boxes. The sheets must not change (`PICTURES.md`).
 - Ads: the plan and the budget are in `ADS.md`.
-- Create the products and the other 15 badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
+- Create the last ten badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 
 Not finished:
