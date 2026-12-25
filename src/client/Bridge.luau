@@ -22,6 +22,7 @@ return {
 	aside = Signal.new() :: Signal.Signal<string, string>, -- a toast that came during one, (kind, text)
 	mode = Signal.new() :: Signal.Signal<string?, any?>, -- "place" | "move" | "land" | "hammer" | "spell" | nil, detail (e.g. building id)
 	selected = Signal.new() :: Signal.Signal<string?>, -- own building uid tapped, nil = deselected
+	mutations = Signal.new() :: Signal.Signal<>, -- show the card about what a Mutation Pool does
 	ask = Signal.new() :: Signal.Signal<any>, -- a yes/no question over everything, a Popups.Question
 	territoryTapped = Signal.new() :: Signal.Signal<string>, -- territory id tapped in the world or war view
 	landTapped = Signal.new() :: Signal.Signal<number, number, number>, -- chunk x, z, price: UI confirms, then requests BuyLand

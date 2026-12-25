@@ -334,4 +334,27 @@ return {
 			end
 		end
 	end,
+	["mutations are told in plain words and in the building's own numbers, all from Config"] = function(t)
+		local h, Facts, me = setup()
+		local Mutations, Buildings = h:shared("Config/Mutations"), h:shared("Config/Buildings")
+		local all, gilded = 0, Mutations.byId.gilded
+		for _, m in Mutations.list do
+			all += Facts.mutationChance(m)
+		end
+		t.near(all, 1, 1e-9)
+		local pile, den = Buildings.get("crumb_pile"), Buildings.get("soldier_den")
+		t.eq(Facts.mutated(pile, gilded), `Gilded: makes {gilded.mult}x the goods`)
+		t.eq(Facts.mutated(den, gilded), `Gilded: soldiers {math.round((gilded.soldiers - 1) * 100)}% stronger`)
+		me.buildings = {
+			["1"] = { id = "mutation_pool", x = 10, z = 10, rot = 0, built = true },
+			["2"] = { id = "crumb_pile", x = 20, z = 10, rot = 0, built = true },
+			["3"] = { id = "soldier_den", x = 10, z = 20, rot = 0, built = true, mutation = "gilded" },
+			["4"] = { id = "crumb_pile", x = 80, z = 80, rot = 0, built = true },
+		}
+		me.derived.output["2"] = { rate = 1, cap = 1, crew = 2, jobs = 2 }
+		t.eq({ Facts.poolReach(me, "1") }, { 1, 1 })
+		t.eq(Facts.mayMutate(me, "2"), "Mutation: 60 becomes 90, 120 or 180")
+		t.eq(Facts.mayMutate(me, "3"), nil, "has one already")
+		t.eq(Facts.mayMutate(me, "4"), nil, "too far")
+	end,
 }

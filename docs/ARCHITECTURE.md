@@ -175,6 +175,7 @@ A colony from before these numbers gets fitting chambers once (`housingGift`, `c
 - **Research** works alike: what was being learned finishes, the queue goes on (and is paid) at the return.
 - **Foragers** work until the limit for their goods is reached, one dug meanwhile from the moment it was finished (`ProductionService.onOpen`). The limit counts `offline.room` times for that (instincts). With Auto Collect and Auto Sell together goods are sold as they are made, for `offline.minutes`. The Night Shift pass doubles both.
 - **The welcome window** (`UI/Welcome`) greets everyone who was away for `AWAY_GREET` seconds, in the tutorial too. What it says is state, `derived.away`, and stays until claimed: it used to be a one-shot effect, which arrived together with the first snapshot, before the interface existed, and was dropped. Never send news of joining as an effect. Its Claim button (`ClaimAway`) empties every forager and granary into the player's hands; closed any other way, the goods wait where they are and are offered again next time. Services add to `ProductionService.away(colony)` in `Bus.joined`. It is the only window that opens by itself at joining: the daily reward is a button in it.
+- `OfflineController` puts YOUR COLONY WORKS OFFLINE around Roblox's own menu while that is open. How big the menu is can only be assumed; the numbers are at its top.
 
 ## Ants in the base
 
@@ -183,6 +184,7 @@ A colony from before these numbers gets fitting chambers once (`housingGift`, `c
 - `World/Walkers` are strollers, 4 to 14 by the size of the colony; they find their way over free tiles round the buildings.
 - Both borrow their models from `World/Workers`. Only the nearest dozen or so have moving legs.
 - `World/Reach` shows an aura's square and what is inside it; the rule is `Production.inReach`.
+- A Mutation Pool (`Config/Mutations`, `ProductionService`) changes foragers and barracks in reach, each once and for good. All its texts and numbers come from there through `Facts` and `UI/MutationTable`, the table in its panel and the card behind "What?" in the shop.
 
 ## Night Market
 

@@ -115,7 +115,7 @@ return {
 		State = {}, -- batched patches, see Net/Patch
 		Toast = {}, -- (kind: "info"|"quiet"|"good"|"bad"|"war"|"reward", text: string); quiet = info that has its own sound elsewhere; war = somebody attacks
 		-- Economy effects: "sale" { total, tribute, items = { [material] = amount }, auto }, "tribute" { from, amount },
-		-- "mutation" { uid, mutation }, "autoBuy" { [buildingId] = count },
+		-- "mutation" { uid, mutation, from, to } (goods a second), "autoBuy" { [buildingId] = count },
 		-- "queenRoll" QueenService.Roll, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "drip" { uid, amber } from an Amber Seep, "prestige" { from, level }
 		-- "supercolonyInvite" { id, name, tag, from = colony name }

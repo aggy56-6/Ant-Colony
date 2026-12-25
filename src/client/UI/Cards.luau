@@ -8,6 +8,7 @@ local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
+local Bridge = require(script.Parent.Parent.Bridge)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
@@ -78,6 +79,23 @@ function Cards.short(button: Ui.Button): (number?) -> ()
 		line.Visible = missing ~= nil
 		line.Text = if missing then `Need {Format.short(math.ceil(missing))} more` else ""
 		row.Size = UDim2.new(1, 0, 1, if missing then -line.Size.Y.Offset + 3 else 0)
+	end
+end
+
+-- "What?" on the building whose sentence is not enough: the whole story, before anyone pays for it.
+function Cards.explain(def: Types.BuildingDef, props: Ui.Props)
+	if def.tag == "mutate" then
+		local button = Ui.button("What?", "plum", {
+			Name = "Mutations",
+			Size = UDim2.fromOffset(
+				if View.compact then 110 else 84,
+				if View.compact then View.touch else 40
+			),
+			TextSize = 23,
+		}, function()
+			Bridge.mutations:Fire()
+		end)
+		Ui.apply(button.root, props)
 	end
 end
 
@@ -176,6 +194,12 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 	}, { Ui.corner(13) })
 
 	local overlay = Ui.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 4 })
+	Cards.explain(def, {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromOffset(PAD + wellWidth - 4, PAD + wellHeight - 4),
+		ZIndex = 7,
+		Parent = overlay,
+	})
 	local footer = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, if wide then textX else PAD, 1, -PAD),

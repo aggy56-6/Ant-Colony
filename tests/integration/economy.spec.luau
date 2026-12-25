@@ -989,10 +989,19 @@ return {
 		build(h, p, c, "mutation_pool", 32, 0)
 		c.data.amber = 0
 		h:shared("Config/Buildings").get("mutation_pool").aura.pct = 1
+		local told
+		local effect = c.effect
+		c.effect = function(self, name, data)
+			told = if name == "mutation" then data else told
+			effect(self, name, data)
+		end
 		h:advance(61, 1)
 		local mutation = t.ok(c.data.buildings[uid].mutation, "mutated")
 		local mult = h:shared("Config/Mutations").byId[mutation].mult
 		t.eq(c.data.derived.output[uid].rate, 0.6 * mult)
+		t.eq({ told.from, told.to }, { 0.6, 0.6 * mult }, "the news has its own numbers")
+		h:advance(120, 1)
+		t.eq(c.data.buildings[uid].mutation, mutation, "it never changes again")
 		t.eq(h:serverModule("World").root.plots["1"].buildings[uid].mutation, mutation)
 		t.eq(h:request(p, "PickUp", uid), false, "a mutation can't be lost by accident")
 		h:request(p, "Collect", uid)

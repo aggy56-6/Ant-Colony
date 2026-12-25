@@ -1272,6 +1272,66 @@ local SHOTS = {
 		end,
 	},
 	{
+		"building_pool",
+		function(w)
+			w.Bridge.selected:Fire("30")
+		end,
+		function(me)
+			me.buildings["30"] =
+				{ id = "mutation_pool", x = 14, z = 12, rot = 0, built = true, stored = 0, lastTick = 0 }
+		end,
+	},
+	{
+		"building_near_pool", -- a forager that may still change
+		function(w)
+			w.Bridge.selected:Fire("4")
+		end,
+		function(me)
+			me.buildings["4"].mutation = nil
+			me.buildings["30"] =
+				{ id = "mutation_pool", x = 14, z = 12, rot = 0, built = true, stored = 0, lastTick = 0 }
+		end,
+	},
+	{
+		"building_changed", -- a barracks with a mutation
+		function(w)
+			w.Bridge.selected:Fire("7")
+		end,
+		function(me)
+			me.buildings["7"].mutation = "gilded"
+		end,
+	},
+	{
+		"popup_mutations",
+		function(w)
+			w.Bridge.mutations:Fire()
+		end,
+	},
+	{
+		"popup_mutated",
+		function(w)
+			w.effect("mutation", { uid = "4", mutation = "gilded", from = 0.6, to = 1.2 })
+		end,
+	},
+	{
+		"shop_pool",
+		screen("shop", "special"),
+		function(me)
+			me.sugar = 1e9
+			me.shop.items = { { id = "mutation_pool", stock = 1 }, { id = "thorn_wall", stock = 3 } }
+		end,
+	},
+	{
+		"shop_poolcard",
+		function(w)
+			w.Bridge.open:Fire("shop", "special")
+			w.scroll("Windows", 1040)
+		end,
+		function(me)
+			me.shop.items = { { id = "mutation_pool", stock = 1 }, { id = "thorn_wall", stock = 3 } }
+		end,
+	},
+	{
 		"popup_confirm",
 		function(w)
 			w.Bridge.selected:Fire("4")

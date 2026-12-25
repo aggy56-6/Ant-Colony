@@ -254,6 +254,12 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	end)
 	Motion.twinkle(card, 4)
 	Kinds.tag(def, HERO, { Position = UDim2.fromOffset(9, 9), ZIndex = 5, Parent = card })
+	Cards.explain(def, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -10),
+		ZIndex = 6,
+		Parent = card,
+	})
 	local textWidth = width - HERO - SIDE - 34
 	Art.ribbon(words[1], TONE[ctx.tab], 236, {
 		Position = UDim2.fromOffset(HERO + 10, -13),
