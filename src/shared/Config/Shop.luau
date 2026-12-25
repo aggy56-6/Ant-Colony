@@ -11,7 +11,6 @@ export type Grant = {
 	buildings: { [string]: number }?,
 	boosts: { [string]: number }?, -- boost key -> seconds
 	finish: string?, -- "dig" | "research"
-	stock: boolean?, -- fills the shop
 	building: string?, -- the building of this rarity the player picked
 }
 export type Product = {
@@ -199,7 +198,7 @@ local products: { Product } = {
 	{
 		key = "boost_sugar_60",
 		id = Ids.products.boost_sugar_60,
-		robux = 15,
+		robux = 9,
 		name = "Double Sugar 1 hour",
 		group = "boost",
 		desc = "",
@@ -217,7 +216,7 @@ local products: { Product } = {
 	{
 		key = "boost_speed_60",
 		id = Ids.products.boost_speed_60,
-		robux = 15,
+		robux = 9,
 		name = "Double Speed 1 hour",
 		group = "boost",
 		desc = "",
@@ -235,7 +234,7 @@ local products: { Product } = {
 	{
 		key = "boost_dig_60",
 		id = Ids.products.boost_dig_60,
-		robux = 15,
+		robux = 9,
 		name = "Double Digging 1 hour",
 		group = "boost",
 		desc = "",
@@ -258,15 +257,6 @@ local products: { Product } = {
 		group = "skip",
 		desc = "What your colony is learning is learned at once.",
 		grant = { finish = "research" },
-	},
-	{
-		key = "full_shelves",
-		id = Ids.products.full_shelves,
-		robux = 15,
-		name = "Full Shelves",
-		group = "skip",
-		desc = "Everything unlocked is in stock for five minutes or more.",
-		grant = { stock = true },
 	},
 	{
 		key = "sugar_1",

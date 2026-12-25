@@ -8,7 +8,7 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 ## Where it stands (December 25, 2026)
 
-Pull requests 1 to 10 are merged into `research/mini-war`. Pull request 12, launch polish, is the newest (check whether it is merged). The game is not released; the owner wants to launch within days.
+Pull requests 1 to 12 are merged into `research/mini-war`. The game is not released; it launches very soon. **The owner has played it for hours nearly every day since the first version**, so it is well tested by hand, although nobody reported each check back.
 
 Pull request 12 brought (details in `ARCHITECTURE.md`):
 - **Prestige roadmap** (`Config/Prestige.NEEDS`, `ROADMAP`): ten levels from 5B to 25 Quadrillion Sugar, about 140 h of play in all by simulation, each with a reward of its own: seven buildings nobody else has (`Config/Rebirths`) and queen eggs (`Config/Eggs`: Silver = Rare or better, Golden = Epic, Diamond = Legendary). A film plays (`World/PrestigeFilm`). `/prestige` and `/egg golden` in Studio.
@@ -51,14 +51,15 @@ Before that, pull request 7 brought:
 - Kind tags, farm labels from far away, a glow on nearly full farms, room for Roblox's chat.
 - Amber Seep: 10 Amber every 30 minutes of play, 40 while away, two at most.
 - Music for the Ant Games, the good-time events and bosses, and 23 new effects, made with ElevenLabs. The owner uploaded them; the ids are in `SoundIds`. Nobody has listened to them in the game yet.
-- An owner console (Settings > Owner console): gifts, events, raids, messages to one or all servers, kick, ban. `AdminService` checks every request against the owner of the game on Roblox; in Studio everybody may use it.
+- An owner console (the red Owner button beside the menus, or Settings > Owner console): gifts, events, raids, messages to one or all servers, kick, ban. `AdminService` checks every request against the owner of the game on Roblox; in Studio everybody may use it.
 - The changelog for testers: `docs/changelogs/2026-12-24.md`.
 
-**Nothing of pull requests 5, 7, 10 and 12 has been confirmed in Studio or on a phone**: `STUDIO_CHECKLIST.md`.
+**The newest parts, pull requests 10 and 12, have not been confirmed one by one in Studio or on a phone**: `STUDIO_CHECKLIST.md`.
 
 Waiting for the owner:
-- Sound: `effects_more` and the newer music stay silent in the game although their ids are in. Probably a missing permission on Roblox: steps in `AUDIO.md`. `effects_new.ogg` has to be uploaded.
-- Pictures: `sheet_8.png` has to be uploaded again (the copy on Roblox lost its transparency; until then those models are drawn live) and `sheet_12.png` for the first time. The other sheets must not change (`PICTURES.md`).
+- Sound: `effects_more` and the newer music stay silent in the game although their ids are in. Probably a missing permission on Roblox: steps in `AUDIO.md`. `effects_new.ogg` is uploaded.
+- Pictures: all twelve sheets are uploaded. Look once at the queens on a phone: no black boxes. The sheets must not change (`PICTURES.md`).
+- Ads: the plan and the budget are in `ADS.md`.
 - Create the products and the other 15 badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 

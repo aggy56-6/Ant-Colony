@@ -8,7 +8,7 @@ Everything is built and tested in code. A product shows up in the game as soon a
 
 You can change a price on the website at any time: the game shows whatever Roblox charges. Every item needs a picture there, see below.
 
-For the products, "Now" is the price in the code, "Advice" is what we would ask at launch; bold where they differ. Nothing was changed: you set the price on the website, and `src/shared/Config/Shop.luau` only holds what is shown until Roblox answers and what the launch check compares with.
+For the products, "Now" is the price in the code, "Advice" is what we would ask at launch; bold where they differ. You set the price on the website, and `src/shared/Config/Shop.luau` only holds what is shown until Roblox answers and what the launch check compares with.
 
 ## Passes (bought once, kept for ever)
 
@@ -22,7 +22,7 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 | Custom Colony | 25 | 2132749598 | Give your colony a name of your own, on its flag for everyone to see. | Only the name needs the pass; colour and emblem are free for all | `custom_colony` |
 | Night Shift | 39 | 2130260245 | Twice the offline storage: ants gather twice as much while the player is away. With Auto Collect and Auto Sell together, they also sell for twice as long (4 hours, not 2). | One plain promise; useful to everyone | `night_shift` |
 | Bigger Clutches | 59 | 2133032431 | Twice as many workers in every chamber, and room for them all. | Similar passes cost 69 | `double_workers` |
-| Fast Diggers | 79 | 2132962500 | Build twice as fast, forever. | Similar passes cost 179; a one-hour boost is 15 | `fast_dig` |
+| Fast Diggers | 79 | 2132962500 | Build twice as fast, forever. | Similar passes cost 179; a one-hour boost is 9 | `fast_dig` |
 | Quick Minds | 79 | 2132822166 | Research twice as fast, forever. | Similar passes cost 199 | `fast_mind` |
 | Busy Foragers | 149 | 2132870729 | Every forager works twice as fast, forever. | As strong as Double Sugar, so the same price | `double_speed` |
 | Double Sugar | 149 | 2132858692 | Every sale pays double, forever. | Others ask 150 to 400. Raise it to 199 once people buy it | `double_sugar` |
@@ -30,7 +30,7 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 
 ## Developer products (can be bought again)
 
-**Missing:** none of these exists on Roblox yet, so the Honey Pot shows "Coming soon" on them. If you make only a few first, take the five Sugar and five Amber packs: the + beside both counters leads there.
+**Created on 25 December 2026**, at the advised prices; the ids are in `ProductIds.luau`. Still missing there: Starter Pack and Forager Pack. Full Shelves was created too but is no longer in the game, so take it off sale.
 
 | Name | Now | Advice | What it does | Why | Key |
 | --- | --- | --- | --- | --- | --- |
@@ -39,14 +39,13 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 | Digger Pack | 19 | 19 | 1 Clay Flats (Rare, room for 45 workers), Sugar and an hour of double digging. | Fine | `digger_pack` |
 | Mega Pack | 79 | 79 | 1 Bumble Burrow (Legendary, four Bumblebees), three hours of every boost, a heap of Sugar and Amber. | Fine | `mega_pack` |
 | Double Sugar 15 min | 5 | 5 | Every sale pays double for a while. | Cheap way in | `boost_sugar_15` |
-| Double Sugar 1 hour | 15 | **9** | Every sale pays double for a while. | One hour of double sales is worth an hour of earnings; Sugar Pouch gives 1.25 hours for 9 | `boost_sugar_60` |
+| Double Sugar 1 hour | 9 | 9 | Every sale pays double for a while. | One hour of double sales is worth an hour of earnings; Sugar Pouch gives 1.25 hours for 9 | `boost_sugar_60` |
 | Double Speed 15 min | 5 | 5 | Foragers work twice as fast for a while. | Cheap way in | `boost_speed_15` |
-| Double Speed 1 hour | 15 | **9** | Foragers work twice as fast for a while. | Same reason | `boost_speed_60` |
+| Double Speed 1 hour | 9 | 9 | Foragers work twice as fast for a while. | Same reason | `boost_speed_60` |
 | Double Digging 15 min | 5 | 5 | Buildings are dug twice as fast for a while. | Cheap way in | `boost_dig_15` |
-| Double Digging 1 hour | 15 | **9** | Buildings are dug twice as fast for a while. | Same reason | `boost_dig_60` |
+| Double Digging 1 hour | 9 | 9 | Buildings are dug twice as fast for a while. | Same reason | `boost_dig_60` |
 | Finish Digging | 9 | 9 | Everything being dug is done at once. | Fine | `finish_dig` |
 | Finish Research | 19 | 19 | What your colony is learning is learned at once. | Fine; late research takes hours | `finish_research` |
-| Full Shelves | 15 | **9** | Everything you have unlocked is in stock for five minutes or more. | Lasts 5 to 10 minutes, and buyers still pay Sugar for what they take | `full_shelves` |
 | Sugar Pinch | 5 | 5 | Sugar; the amount grows with the colony and is shown in the game. | Cheap way in | `sugar_1` |
 | Sugar Pouch | 9 | 9 | Sugar; the amount grows with the colony and is shown in the game. | Fine: bigger packs give more for each Robux | `sugar_2` |
 | Sugar Sack | 25 | 25 | Sugar; the amount grows with the colony and is shown in the game. | Fine: bigger packs give more for each Robux | `sugar_3` |
@@ -88,7 +87,7 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 512 x 512, jpg or png, the drawing inside a circle. 43 items, but 20 pictures are enough:
 - **11 passes, one each**: golden arrows; crumbs in a basket; a coin purse; a red flag; a moon over a mound; eggs; a shovel; a bulb; a running worker; two sugar cubes; a crown.
 - **4 packs**: a small, a green, a brown and a big open chest.
-- **5 to share**: a Sugar pile (5 sizes), an Amber gem (5 sizes), a clock (all boosts and the two "Finish" items), a shop shelf (Full Shelves), a mound in a coloured frame (the 9 buildings).
+- **4 to share**: a Sugar pile (5 sizes), an Amber gem (5 sizes), a clock (all boosts and the two "Finish" items), a mound in a coloured frame (the 9 buildings).
 
 The game's own icons are in `assets/pictures`.
 

@@ -140,7 +140,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 
 ## Owner console and new sounds
 
-- Settings > Owner console: give yourself Sugar, start an Amber Rain, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
+- The red Owner button beside the menus (or Settings > Owner console): give yourself Sugar, start an Amber Rain, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
 - After uploading (`AUDIO.md`): each Ant Game, the events and a boss have their own tune, which starts and stops with them. Report a tune that jumps where it loops, or is too loud: the volumes are in `SoundController`.
 
 ## Walkthroughs

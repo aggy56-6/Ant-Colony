@@ -219,11 +219,15 @@ return {
 		h:assertClean()
 		h2:assertClean()
 	end,
-	["every pass and badge has its own id, and money is not asked of beginners"] = function(t)
+	["every pass, product and badge has its own id, and money is not asked of beginners"] = function(t)
 		local ids = require("../../src/shared/Config/ProductIds")
 		local used = {}
 		for key, id in ids.passes do
 			t.ok(id > 0 and not used[id], key)
+			used[id] = true
+		end
+		for key, id in ids.products do
+			t.ok(id == 0 or not used[id], key) -- 0: not created yet
 			used[id] = true
 		end
 		local h = Harness.new({ bots = false })

@@ -238,7 +238,7 @@ One of the Ant Games: a single-player survival fight. The player steers one of t
 
 ## The owner's console
 
-`Screens/admin` sends `Admin(what, user id, with what)`; `AdminService` checks the sender against `game.CreatorId` (or rank 255 of the group) at every request and prints it to the server's log. `derived.admin` only decides whether the button shows. Most actions are `DevService` commands run on the chosen player's colony. A new one needs a line in its `COMMANDS` or `ACTIONS`. `TRUSTED` holds the user ids of others who may use it. Messages go through Roblox's text filter.
+`Screens/admin` sends `Admin(what, user id, with what)`; `AdminService` checks the sender against `game.CreatorId` (or rank 255 of the group) at every request and prints it to the server's log. `derived.admin` only decides whether the buttons show, in the HUD and in Settings. Most actions are `DevService` commands run on the chosen player's colony. A new one needs a line in its `COMMANDS` or `ACTIONS`. `TRUSTED` holds the user ids of others who may use it. Messages go through Roblox's text filter.
 
 ## Sound
 

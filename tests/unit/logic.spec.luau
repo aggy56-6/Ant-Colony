@@ -1,3 +1,4 @@
+local fs = require("@lune/fs")
 local Harness = require("../harness")
 local h = Harness.new()
 local Modifiers = h:shared("Logic/Modifiers")
@@ -209,12 +210,17 @@ return {
 			end
 		end
 		local boosts, rarities = {}, {}
+		local ids = require("../../src/shared/Config/ProductIds").products
+		local source = fs.readFile("src/shared/Config/Shop.luau")
 		for _, b in Shop.boosts do
 			checkMods(b.key, b.modifiers)
 			boosts[b.key] = true
 		end
 		for _, p in Shop.products do
-			t.eq(p.id, 0 + require("../../src/shared/Config/ProductIds").products[p.key], p.key)
+			-- the harness empties the ids, so the source says whether each product takes its own
+			t.ok(ids[p.key], p.key .. " has no line in ProductIds")
+			local own = `key = "{p.key}",%s+id = Ids%.products%.{p.key},`
+			t.ok(source:find(own), p.key .. " takes the id of another product")
 			for key in p.grant.boosts or {} do
 				t.ok(boosts[key], p.key)
 			end

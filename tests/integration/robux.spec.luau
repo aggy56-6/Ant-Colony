@@ -150,23 +150,6 @@ return {
 		end
 		h:assertClean()
 	end,
-	["full shelves put everything unlocked in stock"] = function(t)
-		local h, _, Shop = boot()
-		local _, c = join(h, "A", 1)
-		buy(h, Shop, "full_shelves")
-		local Economy = h:shared("Logic/Economy")
-		local stock = {}
-		for _, item in c.data.shop.items do
-			t.eq(stock[item.id], nil, "listed once")
-			stock[item.id] = item.stock
-		end
-		for _, def in h:shared("Config/Buildings").list do
-			if def.shop and Economy.unlocked(c.data, def) and Economy.room(c.data, def) > 0 then
-				t.ok((stock[def.id] or 0) > 0, def.id)
-			end
-		end
-		h:assertClean()
-	end,
 	["a purchase left from the last visit waits for the colony to be ready"] = function(t)
 		local h, Colonies, Shop = boot()
 		h:join("A", 1)

@@ -5,7 +5,6 @@ local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
-local Rarity = require(Shared.Config.Rarity)
 local Production = require(script.Parent.Production)
 
 local Economy = {}
@@ -166,26 +165,5 @@ function Economy.cheapest(data: Types.Profile, kind: string): Types.BuildingDef?
 		end
 	end
 	return best
-end
-
--- Today's shop with every unlocked building in stock as well.
-function Economy.fullShelves(data: Types.Profile): { Types.ShopItem }
-	local items = table.clone(data.shop.items)
-	for _, def in Buildings.list do
-		if def.shop and Economy.unlocked(data, def) then
-			local stock = math.min(Rarity.stock[def.rarity][2], Economy.room(data, def))
-			local found = false
-			for i, item in items do
-				if item.id == def.id then
-					found = true
-					items[i] = { id = item.id, stock = math.max(item.stock, stock) }
-				end
-			end
-			if not found and stock > 0 then
-				table.insert(items, { id = def.id, stock = stock })
-			end
-		end
-	end
-	return items
 end
 return Economy

@@ -452,6 +452,15 @@ function Hud.mount(layer: Instance): Hud
 			from(LATER[menu.screen], button)
 		end
 	end
+	-- Only the owner of the game has this one, beside the others; the server checks every wish again.
+	local owner = menuButton("settings", "Owner", smallTile, "berry", {
+		Position = UDim2.fromOffset(blockWidth + gap, if compact then tile + gap else 0), -- a phone has words above
+		Visible = false,
+		Parent = left,
+	}, open("admin"))
+	observe("me.derived", function(derived: any)
+		owner.Visible = derived.admin == true
+	end)
 	local shopBadge, researchBadge, questBadge = badges.shop, badges.research, badges.quests
 	trove:add(SupercolonyInvites.badge(badges.supercolony))
 	local queenBadge, craftBadge, allyBadge = badges.queens, badges.craft, badges.allies

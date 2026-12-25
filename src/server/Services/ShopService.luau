@@ -187,14 +187,6 @@ local function tell(text: string, kind: ("info" | "quiet")?)
 	end
 end
 
--- Paid for with Robux, so a delivery that is only seconds away must not clear the shelves again: they stay full until
--- the one after it.
-function ShopService.fillShelves(colony: Colony)
-	colony:set({ "shop", "restockAt" }, nextDelivery() + Game.SHOP_RESTOCK)
-	colony:set({ "shop", "items" }, Economy.fullShelves(colony.data))
-	autoBuy(colony)
-end
-
 -- For a colony that has just begun again.
 ShopService.newShelves = restock
 
@@ -240,7 +232,7 @@ function ShopService.Start()
 				return
 			elseif Clock.now() >= colony.data.shop.restockAt then
 				restock(colony)
-			elseif colony.data.shop.restockAt > nextDelivery() + Game.SHOP_RESTOCK then
+			elseif colony.data.shop.restockAt > nextDelivery() then
 				colony:set({ "shop", "restockAt" }, nextDelivery()) -- saved when everyone had a clock of their own
 			end
 		end)

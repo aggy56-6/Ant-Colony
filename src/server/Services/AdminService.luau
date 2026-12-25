@@ -18,6 +18,7 @@ local TRUSTED: { number } = {}
 local OWNER_RANK = 255 -- of a group, if a group owns the game
 local TOPIC = "OwnerSays"
 local BAN_DAYS = 7
+local TRIES = 5
 -- DevService commands the console may use, on the chosen player or on the server
 local COMMANDS = {
 	sugar = true,
@@ -46,10 +47,18 @@ local function owns(player: Player): boolean
 	elseif game.CreatorType == Enum.CreatorType.User then
 		return player.UserId == game.CreatorId
 	end
-	local ok, rank = pcall(function()
-		return player:GetRankInGroupAsync(game.CreatorId)
-	end)
-	return ok and rank == OWNER_RANK
+	-- One failed call would hide the console for the whole visit, so it asks again.
+	for try = 1, TRIES do
+		local ok, rank = pcall(function()
+			return player:GetRankInGroupAsync(game.CreatorId)
+		end)
+		if ok then
+			return rank == OWNER_RANK
+		end
+		warn(`[Admin] Roblox did not say who owns the group, try {try} of {TRIES}`)
+		task.wait(try * 2)
+	end
+	return false
 end
 
 local function tell(text: string)

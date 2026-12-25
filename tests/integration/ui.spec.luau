@@ -282,12 +282,12 @@ return {
 		w.h.robux[part.id] = nil -- Roblox does not know this one
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(not w.has("Windows", "SAVE 67%"), "one price is missing")
+		t.ok(not w.has("Windows", "SAVE 58%"), "one price is missing")
 		w.open(nil)
 		w.h.robux[part.id] = part.robux
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(w.has("Windows", "SAVE 67%"), "19 instead of 19 + 9 + 15 + 15")
+		t.ok(w.has("Windows", "SAVE 58%"), "19 instead of 19 + 9 + 9 + 9")
 		w.h:assertClean()
 	end,
 	["every screen works at phone size on a developed colony"] = function(t)
