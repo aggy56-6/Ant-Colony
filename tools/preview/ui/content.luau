@@ -407,6 +407,14 @@ return {
 	end),
 	{ "all_hud", function() end, rich },
 	{
+		"all_hud_owner",
+		function() end,
+		function(me, world, h, shared_)
+			rich(me, world, h, shared_)
+			me.derived.admin = true
+		end,
+	},
+	{
 		"all_hud_full",
 		function(w)
 			w.Bridge.toast:Fire("bad", "No room for any more goods. Sell them at the market!")

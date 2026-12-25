@@ -921,6 +921,14 @@ ClassMethods.Player.IsInGroupAsync = function(self, group)
 	end
 	return h.groupAnswers[key]
 end
+-- h.groupRanks["<user>:<group>"] = 255 is the group's owner
+ClassMethods.Player.GetRankInGroupAsync = function(self, group)
+	local h = self._h
+	h:_at(h.time + 0.1, coroutine.running())
+	coroutine.yield()
+	assert(not h.groupsDown, "HTTP 503")
+	return (h.groupRanks or {})[self.UserId .. ":" .. group] or 0
+end
 ClassMethods.GroupService = {
 	GetGroupsAsync = function(self, user)
 		local h = self._h
