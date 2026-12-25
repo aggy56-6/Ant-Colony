@@ -31,7 +31,7 @@ function Play.start(trove: Trove.Trove, plot: CFrame, path: { Vector3 }): (numbe
 		local script_ = character:FindFirstChild("Animate") :: any
 		local set = script_ and script_:FindFirstChild("run")
 		local motion = set and set:FindFirstChildWhichIsA("Animation")
-		local animator = body:FindFirstChildOfClass("Animator")
+		local animator = (body:FindFirstChildOfClass("Animator") :: any) :: Animator?
 		if not run and motion and animator then
 			script_.Enabled = false
 			for _, track in animator:GetPlayingAnimationTracks() do
@@ -55,7 +55,9 @@ function Play.start(trove: Trove.Trove, plot: CFrame, path: { Vector3 }): (numbe
 		local dt = t - then_
 		then_ = t
 		local character = player.Character
-		local body = character and character:FindFirstChildOfClass("Humanoid") :: Humanoid?
+		local body = if character
+			then (character:FindFirstChildOfClass("Humanoid") :: any) :: Humanoid?
+			else nil
 		if not character or not body then
 			return
 		end
