@@ -54,8 +54,8 @@ local function wing(
 		r.block(j, from + lie * V(0, 0, f.long / 2), V(f.wide, 0.13, f.long), f.color, nil, BIG, lie)
 		r.block(
 			j,
-			from + lie * V(0, 0.015, f.long),
-			V(f.wide * 0.72, 0.16, f.wide * 0.72),
+			from + lie * V(0, 0.03, f.long),
+			V(f.wide * 0.72, 0.17, f.wide * 0.72),
 			f.tip,
 			nil,
 			NEON,
@@ -89,7 +89,7 @@ local function ashwing(r: R)
 		)
 	end
 	local aj = r.joint(K.Abdomen, V(0, y, 0.3), BODY, { amp = 0.5 })
-	r.block(aj, V(0, y - 0.02, 0.62), V(0.86, 0.8, 0.6), COAL, nil, BIG)
+	r.block(aj, V(0, y - 0.02, 0.58), V(0.86, 0.8, 0.72), COAL, nil, BIG)
 	r.block(aj, V(0, y - 0.04, 1.02), V(0.72, 0.68, 0.24), EMBER, nil, NEON)
 	r.block(aj, V(0, y - 0.05, 1.42), V(0.74, 0.7, 0.62), COAL, "keep", BIG)
 	for i = -1, 1 do -- a swallow's tail
@@ -172,8 +172,8 @@ local function phoenix(r: R)
 		)
 		r.block(
 			plume,
-			root + lie * V(0, 0.02, long),
-			V(0.78, 0.18, 0.78),
+			root + lie * V(0, 0.035, long),
+			V(0.78, 0.17, 0.78),
 			if i == 0 then GLINT else FLAME,
 			nil,
 			NEON,
@@ -217,7 +217,7 @@ local function umbra(r: R)
 	r.block(hj, headAt + V(0, 0.06, -0.47), V(0.92, 0.2, 0.16), FLAME, nil, NEON) -- the slit of its helmet
 	r.block(hj, headAt + V(0, 0.58, 0.12), V(0.26, 0.5, 1.2), r.colony, "colony", BIG)
 	local aj = r.joint(K.Abdomen, V(0, y, 0.45), BODY, { amp = 0.2 })
-	r.block(aj, V(0, y + 0.1, 1.2), V(1.9, 1.3, 1.5), steel, nil, plate)
+	r.block(aj, V(0, y + 0.1, 1.14), V(1.9, 1.3, 1.64), steel, nil, plate)
 	r.block(aj, V(0, y + 0.14, 1.25), V(2.02, 1.4, 0.5), r.colony, nil, BIG)
 	r.block(aj, V(0, y + 0.04, 2.15), V(1.3, 0.95, 0.7), night, "keep", plate)
 	-- the dark sun

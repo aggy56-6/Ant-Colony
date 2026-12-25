@@ -51,7 +51,7 @@ function B.ember_garden(m, c)
 		local cf = A(0, (i + 0.5) / 5 * 2 * PI + PI, 0)
 		Kit.block(m, cf * C(0, 1.62, -6.6), V(0.8, 0.6, 5), glow(EMBER))
 	end
-	Kit.block(m, C(0, 2.9, 0) * A(0, QUARTER, 0), V(6.6, 2.6, 6.6), coal)
+	Kit.block(m, C(0, 3.6, 0) * A(0, QUARTER, 0), V(6.6, 4.2, 6.6), coal)
 	-- a petal grows out of the calyx: `lean` outwards from upright. It opens and shuts about its foot
 	local function petal(
 		angle: number,
@@ -63,7 +63,7 @@ function B.ember_garden(m, c)
 		tip: Kit.Look,
 		rib: boolean
 	)
-		local foot = C(0, 3.8, 0) * A(0, angle, 0) * C(0, 0, -out) * A(-lean, 0, 0)
+		local foot = C(0, 5.6, 0) * A(0, angle, 0) * C(0, 0, -out) * A(-lean, 0, 0)
 		local curl = foot * C(0, long, 0) * A(-0.5, 0, 0)
 		local parts: { BasePart } = {
 			Kit.block(m, foot * C(0, long / 2, 0), V(wide, long + 0.4, 1), l),
@@ -83,15 +83,15 @@ function B.ember_garden(m, c)
 		-- dark leaves under it
 		Kit.block(
 			m,
-			A(0, i * PI / 2 + QUARTER * 0.4, 0) * C(0, 2.5, -6.4) * A(0.12, 0, 0),
-			V(3, 0.7, 7),
+			A(0, i * PI / 2 + QUARTER * 0.4, 0) * C(0, 3.7, -5.8) * A(0.42, 0, 0),
+			V(3.4, 0.8, 8),
 			leaf
 		)
 	end
-	local heart = Kit.block(m, C(0, 8.6, 0) * A(QUARTER, 0, QUARTER), V(3.6, 3.6, 3.6), glow(GLINT, "Spin"))
+	local heart = Kit.block(m, C(0, 10.4, 0) * A(QUARTER, 0, QUARTER), V(3.6, 3.6, 3.6), glow(GLINT, "Spin"))
 	Kit.light(heart, FLAME, 40, 1.8)
-	Kit.cylinder(m, C(0, 5.6, 0), 4, 1.4, glow(EMBER))
-	for i, p in { V(2.6, 12, -2), V(-3, 13.4, 1.4), V(0.8, 14.8, 2.8) } do -- sparks
+	Kit.cylinder(m, C(0, 7.4, 0), 4, 1.4, glow(EMBER))
+	for i, p in { V(2.6, 14, -2), V(-3, 15.4, 1.4), V(0.8, 16.8, 2.8) } do -- sparks
 		Kit.block(
 			m,
 			C(p) * A(QUARTER, i, QUARTER),
@@ -144,19 +144,18 @@ function B.sunheart_forge(m, c)
 	move("Orbit", C(at), hoop(m, C(at) * A(PI / 2 - 0.42, 0, 0), 7.8, 10, 1.1, bronze))
 	-- hammers beat the light into shape
 	for _, x in { -1, 1 } do
-		local anvil, hinge = V(x * 6.4, 0, -8.6), V(x * 12, 7, -8.6)
+		local anvil, hinge = V(x * 5.8, 0, -8.4), V(x * 11, 7, -8.4)
 		Kit.block(m, C(hinge.X, 3.8, hinge.Z), V(1.7, 7.6, 1.9), solid(soot))
-		Kit.cylinder(m, C(hinge) * A(PI / 2, 0, 0), 2.6, 1.5, tiny(M.gold))
+
 		Kit.block(m, C(anvil + V(0, 3.4, 0)), V(3.4, 1.9, 2.8), solid(coal))
 		Kit.block(m, C(anvil + V(0, 4.6, 0)), V(2.4, 0.7, 1.5), glow(FLAME))
 		move("Strike", C(hinge) * A(0, if x < 0 then 0 else PI, 0), {
 			M.bar(m, hinge, V(anvil.X, 7, anvil.Z), 0.8, M.twig),
 			Kit.block(m, C(anvil.X, 6.5, anvil.Z), V(2.4, 3, 2.6), soot),
-			Kit.block(m, C(anvil.X, 6.7, anvil.Z), V(2.6, 0.9, 2.8), tiny(M.gold)),
 		})
 		M.standard(m, C(x * 10.6, 0, 8.4) * A(0, x * -0.4, 0), 13, 3.6, 7, c.colony)
 	end
-	Soil.door(m, C(0, 0, -12.4), 4, 4, stone.color :: Color3, c.colony)
+	Soil.door(m, C(0, 0, -14.2), 4.4, 5, stone.color :: Color3, c.colony)
 end
 
 function B.starfall_well(m, c)
@@ -176,43 +175,37 @@ function B.starfall_well(m, c)
 			if own then solid(look(c.colony)) elseif i % 2 == 0 then solid(navy) else solid(dusk)
 		)
 	end
-	-- the night inside it, with an arm of stars that turns
+	-- the night inside it, with arms of stars that turn
 	Kit.cylinder(m, C(0, 2.7, 0), 3, 15.6, glow(sky, "Water"))
 	local arms: { BasePart } = {}
 	for i = 0, 3 do
 		local cf = A(0, i * PI / 2, 0)
 		table.insert(
 			arms,
-			Kit.block(m, cf * C(1.4, 4.2, -2.6) * A(0, -0.5, 0), V(1.5, 0.5, 4.4), glow(violet))
+			Kit.block(m, cf * C(0.9, 4.2, -2.4) * A(0, -0.35, 0), V(1.7, 0.5, 4), glow(violet))
 		)
-		table.insert(arms, Kit.block(m, cf * C(3.7, 4.2, -5) * A(0, -1.1, 0), V(1, 0.4, 3), glow(pale)))
+		table.insert(arms, Kit.block(m, cf * C(3.7, 4.2, -4.9) * A(0, -1.3, 0), V(1.2, 0.42, 4), glow(pale)))
 	end
 	move("Orbit", C(0, 4.2, 0), arms)
-	-- the star
-	local at = C(0, 15.4, 0)
-	local star: { BasePart } = { Kit.block(m, at * A(0, 0, QUARTER), V(4.4, 4.4, 2.6), glow(GLINT)) }
+	-- the star, upright, turning like a coin
+	local at = C(0, 15.6, -0.6)
+	local star: { BasePart } = { Kit.block(m, at * A(0, 0, QUARTER), V(5, 5, 3), glow(GLINT)) }
 	for i = 0, 4 do
 		local ray = at * A(0, 0, i / 5 * 2 * PI)
-		table.insert(
-			star,
-			Kit.block(m, ray * C(0, 3, 0), V(2.9, 3.4, 2), look(rgb(255, 200, 70), Enum.Material.Neon))
-		)
-		table.insert(
-			star,
-			Kit.block(m, ray * C(0, 4.9, 0) * A(0, 0, QUARTER), V(1.95, 1.95, 1.5), glow(GLINT))
-		)
+		table.insert(star, Kit.block(m, ray * C(0, 3.5, 0), V(3.2, 3.6, 2.2), look(rgb(255, 176, 36))))
+		table.insert(star, Kit.block(m, ray * C(0, 5.6, 0) * A(0, 0, QUARTER), V(2.2, 2.2, 1.6), glow(FLAME)))
 	end
 	Kit.light(star[1], GLINT, 46, 2)
 	move("Orbit", at, star)
 	-- the way it came
 	local trail =
-		{ V(1.6, 19.6, 1.4), V(4.6, 24.6, 3.2), V(8, 28.8, 5), V(11.4, 32, 6.8), V(14.6, 34.2, 8.4) }
-	local tones = { GLINT, pale, rgb(110, 150, 255), violet }
+		{ V(2.4, 19.8, 3.6), V(5.8, 24.6, 5.6), V(9, 28.4, 7.4), V(12, 31.4, 8.8), V(15.2, 34, 10.2) }
+	local tones = { FLAME, pale, rgb(80, 130, 255), violet }
 	local tail: { BasePart } = {}
 	for i, color in tones do
 		local a, b = trail[i], trail[i + 1]
-		local reach = (b - a).Unit * 0.5
-		table.insert(tail, M.bar(m, a - reach, b + reach, 3.7 - i * 0.7, glow(color)))
+		local reach = (b - a).Unit * 0.4
+		table.insert(tail, M.bar(m, a - reach, b + reach, 3.3 - i * 0.6, glow(color)))
 	end
 	move("Float", at, tail)
 	-- what broke off keeps circling
@@ -263,7 +256,7 @@ function B.ashwing_roost(m, c)
 			glow(EMBER)
 		)
 		-- wings: an arm of coal, and feathers that burn at the ends
-		local root, elbow = V(x * 3.2, 14.6, 3.6), V(x * 12, 24, 4.4)
+		local root, elbow = V(x * 3.2, 14.6, 3.6), V(x * 11.2, 24, 4.4)
 		local parts: { BasePart } = { M.bar(m, root, elbow, 1.9, soot) }
 		for i, long in { 6.4, 8.6, 10.2 } do
 			local from = root:Lerp(elbow, 0.2 + i * 0.25)
@@ -284,7 +277,12 @@ function B.ashwing_roost(m, c)
 		end
 		move("Flap", C(root) * A(0, if x < 0 then PI else 0, 0), parts)
 		-- glowing seams in the rock
-		Kit.block(m, C(x * 5.6, 3.6, -5.5) * A(0, 0.12, x * 0.5), V(0.7, 3.4, 0.8), glow(EMBER))
+		Kit.block(
+			m,
+			C(0, 2.8, 1.6) * A(0, 0.12, 0) * C(x * 5.6, 0.8, -6.9) * A(0, 0, x * 0.5),
+			V(0.7, 3.4, 0.8),
+			glow(EMBER)
+		)
 	end
 	for i, p in { V(-1.6, 23.4, 2), V(2, 24.4, 3) } do
 		Kit.ball(
@@ -297,7 +295,7 @@ function B.ashwing_roost(m, c)
 	Soil.door(m, C(0, 0, -7.2), 4.4, 4, coal.color :: Color3, c.colony)
 	Kit.block(m, C(0, 0.6, -9.8), V(6, 1, 3), solid(coal))
 	M.banner(m, C(-9.4, 8.4, -6.6) * A(0, 0.3, 0), 2.6, 6, c.colony)
-	Kit.cylinder(m, C(-9.4, 4.6, -6.3), 9.2, 0.6, M.barkDark)
+	Kit.cylinder(m, C(-9.2, 4.6, -5.8), 9.2, 0.6, M.barkDark)
 end
 
 function B.phoenix_nest(m, c)
@@ -318,7 +316,7 @@ function B.phoenix_nest(m, c)
 		local function on(r: number, y: number): Vector3
 			return (a * C(0, y, -r)).Position
 		end
-		M.claw(m, { on(13.4, 0.2), on(14.2, 7), on(11.8, 13), on(9.4, 16.4) }, 2.4, M.gold)
+		M.claw(m, { on(13, 0.2), on(14, 7), on(12, 13.4), on(8.4, 17) }, 2.8, M.gold)
 	end
 	-- woven from whatever burns well
 	for i = 0, 9 do
@@ -326,13 +324,13 @@ function B.phoenix_nest(m, c)
 			m,
 			C(0, 11.6 + i % 2 * 0.9, 0)
 				* A(0, i / 10 * 2 * PI, 0)
-				* C(0, 0, -7.7)
-				* A(-0.4, 0, (i % 2 * 2 - 1) * 0.16),
-			V(6.6, 2.5, 2),
+				* C(0, 0, -7.6)
+				* A(-0.26, 0, (i % 2 * 2 - 1) * 0.12),
+			V(6.4, 3, 2.1),
 			straw[i % 2 + 1]
 		)
 	end
-	Kit.cylinder(m, C(0, 11, 0), 2.4, 13.4, wine)
+	Kit.cylinder(m, C(0, 11.4, 0), 3.2, 14, straw[2])
 	-- the egg: a cup with a broken rim, the lid that hovers over it, and what is inside
 	Kit.block(m, C(0, 14.6, 0), V(8, 5, 8), red)
 	Kit.block(m, C(0, 14.2, 0) * A(0, QUARTER, 0), V(7.4, 4.6, 7.4), red)
@@ -343,10 +341,11 @@ function B.phoenix_nest(m, c)
 	local fire = Kit.block(m, C(0, 18.4, 0) * A(QUARTER, 0, QUARTER), V(4.2, 4.2, 4.2), glow(GLINT, "Spin"))
 	Kit.light(fire, FLAME, 50, 2.2)
 	move("Float", C(0, 22, 0), {
-		Kit.block(m, C(0, 22.6, 0) * A(0.06, 0, 0.12), V(7, 3, 7), red),
-		Kit.block(m, C(0, 22.4, 0) * A(0.06, QUARTER, 0.12), V(6.4, 2.6, 6.4), wine),
-		Kit.block(m, C(-0.2, 24.8, 0.1) * A(0.06, 0, 0.12), V(4.6, 2, 4.6), red),
-		Kit.block(m, C(0.1, 22.7, -3.5) * A(0.06, 0, 0.12) * A(0, 0, QUARTER), V(1.7, 1.7, 0.5), glow(GLINT)),
+		Kit.block(m, C(0, 22.4, 0) * A(0.05, 0, 0.1), V(7.4, 2.6, 7.4), red),
+		Kit.block(m, C(0, 22.4, 0) * A(0.05, QUARTER, 0.1), V(7, 2.2, 7), red),
+		Kit.block(m, C(-0.2, 24.6, 0.1) * A(0.05, 0, 0.1), V(5.8, 2.4, 5.8), red),
+		Kit.block(m, C(-0.36, 26.2, 0.2) * A(0.05, 0, 0.1), V(3.6, 1.6, 3.6), look(rgb(255, 112, 58))),
+		Kit.block(m, C(-0.1, 23.6, -3.4) * A(0.05, 0, 0.1) * A(0, 0, QUARTER), V(2.2, 2.2, 0.9), M.gold),
 	})
 	-- flames that lick round it
 	for i = 0, 5 do
@@ -361,7 +360,7 @@ function B.phoenix_nest(m, c)
 	end
 	-- plumes hang over the rim, the owner's between the bird's
 	for i, x in { -5.6, 5.6 } do
-		local top = C(x, 12.4, -8.6) * A(-0.1, 0, 0)
+		local top = C(x, 12.6, -8.8) * A(-0.1, 0, 0)
 		move("Hang", top, {
 			Kit.block(m, top * C(0, -4, 0), V(3, 8, 0.6), M.cloth(c.colony)),
 			Kit.block(
@@ -390,7 +389,7 @@ function B.umbra_gate(m, c)
 	-- the dark sun, and its rays that never stop turning
 	local at = C(0, 24.4, 3.6)
 	M.disc(m, at * C(0, 0, 0.5), 25, 1.6, glow(FLAME))
-	M.disc(m, at * C(0, 0, 0.1), 22.4, 2.6, look(rgb(16, 12, 24)))
+	M.disc(m, at * C(0, 0, -0.12), 22.4, 2.36, look(rgb(16, 12, 24)))
 	local rays: { BasePart } = {}
 	for i = 0, 11 do
 		local long = if i % 2 == 0 then 5.6 else 3.4
@@ -422,7 +421,7 @@ function B.umbra_gate(m, c)
 	for _, x in { -1, 1 } do
 		M.claw(
 			m,
-			{ V(x * 13, 1.6, 5), V(x * 15.4, 13, 5.4), V(x * 14.6, 25, 5), V(x * 10, 35.4, 4.4) },
+			{ V(x * 12.6, 1.6, 5), V(x * 14.6, 13, 5.4), V(x * 14.6, 25, 5), V(x * 10, 35.4, 4.4) },
 			4.6,
 			shine,
 			M.gold
@@ -437,7 +436,7 @@ function B.umbra_gate(m, c)
 		Kit.block(m, guard * C(0, 9.7, -1.75), V(2.6, 0.7, 0.5), glow(FLAME))
 		Kit.block(m, guard * C(0, 11.7, 0.2), V(0.8, 1.7, 4), look(c.colony))
 		M.claw(m, {
-			(guard * C(x * 3, 3, -2.2)).Position,
+			(guard * C(x * 2.2, 3, -1.8)).Position,
 			(guard * C(x * 4.4, 8, -2.8)).Position,
 			(guard * C(x * 3.4, 12.4, -3.4)).Position,
 			(guard * C(x * 0.6, 14.6, -3.8)).Position,
