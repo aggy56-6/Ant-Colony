@@ -48,7 +48,7 @@ local ARMY_COLORS = {
 local MAP_REACH = 725 -- studs from the middle to the edge of the map
 local MAX_PLAN = 10
 local SLACK = 0.62 -- how far the view may go, in sizes of the map from its middle
-local FINGER = 32 -- pixels from the middle of a place at which a tap still means it
+local FINGER, FINGERTIP = 32, 22 -- how far from the middle of a place a tap still means it: at least so many real pixels
 local STEP = 17 -- between two dots of a trail
 local AGAIN = 1 -- seconds in which a map that opens again is the same one: the phone was turned
 local SPECKS = {
@@ -69,7 +69,9 @@ local KIND_ICON: { [string]: string } = {
 	Home = "home",
 }
 local SHINE = Ui.gradient(Theme.white, Color3.fromRGB(150, 140, 165)) -- shades any colour a disc gets
-local NODE_SIZE: { [string]: number } = { Picnic = 72, Home = 60, TwigCamp = 48 }
+local NODE_SIZE: { [string]: number } = { Picnic = 56, Home = 46, TwigCamp = 38 } -- drawn; taps reach further, see FINGER
+local PLACE, PLACE_PHONE = 42, 57 -- any other place, and the least on a phone
+local LAND = 166 -- studs, the disc under a mound
 
 local function me(): Types.PlayerState
 	return State.me
@@ -297,7 +299,7 @@ local function map(ctx: Window.Context, focus: string?)
 		end
 		local plot = State.world.plots[tostring(slot)]
 		local color = if plot.owner then ownerColor(plot.owner) else Palette.neutral
-		local wide = math.round(212 * perStud)
+		local wide = math.round(LAND * perStud)
 		Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = spot,
@@ -822,14 +824,19 @@ local function map(ctx: Window.Context, focus: string?)
 				def.position,
 				KIND_ICON[def.kind],
 				if View.compact
-					then math.max(View.touch, NODE_SIZE[def.kind] or 0)
-					else NODE_SIZE[def.kind] or 54
+					then math.max(PLACE_PHONE, NODE_SIZE[def.kind] or 0)
+					else NODE_SIZE[def.kind] or PLACE
 			)
 		end
 	end
 	local outposts: { [string]: Types.EventOutpost } = State.world.event.outposts or {}
 	for id, outpost in outposts do
-		addNode(id, Vector3.new(outpost.x, 0, outpost.z), "event", 54)
+		addNode(
+			id,
+			Vector3.new(outpost.x, 0, outpost.z),
+			"event",
+			if View.compact then PLACE_PHONE else PLACE
+		)
 	end
 
 	---------------------------------------------------------------- you
@@ -918,7 +925,8 @@ local function map(ctx: Window.Context, focus: string?)
 	end
 	function tapped(at)
 		local _, _, zoom = canvas.at()
-		local best: string?, nearest = nil, FINGER / zoom
+		local reach = math.max(FINGER, FINGERTIP / (View.scale * View.windowZoom))
+		local best: string?, nearest = nil, reach / zoom
 		for id, node in nodes do
 			local gap = (node.at - at).Magnitude
 			if gap < node.size / 2 * node.scale.Scale then
