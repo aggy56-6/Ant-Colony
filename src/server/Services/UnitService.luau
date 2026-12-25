@@ -403,6 +403,19 @@ function UnitService.applyOrders(colony: Colony)
 	end
 end
 
+-- Living soldiers of each army.
+function UnitService.living(colony: Colony): { [string]: number }
+	local out: { [string]: number } = {}
+	local force = forces[colony.id]
+	if force then
+		for _, u in force.units do
+			local key = armyOf(colony, u.barracks :: string)
+			out[key] = (out[key] or 0) + 1
+		end
+	end
+	return out
+end
+
 -- While set, soldiers with no orders gather on their own mound to defend or retake it.
 function UnitService.setRally(colony: Colony, rally: boolean)
 	local force = forces[colony.id]

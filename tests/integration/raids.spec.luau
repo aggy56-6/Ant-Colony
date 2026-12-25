@@ -348,12 +348,21 @@ return {
 		g.h:assertClean()
 	end,
 
-	["the player sees who is coming, and one tap sends the army there"] = function(t)
+	["the player sees who is coming, and one tap sends every army there"] = function(t)
 		local g = boot()
 		local me, p = g.join(1, STRONG)
 		g.h:runScripts("client", p)
 		g.h:advance(8)
 		g.own(me, "dew_1")
+		-- a second army somewhere else, and a third without soldiers
+		me:setSource("test", { { stat = "army.slots", op = "add", value = 2 } })
+		g.h:advance(0.5)
+		for uid, b in me.data.buildings do
+			if b.id == "soldier_den" then
+				t.ok(g.h:request(p, "AssignBarracks", uid, "2"))
+			end
+		end
+		t.ok(g.h:request(p, "SendArmy", "2", "twig_1"))
 		g.Bots.set(1)
 		g.h:advance(40)
 		t.ok(g.Raids.now(me, true))
@@ -366,6 +375,17 @@ return {
 		g.h:fire(card:FindFirstChild("Defend", true), "Activated")
 		g.h:advance(2)
 		t.eq(me.data.armies["1"].target, "dew_1")
+		t.eq(me.data.armies["2"].target, "dew_1", "the other one too")
+		t.eq(me.data.armies["3"].target, nil, "nobody in it")
+		local told = false
+		for _, d in p.PlayerGui:GetDescendants() do
+			told = told
+				or d:IsA("TextLabel") and d.Text:find("All 2 armies march to Drip Well!", 1, true) ~= nil
+		end
+		t.ok(told, "the toast")
+		t.eq(g.h:request(p, "Defend", "nowhere"), false)
+		t.ok(g.h:request(p, "Defend", "home_1"))
+		t.eq(me.data.armies["2"].target, nil, "to one's own mound they come home")
 		t.eq(p.PlayerGui:FindFirstChild("Raid"), nil, "answered")
 		g.h:assertClean()
 	end,
