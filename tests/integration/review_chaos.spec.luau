@@ -143,6 +143,7 @@ local function run(t, minutes, seed)
 
 	local trialRuns, gameRuns = {}, {} -- [seat] = run id
 	local Prestige = h:shared("Logic/Prestige")
+	local Permanent = h:shared("Logic/Permanent")
 	local actions = {
 		Prestige = function(i, data)
 			if chance(0.05) then
@@ -587,6 +588,20 @@ local function run(t, minutes, seed)
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end
 			if not c.wild then
+				local owns = census(data)
+				for id, n in data.kept do
+					t.ok(n >= 1 and n <= (owns[id] or 0), `{who} keeps {n} {id}`)
+				end
+				for id in owns do
+					local copies = Permanent.copies(data, id)
+					t.ok(
+						copies.placed <= copies.count and copies.stashed + copies.placed == copies.count,
+						`{who}: a permanent {id} is nowhere`
+					)
+				end
+				for id, n in data.dug do
+					t.ok(n >= 1 and n <= Permanent.copies(data, id).count, `{who} has dug {n} {id}`)
+				end
 				for uid, b in data.buildings do
 					for id, n in b.goods or {} do
 						t.ok(n > 0 and n % 1 == 0, `{who}: granary {uid} has {n} {id}`)
