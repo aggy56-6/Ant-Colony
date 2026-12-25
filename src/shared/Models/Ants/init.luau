@@ -23,6 +23,7 @@ for _, group in
 		require(script.Hunters).builders,
 		require(script.Night).builders,
 		require(script.Festive).builders,
+		require(script.Reborn).builders,
 	}
 do
 	for key, builder in group do

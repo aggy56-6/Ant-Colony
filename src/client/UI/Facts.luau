@@ -138,6 +138,16 @@ function Facts.building(def: Types.BuildingDef): { Fact }
 	if def.majors and def.majors > 0 then
 		table.insert(out, { icon = "worker", text = `Room for {def.majors} majors` })
 	end
+	if def.prestige and def.aura then
+		local more = pct(def.aura.pct)
+		table.insert(out, {
+			icon = "speed",
+			text = if def.aura.stat == "forage.rate"
+				then `Foragers nearby work {more} faster`
+				elseif def.aura.stat == "unit.hp" then `Soldiers from nearby are {more} tougher`
+				else `Soldiers from nearby hit {more} harder`,
+		})
+	end
 	if def.tag == "storage" and def.aura then
 		table.insert(out, { icon = "speed", text = `Reaches {def.aura.radius} tiles` })
 	end

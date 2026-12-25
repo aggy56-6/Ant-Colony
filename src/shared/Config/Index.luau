@@ -1,5 +1,6 @@
 --!strict
 -- The collection book: own a building once and it is discovered for good. A finished page raises income for ever.
+-- What only prestige gives has a page of its own at the end, so nobody's page of a rarity waits for a tenth life.
 local Types = require(script.Parent.Parent.Types)
 local Buildings = require(script.Parent.Buildings)
 local Rarity = require(script.Parent.Rarity)
@@ -15,18 +16,29 @@ local BONUS = {
 	Secret = 0.2,
 	Divine = 0.25,
 	Titan = 0.3,
+	Rebirth = 0.5,
 } :: { [string]: number }
 
 local Index = { pages = {} :: { Page }, total = 0 }
-for _, rarity in Rarity.order do
+function Index.pageOf(def: Types.BuildingDef): string
+	return if def.prestige then "Rebirth" else def.rarity
+end
+local order = table.clone(Rarity.order)
+table.insert(order, "Rebirth")
+for _, id in order do
 	local items: { Types.BuildingDef } = {}
 	for _, def in Buildings.list do
-		if def.rarity == rarity then
+		if Index.pageOf(def) == id then
 			table.insert(items, def)
 		end
 	end
+	if id == "Rebirth" then
+		table.sort(items, function(a, b)
+			return (a.prestige or 0) < (b.prestige or 0)
+		end)
+	end
 	if #items > 0 then
-		table.insert(Index.pages, { id = rarity, items = items, bonus = BONUS[rarity] })
+		table.insert(Index.pages, { id = id, items = items, bonus = BONUS[id] })
 		Index.total += #items
 	end
 end

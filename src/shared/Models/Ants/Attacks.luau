@@ -469,6 +469,71 @@ function Attacks.eclipse(c: Frame, p: number, s: number)
 	c.tailPitch -= 0.1 * up
 end
 
+---------------------------------------------------------------- what prestige hatches
+
+-- Ashwing: folds up high over its prey, drops in one screw and throws its wings open as it lands.
+function Attacks.stoop(c: Frame, p: number, s: number, _: number, far: number, below: number)
+	local w, h = wind(p), hit(p)
+	dive(c, p, s, far, below)
+	c.hop += s * 0.6 * w
+	c.beat -= math.min(1, w + h)
+	c.wing += 1.05 * w - 0.35 * h
+	c.roll += 2 * math.pi * Curves.smooth((p - 0.2) / 0.3)
+	c.pitch += 0.35 * w - 0.25 * h + 0.5 * bump(p, 0.44, 0.8)
+	c.headPitch += 0.2 * w - 0.2 * h
+	c.tail += -0.3 * w + 0.6 * h
+end
+
+-- Phoenix: hangs with its wings spread like a shield, sweeps in breast first and beats twice over the fire.
+function Attacks.blaze(c: Frame, p: number, s: number, _: number, far: number, below: number)
+	local w, h = wind(p), hit(p)
+	dive(c, p, s, far, below)
+	local again = bump(p, 0.5, 0.68) + bump(p, 0.68, 0.86)
+	c.beat -= math.min(1, w + h)
+	c.wing += 0.9 * w - 0.5 * h + 0.75 * again
+	c.pitch += 0.55 * w + 0.1 * h + 0.18 * again
+	c.headPitch += -0.35 * w - 0.25 * h
+	c.tail += -0.5 * w + 0.9 * h
+	c.hop += s * 0.35 * again
+end
+-- Falls as a bundle of feathers, then shoots up out of its own ashes, turning once, with everything wide open.
+function Attacks.reborn(c: Frame, p: number, s: number)
+	local fold = Curves.smooth(p / 0.16) * (1 - Curves.smooth((p - 0.34) / 0.12))
+	local rise = bump(p, 0.32, 1)
+	c.beat -= math.min(1, fold + rise)
+	c.wing += 1.2 * fold + 0.5 * rise
+	c.tail += 1.1 * fold - 0.6 * rise
+	c.headPitch += -0.9 * fold + 0.5 * rise
+	c.pitch += -0.5 * fold + 0.45 * rise
+	c.hop += s * (-1.1 * fold + 2.6 * rise)
+	c.yaw += 2 * math.pi * Curves.smooth((p - 0.32) / 0.5)
+end
+
+-- Umbra knight: opens both crescents wide and shuts them like shears, the ring at its back racing.
+function Attacks.cleave(c: Frame, p: number, s: number, reach: number)
+	local w, h = wind(p), hit(p)
+	charge(c, p, s, reach)
+	c.armYaw += 0.75 * w - 0.55 * h
+	c.armRight += -0.7 * w + 0.45 * h
+	c.armLeft += -0.7 * w + 0.45 * h
+	c.pitch += 0.16 * w - 0.14 * h
+	c.headPitch += 0.1 * w - 0.2 * h
+	c.whirl += math.pi * Curves.smooth(p)
+	c.yaw += 0.1 * ring(p, 1.5)
+end
+-- Rises on its hind legs with open arms, then snatches everything around it to its chest.
+function Attacks.darken(c: Frame, p: number, s: number)
+	local open = Curves.smooth(p / 0.26) * (1 - Curves.smooth((p - 0.34) / 0.16))
+	local grab = bump(p, 0.36, 0.95)
+	c.pitch += 0.34 * open - 0.1 * grab
+	c.y += s * (0.5 * open - 0.16 * grab)
+	c.armYaw += 0.9 * open - 0.6 * grab
+	c.armRight -= 0.9 * open + 0.2 * grab
+	c.armLeft -= 0.9 * open + 0.2 * grab
+	c.headPitch += 0.25 * open - 0.3 * grab
+	c.whirl += 2 * math.pi * Curves.smooth(p)
+end
+
 ---------------------------------------------------------------- bosses
 
 -- The whole front rises high enough to be seen from across the yard, hangs, and crashes down.
