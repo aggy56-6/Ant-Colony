@@ -316,16 +316,29 @@ local function goal(id, small, n)
 	end
 end
 
--- name, action, state tweak, film: { frames, what happens at each frame, seconds between them }
-local SHOTS = {
-	{
-		"loading",
+-- The loading screen `at` seconds after it began, on the player's "first" visit, by "day" or by "night".
+local function loading(name, visit, at)
+	return {
+		name,
 		function(w)
 			w.h:shared("Net", w.env)
+			w.player:SetAttribute("Visit", visit)
+			w.player:SetAttribute("ClientReady", true)
 			w.env.spawn(w.env.load(w.h:service("ReplicatedFirst"):FindFirstChild("Loading", true)))
-			w.h:advance(0.2, 1 / 30)
+			w.h:advance(at, 1 / 30)
 		end,
-	},
+		exact = true,
+	}
+end
+
+-- name, action, state tweak, film: { frames, what happens at each frame, seconds between them }
+local SHOTS = {
+	loading("loading", "first", 1.4),
+	loading("loading_early", "first", 0.3),
+	loading("loading_late", "first", 2.95),
+	loading("moonlight", "night", 1.4),
+	loading("moonlight_early", "night", 0.3),
+	loading("moonlight_late", "night", 2.95),
 	{ "hud", function() end },
 	{
 		"hud_chat", -- a grey box where Roblox's chat window opens, and its round buttons in the bar
@@ -1732,7 +1745,7 @@ local function stage(shot, size, still)
 	}
 	shot[2](w)
 	local film = shot[4]
-	h:advance(if film then 0.02 else 3, 1 / 30)
+	h:advance(if film or shot.exact then 0.02 else 3, 1 / 30)
 	local count = if film then film[1] else 1
 	local frames, at = if type(count) == "function" then count(w) else count, 0
 	function w.frame()

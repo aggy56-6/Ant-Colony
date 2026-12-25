@@ -273,7 +273,21 @@ function draw(n, parent, s) {
     if (ch > h + 1 && bar) { const b = document.createElement("div"); b.style.cssText = `position:absolute;right:0;width:${bar}px;border-radius:${bar}px;top:${oy / ch * h}px;height:${h * h / ch}px;background:${css(p.ScrollBarImageColor3)}`; el.append(b); } }
   else if (p.ClipsDescendants) el.style.overflow = "hidden";
   for (const k of n.kids) if (isGui(k) && k.p.Visible) draw(k, into, q);
+  if (n.class === "CanvasGroup" && grad && grad.Enabled && !grad.Rotation) tint(el, grad, w);
 }
+// The gradient of a CanvasGroup multiplies the finished picture of its children: one tinted copy per run of one colour.
+function tint(el, grad, w) {
+  const at = t => { t = Math.max(0, Math.min(1, t - (grad.Offset?.[0] ?? 0))); const k = grad.Color; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const f = (t - k[i-1][0]) / (k[i][0] - k[i-1][0] || 1); return k[i-1][1].map((v, j) => v + (k[i][1][j] - v) * f); } return k.at(-1)[1]; };
+  const runs = []; for (let x = 0; x < Math.ceil(w); x++) { const c = at((x + .5) / w).map(v => v.toFixed(3)).join(" "); if (runs.at(-1)?.c === c) runs.at(-1).to = x + 1; else runs.push({ c, from: x, to: x + 1 }); }
+  const kids = [...el.childNodes]; el.replaceChildren(); el.style.background = "none";
+  for (const { c, from, to } of runs) {
+    const id = "tint" + tint.n++, [r, g, b] = c.split(" "), copy = document.createElement("div");
+    copy.innerHTML = `<svg width="0" height="0" style="position:absolute"><filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix values="${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0"/></filter></svg>`;
+    copy.style.cssText = `position:absolute;inset:0;filter:url(#${id});clip-path:inset(0 ${w - to}px 0 ${from}px)`;
+    copy.append(...kids.map(k => k.cloneNode(true))); el.append(copy);
+  }
+}
+tint.n = 0;
 function fix(n) { n.kids = arr(n.kids); n.kids.forEach(fix); }
 window.draw = async (shot, check) => {
   stage.innerHTML = ""; stage.style.width = shot.width + "px"; stage.style.height = shot.height + "px";
