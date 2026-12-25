@@ -1,5 +1,5 @@
 --!strict
--- The leaderboard at the top right: every colony in the yard with its Sugar, soldiers and land, the richest first.
+-- The leaderboard at the top right: every colony in the yard with its Sugar, Power and land, the richest first.
 -- Wild colonies stand at the end, marked, with their land only: nobody counts the rest of what they have.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,12 +29,13 @@ export type Row = {
 	mine: boolean,
 	prestige: number,
 	sugar: number,
-	soldiers: number,
+	power: number,
 	land: number,
 }
 export type Ranking = {
 	root: Frame,
 	paint: () -> (), -- draws what changed; call it a few times a second
+	force: (boolean) -> (), -- open whatever the player chose, for a lesson
 	fold: (boolean) -> (), -- out of the way of something else, without forgetting the player's choice
 	height: () -> number,
 	open: () -> boolean,
@@ -73,7 +74,7 @@ function Ranking.rows(me: Types.PlayerState, world: Types.WorldState, localId: s
 				mine = id == localId,
 				prestige = if leader then leader.prestige or 0 else 0,
 				sugar = if id == localId then math.floor(me.sugar) elseif leader then leader.sugar else 0,
-				soldiers = if leader then leader.soldiers or 0 else 0,
+				power = if id == localId then me.derived.power elseif leader then leader.power or 0 else 0,
 				land = if leader then leader.conquered else held[id] or 0,
 			})
 		end
@@ -96,8 +97,8 @@ local MEDALS = { Color3.fromRGB(255, 214, 74), Color3.fromRGB(214, 226, 240), Co
 -- right edge and width of the numbers in a row
 local COLUMNS = {
 	{ title = "★", right = 184, width = 40 }, -- prestige
-	{ title = "Sugar", right = 104, width = 82 },
-	{ title = "Army", right = 54, width = 44 },
+	{ title = "Sugar", right = 112, width = 72 },
+	{ title = "Power", right = 52, width = 58 },
 	{ title = "Land", right = 8, width = 40 },
 }
 
@@ -113,7 +114,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		Position = UDim2.new(1, -14, 0, 10),
 		Size = UDim2.fromOffset(WIDTH, 0),
 	})
-	local isOpen, folded = if chosen == nil then not compact else chosen, false
+	local isOpen, folded, forced = if chosen == nil then not compact else chosen, false, false
 	local rowsShown = 0
 	local panel = Ui.frame({
 		Name = "Panel",
@@ -153,6 +154,10 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		ZIndex = 3,
 		Parent = panel,
 	}, 3)
+
+	-- The player's own Power, from the head of its column down to their row
+	local power = Ui.frame({ Name = "OwnPower", Visible = false, Parent = panel })
+	Guide.mark("power", power)
 
 	local place: TextLabel? = nil -- the phone's button shows the player's own place
 	local lay: () -> ()
@@ -209,10 +214,13 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 
 	-- Folding away for a moment does not count, so what hangs below stays where it is.
 	local function height(): number
-		return if compact then View.touch else HEAD + (if isOpen then rowsShown * rowHeight + 6 else 0)
+		return if compact
+			then View.touch
+			else HEAD + (if isOpen or forced then rowsShown * rowHeight + 6 else 0)
 	end
 	lay = function()
-		local open = isOpen and not folded
+		local open = (isOpen or forced) and not folded
+		power.Visible = open
 		panel.Visible = open or not compact
 		list.Visible = open
 		panel.Size = UDim2.new(1, 0, 0, HEAD + (if open then rowsShown * rowHeight + 6 else 0))
@@ -299,7 +307,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 
 	local mine: number? = nil -- the place the player had last time
 	local dirty = true
-	for _, path in { "me.sugar", "world.leaders", "world.plots", "world.territories" } do
+	for _, path in { "me.sugar", "me.derived", "world.leaders", "world.plots", "world.territories" } do
 		trove:add(State.observe(path, function()
 			dirty = true
 		end))
@@ -320,7 +328,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 				else {
 					if row.prestige > 0 then `★{row.prestige}` else "-",
 					Format.short(row.sugar),
-					tostring(row.soldiers),
+					Format.short(row.power),
 					tostring(row.land),
 				}
 			for j, value in values do
@@ -373,6 +381,11 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 					then ""
 					else `rbxthumb://type=AvatarHeadShot&id={row.id}&w=48&h=48`
 			end
+			if row.mine then
+				local c = COLUMNS[3]
+				power.Position = UDim2.new(1, -c.right - c.width, 0, 8) -- the light leaves some room around it
+				power.Size = UDim2.fromOffset(c.width - 6, HEAD - 8 + i * rowHeight - 4)
+			end
 			if place and row.mine then
 				write(place, `#{i}`)
 			end
@@ -403,9 +416,15 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 				lay()
 			end
 		end,
+		force = function(on)
+			if on ~= forced then
+				forced = on
+				lay()
+			end
+		end,
 		height = height,
 		open = function()
-			return isOpen and not folded
+			return (isOpen or forced) and not folded
 		end,
 	}
 end

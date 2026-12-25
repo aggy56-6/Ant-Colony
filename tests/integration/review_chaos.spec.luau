@@ -761,6 +761,7 @@ local function run(t, minutes, seed)
 		local c = Colonies.get(seats[i].player)
 		owned[seats[i].id] = census(c.data)
 		endow(c)
+		c.data.stats.power = h:shared("Config/Minigames").POWER -- the Ant Games are open
 		if i % 2 == 1 then -- fair game for wild colonies
 			c.data.settings.tutorial, c.data.protection = 100, 0
 		end

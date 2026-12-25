@@ -210,7 +210,11 @@ local function restat(colony: Colony)
 	end
 	local cap = math.floor(colony:stat("soldiers.cap"))
 	colony:derive("soldierCap", cap)
-	colony:derive("power", math.round((UnitService.strength(colony))))
+	local power = math.round((UnitService.strength(colony)))
+	colony:derive("power", power)
+	if ColonyService.get(colony.player) == colony and power > (colony.data.stats.power or 0) then
+		colony:set({ "stats", "power" }, power) -- the most a player ever had, which opens the Ant Games
+	end
 	disband(force, cap)
 end
 

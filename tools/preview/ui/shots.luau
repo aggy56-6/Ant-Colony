@@ -638,13 +638,13 @@ local SHOTS = {
 		end,
 	},
 	-- the tutorial itself: walk.sh
-	{ "goal_open", function() end, goal("soldiers_5", false, 0.6) },
+	{ "goal_open", function() end, goal("power", false, 0.6) },
 	{ "goal_long", function() end, goal("legendary", false, 0) },
-	{ "goal_small", function() end, goal("soldiers_5", true, 0.6) },
+	{ "goal_small", function() end, goal("power", true, 0.6) },
 	{ "goal_small_most", function() end, goal("mythic", true, 0) },
 	{ "goal_ready", function() end, goal("mythic", false, 1) },
 	{ "goal_small_ready", function() end, goal("mythic", true, 1) },
-	{ "goal_small_shop", screen("shop"), goal("soldiers_5", true, 0.6) },
+	{ "goal_small_shop", screen("shop"), goal("power", true, 0.6) },
 	{
 		"hud_boss",
 		function() end,
@@ -1064,6 +1064,14 @@ local SHOTS = {
 		screen("games"),
 		function(me)
 			me.queens.owned, me.minigames.ready = {}, {}
+		end,
+	},
+	{
+		"games_locked", -- too little Power yet
+		screen("games"),
+		function(me)
+			me.queens.owned, me.minigames.ready, me.minigames.best, me.trial.score = {}, {}, {}, 0
+			me.stats.power = 222
 		end,
 	},
 	{

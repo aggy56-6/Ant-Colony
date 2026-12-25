@@ -368,7 +368,7 @@ Tips.list = {
 		icon = "queens",
 		text = {
 			mouse = "Click the top of the leaderboard to fold it away",
-			touch = "Tap the crown to see the richest colonies",
+			touch = "Tap the crown to see everyone's Power",
 			gamepad = "Choose the top of the leaderboard to fold it away",
 		},
 		learn = { "ranking" },

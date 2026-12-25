@@ -70,6 +70,9 @@ local function obey(w)
 	elseif now.hold then
 		h:fire(w.Guide.find("action"), "MouseButton1Down")
 		return "hold"
+	elseif now.show then
+		h:fire(w.Guide.find("action"), "Activated")
+		return "action"
 	elseif w.Guide.aimed then
 		local name = w.Guide.aimed
 		if name == "run" then
@@ -194,6 +197,7 @@ return {
 				"camp",
 				"learn_conquered",
 				"buyNext",
+				"power",
 			}
 		do
 			t.ok(reached[met], `meets {met}`)
@@ -211,7 +215,8 @@ return {
 		t.eq(w.gui:FindFirstChild("BeaconArrow"), nil)
 		t.ok(w.gui.Hud.Root.Hud.Goal.Visible, "a goal takes over")
 		t.ok(w.gui.Hud.Root.Hud.Left.Visible, "with the first menus")
-		t.eq(w.gui.Hud.Root.Hud.Ranking.Visible, false, "the rest comes later")
+		t.ok(w.gui.Hud.Root.Hud.Ranking.Visible, "the leaderboard stays, with the Power it told of")
+		t.eq(w.gui.Hud.Root.Hud.Message.Visible, false, "the rest comes later")
 		h:assertClean()
 	end,
 
@@ -241,10 +246,10 @@ return {
 			end
 			return table.concat(names, " ")
 		end
-		for _, name in { "Travel", "Left", "Gifts", "Goal" } do
+		for _, name in { "Travel", "Left", "Gifts", "Goal", "Ranking" } do
 			t.eq(hud[name].Visible, true, name)
 		end
-		for _, name in { "Ranking", "MoreLand", "Message" } do
+		for _, name in { "MoreLand", "Message" } do
 			t.eq(hud[name].Visible, false, `{name} waits`)
 		end
 		t.eq(menus(), "Shop Quests")

@@ -97,7 +97,9 @@ function MinigameService.enter(colony: Colony, id: string, over: () -> ()): stri
 	if before then
 		before.over() -- whatever the device forgot about
 	end
-	if Minigames.locked(Minigames.byId[id], colony.data.queens.owned) then
+	if not Minigames.unlocked(colony.data :: any) then
+		return `Reach {Minigames.POWER} Power to play! Build more barracks`
+	elseif Minigames.locked(Minigames.byId[id], colony.data.queens.owned) then
 		return "You need a queen to play this"
 	end
 	local wait = Minigames.readyAt(colony.data.minigames.ready, id) - Clock.now()
@@ -134,6 +136,9 @@ end
 
 -- For developers and tests: every game can be played now.
 function MinigameService.rest(colony: Colony)
+	if not Minigames.unlocked(colony.data :: any) then
+		colony:set({ "stats", "power" }, Minigames.POWER)
+	end
 	colony:set({ "minigames", "ready" }, {})
 end
 

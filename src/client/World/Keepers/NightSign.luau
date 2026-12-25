@@ -12,7 +12,8 @@ local Ui = require(Client.UI.Ui)
 
 export type NightSign = {
 	-- `distance`: studs from the camera; `seconds`: until the market opens or closes, nil = that is not foreseen
-	update: (distance: number, open: boolean, seconds: number?) -> (),
+	-- `note`: said instead, while something else than time is missing
+	update: (distance: number, open: boolean, seconds: number?, note: string?) -> (),
 }
 local REACH = 220
 local LAST_CALL = 60 -- seconds
@@ -51,7 +52,10 @@ local LOOKS = {
 local NightSign = {}
 
 -- Everything is in shares of the parent, so the sign shrinks with distance like the stall under it.
-function NightSign.draw(parent: Instance, which: string?): (open: boolean, seconds: number?) -> ()
+function NightSign.draw(
+	parent: Instance,
+	which: string?
+): (open: boolean, seconds: number?, note: string?) -> ()
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.24, 0)
 	local look = LOOKS[which or "night"]
@@ -94,8 +98,8 @@ function NightSign.draw(parent: Instance, which: string?): (open: boolean, secon
 		BackgroundTransparency = 0.25,
 		Parent = plate,
 	}, { well :: any, time })
-	return function(open, seconds)
-		local text = if open then look.leaves else look.back
+	return function(open, seconds, note)
+		local text = note or if open then look.leaves else look.back
 		if seconds then
 			text ..= " " .. Format.time(seconds)
 		end
@@ -131,17 +135,17 @@ function NightSign.new(at: Vector3, which: string?): NightSign
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
-	local write: ((open: boolean, seconds: number?) -> ())? = nil -- painted when somebody first comes near
+	local write: ((open: boolean, seconds: number?, note: string?) -> ())? = nil -- painted when somebody first comes near
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui") -- not in a folder, which a respawn would empty
 	return {
-		update = function(distance, open, seconds)
+		update = function(distance, open, seconds, note)
 			local near = distance < REACH
 			if gui.Enabled ~= near then
 				gui.Enabled = near
 			end
 			if near then
 				write = write or NightSign.draw(gui, which);
-				(write :: any)(open, seconds)
+				(write :: any)(open, seconds, note)
 			end
 		end,
 	}
