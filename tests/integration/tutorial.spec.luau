@@ -2,6 +2,7 @@
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
 local arrange = require("../support/layout")
+local stall = require("../support/stall")
 local PHONE = roblox.Vector2.new(812, 375)
 local Enum = roblox.Enum
 
@@ -89,6 +90,8 @@ local function obey(w)
 			h:fire(bubble, "Activated")
 		end
 		return "label"
+	elseif now.open and not w.gui.Windows.Root:FindFirstChild("Panel") then
+		return stall(h, h:env("client", w.player), w.player) and "stall"
 	end
 	return nil
 end
@@ -186,6 +189,7 @@ return {
 		print("  " .. table.concat(order, ", "))
 		t.ok(reached.done, "finished")
 		t.eq(sold[1], "sell", "to the market first")
+		t.ok(table.find(sold, "stall"), "the player opens the stall")
 		t.eq(sold[#sold], "sellAll", "and sold at the merchant")
 		for _, met in
 			{
@@ -664,7 +668,7 @@ return {
 		again("collect")
 		ok("CollectAll")
 		again("sell")
-		ok("Teleport", "market")
+		ok("Teleport", "sell")
 		ok("Sell")
 		again("gift")
 		ok("ClaimWelcome")

@@ -1102,7 +1102,11 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "sell",
 			part = 4,
 			icon = "sugar",
-			text = "Now sell it! You get Sugar. Sugar is your money.",
+			text = "Now sell your goods! Click Sell. You get Sugar, your money.",
+			on = {
+				touch = "Now sell your goods! Tap Sell. You get Sugar, your money.",
+				gamepad = "Now sell your goods! Press Sell. You get Sugar, your money.",
+			},
 			inside = "Sell all your goods!",
 			open = "sell",
 			tab = "sell",

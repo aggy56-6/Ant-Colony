@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent
 local Game = require(Shared.Config.Game)
+local Kiosks = require(Shared.Config.Kiosks)
 local Territories = require(Shared.Config.Territories)
 local Bridge = require(Client.Bridge)
 local Shake = require(Client.Effects.Shake)
@@ -17,6 +18,7 @@ local Actions = require(Client.UI.Actions)
 local Facts = require(Client.UI.Facts)
 local Guide = require(Client.UI.Guide)
 local Lesson = require(Client.UI.Lesson)
+local Market = require(Client.UI.Market)
 local Ui = require(Client.UI.Ui)
 local View = require(Client.UI.View)
 local Beacon = require(Client.World.Beacon)
@@ -200,6 +202,15 @@ function Escort.run(slot: string, course: Course)
 		end
 	end
 
+	-- The stall that has the window of a step, if that window is still to be opened.
+	local function stall(s: Facts.Step): Kiosks.Kiosk?
+		return if s.open and opened ~= s.open then Market.stallOf(s.open) else nil
+	end
+	-- The thing to press in the window of a step.
+	local function inWindow(s: Facts.Step): string?
+		return s.press or (if s.buy then "buy:" .. s.buy elseif s.key == "sell" then "sellAll" else nil)
+	end
+
 	-- The button to press now, and the place in the yard to look at or walk to.
 	local function targets(s: Facts.Step): (string?, Beacon.Target?)
 		local function home(): (string?, Beacon.Target?)
@@ -231,24 +242,24 @@ function Escort.run(slot: string, course: Course)
 					height = v.height + (if v.def.material then LABEL - 1.5 else 1),
 					radius = v.half + 1.5,
 				}
-		elseif s.key == "sell" then
-			-- to the market first, and there the merchant's own button
-			return if Guide.find("sellAll") then "sellAll" else "sell", nil
 		elseif s.lead then
 			return if Pointer.kind() == "touch" and not running then "run" else nil,
 				{ at = s.lead, height = 16, radius = s.radius or 26 }
-		elseif s.open and not s.buy then
-			if opened ~= s.open then
+		elseif s.open then
+			local thing, kiosk = inWindow(s), stall(s)
+			if thing and Guide.find(thing) then
+				return thing, nil
+			elseif kiosk then -- its button brings them to the stall, and there the stall is what to press
+				if not Market.at(kiosk.id) then
+					return kiosk.guide, nil
+				end
+				return nil, { at = Kiosks.place(kiosk), height = 17, radius = 9 }
+			elseif opened ~= s.open then
 				return s.point, nil
-			elseif s.press and Guide.find(s.press) then
-				return s.press, nil
 			end
 			return if s.action then "action" else nil, nil
 		elseif s.action then
 			return if s.hold or s.soft then nil else s.show or "action", nil
-		elseif s.buy then
-			local button = "buy:" .. s.buy
-			return if Guide.find(button) then button else "buy", nil
 		elseif s.point then
 			return s.point, nil
 		elseif s.key == "march" then
@@ -363,10 +374,11 @@ function Escort.run(slot: string, course: Course)
 			end
 			over = if course.paused and course.paused() then "dialog" else covering()
 			local button, place = targets(now)
-			if over == "window" and now.open == opened and now.press then -- on another page of it, perhaps
-				astray = if Guide.find(now.press) then 0 else astray + THINK
+			local thing = inWindow(now)
+			if over == "window" and now.open == opened and thing then -- on another page of it, perhaps
+				astray = if Guide.find(thing) then 0 else astray + THINK
 				if astray >= LOST_TAB then
-					Bridge.open:Fire(now.open, now.detail)
+					Bridge.open:Fire(now.open, now.detail or now.tab)
 				end
 			end
 			if
@@ -415,6 +427,7 @@ function Escort.run(slot: string, course: Course)
 						then "inside"
 						elseif mode == "place" then "placing"
 						elseif (now.place or now.building) and not atHome() then "away"
+						elseif place and stall(now) then "stall"
 						else nil
 				)
 				local spot: Lesson.Spot = if over then "bottom" elseif mode then "top" else "low"

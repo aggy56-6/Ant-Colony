@@ -15,6 +15,7 @@ local Art = require(UI.Art)
 local Icons = require(UI.Icons)
 local Loot = require(UI.Loot)
 local Motion = require(UI.Motion)
+local Passes = require(UI.Passes)
 local Store = require(UI.Store)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -459,7 +460,10 @@ local function packs(ctx: Window.Context, currency: string)
 end
 
 local function build(ctx: Window.Context)
-	if ctx.tab == "sugar" or ctx.tab == "amber" then
+	if ctx.tab == "passes" then
+		Passes.build(ctx)
+		return
+	elseif ctx.tab == "sugar" or ctx.tab == "amber" then
 		packs(ctx, ctx.tab)
 		return
 	end
@@ -477,6 +481,7 @@ return {
 	width = 1300,
 	tabs = {
 		{ id = "deals", tone = "plum", sign = "*", label = "Deals", icon = "starter" },
+		{ id = "passes", tone = "berry", sign = "x", label = "Passes", icon = "flag" },
 		{ id = "boosts", tone = "leaf", sign = "+", label = "Boosts", icon = "speed" },
 		{ id = "sugar", tone = "dew", sign = "•", label = "Sugar", icon = "sugar" },
 		{ id = "amber", tone = "honey", sign = "o", label = "Amber", icon = "amber" },

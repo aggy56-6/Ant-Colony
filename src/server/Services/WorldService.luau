@@ -1,6 +1,6 @@
 --!strict
 -- Lights the yard and makes sure there is one. A yard saved into the place wins, so it can be edited by hand; one from
--- before the challenge or the wishing well gets them added.
+-- before the challenge, the wishing well or the pass booth gets them added.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -21,6 +21,9 @@ function WorldService.Init()
 	end
 	if not saved:FindFirstChild("Well") then
 		WorldModel.well(saved)
+	end
+	if not saved:FindFirstChild("Passes") then
+		WorldModel.booth(saved)
 	end
 	WorldModel.trim(saved)
 	local version = saved:GetAttribute("Version")

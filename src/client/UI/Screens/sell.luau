@@ -374,7 +374,7 @@ local function build(ctx: Window.Context)
 		if Market.here() then
 			Actions.send(button, sold, "Sell")
 		else
-			Market.sell(button)
+			Market.go("sell", "sell", button)
 		end
 	end, Icons.at("sugar", 44))
 	Guide.mark("sellAll", sellAll.root)

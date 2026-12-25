@@ -14,6 +14,7 @@ local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
+local Market = require(UI.Market)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -211,7 +212,7 @@ local function build(ctx: Window.Context)
 		Size = UDim2.fromOffset(260, View.touch),
 		Parent = empty,
 	}, function()
-		Bridge.open:Fire("shop")
+		Market.go("shop")
 	end)
 
 	type Entry = { card: Cards.Card, pin: Ui.Button }

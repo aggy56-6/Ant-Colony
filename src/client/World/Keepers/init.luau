@@ -1,5 +1,5 @@
 --!strict
--- Brings the keepers of the Market Log to life: idle habits, a look and a greeting for whoever comes near, and the
+-- Brings the keepers of the Market Log and of the pass booth to life: idle habits, a look and a greeting for whoever comes near, and the
 -- moth's flight in and out with the Night Market. The server only says whether the market is open; everything here is
 -- drawn on this device alone, and rests when nobody can see it.
 local Players = game:GetService("Players")
@@ -32,6 +32,7 @@ type Phase = "gone" | "in" | "here" | "out"
 
 local NAMES = { "Snail", "Beetle", "Queen", "Moth" }
 local FLY_IN, SETTLE = 4.6, 1.2 -- seconds in the air, then to fold the wings
+local BULB, LIT = Color3.fromRGB(150, 112, 60), Color3.fromRGB(255, 240, 190) -- the lights round the pass booth's sign
 local STRETCH, FLY_OUT = 1.1, 4.2 -- seconds of limbering up, then in the air
 local LANDS, LEAVES = 1.7, 2 -- how fast it slows down at the pad and gathers speed from it
 local FADE = 0.93 -- of the way up: beyond it the moth melts into the sky
@@ -295,6 +296,34 @@ function Keepers.open(market: Instance)
 		end
 	end
 
+	-- The booth with the passes is a model of its own, which may come later than the market.
+	local bulbs: { BasePart } = {}
+	local lightAt = -1
+	task.spawn(function()
+		local booth = (market.Parent :: Instance):WaitForChild("Passes", 60)
+		local model = booth and booth:WaitForChild("Mantis", 60)
+		if not booth or not model then
+			return
+		end
+		enter("Mantis", model :: Model)
+		for i = 1, 40 do
+			local bulb = booth:FindFirstChild("Bulb" .. i)
+			if bulb then
+				table.insert(bulbs, bulb :: BasePart)
+			end
+		end
+	end)
+	-- Every third one is out, and the gap runs round.
+	local function shine(t: number)
+		local at = t * 4 // 1 % 3
+		if at ~= lightAt then
+			lightAt = at
+			for i, bulb in bulbs do
+				bulb.Color = if (i + at) % 3 == 0 then BULB else LIT
+			end
+		end
+	end
+
 	State.observe("me.settings.lowDetail", function(value)
 		lowDetail = value == true
 	end)
@@ -398,6 +427,9 @@ function Keepers.open(market: Instance)
 				continue
 			end
 			keeper.rested = false
+			if keeper.name == "Mantis" then
+				shine(t)
+			end
 			keeper.yaw += (keeper.wants - keeper.yaw) * math.min(1, dt * every * 4)
 			senses.yaw = keeper.yaw
 			local hello = (t - keeper.greetedAt) / HELLO

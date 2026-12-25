@@ -440,7 +440,7 @@ local function run(t, minutes, seed)
 			request(i, "SetSetting", pick({ "autoSellAt", "music", "junk" }), rng:NextNumber(0, 2))
 		end,
 		Teleport = function(i)
-			request(i, "Teleport", pick({ "home", "market", "picnic" }))
+			request(i, "Teleport", pick({ "home", "shop", "picnic" }))
 		end,
 		Ready = function(i)
 			request(i, "Ready")

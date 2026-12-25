@@ -15,6 +15,7 @@ local Calm = require(Client.Calm)
 local State = require(Client.State)
 local EventPopup = require(Client.UI.EventPopup)
 local Facts = require(Client.UI.Facts)
+local Market = require(Client.UI.Market)
 local Travel = require(Client.UI.Travel)
 local Ui = require(Client.UI.Ui)
 local View = require(Client.UI.View)
@@ -134,7 +135,7 @@ local function ofNight(): News
 				text = "Look!",
 				press = function()
 					put()
-					Bridge.open:Fire("nightMarket")
+					Market.go("nightMarket")
 				end,
 			},
 		},
