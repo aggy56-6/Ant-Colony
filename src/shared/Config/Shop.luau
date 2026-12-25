@@ -198,7 +198,7 @@ local products: { Product } = {
 	{
 		key = "boost_sugar_60",
 		id = Ids.products.boost_sugar_60,
-		robux = 15,
+		robux = 9,
 		name = "Double Sugar 1 hour",
 		group = "boost",
 		desc = "",
@@ -216,7 +216,7 @@ local products: { Product } = {
 	{
 		key = "boost_speed_60",
 		id = Ids.products.boost_speed_60,
-		robux = 15,
+		robux = 9,
 		name = "Double Speed 1 hour",
 		group = "boost",
 		desc = "",
@@ -234,7 +234,7 @@ local products: { Product } = {
 	{
 		key = "boost_dig_60",
 		id = Ids.products.boost_dig_60,
-		robux = 15,
+		robux = 9,
 		name = "Double Digging 1 hour",
 		group = "boost",
 		desc = "",
