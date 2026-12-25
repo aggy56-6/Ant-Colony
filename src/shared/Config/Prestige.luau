@@ -7,10 +7,10 @@ export type Reward = { buildings: { [string]: number }?, eggs: { [string]: numbe
 
 local Prestige = {
 	-- Sugar from sales since the last prestige that each one asks for, and how many times more every one after the last.
-	-- Skills stay learned and boosts add up, so the same time brings far more: about 9 h of play for the first, rising
-	-- gently to about 20 h.
-	NEEDS = { 1e10, 6e10, 4e11, 2.5e12, 1.5e13, 9e13, 5e14, 3e15, 1.7e16, 1e17 },
-	GROWTH = 4,
+	-- Skills stay learned and boosts add up, so the same time brings far more. Three bots needed about 9 h of play for the
+	-- first, 12 to 15 h for most and 20 h for the tenth; luck with the shop moves a single one by half.
+	NEEDS = { 5e9, 3e10, 1.1e11, 5e11, 4e12, 4e13, 2.5e14, 3e15, 1.2e16, 2.5e16 },
+	GROWTH = 1.15, -- a full yard earns evenly, so from there on time grows nearly as fast as the price
 	-- One for each of the first ten levels, paid once
 	ROADMAP = {
 		{ eggs = { silver = 1 } },
