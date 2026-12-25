@@ -55,8 +55,8 @@ $words = @( # picture, from, to, height of its middle
 	@('prosper', ($at.market + 0.7), ($at.race - 0.45), 0.76),
 	@('compete', ($at.race + 0.05), ($at.arena - 0.05), 0.92),
 	@('survive', ($at.arena + 0.1), ($at.boss - 0.1), 0.76),
-	@('name', ($at.empire + 0.9), $total, 0.42),
-	@('play', ($at.empire + 1.4), $total, 0.70)
+	@('name', ($at.empire + 0.9), $total, 0.40),
+	@('play', ($at.empire + 1.4), $total, 0.76)
 )
 . "$PSScriptRoot\hits.ps1" # $hits: effect, when, volume, side (-1 left to 1 right), seconds it swells and fades (a pass)
 if ($Show -eq 'none') { $words = @() } elseif ($Show -eq 'name') { $words = @($words | Where-Object { $_[0] -eq 'name' }) }
@@ -65,7 +65,7 @@ $zoom = 1
 if ($Tall) {
 	$zoom = 0.76
 	foreach ($w in $words) {
-		if ($w[0] -eq 'name') { $w[0] = 'name_tall'; $w[3] = 0.36 } elseif ($w[0] -eq 'play') { $w[3] = 0.58 } elseif ($w[0] -eq 'compete') { $w[3] = 0.86 } else { $w[3] = 0.74 }
+		if ($w[0] -eq 'name') { $w[0] = 'name_tall'; $w[3] = 0.36 } elseif ($w[0] -eq 'play') { $w[3] = 0.64 } elseif ($w[0] -eq 'compete') { $w[3] = 0.86 } else { $w[3] = 0.74 }
 	}
 }
 $graph = "$work\graph.txt"

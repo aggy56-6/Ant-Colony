@@ -114,7 +114,7 @@ video folder. About three minutes each; two at a time worked.
 - Film in the copy, never in the real game. `trailer` is never merged into the main game; game updates may be merged into
   `trailer`.
 - Always the highest quality (Level21). If the computer is too slow, film slower; never lower the quality.
-- Under 30 seconds. "Ant Colony" on the end card. No raids, lessons or new events.
+- Under 30 seconds. "Build an Ant Colony!" (the name of the game) on the end card. No raids, lessons or new events.
 - Transitions matter most: the skill tree move where it is needed, plain cuts where it has to be quick.
 - Scripted scenes mixed with real gameplay. Precise sound is important, and ElevenLabs may be used freely; say what was
   made with it.

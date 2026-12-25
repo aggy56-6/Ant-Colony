@@ -37,6 +37,6 @@ function Draw([string]$name, [string]$text, [int]$size, [int]$edge) {
 	"$name ${w}x$h"
 }
 foreach ($word in 'BUILD', 'GROW', 'HATCH', 'COMPETE', 'FIGHT', 'PROSPER', 'SURVIVE') { Draw $word.ToLower() $word 210 15 }
-Draw 'name' 'Ant Colony' 265 18
-Draw 'name_tall' "Ant`nColony" 330 22
+Draw 'name' "Build an`nAnt Colony!" 225 18
+Draw 'name_tall' "Build an`nAnt`nColony!" 290 22
 Draw 'play' 'Play now' 130 11
