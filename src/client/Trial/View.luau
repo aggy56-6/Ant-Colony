@@ -464,6 +464,7 @@ function View.new(colour: Color3, entry: Logic.Entry): View
 			local f = followers[id]
 			if f then
 				f.struckAt = now
+				Bridge.soundAt:Fire(if what == "shoot" then "helpspit" else "helpbite", world(x, 1, z))
 				if what == "shoot" then
 					local from = f.rig.at.Position + Vector3.new(0, 1.6, 0)
 					local to = world(x, 1.6, z)

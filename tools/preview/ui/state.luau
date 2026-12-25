@@ -184,6 +184,7 @@ return function(h, shared)
 		eggs = {},
 		member = { day = 0, was = false },
 		groupGift = { readyAt = 0, count = 0 },
+		well = { round = 0, thrown = 0, base = 0 },
 		kept = { honeypot_vault = 1, sentry_mound = 1, beetle_stable = 1, pebble_mine = 1, spore_archive = 2 },
 		dug = { honeypot_vault = 1, beetle_stable = 1, queens_court = 1 },
 		everBuilt = {},
@@ -246,6 +247,7 @@ return function(h, shared)
 		plots = {},
 		territories = {},
 		leaders = {},
+		well = { coins = 12, by = "3", name = "Maple" },
 		raids = {},
 		allies = { ["1"] = { ["2"] = true }, ["2"] = { ["1"] = true } },
 	}
@@ -261,6 +263,7 @@ return function(h, shared)
 			kills = 12,
 			conquered = tonumber(o[1]),
 			soldiers = 7 * tonumber(o[1]),
+			prestige = (tonumber(o[1]) or 0) * 3 % 7,
 		}
 	end
 	world.plots["6"] = {

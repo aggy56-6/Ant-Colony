@@ -177,7 +177,7 @@ return {
 		t.eq(c.data.kept.bullet_den, nil)
 	end,
 
-	["old saves keep their gifts and as many buildings as they made purchases"] = function(t)
+	["old saves keep their gifts, and nothing is guessed on top"] = function(t)
 		local h = boot()
 		local saved = h:serverModule("Data/Template").new(0)
 		saved.kept, saved.prestige = nil, nil
@@ -188,13 +188,48 @@ return {
 		local plain = h:serverModule("Data/Template").upgrade(h:shared("Net/Patch").clone(saved), 100)
 		t.eq(plain.kept, { soldier_den = 1, golden_vault = 2 })
 		t.eq(plain.prestige.level, 0)
-		saved.receipts = { "a", "b" }
-		saved.wishes = { Legendary = "spore_archive" }
-		local paid = h:serverModule("Data/Template").upgrade(saved, 100)
-		t.eq(
-			paid.kept,
-			{ soldier_den = 1, golden_vault = 2, spore_archive = 2, moonwell = 1, glowworm_den = 1 }
-		)
+	end,
+
+	["Mythics that were guessed into the permanent stash become ordinary ones"] = function(t)
+		local h = boot()
+		local Template, Permanent = h:serverModule("Data/Template"), h:shared("Logic/Permanent")
+		local mythic = {}
+		for _, def in h:shared("Config/Buildings").list do
+			if def.rarity == "Mythic" and def.shop and not def.keep and #mythic < 3 then
+				table.insert(mythic, def.id)
+			end
+		end
+		local function save(level)
+			local s = Template.new(0)
+			s.version, s.prestige.level = 2, level
+			s.inventory = { pebble_mine = 1, [mythic[1]] = 1, [mythic[2]] = 1 }
+			s.buildings["9"] = {
+				id = mythic[3],
+				x = 1,
+				z = 1,
+				rot = 0,
+				built = true,
+				stored = 0,
+				lastTick = 0,
+				stays = true,
+			}
+			s.kept = { pebble_mine = 1, [mythic[1]] = 1, [mythic[2]] = 1, [mythic[3]] = 1 }
+			s.dug = { [mythic[3]] = 1 }
+			return s
+		end
+		local fresh = Template.upgrade(save(0), 100)
+		t.eq(fresh.kept, { pebble_mine = 1 }, "a prize of the group's gift stays")
+		t.eq(fresh.inventory[mythic[1]], 1, "nothing is taken away")
+		t.eq(fresh.buildings["9"].stays, nil)
+		t.eq(fresh.dug[mythic[3]], nil)
+		t.eq(Permanent.copies(fresh, mythic[3]).count, 0)
+		local risen, left = Template.upgrade(save(1), 100), 0
+		for _, id in mythic do
+			left += risen.kept[id] or 0
+		end
+		t.eq(left, 1, "one prestige, one pick")
+		local again = h:shared("Net/Patch").clone(risen)
+		t.eq(Template.upgrade(again, 200).kept, risen.kept, "only once")
 	end,
 
 	["luck grows by multiplying and stays within bounds"] = function(t)

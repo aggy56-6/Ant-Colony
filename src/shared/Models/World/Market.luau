@@ -503,7 +503,7 @@ return function(m: Model, rng: Random)
 			5 + i % 3 * 2
 		)
 	end
-	for i, p in { V(-62, 0, -52), V(126, 0, -20), V(-86, 0, 24), V(92, 0, 26), V(-30, 0, 58), V(34, 0, 60) } do
+	for i, p in { V(-34, 0, -62), V(126, 0, -20), V(-86, 0, 24), V(92, 0, 26), V(-30, 0, 58), V(34, 0, 60) } do
 		Props.grass(m, C(p), rng, 24, 5)
 		if i > 3 then
 			Props.daisy(m, C(p + V(12, 0, 4)), rng, 40, rgb(255, 250, 244))

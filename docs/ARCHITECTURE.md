@@ -170,7 +170,7 @@ Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab 
 
 ## Workers
 
-Every forager has `jobs` (2 for the first Commons, 29 to 56 for Epics, 740 for the Titan) and makes `crew / jobs` of its full rate, so nothing without workers. `Production.outputs` fills the jobs that bring in most per worker first. `derived.output` has every built forager; the crew is mirrored in `World.plots[slot].buildings[uid].crew`, so everyone sees how busy a place is. The curve is steep so that one needs chambers of about the rarity of one's foragers: rarer chambers house far more for their size, each kind has a `limit`, and land, queens and research add little by themselves (land up to 80 a place; queens, Bunk Beds and the supercolony a share of what chambers house, `workers.mult`). The cap (`workers.cap`, the Crowd research) should lie above what a colony of its time wants. Every forager brings in more per worker than the one before it (`tests/unit/economy.spec`), so an upgrade never hurts.
+Every forager has `jobs` (2 for the first Commons, 33 to 64 for Epics, 851 for the Titan) and makes `crew / jobs` of its full rate, so nothing without workers. `Production.outputs` fills the jobs that bring in most per worker first. `derived.output` has every built forager; the crew is mirrored in `World.plots[slot].buildings[uid].crew`, so everyone sees how busy a place is. The curve is steep so that one needs chambers of about the rarity of one's foragers: rarer chambers house far more for their size, each kind has a `limit`, and land, queens and research add little by themselves (land up to 80 a place; queens, Bunk Beds and the supercolony a share of what chambers house, `workers.mult`). The cap (`workers.cap`, the Crowd research) should lie above what a colony of its time wants. Every forager brings in more per worker than the one before it (`tests/unit/economy.spec`), so an upgrade never hurts.
 
 A colony from before these numbers gets fitting chambers once (`housingGift`, `claims.housing`), shown in the welcome window. `Facts.chamber` tells what a chamber would do for this player's goods (`Production.gain`); the shop, the counter, the labels and the building's card all say how many workers are missing and to build a chamber. After changing `jobs` or what chambers house, run `tools/pacing`: "staffed" should be close to "workers". `FocusDig` sends all diggers to one site; `QueueResearch` lines up research that starts, and is paid, when a slot is free.
 
@@ -190,6 +190,14 @@ A colony from before these numbers gets fitting chambers once (`housingGift`, `c
 - Both borrow their models from `World/Workers`. Only the nearest dozen or so have moving legs.
 - `World/Reach` shows an aura's square and what is inside it; the rule is `Production.inReach`.
 - A Mutation Pool (`Config/Mutations`, `ProductionService`) changes foragers and barracks in reach, each once and for good. All its texts and numbers come from there through `Facts` and `UI/MutationTable`, the table in its panel and the card behind "What?" in the shop.
+
+## Wishing well
+
+Beside the shop (`Models/World/WishingWell`, added at boot to saved yards without one). A sink for late Sugar: coins for Sugar or Amber make the next restock luckier for the whole server.
+- Rules in `Logic/Well`, numbers in `Config/Well`. Amber: always 5. Sugar: the first coin costs the most of 12% of an hour's income, 2% of the purse and 2,500; each further one 22% more until the restock. The first price is saved in `data.well.base`, with the count, so neither spending, storing buildings nor rejoining makes a coin cheaper.
+- `WellService` counts the yard's coins in `World.well`; `ShopService` empties it once per restock and hands the luck to `Stock.restock(..., boost)`. It multiplies the chances after the cap on luck, or a player with much luck would gain nothing: +2% for one coin, +18% for ten, never more than twice. It touches no promise.
+- Amber is refused and not shown where Roblox restricts paid random items (`derived.noInvites`), because Amber can be bought.
+- `World/WishingWell` (client) moves the camera and shows everybody's coins; `UI/WellCard` is the counter. It ends by itself when the avatar respawns or is teleported.
 
 ## Night Market
 
@@ -220,7 +228,7 @@ The mound beside the Night Market is a hub of small games, open to everybody who
 - **A small game** is `Config/Games/<id>` (tiers, seconds), `Logic/Games/<id>` (`new`, `step`, `score`, `done`; whole numbers only, one byte a tick) and `client/Games/<id>` (`start(run, host)`, see `Games/Host`). The device plays at once and sends its inputs (`GameMoves`); the server plays them again no faster than the clock and only its score counts. There are no corrections, so the rules must not depend on rounding.
 - **The visit.** Menu `UI/Screens/games` -> `Bridge.game` -> `GameController` (curtain, camera, keys, pause, sending) or `TrialController`. `Games/Result` shows the stars and the wheel.
 - **The wheel.** `Logic/Wheel.slices` turns a tier into eight slices for this player: Sugar by minutes of income, goods, a boost, Amber, buildings of the player's own tier (`Wheel.rank`: the best rarity of which the colony has three, or the shop's tier if higher) or one below, and one rare prize from the tier above. Only buildings that are unlocked and below their limit; a slice that can't be had is Sugar. The server draws at the end of the run and keeps it in `minigames.spin`; `SpinWheel` hands it over. A spin nobody turned is paid at the next visit or the next game. `AMBER_PER_DAY` caps wheel Amber. Spins can't be bought.
-- **In the yard.** `client/World/GameHost` lays the plug aside, brings the host and switches the prompt on; its sign counts for this player. `NoticeController` shows `UI/GamesNotice` when all this player may play is ready, at most every 40 minutes; the chip in `Hud` exists only while one is. In Studio `/games` makes all of them ready.
+- **In the yard.** `client/World/GameHost` lays the plug aside, brings the host and switches the prompt on; its sign counts for this player. `NoticeController` shows `UI/GamesNotice` when all this player may play is ready, at most every 40 minutes, and `GiftNotice` each time the group's gift is ready, both with a Teleport button; the chip in `Hud` exists only while one is. In Studio `/games` makes all of them ready.
 
 ## Last Ant Standing
 

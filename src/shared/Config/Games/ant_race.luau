@@ -28,14 +28,15 @@ return {
 	-- skill: how many things in 1000 they get over; tempo: their top speed in thousandths of hers, for each third of the way.
 	-- Bolt is the one to beat. The others stay together behind him, so that there is always somebody to overtake: Rosie is
 	-- off like a shot and tires, Pip runs evenly, Snooze wakes up at the end.
-	-- wait: how many thousandths slower they are when 100 studs ahead of her, or more; less far ahead, less of it
+	-- They run with her, not away from her or behind her: `near` studs ahead of her, or more, they are `wait` thousandths
+	-- slower, and as far behind her `hurry` thousandths faster; nearer than that, less of it. She has Sugar, they have this.
+	near = 35,
 	rivals = {
-		{ name = "Bolt", skill = 965, tempo = { 1130, 1130, 1130 }, wait = 80 },
-		{ name = "Rosie", skill = 920, tempo = { 1150, 1080, 1050 }, wait = 250 },
-		{ name = "Pip", skill = 860, tempo = { 1080, 1070, 1050 }, wait = 550 },
-		{ name = "Snooze", skill = 790, tempo = { 1000, 1040, 1100 }, wait = 900 },
+		{ name = "Bolt", skill = 965, tempo = { 1100, 1100, 1100 }, wait = 120, hurry = 360 },
+		{ name = "Rosie", skill = 920, tempo = { 1150, 1080, 1050 }, wait = 350, hurry = 380 },
+		{ name = "Pip", skill = 860, tempo = { 1080, 1070, 1050 }, wait = 420, hurry = 420 },
+		{ name = "Snooze", skill = 790, tempo = { 1000, 1040, 1100 }, wait = 420, hurry = 480 },
 	},
-	hurry = 60, -- and how much faster when 100 studs behind her
 	score = { places = { 600, 440, 300, 170, 60 }, par = 80, second = 8, sugar = 5 },
 	outro = 2.2, -- seconds the others keep running after her finish
 }

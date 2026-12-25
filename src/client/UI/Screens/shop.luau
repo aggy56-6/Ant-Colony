@@ -287,8 +287,13 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 		ZIndex = 4,
 		Parent = card,
 	})
-	-- Two by two; on a phone half the width is too narrow, so there they stand under each other on as many lines as needed.
+	-- Two by two where each fits on one line, otherwise under each other on as many lines as needed.
 	local columns = if #facts > 1 and not View.compact then 2 else 1
+	for i = 1, math.min(4, #facts) do
+		if columns == 2 and Ui.room(facts[i].text, math.floor((textWidth - 8) / 2) - 38, "body") > 28 then
+			columns = 1
+		end
+	end
 	local w, down = math.floor((textWidth - 8 * (columns - 1)) / columns), 0
 	for i = 1, math.min(4, #facts) do
 		local tall = math.max(34, Ui.room(facts[i].text, w - 38, "body") + 6)
@@ -306,7 +311,7 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	end
 
 	card.Parent = parent
-	if #facts <= columns and down <= 41 then
+	if #facts <= columns and down <= 41 and Ui.room(facts[1].text, w - 38, "body") <= 30 then
 		Ui.fit(def.desc, 23, {
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Position = UDim2.fromOffset(0, 41),

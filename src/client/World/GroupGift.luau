@@ -33,6 +33,7 @@ local WIDE, HIGH = 270, 84 -- the label, in pixels on a screen 900 high
 local FAR = 460
 local REACH, REACH_LOW = 220, 110 -- studs from the camera within which it moves
 local NOTICE, GREET, FORGET = 44, 26, 36 -- studs to the player: looks up, says hello, may do so again
+local HEARD = 70 -- studs from the camera within which its hops are heard
 local HELLO, MANNERS = 2.6, 14 -- seconds a greeting lasts, and before the next one
 local PARTY, PEEK = 3, 0.8 -- seconds of joy, and of them before the card with the prizes covers it
 
@@ -54,6 +55,7 @@ type Shown = {
 	near: boolean,
 	greetedAt: number,
 	partyAt: number,
+	landed: number, -- hops of the present so far
 }
 local shown: Shown? = nil
 local busy = false
@@ -79,6 +81,8 @@ function GroupGift.open(asked: boolean?)
 		busy = false
 		if ok then
 			s.partyAt = os.clock()
+			Bridge.sound:Fire("giftopen")
+			Bridge.sound:Fire("cheer")
 			local over = (s.at * Stand.PRESENT * CFrame.new(0, Stand.TALL, 0)).Position
 			Particles.burst("spark", over, GLOW, 28, 2.4)
 			if not Motion.still() then
@@ -191,6 +195,7 @@ local function put(slot: string)
 		near = false,
 		greetedAt = -math.huge,
 		partyAt = -math.huge,
+		landed = 0,
 	}
 end
 
@@ -215,8 +220,7 @@ local function look()
 	local ready = left <= 0
 	if s.ready ~= ready then
 		if ready and s.ready == false then
-			Bridge.toast:Fire("info", "Your group gift is ready, beside your gate!")
-			Bridge.sound:Fire("notify")
+			Bridge.sound:Fire("giftready") -- the card with the way there is NoticeController's
 		end
 		s.ready = ready
 		s.shaft.Transparency = if ready then LIGHT.transparency else 1
@@ -251,6 +255,7 @@ local function feel(s: Shown, t: number, dt: number)
 		s.near = true
 		if t - s.greetedAt > MANNERS then
 			s.greetedAt = t
+			Bridge.soundAt:Fire("invite", s.at.Position)
 		end
 	end
 	local hello, party = (t - s.greetedAt) / HELLO, (t - s.partyAt) / PARTY
@@ -285,6 +290,13 @@ local function step(dt: number)
 	end
 	local t = os.clock()
 	feel(s, t, late)
+	local landed = GiftPoses.landings(t)
+	if landed ~= s.landed then
+		s.landed = landed
+		if s.ready and far < HEARD and s.senses.party == nil then
+			Bridge.soundAt:Fire("gifthop", s.at.Position)
+		end
+	end
 	late = 0
 	s.rested = false
 	Rig.place(s.present, GiftPoses.present(s.present, t, s.senses))

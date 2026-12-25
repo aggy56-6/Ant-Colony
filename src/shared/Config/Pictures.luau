@@ -19,6 +19,8 @@ local Pictures = {
 		90383401584713, -- called two icons on Roblox
 		123974163234275, -- prestige and egg icons, prestige buildings
 	} :: { number },
+	-- Made after the sheets were uploaded, and always drawn live: rarely on screen, so not worth another upload
+	live = { ["icon:token"] = true } :: { [string]: boolean },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows
 	MARGIN = 0.93, -- the part of a cell the model fills; the rest is for its outline

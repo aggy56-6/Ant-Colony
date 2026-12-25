@@ -917,6 +917,9 @@ return {
 		end
 		local taken = {}
 		local function check(key)
+			if Pictures.live[key:gsub(":%x%x%x%x%x%x$", "")] then
+				return
+			end
 			local cell = t.ok(Pictures.find(key), `{key}: run tools/pictures, see docs/PICTURES.md`)
 			local place = `{cell.sheet} {cell.x} {cell.y}`
 			t.ok(not taken[place], key)

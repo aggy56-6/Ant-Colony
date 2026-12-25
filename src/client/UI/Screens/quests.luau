@@ -95,9 +95,9 @@ local function track(ctx: Window.Context, parent: Instance, height: number, t: T
 		ZIndex = 4,
 		Parent = card,
 	}, 21)
-	bar.set( -- a phone has no room for words between the beads, which count as well
+	bar.set( -- no words over the beads, which count as well
 		t.done / t.size,
-		if t.beads and View.compact then "" else `{math.min(t.done, t.size)} / {t.size} {t.unit}`
+		if t.beads then "" else `{math.min(t.done, t.size)} / {t.size} {t.unit}`
 	)
 	for step = 1, if t.beads then t.size else 0 do
 		local tone = Theme.tones[if step <= t.done then "leaf" else "stone"]

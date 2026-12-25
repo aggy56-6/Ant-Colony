@@ -29,6 +29,32 @@ local function walk(h, p, c)
 end
 
 return {
+	["when it is ready again a card offers the way there"] = function(t)
+		local h = boot()
+		local p, c = join(h)
+		h.groups["7:77"] = true
+		h:runScripts("client", p)
+		h:advance(3)
+		c:set({ "groupGift", "readyAt" }, h.epoch + h.time + 3)
+		p.Character:PivotTo(h:env("server").genv.CFrame.new(0, 4, 0))
+		h:advance(1)
+		local gui = p.PlayerGui
+		local function card()
+			local notice = gui:FindFirstChild("Notice")
+			return notice and notice:FindFirstChild("GiftNotice", true)
+		end
+		t.eq(card(), nil)
+		h:advance(33) -- the news of the Ant Games had its turn first
+		h:fire(t.ok(card(), "the card"):FindFirstChild("Go", true), "Activated")
+		h:advance(2)
+		local at = h:shared("Config/Territories").plotCFrame(tonumber(c.slot))
+			* h:shared("Config/GroupGift").AT
+		t.ok((p.Character:GetPivot().Position - at).Magnitude < 16, "beside the gift")
+		h:advance(1)
+		t.eq(card(), nil)
+		t.ok(h:request(p, "ClaimGroupGift"), "near enough to open it")
+		h:assertClean()
+	end,
 	["five minutes to the first, half an hour to the next, and only beside it"] = function(t)
 		local h = boot()
 		local p, c = join(h)

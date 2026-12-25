@@ -1,7 +1,7 @@
 --!strict
 -- World-wide constants. Balance numbers live in the catalogue files next to this one.
 local Game = {
-	DATA_VERSION = 2,
+	DATA_VERSION = 3,
 	DATASTORE = "AntColony_v1",
 
 	MAX_PLAYERS = 6,

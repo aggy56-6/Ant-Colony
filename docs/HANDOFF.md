@@ -8,7 +8,11 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 ## Where it stands (December 25, 2026)
 
-Pull requests 1 to 12 are merged into `research/mini-war`. The game is not released; it launches very soon. **The owner has played it for hours nearly every day since the first version**, so it is well tested by hand, although nobody reported each check back.
+Pull requests 1 to 13 are merged into `research/mini-war`. The game is not released; it launches very soon. **The owner has played it for hours nearly every day since the first version**, so it is well tested by hand, although nobody reported each check back.
+
+Pull request 13 brought 29 of 31 Robux product ids, the Owner button and thumbnails, and removed Full Shelves.
+
+The pull request after 13 brings: the **wishing well** beside the shop (`Config/Well`), prestige on every leaderboard, a Teleport card and sounds for the group gift, bites of the helper ants in Last Ant Standing, race rivals that stay within reach (`near`, `wait`, `hurry` in `Config/Games/ant_race`), "super workers" instead of "majors", a token icon in the Amber Rain, save version 3 (Mythics that had been guessed into the permanent stash become ordinary), lists that write down their own length (`Ui.scroll`), about 15% more workers wanted by every forager after the first Commons, and larger small print (`Ui.room` now also counts on computers, at 17 pixels; `reading.spec` checks 1920x1080). **Publish the save change before anyone can buy with Robux**: it cannot tell a bought Mythic from a guessed one.
 
 Pull request 12 brought (details in `ARCHITECTURE.md`):
 - **Prestige roadmap** (`Config/Prestige.NEEDS`, `ROADMAP`): ten levels from 5B to 25 Quadrillion Sugar, about 140 h of play in all by simulation, each with a reward of its own: seven buildings nobody else has (`Config/Rebirths`) and queen eggs (`Config/Eggs`: Silver = Rare or better, Golden = Epic, Diamond = Legendary). A film plays (`World/PrestigeFilm`). `/prestige` and `/egg golden` in Studio.
@@ -21,7 +25,7 @@ Pull request 12 brought (details in `ARCHITECTURE.md`):
 - The group's id is set. Codes: `CODES.md`.
 
 Pull request 10 brought (details in `ARCHITECTURE.md`):
-- **Prestige** (`Config/Prestige`, `PrestigeService`, `Data/Rebirth`): start over for lasting boosts. Skills, queens, Amber and everything paid for or given stay. Each level multiplies shop and queen luck by 1.15. `/prestige` in Studio. New saved fields need a line in `Rebirth.fate`; new gifts of buildings pass `gift = true` to `BuildingService.addItem`.
+- **Prestige** (`Config/Prestige`, `PrestigeService`, `Data/Rebirth`): start over for lasting boosts. Skills, queens, Amber and everything paid for or given stay. Each level multiplies shop luck by 1.25 and queen luck by 1.15. `/prestige` in Studio. New saved fields need a line in `Rebirth.fate`; new gifts of buildings pass `gift = true` to `BuildingService.addItem`.
 - **Spells** (`Config/Spells`, `SpellService`, `SpellController`): one for each queen, 4 minutes of rest for all together.
 - **Amber Rain** (`Config/Rain`, `RainService`, `World/AmberRain`): tokens for the whole yard, at most 28 Amber for a player.
 - Events, bosses and the Night Market have a big popup (`EventController`). Raids and their notices wait for lessons; every lesson has a `goal`, and a spec plays all of them on a poor and a rich save.

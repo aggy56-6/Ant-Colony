@@ -58,23 +58,24 @@ function Stock.tier(data: Types.PlayerState): number
 end
 
 -- Every bit of luck helps, but less and less, or a few prestiges would fill the shelves with treasures.
-local function lean(rarity: string, tier: number, luck: number): number
+-- `boost` = what the wishing well adds: it comes on top, so it helps whoever has all the luck there is.
+local function lean(rarity: string, tier: number, luck: number, boost: number?): number
 	local gap = RANK[rarity] - tier
 	local near = if gap > 0
 		then Rarity.above[math.min(gap, #Rarity.above)]
 		elseif gap < 0 then Rarity.below[math.min(-gap, #Rarity.below)]
 		else 1
-	return near * math.min(Rarity.luck.most, luck ^ Rarity.luck.power)
+	return near * math.min(Rarity.luck.most, luck ^ Rarity.luck.power) * (1 + (boost or 0))
 end
 
-function Stock.weight(rarity: string, tier: number, luck: number): number
+function Stock.weight(rarity: string, tier: number, luck: number, boost: number?): number
 	local base = Rarity.shopWeight[rarity] or 0
-	return if rarity == "Uncommon" then base else base * lean(rarity, tier, luck)
+	return if rarity == "Uncommon" then base else base * lean(rarity, tier, luck, boost)
 end
 
 -- Chance that a restock brings a treasure of this rarity, before better ones and promises are looked at.
-function Stock.chance(rarity: string, tier: number, luck: number): number
-	return math.min(1, (Rarity.treasure[rarity] or 0) * lean(rarity, tier, luck))
+function Stock.chance(rarity: string, tier: number, luck: number, boost: number?): number
+	return math.min(1, (Rarity.treasure[rarity] or 0) * lean(rarity, tier, luck, boost))
 end
 
 local function length(rarity: string, tier: number): number
@@ -123,7 +124,8 @@ function Stock.restock(
 	luck: number,
 	slots: number,
 	steps: number,
-	random: () -> number
+	random: () -> number,
+	boost: number?
 ): Restock
 	local shop = data.shop
 	local tier = shop.tier
@@ -150,7 +152,7 @@ function Stock.restock(
 	end
 	for _ = 1, slots do
 		local rarity = Pick.weighted(Rarity.order, function(r)
-			return if pools[r] and #pools[r] > 0 then Stock.weight(r, tier, luck) else 0
+			return if pools[r] and #pools[r] > 0 then Stock.weight(r, tier, luck, boost) else 0
 		end, random())
 		if not rarity then
 			break
@@ -179,7 +181,7 @@ function Stock.restock(
 	if best < TREASURE then
 		for rank = #Rarity.order, TREASURE, -1 do
 			local rarity = Rarity.order[rank]
-			if 1 - random() <= Stock.chance(rarity, tier, luck) and pools[rarity] then
+			if 1 - random() <= Stock.chance(rarity, tier, luck, boost) and pools[rarity] then
 				find = rank
 				break
 			end

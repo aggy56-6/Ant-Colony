@@ -54,6 +54,7 @@ Rebirth.fate = {
 	eggs = "keep",
 	member = "keep",
 	groupGift = "keep",
+	well = "keep",
 	kept = "some",
 	dug = "some",
 	everBuilt = "keep",

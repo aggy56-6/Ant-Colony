@@ -27,6 +27,7 @@ export type Row = {
 	level: number?, -- of a wild one
 	member: boolean,
 	mine: boolean,
+	prestige: number,
 	sugar: number,
 	soldiers: number,
 	land: number,
@@ -70,6 +71,7 @@ function Ranking.rows(me: Types.PlayerState, world: Types.WorldState, localId: s
 				level = level,
 				member = plot.member == true,
 				mine = id == localId,
+				prestige = if leader then leader.prestige or 0 else 0,
 				sugar = if id == localId then math.floor(me.sugar) elseif leader then leader.sugar else 0,
 				soldiers = if leader then leader.soldiers or 0 else 0,
 				land = if leader then leader.conquered else held[id] or 0,
@@ -87,11 +89,13 @@ function Ranking.rows(me: Types.PlayerState, world: Types.WorldState, localId: s
 end
 
 local HEAD = 50
+local NAME_MOST = 11 -- letters
 local FACE = 28 -- the round portrait
 local NAME = 38 + FACE -- where names begin
 local MEDALS = { Color3.fromRGB(255, 214, 74), Color3.fromRGB(214, 226, 240), Color3.fromRGB(236, 154, 92) }
 -- right edge and width of the numbers in a row
 local COLUMNS = {
+	{ title = "★", right = 184, width = 40 }, -- prestige
 	{ title = "Sugar", right = 104, width = 82 },
 	{ title = "Army", right = 54, width = 44 },
 	{ title = "Land", right = 8, width = 40 },
@@ -99,7 +103,7 @@ local COLUMNS = {
 
 function Ranking.mount(trove: Trove.Trove): Ranking
 	local compact = View.compact
-	local WIDTH = if compact then 460 else 372 -- the longest names have to fit in letters a phone can show
+	local WIDTH = if compact then 490 else 394 -- the longest names have to fit in letters a phone can show
 	local rowHeight = if compact then 40 else 37
 	local gold = Theme.tones.honey
 	local localId = tostring((Players.LocalPlayer :: Player).UserId)
@@ -145,7 +149,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 	local title = Ui.label("", 24, {
 		Name = "Title",
 		Position = UDim2.fromOffset(16, 9),
-		Size = UDim2.new(1, -212, 0, HEAD - 18),
+		Size = UDim2.new(1, -252, 0, HEAD - 18),
 		ZIndex = 3,
 		Parent = panel,
 	}, 3)
@@ -248,7 +252,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		}, { Ui.round(), Ui.stroke(2.5) })
 		local name = Ui.fit("", 21, {
 			Position = UDim2.fromOffset(NAME, 3),
-			Size = UDim2.new(1, -NAME - 190, 1, -6),
+			Size = UDim2.new(1, -NAME - 226, 1, -6),
 			ZIndex = 2,
 		}, 2.5)
 		local plate = Ui.gradient(Theme.white, Theme.white)
@@ -280,6 +284,13 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			look = "",
 		}
 	end
+	-- A long name ends in dots, or it would shrink until nobody could read it.
+	local function short(name: string): string
+		local cut = utf8.offset(name, NAME_MOST)
+		return if cut and utf8.offset(name, NAME_MOST + 2)
+			then string.sub(name, 1, cut - 1) .. "…"
+			else name
+	end
 	local function write(label: TextLabel, text: string)
 		if label.Text ~= text then
 			label.Text = text
@@ -303,10 +314,15 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			local line = lines[i] or lineAt(i)
 			lines[i] = line
 			line.root.Visible = true
-			write(line.name, row.name)
+			write(line.name, short(row.name))
 			local values: { string } = if row.wild
-				then { if row.level then Raids.rank(row.level).word else "Wild", "", tostring(row.land) }
-				else { Format.short(row.sugar), tostring(row.soldiers), tostring(row.land) }
+				then { "", if row.level then Raids.rank(row.level).word else "Wild", "", tostring(row.land) }
+				else {
+					if row.prestige > 0 then `★{row.prestige}` else "-",
+					Format.short(row.sugar),
+					tostring(row.soldiers),
+					tostring(row.land),
+				}
 			for j, value in values do
 				write(line.numbers[j], value)
 			end
@@ -321,7 +337,8 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 					else ColorSequence.new(color, Theme.soilDark)
 				line.plate.Rotation = if row.mine then 90 else 0
 				line.name.TextColor3 = if row.wild then Theme.textDim else Theme.white
-				line.numbers[1].TextColor3 = if row.wild
+				line.numbers[1].TextColor3 = if row.mine then Theme.white else Theme.spark
+				line.numbers[2].TextColor3 = if row.wild
 					then (if row.level then Ui.shade(Raids.rank(row.level).color, 0.25) else Theme.textDim)
 					elseif row.mine then Theme.white
 					else Theme.sugar

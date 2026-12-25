@@ -1079,6 +1079,31 @@ local SHOTS = {
 		end,
 	},
 	{
+		"gift_notice",
+		function(w)
+			local notice =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/NoticeController", w.env)
+			w.env.spawn(notice.Start)
+		end,
+		function(me, world, h)
+			boosted(me, world, h)
+			me.derived.giftGroup, me.groupGift.readyAt, me.groupGift.count = 77, 1, 3
+		end,
+	},
+	{
+		"well_card", -- making a wish
+		function(w)
+			local card = w.h:find("StarterPlayer/StarterPlayerScripts/Client/UI/WellCard", w.env)
+			w.Bridge.cinema:Fire(true)
+			card.show(function() end, function() end)
+			w.h:advance(1, 1 / 30)
+		end,
+		function(me, world)
+			me.settings.tutorial = 100
+			world.well = { coins = 37, by = "3", name = "Commander_Longshanks" }
+		end,
+	},
+	{
 		"event_popup",
 		function(w)
 			local events =
