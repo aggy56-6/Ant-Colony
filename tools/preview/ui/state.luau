@@ -186,6 +186,7 @@ return function(h, shared)
 		groupGift = { readyAt = 0, count = 0 },
 		kept = { honeypot_vault = 1, sentry_mound = 1, beetle_stable = 1, pebble_mine = 1, spore_archive = 2 },
 		dug = { honeypot_vault = 1, beetle_stable = 1, queens_court = 1 },
+		everBuilt = {},
 		supercolony = {
 			seq = 0,
 			outbox = {},

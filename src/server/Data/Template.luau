@@ -91,6 +91,7 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 		groupGift = { readyAt = 0, count = 0 },
 		kept = {},
 		dug = {},
+		everBuilt = {},
 		protection = Game.PROTECTION.SECONDS,
 	}
 end

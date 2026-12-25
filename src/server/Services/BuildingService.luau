@@ -390,6 +390,9 @@ end
 -- `before` = it was dug an earlier time, so there is nothing new to write down.
 local function finish(colony: Colony, uid: string, at: number, before: boolean?)
 	local b = colony.data.buildings[uid]
+	if not colony.wild and not colony.data.everBuilt[b.id] then
+		colony:set({ "everBuilt", b.id }, true)
+	end
 	if not before and not colony.wild and Permanent.is(b) then
 		local dug = (colony.data.dug[b.id] or 0) + 1
 		colony:set({ "dug", b.id }, math.min(dug, Permanent.copies(colony.data, b.id).count))

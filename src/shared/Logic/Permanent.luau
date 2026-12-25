@@ -24,7 +24,7 @@ export type Copies = {
 export type Choice = {
 	id: string,
 	count: number, -- ordinary copies
-	dug: boolean, -- one of them stands finished, so it will be placed at once from then on
+	dug: boolean, -- one was finished before, so it will be placed at once from then on
 }
 
 function Permanent.is(b: Types.Building): boolean
@@ -72,27 +72,26 @@ end
 function Permanent.choices(data: Types.Profile): { Choice }
 	local byId: { [string]: Choice } = {}
 	local out: { Choice } = {}
-	local function add(id: string, count: number, dug: boolean)
+	local function add(id: string, count: number)
 		local def = Buildings.byId[id]
 		if not def or count < 1 or Prestige.always(def) then
 			return
 		end
-		local choice: Choice = byId[id] or { id = id, count = 0, dug = false }
+		local choice: Choice = byId[id] or { id = id, count = 0, dug = data.everBuilt[id] == true }
 		if not byId[id] then
 			byId[id] = choice
 			table.insert(out, choice)
 		end
 		choice.count += count
-		choice.dug = choice.dug or dug
 	end
 	for id, count in data.inventory do
 		if Buildings.byId[id] then
-			add(id, count - Permanent.copies(data, id).stashed, false)
+			add(id, count - Permanent.copies(data, id).stashed)
 		end
 	end
 	for _, b in data.buildings do
 		if not Permanent.is(b) then
-			add(b.id, 1, b.built)
+			add(b.id, 1)
 		end
 	end
 	table.sort(out, function(a, b)
@@ -159,7 +158,7 @@ end
 
 -- For saves from before `dug`: what stands finished has been dug.
 function Permanent.fromOldSave(saved: Types.Profile)
-	saved.dug = {}
+	saved.dug, saved.everBuilt = {}, {}
 	local built: { [string]: number } = {}
 	for _, b in saved.buildings do
 		if b.built and Buildings.byId[b.id] then
@@ -167,6 +166,7 @@ function Permanent.fromOldSave(saved: Types.Profile)
 		end
 	end
 	for id, count in built do
+		saved.everBuilt[id] = true
 		local free: number = Permanent.copies(saved, id).count
 		for _, b in saved.buildings do
 			if b.id == id and b.built and free > 0 and not Prestige.always(Buildings.byId[id]) then

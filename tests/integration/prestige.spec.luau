@@ -357,7 +357,34 @@ return {
 		}
 		local up = Template.upgrade(saved, 100)
 		t.eq(up.dug, { spore_archive = 1, bolas_den = 1 })
+		t.eq(up.everBuilt, { spore_archive = true, bolas_den = true })
 		t.eq((up.buildings["1"].stays and 1 or 0) + (up.buildings["2"].stays and 1 or 0), 1)
+	end,
+
+	["the pick: one out of the Stash stands at once if it was ever finished"] = function(t)
+		for _, finished in { true, false } do
+			local h, Colonies = boot()
+			local p, c = join(h, Colonies, "A", 1)
+			local Building = h:serverModule("Services/BuildingService")
+			local d = c.data
+			d.buildings, d.digQueue = {}, {}
+			c:set({ "settings", "tutorial" }, 100)
+			Building.addItem(c, "spore_archive", 1)
+			local ok, uid = h:request(p, "Place", "spore_archive", 26, 2, 0)
+			t.ok(ok, uid)
+			if finished then
+				Building.finishDigging(c)
+			end
+			t.ok(h:request(p, "PickUp", uid))
+			rich(h, c)
+			t.ok(h:request(p, "Prestige", "spore_archive"))
+			h:advance(2)
+			t.eq(d.everBuilt.spore_archive, if finished then true else nil, "it is remembered for good")
+			ok, uid = h:request(p, "Place", "spore_archive", 26, 2, 0)
+			t.ok(ok, uid)
+			t.eq(d.buildings[uid].built, finished)
+			h:assertClean()
+		end
 	end,
 
 	["the pick: ordinary buildings only, the best first"] = function(t)
