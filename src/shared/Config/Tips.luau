@@ -212,7 +212,7 @@ Tips.list = {
 		text = {
 			mouse = "Point at a Granary or Marker to see its reach",
 			touch = "Tap a Granary or Marker to see its reach",
-			gamepad = "Press Move on a Granary or Marker show its reach",
+			gamepad = "Press Move on a Granary or Marker: see its reach",
 		},
 		learn = { "reach" },
 		ready = function(me)

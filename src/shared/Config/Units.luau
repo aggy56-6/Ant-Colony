@@ -108,7 +108,7 @@ local Units = {
 			worth = 1.5,
 			kind = "drain",
 			name = "Blood feast",
-			text = "Half of the damage it deals heals it. When it is full, it heals your other ants.",
+			text = "Half of the damage it deals heals it. At full health it heals your other ants.",
 			share = 0.5,
 		},
 		jewel_wasp = {

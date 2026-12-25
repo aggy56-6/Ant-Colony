@@ -1,8 +1,8 @@
 -- The yard saved into the place: `Map.save()` from Studio's command bar, and what boot does with the result.
 local Harness = require("../harness")
 
-local VERSION = 4
-local FINGERPRINT = "9886:985259651"
+local VERSION = 5
+local FINGERPRINT = "9886:147481324"
 
 local function setup()
 	local h = Harness.new({ world = true })
@@ -86,6 +86,29 @@ return {
 		t.eq(#saved:GetChildren(), 2)
 		local Territories = h:shared("Config/Territories")
 		t.near((saved.Mound:GetPivot().Position - Territories.MOUND.Position).Magnitude, 0, 1e-3)
+	end,
+	["tall grass goes from around the well in a saved yard, and only that"] = function(t)
+		local h, _, workspace = setup()
+		local saved = h:instance("Folder", workspace, "World")
+		local Props, Territories = h:shared("Models/World/Props"), h:shared("Config/Territories")
+		local market = h:instance("Model", saved, "Market")
+		local function blade(name, x, z, tall)
+			local part = Props.blade(
+				market,
+				Territories.MARKET * h:env("server").genv.CFrame.new(x, 0, z),
+				tall,
+				3,
+				0.2,
+				Props.GRASS[1]
+			)
+			part.Name = name
+		end
+		blade("Near", -62, -52, 24)
+		blade("Low", -62, -52, 2)
+		blade("Far", 126, -20, 24)
+		h:runScripts("server")
+		t.eq(market:FindFirstChild("Near"), nil)
+		t.ok(market:FindFirstChild("Low") and market:FindFirstChild("Far"))
 	end,
 	["a saved yard that has its mound and its well keeps them"] = function(t)
 		local h, _, workspace = setup()

@@ -134,7 +134,7 @@ return function(ctx: Window.Context)
 		local shown = results
 		local near: Rows = shown.found or shown.yard or {} :: Rows
 		if shown.found then
-			note(1, if #near > 0 then "Found" else "Nobody carries that tag")
+			note(1, if #near > 0 then "Found" else "No clan has that tag")
 		elseif #near > 0 then
 			note(1, "In this yard")
 		end

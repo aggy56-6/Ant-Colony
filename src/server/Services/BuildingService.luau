@@ -638,7 +638,7 @@ local function place(colony: Colony, id: string, x: number, z: number, rot: numb
 	elseif not sites[colony] then
 		return false, "Still loading"
 	elseif not Economy.unlocked(data, def) then
-		return false, "Needs more research first"
+		return false, "Learn it in Skills first"
 	elseif def.limit and Economy.placed(data, id) >= def.limit then
 		return false, `Only {def.limit} allowed`
 	end

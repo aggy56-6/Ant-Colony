@@ -100,16 +100,24 @@ function Facts.compare(def: Types.BuildingDef): Fact?
 	elseif Units.byId[def.unit].class == "support" then
 		return { icon = "heart", text = "Grows with your army" }
 	end
-	local name, gap, share = nil :: string?, math.huge, 1
+	local name, squad, gap, share = nil :: string?, 1, math.huge, 1
 	for _, other in Buildings.list do
 		if other.unit and other.shop and other.rarity == def.rarity then
 			local ratio = might(def) / might(other)
 			if math.abs(math.log(ratio)) < gap then
-				name, gap, share = Units.byId[other.unit].name, math.abs(math.log(ratio)), ratio
+				name, squad = Units.byId[other.unit].name, other.squad or 1
+				gap, share = math.abs(math.log(ratio)), ratio
 			end
 		end
 	end
-	return if name then { icon = "mandibles", text = `{pct(share)} of a {name}` } else nil
+	if not name then
+		return nil
+	end
+	-- the whole squad beside the whole squad there; short, a phone has one line for it
+	return {
+		icon = "mandibles",
+		text = `{if share < 0.95 then "Almost" else "Like"} {if squad == 1 then "a" else `{squad}x`} {name}`,
+	}
 end
 
 -- The power of the ant that hatches here, in one sentence.
@@ -264,10 +272,10 @@ function Facts.bonuses(kind: Types.TerritoryKindDef): { Fact }
 		table.insert(out, { icon = "sugar", text = `+{pct(kind.income)} income` })
 	end
 	if kind.research > 0 then
-		table.insert(out, { icon = "research", text = `+{pct(kind.research)} research` })
+		table.insert(out, { icon = "research", text = `+{pct(kind.research)} learning speed` })
 	end
 	if kind.kind == "Home" then
-		table.insert(out, { icon = "sugar", text = `Skims {pct(Game.HOME_TRIBUTE)} of its sales` })
+		table.insert(out, { icon = "sugar", text = `You get {pct(Game.HOME_TRIBUTE)} of its sales` })
 	end
 	return out
 end
@@ -685,7 +693,7 @@ function Facts.spoils(
 			{ icon = "sugar", text = `Beat it: about {Format.short(math.floor(sugar))} Sugar` },
 			{
 				icon = "swarm",
-				text = `Beat it and it evolves. Wipe it out at {Raids.numerals[Raids.level.MOST]}`,
+				text = `It evolves when beaten. Beat level {Raids.numerals[Raids.level.MOST]}: gone for good`,
 			},
 		}
 	end

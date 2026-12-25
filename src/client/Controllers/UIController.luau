@@ -244,7 +244,7 @@ local handlers: { [string]: (any) -> () } = {
 		end
 	end,
 	tribute = function(data)
-		toast("reward", `Tribute from {data.from}: {Format.short(data.amount)} Sugar`)
+		toast("reward", `Your share of {data.from}'s sales: {Format.short(data.amount)} Sugar`)
 	end,
 	mutation = function(data)
 		local b = State.me.buildings[data.uid]

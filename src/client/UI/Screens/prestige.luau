@@ -273,7 +273,7 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 		}, 3)
 		marks[i] = button
 	end
-	Ui.fit("And on! Every prestige after 10 makes your boosts better.", 22, {
+	Ui.fit("Keep going! Every prestige after 10 makes your boosts better.", 22, {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromOffset(spot(LAST, room).X + PLATE / 2 + 44, room / 2 - 10),
 		Size = UDim2.fromOffset(180, 120),

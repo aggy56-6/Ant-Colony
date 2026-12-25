@@ -340,7 +340,7 @@ local function enter(eagle: boolean)
 	if eagle then
 		return -- SpellController has a bar of its own
 	end
-	ContextBar.show("overhead", "Tap a territory to give orders", {
+	ContextBar.show("overhead", "Tap a place to give orders", {
 		{
 			text = "Back down",
 			key = "Q",

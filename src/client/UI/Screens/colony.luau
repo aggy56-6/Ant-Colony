@@ -138,7 +138,7 @@ local function giveUp(id: string)
 	end
 	local kind = target.kind
 	local text = if kind.kind == "Home"
-		then "You stop skimming its sales."
+		then "You no longer get a share of its sales."
 		else `You lose {(bonusText(kind):gsub("%+", ""):gsub(", ", " and "))}.`
 	for _, key in ARMIES do
 		local army = me().armies[key]

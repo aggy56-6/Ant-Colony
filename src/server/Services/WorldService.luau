@@ -22,6 +22,7 @@ function WorldService.Init()
 	if not saved:FindFirstChild("Well") then
 		WorldModel.well(saved)
 	end
+	WorldModel.trim(saved)
 	local version = saved:GetAttribute("Version")
 	if RunService:IsStudio() and version and version ~= WorldModel.VERSION then
 		warn(

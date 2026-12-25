@@ -323,7 +323,7 @@ local SHOTS = {
 		function(w)
 			w.h:shared("Net", w.env)
 			w.env.spawn(w.env.load(w.h:service("ReplicatedFirst"):FindFirstChild("Loading", true)))
-			w.h:advance(8, 1 / 30)
+			w.h:advance(0.2, 1 / 30)
 		end,
 	},
 	{ "hud", function() end },

@@ -17,7 +17,7 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 | Name | Robux | Id | What it does | Why | Key |
 | --- | --- | --- | --- | --- | --- |
 | Swift Legs | 19 | 2131700089 | Walk 50% faster. | A small first pass; keep it in reach | `swift` |
-| Auto Collect | 49 | 2130704033 | Haulers empty every forager for you, and there is room for 50% more goods. | The most wanted comfort in this kind of game; others ask 49 to 299 | `auto_collect` |
+| Auto Collect | 49 | 2130704033 | Your goods are collected for you, and there is room for 50% more. | The most wanted comfort in this kind of game; others ask 49 to 299 | `auto_collect` |
 | Auto Sell | 49 | 2132902598 | Sells for you above a price you choose, so you never run out of room. | Pairs with Auto Collect; others ask 99 | `auto_sell` |
 | Custom Colony | 25 | 2132749598 | Give your colony a name of your own, on its flag for everyone to see. | Only the name needs the pass; colour and emblem are free for all | `custom_colony` |
 | Night Shift | 39 | 2130260245 | Twice the offline storage: ants gather twice as much while the player is away. With Auto Collect and Auto Sell together, they also sell for twice as long (4 hours, not 2). | One plain promise; useful to everyone | `night_shift` |
@@ -26,7 +26,7 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 | Quick Minds | 79 | 2132822166 | Research twice as fast, forever. | Similar passes cost 199 | `fast_mind` |
 | Busy Foragers | 149 | 2132870729 | Every forager works twice as fast, forever. | As strong as Double Sugar, so the same price | `double_speed` |
 | Double Sugar | 149 | 2132858692 | Every sale pays double, forever. | Others ask 150 to 400. Raise it to 199 once people buy it | `double_sugar` |
-| Third Throne | 149 | 2131604055 | +1 crowned queen. | For late players; fine | `extra_queen` |
+| Third Throne | 149 | 2131604055 | Crown one more queen, so she helps you too. | For late players; fine | `extra_queen` |
 
 ## Developer products (can be bought again)
 
@@ -44,8 +44,8 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 | Double Speed 1 hour | 9 | 9 | Foragers work twice as fast for a while. | Same reason | `boost_speed_60` |
 | Double Digging 15 min | 5 | 5 | Buildings are dug twice as fast for a while. | Cheap way in | `boost_dig_15` |
 | Double Digging 1 hour | 9 | 9 | Buildings are dug twice as fast for a while. | Same reason | `boost_dig_60` |
-| Finish Digging | 9 | 9 | Everything being dug is done at once. | Fine | `finish_dig` |
-| Finish Research | 19 | 19 | What your colony is learning is learned at once. | Fine; late research takes hours | `finish_research` |
+| Finish Digging | 9 | 9 | Finish everything you are digging right now. | Fine | `finish_dig` |
+| Finish Research | 19 | 19 | Finish the skills you are learning right now. | Fine; late research takes hours | `finish_research` |
 | Sugar Pinch | 5 | 5 | Sugar; the amount grows with the colony and is shown in the game. | Cheap way in | `sugar_1` |
 | Sugar Pouch | 9 | 9 | Sugar; the amount grows with the colony and is shown in the game. | Fine: bigger packs give more for each Robux | `sugar_2` |
 | Sugar Sack | 25 | 25 | Sugar; the amount grows with the colony and is shown in the game. | Fine: bigger packs give more for each Robux | `sugar_3` |

@@ -563,7 +563,7 @@ function Hud.mount(layer: Instance): Hud
 		local def = if event.id then Events.byId[event.id] else nil
 		Bridge.toast:Fire(
 			"info",
-			if def then `{def.name}: {def.desc}` else "The weather may turn when this runs out"
+			if def then `{def.name}: {def.desc}` else "The weather may change when this runs out"
 		)
 	end)
 	eventLabel = eventText
@@ -891,7 +891,7 @@ function Hud.mount(layer: Instance): Hud
 		Parent = right,
 	}, function()
 		if me().passes.auto_collect then
-			Bridge.toast:Fire("good", "Haulers are emptying your foragers")
+			Bridge.toast:Fire("good", "Auto Collect is emptying your foragers")
 		else
 			Bridge.open:Fire("shop", { pass = "auto_collect" })
 		end

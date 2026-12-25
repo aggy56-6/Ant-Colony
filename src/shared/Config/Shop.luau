@@ -47,7 +47,7 @@ local passes: { Pass } = {
 		id = Ids.passes.auto_collect,
 		robux = 49,
 		name = "Auto Collect",
-		desc = "Haulers empty every forager for you, and there is room for 50% more goods.",
+		desc = "Your goods are collected for you, and there is room for 50% more.",
 		modifiers = { { stat = "goods.carry", op = "mult", value = 1.5 } },
 	},
 	{
@@ -126,7 +126,7 @@ local passes: { Pass } = {
 		id = Ids.passes.extra_queen,
 		robux = 149,
 		name = "Third Throne",
-		desc = "+1 crowned queen.",
+		desc = "Crown one more queen, so she helps you too.",
 		modifiers = { { stat = "queen.slots", op = "add", value = 1 } },
 	},
 }
@@ -246,7 +246,7 @@ local products: { Product } = {
 		robux = 9,
 		name = "Finish Digging",
 		group = "skip",
-		desc = "Everything being dug is done at once.",
+		desc = "Finish everything you are digging right now.",
 		grant = { finish = "dig" },
 	},
 	{
@@ -255,7 +255,7 @@ local products: { Product } = {
 		robux = 19,
 		name = "Finish Research",
 		group = "skip",
-		desc = "What your colony is learning is learned at once.",
+		desc = "Finish the skills you are learning right now.",
 		grant = { finish = "research" },
 	},
 	{

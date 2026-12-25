@@ -415,7 +415,7 @@ return function(ctx: Window.Context)
 			refresh = funds(doc, half(1))
 			door(doc, half(2))
 		elseif State.me.supercolony.id then
-			Ui.body("Following the scent trail to your clan...", 26, {
+			Ui.body("Loading your clan...", 26, {
 				Size = UDim2.fromScale(1, 1),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				TextYAlignment = Enum.TextYAlignment.Center,

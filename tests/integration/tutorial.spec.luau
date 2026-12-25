@@ -5,7 +5,7 @@ local arrange = require("../support/layout")
 local PHONE = roblox.Vector2.new(812, 375)
 local Enum = roblox.Enum
 
-local LOADING = 5.6 -- seconds the loading screen stays at least
+local LOADING = 3 -- seconds the loading screen stays at least
 local function boot(options)
 	options = options or {}
 	options.viewport = options.viewport or PHONE
@@ -428,7 +428,7 @@ return {
 			local h = w.h
 			local scene = t.ok(w.gui:FindFirstChild("Loading"))
 			t.eq(w.player:GetAttribute("ClientReady"), true)
-			h:advance(2, 1 / 30)
+			h:advance(1, 1 / 30)
 			h:input(Enum.UserInputType.Touch, "Begin")
 			h:input(Enum.UserInputType.Touch, "End")
 			h:advance(1.2, 1 / 30)
@@ -439,7 +439,7 @@ return {
 				t.ok(scene.CanvasGroup.GroupTransparency == 0)
 				t.eq(film(w), true, "the film waits behind it")
 				local at = w.camera.CFrame
-				h:advance(1, 1 / 30)
+				h:advance(0.5, 1 / 30)
 				t.eq(w.camera.CFrame, at, "on its first picture")
 				h:advance(2.5, 1 / 30)
 				t.eq(w.gui:FindFirstChild("Loading"), nil)

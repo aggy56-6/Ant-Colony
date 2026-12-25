@@ -552,10 +552,10 @@ local function barred(state: State, id: string): string?
 		return "gone" -- its armies were called home; the rest is only passing through
 	end
 	if TerritoryService.countHeld(id) >= math.floor(colony:stat("conquer.cap")) then
-		return "You can't hold more land. Give one up in the war room to take this!"
+		return "You can't hold more land. Give one up in Army to take this!"
 	end
 	if capturingElsewhere(state, id) >= math.floor(colony:stat("conquer.points")) then
-		return "Your colony is busy claiming another territory"
+		return "You are already capturing another place"
 	end
 	return nil
 end

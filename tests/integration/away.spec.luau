@@ -59,7 +59,7 @@ local function back(h, gap, options)
 		h2:advance(options.late)
 	end
 	h2:runScripts("client", p)
-	h2:advance(options.wait or 7.5) -- the loading screen takes 5.6 s and fades
+	h2:advance(options.wait or 7.5) -- the loading screen takes 3 s and fades
 	local c = colonyOf(h2, p)
 	local w = { h = h2, player = p, colony = c, data = c.data, gui = p.PlayerGui }
 	function w.find(text)
