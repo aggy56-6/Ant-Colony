@@ -97,7 +97,10 @@ function MinigameService.enter(colony: Colony, id: string, over: () -> ()): stri
 	if before then
 		before.over() -- whatever the device forgot about
 	end
-	local wait = (colony.data.minigames.ready[id] or 0) - Clock.now()
+	if Minigames.locked(Minigames.byId[id], colony.data.queens.owned) then
+		return "You need a queen to play this"
+	end
+	local wait = Minigames.readyAt(colony.data.minigames.ready, id) - Clock.now()
 	if wait > 0 then
 		return `Ready again in {Format.time(wait)}`
 	end

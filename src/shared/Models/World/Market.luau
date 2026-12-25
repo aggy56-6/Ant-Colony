@@ -1,6 +1,7 @@
 --!strict
 -- The Market Log: a fallen, hollow log with its front rotted open. Built in Territories.MARKET's frame: visitors
 -- stand at -Z looking in. Stalls carry a ProximityPrompt whose "Screen" attribute names the UI screen to open.
+local Keeper = require(script.Parent.Parent.Keeper)
 local Kit = require(script.Parent.Parent.Kit)
 local Layers = require(script.Parent.Layers)
 local Props = require(script.Parent.Props)
@@ -8,6 +9,7 @@ local V, C = Vector3.new, CFrame.new
 local rgb = Kit.rgb
 local Angles = CFrame.Angles
 local M = Enum.Material
+local blockEyes, bar, joint, arm, eyelids = Keeper.eyes, Keeper.bar, Keeper.joint, Keeper.arm, Keeper.lids
 
 local BARK, INNER = rgb(128, 90, 62), rgb(232, 186, 128)
 local PLANK, TRIM = rgb(206, 154, 98), rgb(160, 110, 68)
@@ -65,64 +67,6 @@ local function counter(m: Model, cf: CFrame, awning: Color3)
 			V(4, 0.8, 10),
 			{ color = if i % 2 == 0 then awning else rgb(255, 248, 234), material = M.Fabric }
 		)
-	end
-end
-
--- Dark square corner eyes with a glint, as on the walking ants. `head` is the size of the block they sit on.
-local function blockEyes(m: Instance, cf: CFrame, head: Vector3, size: number)
-	for _, x in { -1, 1 } do
-		local at = cf * C(x * (head.X / 2 - size * 0.4), head.Y * 0.08, -head.Z / 2 + size * 0.4)
-		Kit.block(m, at, V(size, size * 1.12, size), { color = rgb(24, 20, 26), shadow = false })
-		Kit.block(
-			m,
-			at * C(x * size * 0.1, size * 0.24, -size * 0.36),
-			V(0.46, 0.46, 0.36) * size,
-			{ color = rgb(255, 252, 244), shadow = false }
-		)
-	end
-end
-
-local function bar(m: Instance, a: Vector3, b: Vector3, thick: number, color: Color3)
-	local up = (b - a).Unit
-	local cf = CFrame.fromMatrix((a + b) / 2, up:Cross(Vector3.yAxis).Unit, up)
-	Kit.block(m, cf, V(thick, (b - a).Magnitude, thick), { color = color })
-end
-
--- A piece that can move on its own: its pivot is the hinge. Client/World/Keepers poses these by name, so a keeper is a
--- tree of them; parts directly in the keeper are its body.
-local function joint(parent: Instance, name: string, hinge: CFrame): Model
-	local j = Kit.model(name)
-	j.WorldPivot = hinge
-	j.Parent = parent
-	return j
-end
-
--- Shoulder, elbow and hand, for the right side; `x` = -1 mirrors it. Returns the hand, for things to hold.
-local function arm(
-	keeper: Model,
-	cf: CFrame,
-	x: number,
-	points: { Vector3 },
-	thick: number,
-	color: Color3
-): Model
-	local side = if x < 0 then "L" else "R"
-	local flip = V(x, 1, 1)
-	local shoulder, elbow, tip = points[1] * flip, points[2] * flip, points[3] * flip
-	local upper = joint(keeper, "Arm" .. side, cf * C(shoulder))
-	bar(upper, cf * shoulder, cf * elbow, thick, color)
-	local fore = joint(upper, "Fore" .. side, cf * C(elbow))
-	bar(fore, cf * elbow, cf * tip, thick * 0.86, Kit.shade(color, -0.12))
-	local hand = joint(fore, "Hand" .. side, cf * C(tip))
-	Kit.block(hand, cf * C(tip), V(1.3, 1.3, 1.3) * thick, { color = color, shadow = false })
-	return hand
-end
-
--- Eyelids wait inside the head, where nobody sees them, and jump out to the eyes for a blink.
-local function eyelids(headJoint: Model, cf: CFrame, head: Vector3, size: number, color: Color3)
-	for _, x in { -1, 1 } do
-		local lid = joint(headJoint, if x < 0 then "LidL" else "LidR", cf)
-		Kit.block(lid, cf * C(x * 1.2, 0, 0), V(1.1, 1.2, 1.1) * size, { color = color, shadow = false })
 	end
 end
 

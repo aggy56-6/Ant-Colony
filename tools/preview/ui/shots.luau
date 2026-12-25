@@ -1017,6 +1017,13 @@ local SHOTS = {
 		},
 	},
 	{
+		"games_menu_new",
+		screen("games"),
+		function(me)
+			me.queens.owned, me.minigames.ready = {}, {}
+		end,
+	},
+	{
 		"games_notice",
 		function(w)
 			local notice =

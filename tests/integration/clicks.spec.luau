@@ -200,6 +200,7 @@ return {
 			w.client("UI/Welcome")
 				.open(w.overlay, { seconds = 4000, sugar = 12, goods = { crumbs = 12 } }, function() end)
 			check("the welcome", w.overlay)
+			w.client("State").me.queens.owned = { nettle = 1 } -- it stays shut without a queen
 			w.client("Trial/Door").open(function() end)
 			check("the mound's door", w.player.PlayerGui.TrialDoor)
 			w.h:assertClean()

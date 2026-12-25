@@ -64,14 +64,11 @@ local function setup(options)
 end
 
 return {
-	["The door: a queen that is lent, and choosing one's own"] = function(t)
+	["The door: shut without a queen, and choosing one"] = function(t)
 		local w = setup()
 		w.colony:set({ "queens", "owned" }, {})
 		w.h:advance(1)
 		w.Bridge.game:Fire("last_ant")
-		w.h:advance(0.5)
-		t.ok(w.door():FindFirstChild("Lent", true))
-		w.press("Back", w.door())
 		w.h:advance(0.5)
 		t.eq(w.door(), nil)
 		w.colony:set({ "queens", "owned" }, { nettle = 1, tempest = 1 })
@@ -79,7 +76,6 @@ return {
 		w.h:advance(1)
 		w.Bridge.game:Fire("last_ant")
 		w.h:advance(0.5)
-		t.eq(w.door():FindFirstChild("Lent", true), nil)
 		t.eq(w.door():FindFirstChild("Ability", true).Text, "Sting Burst") -- the crowned one before a rarer one
 		w.press("tempest", w.door())
 		w.h:advance(0.2)

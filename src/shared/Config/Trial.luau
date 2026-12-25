@@ -67,7 +67,6 @@ local Trial = {
 	RADIUS = 60, -- studs, of the open floor of the arena
 	TICKS = TICKS, -- a second
 
-	LENT = "nettle", -- the queen who fights for a colony that has none yet
 	helpers = { unit = "soldier", count = 3 }, -- beside a queen without an army
 
 	-- How much a player's own device may be ahead of, or behind, the server.

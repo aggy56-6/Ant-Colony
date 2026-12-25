@@ -12,7 +12,7 @@ return {
 	FIRST = 300, -- seconds from the first visit with it to the first gift
 	WAIT = 1800, -- and between two, also while away
 	REACH = 30, -- studs from which it opens
-	AT = Vector3.new(15, 0, -109), -- on the plot: by the gate post, in view of whoever arrives; the yard is clear there
+	AT = Vector3.new(16.5, 0, -113), -- on the plot: by the gate post, in view of whoever arrives; the yard is clear there
 	TURN = 0.55, -- radians, towards them
 
 	-- `hours` of the colony's income, `sugar` at least

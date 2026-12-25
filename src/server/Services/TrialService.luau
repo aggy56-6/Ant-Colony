@@ -129,10 +129,8 @@ local function count(colony: Colony, run: Run)
 	end
 end
 
--- Her majesty, or one that is lent to a colony without a queen.
 local function start(colony: Colony, queen: string): (boolean, any?)
-	local owned = colony.data.queens.owned
-	if not (if next(owned) then owned[queen] else queen == Config.LENT) then
+	if not colony.data.queens.owned[queen] then
 		return false, "She hasn't visited you yet"
 	end
 	local problem = MinigameService.enter(colony, "last_ant", function()

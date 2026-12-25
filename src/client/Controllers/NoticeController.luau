@@ -1,11 +1,10 @@
 --!strict
--- Tells a player that all the Ant Games can be played: on arriving, and again when every one of them has rested. It waits
+-- Tells a player that the Ant Games can be played: on arriving, and again when everything they may play has rested. It waits
 -- until the way is clear, goes by itself, and never comes during the tutorial, a film or a run.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
-local Minigames = require(Shared.Config.Minigames)
 local Territories = require(Shared.Config.Territories)
 local Clock = require(Shared.Util.Clock)
 local Bridge = require(Client.Bridge)
@@ -92,7 +91,7 @@ local function think()
 		and not run
 		and mode == nil
 		and Facts.met(State.me) >= MET
-		and GamesNotice.ready() == #Minigames.games
+		and select(2, GamesNotice.ready())
 		and TipsController.clear()
 	then
 		told = now

@@ -612,7 +612,7 @@ function Hud.mount(layer: Instance): Hud
 		local known = Facts.met(me()) >= 11 -- weather and night can wait
 		nightChip.Visible = night.open and known
 		nightLabel.Text = Format.time(night.changesAt - Clock.now())
-		local games = if Facts.met(me()) >= 10 then GamesNotice.ready() else 0
+		local games = if Facts.met(me()) >= 10 then (GamesNotice.ready()) else 0
 		if games > 0 and not gamesChip then
 			local button, label = chip(3, "trial", function()
 				GamesNotice.travel()

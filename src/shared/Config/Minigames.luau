@@ -1,5 +1,5 @@
 --!strict
--- The Ant Games: what one can play at the ant mound beside the Night Market, how long each game rests afterwards, and
+-- The Ant Games: what one can play at the ant mound beside the Night Market, how long the games rest afterwards, and
 -- what the prize wheel holds. The rules of a game are in Logic/Trial and Logic/Games.
 local Races = require(script.Parent.Games.ant_race)
 local Leaves = require(script.Parent.Games.leaf_catch)
@@ -13,7 +13,8 @@ export type Game = {
 	tone: string,
 	cooldown: number, -- seconds from the first tick of a run to the next run, also while away
 	seconds: number, -- the longest a run lasts
-	reward: "amber" | "wheel",
+	queen: boolean?, -- only for colonies that have a queen
+	reward: "amber" | "wheel", -- the games with a wheel share one rest: playing one uses up all of them
 	unit: string, -- what the score counts
 	tiers: { number }, -- five rising scores; the last one reached says which wheel is spun
 }
@@ -29,6 +30,7 @@ export type Prize = {
 }
 
 local MINUTE = 60
+local REST = 25 * MINUTE -- of the games that share one
 
 local Minigames = {
 	NAME = "Ant Games",
@@ -53,6 +55,7 @@ local Minigames = {
 			what = "Fight off waves of bugs with your ants!",
 			tone = "berry",
 			cooldown = 35 * MINUTE,
+			queen = true,
 			seconds = Trial.LONGEST / Trial.TICKS,
 			reward = "amber",
 			unit = "points",
@@ -63,7 +66,7 @@ local Minigames = {
 			name = "Ant Race",
 			what = "Jump over the stones and win the race!",
 			tone = "dew",
-			cooldown = 20 * MINUTE,
+			cooldown = REST,
 			seconds = Races.seconds,
 			reward = "wheel",
 			unit = "points",
@@ -74,7 +77,7 @@ local Minigames = {
 			name = "Leaf Catch",
 			what = "Catch what falls, but not the rain!",
 			tone = "leaf",
-			cooldown = 25 * MINUTE,
+			cooldown = REST,
 			seconds = Leaves.seconds,
 			reward = "wheel",
 			unit = "points",
@@ -85,7 +88,7 @@ local Minigames = {
 			name = "Tunnel Dash",
 			what = "Dig down fast! A mole is behind you!",
 			tone = "honey",
-			cooldown = 30 * MINUTE,
+			cooldown = REST,
 			seconds = Tunnels.seconds,
 			reward = "wheel",
 			unit = "points",
@@ -93,66 +96,107 @@ local Minigames = {
 		},
 	} :: { Game },
 
-	-- One wheel for each tier, eight slices each. Three games ready about every 25 minutes are seven spins an hour at
-	-- most, so a middling player gets some 20 minutes of income an hour out of the Sugar here.
+	-- One wheel for each tier, eight slices each. One rest is 25 minutes, so nobody gets more than two or three spins an
+	-- hour: a middling player some 20 minutes of income out of the Sugar and goods here. Sugar and Amber are more than
+	-- half of every wheel, buildings a treat.
 	-- Buildings go by the player's own tier: usually that one or the one below, never lower, and on every wheel one rare
 	-- prize from the tier above.
 	wheels = {
 		{
-			{ kind = "sugar", chance = 26, minutes = 3, least = 150 },
-			{ kind = "building", chance = 12, step = -1 },
-			{ kind = "sugar", chance = 18, minutes = 5, least = 250 },
-			{ kind = "amber", chance = 12, amount = 2 },
-			{ kind = "goods", chance = 14, minutes = 6 },
-			{ kind = "boost", chance = 11, key = "speed", minutes = 3 },
-			{ kind = "sugar", chance = 5, minutes = 10, least = 500 },
+			{ kind = "sugar", chance = 28, minutes = 5, least = 250 },
+			{ kind = "building", chance = 6, step = -1 },
+			{ kind = "sugar", chance = 19, minutes = 8, least = 400 },
+			{ kind = "amber", chance = 15, amount = 3 },
+			{ kind = "goods", chance = 14, minutes = 9 },
+			{ kind = "boost", chance = 11, key = "speed", minutes = 5 },
+			{ kind = "sugar", chance = 6, minutes = 15, least = 750 },
+			{ kind = "building", chance = 1, step = 1 },
+		},
+		{
+			{ kind = "sugar", chance = 28, minutes = 6, least = 400 },
+			{ kind = "building", chance = 7, step = -1 },
+			{ kind = "sugar", chance = 19, minutes = 11, least = 600 },
+			{ kind = "amber", chance = 15, amount = 5 },
+			{ kind = "goods", chance = 13, minutes = 12 },
+			{ kind = "boost", chance = 10, key = "speed", minutes = 6 },
+			{ kind = "sugar", chance = 6, minutes = 22, least = 1200 },
 			{ kind = "building", chance = 2, step = 1 },
 		},
 		{
-			{ kind = "sugar", chance = 26, minutes = 4, least = 250 },
-			{ kind = "building", chance = 14, step = -1 },
-			{ kind = "sugar", chance = 17, minutes = 7, least = 400 },
-			{ kind = "amber", chance = 12, amount = 3 },
-			{ kind = "goods", chance = 13, minutes = 8 },
-			{ kind = "boost", chance = 10, key = "speed", minutes = 4 },
-			{ kind = "sugar", chance = 5, minutes = 14, least = 800 },
+			{ kind = "sugar", chance = 27, minutes = 9, least = 600 },
+			{ kind = "building", chance = 8, step = 0 },
+			{ kind = "sugar", chance = 18, minutes = 15, least = 900 },
+			{ kind = "amber", chance = 16, amount = 8 },
+			{ kind = "goods", chance = 12, minutes = 15 },
+			{ kind = "boost", chance = 11, key = "sugar", minutes = 6 },
+			{ kind = "sugar", chance = 6, minutes = 30, least = 2300 },
+			{ kind = "building", chance = 2, step = 1 },
+		},
+		{
+			{ kind = "sugar", chance = 24, minutes = 12, least = 900 },
+			{ kind = "building", chance = 9, step = -1 },
+			{ kind = "sugar", chance = 20, minutes = 20, least = 1500 },
+			{ kind = "amber", chance = 20, amount = 12 },
+			{ kind = "boost", chance = 11, key = "speed", minutes = 9 },
+			{ kind = "building", chance = 6, step = 0 },
+			{ kind = "boost", chance = 7, key = "sugar", minutes = 9 },
 			{ kind = "building", chance = 3, step = 1 },
 		},
 		{
-			{ kind = "sugar", chance = 24, minutes = 6, least = 400 },
-			{ kind = "building", chance = 16, step = 0 },
-			{ kind = "sugar", chance = 16, minutes = 10, least = 600 },
-			{ kind = "amber", chance = 12, amount = 5 },
-			{ kind = "goods", chance = 12, minutes = 10 },
-			{ kind = "boost", chance = 11, key = "sugar", minutes = 4 },
-			{ kind = "sugar", chance = 5, minutes = 20, least = 1500 },
-			{ kind = "building", chance = 4, step = 1 },
-		},
-		{
-			{ kind = "sugar", chance = 18, minutes = 8, least = 600 },
-			{ kind = "building", chance = 18, step = -1 },
-			{ kind = "sugar", chance = 15, minutes = 13, least = 1000 },
-			{ kind = "amber", chance = 13, amount = 8 },
-			{ kind = "boost", chance = 11, key = "speed", minutes = 6 },
-			{ kind = "building", chance = 12, step = 0 },
-			{ kind = "boost", chance = 7, key = "sugar", minutes = 6 },
-			{ kind = "building", chance = 6, step = 1 },
-		},
-		{
-			{ kind = "sugar", chance = 18, minutes = 12, least = 1000 },
-			{ kind = "building", chance = 19, step = 0 },
-			{ kind = "sugar", chance = 14, minutes = 20, least = 1800 },
-			{ kind = "amber", chance = 14, amount = 12 },
-			{ kind = "boost", chance = 11, key = "speed", minutes = 8 },
-			{ kind = "building", chance = 10, step = 1 },
-			{ kind = "boost", chance = 11, key = "sugar", minutes = 8 },
-			{ kind = "amber", chance = 3, amount = 30 },
+			{ kind = "sugar", chance = 22, minutes = 18, least = 1500 },
+			{ kind = "building", chance = 10, step = 0 },
+			{ kind = "sugar", chance = 18, minutes = 30, least = 2700 },
+			{ kind = "amber", chance = 18, amount = 18 },
+			{ kind = "boost", chance = 11, key = "speed", minutes = 12 },
+			{ kind = "building", chance = 5, step = 1 },
+			{ kind = "boost", chance = 11, key = "sugar", minutes = 12 },
+			{ kind = "amber", chance = 5, amount = 30 },
 		},
 	} :: { { Prize } },
 	byId = {} :: { [string]: Game },
 }
 for _, game in Minigames.games do
 	Minigames.byId[game.id] = game
+end
+
+-- When a game has rested, by the saved moments of all games. Those that share a rest wait for the latest of them, which
+-- is also what a save from the time when each had its own rest comes to.
+function Minigames.readyAt(ready: { [string]: number }, id: string): number
+	local at = ready[id] or 0
+	if Minigames.byId[id].reward == "wheel" then
+		for _, game in Minigames.games do
+			if game.reward == "wheel" then
+				at = math.max(at, ready[game.id] or 0)
+			end
+		end
+	end
+	return at
+end
+
+-- Whether a colony lacks what a game asks for: `owned` are its queens.
+function Minigames.locked(game: Game, owned: { [string]: number }): boolean
+	return game.queen == true and next(owned) == nil
+end
+
+-- How many runs could be played one after the other now, of how many there are for this colony, and when the next is.
+function Minigames.runs(
+	ready: { [string]: number },
+	owned: { [string]: number },
+	now: number
+): (number, number, number)
+	local open, all, soonest = 0, 0, math.huge
+	local shared = false
+	for _, game in Minigames.games do
+		if Minigames.locked(game, owned) or (game.reward == "wheel" and shared) then
+			continue
+		end
+		shared = shared or game.reward == "wheel"
+		local at = Minigames.readyAt(ready, game.id)
+		all += 1
+		open += if at <= now then 1 else 0
+		soonest = math.min(soonest, at)
+	end
+	return open, all, soonest
 end
 
 -- Which of the five wheels a score earns; 0 for none, below the first threshold.

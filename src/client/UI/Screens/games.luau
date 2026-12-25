@@ -1,5 +1,6 @@
 --!strict
--- The Ant Games: what one can play at the mound, a big card for each game.
+-- The Ant Games: what one can play at the mound, a big card for each game. The first is for whoever has a queen; of the
+-- other three one picks one, and then all three rest.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -31,9 +32,18 @@ local function build(ctx: Window.Context)
 	local count = #Minigames.games
 	local width = math.floor((ctx.width - 12 - GAP * (count - 1)) / count)
 	local height = ctx.height - top - 10
-	Art.section("Play, and win prizes!", Theme.tones.plum.face, { Parent = ctx.body }, 460)
+	local function heading(text: string, tone: string, x: number, span: number, pill: number)
+		Art.section(text, Theme.tones[tone].face, {
+			Position = UDim2.fromOffset(x, 0),
+			Size = UDim2.fromOffset(span, 36),
+			Parent = ctx.body,
+		}, pill)
+	end
+	heading("For queens", "berry", 6, width, width - 90)
+	heading("Pick one of three! Then they rest.", "plum", 6 + width + GAP, ctx.width - width - GAP - 12, 500)
 	local first: Ui.Button? = nil
 	for i, game in Minigames.games do
+		local locked = Minigames.locked(game, State.me.queens.owned)
 		local card = Art.banner({
 			width = width,
 			height = height,
@@ -66,10 +76,11 @@ local function build(ctx: Window.Context)
 			ZIndex = 4,
 			Parent = card,
 		}, 3.5)
-		Ui.label(game.what, 22, {
+		Ui.label(if locked then "Get a queen to play this game!" else game.what, 22, {
 			Name = "What",
 			Position = UDim2.fromOffset(12, y + 36),
 			Size = UDim2.new(1, -24, 0, words),
+			TextColor3 = if locked then Theme.spark else nil,
 			TextWrapped = true,
 			TextTruncate = Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -108,6 +119,30 @@ local function build(ctx: Window.Context)
 			ZIndex = 4,
 			Parent = card,
 		}, 2.2)
+		if locked then
+			Icons.at("lock", 84, {
+				Name = "Lock",
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(0.5, side / 2, 0, side),
+				ZIndex = 5,
+				Parent = card,
+			})
+			local none = State.me.derived.noInvites == true
+			local way = Ui.button(if none then "Queens only" else "Get a queen", "honey", {
+				Name = "Glint",
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -10),
+				Size = UDim2.new(1, -20, 0, View.touch),
+				TextSize = 30,
+				ZIndex = 5,
+				Parent = card,
+			}, function()
+				ctx.close()
+				Bridge.walk:Fire("queen")
+			end)
+			way.setEnabled(not none)
+			continue
+		end
 		local ready: boolean? = nil
 		local button: Ui.Button
 		button = Ui.button("Play", "leaf", {
@@ -128,7 +163,7 @@ local function build(ctx: Window.Context)
 			Bridge.game:Fire(game.id)
 		end)
 		ctx.tick(function()
-			local wait = (State.me.minigames.ready[game.id] or 0) - Clock.now()
+			local wait = Minigames.readyAt(State.me.minigames.ready, game.id) - Clock.now()
 			local now = wait <= 0
 			if now ~= ready then
 				ready = now
