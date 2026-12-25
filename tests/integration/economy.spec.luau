@@ -122,7 +122,7 @@ return {
 		t.eq(c.data.derived.diggersBusy, 5)
 		h:advance(15)
 		t.eq(#c.data.digQueue, 0)
-		t.eq(c.data.derived.workers, 2 * 4 + 7 * 9)
+		t.eq(c.data.derived.workers, 2 * 3 + 7 * 6)
 		local world = h:serverModule("World").root.plots["1"].buildings
 		t.ok(world[uids[6]].built, "mirrored for everyone")
 		-- a lone job gets all five diggers: 15 s of work in 3
@@ -262,13 +262,13 @@ return {
 		local h = boot()
 		local p, c = join(h, "A", 1)
 		h:settle(p)
-		c.data.buildings["2"] = nil -- four workers
+		c.data.buildings["2"] = nil -- three workers
 		local uids = {}
 		for i = 1, 3 do
 			uids[i] = build(h, p, c, "crumb_pile", 24 + i * 4, 2)
 		end
 		local out, shown = c.data.derived.output, h:serverModule("World").root.plots["1"].buildings
-		t.eq({ out[uids[1]].crew, out[uids[2]].crew, out[uids[3]].crew }, { 2, 2, 0 })
+		t.eq({ out[uids[1]].crew, out[uids[2]].crew, out[uids[3]].crew }, { 2, 1, 0 })
 		t.eq(shown[uids[3]].crew, 0)
 		h:request(p, "Collect", uids[3])
 		h:advance(30)
@@ -362,7 +362,7 @@ return {
 		local h3, _, c3 = rejoin(h2, p2, 3600)
 		t.ok(c3.data.buildings[uid].built)
 		t.eq(#c3.data.digQueue, 0)
-		t.eq(c3.data.derived.workers, 2 * 4 + 45)
+		t.eq(c3.data.derived.workers, 2 * 3 + 45)
 		h:assertClean()
 		h2:assertClean()
 		h3:assertClean()
@@ -462,14 +462,14 @@ return {
 	["a chamber dug offline does not backdate its workers"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		c.data.buildings["2"] = nil -- one chamber, four workers: two foragers
+		c.data.buildings["2"] = nil -- one chamber, three workers: one forager and a half
 		c:set({ "inventory", "crumb_pile" }, 3)
 		for i = 1, 3 do
 			h:request(p, "Place", "crumb_pile", 24 + i * 4, 2, 0)
 		end
 		h:advance(20)
 		t.eq(c.data.derived.jobs, 6)
-		t.eq(c.data.derived.employed, 4)
+		t.eq(c.data.derived.employed, 3)
 		c:set({ "inventory", "clay_flats" }, 1)
 		h:request(p, "Place", "clay_flats", 26, 14, 0)
 		local left = c.data.buildings["6"].doneAt - (h.epoch + h.time)
@@ -521,7 +521,7 @@ return {
 		c:set({ "claims" }, {})
 		local h2, p2, c2 = rejoin(h, p, 60)
 		local out = c2.data.derived.output
-		t.eq({ out[vat].crew, out[vat].jobs }, { 8, 81 }, "the best one gets everybody there is")
+		t.eq({ out[vat].crew, out[vat].jobs }, { 6, 81 }, "the best one gets everybody there is")
 		t.ok(out[vat].rate > 0)
 		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 33 })
 		t.ok(c2.data.buildings[vault].stored >= 50, "what was made is still there")
@@ -597,7 +597,7 @@ return {
 		h.passes["1:33"] = true
 		local p, c = join(h, "A", 1)
 		t.eq(c.data.derived.workerCap, 900)
-		t.eq(c.data.derived.workers, 16, "doubled chambers")
+		t.eq(c.data.derived.workers, 12, "doubled chambers")
 		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 77, true)
 		h:advance(5)
 		t.eq(c.data.derived.incomeMult, 1, "a faked purchase signal gives nothing")

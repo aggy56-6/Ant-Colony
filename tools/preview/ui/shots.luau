@@ -403,7 +403,7 @@ local SHOTS = {
 			local card = w.h:find("StarterPlayer/StarterPlayerScripts/Client/UI/RainCard", w.env)
 			card.show(w.State.world.event.endsAt)
 			w.h:advance(0.5)
-			card.count(1284, 17)
+			card.count(640, 17)
 			w.h:shared("Config/Rain", w.env)
 			w.h:advance(2, 1 / 30)
 			w.env.spawn(function()
@@ -417,8 +417,8 @@ local SHOTS = {
 		"rain_result",
 		function(w)
 			w.effect("rainOver", {
-				tokens = 1284,
-				amber = 23,
+				tokens = 640,
+				amber = 16,
 				bonus = 5,
 				total = 4210,
 				goal = 1080,
@@ -1148,6 +1148,24 @@ local SHOTS = {
 		end,
 	},
 	{
+		"well_sign", -- as it hangs over the well, seen from the shop
+		function(w)
+			local well = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/WishingWell", w.env)
+			w.Bridge.cinema:Fire(true)
+			for i, coins in { 0, 10 } do
+				local gui = w.env.genv.Instance.new("ScreenGui")
+				local frame = w.env.genv.Instance.new("Frame")
+				frame.Size = w.env.genv.UDim2.fromOffset(264, 75)
+				frame.Position = w.env.genv.UDim2.fromOffset(40 + (i - 1) * 300, 90)
+				frame.BackgroundTransparency = 1
+				frame.Parent = gui
+				well.draw(frame)(coins)
+				gui.Name = "Sign" .. i
+				gui.Parent = w.player.PlayerGui
+			end
+		end,
+	},
+	{
 		"event_popup",
 		function(w)
 			local events =
@@ -1228,6 +1246,15 @@ local SHOTS = {
 	{ "prestige_chip", function() end, rising(1.2, 0) },
 	{ "prestige_ready", screen("prestige"), rising(1.2, 12) },
 	{ "prestige_middle", screen("prestige"), rising(0.4, 4) },
+	{ "prestige_late", screen("prestige", "changes"), rising(0.4, 9) },
+	{
+		"shop_better", -- a better forager is on its way
+		screen("shop"),
+		function(me)
+			me.sugar, me.shop.tier = 8e6, 4
+			me.shop.items = { { id = "crumb_pile", stock = 8 }, { id = "seed_cache", stock = 6 } }
+		end,
+	},
 	{ "prestige_changes", screen("prestige", "changes"), rising(0.4, 2) },
 	{
 		"prestige_confirm",

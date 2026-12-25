@@ -681,7 +681,10 @@ return {
 		ok("SetSetting", "tutorial", 30)
 		-- land is only held while one is here, so the workers it sent are gone: no talk of free ones
 		t.eq(key(), "buyNext")
-		t.ok(Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text:find("2 workers", 1, true))
+		t.ok(
+			Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text
+				:find("1 worker has no job", 1, true)
+		)
 		h:assertClean()
 	end,
 

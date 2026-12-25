@@ -446,9 +446,12 @@ local function promises(ctx: Window.Context, height: number, parent: Instance)
 
 	local here: Types.BuildingDef? = nil
 	local rarity: string? = nil
+	local forager = false -- it tells of the better forager
 	local promise, promiseText = half(0, "gift", function()
 		if here then
 			ctx.select(tabOf(here))
+		elseif forager then
+			Bridge.toast:Fire("info", "A forager better than yours is sure to come. Keep your Sugar for it!")
 		elseif rarity then
 			Bridge.toast:Fire(
 				"info",
@@ -473,9 +476,14 @@ local function promises(ctx: Window.Context, height: number, parent: Instance)
 			rank -= if due then 0 else 1
 		end
 		rarity = if due then Rarity.order[rank] else nil
-		promise.Visible = rarity ~= nil
-		if rarity and due then
-			here = onShelf(rank)
+		here = if rarity then onShelf(rank) else nil
+		local better = if here then nil else Stock.betterDue(me)
+		forager = better ~= nil and (due == nil or better <= due)
+		promise.Visible = rarity ~= nil or forager
+		if forager and better then
+			promise.BackgroundColor3 = Ui.shade(Theme.tones.leaf.face, -0.45)
+			promiseText.Text = `Better forager in {Format.time(Stock.wait(me, better, now))}`
+		elseif rarity and due then
 			promise.BackgroundColor3 = Ui.shade(Cards.tint(if here then here.rarity else rarity), -0.45)
 			promiseText.Text = if here
 				then `{here.rarity} is here now!`

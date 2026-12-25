@@ -8,6 +8,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Shop = require(Shared.Config.Shop)
 local Economy = require(Shared.Logic.Economy)
 local Types = require(Shared.Types)
+local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(script.Parent.Parent.Bridge)
 local State = require(script.Parent.Parent.State)
@@ -81,7 +82,7 @@ function Store.parts(product: Shop.Product): { Shop.Product }
 	local g = product.grant
 	local parts: { Shop.Product } = {}
 	local function sugarIn(p: Shop.Product): number
-		return Economy.packSugar(State.me, p.grant.sugar, p.grant.hours)
+		return Economy.paidSugar(State.me, p.grant, Clock.now())
 	end
 	if g.sugar then
 		fill(parts, "sugar", sugarIn(product), sugarIn)

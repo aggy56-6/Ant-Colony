@@ -22,7 +22,14 @@ end
 
 -- Amber for one's own tokens. Whoever caught anything goes home with something.
 function Logic.amber(tokens: number): number
-	return if tokens <= 0 then 0 else math.clamp(tokens // Rain.pay.per, 1, Rain.pay.most)
+	local pay = Rain.pay
+	return if tokens <= 0
+		then 0
+		else math.clamp(math.floor(pay.each * tokens ^ pay.power + 1e-6), 1, pay.most)
+end
+-- Tokens at which one has that much Amber.
+function Logic.tokens(amber: number): number
+	return if amber <= 1 then 1 else math.ceil((amber / Rain.pay.each) ^ (1 / Rain.pay.power) - 1e-6)
 end
 function Logic.bonus(tokens: number, total: number, goal: number): number
 	return if total >= goal and tokens >= Rain.pay.helped then Rain.pay.bonus else 0

@@ -68,6 +68,25 @@ return {
 		local all = Court.chances(9, 1, EVERYONE)
 		t.eq(all.umbra, all.sage)
 	end,
+	["the first queen of all comes to 1 to 2 of a hundred guests at prestige 10, and more often with every prestige"] = function(
+		t
+	)
+		local rule, last = h:shared("Config/Prestige").QUEEN_LUCK, 0
+		for level = 0, 10 do
+			for _, skills in { 1, 1.75 } do
+				local chance = Court.chances(0, math.min(rule.most, rule.each ^ level) * skills, {}).primordia
+				if level == 10 then
+					t.ok(chance >= 0.01 and chance <= 0.02, chance)
+				elseif level == 0 then
+					t.ok(chance < 0.0005, chance)
+				end
+				if skills == 1 then
+					t.ok(chance > last * 1.3, `prestige {level}`)
+					last = chance
+				end
+			end
+		end
+	end,
 	["inviting, refunding and selling never pay for themselves"] = function(t)
 		for rarity, share in Queens.refund do
 			t.ok(share >= 0.5, rarity)
@@ -77,7 +96,7 @@ return {
 		for _, q in Queens.list do
 			t.eq(Court.refund(q, 0), 0, "the free one brings nothing back")
 		end
-		for _, luck in { 1, 1.75, 3 } do
+		for _, luck in { 1, 1.75, 3, h:shared("Config/Prestige").QUEEN_LUCK.most * 1.75 } do
 			local back = 0
 			for rolls = 0, LONGEST - 1 do
 				for id, chance in Court.chances(rolls, luck, EVERYONE) do
@@ -85,7 +104,7 @@ return {
 				end
 			end
 			local share = back / LONGEST / COST
-			t.ok(share < 0.72, `luck {luck}: {share} comes back`)
+			t.ok(share < (if luck > 3 then 0.9 else 0.72), `luck {luck}: {share} comes back`)
 		end
 	end,
 	["a level is a step up, and the words say what she gives"] = function(t)

@@ -262,9 +262,9 @@ return {
 		me.buildings = { ["3"] = { id = "berry_patch", built = true } }
 		me.derived.output = { ["3"] = { rate = 1, cap = 9, crew = 8, jobs = 12 } }
 		local nook = h:shared("Config/Buildings", env).get("larva_nook")
-		t.eq(Facts.chamber(me, nook), "+6 workers: 50% more goods", "four of the six find a job")
+		t.eq(Facts.chamber(me, nook), "+4 workers: 50% more goods", "all four find a job")
 		me.derived.workerCap = 8
-		t.eq(Facts.chamber(me, nook), "+6 workers. No room! Learn Cosier Chambers")
+		t.eq(Facts.chamber(me, nook), "+4 workers. No room! Learn Cosier Chambers")
 		text, short, words = Facts.workforce(me)
 		t.ok(words:find("Learn Cosier Chambers", 1, true), words)
 	end,

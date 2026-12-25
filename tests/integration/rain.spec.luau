@@ -68,8 +68,17 @@ return {
 		t.eq(Logic.amber(0), 0)
 		t.eq(Logic.amber(1), 1, "nobody who took part goes home with nothing")
 		t.eq(Logic.amber(1e6), Rain.pay.most)
+		-- tokens of a stroller, an ordinary runner, a good one and the very best, as simulated
+		for tokens, range in { [170] = { 5, 8 }, [400] = { 10, 15 }, [600] = { 14, 17 }, [1100] = { 23, 23 } } do
+			local amber = Logic.amber(tokens)
+			t.ok(amber >= range[1] and amber <= range[2], `{tokens} tokens: {amber}`)
+		end
+		for amber = 2, Rain.pay.most do
+			t.eq(Logic.amber(Logic.tokens(amber)), amber)
+			t.eq(Logic.amber(Logic.tokens(amber) - 1), amber - 1, "what the counter says")
+		end
 	end,
-	["a tireless player earns the most there is, less than twice the old shower"] = function(t)
+	["a tireless player earns much, but only the very best earn the most"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
 		local Rain, Logic = h:shared("Config/Rain"), h:shared("Logic/Rain")
@@ -104,7 +113,8 @@ return {
 			h:advance(0.25)
 		end
 		t.ok(kinds[1] > 100 and kinds[2] > 10 and kinds[3] >= 1, table.concat(kinds, " "))
-		t.eq(c.data.amber - before, Rain.pay.most + Rain.pay.bonus)
+		local won = c.data.amber - before
+		t.ok(won >= 18 and won <= Rain.pay.most + Rain.pay.bonus, won)
 		t.ok(bytes[1] < 10000, bytes[1])
 		t.eq(World.root.rain, nil)
 		h:assertClean()
@@ -158,11 +168,11 @@ return {
 		-- leaving early
 		local amber = other.data.amber
 		h:leave(q)
-		t.eq(other.data.amber, amber + 1)
+		t.eq(other.data.amber, amber + Logic.amber(25))
 		amber = c.data.amber
 		h:serverModule("Services/EventService").finish()
 		h:advance(0.5)
-		t.eq(c.data.amber, amber + 1)
+		t.eq(c.data.amber, amber + Logic.amber(26))
 		t.eq(h:request(p, "TakeRain", Logic.encodeIds({ 1 })), false)
 		h:assertClean()
 	end,
@@ -179,7 +189,7 @@ return {
 		h:leave(p)
 		h:advance(2)
 		local p2, c2 = join(h, "A", 1)
-		t.eq(c2.data.amber, before + 1)
+		t.eq(c2.data.amber, before + Logic.amber(25))
 		table.clear(live)
 		stand(h, p2, { x = 0, z = 300 })
 		jackpot = lying(h, live, starts, 3)
@@ -217,6 +227,8 @@ return {
 		local total = h:serverModule("World").root.rain.total
 		t.ok(total >= 10, total)
 		t.eq(card:FindFirstChild("Own", true).Text, tostring(total))
+		local tells = card:FindFirstChild("Worth", true).Text
+		t.ok(tells:find("Amber so far. Next at"), tells)
 		-- in a game the counter is out of the way, and nothing is picked up
 		local Bridge = h:find("StarterPlayer/StarterPlayerScripts/Client/Bridge", h:env("client", p))
 		Bridge.play:Fire(true)
@@ -228,7 +240,10 @@ return {
 		t.eq(p.PlayerGui.Overlay:FindFirstChild("Gems", true), nil, "it waits for the end of the game")
 		Bridge.play:Fire(false)
 		h:advance(4)
-		t.eq(p.PlayerGui.Overlay:FindFirstChild("Gems", true).Text, "+1")
+		t.eq(
+			p.PlayerGui.Overlay:FindFirstChild("Gems", true).Text,
+			"+" .. h:shared("Logic/Rain").amber(total)
+		)
 		h:advance(15)
 		t.eq(p.PlayerGui.Overlay:FindFirstChild("Gems", true), nil, "and goes by itself")
 		h:assertClean()

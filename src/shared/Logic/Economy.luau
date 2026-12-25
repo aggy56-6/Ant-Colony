@@ -5,6 +5,7 @@ local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
+local Shop = require(Shared.Config.Shop)
 local Production = require(script.Parent.Production)
 
 local Economy = {}
@@ -83,7 +84,24 @@ function Economy.waitingWorth(data: Types.PlayerState, now: number): number
 	return total
 end
 
--- Sugar in a Robux pack: a share of what this colony earns at normal prices, so it stays useful, but never below its floor.
+-- Sugar for something paid for with Robux. A boost that runs out in minutes must not double hours of income.
+function Economy.paidSugar(
+	data: Types.PlayerState,
+	grant: { sugar: number?, hours: number? },
+	now: number
+): number
+	local times = 1
+	for _, boost in Shop.boosts do
+		for _, m in boost.modifiers do
+			if (m.stat == "income" or m.stat == "forage.rate") and (data.boosts[boost.key] or 0) > now then
+				times *= m.value
+			end
+		end
+	end
+	return Economy.packSugar(data, grant.sugar, (grant.hours or 0) / times)
+end
+
+-- Sugar for a prize: a share of what this colony earns at normal prices, so it stays useful, but never below its floor.
 function Economy.packSugar(data: Types.PlayerState, floor: number?, hours: number?): number
 	return math.max(floor or 0, math.floor(Economy.hourly(data, {}) * (hours or 0)))
 end

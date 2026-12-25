@@ -47,7 +47,7 @@ return {
 			t.ok(throw(h, p))
 			paid[i] = before - c.data.sugar
 		end
-		t.near(paid[1], 1e6 * Config.SUGAR.purse, 1e6 * 0.002)
+		t.near(paid[1], 1e6 * Config.SUGAR.purse[1], 1e6 * 0.002)
 		for i = 2, 8 do
 			t.near(paid[i] / paid[i - 1], Config.SUGAR.grows, 0.02)
 		end
@@ -70,6 +70,35 @@ return {
 		c:set({ "sugar" }, 1e6)
 		t.ok(h:shared("Logic/Well").price(c.data, h.epoch + h.time) < price / 2, "it starts over")
 		h:assertClean()
+	end,
+
+	["the first coin is always within reach, and a prestige forgets the old price"] = function(t)
+		local h = boot()
+		local Well, Economy = h:shared("Logic/Well"), h:shared("Logic/Economy")
+		local p, c = join(h, "A", 1)
+		restock(h)
+		local real, hourly = Economy.hourly, 5e12
+		Economy.hourly = function()
+			return hourly
+		end
+		c:set({ "sugar" }, 1e12)
+		t.ok(throw(h, p))
+		t.eq(c.data.well.base, 5e10)
+		local fresh = h:serverModule("Data/Rebirth").changes(c.data, h.epoch + h.time, nil).well
+		t.eq(fresh, { round = 0, thrown = 0, base = 0 })
+		c:set({ "well" }, fresh)
+		for _, purse in { 1e5, 3e8, 1e12 } do
+			for _, income in { 0, 1e6, 1e9, purse * 4 } do
+				hourly = income
+				c:set({ "sugar" }, purse)
+				local price = Well.price(c.data, h.epoch + h.time)
+				if income <= purse * 5 then
+					t.ok(price <= purse * 0.05 + 1, `{price} of {purse}`)
+				end
+				t.ok(price >= purse * 0.015 and price >= income * 0.01)
+			end
+		end
+		Economy.hourly = real
 	end,
 
 	["leaving and coming back changes no price"] = function(t)
@@ -113,9 +142,10 @@ return {
 		local h = boot()
 		local Stock, Well = h:shared("Logic/Stock"), h:shared("Logic/Well")
 		t.eq(Well.luck(0), 0)
-		t.ok(Well.luck(1) > 0.01 and Well.luck(1) < 0.05)
+		t.ok(Well.luck(1) > 0.1 and Well.luck(1) < 0.2)
+		t.near(Well.luck(10), 1, 1e-6, "ten coins double the chances")
 		t.ok(Well.luck(20) - Well.luck(10) < Well.luck(10))
-		t.ok(Well.luck(100000) <= 1, "never more than twice the chance")
+		t.ok(Well.luck(100000) <= 3, "there is a limit")
 		for _, luck in { 1, 5, 1000 } do
 			local plain = Stock.chance("Mythic", 5, luck)
 			t.near(Stock.chance("Mythic", 5, luck, Well.luck(10)) / plain, 1 + Well.luck(10), 1e-6)
@@ -164,7 +194,7 @@ return {
 		t.eq(h:serverModule("World").root.well.coins, 4)
 		t.ok((camera.CFrame.Position - at.Position).Magnitude < calm - 2, "it is drawn in")
 		h:advance(0.5, 1 / 30)
-		t.eq(card:FindFirstChild("Luck", true).Text, "+8.2%")
+		t.eq(card:FindFirstChild("Luck", true).Text, "+50%")
 		h:fire(card:FindFirstChild("Leave", true), "Activated")
 		h:advance(1, 1 / 30)
 		t.eq(p.PlayerGui:FindFirstChild("WellCard"), nil)

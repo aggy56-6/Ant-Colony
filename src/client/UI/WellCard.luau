@@ -67,7 +67,7 @@ local function build(): Card
 		BackgroundTransparency = 0.18,
 		Parent = root,
 	}, { Ui.corner(22), Ui.stroke(4, Theme.tones.honey.face) })
-	Ui.fit("Luck for the whole server", 25, {
+	Ui.fit("Shop luck for everyone here", 25, {
 		Name = "Title",
 		Position = UDim2.fromOffset(18, 8),
 		Size = UDim2.fromOffset(WIDE - 190, 32),
