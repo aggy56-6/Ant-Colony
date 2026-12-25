@@ -332,6 +332,21 @@ function Scenes.new()
 		end
 	end
 
+	------------------------------------------------------------ the mound of a wild colony at each level
+	for level = 2, 5 do
+		scene("wild_mound/" .. level, {
+			build = function()
+				local mound = Kit.model("Mound")
+				Kit.block(mound, C(0, -5, 0), V(110, 10, 110), MOSS) -- hides its underside, as in the yard
+				shared("Models/World/Ground").mound(mound, mound, C(), g.Random.new(level))
+				return { mound, shared("Models/WildMound").build(level) }
+			end,
+			limit = function()
+				return FAR
+			end,
+		})
+	end
+
 	------------------------------------------------------------ Last Ant Standing: the arena, its fighters, its host
 	local Trial = shared("Models/Trial")
 	scene("trial/arena", {

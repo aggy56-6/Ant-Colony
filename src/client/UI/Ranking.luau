@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage.Shared
 local Bridge = require(script.Parent.Parent.Bridge)
 local State = require(script.Parent.Parent.State)
 local Palette = require(Shared.Config.Palette)
+local Raids = require(Shared.Config.Raids)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
@@ -16,12 +17,14 @@ local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local Motion = require(script.Parent.Motion)
 local View = require(script.Parent.View)
+local WildBadge = require(script.Parent.WildBadge)
 
 export type Row = {
 	id: string,
 	name: string,
 	color: number,
 	wild: boolean,
+	level: number?, -- of a wild one
 	member: boolean,
 	mine: boolean,
 	sugar: number,
@@ -54,15 +57,17 @@ function Ranking.rows(me: Types.PlayerState, world: Types.WorldState, localId: s
 			continue
 		end
 		local wild, leader = plot.wild == true, world.leaders[id]
-		if leader or wild then
+		local level = WildBadge.level(plot)
+		if leader or level then
 			table.insert(out, {
 				id = id,
-				-- "Wild Hollowroot Colony": the row says wild already, and it has little room
+				-- "Wild Hollowroot II": its badge says the rest, and the row has little room
 				name = if leader
 					then leader.name
-					else ((plot.name or "Colony"):gsub("^Wild ", ""):gsub(" Colony$", "")),
+					else ((plot.name or "Colony"):gsub("^Wild ", ""):gsub(" [IV]+$", "")),
 				color = plot.color or 0,
 				wild = wild,
+				level = level,
 				member = plot.member == true,
 				mine = id == localId,
 				sugar = if id == localId then math.floor(me.sugar) elseif leader then leader.sugar else 0,
@@ -219,6 +224,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		numbers: { TextLabel },
 		look: string,
 		crown: Instance?, -- only for subscribers
+		badge: Instance?, -- only for wild colonies
 	}
 	local lines: { Line } = {} -- one per place, reused: the order changes all the time
 	local function lineAt(i: number): Line
@@ -299,12 +305,12 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			line.root.Visible = true
 			write(line.name, row.name)
 			local values: { string } = if row.wild
-				then { "Wild", "", tostring(row.land) }
+				then { if row.level then Raids.rank(row.level).word else "Wild", "", tostring(row.land) }
 				else { Format.short(row.sugar), tostring(row.soldiers), tostring(row.land) }
 			for j, value in values do
 				write(line.numbers[j], value)
 			end
-			local look = `{row.id} {row.color} {row.mine} {row.member}`
+			local look = `{row.id} {row.color} {row.mine} {row.member} {row.level}`
 			if look ~= line.look then
 				line.look = look
 				local color = Palette.colony[row.color] or Palette.neutral
@@ -316,7 +322,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 				line.plate.Rotation = if row.mine then 90 else 0
 				line.name.TextColor3 = if row.wild then Theme.textDim else Theme.white
 				line.numbers[1].TextColor3 = if row.wild
-					then Theme.textDim
+					then (if row.level then Ui.shade(Raids.rank(row.level).color, 0.25) else Theme.textDim)
 					elseif row.mine then Theme.white
 					else Theme.sugar
 				line.face.BackgroundColor3 = color
@@ -329,6 +335,19 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 						AnchorPoint = Vector2.new(0.5, 0.5),
 						Position = UDim2.new(0, 32 + FACE, 0, 7),
 						Size = UDim2.fromOffset(22, 22),
+						ZIndex = 4,
+						Parent = line.root,
+					})
+				end
+				if line.badge then
+					line.badge:Destroy()
+					line.badge = nil
+				end
+				if row.level then
+					line.badge = WildBadge.build(row.level, {
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.new(0, 32 + FACE / 2, 0.5, 0),
+						Size = UDim2.fromOffset(FACE + 8, FACE + 8),
 						ZIndex = 4,
 						Parent = line.root,
 					})

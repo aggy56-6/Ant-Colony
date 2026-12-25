@@ -170,7 +170,7 @@ for _, who in PLAYERS do
 						if now // 86400 ~= trialDay then
 							trialDay, trialToday = now // 86400, 0
 						end
-						local amber = math.min(T.amber(wave), T.PER_DAY - trialToday)
+						local amber = math.min(T.amber(wave, entry.start), T.PER_DAY - trialToday)
 						trialToday += amber
 						colony:give("amber", amber)
 						note("last ant", day, amber)

@@ -195,7 +195,7 @@ return {
 		g.h:advance(40)
 		local L, W = g.Config.level, g.h:shared("Config/Bots").wiped
 		local first = g.Bots.senders()[1]
-		local id, slot, name = first.colony.id, first.colony.slot, first.name
+		local id, slot, name = first.colony.id, first.colony.slot, (first.name:gsub(" I$", ""))
 		local function fall()
 			local home = "home_" .. slot
 			g.World.set({ "territories", home, "owner" }, me.id)
@@ -228,7 +228,7 @@ return {
 		t.eq(g.Bots.count(), 1)
 		local new = g.Bots.senders()[1] or t.ok(nil, "somebody new")
 		t.eq(new.level, 1)
-		t.ok(new.name ~= name)
+		t.ok(new.name ~= name .. " I")
 		g.h:assertClean()
 	end,
 
@@ -288,10 +288,11 @@ return {
 		local function sender()
 			return g.Bots.senders()[1]
 		end
-		local id, slot, name = sender().colony.id, sender().colony.slot, sender().name
+		local id, slot, name = sender().colony.id, sender().colony.slot, (sender().name:gsub(" I$", ""))
 		t.eq(sender().level, 1)
 		g.Bots.learn(id, L.mound)
 		t.eq(sender().name, name .. " II")
+		t.ok(g.heard(me, `{name} evolved to level II: Medium!`))
 		t.eq(g.World.root.plots[slot].name, `Wild {name} II`)
 		t.eq(g.World.root.plots[slot].level, 2)
 		for _ = 1, 20 do
@@ -308,7 +309,7 @@ return {
 		g.h:advance(g.h:shared("Config/Bots").MOVED_ON + 5)
 		t.eq(g.Colonies.resident(id), nil)
 		g.h:advance(200)
-		t.ok(g.heard(me, `{name} II is back, and stronger`))
+		t.ok(g.heard(me, `{name} II is back! Medium this time`))
 		g.h:assertClean()
 	end,
 

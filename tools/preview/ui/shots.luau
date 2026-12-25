@@ -591,6 +591,30 @@ local SHOTS = {
 		end,
 	},
 	{
+		"wild_signs", -- the five levels of a wild colony, near and as small as they get
+		function(w)
+			local Signs = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/HomeSigns", w.env)
+			local new = w.env.genv.Instance.new
+			local gui = new("ScreenGui")
+			for level, name in { "Amberjaw", "Mosscap", "Hollowroot", "Flintmaw", "Gravelback" } do
+				for row, side in { 130, 84 } do
+					local box = new("Frame")
+					box.BackgroundTransparency = 1
+					box.Position = roblox.UDim2.new((level - 0.5) / 5, -side / 2, 0.15 + (row - 1) * 0.4, 0)
+					box.Size = roblox.UDim2.fromOffset(side, side)
+					box.Parent = gui
+					Signs.draw(box, {
+						id = 0,
+						name = name,
+						color = w.h:shared("Config/Raids", w.env).rank(level).color,
+						level = level,
+					})
+				end
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{
 		"notices", -- short, long and stacked ones over the full interface
 		function(w)
 			w.Bridge.toast:Fire("info", "Shop has restocked!")
@@ -1071,6 +1095,7 @@ local SHOTS = {
 					place = "dew_1",
 					victim = "1",
 					by = "Amberjaw II",
+					level = 2,
 					slot = "2",
 					big = true,
 					arrives = h.epoch + h.time + 41,

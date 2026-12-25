@@ -83,7 +83,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "lucky",
 		name = "Lucky Shop",
-		desc = "Rare finds come much more often. Look each time the shop refills!",
+		desc = "Rare finds come more often. Look each time the shop refills!",
 		chance = 20,
 		duration = 900, -- three restocks, whenever it starts
 		modifiers = {

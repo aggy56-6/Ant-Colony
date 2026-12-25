@@ -36,6 +36,7 @@ local Controls = require(UI.Tree.Controls)
 local TrophyHunt = require(UI.TrophyHunt)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
+local WildBadge = require(UI.WildBadge)
 local Window = require(UI.Window)
 
 local ARMIES = { "1", "2", "3", "4" }
@@ -419,7 +420,9 @@ local function map(ctx: Window.Context, focus: string?)
 			}, 3.5) :: any,
 			Ui.fit(
 				if resident
-					then resident.ownerName or "Empty plot"
+					then (if resident.owner and resident.wild
+						then WildBadge.words(resident.level or 1)
+						else resident.ownerName or "Empty plot")
 					else (if kind then kind.difficulty .. " to take" else "Event outpost"),
 				21,
 				{
@@ -731,6 +734,8 @@ local function map(ctx: Window.Context, focus: string?)
 		step: TextLabel,
 		prize: Frame?,
 		safe: Frame?,
+		badge: Frame?, -- the level of the wild colony that lives there
+		level: number?,
 		at: Vector2, -- on the ground
 		size: number,
 		scale: UIScale,
@@ -969,6 +974,24 @@ local function map(ctx: Window.Context, focus: string?)
 				elseif territory and territory.capturer then ownerColor(territory.capturer)
 				else Theme.ink
 			node.stroke.Thickness = if id == selected then 6 else 3.5
+			local level = if def and def.kind == "Home"
+				then WildBadge.level(State.world.plots[tostring(def.homeSlot)])
+				else nil
+			if level ~= node.level then
+				node.level = level
+				if node.badge then
+					node.badge:Destroy()
+				end
+				node.badge = if level
+					then WildBadge.build(level, {
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.94, 0.12),
+						Size = UDim2.fromScale(0.8, 0.8),
+						ZIndex = 7,
+						Parent = node.disc.Parent,
+					})
+					else nil
+			end
 			if node.prize then
 				node.prize.Visible = worth[residentOf(id) or ""] ~= nil
 			end
@@ -1016,7 +1039,9 @@ local function map(ctx: Window.Context, focus: string?)
 			if t then
 				table.insert(
 					parts,
-					`{id}{t.owner}/{t.capturer}/{t.protectedUntil ~= nil}/{raidOn(id) ~= nil}`
+					`{id}{WildBadge.level(State.world.plots[id:match("^home_(%d+)$") or ""])}{t.owner}/{t.capturer}/{t.protectedUntil ~= nil}/{raidOn(
+						id
+					) ~= nil}`
 				)
 			end
 		end

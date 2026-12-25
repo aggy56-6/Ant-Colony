@@ -117,6 +117,7 @@ local function publish(raid: Raid)
 		place = raid.place,
 		victim = raid.victim.id,
 		by = raid.by,
+		level = if raid.sender then raid.sender.level else nil,
 		slot = if raid.sender then raid.sender.colony.slot else nil,
 		big = raid.big,
 		arrives = raid.arrives,
@@ -153,14 +154,14 @@ local function partyFor(
 	size: Raids.Size,
 	big: boolean,
 	losses: number,
-	level: number
+	level: number? -- of the colony that sends it
 ): { Types.Posting }
 	local strength, air = TerritoryService.peak(victim.id)
 	local extras = {}
-	if big and level >= Raids.level.SIEGE then
+	if big and level and level >= Raids.level.SIEGE then
 		table.insert(extras, "bombardier")
 	end
-	if big and level >= Raids.level.AIR and BotService.reachesAir(victim) then
+	if big and level and level >= Raids.level.AIR and BotService.reachesAir(victim) then
 		table.insert(extras, "flying_ant")
 	end
 	local span = math.log(Raids.HARD_AT / Raids.EASY_AT)
@@ -250,7 +251,7 @@ local function strike(colony: Colony, watch: Watch, big: boolean): boolean
 		end
 	end
 	local size = if big then Raids.big else Raids.small
-	local party = partyFor(colony, size, big, watch.losses, if sender then sender.level else 1)
+	local party = partyFor(colony, size, big, watch.losses, if sender then sender.level else nil)
 	local raid = begin(colony, place, if sender then sender.name else "Wild ants", big, sender)
 	if sender then
 		march(raid, party)

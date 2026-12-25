@@ -56,7 +56,7 @@ return {
 		h:advance(at - now(h) + 1, 0.5)
 		local since = c.data.shop.since.Secret or 0
 		t.ok(since == 8 or since == 0, "one step, or one came")
-		c.data.shop.wishSince = 23
+		c.data.shop.wishSince = h:shared("Config/Rarity").sure.Secret[1] - 1
 		h:advance(300, 1)
 		local found
 		for _, item in c.data.shop.items do

@@ -87,7 +87,7 @@ local function mark(id: string, raid: Types.PublicRaid)
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0.05),
 		Size = UDim2.fromScale(0.64, 0.64),
-		BackgroundColor3 = Theme.tones.berry.face,
+		BackgroundColor3 = if raid.level then Raids.rank(raid.level).color else Theme.tones.berry.face,
 		Parent = gui,
 	}, {
 		Ui.round(),
@@ -205,6 +205,7 @@ local function announce(id: string, raid: Types.PublicRaid)
 	})
 	show(id, {
 		icon = "swarm",
+		level = raid.level,
 		title = `{raid.by} {if raid.by == "Wild ants" then "are" else "is"} coming for {def.name}!`,
 		tone = "berry",
 		acts = acts,
@@ -214,7 +215,8 @@ local function announce(id: string, raid: Types.PublicRaid)
 			return nil
 		end
 		local text = when(now)
-		return if raid.big then `Big attack! {text}` else text
+		local word = if raid.level then `{Raids.rank(raid.level).word} colony. ` else ""
+		return if raid.big then `Big attack! {text}` else word .. text
 	end, if raid.big then raid.arrives + AFTER else Clock.now() + SMALL)
 	Bridge.sound:Fire(if raid.big then "raid" else "notify")
 end

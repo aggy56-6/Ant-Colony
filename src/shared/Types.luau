@@ -507,6 +507,7 @@ export type PublicRaid = {
 	place: string, -- territory id
 	victim: string, -- owner id of the player it is against
 	by: string, -- "Amberjaw II"
+	level: number?, -- of the wild colony that sent it
 	slot: string?, -- plot of the wild colony that sent it; nil = wild ants
 	big: boolean,
 	arrives: number, -- when they get there, or climb out of the ground

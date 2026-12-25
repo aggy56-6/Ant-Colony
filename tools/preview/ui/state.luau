@@ -267,8 +267,9 @@ return function(h, shared)
 		buildings = {},
 		owner = "wild_1",
 		wild = true,
-		ownerName = "Wild Hollowroot Colony",
-		name = "Wild Hollowroot Colony",
+		ownerName = "Wild Hollowroot II",
+		name = "Wild Hollowroot II",
+		level = 2,
 		color = 6,
 		emblem = "star",
 	}
