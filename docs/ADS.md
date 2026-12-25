@@ -36,7 +36,7 @@ So the Robux products have to exist before step 1. Otherwise there is nothing to
 
 ## Setting it up
 
-- Thumbnails: use all four from `docs/thumbnails`, `thumb-3-raid-the-picnic.png` first. After two days switch off those that get the fewest clicks.
+- Thumbnails: the four in `docs/thumbnails/round-3`; why and how to compare them is in `THUMBNAILS.md`.
 - Set a **daily** budget and an end date for every campaign, so that a forgotten one stops by itself.
 - Leave age, country and device open. Narrow targeting costs more.
 - Don't change the game's icon, name and first minutes while a test runs, or you won't know what worked.

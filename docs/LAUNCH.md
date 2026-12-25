@@ -80,7 +80,7 @@ Avoid "Ants", "Ant Simulator", "Ant Tycoon", "Ant World" and "Ants Empire": take
 
 ## Pictures
 - **Icon**: 512 x 512, `docs/thumbnails/icon-1-happy-worker.png` first; keep `icon-2-angry-soldier.png` to compare after a week.
-- **Thumbnails**: 1920 x 1080, all four in `docs/thumbnails`; `thumb-3-raid-the-picnic.png` first. A video can follow.
+- **Thumbnails**: 1920 x 1080, the four in `docs/thumbnails/round-3` (`THUMBNAILS.md`). A video can follow.
 
 ## Launch day and the day after
 1. Join the live game yourself, on a computer and on a phone. Sell something, leave, come back.
