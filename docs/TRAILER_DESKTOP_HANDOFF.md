@@ -10,8 +10,8 @@ original brief; where the two differ, this file is right.
 
 ## State
 
-- The third edition is finished: 29.76 s, 60 fps, -14.2 LUFS, peak -0.9 dB, in four versions. The owner has the files and
-  has not given feedback on them yet.
+- The third edition is finished: 29.76 s, 60 fps, -14.2 LUFS, peak -0.9 dB, in four versions. The owner
+  asked for better transitions than dirt and dust and for stronger easing in the skill tree; both were done by editing.
 - They were checked through still frames, a search for black frames and sound measurements. Nobody has reported listening
   to them: the mix has only been measured.
 - Everything is on branch `trailer`; the filming code is in commit `ef05672`. No pull request, on purpose.
@@ -72,6 +72,10 @@ video folder. About three minutes each; two at a time worked.
 | `AntColony_Trailer_RobloxPage.mp4` | `-Show name` |
 | `AntColony_Trailer_Vertical.mp4` | `-Show all -Tall` |
 
+- `-Part collect,tree_colony,storm` renders only those clips, to look at a transition. `-Film <mp4>` keeps a finished picture
+  and makes only the sound again (use the same `-Show` and `-Tall`).
+- The crumb, dirt and dust that cover the ends of some takes are cut off (`$veiled`); the film zooms through those cuts
+  instead (`$fly`). The skill tree move is re-timed in `cut.ps1`: it shoots out, hangs and dives.
 - Lengths, order and captions are at the top of `cut.ps1`; the sound effects and their times are in `hits.ps1`.
 - `$SMASH` is the moment the Mantis hits the ground, `$STRIKE` the lightning on the egg. They fit the present takes. After
   filming `boss` or `storm` again, compare them with the frames.
@@ -99,7 +103,7 @@ video folder. About three minutes each; two at a time worked.
 | 16.16 | market | the Night Market, moth wings in time with the sound |
 | 18.96 | race, catch (19.76), dash (20.56) | the Ant Games in quick cuts |
 | 21.36 | arena, trial (22.16) | Last Ant Standing |
-| 23.76 | boss | the Mantis; near silence, then the smash at 26.41 |
+| 23.76 | boss | the Mantis; near silence, then the smash at 26.57 |
 | 27.36 | empire | the whole yard and the name |
 
 ## What the owner asked for
