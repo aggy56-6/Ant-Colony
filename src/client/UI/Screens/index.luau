@@ -103,7 +103,10 @@ local function build(ctx: Window.Context)
 			Instance.new("UIAspectRatioConstraint") :: any,
 		})
 		Motion.bob(art, 5)
-		local fact = if known then Facts.headline(def).text else def.rarity
+		local fact = if known
+			then Facts.headline(def).text
+			elseif def.prestige then `Prestige {def.prestige}`
+			else def.rarity
 		local tall = math.max(26, Ui.room(fact, sideWidth - 24))
 		Ui.fit(if known then def.name else "???", 34, {
 			AnchorPoint = Vector2.new(0, 1),
@@ -256,7 +259,7 @@ local function build(ctx: Window.Context)
 	total.set(allFound / Index.total, `Discovered: {allFound}/{Index.total}`)
 	local start = first or Index.pages[1].items[1]
 	for _, page in Index.pages do
-		if page.id == start.rarity then
+		if page.id == Index.pageOf(start) then
 			details(start, page)
 		end
 	end

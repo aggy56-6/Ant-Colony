@@ -131,7 +131,7 @@ return {
 				t.ok(jump(rig, a, b) < 0.05, `{key} is off its rest pose at {edge}`)
 			end
 		end
-		local powers = { web = 0.8, ambush = 0.93, raise = 1, eclipse = 1.7 } -- seconds, see UnitRenderer
+		local powers = { web = 0.8, ambush = 0.93, raise = 1, eclipse = 1.7, reborn = 1.2, pull = 1.1 } -- seconds, see UnitRenderer
 		for _, def in Units.list do
 			check(def, nil, math.clamp(def.cooldown * 0.85, 0.35, 1.1))
 			local power = Units.powers[def.id]

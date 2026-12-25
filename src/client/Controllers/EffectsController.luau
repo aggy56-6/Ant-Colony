@@ -51,6 +51,8 @@ local SILK = Color3.fromRGB(250, 246, 236)
 local BLOOD = Color3.fromRGB(230, 34, 62)
 local VENOM = Color3.fromRGB(204, 96, 255)
 local MOON = Color3.fromRGB(150, 190, 255)
+local EMBER = Color3.fromRGB(255, 122, 32)
+local FLAME = Color3.fromRGB(255, 204, 84)
 local NIGHT = Color3.fromRGB(26, 24, 52)
 local SHOTS_PER_PACKET = 28
 
@@ -189,7 +191,19 @@ local function shot(from: UnitRenderer.Unit, to: UnitRenderer.Unit)
 			slam(to.position, def.splash, STING, delay, def.tier >= 12)
 		end
 		local power = Units.powers[def.id]
-		if power and power.kind == "drain" then -- the drink flows home
+		if power and power.kind == "burn" then -- ash and sparks stay on whoever was hit
+			task.delay(delay, function()
+				Particles.burst("spark", b, EMBER, if lowDetail then 3 else 9, 1.1 * big)
+			end)
+			Movers.ring(
+				Vector3.new(b.X, 0.4, b.Z),
+				to.def.radius * 1.9,
+				EMBER,
+				0.5,
+				delay,
+				if lowDetail then 0.7 else 0.45
+			)
+		elseif power and power.kind == "drain" then -- the drink flows home
 			for i = 0, if lowDetail then 0 else 2 do
 				Movers.throw({
 					shape = "ball",
@@ -225,6 +239,42 @@ local function power(u: UnitRenderer.Unit, on: UnitRenderer.Unit?, delay: number
 		Movers.ring(ground, radius, NIGHT, 1.1, at, 0.35)
 		Movers.ring(ground + Vector3.new(0, 0.2, 0), radius, MOON, 0.8, at + 0.15, 0.5)
 		Movers.flash(u.position + Vector3.new(0, 9 * u.def.scale, 0), 9 * u.def.scale, MOON, 0.45, at)
+	elseif kind == "reborn" then
+		local ground = Vector3.new(u.position.X, 0.4, u.position.Z)
+		local size = u.def.scale
+		soundAt("slam", ground)
+		soundAt("queen", ground, 0.45)
+		Particles.burst("dust", ground, NIGHT, if lowDetail then 4 else 12, 2) -- what it was
+		Movers.flash(u.position, 4 * size, EMBER, 0.3, 0.3)
+		Movers.flash(u.position + Vector3.new(0, 2 * size, 0), 7 * size, FLAME, 0.45, 0.45)
+		Movers.beam(ground, ground + Vector3.new(0, 26, 0), 1.6 * size, FLAME, 0.5, 0.4)
+		Movers.ring(ground, 8 * size, EMBER, 0.6, 0.4, 0.3)
+		Movers.ring(ground + Vector3.new(0, 0.2, 0), 5 * size, FLAME, 0.5, 0.5, 0.4)
+		task.delay(0.45, function()
+			Particles.burst("spark", u.position, FLAME, if lowDetail then 6 else 22, 2.4)
+		end)
+	elseif kind == "pull" then
+		local radius = (Units.powers[u.def.id] :: Types.Power).radius :: number
+		local ground = Vector3.new(u.position.X, 0.4, u.position.Z)
+		soundAt("slam", ground, delay)
+		-- wide first and narrow after, so the rings seem to close in on the knight
+		for i, share in { 1, 0.62, 0.3 } do
+			Movers.ring(
+				ground + Vector3.new(0, 0.15 * i, 0),
+				radius * share,
+				if i == 2 then FLAME else NIGHT,
+				0.34,
+				delay + 0.14 * i,
+				0.3
+			)
+		end
+		Movers.flash(
+			u.position + Vector3.new(0, 3 * u.def.scale, 0),
+			5 * u.def.scale,
+			FLAME,
+			0.35,
+			delay + 0.2
+		)
 	elseif kind == "ambush" then
 		local hit = UnitRenderer.strikeDelay(u.def)
 		Particles.burst("dust", u.position + Vector3.yAxis, NIGHT, if lowDetail then 4 else 10, 2)

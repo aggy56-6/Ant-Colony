@@ -34,8 +34,12 @@ local SPARKLES =
 	{ Epic = 2, Legendary = 3, Mythic = 4, Secret = 4, Divine = 5, Titan = 5 } :: { [string]: number }
 local RAINBOW = { Mythic = true, Secret = true, Divine = true, Titan = true } :: { [string]: boolean }
 -- Rarity colours as cards wear them. Common is grey everywhere else, which looks switched off at this size.
-local TINT =
-	{ Common = Color3.fromRGB(150, 172, 222), Secret = Color3.fromRGB(92, 84, 128) } :: { [string]: Color3 }
+-- Rebirth is no rarity but a page of the Index.
+local TINT = {
+	Common = Color3.fromRGB(150, 172, 222),
+	Secret = Color3.fromRGB(92, 84, 128),
+	Rebirth = Color3.fromRGB(255, 116, 48),
+} :: { [string]: Color3 }
 local GAP = 14
 local PAD = 9
 local ROW = 32 -- a line of facts and the gap under it

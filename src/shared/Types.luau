@@ -33,6 +33,7 @@ export type BuildingDef = {
 	limit: number?, -- max owned per colony
 	keep: boolean?, -- given once and never again, so it can be stashed but not sold
 	requires: string?, -- research id
+	prestige: number?, -- given by the prestige of this level and by nothing else; see Config/Rebirths
 	-- kind-specific
 	material: string?, -- forager
 	rate: number?, -- forager: units per 10 s with every job filled
@@ -54,7 +55,18 @@ export type MaterialDef = { id: string, name: string, price: number, color: Colo
 export type UnitClass = "infantry" | "heavy" | "flying" | "artillery" | "support" | "titan"
 -- What a unit nobody can buy with Sugar does beyond fighting; see Config/Units.
 export type Power = {
-	kind: "aura" | "mend" | "web" | "ambush" | "drain" | "raise" | "cloud" | "eclipse" | "champion",
+	kind: "aura"
+		| "mend"
+		| "web"
+		| "ambush"
+		| "drain"
+		| "raise"
+		| "cloud"
+		| "eclipse"
+		| "champion"
+		| "burn"
+		| "reborn"
+		| "pull",
 	name: string,
 	text: string, -- one sentence for its card
 	worth: number?, -- see Units.worth
@@ -69,6 +81,7 @@ export type Power = {
 	most: number?,
 	radius: number?,
 	every: number?,
+	speed: number?,
 }
 export type UnitDef = {
 	id: string,

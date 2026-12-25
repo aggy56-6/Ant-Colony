@@ -50,6 +50,7 @@ end
 
 -- Pivot at the footprint's ground centre, front facing -Z. Parts named "Spin", "Bob", "Glow",
 -- "Wave" (turns about its pivot) or "Hang" (swings from it) are animated by BuildingView; a see-through "Bob" is a puff of smoke.
+-- "Orbit" circles round its pivot's Y axis and "Float" hovers with it; "Flap" (a wing) and "Strike" (a hammer) turn about their pivot's Z axis.
 function BuildingModels.build(id: string, colony: Color3): Model
 	local def = Config.get(id)
 	local model = Kit.model(id)
