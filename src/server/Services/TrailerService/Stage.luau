@@ -263,8 +263,8 @@ local scenes: { [string]: Scene } = {
 		before = fill,
 		cues = { harvest(0.5, -56, -48), harvest(1.1, -56, -26), harvest(1.7, -56, -4), harvest(2.4, 8, 12) },
 	},
-	tree_colony = { length = 2.5 },
-	tree_swarm = { length = 2.5 },
+	tree_colony = { length = 5.5 }, -- the nest grows for 1.2 s first
+	tree_swarm = { length = 5.5 },
 	storm = { length = 3.4, setup = day, rush = true },
 	-- the games run behind the plain frame until their best moment comes
 	race = { length = 1.6, setup = day, rush = true },

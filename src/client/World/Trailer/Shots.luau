@@ -218,8 +218,8 @@ local openings: { Take } = {
 Shots.openings = openings
 -- Only filmed by themselves: they need the plain frame before a take to get ready.
 local more: { Take } = {
-	own("tree_colony", 1.26),
-	own("tree_swarm", 1.26),
+	own("tree_colony", 4),
+	own("tree_swarm", 4),
 	own("race", 1.6),
 	own("catch", 1.6),
 	own("dash", 1.6),

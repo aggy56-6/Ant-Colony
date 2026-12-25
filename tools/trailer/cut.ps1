@@ -30,6 +30,7 @@ if ($Tall) { $veiled.grow = 1.35, 0 } # there it goes past the edge for longer
 $fly = @{ crumb = -1; build = 1; boss = -1 }
 $DEPART, $ARRIVE = 0.3, 0.42 # seconds before and after the cut
 $LAY = 0.42 # seconds a clip is still, or already, seen through its chamber
+$EASE = 2.2 # how much slower the way through the tree starts and ends than it is half way: 1 is even
 $tree = @{ # the clips before and after, and the two chambers: x, y, radius (ResearchLayout)
 	tree_colony = 'collect', 'storm', -250, -50, 42, 0, 230, 58
 	tree_swarm = 'storm', 'send', -210, -40, 42, 160, -200, 42
@@ -187,36 +188,33 @@ foreach ($s in @($fly.Keys | Where-Object { $wanted -contains $_ -and $wanted -c
 # The clips lie in the green and the blue chamber, move with them and are as large as they are: the same path as in Tree.luau.
 foreach ($s in @($tree.Keys | Where-Object { $wanted -contains $_ })) {
 	$from, $to, $ax, $ay, $ar, $bx, $by, $br = $tree[$s]
-	$view = 1552 / 672 # of the window that was filmed
-	$px, $across = if ($Tall) { (1920 / (1000 * 16 / 9 / $view)), ([math]::Sqrt(1e6 + (1000 / $view) * (1000 / $view)) * 1.06) } else { 1.5, ([math]::Sqrt(720 * 720 * (1 + $view * $view)) * 1.06) }
+	$px, $long = if ($Tall) { (1920 / 800), 800 } else { 1.5, 1280 }
+	$across = $long * [math]::Sqrt(1 + 81 / 256) * 1.06
 	$na, $nb = ($across / ($ar * 1.68)), ($across / ($br * 1.68))
-	# How far the filmed move is (0 to 1.26) at u, 0 to 1 of the time: it shoots out, hangs over the tree and dives.
+	# The filmed arc is even; here it starts slowly, is fastest half way between the chambers and comes to rest slowly.
 	$fast = $count[$s] * 8 # drawn eight times for every frame, for the blur
-	$half = { param($x) "(0.14*$x+0.86*(1-pow(1-pow($x,1.9),3)))" }
 	$u = "(n/$fast)"
-	$t = "ld(0)"
-	$set = "st(0,if(lt($u,0.5),0.63*$(& $half "(2*$u)"),1.26-0.63*$(& $half "(max(0,2-2*$u))")))"
-	$steps = @(foreach ($k in 0..48) {
-		$at_ = $k / 48
-		$x = if ($at_ -lt 0.5) { 2 * $at_ } else { 2 - 2 * $at_ }
-		$y = 0.63 * (0.14 * $x + 0.86 * (1 - [math]::Pow(1 - [math]::Pow($x, 1.9), 3)))
-		, @($at_, $(if ($at_ -lt 0.5) { $y } else { 1.26 - $y }))
-	})
-	$slow = [double](ffprobe -v error -show_entries format=duration -of csv=p=0 $(if ($Tall) { "$Clips\tall_$s.mp4" } else { "$Clips\$s.mp4" }))
-	$back = "$($count[$s] / 60)" # when a moment of the recording is shown
-	for ($k = 47; $k -ge 0; $k--) {
-		$p, $q = $steps[$k], $steps[$k + 1]
-		$back = "if(lt(ld(1),$([math]::Round($q[1], 5))),$([math]::Round($count[$s] / 60 * $p[0], 5))+(ld(1)-$([math]::Round($p[1], 5)))*$([math]::Round($count[$s] / 60 * ($q[0] - $p[0]) / ($q[1] - $p[1]), 5)),$back)"
-	}
-	ffmpeg -v error -y -i $(if ($Tall) { "$Clips\tall_$s.mp4" } else { "$Clips\$s.mp4" }) -vf "setpts='st(1,(PTS-STARTPTS)*TB*$([math]::Round(1.26 / $slow, 6)));($back)/TB',fps=480,tpad=stop_mode=clone:stop_duration=2,trim=end_frame=$fast,setpts=PTS-STARTPTS,setsar=1" -an -c:v libx264 -preset veryfast -crf 10 -pix_fmt yuv420p -r 480 "$work\$s.mp4"
+	$way = "if(lt($u,0.5),0.5*pow(2*$u,$EASE),1-0.5*pow(max(0,2-2*$u),$EASE))"
+	$back = "if(lt(ld(1),0.5),0.5*pow(2*max(0,ld(1)),1/$EASE),1-0.5*pow(max(0,2-2*ld(1)),1/$EASE))"
+	$file = if ($Tall) { "$Clips\tall_$s.mp4" } else { "$Clips\$s.mp4" }
+	$slow = [double](ffprobe -v error -show_entries format=duration -of csv=p=0 $file)
+	ffmpeg -v error -y -i $file -vf "setpts='st(1,(PTS-STARTPTS)*TB/$slow);($back)*$($count[$s] / 60)/TB',fps=480,tpad=stop_mode=clone:stop_duration=2,trim=end_frame=$fast,setpts=PTS-STARTPTS,setsar=1" -an -c:v libx264 -preset veryfast -crf 10 -pix_fmt yuv420p -r 480 "$work\$s.mp4"
 	if ($LASTEXITCODE) { throw "$s failed" }
-	function Ease($x) { "(pow(clip($x,0,1),2)*(3-2*clip($x,0,1)))" }
-	$zoomed = "if(gt($t,0.84),0.85*pow($([math]::Round($nb / 0.85, 5)),$(Ease "(($t-0.84)/0.42)")),$([math]::Round($na, 5))*pow($([math]::Round(0.85 / $na, 7)),$(Ease "($t/0.42)")))"
-	$gone = Ease "(($t-0.231)/0.798)"
+	# the arc of Tree.luau
+	$far = [math]::Sqrt(($bx - $ax) * ($bx - $ax) + ($by - $ay) * ($by - $ay))
+	$w0, $w1, $rho2 = (1000 / $na), (1000 / $nb), (2 * 1000 / 0.62 / $far)
+	$square = $rho2 * $rho2 * $far * $far
+	$b0 = ($w1 * $w1 - $w0 * $w0 + $square) / (2 * $w0 * $rho2 * $far)
+	$b1 = ($w1 * $w1 - $w0 * $w0 - $square) / (2 * $w1 * $rho2 * $far)
+	$r0, $r1 = (-[math]::Log($b0 + [math]::Sqrt($b0 * $b0 + 1))), (-[math]::Log($b1 + [math]::Sqrt($b1 * $b1 + 1)))
+	$set = "st(0,$way);st(2,$([math]::Round($r0, 6))+($([math]::Round($r1 - $r0, 6)))*ld(0))"
+	$t = 'ld(0)'
+	$zoomed = "$([math]::Round($na / [math]::Cosh($r0), 7))*cosh(ld(2))"
+	$gone = "($([math]::Round($w0 / $rho2 / $far * [math]::Cosh($r0), 7))*tanh(ld(2))-($([math]::Round($w0 / $rho2 / $far * [math]::Sinh($r0), 7))))"
 	function Lay($x, $y, $r) {
 		$tallest = [math]::Max($H, 0)
 		$need = [math]::Round(2 * $r * 0.84 * $px * 1.12 / [math]::Min($W, $H), 6) # of the picture, to fill the chamber
-		$size = "min(1,$need*($zoomed)*(1+0.9*sin(PI*clip(($t-0.25)/0.76,0,1))))" # larger than its chamber on the way, where the filmed tree may be a little behind
+		$size = "min(1,$need*($zoomed)*(1+0.6*sin(PI*$t)))" # larger than its chamber on the way, where the filmed tree may be a little behind
 		"scale=w='$set;2*ceil($W*$size/2)':h='$set;2*ceil($H*$size/2)':eval=frame", "x='$set;(W-w)/2+if(gt($need*($zoomed),1),0,($x-($ax+$($bx - $ax)*$gone))*$px*($zoomed))':y='$set;(H-h)/2+if(gt($need*($zoomed),1),0,($y-($ay+$($by - $ay)*$gone))*$px*($zoomed))'"
 	}
 	$sa, $pa = Lay $ax $ay $ar
@@ -226,8 +224,8 @@ foreach ($s in @($tree.Keys | Where-Object { $wanted -contains $_ })) {
 		"[1]trim=start_frame=$skipA,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,trim=end_frame=$($count[$s]),fps=480,$sa[A]"
 		"[2]trim=end_frame=$over,setpts=PTS-STARTPTS,tpad=start_mode=clone:start_duration=$([math]::Round(($count[$s] - $over) / 60, 5)),trim=end_frame=$($count[$s]),fps=480,$sb[B]"
 		"color=black:s=${W}x${H}:r=480[base]"
-		"[base][A]overlay=${pa}:eval=frame:enable='$set;lt($t,0.95)'[x]"
-		"[x][B]overlay=${pb}:eval=frame:enable='$set;gt($t,0.3)'[y]"
+		"[base][A]overlay=${pa}:eval=frame:enable='$set;lt($t,0.75)'[x]"
+		"[x][B]overlay=${pb}:eval=frame:enable='$set;gt($t,0.25)'[y]"
 		"[0]split=3[t0][t1][t2]"
 		"[t1]format=rgba,colorkey=0x00FF00:0.36:0.12,alphaextract,format=gray[m1]"
 		"[t2]format=rgba,colorkey=0x0000FF:0.36:0.12,alphaextract,format=gray[m2]"

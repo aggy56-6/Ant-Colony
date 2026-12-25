@@ -11,7 +11,7 @@ original brief; where the two differ, this file is right.
 ## State
 
 - The third edition is finished: 29.76 s, 60 fps, -14.2 LUFS, peak -0.9 dB, in four versions. The owner
-  asked for better transitions than dirt and dust and for stronger easing in the skill tree; both were done by editing.
+  asked for better transitions than dirt and dust and for stronger easing in the skill tree; both were done by editing. Then the tree move was filmed again as one arc with in-out easing.
 - They were checked through still frames, a search for black frames and sound measurements. Nobody has reported listening
   to them: the mix has only been measured.
 - Everything is on branch `trailer`; the filming code is in commit `ef05672`. No pull request, on purpose.
@@ -75,7 +75,10 @@ video folder. About three minutes each; two at a time worked.
 - `-Part collect,tree_colony,storm` renders only those clips, to look at a transition. `-Film <mp4>` keeps a finished picture
   and makes only the sound again (use the same `-Show` and `-Tall`).
 - The crumb, dirt and dust that cover the ends of some takes are cut off (`$veiled`); the film zooms through those cuts
-  instead (`$fly`). The skill tree move is re-timed in `cut.ps1`: it shoots out, hangs and dives.
+  instead (`$fly`). The skill tree move is one arc (up until half way,
+  then down, `arc` in `Tree.luau`), filmed at an even pace with `-Rate 0.23` (the recorder stops after 30 s). `cut.ps1` knows the same arc and gives it its
+  in-out easing: slow at both chambers, fastest half way (`$EASE`). The owner wants no slowing down in the middle and a zoom
+  that never stands still. Change the arc in both files together, and film the four tree takes again.
 - Lengths, order and captions are at the top of `cut.ps1`; the sound effects and their times are in `hits.ps1`.
 - `$SMASH` is the moment the Mantis hits the ground, `$STRIKE` the lightning on the egg. They fit the present takes. After
   filming `boss` or `storm` again, compare them with the frames.
