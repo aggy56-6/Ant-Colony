@@ -89,7 +89,7 @@ return {
 		end
 	end,
 
-	["A game rests from its first tick, for itself alone, and while the player is away"] = function(t)
+	["One rest for three games, from the first tick, also while the player is away"] = function(t)
 		local w = setup()
 		local ok, run = w.start("ant_race")
 		t.ok(ok, run)
@@ -108,12 +108,43 @@ return {
 		w.come()
 		ok = w.start("ant_race")
 		t.eq(ok, false, "after rejoining")
-		t.ok((w.start("leaf_catch")), "another one can be played")
+		t.eq((w.start("leaf_catch")), false, "and so do the others")
+		t.eq((w.start("tunnel_dash")), false)
+		w.colony:set({ "queens", "owned" }, { nettle = 1 })
+		w.h:advance(2)
+		t.ok((w.h:request(w.p, "TrialStart", "nettle")), "but not the fight")
 		w.h:leave(w.p)
 		w.h:advance(w.Config.byId.ant_race.cooldown, 10)
 		w.come()
 		t.ok((w.start("ant_race")), "it rested meanwhile")
 		w.h:assertClean()
+	end,
+
+	["A save from when each game had its own rest waits for the longest of them"] = function(t)
+		local w = setup()
+		local now = w.h.epoch + w.h.time
+		w.colony:set({ "minigames", "ready" }, { ant_race = now + 60, tunnel_dash = now + 600 })
+		w.h:advance(100)
+		t.eq((w.start("ant_race")), false)
+		w.h:advance(520)
+		t.ok((w.start("ant_race")))
+		w.h:assertClean()
+	end,
+
+	["What counts as ready: one of the three, and the fight for whoever has a queen"] = function(t)
+		local w = setup()
+		local runs = w.Config.runs
+		local queen = { nettle = 1 }
+		local open, all = runs({}, {}, 100)
+		t.eq(open, 1)
+		t.eq(all, 1, "nobody is told of a game they can't play")
+		open, all = runs({}, queen, 100)
+		t.eq(open, 2)
+		t.eq(all, 2)
+		local soonest
+		open, all, soonest = runs({ leaf_catch = 150, last_ant = 400 }, queen, 100)
+		t.eq(open, 0)
+		t.eq(soonest, 150)
 	end,
 
 	["Not in the tutorial, not from afar, one at a time"] = function(t)
@@ -134,6 +165,7 @@ return {
 		t.ok(answer.outcome, "the first ended")
 		t.eq(w.p.Character.HumanoidRootPart.Anchored, true)
 		w.h:advance(2)
+		w.colony:set({ "queens", "owned" }, { nettle = 1 })
 		t.ok((w.h:request(w.p, "TrialStart", "nettle")), "and so does this for the fight")
 		t.eq(w.Service.peek(w.colony), nil)
 		w.h:assertClean()
@@ -312,6 +344,7 @@ return {
 		end
 		Bridge.open:Fire("games")
 		w.h:advance(1, 1 / 30)
+		t.ok(gui.Windows:FindFirstChild("last_ant", true):FindFirstChild("Lock"), "that one wants a queen")
 		press(gui.Windows:FindFirstChild("ant_race", true), "Glint")
 		w.h:advance(1, 1 / 30)
 		t.ok(host, "started")

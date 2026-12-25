@@ -16,15 +16,10 @@ export type Notice = { leave: () -> () }
 local GamesNotice = {}
 local LEAVE = 0.18
 
--- How many games can be played now.
-function GamesNotice.ready(): number
-	local n, now = 0, Clock.now()
-	for _, game in Minigames.games do
-		if (State.me.minigames.ready[game.id] or 0) <= now then
-			n += 1
-		end
-	end
-	return n
+-- How many runs are to be had now, and whether that is everything there is for this player.
+function GamesNotice.ready(): (number, boolean)
+	local open, all = Minigames.runs(State.me.minigames.ready, State.me.queens.owned, Clock.now())
+	return open, open == all
 end
 
 -- Takes the avatar to the mound and opens the menu there.

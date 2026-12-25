@@ -1,5 +1,5 @@
 --!strict
--- The Ant Games: what one can play at the ant mound beside the Night Market, how long each game rests afterwards, and
+-- The Ant Games: what one can play at the ant mound beside the Night Market, how long the games rest afterwards, and
 -- what the prize wheel holds. The rules of a game are in Logic/Trial and Logic/Games.
 local Races = require(script.Parent.Games.ant_race)
 local Leaves = require(script.Parent.Games.leaf_catch)
@@ -13,7 +13,8 @@ export type Game = {
 	tone: string,
 	cooldown: number, -- seconds from the first tick of a run to the next run, also while away
 	seconds: number, -- the longest a run lasts
-	reward: "amber" | "wheel",
+	queen: boolean?, -- only for colonies that have a queen
+	reward: "amber" | "wheel", -- the games with a wheel share one rest: playing one uses up all of them
 	unit: string, -- what the score counts
 	tiers: { number }, -- five rising scores; the last one reached says which wheel is spun
 }
@@ -29,6 +30,7 @@ export type Prize = {
 }
 
 local MINUTE = 60
+local REST = 25 * MINUTE -- of the games that share one
 
 local Minigames = {
 	NAME = "Ant Games",
@@ -53,6 +55,7 @@ local Minigames = {
 			what = "Fight off waves of bugs with your ants!",
 			tone = "berry",
 			cooldown = 35 * MINUTE,
+			queen = true,
 			seconds = Trial.LONGEST / Trial.TICKS,
 			reward = "amber",
 			unit = "points",
@@ -63,7 +66,7 @@ local Minigames = {
 			name = "Ant Race",
 			what = "Jump over the stones and win the race!",
 			tone = "dew",
-			cooldown = 20 * MINUTE,
+			cooldown = REST,
 			seconds = Races.seconds,
 			reward = "wheel",
 			unit = "points",
@@ -74,7 +77,7 @@ local Minigames = {
 			name = "Leaf Catch",
 			what = "Catch what falls, but not the rain!",
 			tone = "leaf",
-			cooldown = 25 * MINUTE,
+			cooldown = REST,
 			seconds = Leaves.seconds,
 			reward = "wheel",
 			unit = "points",
@@ -85,7 +88,7 @@ local Minigames = {
 			name = "Tunnel Dash",
 			what = "Dig down fast! A mole is behind you!",
 			tone = "honey",
-			cooldown = 30 * MINUTE,
+			cooldown = REST,
 			seconds = Tunnels.seconds,
 			reward = "wheel",
 			unit = "points",
@@ -153,6 +156,46 @@ local Minigames = {
 }
 for _, game in Minigames.games do
 	Minigames.byId[game.id] = game
+end
+
+-- When a game has rested, by the saved moments of all games. Those that share a rest wait for the latest of them, which
+-- is also what a save from the time when each had its own rest comes to.
+function Minigames.readyAt(ready: { [string]: number }, id: string): number
+	local at = ready[id] or 0
+	if Minigames.byId[id].reward == "wheel" then
+		for _, game in Minigames.games do
+			if game.reward == "wheel" then
+				at = math.max(at, ready[game.id] or 0)
+			end
+		end
+	end
+	return at
+end
+
+-- Whether a colony lacks what a game asks for: `owned` are its queens.
+function Minigames.locked(game: Game, owned: { [string]: number }): boolean
+	return game.queen == true and next(owned) == nil
+end
+
+-- How many runs could be played one after the other now, of how many there are for this colony, and when the next is.
+function Minigames.runs(
+	ready: { [string]: number },
+	owned: { [string]: number },
+	now: number
+): (number, number, number)
+	local open, all, soonest = 0, 0, math.huge
+	local shared = false
+	for _, game in Minigames.games do
+		if Minigames.locked(game, owned) or (game.reward == "wheel" and shared) then
+			continue
+		end
+		shared = shared or game.reward == "wheel"
+		local at = Minigames.readyAt(ready, game.id)
+		all += 1
+		open += if at <= now then 1 else 0
+		soonest = math.min(soonest, at)
+	end
+	return open, all, soonest
 end
 
 -- Which of the five wheels a score earns; 0 for none, below the first threshold.
