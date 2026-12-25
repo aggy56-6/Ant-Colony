@@ -157,9 +157,12 @@ local function measure()
 	end
 	local average = math.exp(logs / count)
 	for i, bot in bots do
-		bot.target = (if i == 1 then weakest else average)
-			* bot.temper.strength
-			* Raids.rank(levelOf(bot.name)).strength
+		bot.target = math.max(
+			Bots.LEAST,
+			(if i == 1 then weakest else average)
+				* bot.temper.strength
+				* Raids.rank(levelOf(bot.name)).strength
+		)
 	end
 end
 
@@ -330,7 +333,7 @@ local function arrive(): boolean
 		temper = temper,
 		builder = Builder.new(now),
 		war = Warlord.new(now),
-		target = Bots.MIN_REFERENCE * temper.strength,
+		target = Bots.LEAST,
 	}
 	Builder.start(colony, bot.builder)
 	table.insert(bots, bot)

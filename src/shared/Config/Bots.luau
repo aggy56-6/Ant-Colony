@@ -40,6 +40,7 @@ local Bots = {
 
 	-- Strength. The first colony is measured against the weakest player here, the others against the average.
 	MIN_REFERENCE = 150, -- what the tutorial leaves you with: a Guard Ant and two Soldier Ants
+	LEAST = 112, -- about what wins a Twig Camp from the wild: with less it would hold no land to fight over
 	TUNE = { 0.25, 3 }, -- how far soldiers may differ from the catalogue to match the target
 	RETUNE = 0.08, -- smaller changes than this are not worth it
 	UPGRADE = 1.5, -- a target this far above the catalogue strength of its barracks: replace the weakest one

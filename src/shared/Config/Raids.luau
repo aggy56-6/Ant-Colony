@@ -63,8 +63,8 @@ local Raids = {
 		-- What each level is like. `strength` multiplies its army and its raids: the first two are for learning how to win,
 		-- the last two stay a real fight. Word and colour are the same wherever a wild colony is named (UI/WildBadge).
 		ranks = {
-			{ strength = 0.6, word = "Easy", color = Color3.fromRGB(112, 196, 84) },
-			{ strength = 0.8, word = "Medium", color = Color3.fromRGB(240, 196, 52) },
+			{ strength = 0.65, word = "Easy", color = Color3.fromRGB(112, 196, 84) },
+			{ strength = 0.85, word = "Medium", color = Color3.fromRGB(240, 196, 52) },
 			{ strength = 1.05, word = "Hard", color = Color3.fromRGB(246, 138, 40) },
 			{ strength = 1.21, word = "Brutal", color = Color3.fromRGB(226, 58, 58) },
 			{ strength = 1.28, word = "Deadly", color = Color3.fromRGB(150, 66, 214) },

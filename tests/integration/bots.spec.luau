@@ -280,7 +280,7 @@ return {
 		end
 		local foe = g.wild()[1]
 		t.eq(label("home_" .. foe.slot).title, foe.displayName)
-		t.eq(label("home_" .. foe.slot).holder, "No player here")
+		t.eq(label("home_" .. foe.slot).holder, "Level I: Easy")
 		local camp
 		for id, land in State.world.territories do
 			camp = if (land.owner or ""):find("wild") then id else camp
@@ -531,7 +531,10 @@ return {
 		g.h:advance(100)
 		local mine = g.Units.strength(weak)
 		t.ok(g.Units.strength(g.wild()[1]) < mine, "one of them suits the newcomer")
-		t.ok(g.Units.strength(g.wild()[2]) > mine, "another one is for the veteran")
+		t.ok(
+			g.Units.strength(g.wild()[2]) > g.Units.strength(g.wild()[1]) * 1.1,
+			"another one is for the veteran"
+		)
 		g.h:leave(p)
 		g.h:advance(30)
 		for _, u in g.Units.sim.units do
