@@ -8,6 +8,7 @@ local Client = UI.Parent
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Config = require(Shared.Config.Prestige)
+local Permanent = require(Shared.Logic.Permanent)
 local Prestige = require(Shared.Logic.Prestige)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
@@ -298,7 +299,7 @@ local function kept(pick: string?): { Line }
 		{ icon = "robux", text = "Passes, badges, clan" },
 		{ icon = "stash", text = `Paid and gift buildings: {gifts}` },
 	}
-	if pick then
+	if pick and pick ~= Permanent.NOTHING then
 		table.insert(list, 1, { icon = "home", text = `{Buildings.get(pick).name}, your pick` })
 	end
 	return list
@@ -436,7 +437,9 @@ local function build(ctx: Window.Context)
 	local function choose()
 		local inside = table.clone(ctx)
 		inside.body = turn()
-		KeepPicker.build(inside, confirm)
+		KeepPicker.build(inside, confirm, function()
+			menu()
+		end)
 	end
 
 	local paint = function() end

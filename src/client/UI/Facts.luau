@@ -20,6 +20,7 @@ local Units = require(Shared.Config.Units)
 local Digging = require(Shared.Logic.Digging)
 local Economy = require(Shared.Logic.Economy)
 local Lineup = require(Shared.Logic.Lineup)
+local Permanent = require(Shared.Logic.Permanent)
 local Production = require(Shared.Logic.Production)
 local Format = require(Shared.Util.Format)
 
@@ -730,6 +731,18 @@ function Facts.stashed(def: Types.BuildingDef, b: Types.Building?): string
 	return if b and not b.built
 		then `{def.name} is in your Stash. Digging starts over`
 		else `{def.name} is back in your Stash`
+end
+
+-- What to ask before `count` copies are given up for `price`.
+function Facts.sellWarning(
+	me: Types.PlayerState,
+	def: Types.BuildingDef,
+	count: number,
+	price: string
+): string
+	return if Permanent.loses(me, def.id, count)
+		then `{def.name} is permanent! Sell it for {price} and it won't come back.`
+		else `Sell this {def.name} for {price}? It's gone for good.`
 end
 
 -- What the merchant pays for `count` of a building.

@@ -61,7 +61,8 @@ return {
 		ClaimWelcome = { args = {}, rate = 1 },
 		TutorialGive = { args = { T.str(10) }, rate = 1 }, -- kind of building a beginner has none of and can't afford
 		ClaimGoal = { args = { id }, rate = 2 }, -- the current goal from Config/Goals, once it is reached
-		Prestige = { args = { T.optional(id) }, rate = 1 }, -- starts over for good; the building id that joins the permanent stash; result { level }
+		-- starts over for good; the building for the permanent stash, or Permanent.NOTHING; result { level }
+		Prestige = { args = { T.optional(id) }, rate = 1 },
 		-- war
 		-- army key, territory id; nil = come home. true = go even if that ends the player's new-player protection
 		SendArmy = { args = { T.str(1), T.optional(id), T.optional(T.bool) }, rate = 5 },

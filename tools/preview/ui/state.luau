@@ -184,7 +184,8 @@ return function(h, shared)
 		eggs = {},
 		member = { day = 0, was = false },
 		groupGift = { readyAt = 0, count = 0 },
-		kept = {},
+		kept = { honeypot_vault = 1, sentry_mound = 1, beetle_stable = 1, pebble_mine = 1, spore_archive = 2 },
+		dug = { honeypot_vault = 1, beetle_stable = 1, queens_court = 1 },
 		supercolony = {
 			seq = 0,
 			outbox = {},

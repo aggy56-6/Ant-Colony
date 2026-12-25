@@ -46,7 +46,8 @@ local ok, problem = pcall(Bot.play, {
 			)
 		end
 		if Prestige.ready(colony.data) then
-			assert(h:request(p, "Prestige"))
+			local best = h:shared("Logic/Permanent").choices(colony.data)[1]
+			assert(h:request(p, "Prestige", if best then best.id else nil))
 			h:advance(1)
 			level += 1
 			print(string.format("%5d %14.1f h %16.1f h   %s", level, played - since, played, sugar(earned)))

@@ -23,6 +23,7 @@ export type Card = {
 	root: Frame,
 	footer: Frame, -- holds the action buttons, View.touch high
 	setBadge: (string?, Color3?) -> (), -- top right, e.g. stock
+	setNote: (string?, string?, string?) -> (), -- over the foot of the picture: words, icon, tone
 	setPitch: (string) -> (), -- the line that sells it, made for this player
 	setStamp: (string?, string?, string?) -> (), -- why it cannot be had: words, tone, and a line underneath
 	cheer: (string) -> (), -- jumps and spins, with a word flying up
@@ -175,6 +176,24 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		ZIndex = 4,
 	}, { Ui.corner(13) })
 
+	local NOTE = math.max(26, View.least + 11)
+	local noteText = Ui.label("", math.max(19, View.least), {
+		LayoutOrder = 2,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.new(0, 0, 1, 0),
+		TextTruncate = Enum.TextTruncate.None,
+	}, 2.5)
+	local note = Ui.frame({
+		Name = "Note",
+		AutomaticSize = Enum.AutomaticSize.X,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromOffset(PAD + wellWidth + 4, PAD + wellHeight + 1),
+		BackgroundColor3 = Theme.white,
+		Size = UDim2.fromOffset(0, NOTE),
+		Visible = false,
+		ZIndex = 6,
+	}, { Ui.round(), Ui.stroke(2.5), Ui.pad(0, 10, 0, 4), Ui.list("x", 3), noteText })
+
 	local overlay = Ui.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 4 })
 	local footer = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
@@ -298,6 +317,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		chips,
 		footer,
 		stamp,
+		note,
 	})
 	if wide then
 		Ui.fit(
@@ -348,6 +368,23 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 			badge.Visible = text ~= nil
 			badgeText.Text = text or ""
 			badge.BackgroundColor3 = tint or Theme.soil
+		end,
+		setNote = function(text: string?, icon: string?, tone: string?)
+			local key = `{text}|{icon}|{tone}`
+			if note:GetAttribute("Key") == key then
+				return
+			end
+			note:SetAttribute("Key", key)
+			note.Visible = text ~= nil
+			noteText.Text = text or ""
+			note.BackgroundColor3 = Theme.tones[tone or "plum"].lip
+			local old = note:FindFirstChild("Icon")
+			if old then
+				old:Destroy()
+			end
+			if icon then
+				Icons.at(icon, NOTE - 2, { Name = "Icon", LayoutOrder = 1, Parent = note })
+			end
 		end,
 		-- Swaps the line that sells it for what it would do for this player.
 		setPitch = function(text: string)
