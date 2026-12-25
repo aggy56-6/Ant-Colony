@@ -9,7 +9,7 @@ Roblox shows a new game only to **age-checked players of 16 and over and your tr
 - a **refundable deposit** (1,000 Robux when we looked) or two months of Roblox Plus/Premium;
 - **enough different players of 16 or over, active and age-checked, within 60 days**. Sources name 100 or 250, and Roblox has changed it before: the number that counts is the one on your own Manage Audience page.
 
-So tomorrow is a release to 16+. Start ID and 2-Step today, and spend the first days finding those players. Progress is shown under **Publish Settings > Manage Audience**.
+So the first release is to 16+. Start ID and 2-Step today, and spend the first days finding those players. Progress is shown under **Publish Settings > Manage Audience**.
 
 ## Before
 | # | | Do this | Good when |
@@ -24,7 +24,7 @@ So tomorrow is a release to 16+. Start ID and 2-Step today, and spend the first 
 | 8 | **Must** | Content questionnaire, answers below. | A rating appears |
 | 9 | **Must** | Name, description, icon and thumbnails, below. | |
 | 10 | **Must** | Sounds and pictures: open the *published* game on your phone. If sounds or icons are missing, open each file on the website > Permissions > add the game. | All there in the app |
-| 10b | Done | All eleven picture sheets are uploaded. | The picture icons look crisp on a phone |
+| 10b | Done | All twelve picture sheets are uploaded. | The picture icons look crisp on a phone |
 | 11 | *Can wait* | Products, `docs/PRODUCTS.md` (the passes are done). Best on day one: Starter Pack, two Amber and two Sugar packs, the boosts. | Prices show in the game |
 | 12 | *Can wait* | Badges, `docs/BADGES.md`. The first five are done; five a day are free. | |
 | 13 | **Must** | Launch check, in the command bar with the place open: `require(game.ServerScriptService.Server.LaunchCheck).run()` | No line starts with FIX |
@@ -91,4 +91,4 @@ Avoid "Ants", "Ant Simulator", "Ant Tycoon", "Ant World" and "Ants Empire": take
 6. **Something is badly wrong**: Places > start place > Version history, restore the last good version, then restart servers.
 7. After a day: SessionEnd by "doing" for visits under five minutes. After two: the first retention number. Change one thing at a time.
 8. If Roblox sends a "right to erasure" request: Data Stores Manager > store `AntColony_v1`, delete the key `p_` followed by the number in the message, and answer it. If that player was in a supercolony, their name is also in store `AntColonyGroups_v1`; ask us to take it out.
-9. Before advertising: only once day 1 retention is over about 12% and nobody reports lost saves. Ads before that pay for people who leave.
+9. Before advertising: only once day 1 retention is over about 12% and nobody reports lost saves. Ads before that pay for people who leave. The plan and the budget: `docs/ADS.md`.

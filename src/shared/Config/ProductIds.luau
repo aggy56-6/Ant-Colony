@@ -27,7 +27,6 @@ return {
 		boost_dig_60 = 0, -- Double Digging 1 hour, 15 Robux
 		finish_dig = 0, -- Finish Digging, 9 Robux
 		finish_research = 0, -- Finish Research, 19 Robux
-		full_shelves = 0, -- Full Shelves, 15 Robux
 		sugar_1 = 0, -- Sugar Pinch, 5 Robux
 		sugar_2 = 0, -- Sugar Pouch, 9 Robux
 		sugar_3 = 0, -- Sugar Sack, 25 Robux

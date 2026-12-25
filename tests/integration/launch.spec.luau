@@ -352,12 +352,9 @@ return {
 				end
 				h:advance(1)
 				local money = c.data.sugar + c.data.amber
-				local held, shelves = 0, 0
+				local held = 0
 				for _, n in c.data.inventory do
 					held += n
-				end
-				for _, item in c.data.shop.items do
-					shelves += item.stock or 0
 				end
 				local boosts = 0
 				for _, till in c.data.boosts do
@@ -374,47 +371,20 @@ return {
 				end)
 				h:advance(1)
 				t.eq(decision, "PurchaseGranted", product.key)
-				local heldNow, shelvesNow, boostsNow = 0, 0, 0
+				local heldNow, boostsNow = 0, 0
 				for _, n in c.data.inventory do
 					heldNow += n
-				end
-				for _, item in c.data.shop.items do
-					shelvesNow += item.stock or 0
 				end
 				for _, till in c.data.boosts do
 					boostsNow += till
 				end
 				t.ok(
-					c.data.sugar + c.data.amber > money
-						or heldNow > held
-						or shelvesNow > shelves
-						or boostsNow > boosts,
+					c.data.sugar + c.data.amber > money or heldNow > held or boostsNow > boosts,
 					`{product.key} gave nothing (rich: {rich})`
 				)
 			end
 			h:assertClean()
 		end
-	end,
-	["full shelves outlive a delivery that was seconds away"] = function(t)
-		local h, Colonies = boot()
-		local p = join(h, "A", 1)
-		local c = Colonies.get(p)
-		local left = (c.data.shop.restockAt - (h.epoch + h.time)) % 300
-		h:advance(left - 5, 1)
-		h:serverModule("Services/ShopService").fillShelves(c)
-		local function stock()
-			local n = 0
-			for _, item in c.data.shop.items do
-				n += item.stock or item.left or 0
-			end
-			return n
-		end
-		local full = stock()
-		h:advance(60, 1)
-		t.eq(stock(), full, "still full after the delivery")
-		t.ok(c.data.shop.restockAt - (h.epoch + h.time) > 200)
-		h:advance(300, 1)
-		t.ok(c.data.shop.restockAt - (h.epoch + h.time) <= 300, "then deliveries go on as ever")
 	end,
 	["the Mutation Pool can't be bought with Robux where chance may not be sold"] = function(t)
 		local h, Colonies = boot()

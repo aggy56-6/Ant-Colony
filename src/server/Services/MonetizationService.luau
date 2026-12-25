@@ -16,7 +16,6 @@ local Every = require(Server.Every)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
 local ResearchService = require(script.Parent.ResearchService)
-local ShopService = require(script.Parent.ShopService)
 type Colony = ColonyService.Colony
 
 local RECEIPTS_KEPT = 100
@@ -187,8 +186,6 @@ local function grant(colony: Colony, product: Shop.Product)
 		given = BuildingService.finishDigging(colony)
 	elseif g.finish == "research" then
 		given = ResearchService.finishNow(colony)
-	elseif g.stock then
-		ShopService.fillShelves(colony)
 	elseif g.building then
 		local id = wished(colony, g.building)
 		given = id ~= nil

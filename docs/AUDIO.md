@@ -4,7 +4,7 @@ The first eight were uploaded on 22 December 2026 and their ids are in `src/shar
 
 The eleven newer ones (`effects_more` and ten `music_` files) followed on 24 December 2026.
 
-`effects_new.ogg` is **not uploaded yet**: its id is 0, and older sounds play in its place until then.
+`effects_new.ogg` followed on 25 December 2026, so every file is uploaded.
 
 The game's music, ambience and effects go in `assets/audio`. Roblox only plays audio that has been uploaded to it, so each needs uploading once. While an id is 0, or Roblox does not load the file, another sound plays instead: an effect from a file that works, one of Roblox's own clips, or the day's music.
 

@@ -24,7 +24,6 @@ local Window = require(UI.Window)
 local SKIP_ICON = {
 	finish_dig = "shovel",
 	finish_research = "research",
-	full_shelves = "shop",
 } :: { [string]: string }
 local PACK_TONE =
 	{ starter_pack = "plum", forager_pack = "leaf", digger_pack = "honey", mega_pack = "berry" } :: { [string]: string }

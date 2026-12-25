@@ -46,7 +46,6 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 | Double Digging 1 hour | 15 | **9** | Buildings are dug twice as fast for a while. | Same reason | `boost_dig_60` |
 | Finish Digging | 9 | 9 | Everything being dug is done at once. | Fine | `finish_dig` |
 | Finish Research | 19 | 19 | What your colony is learning is learned at once. | Fine; late research takes hours | `finish_research` |
-| Full Shelves | 15 | **9** | Everything you have unlocked is in stock for five minutes or more. | Lasts 5 to 10 minutes, and buyers still pay Sugar for what they take | `full_shelves` |
 | Sugar Pinch | 5 | 5 | Sugar; the amount grows with the colony and is shown in the game. | Cheap way in | `sugar_1` |
 | Sugar Pouch | 9 | 9 | Sugar; the amount grows with the colony and is shown in the game. | Fine: bigger packs give more for each Robux | `sugar_2` |
 | Sugar Sack | 25 | 25 | Sugar; the amount grows with the colony and is shown in the game. | Fine: bigger packs give more for each Robux | `sugar_3` |
@@ -88,7 +87,7 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 512 x 512, jpg or png, the drawing inside a circle. 43 items, but 20 pictures are enough:
 - **11 passes, one each**: golden arrows; crumbs in a basket; a coin purse; a red flag; a moon over a mound; eggs; a shovel; a bulb; a running worker; two sugar cubes; a crown.
 - **4 packs**: a small, a green, a brown and a big open chest.
-- **5 to share**: a Sugar pile (5 sizes), an Amber gem (5 sizes), a clock (all boosts and the two "Finish" items), a shop shelf (Full Shelves), a mound in a coloured frame (the 9 buildings).
+- **4 to share**: a Sugar pile (5 sizes), an Amber gem (5 sizes), a clock (all boosts and the two "Finish" items), a mound in a coloured frame (the 9 buildings).
 
 The game's own icons are in `assets/pictures`.
 
