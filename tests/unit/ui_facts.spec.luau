@@ -19,6 +19,8 @@ local function setup()
 		armies = {},
 		research = { done = {}, active = {} },
 		quests = { slots = {} },
+		trial = { score = 0 },
+		minigames = { best = {} },
 		derived = {
 			output = {},
 			soldiers = 0,
@@ -131,7 +133,13 @@ return {
 		t.ok(Facts.tutorial(me, world, "1").text:find("12 workers", 1, true), "who are free")
 		t.eq(Facts.tutorial(me, world, "1").buy, "seed_cache")
 		me.sugar = 0
-		t.eq(step(), "done", "no Sugar, no shopping")
+		t.eq(step(), "power", "no Sugar, no shopping")
+		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
+		local aim = h:shared("Config/Minigames").POWER
+		t.eq(step(), "done")
+		t.ok(Facts.tutorial(me, world, "1").text:find(`Reach {aim} Power`, 1, true), "the aim")
+		me.stats.power = aim
+		t.eq(Facts.tutorial(me, world, "1").text:find("Power", 1, true), nil, "reached already")
 		me.sugar, me.inventory.seed_cache = 500, 1
 		t.eq(step(), "placeNext", "bought but still in the stash")
 		me.inventory.seed_cache = nil

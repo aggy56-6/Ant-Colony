@@ -245,7 +245,7 @@ function Escort.run(slot: string, course: Course)
 			end
 			return if s.action then "action" else nil, nil
 		elseif s.action then
-			return if s.hold or s.soft then nil else "action", nil
+			return if s.hold or s.soft then nil else s.show or "action", nil
 		elseif s.buy then
 			local button = "buy:" .. s.buy
 			return if Guide.find(button) then button else "buy", nil
@@ -428,7 +428,10 @@ function Escort.run(slot: string, course: Course)
 				card.place(spot, clear)
 			end
 			if Pointer.kind() == "gamepad" and not GuiService.SelectedObject and not mode then
-				local pick = if now.answer then "answer:forager" elseif now.hold then "action" else button
+				local pick = if now.answer
+					then "answer:forager"
+					elseif now.hold or now.show then "action"
+					else button
 				local target = if pick then Guide.find(pick) else nil
 				if target then
 					GuiService.SelectedObject = target

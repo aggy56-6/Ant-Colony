@@ -5,6 +5,7 @@
 local Types = require(script.Parent.Parent.Types)
 local Buildings = require(script.Parent.Buildings)
 local Game = require(script.Parent.Game)
+local Minigames = require(script.Parent.Minigames)
 local Queens = require(script.Parent.Queens)
 local Recipes = require(script.Parent.Recipes)
 local Research = require(script.Parent.Research)
@@ -767,9 +768,23 @@ local games: Walk = {
 	why = "Want to play a game? You can win prizes!",
 	icon = "trial",
 	ready = function(l)
-		return l.met >= 11 and stat(l, "play") >= 1500 and stat(l, "game") == 0 and stat(l, "trial") == 0
+		return l.met >= 11
+			and Minigames.unlocked(l.me)
+			and stat(l, "play") >= 1500
+			and stat(l, "game") == 0
+			and stat(l, "trial") == 0
 	end,
 	steps = {
+		{
+			key = "power",
+			icon = "soldier",
+			text = `Reach {Minigames.POWER} Power first! More barracks give you more Power. I will call you!`,
+			action = "OK!",
+			leave = true,
+			done = function(l)
+				return Minigames.unlocked(l.me)
+			end,
+		},
 		{
 			key = "go",
 			icon = "trial",

@@ -21,6 +21,7 @@ local function setup(count)
 		h:advance(0.5)
 		w.colonies[i] = h:serverModule("Services/ColonyService").get(w.players[i])
 		w.colonies[i]:set({ "settings", "tutorial" }, 100)
+		w.colonies[i]:set({ "stats", "power" }, h:shared("Config/Minigames").POWER)
 		w.colonies[i]:set({ "queens", "owned", "nettle" }, 1)
 		place(w, i)
 	end

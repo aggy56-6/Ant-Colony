@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Goals = require(Shared.Config.Goals)
+local Minigames = require(Shared.Config.Minigames)
 local Bots = require(Shared.Config.Bots)
 local Buildings = require(Shared.Config.Buildings)
 local Challenges = require(Shared.Config.Challenges)
@@ -930,6 +931,7 @@ export type Step = {
 	answer: string?, -- a question: the kind of building that is right
 	lesson: number?, -- done by an answer or a press: what the "tutorial" setting becomes
 	point: string?, -- marked part of the screen to press for that, or to get to the window `open`
+	show: string?, -- marked part of the screen to look at before pressing the card's own button
 	deed: string?, -- done as soon as the player did this, by the names Bridge.did sends
 	-- only in walkthroughs, see Config/Walkthroughs
 	goal: string?, -- what all this is for
@@ -1223,11 +1225,24 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			buy = new.id,
 		}
 	end
+	if read < 40 then
+		return {
+			key = "power",
+			part = 8,
+			icon = "soldier",
+			text = "This is your Power! More soldiers, more Power.",
+			action = "Got it!",
+			lesson = 40,
+			show = "power",
+		}
+	end
 	return {
 		key = "done",
 		part = 8,
-		icon = "queens",
-		text = "Make goods, sell them, build more. I will help you again later. Have fun!",
+		icon = "trial",
+		text = if Minigames.unlocked(me)
+			then "Make goods, sell them, build more. I will help you again later. Have fun!"
+			else `Reach {Minigames.POWER} Power to play the {Minigames.NAME}! Sell goods and build barracks. Have fun!`,
 		action = "Hold to play!",
 		hold = true,
 		lesson = Facts.TUTORIAL_DONE,

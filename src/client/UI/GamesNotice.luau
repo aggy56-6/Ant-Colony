@@ -28,6 +28,9 @@ local LEAVE = 0.18
 
 -- How many runs are to be had now, and whether that is everything there is for this player.
 function GamesNotice.ready(): (number, boolean)
+	if not Minigames.unlocked(State.me) then
+		return 0, false
+	end
 	local open, all = Minigames.runs(State.me.minigames.ready, State.me.queens.owned, Clock.now())
 	return open, open == all
 end
@@ -48,6 +51,15 @@ GamesNotice.GAMES = {
 	title = `The {Minigames.NAME} are ready!`,
 	hint = "Play and win prizes!",
 	prize = "Then spin the wheel!",
+	icon = "trial",
+	tone = "honey",
+	travel = GamesNotice.travel,
+} :: News
+GamesNotice.OPENED = {
+	name = "OpenedNotice",
+	title = `{Minigames.NAME} unlocked!`,
+	hint = `You have {Minigames.POWER} Power!`,
+	prize = "Play and win prizes!",
 	icon = "trial",
 	tone = "honey",
 	travel = GamesNotice.travel,

@@ -5,6 +5,7 @@ local Races = require(script.Parent.Games.ant_race)
 local Leaves = require(script.Parent.Games.leaf_catch)
 local Tunnels = require(script.Parent.Games.tunnel_dash)
 local Trial = require(script.Parent.Trial)
+local Types = require(script.Parent.Parent.Types)
 
 export type Game = {
 	id: string,
@@ -34,6 +35,9 @@ local REST = 25 * MINUTE -- of the games that share one
 
 local Minigames = {
 	NAME = "Ant Games",
+	-- The Power that opens them, for good. Simulated players who buy barracks between their foragers have 117 when the
+	-- tutorial ends and this after 5 to 9 minutes: it is four Soldier Dens more.
+	POWER = 500,
 	TICKS = 30, -- a second, for every game
 	DOOR = 60, -- studs from the mound within which one can play
 
@@ -171,6 +175,16 @@ function Minigames.readyAt(ready: { [string]: number }, id: string): number
 		end
 	end
 	return at
+end
+
+-- The most Power a colony ever had. What was reached counts, so nobody is locked out again by selling barracks.
+function Minigames.power(me: Types.PlayerState): number
+	return me.stats.power or 0
+end
+
+-- Whether the games are open to a colony. Whoever has played one before the games asked for Power may go on.
+function Minigames.unlocked(me: Types.PlayerState): boolean
+	return Minigames.power(me) >= Minigames.POWER or me.trial.score > 0 or next(me.minigames.best) ~= nil
 end
 
 -- Whether a colony lacks what a game asks for: `owned` are its queens.

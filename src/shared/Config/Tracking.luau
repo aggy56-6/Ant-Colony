@@ -93,6 +93,7 @@ local Tracking = {
 		"learn_conquered",
 		"buyNext",
 		"placeNext",
+		"power", -- what the leaderboard says about the army
 		"done", -- the last card
 		"finished",
 	},
