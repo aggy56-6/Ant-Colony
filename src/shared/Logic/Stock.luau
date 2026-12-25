@@ -1,7 +1,8 @@
 --!strict
--- What a restock puts on the shelves. Waiting must never be the game, so three things work together: the shelves follow
--- the player's tier, every rarity up to the next tier is promised within a number of restocks, and a wish names one
--- building that has its own promise. Counts are saved and move once per restock, and there is one restock in each
+-- What a restock puts on the shelves: every Common, some finds up to Epic, and now and then a single treasure. Treasures
+-- stay rare for everybody; the player's tier and luck only lean on the odds. So that waiting never becomes hopeless,
+-- every rarity up to the next tier is promised within a number of restocks, and a wish names one building that has its
+-- own promise. Counts are saved and move once per restock, and there is one restock in each
 -- Game.SHOP_RESTOCK of the clock, so leaving and joining again gains nothing.
 local Shared = script.Parent.Parent
 local Types = require(Shared.Types)
@@ -22,6 +23,7 @@ local RANK: { [string]: number } = {}
 for i, rarity in Rarity.order do
 	RANK[rarity] = i
 end
+local TREASURE = RANK.Legendary -- this and better come one at a time
 local cheapest: { [string]: number } = {} -- Sugar for the cheapest forager of a rarity
 for _, def in Buildings.list do
 	if def.kind == "forager" and def.shop then
@@ -55,15 +57,24 @@ function Stock.tier(data: Types.PlayerState): number
 	return tier
 end
 
+-- Every bit of luck helps, but less and less, or a few prestiges would fill the shelves with treasures.
+local function lean(rarity: string, tier: number, luck: number): number
+	local gap = RANK[rarity] - tier
+	local near = if gap > 0
+		then Rarity.above[math.min(gap, #Rarity.above)]
+		elseif gap < 0 then Rarity.below[math.min(-gap, #Rarity.below)]
+		else 1
+	return near * math.min(Rarity.luck.most, luck ^ Rarity.luck.power)
+end
+
 function Stock.weight(rarity: string, tier: number, luck: number): number
-	local rank, base = RANK[rarity], Rarity.shopWeight[rarity]
-	if base == 0 then
-		return 0
-	elseif rank < tier then
-		return Rarity.fade[math.min(tier - rank, #Rarity.fade)]
-	end
-	local climb = Rarity.climb[math.min(rank - tier + 1, #Rarity.climb)]
-	return math.max(base, climb * (Rarity.scarce[rarity] or 1)) * (if rarity == "Uncommon" then 1 else luck)
+	local base = Rarity.shopWeight[rarity] or 0
+	return if rarity == "Uncommon" then base else base * lean(rarity, tier, luck)
+end
+
+-- Chance that a restock brings a treasure of this rarity, before better ones and promises are looked at.
+function Stock.chance(rarity: string, tier: number, luck: number): number
+	return math.min(1, (Rarity.treasure[rarity] or 0) * lean(rarity, tier, luck))
 end
 
 local function length(rarity: string, tier: number): number
@@ -104,8 +115,9 @@ function Stock.wait(data: Types.Profile, due: number, now: number): number
 	return math.max(0, data.shop.restockAt - now) + (due - 1) * Game.SHOP_RESTOCK
 end
 
--- Every Common, then up to `slots` different finds, then whatever was promised and has not come by itself. `steps` is how
--- far this restock brings the promises; `random` returns 0..1. Changes nothing in `data`.
+-- Every Common, up to `slots` different finds, and at most one treasure unless a wish and a promise fall due together.
+-- `steps` is how far this restock brings the promises; `random` returns 0..1, and 0 is the worst of luck. Changes nothing
+-- in `data`.
 function Stock.restock(
 	data: Types.PlayerState,
 	luck: number,
@@ -122,9 +134,6 @@ function Stock.restock(
 	local function add(def: Types.BuildingDef)
 		local range = Rarity.stock[def.rarity]
 		local stock = range[1] + math.floor(random() * (range[2] - range[1] + 1))
-		if RANK[def.rarity] < tier then
-			stock *= Rarity.pile
-		end
 		table.insert(items, { id = def.id, stock = math.min(stock, Economy.room(data, def)) })
 		here[def.id] = true
 		best = math.max(best, RANK[def.rarity])
@@ -158,32 +167,51 @@ function Stock.restock(
 	local wishSince = shop.wishSince
 	local wish = if shop.wish then Buildings.byId[shop.wish] else nil
 	local wishDue = Stock.wishDue(data)
-	if wish and here[wish.id] then
-		wishSince = 0
-	elseif wishDue then
+	if wish and wishDue and not here[wish.id] then
 		wishSince += steps
 		if wishDue <= steps then
-			add(wish :: Types.BuildingDef)
-			wishSince = 0
+			add(wish)
 		end
 	end
-	local means = data.sugar + Economy.hourly(data, {})
-	local since: { [string]: number } = {}
-	for rank = #Rarity.order, 1, -1 do -- the best first: it keeps the promises below it
-		local rarity = Rarity.order[rank]
-		local due = Stock.due(data, rarity)
-		if best >= rank or not due then
-			continue
-		elseif due > steps then
-			since[rarity] = (shop.since[rarity] or 0) + steps
-		elseif wish and wishDue and wish.rarity == rarity then
+
+	-- What the dice bring, or what was promised if that is better.
+	local find = 0
+	if best < TREASURE then
+		for rank = #Rarity.order, TREASURE, -1 do
+			local rarity = Rarity.order[rank]
+			if 1 - random() <= Stock.chance(rarity, tier, luck) and pools[rarity] then
+				find = rank
+				break
+			end
+		end
+	end
+	for rank = #Rarity.order, math.max(find, best) + 1, -1 do
+		local due = Stock.due(data, Rarity.order[rank])
+		if due and due <= steps then
+			find = rank
+			break
+		end
+	end
+	if find > 0 then
+		local rarity, means = Rarity.order[find], data.sugar + Economy.hourly(data, {})
+		if wish and wishDue and wish.rarity == rarity then
 			add(wish)
-			wishSince = 0
 		else
 			add(Pick.weighted(pools[rarity], function(def)
 				return (if data.index[def.id] then 1 else Rarity.fresh)
 					* (if def.cost <= means then Rarity.inReach else 1)
 			end, random()) :: Types.BuildingDef)
+		end
+	end
+
+	if wish and here[wish.id] then
+		wishSince = 0
+	end
+	local since: { [string]: number } = {}
+	for rank = best + 1, #Rarity.order do
+		local rarity = Rarity.order[rank]
+		if Stock.due(data, rarity) then
+			since[rarity] = (shop.since[rarity] or 0) + steps
 		end
 	end
 	return { items = items, since = since, wishSince = wishSince }
