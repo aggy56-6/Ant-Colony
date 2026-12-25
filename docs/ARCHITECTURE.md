@@ -53,7 +53,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 ## Daily rewards and the Index
 
-`Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. Days with a `star` (2 and 4) give a building found nowhere else, with a picture of its own from day 1: the Peacock Stage and the Rainbow Falls. Each is a set of three (the building's `limit`, placed and stashed); whoever has the set gets the day's `full` Amber instead, decided by the server at the claim (`Daily.instead`). They sell for nothing, so giving one up to get another earns nothing. `Daily.nextStar` is what the calendar, the welcome window and the window after a claim tease. `UI/Loot` lays out what a pack or a day holds, for the cards and for the window that shows it once it is yours. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus.
+`Config/Daily` and `Config/Index` hold the rules and are read by both sides; `DailyService` and `IndexService` apply them. The calendar runs on UTC days, waits when a day is missed, and repeats. Days with a `star` (2 and 4) give a building found nowhere else, with a picture of its own from day 1: the Peacock Stage and the Rainbow Falls. Each is a set of three (the building's `limit`, placed and stashed); whoever has the set gets the day's `full` Amber instead, decided by the server at the claim (`Daily.instead`). They sell for nothing, so giving one up to get another earns nothing. `Daily.nextStar` is what the calendar, the welcome window and the window after a claim tease. `UI/Loot` lays out what a pack or a day holds, for the cards and for the window that shows it once it is yours. `Bus.itemGained` marks a building as discovered; each full page of the Index gives a permanent income bonus. What only prestige gives has a page of its own, so the rarity pages can be filled without it; ask `Index.pageOf(def)`, not the rarity.
 
 ## Ways to earn Amber
 
@@ -119,7 +119,7 @@ The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with 
 
 ## Prestige
 
-A player who sold enough goods since the last time may start over for lasting boosts. `Config/Prestige` has the numbers, `Logic/Prestige` the rules for both sides, `lune run tools/prestige 10` plays through the first ten (about 9 h of play for the first, rising to about 20 h).
+A player who sold enough goods since the last time may start over for lasting boosts. `Config/Prestige` has the numbers, `Logic/Prestige` the rules for both sides, `lune run tools/prestige 10` plays through the first ten (about 9 h of play for the first, about 20 h for the tenth).
 
 - `Data/Rebirth.fate` decides for every field of the save: "keep", "new" or "some". A new saved field needs a line there; `prestige.spec` fails without.
 - `PrestigeService.perform` does it: `ColonyService.startOver` fires `vacating`, rewrites the data without a pause and settles the colony in again, so everything in the yard cleans up as if the player had left. Then it is saved at once. A service that keeps something of its own per colony from `joined` to `leaving` must cope with buildings, goods and land being gone in between.
@@ -128,6 +128,8 @@ A player who sold enough goods since the last time may start over for lasting bo
 - **The roadmap** (`Config/Prestige.ROADMAP`): each of the first ten levels brings something of its own, a building from `Config/Rebirths` or a queen egg. `PrestigeService` hands it out in the same step as the prestige and counts in `prestige.paid`; whoever had levels before there was a roadmap is paid when they next join.
 - **Queen eggs** (`Config/Eggs`, `data.eggs`, request `HatchEgg`): a normal guest with every rarity below `least` left out (`Court.eggChances`). They want a built Queen's Court, leave Royal Favour alone, and a duplicate is refunded at her selling price only. They are earned and never sold, so they are allowed where paid random items are not. Keep it so. Studio: `/egg golden`.
 - **The film** (`UI/Ascend`, `World/PrestigeFilm`, 8.4 s): `World/Film` plays it, like the opening, and gives camera, controls and interface back whatever happens. The `prestige` effect is sent before anything changes, so the client can copy the buildings that are about to vanish. The server never waits. Reduced motion gets a golden fade. Preview scene `prestige_film <seconds> [level]`, shot `prestige_film`.
+- `Config/Rebirths` holds the buildings only prestige gives (`def.prestige` = the level): one copy each, never lost. Workers there earn what they earn at a good forager of its rarity; the glow around each (`aura`) keeps it worth its tiles late in a life. Their foragers are `kind = "special"`, so the shop's tier rules leave them alone. Models in `Models/Buildings/Rebirths`, ants in `Models/Ants/Reborn`; their moving parts are named `Orbit`, `Float`, `Flap` and `Strike` (see `Models/Buildings`).
+- `Models/Eggs` builds the silver, golden and diamond queen egg and moves them (`pose(model, seconds, crack)`). Preview: `eggs [idle|crack] [frames] [kind ...]`, buildings in motion: `anim_yard <id> 6 idle 4`.
 - The window opens from a chip over the wallet that is there from a quarter of the way on: roadmap, changes, then the pick for the permanent stash and a button to hold. Studio: `/prestige`.
 
 ## Tips
@@ -198,7 +200,7 @@ While `world.nightMarket.open`, `World/Weather` uses the `night` sky (`Models/Wo
 - A raised enemy really died, so kills, garrisons and barracks see nothing new. What gets up is a second unit with a `master`: it fills no barracks and no soldier cap, is never saved, and leaves when its time is up or its owner goes.
 - A `champion` (Peacock Spider) has at least `share` times the health and damage of its colony's best other soldier, so a daily reward is strong at any stage. Champions are left out when the best is looked for, so two never lift each other. They keep their place at the cap like supports.
 - Supports have at least `SUPPORT_SHARE` of the health of their colony's toughest soldier and never make room for a fighter at the cap.
-- On screen: `World/Spells` (web, bubble, raised), `UnitRenderer` (hidden, grounded, the rig's `special` move), `EffectsController.power`. `night_fight` and `night_spells` are the preview scenes.
+- On screen: `World/Spells` (web, bubble, raised), `UnitRenderer` (hidden, grounded, the rig's `special` move), `EffectsController.power`. `night_fight` and `night_spells` are the preview scenes. The ants of prestige use the same machinery: hot ash (`burn`: no healing while it lasts, does not add up), rising again (`reborn`), a dark sun that drags enemies in (`pull`, not bosses).
 
 ## Queens' spells
 
@@ -344,7 +346,7 @@ Numbers: `Config/Queens`. Rules: `Logic/Court`, read by both sides. Amber can be
 
 ## Design decisions (owner's answers and defaults)
 
-- Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this. Ten more hatch the Night Market's ants, for Amber only, and the Peacock Stage comes from the calendar only; they count for the Index like any building.
+- Barracks in the shop, by rarity: 2 Common, 2 Uncommon, 3 Rare, 4 Epic, 4 Legendary, 4 Mythic, 2 Secret (read from the owner's list), then our own 3 Divine and 1 Titan. A test pins this. Ten more hatch the Night Market's ants, for Amber only, and the Peacock Stage comes from the calendar only; they count for the Index like any building. Three more come from prestige.
 - Robux can buy any shop building, sold out or not, as long as its research is done. Prices start in single digits; the full list is in `docs/PRODUCTS.md`.
 
 | Topic | Decision | Source |

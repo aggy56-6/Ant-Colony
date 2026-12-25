@@ -148,7 +148,7 @@ local Units = {
 			share = 1.5, -- of the health and the damage of the colony's best other fighter
 		},
 		ashwing = {
-			worth = 1.3,
+			worth = 1.15,
 			kind = "burn",
 			name = "Hot ash",
 			text = "Whoever it hits keeps burning for 4 seconds, and nobody can heal them.",
@@ -156,7 +156,7 @@ local Units = {
 			share = 0.12, -- of the hit's damage, each second; a new hit starts it again
 		},
 		phoenix_ant = {
-			worth = 1.6,
+			worth = 1.3,
 			kind = "reborn",
 			name = "Born again",
 			text = "When it falls, it rises from its ashes with 70% of its health.",
@@ -164,7 +164,7 @@ local Units = {
 			rest = 40, -- until it can do that again
 		},
 		umbra_knight = {
-			worth = 1.5,
+			worth = 1.25,
 			kind = "pull",
 			name = "Dark sun",
 			text = "Every 9 seconds it drags all enemies nearby right up to its blades.",

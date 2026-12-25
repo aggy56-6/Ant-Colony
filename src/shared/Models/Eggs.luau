@@ -54,26 +54,23 @@ function builders.silver(m: Model)
 			look("Stand", if i % 2 == 0 then rgb(126, 140, 202) else rgb(166, 178, 226))
 		)
 	end
-	-- turned from one piece, ring by ring
-	slice(m, 0.72, 1.74, 0.44, look("Shell", shade, shell))
-	slice(m, 1.08, 2.24, 0.4, look("Shell", cool, shell))
-	slice(m, 1.48, 2.56, 0.5, look("Shell", pale, shell))
-	slice(m, 1.92, 2.68, 0.44, look("Shell", cool, shell))
+	-- turned in thin rings, dark at the foot and bright at the top; the upper eight are the cap
+	for i = 1, 15 do
+		local h = (i - 0.5) / 15
+		local wide = 2.7 * (1 - math.abs((h - 0.42) / (if h < 0.42 then 0.52 else 0.59)) ^ 2) ^ 0.5
+		local tint = if h < 0.45 then shade:Lerp(cool, h / 0.45) else cool:Lerp(pale, (h - 0.45) / 0.4)
+		slice(m, 0.5 + h * 3.42, wide, 0.26, look(if i <= 7 then "Shell" else "Cap", tint, shell))
+	end
 	-- a belt of eight studs over the edge it will break along
-	slice(m, 2.2, 2.5, 0.2, neon("Shell", rgb(150, 196, 255)))
+	slice(m, 2.1, 2.5, 0.2, neon("Shell", rgb(150, 196, 255)))
 	for i = 0, 7 do
 		Kit.block(
 			m,
-			A(0, (i + 0.5) / 8 * 2 * PI, 0) * C(0, 1.92, -1.32) * A(0, 0, QUARTER),
+			A(0, (i + 0.5) / 8 * 2 * PI, 0) * C(0, 1.8, -1.32) * A(0, 0, QUARTER),
 			V(0.4, 0.4, 0.2),
 			look("Shell", rgb(250, 252, 255), shell)
 		)
 	end
-	slice(m, 2.48, 2.6, 0.4, look("Cap", pale, shell))
-	slice(m, 2.86, 2.36, 0.4, look("Cap", cool, shell))
-	slice(m, 3.22, 1.98, 0.36, look("Cap", pale, shell))
-	slice(m, 3.54, 1.46, 0.32, look("Cap", cool, shell))
-	slice(m, 3.79, 0.86, 0.22, look("Cap", pale, shell))
 	-- a crescent moon on its brow
 	for i = -2, 2 do
 		local a = i * 0.52
