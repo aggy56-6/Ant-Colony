@@ -31,7 +31,7 @@ About 20 seconds after joining, the game writes one line in the Output (in the l
 | `music_battle.ogg` | A lot of fighting near you |
 | `music_night.ogg` | While the Night Market is open |
 | `effects_more.ogg` | The Ant Games, the prize wheel, falling Amber, big raids, lessons, wild colonies getting stronger |
-| `effects_new.ogg` | The Amber Rain, footsteps, stars and the end of a game, the wheel's push and stop, big news, spells, prestige |
+| `effects_new.ogg` | The Amber Rain, footsteps, stars and the end of a game, the wheel's push and stop, big news, spells, prestige and its film, queen eggs |
 | `music_race.ogg`, `music_catch.ogg`, `music_dash.ogg`, `music_trial.ogg` | Ant Race, Leaf Catch, Tunnel Dash, Last Ant Standing |
 | `music_amber.ogg` | Amber Rain |
 | `music_digging.ogg`, `music_lucky.ogg`, `music_sugar.ogg` | Digging Day, Lucky Shop, Sugar Rush |

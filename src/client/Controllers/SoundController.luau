@@ -117,6 +117,9 @@ local CLIPS: { [string]: Clip } = {
 	spellhit = { volume = 0.75, stand = "slam", speed = 0.8, gap = 0.1 },
 	spellready = { volume = 0.45, stand = "notify", spread = 0 },
 	prestige = { volume = 0.75, stand = "queen", spread = 0 },
+	rebirth = { volume = 0.75, stand = "prestige", spread = 0 }, -- the whole of the prestige film
+	eggcrack = { volume = 0.55, stand = "dig", gap = 0.1 },
+	egghatch = { volume = 0.7, stand = "queen", spread = 0 },
 }
 local FALLBACK = PING -- if a client ever stops shipping one of the others
 local MIN_GAP = 0.05 -- the same sound twice in one frame is only louder

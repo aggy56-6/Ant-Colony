@@ -83,6 +83,9 @@ return {
 		warn = { 19.816, 21.806 },
 		wheelspin = { 21.926, 22.722 },
 		wheelstop = { 22.842, 23.414 },
+		eggcrack = { 23.534, 23.881 },
+		egghatch = { 24.001, 25.154 },
+		rebirth = { 25.274, 30.974 },
 	} :: { [string]: { number } },
 	-- Seconds of each long file
 	lengths = {

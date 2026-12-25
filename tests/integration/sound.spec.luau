@@ -95,7 +95,8 @@ return {
 				more, seen = clips:match("\n\t" .. more .. ' = {[^\n]-stand = "(%w+)"'), seen + 1
 			end
 			t.ok(seen < 9, name .. " goes round in circles")
-			t.ok(slice[2] > slice[1] and slice[2] - slice[1] < 4, name)
+			local longest = if name == "rebirth" then 7 else 4 -- that one goes with a film
+			t.ok(slice[2] > slice[1] and slice[2] - slice[1] < longest, name)
 		end
 	end,
 	["music and ambience follow the world"] = function(t)
