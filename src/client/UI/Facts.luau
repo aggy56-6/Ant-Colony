@@ -781,8 +781,8 @@ function Facts.target(world: Types.WorldState, id: string): Target?
 	return nil
 end
 
--- How many of the hotbar's own tools there are yet: Move and Army, right after the tutorial. Until then buildings take their places, so the first
--- building stands in slot 2 + Facts.tools(me). Slot 1 is always the Stash.
+-- How many of the hotbar's own tools there are yet: Move and Army, right after the tutorial. Until then buildings take
+-- their places, so the first building stands in slot 2 + Facts.tools(me). Slot 1 is always the Stash.
 function Facts.tools(me: Types.PlayerState): number
 	return if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then 0 else 2
 end

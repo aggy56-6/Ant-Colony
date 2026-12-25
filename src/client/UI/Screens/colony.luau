@@ -425,7 +425,7 @@ local function map(ctx: Window.Context, focus: string?)
 					then (if resident.owner and resident.wild
 						then WildBadge.words(resident.level or 1)
 						else resident.ownerName or "Empty plot")
-					else (if kind then kind.difficulty .. " to take" else "Event outpost"),
+					else (if kind then `Sends you {kind.workers} workers` else "Event outpost"),
 				21,
 				{
 					Position = UDim2.fromOffset(left, 54),

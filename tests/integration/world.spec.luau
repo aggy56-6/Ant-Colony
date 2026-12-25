@@ -123,7 +123,7 @@ return {
 		t.eq(s.holder, "Yours")
 		t.eq(s.gives, "+40 workers  +20% sales  +5% research")
 		s = text("twig_3", { progress = 0, contested = false, defenders = 2 })
-		t.eq(s.holder, "Very easy, 2 guarding")
+		t.eq(s.holder, "2 guards")
 		s = text("twig_1", { progress = 0, contested = false, defenders = 0, protectedUntil = 165 })
 		t.eq(s.gives, "New here: safe for 2 min")
 		t.eq(
