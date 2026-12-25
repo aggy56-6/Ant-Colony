@@ -603,7 +603,11 @@ local function run(t, minutes, seed)
 					)
 				end
 				for id, n in data.dug do
-					t.ok(n >= 1 and n <= Permanent.copies(data, id).count, `{who} has dug {n} {id}`)
+					local most = data.inventory[id] or 0
+					for _, b in data.buildings do
+						most += if b.id == id and b.built then 1 else 0
+					end
+					t.ok(n >= 1 and n <= most, `{who} has dug {n} {id}`)
 				end
 				for uid, b in data.buildings do
 					for id, n in b.goods or {} do

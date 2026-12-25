@@ -732,6 +732,32 @@ local SHOTS = {
 	},
 	{ "inventory", screen("inventory") },
 	{
+		"inventory_new", -- somebody with three buildings
+		screen("inventory"),
+		function(me)
+			me.inventory, me.kept, me.dug =
+				{ crumb_pile = 2, egg_chamber = 1, soldier_den = 1 }, {}, { crumb_pile = 1 }
+		end,
+	},
+	{
+		"inventory_sell", -- a dear one asks first
+		function(w)
+			w.Bridge.open:Fire("inventory")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Tile_wasp_nest", "Pick"), "Activated")
+			w.h:advance(0.2)
+			for _, d in w.player.PlayerGui.Windows:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text == "Sell" then
+					w.h:fire(d:FindFirstAncestorWhichIsA("TextButton"), "Activated")
+					break
+				end
+			end
+		end,
+		function(me)
+			me.settings.tutorial = 100
+		end,
+	},
+	{
 		"inventory_permanent",
 		screen("inventory", "permanent"),
 		function(me)
@@ -1067,6 +1093,17 @@ local SHOTS = {
 		end,
 	},
 	{ "shop_robux", live("shop", "barracks") },
+	{
+		"shop_robux_auto", -- big cards with a price, Robux and Auto side by side
+		function(w)
+			w.Bridge.open:Fire("shop", "foragers")
+			w.h:advance(0.5)
+			w.scroll("Windows", 1000)
+		end,
+		function(me)
+			me.research.done.auto_buy = true
+		end,
+	},
 	{ "live_hud", function() end, boosted },
 	{
 		"film",
@@ -1719,7 +1756,14 @@ local function stage(shot, size, still)
 			return h:shared(path, env)
 		end)
 	end
-	if shot[1]:find("^premium_") or shot[1]:find("live") or shot[1] == "film" or shot[1]:find("robux") then
+	local name = shot[1]
+	if
+		name:find("^premium_")
+		or name:find("live")
+		or name == "film"
+		or name:find("robux")
+		or name:find("^all_shop")
+	then
 		local Shop = h:shared("Config/Shop", env)
 		h.robux = {}
 		for n, list in { Shop.passes, Shop.products } do

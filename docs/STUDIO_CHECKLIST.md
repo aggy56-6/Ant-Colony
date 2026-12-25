@@ -14,7 +14,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 5. Stand by a forager. Good: its panel shows its name and a bar filling from left to right; nothing is taken by walking past; E (or a tap) empties it and the goods fly to you.
    Walk to the edge of your land. Good: a "Buy Land" sign with a price stands there; More Land at the right shows every patch for sale.
    Place, turn and move a building. Good: your other buildings have a thin outline in their rarity's colour, gone when you stop;
-   point at a building and press F (move), C (stash) or X twice (sell); and sell a spare one at the merchant's Buildings tab. Good: each acts on the building named; the ghost follows the mouse, green where it fits and red where it doesn't.
+   point at a building and press F (move), C (stash) or X (sell: a cheap one wants X twice, a dear one asks in a window); and sell a spare one at the merchant's Buildings tab. Good: each acts on the building named; the ghost follows the mouse, green where it fits and red where it doesn't.
 6. Hold Shift while walking. Good: you speed up at once and the view widens a little. On a phone: the Run button sits left of the jump button and does not touch it. Then reset the avatar (Esc > Reset). Good: you come back at your own gate, and the labels over buildings and flags are still there afterwards. Report: any that vanish.
 7. Click every kind of button once and listen. Good: each makes a sound, music plays, and it changes when a boss arrives. Report: silent ones, red "Failed to load sound" lines (then add the game under the sound's Permissions on create.roblox.com), and any that are too loud or get annoying.
 8. Walk to the Market Log, the Picnic and another plot. Good: no flickering ground, no holes, stalls answer to E.
@@ -155,6 +155,8 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - `/prestige`. Good: the film plays for about 8 seconds (buildings turn to gold and fly into the mound, the level's number and the reward show), then camera and buttons are back. Again with Skip, and with a reset avatar in the middle. Report: any stutter on a phone.
 - Open Prestige. Good: the roadmap opens at your next level, slides, and a tap shows each reward. Place every prestige building and hatch its ants (`/item ember_garden`, `ashwing_roost`, `sunheart_forge`, `phoenix_nest`, `starfall_well`, `umbra_gate`, `eternal_crown`). Good: all of them move, nothing flickers.
 - `/egg silver`, `/egg golden`, `/egg diamond`, then Queens > Eggs. Good: the egg cracks and a queen comes out.
+- Walk against the mound behind a base from every side, and jump up its storeys. Good: it is solid everywhere, nobody gets stuck, and the camera stays calm.
+- Stash: place a building, let it finish, stash it, place it again. Good: the second time it stands at once. Sell it, buy a new one: that one is dug.
 - Stash > Permanent: place something there, let it finish, stash it, place it again. Good: the second time it stands at once.
 - `/event shower`, once by day and once at night. Good: everything turns amber with fog, its tune replaces the one before, tokens are easy to see, and all of it goes back afterwards.
 - Press Esc, on a computer and on a phone. Good: "YOUR COLONY WORKS OFFLINE" can be read around Roblox's menu. **The menu's size was guessed**, so send a screenshot of both; the numbers are at the top of `OfflineController`.

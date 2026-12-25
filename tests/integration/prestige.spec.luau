@@ -221,7 +221,7 @@ return {
 		t.eq(fresh.kept, { pebble_mine = 1 }, "a prize of the group's gift stays")
 		t.eq(fresh.inventory[mythic[1]], 1, "nothing is taken away")
 		t.eq(fresh.buildings["9"].stays, nil)
-		t.eq(fresh.dug[mythic[3]], nil)
+		t.eq(fresh.dug[mythic[3]], 1, "it stands finished")
 		t.eq(Permanent.copies(fresh, mythic[3]).count, 0)
 		local risen, left = Template.upgrade(save(1), 100), 0
 		for _, id in mythic do
@@ -315,11 +315,11 @@ return {
 		t.eq(d.dug.spore_archive, 2)
 		local o
 		o, there = place(50, 2)
-		t.ok(not there and not d.buildings[o].stays, "an ordinary one is always dug")
+		t.ok(not there and not d.buildings[o].stays, "an ordinary one is dug the first time")
 		Building.finishDigging(c)
-		t.eq(d.dug.spore_archive, 2)
+		t.eq(d.dug.spore_archive, 3)
 		built, o = putBack(h, p, c, o, 50, 2)
-		t.ok(not built, "and dug again")
+		t.ok(built and not d.buildings[o].stays, "and stands at once from then on")
 		built = putBack(h, p, c, a, 26, 2)
 		t.ok(built, "a permanent one still stands at once beside it")
 
@@ -332,7 +332,7 @@ return {
 		t.ok(d.buildings[o].stays, "the last ordinary one becomes the permanent one")
 		t.ok(h:request(p, "SellBuilding", o))
 		t.eq(d.kept.spore_archive, 1)
-		t.eq(d.dug.spore_archive, 1)
+		t.eq(d.dug.spore_archive, 1, "a finished one sold takes its dig along")
 		for uid in table.clone(d.buildings) do
 			t.ok(h:request(p, "SellBuilding", uid))
 		end
@@ -391,9 +391,101 @@ return {
 			["4"] = b("moonwell", false),
 		}
 		local up = Template.upgrade(saved, 100)
-		t.eq(up.dug, { spore_archive = 1, bolas_den = 1 })
+		t.eq(up.dug, { spore_archive = 2, bolas_den = 1 })
 		t.eq(up.everBuilt, { spore_archive = true, bolas_den = true })
 		t.eq((up.buildings["1"].stays and 1 or 0) + (up.buildings["2"].stays and 1 or 0), 1)
+	end,
+
+	["once built, always built: every finished copy stands at once, and no other"] = function(t)
+		local h, Colonies = boot()
+		local p, c = join(h, Colonies, "A", 1)
+		local Building = h:serverModule("Services/BuildingService")
+		local d = c.data
+		d.buildings, d.digQueue, d.inventory, d.kept, d.dug = {}, {}, {}, {}, {}
+		d.stats.build = 100
+		local function place(x)
+			local ok, uid = h:request(p, "Place", "spore_archive", x, 2, 0)
+			t.ok(ok, uid)
+			return uid, d.buildings[uid].built
+		end
+		Building.addItem(c, "spore_archive", 1)
+		local a, built = place(26)
+		t.ok(not built)
+		Building.finishDigging(c)
+		local builds = d.stats.build
+		t.ok(h:request(p, "PickUp", a))
+
+		-- the finished one goes first, the new one beside it is dug
+		Building.addItem(c, "spore_archive", 1)
+		a, built = place(26)
+		t.ok(built, "finished once")
+		local b
+		b, built = place(38)
+		t.ok(not built, "never finished")
+		t.eq(d.stats.build, builds, "no quest counts the first one again")
+
+		-- a half dug one in the Stash is still a new one, and is what gets sold first
+		t.ok(h:request(p, "PickUp", b))
+		t.ok(h:request(p, "PickUp", a))
+		t.eq(d.dug.spore_archive, 1)
+		t.ok(h:request(p, "SellItem", "spore_archive", 1))
+		t.eq(d.dug.spore_archive, 1, "the unfinished one was sold")
+		a, built = place(26)
+		t.ok(built)
+
+		-- selling the finished one and buying another means digging
+		Building.addItem(c, "spore_archive", 1)
+		t.ok(h:request(p, "SellBuilding", a))
+		t.eq(d.dug.spore_archive, nil)
+		a, built = place(26)
+		t.ok(not built, "sold while it stood")
+		Building.finishDigging(c)
+		t.ok(h:request(p, "PickUp", a))
+		t.ok(h:request(p, "SellItem", "spore_archive", 1))
+		Building.addItem(c, "spore_archive", 1)
+		a, built = place(26)
+		t.ok(not built, "sold out of the Stash")
+
+		-- a prestige takes the ordinary ones, and what was finished with them
+		Building.finishDigging(c)
+		rich(h, c)
+		t.ok(h:request(p, "Prestige", "none"))
+		h:advance(2)
+		t.eq(d.dug.spore_archive, nil)
+		h:assertClean()
+	end,
+
+	["once built, always built: saves in which only permanent ones counted"] = function(t)
+		local h = boot()
+		local Template = h:serverModule("Data/Template")
+		local saved = Template.new(0)
+		local function b(id, done, stays)
+			return {
+				id = id,
+				x = 0,
+				z = 0,
+				rot = 0,
+				built = done,
+				stored = 0,
+				lastTick = 0,
+				worker = false,
+				stays = stays,
+			}
+		end
+		saved.version = 3
+		saved.kept, saved.dug = { spore_archive = 2 }, { spore_archive = 2, bolas_den = 1 }
+		saved.inventory = { spore_archive = 1, crumb_pile = 3 } -- a permanent one that was finished
+		saved.buildings = {
+			["1"] = b("spore_archive", true, true),
+			["2"] = b("spore_archive", true),
+			["3"] = b("bolas_den", true),
+			["4"] = b("crumb_pile", true),
+			["5"] = b("crumb_pile", false),
+		}
+		local up = Template.upgrade(saved, 100)
+		t.eq(up.dug, { spore_archive = 3, bolas_den = 1, crumb_pile = 1 })
+		local again = h:shared("Net/Patch").clone(up)
+		t.eq(Template.upgrade(again, 200).dug, up.dug, "only once")
 	end,
 
 	["the pick: one out of the Stash stands at once if it was ever finished"] = function(t)

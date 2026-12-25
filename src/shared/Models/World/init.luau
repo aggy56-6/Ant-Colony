@@ -25,7 +25,7 @@ local sites: { [string]: Site } = {
 }
 
 -- Raise it with every change to the yard: places keep a saved copy, and this tells them theirs is old.
-local VERSION = 5
+local VERSION = 6
 
 local World = { Layout = Layout, VERSION = VERSION }
 
@@ -60,6 +60,14 @@ function World.well(parent: Instance)
 	well.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	well:PivotTo(Territories.MARKET * Well.SPOT)
 	well.Parent = parent
+end
+
+-- The mounds behind the bases are solid. The same goes for that.
+function World.solid(parent: Instance)
+	local model = Kit.model("SolidMounds")
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	Ground.solid(model)
+	model.Parent = parent
 end
 
 -- No tall grass where the camera goes round the well. Saved yards have some there, so they get this at every boot.
@@ -116,6 +124,7 @@ function World.build(parent: Instance)
 	market.Parent = parent
 	World.mound(parent)
 	World.well(parent)
+	World.solid(parent)
 	layer("Scatter", false, Scatter)
 	World.trim(parent)
 end

@@ -449,10 +449,177 @@ return {
 		w.h:advance(0.4)
 		t.ok(w.State.me.buildings[uid], "not sold before the answer")
 		t.ok(w.gui.Overlay.Root:FindFirstChild("Dialog", true), "asks first")
-		w.press("Overlay", "Sell for 15")
+		w.press("Overlay", "Sell")
 		t.eq(w.State.me.buildings[uid], nil, "sold")
 		t.eq(w.gui.Hud.Root:FindFirstChild("Building"), nil, "card closes with its building")
 		w.h:assertClean()
+	end,
+
+	["the Stash: a shelf for each kind, details on a tap, and one tap to place"] = function(t)
+		local w = boot()
+		w.colony:set({ "settings", "tutorial" }, 100)
+		w.colony:set({ "inventory" }, { crumb_pile = 3, seed_cache = 1, egg_chamber = 1, wasp_nest = 1 })
+		w.colony:set({ "dug", "crumb_pile" }, 2)
+		local standing = 0
+		for _, b in w.colony.data.buildings do
+			standing += if b.id == "egg_chamber" and b.built then 1 else 0
+		end
+		w.colony:set({ "dug", "egg_chamber" }, standing + 1)
+		w.open("inventory")
+		w.h:advance(1)
+		local function named(name)
+			return w.gui.Windows:FindFirstChild(name, true)
+		end
+		for kind, ids in
+			{
+				forager = { "crumb_pile", "seed_cache" },
+				chamber = { "egg_chamber" },
+				barracks = { "wasp_nest" },
+			}
+		do
+			local shelf = t.ok(named("Shelf_" .. kind), kind)
+			for _, id in ids do
+				t.ok(shelf:FindFirstChild("Tile_" .. id, true), `{id} is on {kind}`)
+			end
+		end
+		t.eq(named("Shelf_decor"), nil, "nothing for what is not there")
+		t.eq(named("Filter_all"), nil, "no filters for a handful")
+		local function pick(id)
+			w.h:fire(named("Tile_" .. id).Pick, "Activated")
+			w.h:advance(0.3)
+		end
+		pick("crumb_pile")
+		t.ok(w.has("Windows", "2 of 3 stand at once"))
+		pick("egg_chamber")
+		t.ok(w.has("Windows", "Stands at once"))
+		pick("wasp_nest")
+		t.ok(w.has("Windows", "First dig: "))
+		w.press("Windows", "Pin")
+		t.ok(w.has("Windows", "Pinned"))
+
+		w.colony:set({ "inventory", "toadstool" }, 2)
+		w.colony:set({ "inventory", "seed_cache" }, nil)
+		w.h:advance(0.3)
+		t.ok(named("Shelf_decor") and not named("Tile_seed_cache"))
+
+		local placed
+		w.Bridge.place:Connect(function(id)
+			placed = id
+		end)
+		w.h:fire(w.button("Windows", "Place", named("Tile_toadstool")), "Activated")
+		t.eq(placed, "toadstool")
+		w.h:assertClean()
+	end,
+
+	["the Stash of an old colony can be looked through by kind"] = function(t)
+		local w = boot()
+		local all, storage = {}, 0
+		local Kinds = w.client("UI/Kinds")
+		for _, def in w.h:shared("Config/Buildings").list do
+			all[def.id] = 2
+			storage += if Kinds.of(def).id == "storage" then 1 else 0
+		end
+		w.colony:set({ "inventory" }, all)
+		w.open("inventory")
+		w.h:advance(3)
+		local shelves = w.gui.Windows:FindFirstChild("Shelves", true)
+		local function tiles()
+			local n = 0
+			for _, shelf in shelves:GetChildren() do
+				if shelf.Name:find("^Shelf_") and shelf.Visible then
+					for _, d in shelf:GetDescendants() do
+						n += if d.Name:find("^Tile_") then 1 else 0
+					end
+				end
+			end
+			return n
+		end
+		local total = 0
+		for _ in all do
+			total += 1
+		end
+		t.eq(tiles(), total)
+		w.press("Windows", "Filter_storage")
+		t.eq(tiles(), storage)
+		w.press("Windows", "Filter_all")
+		t.eq(tiles(), total)
+		w.h:assertClean()
+	end,
+
+	["dear buildings ask before they are sold, until the box is ticked"] = function(t)
+		local w = boot()
+		w.colony:set({ "settings", "tutorial" }, 100)
+		w.colony:set({ "inventory" }, { crumb_pile = 3, elder_root = 5, wasp_nest = 1 })
+		w.colony:set({ "kept", "elder_root" }, 1)
+		w.open("inventory")
+		w.h:advance(1)
+		local function have(id)
+			return w.colony.data.inventory[id] or 0
+		end
+		local function asked()
+			return w.gui.Overlay.Root:FindFirstChild("Dialog", true) ~= nil
+		end
+		local function sell(id)
+			w.h:fire(w.gui.Windows:FindFirstChild("Tile_" .. id, true).Pick, "Activated")
+			w.h:advance(0.2)
+			w.press("Windows", "Sell")
+			w.h:advance(0.5)
+		end
+		w.colony.data.derived.output = {}
+		sell("elder_root")
+		t.ok(asked() and w.has("Overlay", "Sell this Elder Root"))
+		w.press("Overlay", "Keep")
+		t.ok(not asked())
+		t.eq(have("elder_root"), 5)
+		sell("elder_root")
+		w.press("Overlay", "Sell")
+		t.eq(have("elder_root"), 4)
+		sell("elder_root")
+		w.press("Overlay", "Check")
+		w.press("Overlay", "Keep")
+		sell("elder_root")
+		t.ok(asked(), "a no with the box ticked changes nothing")
+		w.press("Overlay", "Check")
+		w.press("Overlay", "Sell")
+		t.eq(have("elder_root"), 3)
+		sell("elder_root")
+		sell("elder_root")
+		t.eq(have("elder_root"), 1, "no question any more")
+		sell("elder_root")
+		t.ok(asked() and w.has("Overlay", "permanent"), "the permanent one still asks")
+		t.eq(w.gui.Overlay.Root:FindFirstChild("Check", true), nil, "and cannot be silenced")
+		w.press("Overlay", "Keep")
+		w.h:advance(w.h:shared("Config/Game").SELL_ASK.QUIET + 1, 5)
+		w.colony:set({ "inventory", "elder_root" }, 2)
+		w.h:advance(0.3)
+		sell("elder_root")
+		t.ok(asked(), "asks again after half an hour")
+		w.h:assertClean()
+	end,
+
+	["what is dear: rare enough, or many minutes of income"] = function(t)
+		local w = boot()
+		local Facts, Buildings = w.client("UI/Facts"), w.h:shared("Config/Buildings")
+		local me = w.h:shared("Net/Patch").clone(w.State.me)
+		me.kept = {}
+		me.buildings = { ["1"] = { id = "berry_patch", built = true } }
+		local function earn(sugarPerMinute)
+			me.derived.incomeMult = 1
+			me.derived.output = { ["1"] = { rate = 1, cap = 1 } }
+			local one = w.h:shared("Logic/Economy").hourly(me, {}) / 60
+			me.derived.output["1"].rate = sugarPerMinute / one
+		end
+		local nest = Buildings.get("wasp_nest")
+		me.inventory = { wasp_nest = 3, elder_root = 1 }
+		earn(nest.cost / 5)
+		t.ok(not Facts.dear(me, nest, 1), "five minutes")
+		t.ok(Facts.dear(me, nest, 3), "fifteen")
+		earn(nest.cost / 20)
+		t.ok(Facts.dear(me, nest, 1))
+		earn(1e18)
+		t.ok(not Facts.dear(me, nest, 3) and Facts.dear(me, Buildings.get("elder_root"), 1))
+		me.kept.wasp_nest = 1
+		t.ok(Facts.dear(me, nest, 3) and not Facts.dear(me, nest, 2), "a permanent one is always dear")
 	end,
 
 	["offline earnings, a queen and an ally request pop up"] = function(t)
@@ -1329,6 +1496,11 @@ return {
 		w.h:input(roblox.Enum.KeyCode.X, "Begin")
 		w.h:advance(0.3)
 		t.ok(w.State.me.buildings["52"], "and X after C does not sell")
+		w.press("Overlay", "Keep") -- a dear one: X asks with the picture
+		w.h:input(roblox.Enum.KeyCode.X, "Begin")
+		w.h:advance(0.3)
+		t.ok(w.has("Overlay", "Sell this Mantis Shrine"), "every time")
+		w.press("Overlay", "Keep")
 		w.h:input(roblox.Enum.KeyCode.C, "Begin")
 		w.h:input(roblox.Enum.KeyCode.C, "Begin")
 		w.h:advance(0.5)

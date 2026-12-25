@@ -181,7 +181,12 @@ return {
 		w.h:fire(button("SellAll"), "Activated")
 		w.h:advance(0.3)
 		t.eq(w.colony.data.inventory.crumb_pile, 3, "asks first")
-		w.h:fire(button("SellAll"), "Activated")
+		for _, d in w.player.PlayerGui.Overlay:GetDescendants() do
+			if d:IsA("TextLabel") and d.Text == "Sell" then
+				w.h:fire(d:FindFirstAncestorWhichIsA("TextButton"), "Activated")
+				break
+			end
+		end
 		w.h:advance(1)
 		t.eq(w.colony.data.inventory.crumb_pile, nil)
 		w.h:assertClean()

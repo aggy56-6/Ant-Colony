@@ -254,25 +254,57 @@ export type Question = {
 	text: string,
 	icon: string,
 	yes: string,
+	no: string?, -- instead of "Cancel"
 	tone: string?,
-	onYes: () -> (),
+	picture: ((Ui.Props) -> ())?, -- draws what it is about beside the words
+	check: string?, -- a box to tick; `onYes` is told whether it was
+	onYes: (boolean) -> (),
 }
+local PICTURE = 150
+local asking: (() -> ())? = nil -- closes the question that is open; there is one at a time
 function Popups.confirm(layer: Instance, q: Question): () -> ()
-	local body, footer, close = Popups.dialog(layer, q.title, q.icon, 110)
+	local beside = if q.picture then PICTURE + 16 else 0
+	local below = if q.check then View.touch + 6 else 0
+	local ticked = false
+	if asking then
+		asking()
+	end
+	local body, footer, close =
+		Popups.dialog(layer, q.title, q.icon, (if q.picture then PICTURE else 110) + below)
+	asking = close
+	if q.picture then
+		q.picture({ Size = UDim2.fromOffset(PICTURE, PICTURE), Parent = body })
+	end
+	if q.check then
+		Ui.checkbox(q.check, false, {
+			Name = "Check",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 1),
+			Size = UDim2.fromOffset(420, View.touch),
+			Parent = body,
+		}, function(on)
+			ticked = on
+		end)
+	end
 	Ui.body(q.text, 25, {
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(beside, 0),
+		Size = UDim2.new(1, -beside, 1, -below),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		Parent = body,
 	})
 	local size = UDim2.fromOffset(220, View.touch)
-	Ui.button("Cancel", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, close)
-	Popups.selectOnGamepad(
-		Ui.button(q.yes, q.tone or "leaf", { LayoutOrder = 2, Size = size, Parent = footer }, function()
+	local no = Ui.button(q.no or "Cancel", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, close)
+	local yes = Ui.button(
+		q.yes,
+		q.tone or "leaf",
+		{ LayoutOrder = 2, Size = size, Parent = footer },
+		function()
 			close()
-			q.onYes()
-		end)
+			q.onYes(ticked)
+		end
 	)
+	Popups.selectOnGamepad(if q.no then no else yes)
 	return close
 end
 

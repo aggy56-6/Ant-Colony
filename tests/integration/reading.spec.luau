@@ -79,6 +79,7 @@ return {
 		"^all_sites",
 		"^all_index",
 		"^all_shop",
+		"^shop_robux",
 		"^all_night",
 		"^all_stash",
 		"^all_sell",
@@ -108,6 +109,7 @@ return {
 	}),
 	["cards, boards and names on a computer"] = check({
 		"^all_shop",
+		"^shop_robux",
 		"^all_index",
 		"^all_stash",
 		"^all_ranking",

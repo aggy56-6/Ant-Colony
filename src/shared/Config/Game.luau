@@ -1,7 +1,7 @@
 --!strict
 -- World-wide constants. Balance numbers live in the catalogue files next to this one.
 local Game = {
-	DATA_VERSION = 3,
+	DATA_VERSION = 4,
 	DATASTORE = "AntColony_v1",
 
 	MAX_PLAYERS = 6,
@@ -76,6 +76,11 @@ local Game = {
 	AWAY_GREET = 60, -- seconds away from which a returning player is welcomed back
 	CARRY_LOOSE = 100, -- at least this much of goods no forager here makes, such as gifts
 	SELL_BACK = 0.1, -- share of cost returned when a building is sold
+	SELL_ASK = { -- what is dear enough that selling it asks first
+		RARITY = "Legendary", -- this rarity or a better one
+		MINUTES = 10, -- or when new ones would cost more than the colony earns in this many minutes
+		QUIET = 30 * 60, -- seconds without questions once the player ticked the box
+	},
 
 	MARKET_INTERVAL = 180,
 	MARKET_MIN = 0.7,

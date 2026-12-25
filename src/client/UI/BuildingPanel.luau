@@ -26,6 +26,7 @@ local Model3D = require(script.Parent.Model3D)
 local MutationTable = require(script.Parent.MutationTable)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
+local Selling = require(script.Parent.Selling)
 local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -499,19 +500,11 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				"berry",
 				{ Name = "SellBuilding", LayoutOrder = 3, Size = wide(3), Parent = holder },
 				function()
-					local price = Facts.payback(def, 1)
-					Popups.confirm(dialogs, {
-						title = "Sell it?",
-						icon = "sell",
-						text = Facts.sellWarning(State.me, def, 1, price),
-						yes = `Sell for {Facts.payback(def, 1, true)}`,
-						tone = "berry",
-						onYes = function()
-							Actions.send(nil, function()
-								Bridge.sound:Fire("sell")
-							end, "SellBuilding", uid)
-						end,
-					})
+					Selling.ask(def, 1, true, function()
+						Actions.send(nil, function()
+							Bridge.sound:Fire("sell")
+						end, "SellBuilding", uid)
+					end)
 				end
 			)
 		end

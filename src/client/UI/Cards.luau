@@ -190,7 +190,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 
 	local stamp, stampText = Art.stamp("berry", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 0, 0, PAD + wellHeight * (if wide then 0.76 else 0.7)),
+		Position = UDim2.new(0, 0, 0, PAD + wellHeight * (if wide then 0.6 else 0.7)),
 		Size = UDim2.new(0, if wide then wellWidth + PAD + 2 else width, 0, 38),
 		Visible = false,
 		ZIndex = 5,
@@ -449,7 +449,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 				troop.Visible = text == nil -- the stamp lies over it
 			end
 			-- the line under it must not lie over the name
-			local middle = PAD + wellHeight * (if wide then 0.76 else 0.7)
+			local middle = PAD + wellHeight * (if wide then 0.6 else 0.7)
 			if line and def.jobs and not wide then
 				middle = PAD + wellHeight - 46
 			end
