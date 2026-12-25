@@ -12,11 +12,10 @@ local Prestige = require(Shared.Logic.Prestige)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
-local EggView = require(UI.EggView)
+local Ascend = require(UI.Ascend)
 local Icons = require(UI.Icons)
 local KeepPicker = require(UI.KeepPicker)
 local Lesson = require(UI.Lesson)
-local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -28,18 +27,12 @@ local HEAD = 46 -- the title of a column
 local LAST = #Config.ROADMAP
 type Line = { icon: string, text: string }
 
-local function picture(prize: Prestige.Prize, props: Ui.Props): Frame
-	return if prize.kind == "egg"
-		then EggView.picture(prize.id, props)
-		else Model3D.building(prize.id, Theme.tones.berry.face, props, { zoom = 1.15 })
-end
-
 ---------------------------------------------------------------- the roadmap
 
-local STEP = 158 -- from one station to the next
-local PLATE = 112
+local STEP = 134 -- from one station to the next
+local PLATE = 98
 local WAVE = 22 -- how far the path swings up and down
-local EDGE = 92 -- the first station from the edge of the path
+local EDGE = 84 -- the first station from the edge of the path
 
 local function spot(level: number, height: number): Vector2
 	return Vector2.new(EDGE + (level - 1) * STEP, height / 2 - 12 - math.cos(level * math.pi) * WAVE)
@@ -47,7 +40,7 @@ end
 
 local function roadmap(page: Frame, y: number, width: number, height: number)
 	local level = State.me.prestige.level
-	local side = math.floor(math.min(320, width * 0.34))
+	local side = math.floor(math.min(300, width * 0.32))
 	local card = Ui.frame({
 		Name = "Details",
 		Position = UDim2.fromOffset(0, y),
@@ -77,35 +70,50 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 			Parent = plate,
 		}, 3.5)
 		local words = if View.compact then 60 else 74
-		local tall = height - 42 - 34 - words - 36
+		local names = if #prizes > 1 then 54 else 34 -- two of them share the width
+		local tall = height - 42 - names - words - 36
 		for i, prize in prizes do
 			Motion.bob(
-				picture(prize, {
+				Ascend.picture(prize, {
 					AnchorPoint = Vector2.new(0.5, 0),
 					Position = UDim2.new((i - 0.5) / #prizes, 0, 0, 44),
-					Size = UDim2.fromOffset(math.min(side / #prizes, tall * 1.25), tall),
+					Size = UDim2.fromOffset(math.min(side / #prizes - 8, tall * 1.25), tall),
 					ZIndex = 3,
 					Parent = plate,
 				}),
 				3
 			)
 		end
-		local names: { string } = {}
-		for i, prize in prizes do
-			names[i] = prize.name
-		end
-		local function line(text: string, size: number, at: number, room: number, color: Color3)
+		local function line(
+			text: string,
+			size: number,
+			at: number,
+			room: number,
+			color: Color3,
+			x: number?,
+			share: number?
+		)
 			Ui.fit(text, size, {
-				Position = UDim2.fromOffset(12, at),
-				Size = UDim2.new(1, -24, 0, room),
+				Position = UDim2.new(x or 0, 10, 0, at),
+				Size = UDim2.new(share or 1, -20, 0, room),
 				TextColor3 = color,
-				TextWrapped = room > 40,
+				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 4,
 				Parent = plate,
 			}, 3)
 		end
-		line(table.concat(names, " + "), 26, height - 36 - words - 32, 32, Theme.tones.honey.light)
+		for i, prize in prizes do
+			line(
+				prize.name,
+				26,
+				height - 36 - words - names,
+				names,
+				Theme.tones.honey.light,
+				(i - 1) / #prizes,
+				1 / #prizes
+			)
+		end
 		line(if prizes[1] then prizes[1].text else "", 21, height - 36 - words, words, Theme.white)
 		line(
 			if which <= level
@@ -122,12 +130,13 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 		width = width - side - GAP,
 		height = height,
 		tone = "dew",
+		place = "meadow",
 		lightAt = Vector2.new(0.5, 1),
 	})
 	frame.Name = "Roadmap"
 	frame.Position = UDim2.fromOffset(side + GAP, y)
 	frame.Parent = page
-	local long = EDGE * 2 + (LAST - 1) * STEP + 170
+	local long = EDGE * 2 + (LAST - 1) * STEP + 230
 	local list = Ui.scroll({
 		Name = "Path",
 		Position = UDim2.fromOffset(6, 4),
@@ -143,7 +152,7 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 	local room = height - 8
 	-- stepping stones: golden where the colony has been
 	local STONES = 5
-	for i = 0, LAST do
+	for i = 0, LAST - 1 do
 		local from, to = spot(i, room), spot(i + 1, room)
 		for k = 1, STONES do
 			local u = k / (STONES + 1)
@@ -199,7 +208,7 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 		local prizes = Prestige.prizes(i)
 		for k, prize in prizes do
 			local size = if #prizes > 1 then 0.72 else 0.94
-			picture(prize, {
+			Ascend.picture(prize, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(
 					if #prizes > 1 then 0.3 + (k - 1) * 0.4 else 0.5,
@@ -270,8 +279,9 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 	local here = math.min(level + 1, LAST)
 	show(here)
 	local sight = width - side - GAP - 12
-	list.CanvasPosition =
-		Vector2.new(math.clamp(spot(here, room).X - sight * 0.42, 0, math.max(0, long - sight)), 0)
+	-- a canvas moves in real pixels
+	local at = math.clamp(spot(here, room).X - sight * 0.42, 0, math.max(0, long - sight))
+	list.CanvasPosition = Vector2.new(at * View.scale * View.windowZoom, 0)
 end
 
 ---------------------------------------------------------------- what stays, what goes, what gets better

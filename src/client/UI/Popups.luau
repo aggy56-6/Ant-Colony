@@ -276,7 +276,7 @@ function Popups.confirm(layer: Instance, q: Question): () -> ()
 	return close
 end
 
-export type Reward = { icon: string, text: string }
+export type Reward = { icon: string, text: string, picture: GuiObject? } -- `picture` in place of the icon
 -- One lit tile for each thing the player got, into a grid with cells of `width` by 92.
 function Popups.prizes(items: { Reward }, grid: Instance, width: number)
 	for i, item in items do
@@ -288,7 +288,7 @@ function Popups.prizes(items: { Reward }, grid: Instance, width: number)
 				elseif item.icon == "sugar" then "dew"
 				else "plum"].face
 		Art.tile(
-			Icons.view(item.icon, nil, 0.08),
+			item.picture or Icons.view(item.icon, nil, 0.08),
 			item.text,
 			color,
 			width,

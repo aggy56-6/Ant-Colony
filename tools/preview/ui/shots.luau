@@ -865,6 +865,24 @@ local SHOTS = {
 		end,
 	},
 	{ "queens", screen("queens") },
+	{
+		"queens_eggs",
+		screen("queens", "eggs"),
+		function(me)
+			me.eggs = { silver = 1, golden = 2 }
+		end,
+	},
+	{
+		"queens_hatching",
+		function(w)
+			w.effect(
+				"queenRoll",
+				{ id = "aurora", duplicate = false, level = 1, amber = 0, full = false, egg = "golden" }
+			)
+			w.h:advance(2.1, 1 / 30)
+		end,
+		moving = true,
+	},
 	{ "queens_mine", screen("queens", "queens") },
 	{
 		"queens_reveal",
@@ -1073,9 +1091,18 @@ local SHOTS = {
 		"prestige_done",
 		function(w)
 			w.effect("prestige", { from = 0, level = 1 })
-			w.h:advance(3, 1 / 30)
+			w.h:advance(10, 1 / 30)
 		end,
 		rising(0, 1),
+	},
+	{
+		"prestige_film",
+		function(w)
+			w.effect("prestige", { from = 2, level = 3 })
+			w.h:advance(6.6, 1 / 30)
+		end,
+		rising(0, 3),
+		moving = true,
 	},
 	{ "allies", screen("allies") },
 	{

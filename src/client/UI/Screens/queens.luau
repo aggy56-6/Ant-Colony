@@ -6,6 +6,8 @@ local Client = UI.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Game = require(Shared.Config.Game)
+local Eggs = require(Shared.Config.Eggs)
+local Prestige = require(Shared.Config.Prestige)
 local Queens = require(Shared.Config.Queens)
 local Research = require(Shared.Config.Research)
 local Rarity = require(Shared.Config.Rarity)
@@ -14,6 +16,7 @@ local Types = require(Shared.Types)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
+local EggView = require(UI.EggView)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
@@ -529,6 +532,129 @@ local function collection(ctx: Window.Context)
 	end)
 end
 
+local TONES: { [string]: string } = { silver = "plum", golden = "honey", diamond = "dew" }
+local function waitingEggs(): number
+	local n = 0
+	for _, count in State.me.eggs do
+		n += count
+	end
+	return n
+end
+
+-- Eggs from prestige. Always shown, so that everybody sees what there is to earn.
+local function eggs(ctx: Window.Context)
+	local note = Ui.fit("", 24, {
+		Size = UDim2.new(1, 0, 0, 32),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = ctx.body,
+	}, 3)
+	local wide = math.floor((ctx.width - 24) / #Eggs.order)
+	local tall = ctx.height - 42
+	local paints: { () -> () } = {}
+	for i, kind in Eggs.order do
+		local egg = Eggs.byId[kind]
+		local card = Art.banner({
+			width = wide,
+			height = tall,
+			tone = TONES[kind],
+			lightAt = Vector2.new(0.5, 0.3),
+			flow = if kind == "diamond" then "rainbow" else nil,
+		})
+		card.Name = kind
+		card.Position = UDim2.fromOffset((i - 1) * (wide + 12), 40)
+		card.Parent = ctx.body
+		local odds = if View.compact then 84 else 78
+		local foot = View.touch + 14
+		local picture = tall - foot - odds - 72
+		local place = {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 8),
+			Size = UDim2.fromOffset(math.min(wide - 20, picture), picture),
+			ZIndex = 3,
+			Parent = card,
+		}
+		local alive: Frame? = nil
+		local count = Ui.fit("", 34, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -14, 0, 8),
+			Size = UDim2.fromOffset(70, 40),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 5,
+			Parent = card,
+		}, 4)
+		local function line(text: string, size: number, y: number, room: number, color: Color3): TextLabel
+			return Ui.fit(text, size, {
+				Position = UDim2.fromOffset(10, y),
+				Size = UDim2.new(1, -20, 0, room),
+				TextColor3 = color,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 4,
+				Parent = card,
+			}, 3)
+		end
+		line(egg.name, 27, picture + 8, 32, Theme.white)
+		line(`{egg.least} or better!`, 24, picture + 40, 28, Theme.tones.honey.light)
+		local chances = line("", 19, picture + 70, odds, Theme.white)
+		local hatch = Ui.button("", "leaf", {
+			Name = "Hatch",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -10),
+			Size = UDim2.new(1, -24, 0, View.touch),
+			TextSize = 28,
+			ZIndex = 5,
+			Parent = card,
+		}, function(button)
+			Actions.send(button, nil, "HatchEgg", kind) -- the server's queenRoll effect shows her
+		end)
+		local from: { string } = {}
+		for level, reward in Prestige.ROADMAP do
+			if reward.eggs and reward.eggs[kind] then
+				table.insert(from, tostring(level))
+			end
+		end
+		local shown: boolean? = nil
+		table.insert(paints, function()
+			local have = State.me.eggs[kind] or 0
+			count.Text = if have > 0 then `x{have}` else ""
+			if shown ~= (have > 0) then
+				shown = have > 0
+				if alive then
+					alive:Destroy()
+				end
+				alive = if have > 0 then EggView.new(kind, place).root else EggView.picture(kind, place)
+			end
+			local each: { [string]: number } = {}
+			for id, chance in Court.eggChances(egg.least, State.me.derived.queenLuck) do
+				local rarity = Queens.byId[id].rarity
+				each[rarity] = (each[rarity] or 0) + chance
+			end
+			local words: { string } = {}
+			for _, rarity in Rarity.order do
+				if (each[rarity] or 0) > 0 then
+					table.insert(words, `{rarity} {chanceText(each[rarity])}`)
+				end
+			end
+			chances.Text = table.concat(words, ", ")
+			hatch.setEnabled(have > 0 and hasCourt())
+			hatch.setText(if have > 0 then "Hatch!" else `From Prestige {table.concat(from, " and ")}`)
+		end)
+	end
+	local function paint()
+		local waiting = waitingEggs()
+		note.Text = if waiting > 0 and not hasCourt()
+			then "Your egg needs a home. Build your Queen's Court to hatch it!"
+			elseif waiting > 0 then "Tap Hatch and see who is inside!"
+			else "Every egg has a queen inside. Prestige to earn them!"
+		for _, one in paints do
+			one()
+		end
+	end
+	ctx.observe("me.eggs", paint)
+	ctx.observe("me.buildings", paint)
+	ctx.observe("me.derived.queenLuck", paint)
+end
+
 return {
 	title = "Queen's Court",
 	icon = "queens",
@@ -536,10 +662,13 @@ return {
 	tabs = {
 		{ id = "court", label = "Invite", icon = "gift", tone = "honey", sign = "*" },
 		{ id = "queens", label = "My Queens", icon = "queens", tone = "plum", sign = "+" },
+		{ id = "eggs", label = "Eggs", icon = "egg", tone = "dew", sign = "0", mark = waitingEggs },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "queens" then
 			collection(ctx)
+		elseif ctx.tab == "eggs" then
+			eggs(ctx)
 		else
 			court(ctx)
 		end
