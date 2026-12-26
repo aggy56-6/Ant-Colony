@@ -1,8 +1,8 @@
 -- The yard saved into the place: `Map.save()` from Studio's command bar, and what boot does with the result.
 local Harness = require("../harness")
 
-local VERSION = 5
-local FINGERPRINT = "9886:147481324"
+local VERSION = 7
+local FINGERPRINT = "9982:424310179"
 
 local function setup()
 	local h = Harness.new({ world = true })
@@ -82,8 +82,11 @@ return {
 		h:find("ServerScriptService/Server/Services/WorldService", h:env("server")).Init()
 		t.eq(#yards(workspace), 1)
 		t.ok(yards(workspace)[1] == saved)
-		-- only the mound of the challenge and the well are added, for yards saved before there were any
-		t.eq(#saved:GetChildren(), 2)
+		-- only the mound of the challenge, the well, what makes the home mounds solid and the pass booth are added, for
+		-- yards saved before there were any
+		t.eq(#saved:GetChildren(), 4)
+		local booth = t.ok(saved:FindFirstChild("Passes"))
+		t.ok(booth:FindFirstChild("Mantis") and booth.Stall_passes:FindFirstChild("ProximityPrompt"))
 		local Territories = h:shared("Config/Territories")
 		t.near((saved.Mound:GetPivot().Position - Territories.MOUND.Position).Magnitude, 0, 1e-3)
 	end,
@@ -110,13 +113,42 @@ return {
 		t.eq(market:FindFirstChild("Near"), nil)
 		t.ok(market:FindFirstChild("Low") and market:FindFirstChild("Far"))
 	end,
-	["a saved yard that has its mound and its well keeps them"] = function(t)
+	["home mounds are solid from every side, also in a saved yard, and only they"] = function(t)
+		local h, _, workspace = setup()
+		local saved = h:instance("Folder", workspace, "World")
+		h:find("ServerScriptService/Server/Services/WorldService", h:env("server")).Init()
+		local Layout = h:shared("Models/World/Layout")
+		local CF = h:env("server").genv.CFrame
+		local function solid(slot, x, y, z)
+			local at = (Layout.mound(slot) * CF.new(x, y, z)).Position
+			for _, part in saved.SolidMounds:GetChildren() do
+				t.ok(part.Anchored and part.CanCollide and part.Transparency == 1 and not part.CanQuery)
+				local p = part.CFrame:PointToObjectSpace(at)
+				local half = part.Size / 2
+				if math.abs(p.X) <= half.X and math.abs(p.Y) <= half.Y and math.abs(p.Z) <= half.Z then
+					return true
+				end
+			end
+			return false
+		end
+		for slot = 1, h:shared("Config/Game").MAX_PLAYERS do
+			for _, at in { { 39, 0 }, { -39, 0 }, { 0, 39 }, { 0, -44 }, { 26, 26 }, { -26, -26 }, { 0, 0 } } do
+				t.ok(solid(slot, at[1], 3, at[2]), `mound {slot} at {at[1]}, {at[2]}`)
+			end
+			t.ok(solid(slot, 0, 30, 0), "up to its top")
+			t.ok(not solid(slot, 0, 3, -47), "the base itself stays free")
+			t.ok(not solid(slot, 42, 3, 0) and not solid(slot, 36, 3, 36), "and so does the way round it")
+		end
+	end,
+	["a saved yard that has its mound, its well and its booth keeps them"] = function(t)
 		local h, _, workspace = setup()
 		local saved = h:instance("Folder", workspace, "World")
 		h:instance("Model", saved, "Mound")
 		h:instance("Model", saved, "Well")
+		h:instance("Model", saved, "SolidMounds")
+		h:instance("Model", saved, "Passes")
 		h:find("ServerScriptService/Server/Services/WorldService", h:env("server")).Init()
-		t.eq(#saved:GetChildren(), 2)
+		t.eq(#saved:GetChildren(), 4)
 		t.eq(#saved.Mound:GetChildren(), 0)
 	end,
 	["a place without a yard gets one at boot"] = function(t)

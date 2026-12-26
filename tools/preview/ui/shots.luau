@@ -241,6 +241,25 @@ local function locate(w, target)
 	end
 	target._props.AbsolutePosition, target._props.AbsoluteSize = at, size
 end
+-- The tutorial when the goods are to be sold: at home, or already before the merchant
+local function toStall(there)
+	return function(w)
+		if there then
+			local body = w.env.genv.Instance.new("Model")
+			body.Parent = w.h:service("Workspace")
+			w.player.Character = body
+			local Kiosks = w.h:shared("Config/Kiosks", w.env)
+			w.player.Character:PivotTo(Kiosks.stand(Kiosks.byId.sell, 1))
+		end
+		local controller = w.tutorial()
+		w.env.spawn(controller.Start)
+		w.h:advance(4, 1 / 30)
+		local target = w.guide().find("sell")
+		if target and not there then
+			locate(w, target)
+		end
+	end
+end
 local function small(w)
 	return w.h:find("StarterPlayer/StarterPlayerScripts/Client/UI/View", w.env).compact
 end
@@ -411,7 +430,7 @@ local SHOTS = {
 			local card = w.h:find("StarterPlayer/StarterPlayerScripts/Client/UI/RainCard", w.env)
 			card.show(w.State.world.event.endsAt)
 			w.h:advance(0.5)
-			card.count(1284, 17)
+			card.count(640, 17)
 			w.h:shared("Config/Rain", w.env)
 			w.h:advance(2, 1 / 30)
 			w.env.spawn(function()
@@ -425,8 +444,8 @@ local SHOTS = {
 		"rain_result",
 		function(w)
 			w.effect("rainOver", {
-				tokens = 1284,
-				amber = 23,
+				tokens = 640,
+				amber = 16,
 				bonus = 5,
 				total = 4210,
 				goal = 1080,
@@ -740,6 +759,32 @@ local SHOTS = {
 	},
 	{ "inventory", screen("inventory") },
 	{
+		"inventory_new", -- somebody with three buildings
+		screen("inventory"),
+		function(me)
+			me.inventory, me.kept, me.dug =
+				{ crumb_pile = 2, egg_chamber = 1, soldier_den = 1 }, {}, { crumb_pile = 1 }
+		end,
+	},
+	{
+		"inventory_sell", -- a dear one asks first
+		function(w)
+			w.Bridge.open:Fire("inventory")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Tile_wasp_nest", "Pick"), "Activated")
+			w.h:advance(0.2)
+			for _, d in w.player.PlayerGui.Windows:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text == "Sell" then
+					w.h:fire(d:FindFirstAncestorWhichIsA("TextButton"), "Activated")
+					break
+				end
+			end
+		end,
+		function(me)
+			me.settings.tutorial = 100
+		end,
+	},
+	{
 		"inventory_permanent",
 		screen("inventory", "permanent"),
 		function(me)
@@ -1040,6 +1085,34 @@ local SHOTS = {
 	},
 	{ "live_offer", offer("auto_collect"), only("") },
 	{ "live_offer_long", offer("double_speed"), only("") },
+	{
+		"stall_plates", -- what stands over the counters of the market, for a keyboard and for a finger, laid out flat
+		function(w)
+			local client = "StarterPlayer/StarterPlayerScripts/Client/"
+			local Stalls = w.h:find(client .. "World/Stalls", w.env)
+			local new = w.env.genv.Instance.new
+			local gui = new("ScreenGui")
+			gui.Name = "Plates"
+			gui.DisplayOrder = 30
+			local zoom = new("UIScale")
+			zoom.Scale = w.h:find(client .. "UI/View", w.env).scale
+			zoom.Parent = gui
+			for i, kiosk in w.h:shared("Config/Kiosks", w.env).list do
+				for n = 1, 2 do
+					local box = new("Frame")
+					box.BackgroundTransparency = 1
+					box.Position = roblox.UDim2.fromOffset(n * 420 - 160, 120 + i * 105 - 100)
+					box.Size = roblox.UDim2.fromOffset(380, 92)
+					box.Parent = gui
+					Stalls.draw(box, kiosk.id, if n == 1 then "E" else nil)
+				end
+			end
+			gui.Parent = w.player.PlayerGui
+		end,
+	},
+	{ "tutorial_sell", toStall(false), fresh(3) },
+	{ "tutorial_stall", toStall(true), fresh(3) },
+	{ "premium_passes", live("premium", "passes") },
 	{ "premium", screen("premium") },
 	{ "premium_deals", live("premium", "deals") },
 	{
@@ -1075,6 +1148,17 @@ local SHOTS = {
 		end,
 	},
 	{ "shop_robux", live("shop", "barracks") },
+	{
+		"shop_robux_auto", -- big cards with a price, Robux and Auto side by side
+		function(w)
+			w.Bridge.open:Fire("shop", "foragers")
+			w.h:advance(0.5)
+			w.scroll("Windows", 1000)
+		end,
+		function(me)
+			me.research.done.auto_buy = true
+		end,
+	},
 	{ "live_hud", function() end, boosted },
 	{
 		"film",
@@ -1153,6 +1237,24 @@ local SHOTS = {
 		function(me, world)
 			me.settings.tutorial = 100
 			world.well = { coins = 37, by = "3", name = "Commander_Longshanks" }
+		end,
+	},
+	{
+		"well_sign", -- as it hangs over the well, seen from the shop
+		function(w)
+			local well = w.h:find("StarterPlayer/StarterPlayerScripts/Client/World/WishingWell", w.env)
+			w.Bridge.cinema:Fire(true)
+			for i, coins in { 0, 10 } do
+				local gui = w.env.genv.Instance.new("ScreenGui")
+				local frame = w.env.genv.Instance.new("Frame")
+				frame.Size = w.env.genv.UDim2.fromOffset(264, 75)
+				frame.Position = w.env.genv.UDim2.fromOffset(40 + (i - 1) * 300, 90)
+				frame.BackgroundTransparency = 1
+				frame.Parent = gui
+				well.draw(frame)(coins)
+				gui.Name = "Sign" .. i
+				gui.Parent = w.player.PlayerGui
+			end
 		end,
 	},
 	{
@@ -1249,6 +1351,15 @@ local SHOTS = {
 	{ "prestige_chip", function() end, rising(1.2, 0) },
 	{ "prestige_ready", screen("prestige"), rising(1.2, 12) },
 	{ "prestige_middle", screen("prestige"), rising(0.4, 4) },
+	{ "prestige_late", screen("prestige", "changes"), rising(0.4, 9) },
+	{
+		"shop_better", -- a better forager is on its way
+		screen("shop"),
+		function(me)
+			me.sugar, me.shop.tier = 8e6, 4
+			me.shop.items = { { id = "crumb_pile", stock = 8 }, { id = "seed_cache", stock = 6 } }
+		end,
+	},
 	{ "prestige_changes", screen("prestige", "changes"), rising(0.4, 2) },
 	{
 		"prestige_confirm",
@@ -1740,7 +1851,14 @@ local function stage(shot, size, still)
 			return h:shared(path, env)
 		end)
 	end
-	if shot[1]:find("^premium_") or shot[1]:find("live") or shot[1] == "film" or shot[1]:find("robux") then
+	local name = shot[1]
+	if
+		name:find("^premium_")
+		or name:find("live")
+		or name == "film"
+		or name:find("robux")
+		or name:find("^all_shop")
+	then
 		local Shop = h:shared("Config/Shop", env)
 		h.robux = {}
 		for n, list in { Shop.passes, Shop.products } do

@@ -2,6 +2,7 @@
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
 local arrange = require("../support/layout")
+local stall = require("../support/stall")
 local PHONE = roblox.Vector2.new(812, 375)
 local Enum = roblox.Enum
 
@@ -89,6 +90,8 @@ local function obey(w)
 			h:fire(bubble, "Activated")
 		end
 		return "label"
+	elseif now.open and not w.gui.Windows.Root:FindFirstChild("Panel") then
+		return stall(h, h:env("client", w.player), w.player) and "stall"
 	end
 	return nil
 end
@@ -186,6 +189,7 @@ return {
 		print("  " .. table.concat(order, ", "))
 		t.ok(reached.done, "finished")
 		t.eq(sold[1], "sell", "to the market first")
+		t.ok(table.find(sold, "stall"), "the player opens the stall")
 		t.eq(sold[#sold], "sellAll", "and sold at the merchant")
 		for _, met in
 			{
@@ -664,7 +668,7 @@ return {
 		again("collect")
 		ok("CollectAll")
 		again("sell")
-		ok("Teleport", "market")
+		ok("Teleport", "sell")
 		ok("Sell")
 		again("gift")
 		ok("ClaimWelcome")
@@ -681,7 +685,10 @@ return {
 		ok("SetSetting", "tutorial", 30)
 		-- land is only held while one is here, so the workers it sent are gone: no talk of free ones
 		t.eq(key(), "buyNext")
-		t.ok(Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text:find("2 workers", 1, true))
+		t.ok(
+			Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text
+				:find("1 worker has no job", 1, true)
+		)
 		h:assertClean()
 	end,
 

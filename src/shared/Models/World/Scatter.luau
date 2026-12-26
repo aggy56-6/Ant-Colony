@@ -79,7 +79,7 @@ return function(m: Model, rng: Random)
 	spots(12, 10, false, 0, math.huge, function(cf)
 		Props.daisy(m, cf, rng, rng:NextNumber(12, 26), Props.pick(rng, Props.PETALS))
 	end)
-	spots(50, 6, false, 0, 600, function(cf)
+	spots(22, 6, false, 0, 600, function(cf)
 		Props.grass(fine, cf, rng, rng:NextNumber(10, 20), 3)
 	end)
 end

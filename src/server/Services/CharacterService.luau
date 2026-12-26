@@ -1,9 +1,10 @@
 --!strict
--- Avatar spawning, walk speed, the Home / Market / Picnic / challenge / group gift teleports and the visits from the war map.
+-- Avatar spawning, walk speed, the Home / market stall / Picnic / challenge / group gift teleports and the visits from the war map.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Gift = require(Shared.Config.GroupGift)
+local Kiosks = require(Shared.Config.Kiosks)
 local Territories = require(Shared.Config.Territories)
 local Game = require(Shared.Config.Game)
 local Types = require(Shared.Types)
@@ -144,13 +145,15 @@ function CharacterService.Start()
 	Bus.modifiers:Connect(applySpeed)
 
 	ColonyService.handle("Teleport", function(colony, where)
-		if where == "home" then
-			return moveTo(colony, homeCFrame(colony.slot))
-		elseif where == "market" then
+		local kiosk = if type(where) == "string" then Kiosks.byId[where] else nil
+		if kiosk then
 			return moveTo(
 				colony,
-				Territories.MARKET * CFrame.new(0, HEIGHT, -34) * CFrame.Angles(0, math.pi, 0)
+				Kiosks.stand(kiosk, tonumber(colony.slot) :: number) * CFrame.new(0, HEIGHT, 0)
 			)
+		end
+		if where == "home" then
+			return moveTo(colony, homeCFrame(colony.slot))
 		elseif where == "trial" then
 			return moveTo(
 				colony,

@@ -40,8 +40,11 @@ return {
 	reach = 28, -- the same as the server sees it: sprinters are ahead of their own news
 	perSecond = 12, -- tokens one player can pick up, whatever their device claims
 	pay = {
-		per = 16, -- tokens' worth for one Amber
-		most = 23, -- Amber from one's own tokens
+		-- Amber for one's own tokens: each ^ power, so every token counts but the first ones most. About 7 for somebody
+		-- who strolls (170), 12 for an ordinary runner (400), the most only for the very best (1050).
+		each = 0.25,
+		power = 0.65,
+		most = 23,
 		goal = 145, -- worth the whole yard must collect, for each player there at the start
 		bonus = 5, -- Amber for everybody who helped, when it does
 		helped = 8, -- worth that counts as helping

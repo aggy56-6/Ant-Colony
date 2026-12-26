@@ -1,10 +1,10 @@
 --!strict
--- The permanent stash: which copies of a building stay through every prestige, and which of those were dug before and so
--- stand at once when they are placed again. Read by both sides.
+-- The permanent stash: which copies of a building stay through every prestige. And of all copies, how many were dug
+-- before and so stand at once when they are placed again. Read by both sides.
 --
--- `data.kept` and Prestige.always say how many copies of an id are permanent, `data.dug` how many of those were ever
--- finished, and `stays` on a placed building that it is one of them. A permanent copy is placed before an ordinary one,
--- and one that was dug before one that never was.
+-- `data.kept` and Prestige.always say how many copies of an id are permanent, `stays` on a placed building that it is one
+-- of them, and `data.dug` how many copies, permanent or not, were ever finished. Of those in the Stash the finished ones
+-- are placed first, as permanent ones while there are any; sold or used up are the unfinished and the ordinary first.
 local Shared = script.Parent.Parent
 local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
@@ -19,7 +19,7 @@ export type Copies = {
 	count: number, -- permanent copies, wherever they are
 	stashed: number,
 	placed: number, -- being dug included
-	ready: number, -- of the stashed ones: stand at once
+	ready: number, -- of all copies in the Stash, ordinary ones too: stand at once
 }
 export type Choice = {
 	id: string,
@@ -33,14 +33,13 @@ function Permanent.is(b: Types.Building): boolean
 end
 
 function Permanent.copies(data: Types.Profile, id: string): Copies
-	local owned, placed, finished = data.inventory[id] or 0, 0, 0
+	local waiting = data.inventory[id] or 0
+	local owned, placed, finished = waiting, 0, 0
 	for _, b in data.buildings do
 		if b.id == id then
 			owned += 1
-			if Permanent.is(b) then
-				placed += 1
-				finished += if b.built then 1 else 0
-			end
+			placed += if Permanent.is(b) then 1 else 0
+			finished += if b.built then 1 else 0
 		end
 	end
 	local def = Buildings.byId[id]
@@ -48,13 +47,22 @@ function Permanent.copies(data: Types.Profile, id: string): Copies
 		then 0
 		elseif Prestige.always(def) then owned
 		else math.min(owned, data.kept[id] or 0)
-	local stashed = math.clamp(count - placed, 0, data.inventory[id] or 0)
 	return {
 		count = count,
-		stashed = stashed,
+		stashed = math.clamp(count - placed, 0, waiting),
 		placed = placed,
-		ready = math.clamp((data.dug[id] or 0) - finished, 0, stashed),
+		ready = math.clamp((data.dug[id] or 0) - finished, 0, waiting),
 	}
+end
+
+-- Never more finished copies than there are: those that stand, and all in the Stash.
+local function setDug(data: Types.Profile, id: string, count: number)
+	local most: number = data.inventory[id] or 0
+	for _, b in data.buildings do
+		most += if b.id == id and b.built then 1 else 0
+	end
+	local dug = math.min(count, most)
+	data.dug[id] = (if dug > 0 then dug else nil) :: any
 end
 
 -- Whether giving up `count` copies costs a permanent one. Ordinary ones always go first.
@@ -151,9 +159,22 @@ function Permanent.settle(data: Types.Profile, id: string): { string }
 			end
 		end
 	end
-	local dug = math.min(data.dug[id] or 0, copies.count)
-	data.dug[id] = (if dug > 0 then dug else nil) :: any
+	setDug(data, id, data.dug[id] or 0)
 	return changed
+end
+
+-- After one more copy was finished (1), or one that stood finished was given up (-1).
+function Permanent.count(data: Types.Profile, id: string, by: number)
+	setDug(data, id, (data.dug[id] or 0) + by)
+end
+
+-- For saves in which `dug` counted permanent copies only: ordinary ones that stand finished have been dug too.
+function Permanent.countOrdinary(saved: Types.Profile)
+	for _, b in saved.buildings do
+		if b.built and Buildings.byId[b.id] and not Permanent.is(b) then
+			Permanent.count(saved, b.id, 1)
+		end
+	end
 end
 
 -- For saves from before `dug`: what stands finished has been dug.

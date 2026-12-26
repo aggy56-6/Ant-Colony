@@ -369,7 +369,15 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 			)
 		end
 		if carries then
-			button(3, "Go and sell!", "leaf", 230, leave(Market.sell))
+			button(
+				3,
+				"Go and sell!",
+				"leaf",
+				230,
+				leave(function()
+					Market.go("sell", "sell")
+				end)
+			)
 		elseif not present then
 			button(3, "Great!", "leaf", 250, leave())
 		end

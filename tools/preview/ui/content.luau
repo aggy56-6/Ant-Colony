@@ -375,8 +375,16 @@ return {
 		return {
 			{
 				"Sell it?",
-				"Sell this Golden Honeypot Vault for 999.9Qa Sugar? It's gone for good.",
-				"Sell for 999.9Qa",
+				"Golden Honeypot Vault is permanent! Sell it for 999.9Qa Sugar and it won't come back.",
+				"Sell",
+				picture = true,
+			},
+			{
+				"Sell it?",
+				"999 x Golden Honeypot Vault, and one is permanent! Sell for 999.9Qa Sugar? They won't come back.",
+				"Sell",
+				picture = true,
+				check = "Don't ask again for 30 minutes",
 			},
 			{
 				"Stash it?",
@@ -403,7 +411,15 @@ return {
 			{ "Dig further?", "Claim this patch of ground for 999.9Qa Sugar?", "Claim it" },
 		}
 	end, function(w, q)
-		w.Bridge.ask:Fire({ title = q[1], icon = "stash", text = q[2], yes = q[3], onYes = function() end })
+		w.Bridge.ask:Fire({
+			title = q[1],
+			icon = "stash",
+			text = q[2],
+			yes = q[3],
+			check = q.check,
+			picture = if q.picture then function() end else nil,
+			onYes = function() end,
+		})
 	end),
 	{ "all_hud", function() end, rich },
 	{

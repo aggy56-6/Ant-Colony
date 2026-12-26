@@ -15,6 +15,7 @@ local Mutations = require(Shared.Config.Mutations)
 local Queens = require(Shared.Config.Queens)
 local Quests = require(Shared.Config.Quests)
 local Raids = require(Shared.Config.Raids)
+local Rarity = require(Shared.Config.Rarity)
 local Research = require(Shared.Config.Research)
 local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
@@ -837,9 +838,23 @@ function Facts.sellWarning(
 	count: number,
 	price: string
 ): string
-	return if Permanent.loses(me, def.id, count)
+	local lost = Permanent.loses(me, def.id, count)
+	if count > 1 then
+		return if lost
+			then `{count} x {def.name}, and one is permanent! Sell for {price}? They won't come back.`
+			else `Sell {count} x {def.name} for {price}? They're gone for good.`
+	end
+	return if lost
 		then `{def.name} is permanent! Sell it for {price} and it won't come back.`
 		else `Sell this {def.name} for {price}? It's gone for good.`
+end
+
+-- Whether that many copies are worth a question before they are sold.
+function Facts.dear(me: Types.PlayerState, def: Types.BuildingDef, count: number): boolean
+	local ask = Game.SELL_ASK
+	return Permanent.loses(me, def.id, count)
+		or (table.find(Rarity.order, def.rarity) or 0) >= (table.find(Rarity.order, ask.RARITY) :: number)
+		or def.cost * count > Economy.hourly(me, {}) / 60 * ask.MINUTES
 end
 
 -- What the merchant pays for `count` of a building.
@@ -1103,7 +1118,11 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "sell",
 			part = 4,
 			icon = "sugar",
-			text = "Now sell it! You get Sugar. Sugar is your money.",
+			text = "Now sell your goods! Click Sell. You get Sugar, your money.",
+			on = {
+				touch = "Now sell your goods! Tap Sell. You get Sugar, your money.",
+				gamepad = "Now sell your goods! Press Sell. You get Sugar, your money.",
+			},
 			inside = "Sell all your goods!",
 			open = "sell",
 			tab = "sell",
@@ -1218,7 +1237,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			icon = "shop",
 			kind = "forager",
 			text = if free > 0
-				then `{free} workers have no job. Buy one more forager!`
+				then `{free} {if free == 1 then "worker has" else "workers have"} no job. Buy one more forager!`
 				else "Buy one more forager. You make more!",
 			inside = `Buy a {new.name}!`,
 			open = "shop",

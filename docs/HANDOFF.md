@@ -19,7 +19,7 @@ The pull request after 13 brings: the **wishing well** beside the shop (`Config/
 Pull request 12 brought (details in `ARCHITECTURE.md`):
 - **Prestige roadmap** (`Config/Prestige.NEEDS`, `ROADMAP`): ten levels from 5B to 25 Quadrillion Sugar, about 140 h of play in all by simulation, each with a reward of its own: seven buildings nobody else has (`Config/Rebirths`) and queen eggs (`Config/Eggs`: Silver = Rare or better, Golden = Epic, Diamond = Legendary). A film plays (`World/PrestigeFilm`). `/prestige` and `/egg golden` in Studio.
 - **Permanent stash** (`Logic/Permanent`, `UI/KeepPicker`): a tab in the Stash. One building may be picked at each prestige; what was built once stands at once.
-- **Shop**: Legendary and better come one at a time and rarely, whatever the player's tier; luck counts for less (`lune run tools/stock`).
+- **Shop**: Legendary and better come one at a time and rarely, whatever the player's tier; luck multiplies their chance up to a limit (`lune run tools/stock`). A better forager one can pay for comes within 20 minutes before the first prestige.
 - **Ant Games**: Last Ant Standing needs a queen; the other three share one rest of 25 minutes. The wheel gives more Sugar and Amber, half as many buildings. The race's other ants keep up.
 - **Amber Rain**: an amber sky and fog, its own tune over all others, 110 seconds.
 - **Wild colonies**: levels I to III are weaker, IV and V as before. A badge shows the level everywhere (`UI/WildBadge`).
@@ -27,9 +27,9 @@ Pull request 12 brought (details in `ARCHITECTURE.md`):
 - The group's id is set. Codes: `CODES.md`.
 
 Pull request 10 brought (details in `ARCHITECTURE.md`):
-- **Prestige** (`Config/Prestige`, `PrestigeService`, `Data/Rebirth`): start over for lasting boosts. Skills, queens, Amber and everything paid for or given stay. Each level multiplies shop luck by 1.25 and queen luck by 1.15. `/prestige` in Studio. New saved fields need a line in `Rebirth.fate`; new gifts of buildings pass `gift = true` to `BuildingService.addItem`.
+- **Prestige** (`Config/Prestige`, `PrestigeService`, `Data/Rebirth`): start over for lasting boosts. Skills, queens, Amber and everything paid for or given stay. Each level multiplies shop luck by 1.5 and queen luck by 1.56, shown in percent. `/prestige` in Studio. New saved fields need a line in `Rebirth.fate`; new gifts of buildings pass `gift = true` to `BuildingService.addItem`.
 - **Spells** (`Config/Spells`, `SpellService`, `SpellController`): one for each queen, 4 minutes of rest for all together.
-- **Amber Rain** (`Config/Rain`, `RainService`, `World/AmberRain`): tokens for the whole yard, at most 28 Amber for a player.
+- **Amber Rain** (`Config/Rain`, `RainService`, `World/AmberRain`): tokens for the whole yard, at most 28 Amber for a player, 12 to 19 for most.
 - Events, bosses and the Night Market have a big popup (`EventController`). Raids and their notices wait for lessons; every lesson has a `goal`, and a spec plays all of them on a poor and a rich save.
 - Wild colonies and wild ants never attack a home. One raid every 4 to 8 minutes, on land only. A level V colony that is beaten is gone from that server; its plot stays empty for 30 minutes.
 - N diggers on one site work N times as fast, without a limit.

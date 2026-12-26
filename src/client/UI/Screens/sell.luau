@@ -21,6 +21,7 @@ local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
 local Market = require(UI.Market)
 local Motion = require(UI.Motion)
+local Selling = require(UI.Selling)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -198,26 +199,6 @@ local function buildingsTab(ctx: Window.Context)
 	local function newEntry(def: typeof(Buildings.list[1])): Entry
 		local rank = table.find(Rarity.order, def.rarity) or 1
 		local card = Cards.building(def, rank * 100 + def.order, cell)
-		local armed: string? = nil -- which button waits for its second press
-		local presses = 0
-		local paint: () -> ()
-		local function certain(which: string): boolean
-			presses += 1
-			if armed == which then
-				armed = nil
-				return true
-			end
-			armed = which
-			paint()
-			local mine = presses
-			task.delay(3, function()
-				if presses == mine then
-					armed = nil
-					paint()
-				end
-			end)
-			return false
-		end
 		local function sold(count: number): () -> ()
 			return function()
 				local what = if count > 1 then `{count} x {def.name}` else def.name
@@ -233,15 +214,14 @@ local function buildingsTab(ctx: Window.Context)
 		}, function(button)
 			local have = stashed(def.id)
 			local _, uid = standing(def.id)
-			-- a spare cheap one goes at once; a dear one, or one in use, asks for a second press
-			if (have == 0 or rank >= 3 or Permanent.loses(State.me, def.id, 1)) and not certain("one") then
-				return
-			end
-			if have > 0 then
-				Actions.send(button, sold(1), "SellItem", def.id, 1)
-			elseif uid then
-				Actions.send(button, sold(1), "SellBuilding", uid)
-			end
+			-- a spare cheap one goes at once; a dear one, or one in use, asks first
+			Selling.ask(def, 1, have == 0, function()
+				if have > 0 then
+					Actions.send(button, sold(1), "SellItem", def.id, 1)
+				elseif uid then
+					Actions.send(button, sold(1), "SellBuilding", uid)
+				end
+			end)
 		end)
 		local all = Ui.button("", "bark", {
 			Name = "SellAll",
@@ -250,10 +230,10 @@ local function buildingsTab(ctx: Window.Context)
 			TextSize = 22,
 			Parent = card.footer,
 		}, function(button)
-			if certain("all") then
-				local count = math.min(stashed(def.id), 1000)
+			local count = math.min(stashed(def.id), 1000)
+			Selling.ask(def, count, true, function()
 				Actions.send(button, sold(count), "SellItem", def.id, count)
-			end
+			end)
 		end)
 		-- A coin beside the words, and gold instead of the shop's green: this pays, it doesn't cost.
 		local coin = Icons.at(if select(2, Economy.sellBack(def)) > 0 then "amber" else "sugar", 32, {
@@ -266,7 +246,7 @@ local function buildingsTab(ctx: Window.Context)
 		one.label.Position = UDim2.fromOffset(38, 4)
 		one.label.Size = UDim2.new(1, -44, 1, -8)
 		card.root.Parent = grid
-		paint = function()
+		local function paint()
 			local have = stashed(def.id)
 			local badge = if have > 0 then `x{have}` else `{standing(def.id)} placed`
 			card.setBadge(badge, Theme.tones[if have > 0 then "dew" else "bark"].lip)
@@ -277,18 +257,8 @@ local function buildingsTab(ctx: Window.Context)
 			end
 			all.root.Visible = have > 1
 			one.root.Size = UDim2.fromScale(if have > 1 then 0.64 else 1, 1)
-			local lost = Permanent.loses(State.me, def.id, if armed == "all" then have else 1)
-			one.setText(
-				if armed == "one" and lost
-					then "Permanent! Sell?"
-					elseif armed == "one" then "Sure? Sell it"
-					else `Sell for {Facts.payback(def, 1, true)}`
-			)
-			one.setTone(if armed == "one" then "berry" else "honey")
-			all.setText(
-				if armed == "all" then (if lost then "Permanent!" else "Sure?") else `Sell all {have}`
-			)
-			all.setTone(if armed == "all" then "berry" else "bark")
+			one.setText(`Sell for {Facts.payback(def, 1, true)}`)
+			all.setText(`Sell all {have}`)
 		end
 		return { card = card, paint = paint }
 	end
@@ -374,7 +344,7 @@ local function build(ctx: Window.Context)
 		if Market.here() then
 			Actions.send(button, sold, "Sell")
 		else
-			Market.sell(button)
+			Market.go("sell", "sell", button)
 		end
 	end, Icons.at("sugar", 44))
 	Guide.mark("sellAll", sellAll.root)

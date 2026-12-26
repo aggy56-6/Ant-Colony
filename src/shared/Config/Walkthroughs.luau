@@ -750,6 +750,16 @@ local night: Walk = {
 	end,
 	steps = {
 		{
+			key = "closed",
+			icon = "night",
+			text = "The Night Market is closed now. I will call you when it opens!",
+			action = "OK!",
+			leave = true,
+			done = function(l)
+				return l.world.nightMarket.open
+			end,
+		},
+		{
 			key = "look",
 			icon = "night",
 			text = "The Night Market opens a few times a day. Press the moon!",

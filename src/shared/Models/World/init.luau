@@ -2,11 +2,13 @@
 -- Assembles the whole static yard. Deterministic: the same map on every server.
 local Types = require(script.Parent.Parent.Types)
 local Territories = require(script.Parent.Parent.Config.Territories)
+local Kiosks = require(script.Parent.Parent.Config.Kiosks)
 local Well = require(script.Parent.Parent.Config.Well)
 local Kit = require(script.Parent.Kit)
 local Layout = require(script.Layout)
 local Ground = require(script.Ground)
 local Backdrop = require(script.Backdrop)
+local Booth = require(script.Booth)
 local Clutter = require(script.Clutter)
 local Scatter = require(script.Scatter)
 local Market = require(script.Market)
@@ -25,7 +27,7 @@ local sites: { [string]: Site } = {
 }
 
 -- Raise it with every change to the yard: places keep a saved copy, and this tells them theirs is old.
-local VERSION = 5
+local VERSION = 7
 
 local World = { Layout = Layout, VERSION = VERSION }
 
@@ -60,6 +62,22 @@ function World.well(parent: Instance)
 	well.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	well:PivotTo(Territories.MARKET * Well.SPOT)
 	well.Parent = parent
+end
+
+-- The mounds behind the bases are solid. The same goes for that.
+function World.solid(parent: Instance)
+	local model = Kit.model("SolidMounds")
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	Ground.solid(model)
+	model.Parent = parent
+end
+
+-- The pass booth between the queens and the moth. And for it.
+function World.booth(parent: Instance)
+	local booth = Booth.build()
+	booth.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	booth:PivotTo(Territories.MARKET * Kiosks.BOOTH)
+	booth.Parent = parent
 end
 
 -- No tall grass where the camera goes round the well. Saved yards have some there, so they get this at every boot.
@@ -116,6 +134,8 @@ function World.build(parent: Instance)
 	market.Parent = parent
 	World.mound(parent)
 	World.well(parent)
+	World.solid(parent)
+	World.booth(parent)
 	layer("Scatter", false, Scatter)
 	World.trim(parent)
 end

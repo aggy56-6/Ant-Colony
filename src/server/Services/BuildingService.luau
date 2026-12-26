@@ -48,7 +48,8 @@ function BuildingService.addItem(colony: Colony, id: string, count: number, gift
 	end
 end
 
--- After copies were sold or used up: no more can be permanent than there are. Those bought with Sugar go first.
+-- After copies were sold or used up: no more can be permanent or finished than there are. Those bought with Sugar go
+-- first, and those never dug.
 function BuildingService.countKept(colony: Colony, id: string)
 	for _, uid in Permanent.settle(colony.data, id) do
 		colony:touch({ "buildings", uid })
@@ -393,11 +394,11 @@ local function finish(colony: Colony, uid: string, at: number, before: boolean?)
 	if not colony.wild and not colony.data.everBuilt[b.id] then
 		colony:set({ "everBuilt", b.id }, true)
 	end
-	if not before and not colony.wild and Permanent.is(b) then
-		local dug = (colony.data.dug[b.id] or 0) + 1
-		colony:set({ "dug", b.id }, math.min(dug, Permanent.copies(colony.data, b.id).count))
-	end
 	b.built, b.work, b.doneAt, b.queued = true, nil, nil, nil
+	if not before and not colony.wild then
+		Permanent.count(colony.data, b.id, 1)
+		colony:touch({ "dug", b.id })
+	end
 	b.stored, b.lastTick = 0, at
 	local i = table.find(colony.data.digQueue, uid)
 	if i then
@@ -412,19 +413,13 @@ local function finish(colony: Colony, uid: string, at: number, before: boolean?)
 	end
 end
 
--- Finished buildings put back in the Stash, by id: digging those again is not another building for the quests.
-local again: { [Colony]: { [string]: number } } = {}
-
--- `quiet` = nothing was dug: a permanent building was put back.
+-- `quiet` = nothing was dug: a finished building came back out of the Stash. No quest counts it again.
 local function announce(colony: Colony, finished: { string }, quiet: boolean?)
 	for _, uid in finished do
 		local b = colony.data.buildings[uid]
 		if b then
 			local def = Buildings.get(b.id)
-			local before = if again[colony] then again[colony][b.id] or 0 else 0
-			if before > 0 then
-				again[colony][b.id] = before - 1
-			elseif not colony.wild and not quiet then
+			if not colony.wild and not quiet then
 				Bus.metric:Fire(colony, "build", 1, if Buildings.isForager(def) then "forager" else def.kind)
 			end
 			Bus.buildingFinished:Fire(colony, uid)
@@ -586,8 +581,8 @@ local function validSpot(
 	return Grid.blocked(Buildings.byId, colony.data.land, colony.data.buildings, def, x, z, rot, uid)
 end
 
--- Opens the site and returns its uid. Without any work to do it is finished at once. `copy` = one of the permanent stash,
--- which was dug before when `copy.before` says so.
+-- Opens the site and returns its uid. Without any work to do it is finished at once. `stays` = one of the permanent
+-- stash, `before` = it was finished once.
 local function dig(
 	colony: Colony,
 	def: Types.BuildingDef,
@@ -595,7 +590,8 @@ local function dig(
 	z: number,
 	rot: number,
 	work: number,
-	copy: { before: boolean }?
+	stays: boolean?,
+	before: boolean?
 ): string
 	local data = colony.data
 	local uid = tostring(data.nextUid)
@@ -612,7 +608,7 @@ local function dig(
 			lastTick = Clock.now(),
 			worker = false,
 			work = work,
-			stays = if copy then true else nil,
+			stays = if stays then true else nil,
 		}
 		if not instant then
 			table.insert(data.digQueue, if def.keep then 1 else #data.digQueue + 1, uid) -- a gift is dug at once
@@ -621,7 +617,6 @@ local function dig(
 		end
 	end)
 	if instant then
-		local before = copy ~= nil and copy.before
 		finish(colony, uid, Clock.now(), before)
 		announce(colony, { uid }, before)
 	else
@@ -649,12 +644,12 @@ local function place(colony: Colony, id: string, x: number, z: number, rot: numb
 	local copies = Permanent.copies(data, id)
 	BuildingService.addItem(colony, id, -1)
 	if copies.ready > 0 then
-		return true, dig(colony, def, x, z, rot, 0, { before = true })
+		return true, dig(colony, def, x, z, rot, 0, copies.stashed > 0, true)
 	end
 	local free = if data.prestige.level > 0 then PrestigeConfig.QUICK_DIGS else Game.QUICK_DIGS
 	local quick = (data.stats.build or 0) - data.prestige.built + #data.digQueue < free
 	local work = if quick then math.min(def.buildTime, Game.QUICK_DIG_TIME) else def.buildTime
-	return true, dig(colony, def, x, z, rot, work, if copies.stashed > 0 then { before = false } else nil)
+	return true, dig(colony, def, x, z, rot, work, copies.stashed > 0)
 end
 
 -- A wild colony's buildings cost nothing, but they stand on the same grid and are dug by the same diggers. Returns the
@@ -722,7 +717,7 @@ function BuildingService.Start()
 			progress(colony, site, math.max(site.at, now))
 			allocate(colony, site)
 		end
-		sites[colony], again[colony] = nil, nil
+		sites[colony] = nil
 		awayDigs[colony] = nil
 		told[colony], checking[colony] = nil, nil
 	end)
@@ -775,20 +770,19 @@ function BuildingService.Start()
 		end
 		remove(colony, uid)
 		BuildingService.addItem(colony, b.id, 1)
-		if b.built then
-			local mine = again[colony] or {}
-			again[colony] = mine
-			mine[b.id] = (mine[b.id] or 0) + 1
-		end
 		return true
 	end)
 	handleOwn("SellBuilding", function(colony, uid)
-		local def = Buildings.get(colony.data.buildings[uid].id)
+		local b = colony.data.buildings[uid]
+		local def = Buildings.get(b.id)
 		if def.keep then
 			return false, KEEP
 		end
 		local sugar, amber = Economy.sellBack(def)
-		remove(colony, uid)
+		remove(colony, uid) -- finishes what is due this very moment
+		if b.built then
+			Permanent.count(colony.data, def.id, -1)
+		end
 		BuildingService.countKept(colony, def.id)
 		colony:give("sugar", sugar)
 		colony:give("amber", amber)
@@ -803,9 +797,6 @@ function BuildingService.Start()
 		end
 		BuildingService.addItem(colony, id, -count)
 		BuildingService.countKept(colony, id)
-		if again[colony] and again[colony][id] then
-			again[colony][id] = math.min(again[colony][id], colony.data.inventory[id] or 0)
-		end
 		local sugar, amber = Economy.sellBack(def)
 		colony:give("sugar", sugar * count)
 		colony:give("amber", amber * count)

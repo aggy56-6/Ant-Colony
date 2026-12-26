@@ -22,10 +22,12 @@ local Cards = require(script.Parent.Cards)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Kinds = require(script.Parent.Kinds)
+local Market = require(script.Parent.Market)
 local Model3D = require(script.Parent.Model3D)
 local MutationTable = require(script.Parent.MutationTable)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
+local Selling = require(script.Parent.Selling)
 local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -355,7 +357,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					{ LayoutOrder = 2, TextSize = 25, Size = wide(2), Parent = holder },
 					function()
 						Bridge.selected:Fire(nil)
-						Bridge.open:Fire("shop", "chambers")
+						Market.go("shop", "chambers")
 					end
 				)
 			end
@@ -458,7 +460,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		if b.built and door then
 			Ui.button(door.text, "plum", { LayoutOrder = 1, Size = wide(1), Parent = row(3) }, function()
 				Bridge.selected:Fire(nil)
-				Bridge.open:Fire(door.screen, door.detail)
+				Market.lead(door.screen, door.detail)
 			end)
 		end
 		local holder = row(4)
@@ -499,19 +501,11 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				"berry",
 				{ Name = "SellBuilding", LayoutOrder = 3, Size = wide(3), Parent = holder },
 				function()
-					local price = Facts.payback(def, 1)
-					Popups.confirm(dialogs, {
-						title = "Sell it?",
-						icon = "sell",
-						text = Facts.sellWarning(State.me, def, 1, price),
-						yes = `Sell for {Facts.payback(def, 1, true)}`,
-						tone = "berry",
-						onYes = function()
-							Actions.send(nil, function()
-								Bridge.sound:Fire("sell")
-							end, "SellBuilding", uid)
-						end,
-					})
+					Selling.ask(def, 1, true, function()
+						Actions.send(nil, function()
+							Bridge.sound:Fire("sell")
+						end, "SellBuilding", uid)
+					end)
 				end
 			)
 		end

@@ -109,7 +109,22 @@ return {
 		SetSetting = { args = { T.str(24), T.setting }, rate = 10 },
 		SetIdentity = { args = { T.str(60), T.int(1, 10), T.str(16) }, rate = 1 },
 		Track = { args = { T.oneOf({ "device", "doing", "offer", "card", "walk" }), T.str(40) }, rate = 4 }, -- for analytics; see Config/Tracking
-		Teleport = { args = { T.oneOf({ "home", "market", "picnic", "trial", "gift" }) }, rate = 1 },
+		Teleport = { -- to a place, or to a stall of Config/Kiosks
+			args = {
+				T.oneOf({
+					"home",
+					"picnic",
+					"trial",
+					"gift",
+					"shop",
+					"sell",
+					"nightMarket",
+					"queens",
+					"passes",
+				}),
+			},
+			rate = 1,
+		},
 		Visit = { args = { id }, rate = 1 }, -- a territory (home_<slot> = that base) or a termite outpost; result = where one stands
 	} :: { [string]: Request },
 
