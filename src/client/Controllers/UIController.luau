@@ -359,10 +359,7 @@ function UIController.Start()
 	task.spawn(Chat.close)
 	GuiService.AutoSelectGuiEnabled = false
 	-- What a gamepad has focused: a thick moving rim instead of the thin default box.
-	local ring = Ui.frame(
-		{ Name = "Focus", Size = UDim2.fromScale(1, 1) },
-		{ Ui.corner(18), Ui.glow(5, "gold") }
-	);
+	local ring = Ui.frame({ Name = "Focus", Size = UDim2.fromScale(1, 1) }, { Ui.glow(5, "gold") });
 	((Players.LocalPlayer :: Player):WaitForChild("PlayerGui") :: PlayerGui).SelectionImageObject = ring
 	View.update(guis.Hud.AbsoluteSize)
 	Model3D.preload()

@@ -10,16 +10,13 @@ local AGAIN = 0.25 -- seconds between two looks at boxes that keep moving
 
 local TextFit = { WIDE = WIDE, TALL = TALL }
 
-export type Face = "display" | "body"
-
 -- In thousandths of the text size.
-local function units(word: string, face: Face): number
-	local widths: { number } = if face == "body" then Glyphs.body else Glyphs.display
+local function units(word: string): number
 	local total = 0
 	for i = 1, #word do
 		local byte = string.byte(word, i)
 		if byte < 127 then
-			total += widths[byte - 31] or 0
+			total += Glyphs[byte - 31] or 0
 		elseif byte >= 192 then -- first byte of a longer character
 			total += OTHER
 		end
@@ -32,21 +29,20 @@ local function plain(text: string): string
 	return if text:find("<", 1, true) then (text:gsub("<[^>]+>", "")) else text
 end
 
-function TextFit.width(text: string, size: number, face: Face?): number
-	return units(plain(text), face or "display") * size / 1000
+function TextFit.width(text: string, size: number): number
+	return units(plain(text)) * size / 1000
 end
 
 -- How many lines the text takes in a box this wide, and the width of the longest one or of a word that is wider still.
-function TextFit.lines(text: string, size: number, width: number, face: Face?): (number, number)
-	local face_: Face = face or "display"
+function TextFit.lines(text: string, size: number, width: number): (number, number)
 	local room = width / size * 1000
-	local space = units(" ", face_)
+	local space = units(" ")
 	local count, longest = 0, 0
 	for _, paragraph in plain(text):split("\n") do
 		count += 1
 		local run = 0
 		for _, word in paragraph:split(" ") do
-			local w = units(word, face_)
+			local w = units(word)
 			if run > 0 and run + space + w > room then
 				count += 1
 				run = w
@@ -60,10 +56,10 @@ function TextFit.lines(text: string, size: number, width: number, face: Face?): 
 end
 
 -- The largest size up to `max` at which the whole text fits, on as many lines as there is room for.
-function TextFit.size(text: string, width: number, height: number, max: number, face: Face?): number
+function TextFit.size(text: string, width: number, height: number, max: number): number
 	local w, h = width * WIDE, height * TALL
 	for size = math.floor(max), 2, -1 do
-		local count, longest = TextFit.lines(text, size, w, face)
+		local count, longest = TextFit.lines(text, size, w)
 		if longest <= w and count * size <= h then
 			return size
 		end
@@ -105,9 +101,7 @@ local function fit(label: TextLabel, entry: Entry)
 		width -= pad.PaddingLeft.Offset + pad.PaddingRight.Offset
 		height -= pad.PaddingTop.Offset + pad.PaddingBottom.Offset
 	end
-	local family = label.FontFace.Family :: any
-	local face: Face = if tostring(family):find("Nunito", 1, true) then "body" else "display"
-	local size = TextFit.size(label.Text, width, height, entry.max, face)
+	local size = TextFit.size(label.Text, width, height, entry.max)
 	if entry.limit.MaxTextSize ~= size then
 		entry.limit.MaxTextSize = size
 	end

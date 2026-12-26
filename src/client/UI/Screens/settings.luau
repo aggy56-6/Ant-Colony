@@ -136,13 +136,11 @@ local function identity(ctx: Window.Context)
 		Name = "Pole",
 		Position = UDim2.fromOffset(32, 14),
 		Size = UDim2.new(0, 14, 1, -View.touch - 40),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Theme.tones.honey.light:Lerp(Theme.tones.honey.lip, 0.5),
 		ZIndex = 3,
 		Parent = preview,
 	}, {
-		Ui.round(),
 		Ui.stroke(4),
-		Ui.gradient(Theme.tones.honey.light, Theme.tones.honey.lip, 0),
 	})
 	local cloth = Ui.frame({
 		Position = UDim2.fromOffset(44, 26),
@@ -150,11 +148,10 @@ local function identity(ctx: Window.Context)
 		BackgroundColor3 = Theme.white,
 		ZIndex = 4,
 		Parent = preview,
-	}, { Ui.corner(16), Ui.stroke(4.5), Art.rim(16, 4, 0.4) :: any })
+	}, { Ui.stroke(4.5) })
 	local dye = Ui.gradient(Theme.white, Theme.white, 60)
 	dye.Parent = cloth
 	Motion.sway(cloth, 1.6, 3.6)
-	Motion.drift(cloth, 16, 5, 0.25)
 	local emblemHolder = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -212,7 +209,7 @@ local function identity(ctx: Window.Context)
 			Parent = area,
 		}, { Ui.grid(UDim2.fromOffset(swatchWidth, swatch), 10), Ui.pad(4) })
 	end
-	type Choice = { ring: UIStroke, tick: Frame, dye: UIGradient, color: Color3? }
+	type Choice = { ring: UIStroke, tick: Frame, plate: Frame, color: Color3? }
 	local choices: { [any]: Choice } = {}
 	local function paint()
 		local chosen = Palette.colony[color] or Palette.neutral
@@ -225,7 +222,7 @@ local function identity(ctx: Window.Context)
 			choice.ring.Thickness = if on then 5 else 3
 			choice.tick.Visible = on
 			local tint = choice.color or (if on then chosen else Theme.soilLight)
-			choice.dye.Color = Ui.glossy(Ui.shade(tint, 0.3), tint)
+			choice.plate.BackgroundColor3 = tint
 		end
 	end
 	local function offer(key: any, order: number, parent: Frame, tint: Color3?, pick: () -> ()): Frame
@@ -234,17 +231,17 @@ local function identity(ctx: Window.Context)
 			paint()
 		end)
 		local ring = Ui.stroke(3) :: UIStroke
-		local fill = Ui.gradient(Theme.white, Theme.white)
 		local tick = Icons.at("yes", 34, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, 6, 0, -6),
 			ZIndex = 5,
 		})
-		choices[key] = { ring = ring, tick = tick, dye = fill, color = tint }
-		return Ui.frame(
+		local plate = Ui.frame(
 			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.white, Parent = body },
-			{ Ui.corner(16), ring, fill, Art.rim(16, 3, 0.4) :: any, tick }
+			{ ring :: any, tick }
 		)
+		choices[key] = { ring = ring, tick = tick, plate = plate, color = tint }
+		return plate
 	end
 	Art.section("Colour", Theme.tones.berry.face, { LayoutOrder = 3, Parent = area })
 	local colors = pickGrid(4, #Palette.colony)
@@ -322,7 +319,6 @@ local function tips(ctx: Window.Context)
 		Ui.frame(
 			{ Name = tip.id, LayoutOrder = i, BackgroundColor3 = Theme.paper, Parent = listing },
 			{
-				Ui.corner(16),
 				Ui.stroke(3, Theme.paperEdge),
 				TipCard.picture(tip, kind, 56, false, { Position = UDim2.fromOffset(12, 13) }),
 				Ui.fit((tip.text :: any)[kind], 23, {
@@ -367,7 +363,6 @@ local function help(ctx: Window.Context)
 		Ui.frame(
 			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.paper, Parent = body },
 			{
-				Ui.corner(16),
 				Ui.stroke(3.5, Theme.tones.honey.face),
 				Icons.at(walk.icon, tall - 18, { Position = UDim2.fromOffset(10, 9) }),
 				Ui.fit(walk.ask, 25, {
@@ -385,10 +380,10 @@ return {
 	icon = "settings",
 	width = 1080,
 	tabs = {
-		{ id = "general", label = "General", icon = "settings", tone = "dew", sign = "+" },
-		{ id = "help", label = "Help", icon = "help", tone = "berry", sign = "?" },
-		{ id = "colony", label = "My Flag", icon = "flag", tone = "leaf", sign = "•" },
-		{ id = "tips", label = "Tips", icon = "book", tone = "honey", sign = "?" },
+		{ id = "general", label = "General", icon = "settings" },
+		{ id = "help", label = "Help", icon = "help" },
+		{ id = "colony", label = "My Flag", icon = "flag" },
+		{ id = "tips", label = "Tips", icon = "book" },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "colony" then

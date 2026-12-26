@@ -35,7 +35,6 @@ local function build(ctx: Window.Context)
 	}, { layout, Ui.pad(8, 4, 14, 4) })
 	local closed = Art.empty(
 		"plum",
-		"meadow",
 		"night",
 		"The moths are asleep. Rare finds for Amber when they return!",
 		{ Parent = ctx.body }
@@ -96,6 +95,7 @@ end
 
 return {
 	title = "Night Market",
+	style = "shop",
 	icon = "night",
 	width = 1140,
 	spends = "amber",

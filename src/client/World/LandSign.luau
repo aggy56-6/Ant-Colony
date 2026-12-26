@@ -79,12 +79,11 @@ return function(parent: Instance, onTap: (cx: number, cz: number) -> ()): LandSi
 		Ui.frame({
 			Size = UDim2.fromScale(0.96, 0.94),
 			Position = UDim2.fromScale(0.02, 0.03),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = tone.light:Lerp(tone.face, 0.5),
 			Parent = body,
 		}, {
 			corner :: any,
 			Ui.stroke(4),
-			Ui.gradient(tone.light, tone.face),
 			Ui.fit("Buy Land", 80, {
 				Position = UDim2.fromScale(0.06, 0.06),
 				Size = UDim2.fromScale(0.88, 0.44),

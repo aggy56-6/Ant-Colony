@@ -381,8 +381,8 @@ function Chamber.new(
 	end
 	function self.burst()
 		size.kick(9)
-		Motion.burst(body, world.trail, r)
-		Motion.burst(dish, Theme.white, r)
+		Motion.burst(body, world.trail)
+		Motion.burst(dish, Theme.white)
 	end
 
 	local function focus()
@@ -403,7 +403,7 @@ function Chamber.new(
 	button.Activated:Connect(function()
 		if not dragged() then
 			Bridge.sound:Fire("click")
-			Motion.burst(body, Theme.spark, r)
+			Motion.burst(body, Theme.spark)
 			pressed()
 		end
 	end)

@@ -101,7 +101,7 @@ local function render()
 		BackgroundColor3 = Theme.cream,
 		Visible = kind == "gamepad",
 		Parent = root,
-	}, { Ui.round(), Ui.stroke(3) })
+	}, { Ui.stroke(3) })
 	title = label
 	gui = screen
 	screen.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")

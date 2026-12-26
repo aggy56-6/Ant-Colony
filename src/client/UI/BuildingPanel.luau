@@ -82,12 +82,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		{
 			LayoutOrder = 1,
 			Size = UDim2.new(1, 0, 0, HERO),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(color, 0.25):Lerp(Ui.shade(color, -0.25), 0.5),
 		},
 		{
-			Ui.corner(14),
 			Ui.stroke(3.5),
-			Ui.gradient(Ui.shade(color, 0.25), Ui.shade(color, -0.25)),
 			Art.stand(
 				Ui.shade(color, -0.2),
 				{ Position = UDim2.fromOffset(6, HERO - 32), Size = UDim2.fromOffset(106, 26) }
@@ -109,7 +107,6 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				BackgroundTransparency = 0.35,
 				ZIndex = 3,
 			}, {
-				Ui.round(),
 				Ui.fit(def.rarity, 21, {
 					Position = UDim2.fromOffset(8, 2),
 					Size = UDim2.new(1, -16, 1, -4),
@@ -128,11 +125,6 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			closing.root,
 		} :: { any }
 	)
-	Art.dress(hero, color, width - 20, HERO, {
-		corner = 14,
-		light = Vector2.new(59 / (width - 20), 0.55),
-		rim = 0.4,
-	})
 	local card = trove:add(Ui.card({
 		Name = "Building",
 		Active = true,
@@ -140,11 +132,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		Position = UDim2.new(1, -14, 0.5, if View.compact then 24 else 0),
 		Size = UDim2.fromOffset(width, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = (Theme.paper:Lerp(Ui.shade(color, -0.5), 0.6)):Lerp(Theme.cream, 0.5),
 		ZIndex = 10,
 	}, {
 		Ui.stroke(4.5),
-		Ui.gradient(Theme.paper:Lerp(Ui.shade(color, -0.5), 0.6), Theme.cream),
 		Ui.pad(10),
 		Ui.list("y", 10),
 		pop,
@@ -166,11 +157,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		ZIndex = 4,
 		Parent = hero,
 	}, 2)
-	Ui.round().Parent = mark
 	Ui.pad(2, 6).Parent = mark
 
 	local function line(icon: string, text: string, tint: Color3?, height: number?): TextLabel
-		local tall = math.max(height or 34, Ui.room(text, width - 70, "body") + 8)
+		local tall = math.max(height or 34, Ui.room(text, width - 70) + 8)
 		local label = Ui.fit(text, 22, {
 			FontFace = Theme.body,
 			TextColor3 = tint or Theme.text,
@@ -186,7 +176,6 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				Parent = info,
 			},
 			{
-				Ui.corner(11),
 				Ui.stroke(1.5, Ui.shade(color, 0.3), 0.7),
 				Icons.at(icon, 32, { Position = UDim2.fromOffset(4, tall / 2 - 16) }),
 				label,

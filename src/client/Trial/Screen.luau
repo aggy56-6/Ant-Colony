@@ -15,7 +15,6 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
-local Art = require(UI.Art)
 local Curtain = require(UI.Curtain)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
@@ -166,17 +165,15 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			BackgroundColor3 = Theme.ink,
 			BackgroundTransparency = 0.35,
 			ZIndex = 4,
-		}, { Ui.round() })
+		})
 		local face = Ui.frame({
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = tone.face,
 			ClipsDescendants = true,
 			Parent = body,
 		}, {
-			Ui.round(),
 			Ui.stroke(5),
-			Ui.gloss(tone.light, tone.face),
 			Icons.view(o.icon, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.42),
@@ -238,7 +235,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			Position = UDim2.fromOffset(34, 34),
 			Size = UDim2.new(1, -68, 1, -68),
 			Parent = hud,
-		}, { Ui.corner(30), redness :: any })
+		}, { redness :: any })
 		red = Motion.spring(redness, 0, 1.5, 1, function(value)
 			redness.Transparency = 1 - math.clamp(value, 0, 0.6)
 		end)
@@ -489,12 +486,10 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			local face = Ui.frame({
 				Name = "Face",
 				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = Theme.white,
+				BackgroundColor3 = tone.face:Lerp(tone.lip, 0.5),
 				Parent = body,
 			}, {
-				Ui.corner(24),
 				Ui.stroke(5),
-				Ui.gradient(tone.face, tone.lip),
 				Icons.view(upgrade.icon, {
 					AnchorPoint = Vector2.new(0.5, 0),
 					Position = UDim2.new(0.5, 0, 0, 16),
@@ -516,7 +511,6 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 					ZIndex = 3,
 				}, 2.5),
 			})
-			Art.dress(face, tone.face, width, height, { corner = 24, sign = "•", rim = 0.4 })
 			if upgrade.id ~= "meal" then
 				local tag = Ui.pill(
 					if have == 0 then "New!" else `Level {have + 1}`,
@@ -590,8 +584,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 				Size = UDim2.fromOffset(380, 70),
 				BackgroundColor3 = Theme.tones.honey.lip,
 				Parent = body,
-			}, { Ui.corner(20), Ui.stroke(4) })
-			Art.dress(prize, Theme.tones.honey.face, 380, 70, { corner = 20, sign = "•", rim = 0.4 })
+			}, { Ui.stroke(4) })
 			Icons.at("amber", 84, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(0, 48, 0.5, 0),
@@ -633,7 +626,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 					end)
 					if o.amber > 0 and amber.Parent then
 						Bridge.sound:Fire(if o.record then "queen" else "reward")
-						Motion.burst(prize, Theme.spark, 20)
+						Motion.burst(prize, Theme.spark)
 					end
 				end)
 			end

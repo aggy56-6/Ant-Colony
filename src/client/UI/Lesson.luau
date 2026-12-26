@@ -68,7 +68,7 @@ local function holding(button: Ui.Button, act: () -> (), seconds: number?): (boo
 		BackgroundTransparency = 0.55,
 		ZIndex = 3,
 		Parent = button.face,
-	}, { Ui.corner(12) })
+	})
 	local function finish()
 		if not done then
 			done = true
@@ -174,8 +174,7 @@ function Lesson.mount(
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Theme.white,
 		Parent = root,
-	}, { Ui.corner(22), rim, plateColor })
-	Art.dress(plate, Theme.tones.honey.face, width, HEIGHT, { corner = 22, sign = "•", rim = 0.5 })
+	}, { rim :: any, plateColor })
 	local icon = Ui.frame({
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.5, 4),
@@ -204,7 +203,7 @@ function Lesson.mount(
 		BackgroundColor3 = Theme.tones.honey.face,
 		ZIndex = 4,
 		Parent = root,
-	}, { Ui.round(), Ui.stroke(3.5), tagText })
+	}, { Ui.stroke(3.5), tagText })
 	local dots: { Frame } = {}
 	local dotRow = Ui.frame({
 		Name = "Dots",
@@ -220,7 +219,7 @@ function Lesson.mount(
 			Size = UDim2.fromOffset(18, 18),
 			BackgroundColor3 = Theme.soilDark,
 			Parent = dotRow,
-		}, { Ui.round(), Ui.stroke(3) })
+		}, { Ui.stroke(3) })
 	end
 	-- In the corner, far from everything there is to press; and it asks once more.
 	local asked = -math.huge
@@ -294,7 +293,7 @@ function Lesson.mount(
 				if kind.id == ask.answer then
 					settled = true
 					Bridge.sound:Fire("reward")
-					Motion.burst(body, Theme.spark, 20)
+					Motion.burst(body, Theme.spark)
 					Icons.view("yes", {
 						AnchorPoint = Vector2.new(0.5, 0.5),
 						Position = UDim2.fromScale(0.5, 0.4),
@@ -320,13 +319,10 @@ function Lesson.mount(
 			local face = Ui.frame({
 				Name = "Face",
 				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = Theme.white,
+				BackgroundColor3 = tone.face,
 				Parent = body,
 			}, {
-				Ui.corner(20),
 				Ui.stroke(4.5),
-				Ui.gloss(tone.light, tone.face, tone.lip),
-				Art.rim(20, 4, 0.3) :: any,
 			})
 			local def = Buildings.get(kind.example)
 			Art.stand(Rarity.color[def.rarity], {

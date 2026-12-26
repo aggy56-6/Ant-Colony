@@ -86,7 +86,6 @@ local function autoTab(ctx: Window.Context)
 		ZIndex = 4,
 		Parent = card,
 	})
-	Ui.corner(14).Parent = words
 	Ui.pad(2, 10).Parent = words
 	if not State.me.passes.auto_sell then
 		Ui.button("Get Auto Sell", "honey", {
@@ -110,7 +109,7 @@ local function autoTab(ctx: Window.Context)
 		BackgroundTransparency = 0.3,
 		ZIndex = 4,
 		Parent = card,
-	}, { Ui.corner(22), Ui.stroke(3), Art.rim(22, 3, 0.6) :: any })
+	}, { Ui.stroke(3) })
 	local value = Ui.fit("", 40, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -308,7 +307,6 @@ local function build(ctx: Window.Context)
 	end)
 	local empty = Art.empty(
 		"honey",
-		"hoard",
 		"stash",
 		"No goods yet. Collect them from your foragers, then sell them for Sugar!",
 		{ Position = UDim2.fromScale(0.5, 0.45), Parent = ctx.body }
@@ -371,7 +369,7 @@ local function build(ctx: Window.Context)
 			Position = UDim2.fromScale(0.43, 0.5),
 			Size = UDim2.fromOffset(104, 36),
 			BackgroundColor3 = Theme.white,
-		}, { Ui.corner(12), Ui.stroke(3), Art.rim(12, 2, 0.5) :: any, trend })
+		}, { Ui.stroke(3), trend })
 		local tint = Ui.gradient(Theme.white, Theme.white)
 		tint.Parent = tag
 		local worth = Ui.fit("", 30, {
@@ -467,12 +465,13 @@ end
 
 return {
 	title = "Market Log",
+	style = "shop",
 	icon = "sell",
 	width = 1080,
 	tabs = {
-		{ id = "sell", label = "Sell", icon = "sell", tone = "honey" },
-		{ id = "buildings", label = "Buildings", icon = "stash", tone = "dew" },
-		{ id = "auto", label = "Auto Sell", icon = "clock", tone = "berry", sign = "+" },
+		{ id = "sell", label = "Sell", icon = "sell" },
+		{ id = "buildings", label = "Buildings", icon = "stash" },
+		{ id = "auto", label = "Auto Sell", icon = "clock" },
 	},
 	build = build,
 } :: Window.Screen

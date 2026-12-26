@@ -174,9 +174,8 @@ local function build(ctx: Window.Context)
 				ZIndex = 3,
 			}, 2),
 		})
-		Art.dress(root, Ui.shade(color, -0.2), cell, cellHeight, { rim = 0.4 })
 		if not Motion.plain then
-			Scenery.rays(Ui.shade(color, 0.1), cell / 116, 15, Vector2.new(70 / cell, 0.55), nil, {
+			Scenery.rays(Ui.shade(color, 0.1), cell / 116, Vector2.new(70 / cell, 0.55), nil, {
 				Position = UDim2.fromOffset(3, 3),
 				Size = UDim2.new(1, -6, 0, 116),
 				Parent = root,
@@ -210,7 +209,7 @@ local function build(ctx: Window.Context)
 				BackgroundColor3 = Theme.ink,
 				BackgroundTransparency = 0.35,
 				Parent = needs,
-			}, { Ui.corner(11), mark, picture, label, tick } :: { any })
+			}, { mark, picture, label, tick } :: { any })
 			table.insert(paints, function()
 				local have = held(id)
 				label.Text = `{Format.short(have)} / {Format.short(amount)} {name}`
@@ -258,6 +257,7 @@ local function build(ctx: Window.Context)
 					if Permanent.loses(State.me, id, amount) then
 						Bridge.ask:Fire({
 							title = "Use it up?",
+							style = "shop",
 							icon = "craft",
 							text = `This uses up a permanent {Buildings.get(id).name}. It won't come back!`,
 							yes = "Make it",

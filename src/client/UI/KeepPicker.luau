@@ -7,7 +7,6 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Permanent = require(Shared.Logic.Permanent)
-local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Kinds = require(script.Parent.Kinds)
@@ -75,13 +74,10 @@ function KeepPicker.build(ctx: Window.Context, onPick: (id: string?) -> (), onBa
 		local face = Ui.frame({
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = color,
 			Parent = body,
 		}, {
-			Ui.corner(16),
-			edge,
-			Ui.gloss(Ui.shade(color, 0.42), color, Ui.shade(color, -0.4)),
-			Art.rim(16, 3, 0.25) :: any,
+			edge :: any,
 			Model3D.building(def.id, Cards.colonyColor(), {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.45),

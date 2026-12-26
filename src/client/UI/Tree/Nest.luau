@@ -189,7 +189,6 @@ function Nest.new(o: Options): Nest
 	self.canvas = canvas
 	local view, ground = canvas.view, canvas.ground
 	slide = Worlds.wall(o.branch, view, o.width, o.height)
-	Motion.motes(view, world.trail, if View.compact then 6 else 9)
 	for i = 0, 3 do -- the light does not reach the edges
 		local upright = i < 2
 		local dark = Ui.gradient(Theme.white, Theme.white, if upright then 90 else 0)

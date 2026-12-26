@@ -199,8 +199,8 @@ return {
 	icon = "settings",
 	width = 1080,
 	tabs = {
-		{ id = "player", label = "Players", icon = "worker", tone = "leaf", sign = "+" },
-		{ id = "server", label = "Server", icon = "home", tone = "berry", sign = "•" },
+		{ id = "player", label = "Players", icon = "worker" },
+		{ id = "server", label = "Server", icon = "home" },
 	},
 	build = function(ctx: Window.Context)
 		if not State.me.derived.admin then

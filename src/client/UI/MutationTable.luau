@@ -37,7 +37,7 @@ function MutationTable.new(props: Ui.Props): Frame
 			BackgroundColor3 = if color then Ui.shade(color, -0.62) else Theme.ink,
 			BackgroundTransparency = if color then 0.1 else 1,
 			Parent = root,
-		}, if color then { Ui.corner(10), Ui.stroke(2.5, color) } else nil)
+		}, if color then { Ui.stroke(2.5, color) } else nil)
 		local x = 0
 		for i, text in texts do
 			Ui.fit(text, if color then 22 else 19, {

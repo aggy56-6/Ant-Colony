@@ -50,7 +50,7 @@ function Goods.mount(trove: Trove.Trove): Goods
 		BackgroundColor3 = Theme.ink,
 		BackgroundTransparency = 0.4,
 		Parent = body,
-	}, { Ui.corner(18), edge, Ui.pad(5, PAD), Ui.list("x", GAP) })
+	}, { edge :: any, Ui.pad(5, PAD), Ui.list("x", GAP) })
 	local more: TextLabel? = nil -- "+3" kinds that found no place, once there are any
 	local worth = Ui.label("", 21, {
 		Name = "Worth",
@@ -58,10 +58,7 @@ function Goods.mount(trove: Trove.Trove): Goods
 		Size = UDim2.new(1, -30, 0, 24),
 		TextColor3 = Theme.sugar,
 	}, 2.5)
-	local fill = Ui.frame(
-		{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.level.ok },
-		{ Ui.corner(8) }
-	)
+	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.level.ok }, {})
 	local held = Ui.label("", 19, {
 		Name = "Held",
 		Size = UDim2.fromScale(1, 1),
@@ -75,8 +72,8 @@ function Goods.mount(trove: Trove.Trove): Goods
 	}, {
 		Ui.frame(
 			{ Name = "Stores", Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Theme.soilDark },
-			{ Ui.corner(8), fill, held }
-		) :: GuiObject,
+			{ fill :: any, held }
+		) :: any,
 		Icons.at("sugar", 24, { Position = UDim2.fromOffset(0, 23) }) :: GuiObject,
 		worth,
 	})

@@ -35,11 +35,9 @@ function TipCard.picture(
 		local cap = Ui.frame({
 			Name = "Cap",
 			Size = UDim2.new(1, 0, 0, tall),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Theme.white:Lerp(Color3.fromRGB(214, 206, 222), 0.5),
 			ZIndex = 2,
 		}, {
-			Ui.corner(12),
-			Ui.gradient(Theme.white, Color3.fromRGB(214, 206, 222)),
 			Ui.fit(name, size * 0.5, {
 				Position = UDim2.fromOffset(4, 3),
 				Size = UDim2.new(1, -8, 1, -6),
@@ -54,7 +52,7 @@ function TipCard.picture(
 			Size = UDim2.new(1, 0, 0, tall + LIP),
 			BackgroundColor3 = Color3.fromRGB(138, 126, 150),
 			Parent = holder,
-		}, { Ui.corner(12), Ui.stroke(3), cap })
+		}, { Ui.stroke(3), cap })
 		move = function(down)
 			cap.Position = UDim2.fromOffset(0, down * LIP)
 		end
@@ -75,7 +73,7 @@ function TipCard.picture(
 			BackgroundTransparency = 0.15,
 			ZIndex = 5,
 			Parent = holder,
-		}, { Ui.round(), Ui.stroke(2.5) })
+		}, { Ui.stroke(2.5) })
 		move = function(down)
 			local far = 1 - down
 			local wide = size * (0.3 + 0.1 * far)
@@ -142,7 +140,7 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 		BackgroundColor3 = Theme.ink,
 		BackgroundTransparency = 0.32,
 		Parent = body,
-	}, { Ui.corner(20), rim, picture, text, cross })
+	}, { rim :: any, picture, text, cross })
 	local badge = Ui.pill("Tip", 18, tone.lip, {
 		Name = "Badge",
 		Position = UDim2.fromOffset(size + 24, -16),
@@ -194,7 +192,7 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 			text.TextColor3 = Theme.good
 			rim.Color = Theme.good
 			spring.kick(3)
-			Motion.burst(plate, Theme.spark, 20)
+			Motion.burst(plate, Theme.spark)
 			Bridge.sound:Fire("reward")
 		end,
 	}

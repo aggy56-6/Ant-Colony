@@ -98,13 +98,10 @@ return function(ctx: Window.Context)
 				AnchorPoint = Vector2.new(0, 0.5),
 				Position = UDim2.new(0, rowHeight + 12, 0.5, 0),
 				Size = UDim2.fromOffset(48, 48),
-				BackgroundColor3 = Theme.white,
+				BackgroundColor3 = medal,
 				Parent = card,
 			}, {
-				Ui.round(),
 				Ui.stroke(3.5),
-				Ui.gloss(Ui.shade(medal, 0.35), medal),
-				Art.rim(24, 3, 0.35) :: any,
 				Ui.fit(tostring(place), 30, {
 					Size = UDim2.fromScale(1, 1),
 					TextXAlignment = Enum.TextXAlignment.Center,

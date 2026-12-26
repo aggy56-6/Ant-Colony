@@ -84,7 +84,7 @@ function WishingWell.draw(parent: Instance): (coins: number) -> ()
 		BackgroundColor3 = Theme.soilDark,
 		BackgroundTransparency = 0.15,
 		Parent = parent,
-	}, { Ui.corner(14), Ui.stroke(3, Theme.tones.honey.face) })
+	}, { Ui.stroke(3, Theme.tones.honey.face) })
 	local function line(text: string, size: number, y: number, tall: number, color: Color3): TextLabel
 		return Ui.fit(text, size, {
 			Position = UDim2.fromScale(0.03, y),

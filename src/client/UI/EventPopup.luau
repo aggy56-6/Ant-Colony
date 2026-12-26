@@ -65,12 +65,10 @@ function EventPopup.show(layer: Frame, info: Info, done: () -> ()): Popup
 		Name = "Plate",
 		Active = true, -- a tap on the card is not a tap on the yard
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = tone.face,
 		Parent = root,
 	}, {
-		Ui.corner(26),
 		Ui.stroke(5.5),
-		Ui.gloss(tone.light, tone.face, tone.lip),
 		Ui.title(info.title, 46, "silver", {
 			Name = "Title",
 			Position = UDim2.fromOffset(side + 10, 22),
@@ -86,13 +84,6 @@ function EventPopup.show(layer: Frame, info: Info, done: () -> ()): Popup
 		}, 3),
 		line,
 	})
-	Art.dress(
-		plate,
-		tone.face,
-		wide,
-		tall,
-		{ corner = 26, sign = "•", rim = 0.4, light = Vector2.new(0.17, 0.5) }
-	)
 	Motion.halo(plate, side * 1.1, tone.light, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, side / 2 + 4, 0.5, 0),
@@ -140,7 +131,6 @@ function EventPopup.show(layer: Frame, info: Info, done: () -> ()): Popup
 		BackgroundColor3 = Theme.tones.berry.face,
 		Parent = mark,
 	}, {
-		Ui.round(),
 		Ui.stroke(4),
 		Ui.label("X", 30, {
 			Size = UDim2.fromScale(1, 1),
@@ -154,7 +144,7 @@ function EventPopup.show(layer: Frame, info: Info, done: () -> ()): Popup
 	Motion.arrive(root, Vector2.new(0, -90))
 	spring.set(0.4)
 	spring.to(1)
-	Motion.burst(plate, tone.light, 24)
+	Motion.burst(plate, tone.light)
 	local gone = false
 	return {
 		line = function(text: string)

@@ -80,7 +80,7 @@ local draw: { [string]: (Frame, number, boolean, number) -> Pieces } = {
 					Size = UDim2.fromOffset(half * 2, half * 2),
 					BackgroundColor3 = Theme.white,
 					Parent = root,
-				}, { Ui.corner(6) })
+				})
 			)
 		end
 		local s = r * (if big then 1.22 else 1.24) + grow * 1.4

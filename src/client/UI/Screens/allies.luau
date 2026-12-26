@@ -160,7 +160,6 @@ local function yard(ctx: Window.Context)
 			local holder = Ui.frame({ LayoutOrder = 50, Size = UDim2.new(1, -6, 0, 300), Parent = listing })
 			Art.empty(
 				"leaf",
-				"meadow",
 				"allies",
 				"No neighbours yet. Invite friends for +10% Sugar each!",
 				{ Parent = holder }
@@ -210,7 +209,6 @@ local function send(ctx: Window.Context)
 	if not hasPost or #targets == 0 then
 		Art.empty(
 			if hasPost then "leaf" else "plum",
-			if hasPost then "meadow" else "court",
 			if hasPost then "allies" else "night",
 			if hasPost
 				then "Make an ally first, then you can send them goods."
@@ -308,8 +306,8 @@ return {
 	icon = "allies",
 	width = 1080,
 	tabs = {
-		{ id = "yard", label = "Colonies", icon = "flag", tone = "leaf" },
-		{ id = "send", label = "Send", icon = "m:leaves", tone = "dew" },
+		{ id = "yard", label = "Colonies", icon = "flag" },
+		{ id = "send", label = "Send", icon = "m:leaves" },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "send" then

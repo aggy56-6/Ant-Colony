@@ -40,16 +40,9 @@ local function head(ctx: Window.Context, doc: Types.Supercolony, parent: Instanc
 	local tint = Palette.colony[doc.color] or Palette.neutral
 	local card = Ui.frame({
 		Size = UDim2.new(1, 0, 0, HEAD),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Ui.shade(tint, 0.05):Lerp(Ui.shade(tint, -0.5), 0.5),
 		Parent = parent,
-	}, { Ui.corner(18), Ui.gradient(Ui.shade(tint, 0.05), Ui.shade(tint, -0.5)), Ui.glow(4, "gold") })
-	Art.dress(card, Ui.shade(tint, -0.15), width, HEAD, {
-		corner = 18,
-		light = Vector2.new(64 / width, 0.5),
-		sign = "+",
-		rim = 0.4,
-	})
-	Motion.drift(card, 18, 7, 0.14)
+	}, { Ui.glow(4, "gold") })
 	Common.crest(
 		doc.color,
 		doc.emblem,
@@ -101,9 +94,7 @@ local function head(ctx: Window.Context, doc: Types.Supercolony, parent: Instanc
 				Parent = slot,
 			},
 			{
-				Ui.round(),
-				if door then Ui.stroke(2.5, Theme.tones.honey.light) else Ui.round(),
-				Ui.pad(0, 14, 0, 6),
+				if door then Ui.stroke(2.5, Theme.tones.honey.light) else Ui.pad(0, 14, 0, 6),
 				Ui.list("x", 5),
 				Icons.at(fact[1], 32, { LayoutOrder = 1 }),
 				Ui.label(fact[2], 22, {
@@ -338,7 +329,6 @@ local function founding(card: Frame, width: number)
 		local plate = Ui.frame(
 			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.white, Parent = face },
 			{
-				Ui.corner(12),
 				ring,
 			}
 		)
@@ -428,13 +418,6 @@ return function(ctx: Window.Context)
 				BackgroundColor3 = Theme.paper:Lerp(Theme.tones.plum.lip, 0.6),
 				Parent = page,
 			})
-			Art.dress(
-				welcome,
-				Ui.shade(Theme.tones.plum.face, -0.25),
-				left,
-				ctx.height,
-				{ light = Vector2.new(0.5, 0.16), sign = "+" }
-			)
 			answers(ctx, welcome)
 			local form = Ui.card({
 				Position = UDim2.fromOffset(left + GAP, 0),
@@ -442,7 +425,6 @@ return function(ctx: Window.Context)
 				BackgroundColor3 = Theme.paper:Lerp(Theme.tones.honey.lip, 0.4),
 				Parent = page,
 			})
-			Art.dress(form, Theme.tones.honey.face, ctx.width - left - GAP, ctx.height, { sign = "•" })
 			founding(form, ctx.width - left - GAP)
 		end
 	end)

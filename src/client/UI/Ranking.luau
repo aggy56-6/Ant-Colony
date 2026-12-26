@@ -124,14 +124,14 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		BackgroundColor3 = Theme.soilDark,
 		BackgroundTransparency = if compact then 0.1 else 0.25,
 		Parent = root,
-	}, { Ui.corner(18), Ui.stroke(3.5) })
+	}, { Ui.stroke(3.5) })
 	Ui.frame({
 		Name = "Head",
 		Position = UDim2.fromOffset(5, 5),
 		Size = UDim2.new(1, -10, 0, HEAD - 10),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = gold.face,
 		Parent = panel,
-	}, { Ui.corner(14), Ui.stroke(2.5), Ui.gloss(gold.light, gold.face, gold.lip) })
+	}, { Ui.stroke(2.5) })
 	local list = Ui.frame({
 		Name = "Rows",
 		Position = UDim2.fromOffset(6, HEAD),
@@ -188,11 +188,9 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		place = label
 		local tone = Theme.tones.honey
 		Ui.frame(
-			{ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.white, Parent = face },
+			{ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = tone.face, Parent = face },
 			{
-				Ui.corner(18),
 				Ui.stroke(4),
-				Ui.gloss(tone.light, tone.face, tone.lip),
 				Icons.view("queens", {
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale(0.5, 0.4),
@@ -258,7 +256,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			Size = UDim2.fromOffset(FACE, FACE),
 			BorderSizePixel = 0,
 			ZIndex = 2,
-		}, { Ui.round(), Ui.stroke(2.5) })
+		}, { Ui.stroke(2.5) })
 		local name = Ui.fit("", 21, {
 			Position = UDim2.fromOffset(NAME, 3),
 			Size = UDim2.new(1, -NAME - 226, 1, -6),
@@ -271,7 +269,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			Size = UDim2.new(1, 0, 0, rowHeight - 4),
 			BackgroundColor3 = Theme.white,
 			Parent = list,
-		}, { Ui.corner(11), plate, number, face, name } :: { any })
+		}, { plate, number, face, name } :: { any })
 		local numbers: { TextLabel } = {}
 		for j, c in COLUMNS do
 			numbers[j] = Ui.label("", 21, {
@@ -341,10 +339,8 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 				local color = Palette.colony[row.color] or Palette.neutral
 				-- the player's own row is gold; the others fade from their colour into the board
 				line.root.BackgroundTransparency = if row.mine then 0 else 0.62
-				line.plate.Color = if row.mine
-					then Ui.glossy(gold.light, gold.face, gold.lip)
-					else ColorSequence.new(color, Theme.soilDark)
-				line.plate.Rotation = if row.mine then 90 else 0
+				line.plate.Color =
+					ColorSequence.new(if row.mine then gold.face else color:Lerp(Theme.soilDark, 0.6))
 				line.name.TextColor3 = if row.wild then Theme.textDim else Theme.white
 				line.numbers[1].TextColor3 = if row.mine then Theme.white else Theme.spark
 				line.numbers[2].TextColor3 = if row.wild
@@ -393,8 +389,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 			end
 			if row.mine then
 				if mine and i < mine then -- overtook somebody
-					Motion.sweep(line.root, 11)
-					Motion.burst(line.root, Theme.spark, 11)
+					Motion.burst(line.root, Theme.spark)
 				end
 				mine = i
 			end

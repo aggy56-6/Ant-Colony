@@ -140,7 +140,6 @@ local function ways(page: Frame, y: number, width: number)
 			BackgroundColor3 = Theme.paper:Lerp(Theme.tones[tone].lip, 0.45),
 			Parent = listing,
 		})
-		Art.dress(plate, Theme.tones[tone].face, width - 18, tall, { sign = "•", rim = 0.6 })
 		Icons.at(icon, 42, { Position = UDim2.fromOffset(8, 5), Parent = plate })
 		Ui.fit(title, 27, {
 			Position = UDim2.fromOffset(56, 9),
@@ -245,7 +244,7 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 		BackgroundColor3 = Theme.ink,
 		BackgroundTransparency = 0.35,
 		Parent = listing,
-	}, { Ui.corner(14) })
+	})
 	for i, text in { "No rivals in this yard right now. They come and go!", "Until then, win these:" } do
 		Ui.fit(text, 22, {
 			FontFace = Theme.body,

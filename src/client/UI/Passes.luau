@@ -77,7 +77,6 @@ function Passes.build(ctx: Window.Context)
 		)
 		if pass.key == wanted then
 			card.Name = "Wanted"
-			Motion.sweep(card, 20)
 			list.CanvasPosition = Vector2.new(0, Members.height() + 20 + (i - 1) // 2 * (PASS + 14)) -- Roblox stops at the end by itself
 		end
 		Ui.fit(pass.name, 37, {

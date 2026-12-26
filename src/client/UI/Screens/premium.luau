@@ -164,7 +164,7 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 			Art.ribbon(`SAVE {math.floor((1 - together / robux) * 100)}%`, tone, 176, {
 				Position = UDim2.new(1, -216, 0, -12),
 				Parent = card,
-			}, "amber")
+			})
 		end)
 	end
 	local button = Store.button(product, {
@@ -325,7 +325,6 @@ local function earn(ctx: Window.Context, parent: GuiObject, y: number, height: n
 			ZIndex = 3,
 		}, 3),
 	})
-	Art.dress(card, tone.face, ctx.width - 12, height, { sign = "•", rim = 0.5 })
 	Ui.button("Quests", "leaf", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, 0),
@@ -431,8 +430,7 @@ local function packs(ctx: Window.Context, currency: string)
 					AnchorPoint = Vector2.new(1, 0),
 					Position = UDim2.new(1, -28, 0, if room < 130 then -18 else -13),
 					Parent = card,
-				},
-				if best then "rainbow" elseif top then nil else "amber"
+				}
 			)
 		end
 		Store.button(product, {
@@ -477,14 +475,15 @@ end
 
 return {
 	title = "Honey Pot",
+	style = "shop",
 	icon = "robux",
 	width = 1300,
 	tabs = {
-		{ id = "deals", tone = "plum", sign = "*", label = "Deals", icon = "starter" },
-		{ id = "passes", tone = "berry", sign = "x", label = "Passes", icon = "flag" },
-		{ id = "boosts", tone = "leaf", sign = "+", label = "Boosts", icon = "speed" },
-		{ id = "sugar", tone = "dew", sign = "•", label = "Sugar", icon = "sugar" },
-		{ id = "amber", tone = "honey", sign = "o", label = "Amber", icon = "amber" },
+		{ id = "deals", label = "Deals", icon = "starter" },
+		{ id = "passes", label = "Passes", icon = "flag" },
+		{ id = "boosts", label = "Boosts", icon = "speed" },
+		{ id = "sugar", label = "Sugar", icon = "sugar" },
+		{ id = "amber", label = "Amber", icon = "amber" },
 	},
 	build = build,
 } :: Window.Screen

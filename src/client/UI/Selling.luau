@@ -44,7 +44,6 @@ function Selling.ask(def: Types.BuildingDef, count: number, used: boolean?, sell
 		picture = function(props: Ui.Props)
 			local color = Cards.tint(def.rarity)
 			local well = Ui.frame({ BackgroundColor3 = Ui.shade(color, -0.35) }, {
-				Ui.corner(16),
 				Ui.stroke(3),
 				Model3D.building(def.id, Cards.colonyColor(), {
 					Position = UDim2.fromOffset(4, 4),

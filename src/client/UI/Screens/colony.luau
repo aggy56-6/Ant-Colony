@@ -70,7 +70,6 @@ local KIND_ICON: { [string]: string } = {
 	TwigCamp = "twig",
 	Home = "home",
 }
-local SHINE = Ui.gradient(Theme.white, Color3.fromRGB(150, 140, 165)) -- shades any colour a disc gets
 local NODE_SIZE: { [string]: number } = { Picnic = 56, Home = 46, TwigCamp = 38 } -- drawn; taps reach further, see FINGER
 local PLACE, PLACE_PHONE = 42, 57 -- any other place, and the least on a phone
 local LAND = 166 -- studs, the disc under a mound
@@ -221,15 +220,16 @@ local function map(ctx: Window.Context, focus: string?)
 			moved()
 		end,
 	})
-	Ui.apply(canvas.view, { BackgroundColor3 = Theme.white, BackgroundTransparency = 0, Parent = ctx.body }, {
-		Ui.corner(16),
-		Ui.gradient(Color3.fromRGB(150, 204, 92), Color3.fromRGB(104, 168, 66)),
-	})
+	Ui.apply(canvas.view, {
+		BackgroundColor3 = Color3.fromRGB(150, 204, 92):Lerp(Color3.fromRGB(104, 168, 66), 0.5),
+		BackgroundTransparency = 0,
+		Parent = ctx.body,
+	}, {})
 	Ui.frame({ -- thick enough to cover the corners, which are cut off square
 		Size = UDim2.fromOffset(mapWidth, ctx.height),
 		ZIndex = 4,
 		Parent = ctx.body,
-	}, { Ui.corner(14), Ui.stroke(7, Color3.fromRGB(38, 62, 30)) })
+	}, { Ui.stroke(7, Color3.fromRGB(38, 62, 30)) })
 	local yard = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromOffset(size, size),
@@ -246,7 +246,7 @@ local function map(ctx: Window.Context, focus: string?)
 				else Color3.fromRGB(140, 196, 86),
 			BackgroundTransparency = 0.45,
 			Parent = yard,
-		}, { Ui.round() })
+		})
 	end
 	-- Daisies, clover and stones between the trails; the same ones every time
 	local scatter = Random.new(7)
@@ -262,7 +262,7 @@ local function map(ctx: Window.Context, focus: string?)
 			Size = UDim2.fromOffset(wide, wide),
 			BackgroundColor3 = SPECKS[i % #SPECKS + 1],
 			Parent = yard,
-		}, { Ui.round(), Ui.stroke(2, Color3.fromRGB(84, 140, 56)) })
+		}, { Ui.stroke(2, Color3.fromRGB(84, 140, 56)) })
 	end
 	for slot = 1, Game.MAX_PLAYERS do
 		local at = Territories.plotCFrame(slot).Position
@@ -277,7 +277,7 @@ local function map(ctx: Window.Context, focus: string?)
 				BackgroundColor3 = Color3.fromRGB(222, 184, 126),
 				ZIndex = 2,
 				Parent = yard,
-			}, { Ui.round(), Ui.stroke(2.5, Color3.fromRGB(156, 116, 70)) })
+			}, { Ui.stroke(2.5, Color3.fromRGB(156, 116, 70)) })
 		end
 		local plot = State.world.plots[tostring(slot)]
 		local color = if plot.owner then ownerColor(plot.owner) else Palette.neutral
@@ -290,7 +290,7 @@ local function map(ctx: Window.Context, focus: string?)
 			BackgroundTransparency = if plot.owner then 0.1 else 0.5,
 			ZIndex = 2,
 			Parent = yard,
-		}, { Ui.round(), Ui.stroke(4, Ui.shade(color, -0.45)), Art.rim(wide // 2, 4, 0.45) :: any })
+		}, { Ui.stroke(4, Ui.shade(color, -0.45)) })
 	end
 	Icons.at("market", 56, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -308,7 +308,6 @@ local function map(ctx: Window.Context, focus: string?)
 		BackgroundColor3 = Theme.paper:Lerp(Theme.tones.berry.lip, 0.3),
 		Parent = ctx.body,
 	})
-	Art.dress(side, Theme.tones.berry.face, sideWidth, ctx.height, { sign = "•", rim = 0.65 })
 	local content = Ui.frame({ Size = UDim2.fromScale(1, 1), Parent = side })
 	local again = if not focus and os.clock() - left.at < AGAIN then left.id else nil
 	if again and not Facts.target(State.world, again) then
@@ -390,12 +389,10 @@ local function map(ctx: Window.Context, focus: string?)
 		local icon = if kind then KIND_ICON[kind.kind] else "event"
 		local hero = Ui.frame({
 			Size = UDim2.new(1, 0, 0, 100),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(color, 0.2):Lerp(Ui.shade(color, -0.15), 0.5),
 			Parent = content,
 		}, {
-			Ui.corner(16),
 			Ui.stroke(3.5),
-			Ui.gradient(Ui.shade(color, 0.2), Ui.shade(color, -0.15)),
 			Ui.fit(target.name, 30, {
 				Position = UDim2.fromOffset(left, 16),
 				Size = UDim2.new(1, -left - right, 0, 36),
@@ -424,7 +421,6 @@ local function map(ctx: Window.Context, focus: string?)
 				Parent = hero,
 			}, 0.06)
 		end
-		Art.dress(hero, color, sideWidth, 100, { light = Vector2.new(52 / sideWidth, 0.5), rim = 0.35 })
 		local top = 110
 		if travels then
 			local mineToo = resident ~= nil and resident.owner == localId()
@@ -463,7 +459,6 @@ local function map(ctx: Window.Context, focus: string?)
 				BackgroundTransparency = 0.5,
 				Parent = info,
 			}, {
-				Ui.corner(10),
 				Icons.view(
 					icon,
 					{ Position = UDim2.fromOffset(4, 1), Size = UDim2.fromOffset(32, 32) },
@@ -556,7 +551,6 @@ local function map(ctx: Window.Context, focus: string?)
 				BackgroundColor3 = Ui.shade(tone, -0.35),
 				Parent = info,
 			}, {
-				Ui.corner(10),
 				Icons.view("soldier", {
 					AnchorPoint = Vector2.new(0, 0.5),
 					Position = UDim2.new(0, 6, 0.5, 0),
@@ -779,9 +773,7 @@ local function map(ctx: Window.Context, focus: string?)
 			BackgroundColor3 = Theme.white,
 			Parent = body,
 		}, {
-			Ui.round(),
-			stroke,
-			SHINE:Clone(),
+			stroke :: any,
 			Icons.view(icon, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.48),
@@ -859,16 +851,14 @@ local function map(ctx: Window.Context, focus: string?)
 				Position = UDim2.fromScale(0.5, 0),
 				Size = UDim2.fromOffset(16, 16),
 				BackgroundColor3 = tone.light,
-			}, { Ui.round(), Ui.stroke(3.5) }),
+			}, { Ui.stroke(3.5) }),
 			Ui.frame({
 				Position = UDim2.fromOffset(0, 8),
 				Size = UDim2.new(1, 0, 1, -8),
-				BackgroundColor3 = Theme.white,
+				BackgroundColor3 = tone.light:Lerp(tone.face, 0.5),
 				ZIndex = 2,
 			}, {
-				Ui.round(),
 				Ui.stroke(3.5),
-				Ui.gradient(tone.light, tone.face),
 				Ui.fit("YOU", 26, {
 					Position = UDim2.fromOffset(6, 2),
 					Size = UDim2.new(1, -12, 1, -4),
@@ -887,7 +877,7 @@ local function map(ctx: Window.Context, focus: string?)
 		Visible = false,
 		ZIndex = 8,
 		Parent = yard,
-	}, { Ui.round(), Ui.stroke(4, Theme.white) })
+	}, { Ui.stroke(4, Theme.white) })
 	keepSize(dot)
 	ctx.tick(function()
 		local character = (Players.LocalPlayer :: Player).Character :: Model?
@@ -1021,7 +1011,6 @@ local function map(ctx: Window.Context, focus: string?)
 						LayoutOrder = i,
 						Parent = node.marks,
 					}, {
-						Ui.round(),
 						Ui.stroke(2.5),
 						Ui.label(key, 18, {
 							Size = UDim2.fromScale(1, 1),
@@ -1138,13 +1127,8 @@ local function land(ctx: Window.Context)
 		Size = UDim2.new(1, 0, 1, -74),
 		Parent = ctx.body,
 	}, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
-	local empty = Art.empty(
-		"plum",
-		"tunnel",
-		"flag",
-		"You hold no land yet. Send an army from the map!",
-		{ Parent = ctx.body }
-	)
+	local empty =
+		Art.empty("plum", "flag", "You hold no land yet. Send an army from the map!", { Parent = ctx.body })
 	local rowHeight = View.touch + 26
 	local wide = if View.compact then 118 else 140
 	local rows: { [string]: { root: Frame, weakest: TextLabel, status: TextLabel } } = {}
@@ -1262,22 +1246,12 @@ local function armies(ctx: Window.Context)
 			BackgroundColor3 = Theme.paper:Lerp(Ui.shade(color, -0.4), 0.55),
 			Parent = top,
 		})
-		Art.dress(
-			card,
-			color,
-			width,
-			cardHeight,
-			{ sign = "•", light = if open then Vector2.new(0.16, 0.55) else nil, rim = 0.6 }
-		)
 		Ui.frame({
 			Size = UDim2.new(1, 0, 0, 46),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = color,
 			Parent = card,
 		}, {
-			Ui.corner(16),
 			Ui.stroke(3),
-			Ui.gloss(Ui.shade(color, 0.35), color),
-			Art.rim(16, 3, 0.4) :: any,
 		})
 		if not open then
 			Ui.fit(`Army {key}`, 26, {
@@ -1329,7 +1303,7 @@ local function armies(ctx: Window.Context)
 				BackgroundColor3 = Theme.ink,
 				BackgroundTransparency = 0.35,
 				Parent = card,
-			}, { Ui.corner(10), Icons.at(icon, 29, { Position = UDim2.fromOffset(3, 1) }) :: any, words })
+			}, { Icons.at(icon, 29, { Position = UDim2.fromOffset(3, 1) }) :: any, words })
 		end
 		local count = Ui.fit("", 23, {
 			Position = UDim2.fromOffset(36, 3),
@@ -1498,7 +1472,6 @@ local function spells(ctx: Window.Context)
 		local owned = next(me().queens.owned) ~= nil
 		local empty = Art.empty(
 			"plum",
-			"court",
 			"queens",
 			if owned
 				then "Your queens know strong spells. Give one of them the crown!"
@@ -1545,16 +1518,12 @@ local function spells(ctx: Window.Context)
 			BackgroundColor3 = Theme.paper:Lerp(Ui.shade(color, -0.4), 0.5),
 			Parent = listing,
 		})
-		Art.dress(card, color, width, height, { sign = "•", rim = 0.6 })
 		Ui.frame({
 			Size = UDim2.new(0, portrait, 1, 0),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(color, -0.4),
 			Parent = card,
 		}, {
-			Ui.corner(16),
 			Ui.stroke(3.5),
-			Ui.gloss(Ui.shade(color, 0.15), Ui.shade(color, -0.4)),
-			Art.rim(16, 3, 0.4, Ui.shade(color, 0.5)) :: any,
 			Icons.queen(id, {
 				Position = UDim2.fromOffset(4, 4),
 				Size = UDim2.new(1, -8, 1, -8),
@@ -1649,7 +1618,6 @@ local function digs(ctx: Window.Context)
 	}, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
 	local empty = Art.empty(
 		"honey",
-		"tunnel",
 		"shovel",
 		"No digs under way. Place something from your stash!",
 		{ Parent = ctx.body }
@@ -1753,11 +1721,11 @@ return {
 	width = 1280,
 	height = 780,
 	tabs = {
-		{ id = "map", label = "The Yard", icon = "picnic", tone = "leaf" },
-		{ id = "land", label = "My Land", icon = "flag", tone = "plum" },
-		{ id = "armies", label = "Armies", icon = "soldier", tone = "berry" },
-		{ id = "spells", label = "Spells", icon = "event", tone = "dew" },
-		{ id = "digs", label = "Digs", icon = "shovel", tone = "honey" },
+		{ id = "map", label = "The Yard", icon = "picnic" },
+		{ id = "land", label = "My Land", icon = "flag" },
+		{ id = "armies", label = "Armies", icon = "soldier" },
+		{ id = "spells", label = "Spells", icon = "event" },
+		{ id = "digs", label = "Digs", icon = "shovel" },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "armies" then

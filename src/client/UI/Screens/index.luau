@@ -55,15 +55,9 @@ local function build(ctx: Window.Context)
 		local pageSize = 190
 		local card = Ui.frame({
 			Size = UDim2.new(1, -4, 1, -pageSize - GAP),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(color, 0.35):Lerp(Ui.shade(color, -0.45), 0.5),
 			Parent = side,
-		}, { Ui.corner(20), Ui.stroke(4), Ui.gradient(Ui.shade(color, 0.35), Ui.shade(color, -0.45)) })
-		Motion.drift(card, 20, 6)
-		Art.dress(card, Ui.shade(color, 0.12), sideWidth, ctx.height - pageSize - GAP, {
-			corner = 20,
-			light = Vector2.new(0.5, 0.42),
-			rim = 0.3,
-		})
+		}, { Ui.stroke(4) })
 		Art.stand(color, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, if View.compact then 0.58 else 0.67),
@@ -130,16 +124,9 @@ local function build(ctx: Window.Context)
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0, 1),
 			Size = UDim2.new(1, -4, 0, pageSize),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(color, -0.55):Lerp(Ui.shade(color, -0.8), 0.5),
 			Parent = side,
-		}, { Ui.corner(20), Ui.stroke(4), Ui.gradient(Ui.shade(color, -0.55), Ui.shade(color, -0.8)) })
-		Art.dress(
-			reward,
-			Ui.shade(color, -0.42),
-			sideWidth,
-			pageSize,
-			{ corner = 20, light = Vector2.new(0.17, 0.42) }
-		)
+		}, { Ui.stroke(4) })
 		Ui.fit(`{page.id} page`, 26, {
 			Position = UDim2.fromOffset(10, 10),
 			Size = UDim2.new(1, -20, 0, 30),
@@ -179,14 +166,11 @@ local function build(ctx: Window.Context)
 		local section = Ui.frame({
 			LayoutOrder = order,
 			Size = UDim2.new(1, -4, 0, 58 + rows * (cell + GAP)),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(color, -0.5):Lerp(Ui.shade(color, -0.82), 0.5),
 			Parent = list,
 		}, {
-			Ui.corner(20),
 			Ui.stroke(3.5, Theme.ink),
-			Ui.gradient(Ui.shade(color, -0.5), Ui.shade(color, -0.82)),
 		})
-		Art.dress(section, color, listWidth, 58 + rows * (cell + GAP), { corner = 20, sign = "•" })
 		Ui.title(page.id, 32, if found == #page.items then "gold" else "silver", {
 			Position = UDim2.fromOffset(16, 8),
 			Size = UDim2.new(0.5, 0, 0, 36),
@@ -213,15 +197,10 @@ local function build(ctx: Window.Context)
 			Ui.frame({
 				Name = "Face",
 				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = Theme.white,
+				BackgroundColor3 = if known then color else Ui.shade(color, -0.5),
 				Parent = body,
 			}, {
-				Ui.corner(16),
 				Ui.stroke(3.5),
-				if known
-					then Ui.gloss(Ui.shade(color, 0.42), color, Ui.shade(color, -0.35))
-					else Ui.gradient(Ui.shade(color, -0.2), Ui.shade(color, -0.62)),
-				Art.rim(16, 3, if known then 0.25 else 0.7) :: any,
 				Model3D.building(def.id, Cards.colonyColor(), {
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale(0.5, 0.46),
@@ -267,6 +246,7 @@ end
 
 return {
 	title = "Colony Index",
+	style = "matchbox",
 	icon = "book",
 	width = 1240,
 	build = build,

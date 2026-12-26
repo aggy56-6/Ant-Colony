@@ -105,13 +105,11 @@ local function track(ctx: Window.Context, parent: Instance, height: number, t: T
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(step / t.size, 0.5),
 			Size = UDim2.fromOffset(38, 38),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = tone.face,
 			ZIndex = 5,
 			Parent = bar.root,
 		}, {
-			Ui.round(),
 			Ui.stroke(3.5),
-			Ui.gloss(tone.light, tone.face),
 			Ui.fit(tostring(step), 22, {
 				Size = UDim2.fromScale(1, 1),
 				TextXAlignment = Enum.TextXAlignment.Center,
@@ -158,12 +156,9 @@ local function row(ctx: Window.Context, parent: Instance, r: Row): Ui.Bar
 	}, {
 		Ui.frame({
 			Size = UDim2.new(0, 100, 1, 0),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = tone.face,
 		}, {
-			Ui.corner(16),
 			Ui.stroke(3),
-			Ui.gloss(tone.light, tone.face),
-			Art.rim(16, 3, 0.35) :: any,
 			if r.icon
 				then Icons.at(
 					r.icon,
@@ -188,13 +183,7 @@ local function row(ctx: Window.Context, parent: Instance, r: Row): Ui.Bar
 			Size = UDim2.fromOffset(50, 30),
 		}, 3),
 	})
-	Art.dress(card, tone.face, ctx.width - 14, r.height, {
-		light = if ready then Vector2.new(0.76, 0.5) else nil,
-		sign = "•",
-		rim = if r.state == "open" then 0.75 else 0.35,
-	})
 	if ready then
-		Motion.drift(card, 16, 4, 0.22)
 	end
 	local place = {
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -522,12 +511,9 @@ local function challenge(
 			Ui.frame({
 				Position = UDim2.fromOffset(10, 10),
 				Size = UDim2.fromOffset(plate, plate),
-				BackgroundColor3 = Theme.white,
+				BackgroundColor3 = tone.face,
 			}, {
-				Ui.corner(18),
 				Ui.stroke(3),
-				Ui.gloss(tone.light, tone.face),
-				Art.rim(18, 3, 0.35) :: any,
 				Icons.at(
 					c.icon,
 					plate - 12,
@@ -555,7 +541,7 @@ local function challenge(
 				BackgroundColor3 = if i <= paid + waiting then look.light else look.lip,
 				ZIndex = 3,
 				Parent = card,
-			}, { Ui.corner(3), Ui.stroke(2.5) })
+			}, { Ui.stroke(2.5) })
 		end
 		local foot = if ready then 172 else 84
 		local b = Ui.bar(if ready then Theme.tones.honey.face else tone.face, {
@@ -579,7 +565,6 @@ local function challenge(
 					cheer(ctx, button, result.amber, `{c.name}: +{result.amber} Amber`)
 				end, "ClaimChallenges", c.id)
 			end)
-			Motion.drift(card, 16, 4, 0.22)
 		elseif over then
 			Icons.at("yes", 46, {
 				AnchorPoint = Vector2.new(1, 1),
@@ -599,10 +584,6 @@ local function challenge(
 				Parent = card,
 			}, 3)
 		end
-		Art.dress(card, tone.face, width, height, {
-			sign = "•",
-			rim = if ready then 0.3 else 0.7,
-		})
 		self.set()
 	end
 	return self
@@ -714,24 +695,18 @@ return {
 	tabs = {
 		{
 			id = "daily",
-			tone = "leaf",
-			sign = "•",
 			label = "Daily",
 			icon = "quests",
 			mark = waiting(Facts.dailyClaims),
 		},
 		{
 			id = "hourly",
-			tone = "dew",
-			sign = "+",
 			label = "Hourly",
 			icon = "clock",
 			mark = waiting(Facts.hourlyClaims),
 		},
 		{
 			id = "challenges",
-			tone = "plum",
-			sign = "*",
 			label = "Challenges",
 			icon = "queens",
 			mark = waiting(Facts.challengeClaims),

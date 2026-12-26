@@ -42,12 +42,10 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 	Ui.frame({
 		Name = "Portrait",
 		Size = UDim2.fromOffset(side, side),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Ui.shade(tint, 0.2):Lerp(Ui.shade(tint, -0.45), 0.5),
 		Parent = body,
 	}, {
-		Ui.corner(20),
 		Ui.stroke(4),
-		Ui.gradient(Ui.shade(tint, 0.2), Ui.shade(tint, -0.45)),
 		Icons.queen(chosen, {
 			Position = UDim2.fromOffset(6, 6),
 			Size = UDim2.new(1, -12, 1, -12),
@@ -99,12 +97,10 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 		Ui.frame({
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(color, 0.1):Lerp(Ui.shade(color, -0.45), 0.5),
 			Parent = tile,
 		}, {
-			Ui.corner(14),
 			if id == chosen then Ui.stroke(5, Theme.spark) else Ui.stroke(3),
-			Ui.gradient(Ui.shade(color, 0.1), Ui.shade(color, -0.45)),
 			Icons.queen(id, { Size = UDim2.fromScale(1, 1), ZIndex = 2 }),
 		})
 	end

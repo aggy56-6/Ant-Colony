@@ -47,7 +47,6 @@ local function goal(ctx: Window.Context)
 		BackgroundTransparency = 0.35,
 		Parent = ctx.body,
 	}, {
-		Ui.corner(20) :: any,
 		Ui.stroke(3, Theme.tones.honey.light),
 		Icons.at("lock", 84, { Position = UDim2.fromOffset(10, 10) }),
 		Ui.fit(`Reach {Minigames.POWER} Power to play!`, 32, {
@@ -151,8 +150,7 @@ local function build(ctx: Window.Context)
 			ZIndex = 4,
 			Parent = card,
 		}, {
-			Ui.corner(11),
-			Icons.at(if amber then "amber" else "gift", 32, { Position = UDim2.fromOffset(4, -1) }),
+			Icons.at(if amber then "amber" else "gift", 32, { Position = UDim2.fromOffset(4, -1) }) :: GuiObject,
 			Ui.fit(if amber then "Win Amber" else "Spin for a prize", 21, {
 				Position = UDim2.fromOffset(38, 1),
 				Size = UDim2.new(1, -44, 1, -2),
@@ -241,6 +239,7 @@ end
 
 return {
 	title = Minigames.NAME,
+	style = "matchbox",
 	icon = "trial",
 	width = 1180,
 	height = 620,

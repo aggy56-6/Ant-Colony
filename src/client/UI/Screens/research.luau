@@ -8,7 +8,6 @@ local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
 local Bridge = require(UI.Parent.Bridge)
 local Research = require(Shared.Config.Research)
-local Art = require(UI.Art)
 local Theme = require(UI.Theme)
 local Card = require(UI.Tree.Card)
 local Controls = require(UI.Tree.Controls)
@@ -100,9 +99,7 @@ local function build(ctx: Window.Context)
 		ZIndex = 4,
 		Parent = stage,
 	}, {
-		Ui.corner(FRAME * 2),
 		Ui.stroke(FRAME, world.deep:Lerp(Theme.ink, 0.45)),
-		Art.rim(FRAME * 2, 1, 0.5, world.tone.light) :: any,
 	})
 
 	local controls = Controls.new(stage, world.tone, world.deep, nest.canvas, function()

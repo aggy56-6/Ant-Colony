@@ -28,7 +28,6 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Actions = require(script.Parent.Actions)
-local Art = require(script.Parent.Art)
 local Chat = require(script.Parent.Chat)
 local Facts = require(script.Parent.Facts)
 local Guide = require(script.Parent.Guide)
@@ -86,7 +85,7 @@ local function lamp(y: number): Frame
 		Size = UDim2.fromScale(0.8, 0.8),
 		BackgroundColor3 = Theme.white,
 		BackgroundTransparency = 0.84,
-	}, { Ui.round() })
+	})
 	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -94,7 +93,7 @@ local function lamp(y: number): Frame
 		BackgroundColor3 = Theme.white,
 		BackgroundTransparency = 0.78,
 		Parent = f,
-	}, { Ui.round() })
+	})
 	return f
 end
 -- Dark strip behind words that stand on the open world; it fades out towards the middle of the screen.
@@ -108,7 +107,7 @@ local function strip(toLeft: boolean): Frame
 		Size = UDim2.new(if toLeft then 0.86 else 0.7, 0, 1, 0),
 		BackgroundColor3 = Theme.ink,
 		ZIndex = 0,
-	}, { Ui.round(), fade })
+	}, { fade })
 end
 -- A shade along the bottom (or top) of a tile, so its words stand out.
 local function shelf(radius: number, top: boolean?): Frame
@@ -124,7 +123,7 @@ local function shelf(radius: number, top: boolean?): Frame
 		Size = UDim2.new(1, -2, 1, -2),
 		BackgroundColor3 = Theme.ink,
 		ZIndex = 2,
-	}, { Ui.corner(radius), fade })
+	}, { fade })
 end
 
 -- The red badge at a corner; the function sets what it says.
@@ -142,7 +141,7 @@ local function badgeOn(body: Instance, size: number): (string?) -> ()
 		Visible = false,
 		ZIndex = 5,
 		Parent = body,
-	}, { Ui.round(), Ui.stroke(3), mark })
+	}, { Ui.stroke(3), mark })
 	local throb = Instance.new("UIScale")
 	throb.Parent = badge
 	Motion.pulse(throb, 0.16)
@@ -172,23 +171,18 @@ local function menuButton(
 		local face = Ui.frame({
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = tone.face,
 			Parent = body,
 		}, {
-			Ui.corner(18),
 			Ui.stroke(4),
-			Ui.gloss(tone.light, tone.face, tone.face:Lerp(tone.lip, 0.45)),
-			Art.rim(18, 3, 0.25) :: any,
 		})
 		if text ~= "" then
 			shelf(17).Parent = face
 		end
 		if large then
 			lamp(0.42).Parent = face
-			Art.bricks(face, size / 5, size, size)
 		end
 		if name ~= "help" then
-			Motion.drift(face, 18, 8, 0.2)
 		end
 	else
 		Motion.halo(body, size * 1.5, Color3.fromRGB(255, 236, 130), { ZIndex = 0 })
@@ -545,8 +539,8 @@ function Hud.mount(layer: Instance): Hud
 	local function prestigeWay(face: Frame, badge: (string?) -> ())
 		local fill = Ui.frame({
 			Name = "Fill",
-			BackgroundColor3 = Theme.white,
-		}, { Ui.round(), Ui.gloss(Theme.tones.honey.light, Theme.tones.honey.face, Theme.tones.honey.lip) })
+			BackgroundColor3 = Theme.tones.honey.face,
+		}, {})
 		local label = Ui.label("", if compact then 19 else 20, {
 			Name = "Way",
 			Size = UDim2.fromScale(1, 1),
@@ -561,7 +555,7 @@ function Hud.mount(layer: Instance): Hud
 			BackgroundTransparency = 0.25,
 			ZIndex = 5,
 			Parent = face.Parent,
-		}, { Ui.round(), Ui.stroke(2), fill, label })
+		}, { Ui.stroke(2), fill, label })
 		tick(function()
 			local share, ready = Prestige.share(me()), Prestige.ready(me())
 			label.Text = if ready then "Ready!" else Facts.pct(share)
@@ -750,7 +744,6 @@ function Hud.mount(layer: Instance): Hud
 				Parent = body,
 			},
 			{
-				Ui.round(),
 				Ui.stroke(2.5, Theme.white, 0.65),
 				Icons.view(
 					icon,
@@ -1011,7 +1004,6 @@ function Hud.mount(layer: Instance): Hud
 			BackgroundColor3 = Theme.tones.leaf.face,
 			Parent = body,
 		}, {
-			Ui.corner(10),
 			Ui.stroke(3),
 			Ui.label("+", 30, {
 				Size = UDim2.fromScale(1, 0.94),
@@ -1067,7 +1059,7 @@ function Hud.mount(layer: Instance): Hud
 			Visible = false,
 			ZIndex = 6,
 			Parent = run,
-		}, { Ui.corner(18), Ui.stroke(5, Theme.white) })
+		}, { Ui.stroke(5, Theme.white) })
 		Guide.mark("run", run)
 		trove:add(Bridge.selected:Connect(function(uid: string?)
 			run.Visible = uid == nil -- a tall building card reaches down to it
@@ -1339,13 +1331,10 @@ function Hud.mount(layer: Instance): Hud
 		local foot = if band then band.Size.Y.Offset else 0
 		local plate = Ui.frame({
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = tone,
 			Parent = body,
 		}, {
-			Ui.corner(18),
 			Ui.stroke(4),
-			Ui.gloss(Ui.shade(tone, 0.3), tone, Ui.shade(tone, -0.4)),
-			Art.rim(18, 3, 0.35, Ui.shade(tone, 0.6)) :: any,
 			lamp(if labelTop then 0.56 else 0.44),
 			shelf(17, labelTop),
 		})
@@ -1375,7 +1364,6 @@ function Hud.mount(layer: Instance): Hud
 				ZIndex = 5,
 				Parent = plate,
 			}, {
-				Ui.corner(8),
 				Ui.label(tostring(index), 18, {
 					Size = UDim2.fromScale(1, 1),
 					TextColor3 = Theme.white,
@@ -1511,20 +1499,17 @@ function Hud.mount(layer: Instance): Hud
 			Position = UDim2.new(0, 14, 0.5, 0),
 			Size = UDim2.fromOffset(17, 17),
 			Rotation = 45,
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Theme.amber,
 		}, {
-			Ui.corner(4),
 			Ui.stroke(3),
-			Ui.gloss(Theme.tones.honey.light, Theme.amber, Theme.tones.honey.lip),
 		}) :: GuiObject,
 		goalAmber,
 	})
 	local goalFill = Ui.frame({
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Theme.tones.leaf.face,
 		ZIndex = 2,
-	}, { Ui.corner(18), Ui.gloss(Theme.tones.leaf.light, Theme.tones.leaf.face, Theme.tones.leaf.lip) })
-	Motion.stripes(goalFill, 18)
+	}, {})
 	local shape: () -> ()
 	local function fold(on: boolean)
 		peekUntil = 0
@@ -1602,7 +1587,6 @@ function Hud.mount(layer: Instance): Hud
 			Parent = goalBody,
 		},
 		{
-			Ui.corner(18),
 			Ui.stroke(4),
 			goalScale,
 			goalFill,
@@ -1613,9 +1597,6 @@ function Hud.mount(layer: Instance): Hud
 			goalPrize,
 		} :: { any }
 	)
-	local goalRim = Art.rim(18, 3, 0.45, Theme.tones.honey.light)
-	goalRim.ZIndex = 3
-	goalRim.Parent = goalPlate
 	local goalShine: Frame? = nil -- only there while something waits to be claimed
 	local function shine(on: boolean)
 		if goalShine and not on then
@@ -1625,14 +1606,14 @@ function Hud.mount(layer: Instance): Hud
 			local around = Ui.frame({ -- the dark outline stays in sight
 				Position = UDim2.fromOffset(-4, -4),
 				Size = UDim2.new(1, 8, 1, 8),
-			}, { Ui.corner(22), Ui.glow(4, "gold") })
+			}, { Ui.glow(4, "gold") })
 			local new = Ui.frame({
 				Name = "Shine",
 				Size = UDim2.fromScale(1, 1),
 				ZIndex = 4,
 				Parent = goalPlate,
 			}, { around })
-			Motion.glint(new, 18, 2.4)
+			Motion.glint(new, 2.4)
 			goalShine = new
 		end
 	end
@@ -1656,7 +1637,7 @@ function Hud.mount(layer: Instance): Hud
 		Size = UDim2.fromOffset(32, 32),
 		BackgroundColor3 = Theme.tones.dew.face,
 		Parent = foldBody,
-	}, { Ui.round(), Ui.stroke(3), foldMark })
+	}, { Ui.stroke(3), foldMark })
 	local goalPop = Motion.spring(goalPlate, 1, 2.6, 0.3, function(value)
 		goalScale.Scale = math.max(0.6, value)
 	end)
@@ -1740,13 +1721,12 @@ function Hud.mount(layer: Instance): Hud
 		local done = have >= goal.need and goal.amber > 0
 		if done and not reached then
 			doneAt = os.clock()
-			Motion.burst(goalPlate, Theme.spark, 18)
+			Motion.burst(goalPlate, Theme.spark)
 			Bridge.sound:Fire("notify")
 		end
 		if have > most then -- only a new best stirs it, not every soldier lost and raised again
 			most = have
 			goalPop.kick(2)
-			Motion.sweep(goalPlate, 18)
 		end
 		reached = done
 		if done and os.clock() - doneAt > CHEER and not Motion.menu then
@@ -1875,12 +1855,10 @@ function Hud.mount(layer: Instance): Hud
 				function()
 					return Ui.frame({
 						Size = UDim2.fromOffset(30, 30),
-						BackgroundColor3 = Theme.white,
+						BackgroundColor3 = Theme.white:Lerp(Color3.fromRGB(206, 224, 255), 0.5),
 						ZIndex = 30,
 					}, {
-						Ui.corner(7),
 						Ui.stroke(3),
-						Ui.gradient(Theme.white, Color3.fromRGB(206, 224, 255)),
 					})
 				end,
 				function()

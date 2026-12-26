@@ -113,7 +113,6 @@ function More.mount(
 			ZIndex = 2,
 			Parent = layer,
 		}, {
-			Ui.corner(22),
 			Ui.stroke(4),
 			Ui.pad(PAD),
 			Ui.list("y", place.gap),

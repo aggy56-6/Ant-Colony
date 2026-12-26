@@ -63,11 +63,12 @@ function Common.crest(color: number, emblem: string, side: number, props: Ui.Pro
 	local tint = Palette.colony[color] or Palette.neutral
 	return Ui.apply(
 		Ui.frame(
-			{ Size = UDim2.fromOffset(side, side), BackgroundColor3 = Theme.white },
 			{
-				Ui.corner(14),
+				Size = UDim2.fromOffset(side, side),
+				BackgroundColor3 = Ui.shade(tint, 0.25):Lerp(Ui.shade(tint, -0.2), 0.5),
+			},
+			{
 				Ui.stroke(3),
-				Ui.gradient(Ui.shade(tint, 0.25), Ui.shade(tint, -0.2)),
 				Icons.emblem(emblem, Theme.white, {
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale(0.5, 0.5),
@@ -81,7 +82,7 @@ end
 
 -- What a tab shows to someone without a supercolony.
 function Common.empty(ctx: Window.Context, page: Frame, icon: string, text: string)
-	Art.empty("plum", "camp", icon, text, { Position = UDim2.new(0.5, 0, 0.5, -44), Parent = page })
+	Art.empty("plum", icon, text, { Position = UDim2.new(0.5, 0, 0.5, -44), Parent = page })
 	Ui.button("Find a clan", "leaf", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Name = "Glint",

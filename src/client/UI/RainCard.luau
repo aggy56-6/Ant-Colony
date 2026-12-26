@@ -81,7 +81,7 @@ local function build(): Showing
 		BackgroundColor3 = Theme.soilDark,
 		BackgroundTransparency = 0.2,
 		Parent = layer,
-	}, { Ui.corner(18), Ui.stroke(4, Theme.tones.honey.face) })
+	}, { Ui.stroke(4, Theme.tones.honey.face) })
 	Icons.view("token", { -- not a gem: these are tokens, and become Amber only at the end
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(18, 32),
@@ -116,7 +116,7 @@ local function build(): Showing
 	}, 3)
 	local fill = Ui.frame(
 		{ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.tones.honey.face },
-		{ Ui.round() }
+		{}
 	)
 	local goal = Ui.label("", 18, {
 		Name = "Goal",
@@ -131,7 +131,7 @@ local function build(): Showing
 		Size = UDim2.fromOffset(180, 28),
 		BackgroundColor3 = Theme.ink,
 		Parent = card,
-	}, { Ui.round(), Ui.stroke(2), fill, goal })
+	}, { Ui.stroke(2), fill, goal })
 	local best = Ui.label("", 19, {
 		Name = "Best",
 		Position = UDim2.fromOffset(14, 57),
@@ -344,7 +344,7 @@ function RainCard.result(layer: Instance, over: Over)
 			end
 			if share >= 1 then
 				coins.Text = Format.commas(over.tokens)
-				Motion.burst(gems, Theme.spark, 30)
+				Motion.burst(gems, Theme.spark)
 			end
 		end)
 	end)

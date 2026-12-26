@@ -148,7 +148,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 				Parent = side,
 			})
 			Motion.arrive(tile, Vector2.new(0, 60))
-			Motion.burst(tile, Theme.spark, 24)
+			Motion.burst(tile, Theme.spark)
 			Motion.twinkle(tile, 5)
 			if one.kind == "building" then
 				placed = one.id

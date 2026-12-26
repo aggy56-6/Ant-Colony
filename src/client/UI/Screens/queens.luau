@@ -260,17 +260,15 @@ local function court(ctx: Window.Context)
 		Ui.frame({
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = (color:Lerp(Theme.paper, 0.35)):Lerp(color:Lerp(Theme.paperDim, 0.72), 0.5),
 			Parent = body,
 		}, {
-			Ui.corner(10),
 			Ui.stroke(2.5),
-			Ui.gradient(color:Lerp(Theme.paper, 0.35), color:Lerp(Theme.paperDim, 0.72)),
 			Ui.frame({
 				Position = UDim2.fromOffset(3, 3),
 				Size = UDim2.new(0, 8, 1, -6),
 				BackgroundColor3 = Ui.shade(color, 0.2),
-			}, { Ui.corner(4) }),
+			}),
 			Icons.queen(queen.id, {
 				Position = UDim2.fromOffset(12, 0),
 				Size = UDim2.new(0, PORTRAIT - 14, 1, 0),
@@ -372,15 +370,9 @@ local function collection(ctx: Window.Context)
 		local well = Ui.frame({
 			Position = UDim2.fromOffset(8, 8),
 			Size = UDim2.new(1, -16, 0, 114),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(color, 0.1):Lerp(Ui.shade(color, -0.45), 0.5),
 		}, {
-			Ui.corner(13),
 			Ui.stroke(3, Ui.shade(color, -0.7)),
-			Ui.gradient(Ui.shade(color, 0.1), Ui.shade(color, -0.45)),
-		})
-		Art.dress(well, Ui.shade(color, 0.3), cell - 16, 114, {
-			corner = 13,
-			light = if owned then Vector2.new(0.5, 0.55) else nil,
 		})
 		local back = Ui.gradient(color, color)
 		local words = Ui.fit("", 20, {
@@ -423,7 +415,6 @@ local function collection(ctx: Window.Context)
 			BackgroundColor3 = Theme.white,
 			Parent = grid,
 		}, {
-			Ui.corner(18),
 			Ui.stroke(4),
 			back,
 			well,
@@ -440,9 +431,7 @@ local function collection(ctx: Window.Context)
 			Parent = pane,
 		})
 		dots.Parent = pane
-		Art.dress(root, color, cell, TALL, { corner = 18, sign = "•", rim = if owned then 0.4 else 0.8 })
 		if owned and queen.rarity ~= "Common" then
-			Motion.drift(root, 18, 6, 0.18)
 		end
 		local button = Ui.button("", "leaf", {
 			AnchorPoint = Vector2.new(0, 1),
@@ -657,12 +646,13 @@ end
 
 return {
 	title = "Queen's Court",
+	style = "matchbox",
 	icon = "queens",
 	width = 1240,
 	tabs = {
-		{ id = "court", label = "Invite", icon = "gift", tone = "honey", sign = "*" },
-		{ id = "queens", label = "My Queens", icon = "queens", tone = "plum", sign = "+" },
-		{ id = "eggs", label = "Eggs", icon = "egg", tone = "dew", sign = "0", mark = waitingEggs },
+		{ id = "court", label = "Invite", icon = "gift" },
+		{ id = "queens", label = "My Queens", icon = "queens" },
+		{ id = "eggs", label = "Eggs", icon = "egg", mark = waitingEggs },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "queens" then

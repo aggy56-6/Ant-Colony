@@ -102,10 +102,10 @@ function HomeSigns.draw(parent: Instance, who: Who)
 		AnchorPoint = centre,
 		Position = UDim2.fromScale(0.5, 0.01),
 		Size = UDim2.fromScale(0.58, 0.58),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Ui.shade(who.color, 0.35):Lerp(Ui.shade(who.color, -0.1), 0.5),
 		ZIndex = 2,
 		Parent = parent,
-	}, { Ui.round(), Ui.stroke(4), Ui.gradient(Ui.shade(who.color, 0.35), Ui.shade(who.color, -0.1)) })
+	}, { Ui.stroke(4) })
 	local plate = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.3),
@@ -113,7 +113,7 @@ function HomeSigns.draw(parent: Instance, who: Who)
 		BackgroundColor3 = Ui.shade(who.color, 0.7),
 		ZIndex = 3,
 		Parent = parent,
-	}, { Ui.round(), Ui.stroke(2.5) })
+	}, { Ui.stroke(2.5) })
 	-- the initial shows until the picture has loaded, or if it never does
 	Ui.fit(string.upper(who.name:match(utf8.charpattern) or "?"), 90, {
 		Position = UDim2.fromScale(0.15, 0.15),
@@ -136,13 +136,11 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			AnchorPoint = centre,
 			Position = UDim2.fromScale(0.5, 0.51),
 			Size = UDim2.fromScale(0.86, 0.17),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Theme.tones.honey.light:Lerp(Theme.tones.honey.face, 0.5),
 			ZIndex = 5,
 			Parent = parent,
 		}, {
-			Ui.round(),
 			Ui.stroke(4),
-			Ui.gradient(Theme.tones.honey.light, Theme.tones.honey.face),
 			Ui.fit("YOUR BASE", 44, {
 				Position = UDim2.fromScale(0.06, 0.08),
 				Size = UDim2.fromScale(0.88, 0.84),

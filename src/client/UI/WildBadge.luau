@@ -59,7 +59,6 @@ function WildBadge.build(level: number, props: Ui.Props): Frame
 		ZIndex = layer + 1,
 		Parent = root,
 	}, {
-		Ui.round(),
 		Ui.stroke(2.5),
 		Ui.fit(Raids.numerals[level], 60, {
 			Position = UDim2.fromScale(0.1, 0.16),

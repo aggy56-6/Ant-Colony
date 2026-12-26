@@ -143,7 +143,7 @@ function TerritoryLabel.new(at: Vector3, onTap: () -> (), id: string?): Label
 	Ui.pad(2, 4, 5, 4).Parent = group
 	local title, holder, gives = line(22, 1), line(16, 2), line(14, 3)
 	gives.TextColor3 = Theme.sugar
-	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.amber }, { Ui.round() })
+	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.amber })
 	local barText = Ui.fit("", 14, {
 		Size = UDim2.fromScale(0.94, 0.9),
 		Position = UDim2.fromScale(0.03, 0.05),
@@ -156,7 +156,7 @@ function TerritoryLabel.new(at: Vector3, onTap: () -> (), id: string?): Label
 		LayoutOrder = 4,
 		Visible = false,
 		Parent = group,
-	}, { Ui.round(), Ui.stroke(2), fill, barText })
+	}, { Ui.stroke(2), fill, barText })
 	local button = Instance.new("TextButton")
 	button.Name = "Pick"
 	button.Size = UDim2.fromScale(1, 1)

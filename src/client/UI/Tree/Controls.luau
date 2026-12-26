@@ -1,7 +1,6 @@
 --!strict
 -- The three round buttons over a Canvas: closer, wider, and back to where it began.
 local UI = script.Parent.Parent
-local Art = require(UI.Art)
 local Theme = require(UI.Theme)
 local Canvas = require(UI.Tree.Canvas)
 local Ui = require(UI.Ui)
@@ -26,13 +25,11 @@ local function control(
 	}, press)
 	return Ui.frame({
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = (tone.face:Lerp(deep, 0.25)):Lerp(tone.lip:Lerp(deep, 0.45), 0.5),
 		Parent = body,
 	}, {
 		Ui.round(),
 		Ui.stroke(3.5),
-		Ui.gradient(tone.face:Lerp(deep, 0.25), tone.lip:Lerp(deep, 0.45)),
-		Art.rim(math.floor(size / 2), 3, 0.5) :: any,
 	})
 end
 local function mark(parent: Frame, wide: number, tall: number, round: boolean?): Frame
@@ -43,7 +40,7 @@ local function mark(parent: Frame, wide: number, tall: number, round: boolean?):
 		BackgroundColor3 = Theme.white,
 		ZIndex = 3,
 		Parent = parent,
-	}, { if round then Ui.round() else Ui.corner(3) })
+	}, if round then { Ui.round() } else {})
 end
 
 local Controls = {}

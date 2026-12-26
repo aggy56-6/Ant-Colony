@@ -66,7 +66,7 @@ local function build(): Card
 		BackgroundColor3 = Theme.soilDark,
 		BackgroundTransparency = 0.18,
 		Parent = root,
-	}, { Ui.corner(22), Ui.stroke(4, Theme.tones.honey.face) })
+	}, { Ui.stroke(4, Theme.tones.honey.face) })
 	Ui.fit("Shop luck for everyone here", 25, {
 		Name = "Title",
 		Position = UDim2.fromOffset(18, 8),
@@ -238,7 +238,7 @@ function WellCard.landed(big: boolean)
 	if c and not Motion.still() then
 		c.pop.kick(if big then 7 else 3)
 		if big then
-			Motion.burst(c.percent, Theme.spark, 20)
+			Motion.burst(c.percent, Theme.spark)
 		end
 	end
 end

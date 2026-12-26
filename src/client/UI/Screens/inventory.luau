@@ -61,7 +61,7 @@ local function permanentTab(ctx: Window.Context)
 		BackgroundColor3 = Theme.ink,
 		BackgroundTransparency = 0.45,
 		Parent = ctx.body,
-	}, { Ui.corner(14), Icons.at("prestige", 40, { Position = UDim2.fromOffset(8, 2) }) :: any })
+	}, { Icons.at("prestige", 40, { Position = UDim2.fromOffset(8, 2) }) :: any })
 	Ui.fit("Yours for ever, even after a prestige. Dug once? Then it's instant!", 23, {
 		Position = UDim2.fromOffset(56, 4),
 		Size = UDim2.new(1, -68, 1, -8),
@@ -75,7 +75,6 @@ local function permanentTab(ctx: Window.Context)
 	}, { layout, Ui.pad(8, 4, 14, 4) })
 	local empty = Art.empty(
 		"plum",
-		"hoard",
 		"prestige",
 		"Nothing here yet. Gifts, Amber and Robux buildings come here. Each prestige lets you add one more!",
 		{ Position = UDim2.fromScale(0.5, 0.55), Parent = ctx.body }
@@ -104,7 +103,7 @@ local function permanentTab(ctx: Window.Context)
 			BackgroundColor3 = Theme.ink,
 			BackgroundTransparency = 0.5,
 			Parent = card.footer,
-		}, { Ui.corner(14), where })
+		}, { where })
 		card.root.Parent = grid
 		return { card = card, place = place, where = where, plate = plate }
 	end
@@ -199,7 +198,7 @@ local function newTile(
 		Name = "Tile_" .. def.id,
 		LayoutOrder = rankOf(def),
 		BackgroundColor3 = Theme.soil,
-	}, { Ui.corner(16), ring })
+	}, { ring })
 	local _, body = Ui.pressable({
 		Name = "Pick",
 		Size = UDim2.new(1, 0, 0, PAD + PICTURE + names),
@@ -211,7 +210,6 @@ local function newTile(
 		BackgroundColor3 = Ui.shade(color, -0.35),
 		Parent = body,
 	}, {
-		Ui.corner(12),
 		Model3D.building(def.id, Cards.colonyColor(), {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -2),
@@ -263,7 +261,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 		BackgroundColor3 = Theme.ink,
 		BackgroundTransparency = 0.45,
 		Parent = parent,
-	}, { Ui.corner(18) })
+	})
 	local shown = ""
 	return function(def: Def?)
 		root.Visible = def ~= nil
@@ -310,7 +308,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 		local inner = side() - 24
 		local tall: { number }, facts, used = {}, 0, 0
 		for i, chip in chips do
-			local height = math.clamp(Ui.room(chip.text, inner - 40, "body") + 7, 30, 90)
+			local height = math.clamp(Ui.room(chip.text, inner - 40) + 7, 30, 90)
 			if used + height + 6 > room - 84 then
 				break
 			end
@@ -324,7 +322,6 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 			BackgroundColor3 = Ui.shade(Cards.tint(def.rarity), -0.35),
 			Parent = root,
 		}, {
-			Ui.corner(14),
 			Model3D.building(def.id, Cards.colonyColor(), {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, -4),
@@ -410,7 +407,7 @@ local function buildingsTab(ctx: Window.Context)
 		BackgroundColor3 = Theme.ink,
 		BackgroundTransparency = 0.45,
 		Parent = ctx.body,
-	}, { Ui.corner(18) })
+	})
 	local list = Ui.scroll({
 		Name = "Shelves",
 		AutomaticCanvasSize = Enum.AutomaticSize.None,
@@ -653,9 +650,9 @@ return {
 	title = "Stash",
 	icon = "stash",
 	tabs = {
-		{ id = "buildings", label = "Buildings", icon = "stash", tone = "dew" },
-		{ id = "permanent", label = "Permanent", icon = "prestige", tone = "plum" },
-		{ id = "goods", label = "Goods", icon = "sell", tone = "honey" },
+		{ id = "buildings", label = "Buildings", icon = "stash" },
+		{ id = "permanent", label = "Permanent", icon = "prestige" },
+		{ id = "goods", label = "Goods", icon = "sell" },
 	},
 	build = build,
 } :: Window.Screen

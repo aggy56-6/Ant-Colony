@@ -327,10 +327,10 @@ function Worlds.wall(branch: string, view: Frame, width: number, height: number)
 	Ui.frame({
 		Name = "Earth",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = world.sky:Lerp(world.deep, 0.5),
 		ZIndex = 0,
 		Parent = view,
-	}, { Ui.gradient(world.sky, world.deep) })
+	}, {})
 	if Motion.plain then
 		return function() end
 	end

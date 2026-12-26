@@ -227,10 +227,9 @@ local function teaser(body: Frame, index: number, y: number)
 		Name = "Tomorrow",
 		Position = UDim2.fromOffset(0, y),
 		Size = UDim2.new(1, 0, 0, TEASER),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Ui.shade(cells[1].color, -0.15):Lerp(Ui.shade(cells[1].color, -0.6), 0.5),
 		Parent = body,
 	}, {
-		Ui.gradient(Ui.shade(cells[1].color, -0.15), Ui.shade(cells[1].color, -0.6)) :: any,
 		Ui.fit(heading, 21, {
 			Position = UDim2.fromOffset(132, 10),
 			Size = UDim2.new(1, -146, 0, 24),

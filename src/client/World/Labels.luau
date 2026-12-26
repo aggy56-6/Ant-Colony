@@ -155,7 +155,6 @@ function Labels.dot(at: Vector3, onTap: () -> ()): Dot
 			BackgroundTransparency = if level == "ok" then 0.35 else 0,
 			Parent = button,
 		}, {
-			Ui.round(),
 			if level == "ok" then Ui.stroke(1.5, Theme.white, 0.5) else Ui.stroke(3, Theme.tones.honey.light),
 			Icons.flat(icon, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -188,10 +187,7 @@ end
 -- The work left, and beside it how many diggers are at it.
 function Labels.dig(at: Vector3): Dig
 	local gui, anchor = billboard(at, UDim2.fromScale(DIG_WIDE, DIG_TALL))
-	local fill = Ui.frame(
-		{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.tones.honey.face },
-		{ Ui.round() }
-	)
+	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.tones.honey.face }, {})
 	local text = Ui.fit("", 60, {
 		Size = UDim2.fromScale(0.94, 0.86),
 		Position = UDim2.fromScale(0.03, 0.07),
@@ -202,7 +198,7 @@ function Labels.dig(at: Vector3): Dig
 		Size = UDim2.fromScale(0.96, 0.8),
 		BackgroundColor3 = Theme.soilDark,
 		Parent = gui,
-	}, { Ui.round(), Ui.stroke(2), fill, text })
+	}, { Ui.stroke(2), fill, text })
 	local crew = Ui.frame({
 		Name = "Diggers",
 		Position = UDim2.fromScale(0.01, 0),
@@ -264,7 +260,6 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		Visible = material ~= nil,
 		Parent = whole,
 	}, 2.5)
-	Ui.round().Parent = staff
 	button.Name = "Collect"
 	Ui.fit(def.name, 60, {
 		Name = "Title",
@@ -280,7 +275,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		Size = UDim2.fromScale(0, 1),
 		BackgroundColor3 = color,
 		ZIndex = 2,
-	}, { Ui.round() })
+	})
 	local shine = Ui.frame({
 		Position = UDim2.fromScale(0.04, 0.14),
 		Size = UDim2.fromScale(0.92, 0.2),
@@ -288,7 +283,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		BackgroundTransparency = 0.6,
 		ZIndex = 3,
 		Parent = fill,
-	}, { Ui.round() })
+	})
 	shine.Name = "Shine"
 	local text = Ui.fit("", 60, {
 		Name = "Count",
@@ -304,7 +299,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		Size = UDim2.fromScale(0.84, 0.46),
 		BackgroundColor3 = Theme.soilDark,
 		Parent = body,
-	}, { Ui.round(), rim, fill, text })
+	}, { rim, fill, text })
 	local picture = Icons.flat(if material then "m:" .. material else "stash", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0, 0.66),
@@ -328,7 +323,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		Visible = false,
 		ZIndex = 7,
 		Parent = body,
-	}, { Ui.corner(8), Ui.stroke(2.5), letter })
+	}, { Ui.stroke(2.5), letter })
 	local warm = false -- worth a trip: its goods hop until they are fetched
 	local up = -1
 	Motion.add(picture, function(t)
@@ -401,7 +396,7 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 		BackgroundColor3 = Ui.shade(tint, -0.72),
 		BackgroundTransparency = if form == "full" then 0.05 else 0.2,
 		Parent = whole,
-	}, { zoom :: any, if form == "dot" then Ui.round() else Ui.corner(12), Ui.stroke(3, tint) })
+	}, { zoom :: any, if form == "dot" then Ui.round() else Ui.stroke(3, tint) })
 	if form == "dot" then
 		Icons.flat(Kinds.of(def).icon, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -425,7 +420,7 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 		Size = UDim2.new(1, 0, 0, 24),
 		Parent = card,
 	}, { Ui.list("x", 5, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
-	local rarity = Ui.fit(def.rarity, 15, {
+	Ui.fit(def.rarity, 15, {
 		Name = "Rarity",
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(if full then 104 else 80, 22),
@@ -434,7 +429,6 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = row,
 	}, 2)
-	Ui.corner(8).Parent = rarity
 	Kinds.tag(def, if full then 130 else 92, { LayoutOrder = 2, Parent = row }, not full)
 	if full then
 		local fact = Facts.headline(def)

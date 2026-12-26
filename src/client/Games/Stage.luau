@@ -180,12 +180,10 @@ local function key(text: string, wide: number, x: number, parent: Instance): Fra
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, x, 0.5, 0),
 		Size = UDim2.fromOffset(wide, 62),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Theme.white:Lerp(Color3.fromRGB(196, 190, 204), 0.5),
 		Parent = parent,
 	}, {
-		Ui.corner(14),
 		Ui.stroke(4),
-		Ui.gradient(Theme.white, Color3.fromRGB(196, 190, 204)),
 		Ui.label(text, 32, {
 			Size = UDim2.fromScale(1, 1),
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -209,7 +207,7 @@ local function demonstrate(parent: Frame, control: Control, device: string)
 			Size = UDim2.fromOffset(WIDE, 112),
 			BackgroundColor3 = Theme.tones.dew.lip,
 			Parent = parent,
-		}, { Ui.corner(18), Ui.stroke(5, Theme.white) })
+		}, { Ui.stroke(5, Theme.white) })
 		if control == "lanes" then
 			Ui.frame({
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -223,7 +221,7 @@ local function demonstrate(parent: Frame, control: Control, device: string)
 		local ring = Ui.stroke(5, Theme.spark) :: UIStroke
 		local wave = Ui.frame(
 			{ AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Parent = phone },
-			{ Ui.round(), ring }
+			{ ring }
 		)
 		local tip = Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -231,7 +229,7 @@ local function demonstrate(parent: Frame, control: Control, device: string)
 			BackgroundColor3 = Color3.fromRGB(255, 214, 178),
 			ZIndex = 3,
 			Parent = phone,
-		}, { Ui.round(), Ui.stroke(4) })
+		}, { Ui.stroke(4) })
 		Motion.add(tip, function(t)
 			local beat = t / 0.9
 			local down = math.clamp(math.sin(beat * 2 * math.pi) * 2, 0, 1)
@@ -275,7 +273,6 @@ local function icons(parent: Instance, names: { string }, sign: string, x: numbe
 		BackgroundTransparency = 0.25,
 		Parent = parent,
 	}, {
-		Ui.corner(16),
 		Ui.list("x", 4, {
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Center,

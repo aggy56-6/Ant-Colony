@@ -113,7 +113,6 @@ function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 		BackgroundTransparency = 0.3,
 		Parent = root,
 	}, {
-		Ui.corner(22),
 		Ui.stroke(3, tone.light, 0.1),
 		Ui.fit(news.title, 27, {
 			Name = "Title",

@@ -173,7 +173,7 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		BackgroundColor3 = Theme.ink,
 		ZIndex = 1,
 		Parent = root,
-	}, { Ui.round() })
+	})
 	Ui.frame({
 		Name = "Rim",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -181,7 +181,7 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		Size = UDim2.fromScale(0.95, 0.95),
 		ZIndex = 4,
 		Parent = root,
-	}, { Ui.round(), Ui.stroke(15, Theme.tones.honey.face) })
+	}, { Ui.stroke(15, Theme.tones.honey.face) })
 	local lamps: { Frame } = {}
 	for i = 0, LAMPS - 1 do
 		local a = math.pi * 2 * i / LAMPS
@@ -195,7 +195,7 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 				BackgroundColor3 = Theme.white,
 				ZIndex = 5,
 				Parent = root,
-			}, { Ui.round() })
+			})
 		)
 	end
 	local hub = Ui.frame({
@@ -203,13 +203,11 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.2, 0.2),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Theme.tones.honey.face,
 		ZIndex = 5,
 		Parent = root,
 	}, {
-		Ui.round(),
 		Ui.stroke(5),
-		Ui.gloss(Theme.tones.honey.light, Theme.tones.honey.face),
 		Icons.view(
 			"trophy",
 			{ Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.8) },
@@ -225,7 +223,7 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		BackgroundColor3 = Theme.tones.berry.face,
 		ZIndex = 6,
 		Parent = root,
-	}, { Ui.corner(6), Ui.stroke(4) })
+	}, { Ui.stroke(4) })
 
 	local chase = 0
 	local function light()

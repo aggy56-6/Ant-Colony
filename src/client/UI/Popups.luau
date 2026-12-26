@@ -117,7 +117,6 @@ function Popups.toasts(layer: Instance): Toasts
 				BackgroundTransparency = 0.45,
 				Parent = holder,
 			}, {
-				Ui.corner(18),
 				Ui.stroke(2, tone.light, 0.25),
 				Icons.view(
 					style.icon,
@@ -191,13 +190,10 @@ function Popups.dialog(
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0, 8),
 		Size = UDim2.fromOffset(420, 64),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = tone.face,
 		ZIndex = 2,
 	}, {
-		Ui.corner(20),
 		Ui.stroke(4.5),
-		Ui.gloss(tone.light, tone.face),
-		Art.rim(20, 4, 0.35) :: any,
 		Icons.view(icon, {
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, -34, 0.5, -5),
@@ -211,27 +207,22 @@ function Popups.dialog(
 			ZIndex = 3,
 		}, 3.5),
 	})
-	Motion.drift(head, 20, 6, 0.25)
 	local dialog = Ui.frame({
 		Name = "Dialog",
 		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(width, tall),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = (Theme.cream:Lerp(tone.lip, 0.75)):Lerp(Theme.cream, 0.5),
 		Parent = shade,
 	}, {
-		Ui.corner(24),
 		Ui.stroke(5.5),
-		Ui.gradient(Theme.cream:Lerp(tone.lip, 0.75), Theme.cream),
 		pop,
 		head,
 		body,
 		footer,
 	})
 	Ui.floor(dialog)
-	Art.dress(dialog, tone.face, width, tall, { corner = 24, sign = "•", rim = 0.45 })
-	Art.studs(dialog, tone.face, 17, 1)
 	Motion.arrive(dialog, Vector2.new(0, -70))
 	local open = Motion.spring(dialog, 0.7, 2.8, 0.45, function(value)
 		pop.Scale = value

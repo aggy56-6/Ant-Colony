@@ -13,7 +13,6 @@ local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(script.Parent.Parent.Actions)
-local Art = require(script.Parent.Parent.Art)
 local Facts = require(script.Parent.Parent.Facts)
 local Guide = require(script.Parent.Parent.Guide)
 local Icons = require(script.Parent.Parent.Icons)
@@ -45,15 +44,15 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		Active = true,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 12),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = (Theme.paper:Lerp(world.tone.lip, 0.35)):Lerp(
+			Theme.paperDim:Lerp(world.deep, 0.5),
+			0.5
+		),
 		Visible = false,
 		ZIndex = 6,
 		Parent = parent,
 	}, {
-		Ui.corner(20),
 		Ui.stroke(4),
-		Ui.gradient(Theme.paper:Lerp(world.tone.lip, 0.35), Theme.paperDim:Lerp(world.deep, 0.5)),
-		Art.rim(20, 3, 0.55, world.tone.light) :: any,
 	})
 	Ui.floor(root) -- no chamber under it is meant
 	local content = Ui.frame({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = root })
@@ -96,10 +95,9 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		local banner = Ui.frame({
 			Name = "Banner",
 			Size = UDim2.new(1, 0, 0, hero),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = light:Lerp(face, 0.5),
 			Parent = content,
-		}, { Ui.corner(20), Ui.stroke(3), Ui.gradient(light, face), Art.rim(20, 3, 0.45) :: any })
-		Motion.drift(banner, 20, 8, 0.18)
+		}, { Ui.stroke(3) })
 		Chamber.picture(def, hero - 4, { Position = UDim2.fromOffset(4, 2), ZIndex = 3, Parent = banner })
 		Ui.fit(def.name, 28, {
 			Name = "Title",
@@ -155,7 +153,6 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 					Parent = content,
 				},
 				{
-					Ui.corner(12),
 					Ui.stroke(2, color, 0.55),
 					Icons.at(icon, 32, { Position = UDim2.fromOffset(4, 3) }),
 					Ui.fit(text, 24, {
@@ -261,7 +258,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 				if state == "poor" then
 					b.setText("Not enough Sugar")
 				elseif not Motion.plain then
-					Motion.glint(b.face, 12)
+					Motion.glint(b.face)
 				end
 				button = b
 			end

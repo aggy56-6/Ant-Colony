@@ -159,7 +159,7 @@ function Guide.light(layer: Frame, missed: () -> ()): Light
 			Ui.frame({
 				Position = UDim2.fromOffset(if i % 2 == 0 then -ROUND else 0, if i > 2 then -ROUND else 0),
 				Size = UDim2.fromOffset(ROUND * 2, ROUND * 2),
-			}, { Ui.round(), rim }),
+			}, { rim }),
 		})
 		corners[i] = { cell = cell, rim = rim }
 	end
@@ -248,10 +248,7 @@ type Way = { sign: string, x: number, y: number }
 -- `small`: a hint nobody has to follow, so it takes less room and leaves a gamepad's selection alone.
 function Guide.pointer(layer: Frame, small: boolean?): Pointer
 	local scale = if small then 0.55 else 1.25
-	local ring = Ui.frame(
-		{ Name = "Ring", Visible = false, ZIndex = 2, Parent = layer },
-		{ Ui.corner(ROUND) }
-	)
+	local ring = Ui.frame({ Name = "Ring", Visible = false, ZIndex = 2, Parent = layer }, {})
 	local rim = Ui.stroke(if small then 5 else 7, GOLD) :: UIStroke
 	rim.Parent = ring
 	local arrow = Ui.label("▼", 120 * scale, {

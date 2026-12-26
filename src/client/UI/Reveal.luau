@@ -13,7 +13,6 @@ local Court = require(Shared.Logic.Court)
 local Trove = require(Shared.Util.Trove)
 local Types = require(Shared.Types)
 local Actions = require(script.Parent.Actions)
-local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local EggView = require(script.Parent.EggView)
 local Icons = require(script.Parent.Icons)
@@ -96,7 +95,7 @@ local function roulette(show: Frame, queen: Types.QueenDef): number
 		BackgroundColor3 = Theme.soilDark,
 		ClipsDescendants = true,
 		Parent = show,
-	}, { Ui.corner(20), Ui.stroke(5, Theme.tones.honey.face), strip })
+	}, { Ui.stroke(5, Theme.tones.honey.face), strip })
 	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -104,20 +103,17 @@ local function roulette(show: Frame, queen: Types.QueenDef): number
 		BackgroundColor3 = Theme.tones.honey.light,
 		ZIndex = 3,
 		Parent = show,
-	}, { Ui.round(), Ui.stroke(3) })
+	}, { Ui.stroke(3) })
 	for i = 1, STRIP do
 		local shown = if i == LAND then queen else Queens.list[rng:NextInteger(1, #Queens.list)]
 		local tint = Cards.tint(shown.rarity)
 		Ui.frame({
 			Position = UDim2.fromOffset((i - 1) * CELL + 8, 12),
 			Size = UDim2.fromOffset(CELL - 16, CELL + 16),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(tint, 0.35):Lerp(Ui.shade(tint, -0.35), 0.5),
 			Parent = strip,
 		}, {
-			Ui.corner(16),
 			Ui.stroke(3.5),
-			Ui.gradient(Ui.shade(tint, 0.35), Ui.shade(tint, -0.35)),
-			Art.rim(16, 3, 0.35) :: any,
 			Icons.queen(shown.id, {
 				Position = UDim2.fromScale(0.06, 0.06),
 				Size = UDim2.fromScale(0.88, 0.7),
@@ -207,12 +203,10 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(470, 520),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Ui.shade(color, 0.4):Lerp(Ui.shade(color, -0.2), 0.5),
 			Parent = shade,
 		}, {
-			Ui.corner(28),
 			(if grand then Ui.glow(7) else Ui.stroke(5)) :: any,
-			Ui.gradient(Ui.shade(color, 0.4), Ui.shade(color, -0.2)),
 			pop,
 			Ui.frame({
 				AnchorPoint = Vector2.new(0.5, 0),
@@ -220,7 +214,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 				Size = UDim2.fromOffset(250, 250),
 				BackgroundColor3 = Theme.white,
 				BackgroundTransparency = 0.72,
-			}, { Ui.round() }),
+			}),
 			visitor.root,
 			Ui.fit(`{queen.name}, {queen.title}`, 34, {
 				Position = UDim2.fromOffset(20, 316),
@@ -258,8 +252,6 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = card,
 		}, 4.5)
-		Art.dress(card, color, 470, 520, { corner = 28, light = Vector2.new(0.5, 0.36), rim = 0.3 })
-		Motion.drift(card, 28, 5, 0.25)
 		local row = Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -18),

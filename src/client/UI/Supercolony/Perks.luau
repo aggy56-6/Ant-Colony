@@ -70,15 +70,9 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 			Ui.frame({
 				LayoutOrder = n,
 				Size = UDim2.fromOffset(44, 13),
-				BackgroundColor3 = Theme.white,
+				BackgroundColor3 = if n <= level then Theme.light else Theme.soilDark,
 				Parent = pips,
-			}, {
-				Ui.round(),
-				Ui.stroke(2.5),
-				if n <= level
-					then Ui.gloss(Theme.tones.leaf.light, Theme.tones.leaf.face)
-					else Ui.gradient(Theme.soilDark, Theme.soilDark),
-			})
+			}, { Ui.stroke(2.5) })
 		end
 		Ui.button(if cost then Format.short(cost) else "Complete", "leaf", {
 			AnchorPoint = Vector2.new(1, 0.5),

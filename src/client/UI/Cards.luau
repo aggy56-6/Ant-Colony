@@ -118,7 +118,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		elseif def.material or def.unit then ""
 		else Facts.headline(def).text
 	local chipRoom = if wide then width * 0.54 - 68 else width - PAD * 2 - 40
-	local chipHeight = math.clamp(Ui.room(sentence, chipRoom, "body") + 7, 29, if wide then 64 else 90)
+	local chipHeight = math.clamp(Ui.room(sentence, chipRoom) + 7, 29, if wide then 64 else 90)
 	-- Two facts share a row; both get a second line when the narrow one needs it.
 	local rowHeight = chipHeight
 	if
@@ -131,7 +131,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 	then
 		local other = Facts.building(def)[2]
 		local room = (width - PAD * 2 - 2) * 0.44 - 18
-		rowHeight = if other then math.clamp(Ui.room(other.text, room, "body") + 7, 29, 50) else 29
+		rowHeight = if other then math.clamp(Ui.room(other.text, room) + 7, 29, 50) else 29
 	end
 	wellHeight -= if wide then 0 else rowHeight - 29
 	-- A forager says on a line of its own who has to work there: that is part of its price.
@@ -146,17 +146,14 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		Name = "Well",
 		Position = UDim2.fromOffset(PAD, PAD),
 		Size = UDim2.fromOffset(wellWidth, wellHeight),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Ui.shade(color, -0.12):Lerp(Ui.shade(color, -0.6), 0.5),
 	}, {
-		Ui.corner(13),
 		Ui.stroke(3, Ui.shade(color, -0.7)),
-		Ui.gradient(Ui.shade(color, -0.12), Ui.shade(color, -0.6)),
 	})
 	if not Motion.plain then
 		Scenery.rays(
 			Ui.shade(color, 0.22),
 			wellWidth / wellHeight,
-			13,
 			Vector2.new(0.5, 0.55),
 			if best then 0.02 else nil,
 			{ Parent = well }
@@ -210,7 +207,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		BackgroundTransparency = 0.6,
 		Visible = false,
 		ZIndex = 4,
-	}, { Ui.corner(13) })
+	})
 
 	local NOTE = math.max(26, View.least + 11)
 	local noteText = Ui.label("", math.max(19, View.least), {
@@ -228,7 +225,7 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		Size = UDim2.fromOffset(0, NOTE),
 		Visible = false,
 		ZIndex = 6,
-	}, { Ui.round(), Ui.stroke(2.5), Ui.pad(0, 10, 0, 4), Ui.list("x", 3), noteText })
+	}, { Ui.stroke(2.5), Ui.pad(0, 10, 0, 4), Ui.list("x", 3), noteText })
 
 	local overlay = Ui.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 4 })
 	Cards.explain(def, {
@@ -335,7 +332,6 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 			ZIndex = 4,
 			Parent = overlay,
 		}, {
-			Ui.round(),
 			Icons.at("soldier", 29, { Position = UDim2.fromOffset(3, 1) }) :: any,
 			Ui.fit(`x{def.squad or 1}`, 21, {
 				Position = UDim2.fromOffset(34, 3),
@@ -348,29 +344,34 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		{ Name = "Print", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 0 },
 		{}
 	)
-	local root = Ui.frame({ LayoutOrder = order, BackgroundColor3 = Theme.white }, {
-		Ui.corner(18),
-		Ui.gradient(Ui.shade(color, 0.3), Ui.shade(color, -0.45)),
-		(if best then Ui.glow(4.5) else Ui.stroke(4)) :: any,
-		pattern :: GuiObject,
-		Art.rim(18, 3, 0.4),
-		well,
-		dim,
-		overlay,
-		model,
-		Ui.pill(def.rarity, 16, Ui.shade(color, -0.45), { Position = UDim2.fromOffset(4, 4), ZIndex = 6 }) :: any,
-		Kinds.tag(def, wellWidth * 0.62, { Position = UDim2.fromOffset(4, 34), ZIndex = 6 }),
-		badge,
-		Ui.fit(def.name, if wide then 33 else 27, {
-			Position = UDim2.fromOffset(textX, textY),
-			Size = UDim2.fromOffset(textWidth, if wide then 38 else 31),
-			ZIndex = 3,
-		}, 3),
-		chips,
-		footer,
-		stamp,
-		note,
-	})
+	local root = Ui.frame(
+		{ LayoutOrder = order, BackgroundColor3 = Ui.shade(color, 0.3):Lerp(Ui.shade(color, -0.45), 0.5) },
+		{
+			(if best then Ui.glow(4.5) else Ui.stroke(4)) :: any,
+			pattern :: GuiObject,
+			well,
+			dim,
+			overlay,
+			model,
+			Ui.pill(
+				def.rarity,
+				16,
+				Ui.shade(color, -0.45),
+				{ Position = UDim2.fromOffset(4, 4), ZIndex = 6 }
+			) :: any,
+			Kinds.tag(def, wellWidth * 0.62, { Position = UDim2.fromOffset(4, 34), ZIndex = 6 }),
+			badge,
+			Ui.fit(def.name, if wide then 33 else 27, {
+				Position = UDim2.fromOffset(textX, textY),
+				Size = UDim2.fromOffset(textWidth, if wide then 38 else 31),
+				ZIndex = 3,
+			}, 3),
+			chips,
+			footer,
+			stamp,
+			note,
+		}
+	)
 	if wide then
 		Ui.fit(
 			power or def.desc,
@@ -388,10 +389,8 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		)
 	end
 	if not Motion.plain then
-		Motion.pattern(pattern, "•", 24, 0.88, width - 20, height - 24)
 	end
 	if best or SHINY[def.rarity] then
-		Motion.drift(root, 18, 6, 0.2)
 	end
 	local sparkles = SPARKLES[def.rarity]
 	if sparkles then
@@ -457,14 +456,13 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 			if text then
 				local tone = Theme.tones[toneName or "stone"]
 				stampText.Text, under.Text = text, line or ""
-				(stamp:FindFirstChildOfClass("UIGradient") :: UIGradient).Color =
-					ColorSequence.new(tone.face, tone.lip)
+				stamp.BackgroundColor3 = tone.face
 			end
 		end,
 		cheer = function(text: string)
 			size.kick(7)
 			turn.kick(1500)
-			Motion.burst(well, Theme.spark, 13)
+			Motion.burst(well, Theme.spark)
 			Motion.float(root, function()
 				return Ui.label(text, 46, {
 					AnchorPoint = Vector2.new(0.5, 0.5),

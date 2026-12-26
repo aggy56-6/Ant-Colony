@@ -36,7 +36,6 @@ function PassCard.show(layer: Frame, pass: Shop.Pass, text: string, see: () -> (
 		Parent = layer,
 	}, {
 		pop,
-		Ui.corner(20),
 		rim,
 		Icons.view(Passes.icon[pass.key] or "gift", {
 			Position = UDim2.fromOffset(10, 4),

@@ -154,7 +154,7 @@ local function put(slot: string)
 		BackgroundColor3 = Theme.ink,
 		BackgroundTransparency = 0.15,
 		Parent = gui,
-	}, { Ui.corner(14), Ui.stroke(3, GLOW) })
+	}, { Ui.stroke(3, GLOW) })
 	Ui.fit("Group gift", 26, {
 		Position = UDim2.fromScale(0.05, 0.05),
 		Size = UDim2.fromScale(0.9, 0.38),

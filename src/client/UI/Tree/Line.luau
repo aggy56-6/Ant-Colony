@@ -35,7 +35,7 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 		Visible = false,
 		ZIndex = 5,
 		Parent = parent,
-	}, { Ui.corner(16), Ui.stroke(3, Theme.tones.dew.lip) })
+	}, { Ui.stroke(3, Theme.tones.dew.lip) })
 	Ui.floor(strip)
 	local inLine = Ui.frame({
 		Position = UDim2.fromOffset(HEADING + 14, 4),
@@ -116,7 +116,6 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 				BackgroundTransparency = 0.25,
 				Parent = body,
 			}, {
-				Ui.corner(13),
 				Ui.stroke(2.5, Theme.tones.dew.lip),
 				Ui.fit(def.name, if View.compact then 25 else 19, {
 					Position = UDim2.fromOffset(9, 3),
@@ -156,7 +155,6 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 			end)
 			local tone = Worlds.list[def.branch].tone
 			Ui.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = tone.lip, Parent = body }, {
-				Ui.corner(12),
 				Ui.stroke(2.5),
 				Ui.fit(`{i}. {def.name}`, if View.compact then 22 else 19, {
 					Position = UDim2.fromOffset(7, 3),

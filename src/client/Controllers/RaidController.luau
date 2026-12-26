@@ -90,7 +90,6 @@ local function mark(id: string, raid: Types.PublicRaid)
 		BackgroundColor3 = if raid.level then Raids.rank(raid.level).color else Theme.tones.berry.face,
 		Parent = gui,
 	}, {
-		Ui.round(),
 		Ui.stroke(4, Theme.white),
 		Icons.view("swarm", {
 			AnchorPoint = Vector2.new(0.5, 0.5),

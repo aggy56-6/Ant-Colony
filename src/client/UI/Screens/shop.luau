@@ -110,7 +110,7 @@ local function codes(ctx: Window.Context)
 		BackgroundTransparency = 0.35,
 		ZIndex = 3,
 		Parent = box,
-	}, { Ui.corner(18) })
+	})
 	local input = Ui.input("Type it here", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 24, 1, -24),
@@ -265,7 +265,7 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	Art.ribbon(words[1], TONE[ctx.tab], 236, {
 		Position = UDim2.fromOffset(HERO + 10, -13),
 		Parent = card,
-	}, words[2])
+	})
 	Ui.title(string.upper(def.name), 48, "gold", {
 		Position = UDim2.fromOffset(HERO, 23),
 		Size = UDim2.fromOffset(textWidth, 50),
@@ -291,13 +291,13 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	-- Two by two where each fits on one line, otherwise under each other on as many lines as needed.
 	local columns = if #facts > 1 and not View.compact then 2 else 1
 	for i = 1, math.min(4, #facts) do
-		if columns == 2 and Ui.room(facts[i].text, math.floor((textWidth - 8) / 2) - 38, "body") > 28 then
+		if columns == 2 and Ui.room(facts[i].text, math.floor((textWidth - 8) / 2) - 38) > 28 then
 			columns = 1
 		end
 	end
 	local w, down = math.floor((textWidth - 8 * (columns - 1)) / columns), 0
 	for i = 1, math.min(4, #facts) do
-		local tall = math.max(34, Ui.room(facts[i].text, w - 38, "body") + 6)
+		local tall = math.max(34, Ui.room(facts[i].text, w - 38) + 6)
 		if down + tall > 84 then
 			break
 		end
@@ -312,7 +312,7 @@ local function banner(ctx: Window.Context, choice: Pick, width: number, parent: 
 	end
 
 	card.Parent = parent
-	if #facts <= columns and down <= 41 and Ui.room(facts[1].text, w - 38, "body") <= 30 then
+	if #facts <= columns and down <= 41 and Ui.room(facts[1].text, w - 38) <= 30 then
 		Ui.fit(def.desc, 23, {
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Position = UDim2.fromOffset(0, 41),
@@ -437,7 +437,6 @@ local function promises(ctx: Window.Context, height: number, parent: Instance)
 			BackgroundColor3 = Theme.soil,
 			Parent = body,
 		}, {
-			Ui.corner(14),
 			Ui.stroke(3),
 			Icons.at(icon, 38, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0) }) :: any,
 			label,
@@ -528,7 +527,7 @@ local function department(ctx: Window.Context)
 		delivery.set(1 - left / Game.SHOP_RESTOCK, `New stock in {Format.time(left)}`)
 		if State.me.shop.restockAt ~= due then
 			due = State.me.shop.restockAt
-			Motion.burst(delivery.root, Theme.spark, 11)
+			Motion.burst(delivery.root, Theme.spark)
 		end
 	end)
 	Ui.label("Buy", 22, {
@@ -822,16 +821,17 @@ end
 
 return {
 	title = "Shop",
+	style = "shop",
 	icon = "shop",
 	spends = "sugar",
 	tabs = {
-		{ id = "foragers", tone = TONE.foragers, sign = "•", label = "Foragers", icon = "m:seeds" },
-		{ id = "chambers", tone = TONE.chambers, sign = "o", label = "Chambers", icon = "home" },
-		{ id = "barracks", tone = TONE.barracks, sign = "x", label = "Barracks", icon = "soldier" },
-		{ id = "special", tone = TONE.special, sign = "*", label = "Special", icon = "queens" },
-		{ id = "decor", tone = TONE.decor, sign = "+", label = "Decor", icon = "m:leaves" },
-		{ id = "passes", tone = TONE.passes, sign = "x", label = "Passes", icon = "robux" },
-		{ id = "codes", tone = TONE.codes, sign = "?", label = "Codes", icon = "gift" },
+		{ id = "foragers", label = "Foragers", icon = "m:seeds" },
+		{ id = "chambers", label = "Chambers", icon = "home" },
+		{ id = "barracks", label = "Barracks", icon = "soldier" },
+		{ id = "special", label = "Special", icon = "queens" },
+		{ id = "decor", label = "Decor", icon = "m:leaves" },
+		{ id = "passes", label = "Passes", icon = "robux" },
+		{ id = "codes", label = "Codes", icon = "gift" },
 	},
 	tabOf = function(detail) -- { pass = key } shows that pass
 		return if type(detail) == "table" and detail.pass then "passes" else nil

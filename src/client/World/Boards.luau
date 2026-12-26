@@ -76,14 +76,14 @@ function Boards.prices(part: BasePart)
 			Size = UDim2.fromScale(0.47, 0.875 / perColumn - 0.006),
 			BackgroundColor3 = if slot % 2 == 0 then Theme.soil else Theme.soilDark,
 			Parent = gui,
-		}, { Ui.corner(8) })
+		})
 		Ui.frame({
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 8, 0.5, 0),
 			Size = UDim2.fromOffset(26, 26),
 			BackgroundColor3 = def.color,
 			Parent = row,
-		}, { Ui.round(), Ui.stroke(3) })
+		}, { Ui.stroke(3) })
 		cell(def.name, 32, 0.1, 0.42, Enum.TextXAlignment.Left, row)
 		rows[def.id] = {
 			price = cell("", 32, 0.53, 0.23, Enum.TextXAlignment.Right, row),
@@ -151,7 +151,7 @@ function Boards.leaders(part: BasePart)
 			Size = UDim2.fromScale(0.94, 0.115),
 			BackgroundColor3 = if i == 1 then Theme.tones.honey.lip else Theme.soil,
 			Parent = gui,
-		}, { Ui.corner(12) })
+		})
 		cell(tostring(i), 44, 0.02, 0.09, Enum.TextXAlignment.Center, root)
 		local cells = {}
 		for j, c in columns do

@@ -171,7 +171,7 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 					Size = UDim2.fromOffset(15, 15),
 					BackgroundColor3 = if gone then Theme.tones.honey.light else Theme.tones.dew.lip,
 					Parent = list,
-				}, { Ui.round(), Ui.stroke(3) })
+				}, { Ui.stroke(3) })
 			end
 		end
 	end
@@ -193,14 +193,11 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 		local face = Ui.frame({
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = tone.light:Lerp(if done or next then tone.face else tone.lip, 0.5),
 			Parent = body,
 		}, {
-			Ui.corner(26),
 			(if next then Ui.glow(6, "gold") else Ui.stroke(4)) :: any,
-			Ui.gradient(tone.light, if done or next then tone.face else tone.lip),
 		})
-		Art.rim(26, 4, 0.3).Parent = face
 		local ring = Ui.frame({
 			Name = "Ring",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -208,7 +205,7 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 			Size = UDim2.new(1, 14, 1, 14),
 			Visible = false,
 			Parent = body,
-		}, { Ui.corner(32), Ui.stroke(4, Theme.white) })
+		}, { Ui.stroke(4, Theme.white) })
 		rings[i] = ring
 		local prizes = Prestige.prizes(i)
 		for k, prize in prizes do
@@ -228,13 +225,11 @@ local function roadmap(page: Frame, y: number, width: number, height: number)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(12, 12),
 			Size = UDim2.fromOffset(42, 42),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = tone.light:Lerp(tone.face, 0.5),
 			ZIndex = 6,
 			Parent = body,
 		}, {
-			Ui.round(),
 			Ui.stroke(3.5),
-			Ui.gradient(tone.light, tone.face),
 			Ui.fit(tostring(i), 28, {
 				Position = UDim2.fromOffset(3, 3),
 				Size = UDim2.new(1, -6, 1, -6),
@@ -549,9 +544,9 @@ return {
 	width = 1100,
 	height = 660,
 	tabs = {
-		{ id = "now", label = "Prestige", icon = "prestige", tone = "honey", sign = "!" },
-		{ id = "roadmap", label = "Roadmap", icon = "gift", tone = "leaf", sign = "*" },
-		{ id = "changes", label = "Changes", icon = "prestige", tone = "plum", sign = "+" },
+		{ id = "now", label = "Prestige", icon = "prestige" },
+		{ id = "roadmap", label = "Roadmap", icon = "gift" },
+		{ id = "changes", label = "Changes", icon = "prestige" },
 	},
 	build = build,
 } :: Window.Screen

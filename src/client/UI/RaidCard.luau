@@ -44,7 +44,6 @@ function RaidCard.show(layer: Frame, info: Info, done: () -> ()): Card
 		BackgroundTransparency = 0.3,
 		Parent = root,
 	}, {
-		Ui.corner(20),
 		Ui.stroke(3, tone.light, 0.1),
 		Ui.fit(info.title, 25, {
 			Name = "Title",

@@ -273,7 +273,7 @@ local function build(ctx: Window.Context)
 					AnchorPoint = Vector2.new(0.5, 0),
 					Position = UDim2.new(if info.star then 0.72 else 0.5, 0, 0, -16),
 					Parent = card,
-				}, if now then "gold" else nil)
+				})
 			elseif big and not taken then
 				Motion.twinkle(card, 6)
 			end
@@ -320,6 +320,7 @@ end
 
 return {
 	title = "Daily Rewards",
+	style = "matchbox",
 	icon = "calendar",
 	width = 1180,
 	height = 700,

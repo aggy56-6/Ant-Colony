@@ -30,7 +30,6 @@ function Plus.button(currency: "sugar" | "amber", size: number, hit: Vector2, pr
 		BackgroundTransparency = 0,
 		Parent = button,
 	}, {
-		Ui.corner(size * 0.3),
 		Ui.stroke(3),
 		Ui.label("+", size * 0.88, {
 			Size = UDim2.fromScale(1, 0.94),
