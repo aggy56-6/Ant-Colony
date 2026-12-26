@@ -20,11 +20,13 @@ local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
+local Kinds = require(UI.Kinds)
 local Marks = require(UI.Marks)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Passes = require(UI.Passes)
 local Store = require(UI.Store)
+local TextFit = require(UI.TextFit)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -529,6 +531,39 @@ local function prices(
 		end
 end
 
+-- The other facts about the one on top, on one line under what it does: as many as there is room for.
+local function more(def: Types.BuildingDef, line: TextLabel, room: number, height: number): Frame
+	local size = if View.compact then 22 else 17
+	local row = Ui.frame({
+		Name = "More",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = line.Position + UDim2.new(0, 0, line.Size.Y.Scale, line.Size.Y.Offset + 4),
+		Size = UDim2.fromOffset(room, size + 4),
+		ZIndex = 3,
+	}, { Ui.list("x", 5) })
+	local rest = line.Size.Y.Scale * height + line.Size.Y.Offset - size - 4
+	if Ui.room(Cards.line(def), room) > rest then
+		return row -- a whole sentence needs the place
+	end
+	line.Size -= UDim2.fromOffset(0, size + 4)
+	local x = 0
+	for i, fact in Cards.more(def) do
+		local wide = math.ceil(TextFit.width(fact.text, size) / TextFit.WIDE) + 6
+		if x + size + 9 + wide > room then
+			break
+		end
+		x += size + 9 + wide + 15
+		Ui.frame({ LayoutOrder = i, Size = UDim2.fromOffset(size + 9 + wide, size + 4), Parent = row }, {
+			Art.sign(fact.icon, size + 4) :: any,
+			Ui.fit(fact.text, size, {
+				Position = UDim2.fromOffset(size + 9, 0),
+				Size = UDim2.new(1, -size - 9, 1, 0),
+			}),
+		})
+	end
+	return row
+end
+
 type Feature = { show: (Types.BuildingDef?) -> (), paint: () -> (), button: () -> GuiObject? }
 -- The best one, alone on top: its den at the left, all there is to say and the price at the right.
 local function feature(width: number, height: number, parent: Instance): Feature
@@ -591,17 +626,10 @@ local function feature(width: number, height: number, parent: Instance): Feature
 			Size = UDim2.fromOffset(wide - 8, if View.compact then 27 else 22),
 			ZIndex = 5,
 		}, { Ui.list("x", 5, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
-		local gain = if def.material
-			then `{Format.short(Facts.earns(def))} Sugar/min`
-			elseif def.unit and def.amber then Facts.headline(def).text
-			else nil
-		if gain then
+		local gain, sign = Cards.floor(def)
+		if gain and sign then
 			local size = if View.compact then 23 else 18
-			Art.sign(
-				if def.material then "m:" .. def.material else "soldier",
-				size + 4,
-				{ LayoutOrder = 1, Parent = floor }
-			)
+			Art.sign(sign, size + 4, { LayoutOrder = 1, Parent = floor })
 			Ui.label(gain, size, {
 				LayoutOrder = 2,
 				AutomaticSize = Enum.AutomaticSize.X,
@@ -643,6 +671,20 @@ local function feature(width: number, height: number, parent: Instance): Feature
 			}),
 			line,
 			footer,
+		})
+		if def.kind == "special" then
+			Kinds.tag(
+				def,
+				wide - 20,
+				{ Position = UDim2.fromOffset(PAD + 10, PAD + 10), ZIndex = 5, Parent = root }
+			)
+		end
+		more(def, line, width - x - PAD, height).Parent = root
+		Cards.explain(def, {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromOffset(PAD + 12, PAD + inner - (if View.compact then 44 else 36)),
+			ZIndex = 7,
+			Parent = root,
 		})
 		local size = Motion.spring(root, 1, 2.6, 0.4, function(value)
 			grow.Scale = value
@@ -1038,7 +1080,8 @@ local function department(ctx: Window.Context)
 
 	-- Puts one card up and says how to bring it up to date.
 	local function shelf(def: Types.BuildingDef): Shelf
-		local card = Cards.building(def, 0, cell, { height = height, lines = lines })
+		local card =
+			Cards.building(def, 0, cell, { height = height, lines = lines, kind = kind == "special" })
 		card.root.Name = "Item_" .. def.id
 		local button, bring = prices(def, card.footer, 30, card.cheer)
 		local auto: Ui.Button? = nil
@@ -1144,7 +1187,7 @@ local function build(ctx: Window.Context)
 	if ctx.tab == "codes" then
 		codes(ctx)
 	elseif ctx.tab == "passes" then
-		Passes.build(ctx)
+		Passes.build(ctx, "SHOP")
 	else
 		department(ctx)
 	end

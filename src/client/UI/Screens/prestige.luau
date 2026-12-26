@@ -106,7 +106,7 @@ local function walk(page: Frame, width: number, ground: number): () -> ()
 		big.Text = if ready then "It's time!" else Format.short(math.min(earned, need))
 		small.Text = if ready
 			then `You sold goods for {Format.short(need)} Sugar`
-			else `of {Format.short(need)} Sugar from goods sold`
+			else `of {Format.short(need)} Sugar from goods sold ({math.floor(share * 100)}%)`
 		crew.Visible = late
 		for i, one in crew:GetChildren() do
 			(one :: GuiObject).Visible = ready or i <= 2

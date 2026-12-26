@@ -1972,9 +1972,8 @@ local function stage(shot, size, still)
 	local env = h:env("client", player)
 	h:service("UserInputService")._props.TouchEnabled = size[3]
 	h:service("UserInputService")._props.KeyboardEnabled = not size[3]
-	if shot.bar then -- how far Roblox's own buttons reach into its bar
-		h:service("GuiService")._props.TopbarInset = roblox.Rect.new(shot.bar, 0, size[1], 58)
-	end
+	-- how far Roblox's own buttons reach into its bar
+	h:service("GuiService")._props.TopbarInset = roblox.Rect.new(shot.bar or 164, 0, size[1], 58)
 	local client = "StarterPlayer/StarterPlayerScripts/Client/"
 	local State = h:find(client .. "State", env)
 	State.me, State.world = fake(h, function(path)

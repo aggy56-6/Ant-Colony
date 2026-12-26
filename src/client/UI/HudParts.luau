@@ -1,6 +1,5 @@
 --!strict
 -- What the main screen is built of: small cards, and flat marks with a word under them.
-local GuiService = game:GetService("GuiService")
 local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
@@ -20,14 +19,14 @@ local MARGIN = 14
 -- Where the cards are on this screen; cards and lessons keep clear of it.
 function HudParts.measure(): Measures
 	local compact = View.compact
-	local taken = GuiService.TopbarInset.Min.X / View.scale + 8
-	local drop = if View.width - taken < 960 then View.top else 0
+	local taken = View.bar + 12
+	local drop = if View.width - taken < 984 then View.top else 0
 	return {
 		drop = drop,
 		start = if drop > 0 then MARGIN else math.max(MARGIN, taken),
 		ceiling = drop + (if compact then 82 else 74),
-		goal = if compact then 46 else 54,
-		ground = if compact then 104 else 118,
+		goal = if compact then 56 else 62,
+		ground = if compact then 114 else 130,
 	}
 end
 

@@ -20,12 +20,16 @@ On phones a window fills the screen and the main screen hides behind it.
 - The Shop: one large "Best you can buy" (or "Save up for this") on top, then a shelf for each rarity, best in stock first, what is not here today after it and "Not learned yet" last. The row of rarities above the list stays in place and jumps to a shelf.
 - The player's luck stands where it counts: `Cards.luck` in the shop (well included) and at the court.
 - Rarity shows wherever a building, soldier or queen shows: its colour (`Cards.tint`, printed `Theme.prints`) and, where it fits, its word (`Cards.word`).
+- What sort of building it is shows wherever sorts are mixed: `Kinds.tag` under the rarity, or its word across from it on small labels (`Loot.tile`). A tab or shelf that says so already is enough. The floor of a den has the one number that counts for its sort (`Cards.floor`), the building on top of the Shop all of them.
 - Rewards have an order: what somebody comes back for is large (days 2, 4 and 7), the rest is quiet.
 - No boxes in boxes. A name needs no plate and a number no pill.
 
 ## The main screen
 - No bars from edge to edge: each group is a small card of its own (`HudParts.card`, a dark rim round earth or the dark tone of what it is about) and the yard shows between them.
-- Top: wallet, Buy / My Mound / Sell with the goal under them, goods, leaderboard. Left edge: the menus, one column, on a phone two that end over the thumbstick. Right edge: More Land, Auto Sell, Auto Collect on top of each other. Bottom: counts, tools and buildings, Attack, Run.
+- Top: wallet, one block of Buy / My Mound / Sell with the goal hanging from it, leaderboard. Left edge: the menus, one column, on a phone two that end over the thumbstick, with the player's rank as the sixth. Right edge: More Land, Auto Sell, Auto Collect on top of each other. Bottom: the goods over the counts (on a phone the goods are beside Sell), tools and buildings, Attack, Run.
+- Nothing of ours lies where Roblox has its own buttons: `View.bar` is their width. Roblox says 0 at the very start, so a usual width stands in, and the interface is built anew once the real one is known.
+- A building on the hotbar shows its key, model, rarity, count, name and kind (`Kinds.tag`).
+- What the interface before the redesign told a player, the new one tells too: compare with commit `a915e9f` before dropping anything.
 - `HudParts.measure()` says how far the cards reach (`ceiling`, `ground`); lessons and notices keep clear of that.
 - Over a window the lesson's goal and "Later" stand beside the card, not on the window's tabs. Its blocks have a light outline within a dark one.
 

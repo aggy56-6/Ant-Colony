@@ -50,6 +50,8 @@ local KINDS: { [string]: string } = {
 	Picnic = "picnic",
 	Home = "home",
 }
+-- The colour of how hard a quest is
+local HARD: { [string]: string } = { Easy = "leaf", Medium = "dew", Hard = "berry", Insane = "plum" }
 local GEMS = 6 -- fly to the wallet with every claim
 
 ---------------------------------------------------------------- shared pieces
@@ -176,6 +178,7 @@ type Row = {
 	state: "claimed" | "ready" | "open",
 	note: string?, -- in place of a button that has nothing to do
 	press: ((Ui.Button) -> ())?,
+	tier: string?, -- how hard it is
 }
 -- One quest: its picture, words, a thin bar, Amber and a button. Returns the bar.
 local function row(parent: Instance, r: Row): Ui.Bar
@@ -200,6 +203,21 @@ local function row(parent: Instance, r: Row): Ui.Bar
 		}) :: GuiObject,
 		bar.root,
 	})
+	if r.tier then -- on the foot of the picture
+		local tone = Theme.tones[HARD[r.tier] or "stone"]
+		local tall = math.max(17, View.least) + 5
+		Ui.fit(r.tier, tall - 5, {
+			Name = "Tier",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromOffset(0, r.height),
+			Size = UDim2.fromOffset(r.height, tall),
+			BackgroundColor3 = if over then Theme.tones.stone.lip else tone.lip,
+			BackgroundTransparency = 0,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 5,
+			Parent = card,
+		})
+	end
 	pay(card, r.amber, 182)
 	local place = {
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -314,6 +332,7 @@ local function daily(ctx: Window.Context)
 				height = rowHeight,
 				icon = KINDS[def.filter or ""] or KINDS[def.metric] or "quests",
 				text = Facts.questText(def),
+				tier = def.difficulty,
 				amber = Facts.questAmber(State.me, def.amber),
 				state = if slot.claimed then "claimed" elseif done then "ready" else "open",
 				press = function(button)
@@ -439,7 +458,7 @@ local function hourly(ctx: Window.Context)
 				bars[i] = row(listing, {
 					order = i,
 					height = tall,
-					icon = def.icon,
+					icon = if slot.arg then "m:" .. slot.arg else def.icon,
 					tone = def.tone,
 					text = Facts.hourlyText(slot),
 					amber = Facts.questAmber(State.me, def.amber),

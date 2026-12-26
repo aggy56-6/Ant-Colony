@@ -76,6 +76,11 @@ local function build(ctx: Window.Context)
 			ZIndex = 5,
 			Parent = print,
 		})
+		Kinds.tag(def, inner, {
+			Position = UDim2.fromOffset(EDGE, EDGE + 34),
+			ZIndex = 5,
+			Parent = label.root,
+		})
 		local size = math.min(inner, picture - 6)
 		Model3D.building(def.id, Cards.colonyColor(), {
 			AnchorPoint = Vector2.new(0.5, 1),

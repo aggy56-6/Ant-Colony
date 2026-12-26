@@ -13,6 +13,7 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
+local Facts = require(UI.Facts)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
@@ -48,8 +49,16 @@ local function build(ctx: Window.Context)
 			local def = Buildings.get(item.id)
 			present[item.id] = true
 			if not entries[item.id] then
-				local card =
-					Cards.building(def, i, cell, { height = height, lines = if View.compact then 86 else 80 })
+				local card = Cards.building(
+					def,
+					i,
+					cell,
+					{ height = height, lines = if View.compact then 112 else 98 }
+				)
+				local compared = Facts.compare(def)
+				if compared then -- how good the soldiers are, for who knows the others
+					card.setLine(`{Cards.line(def)}\n{compared.text}`)
+				end
 				local coin, bright = Cards.coin("amber", 30)
 				local buy = Ui.button(
 					tostring(item.amber),

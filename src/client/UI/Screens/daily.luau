@@ -38,6 +38,12 @@ local function special(me: any, ready: boolean): (number, number)
 	error("the calendar has no special day")
 end
 
+-- What a star does, while the button on its label leaves no room for that. The labels say when the next one comes.
+local function promise(index: number): string?
+	local day = Daily.days[index]
+	return if day.star and not Daily.instead(day, State.me) then day.star else nil
+end
+
 -- A name on two lines, split where the letters stay largest.
 local function split(name: string): { string }
 	local words = name:split(" ")
@@ -76,6 +82,7 @@ local function build(ctx: Window.Context)
 		-- After the last claim of a round the calendar shows it complete until tomorrow.
 		local round = if not ready and next == 1 and me.daily.claimed > 0 then last + 1 else next
 		local coming, wait = special(me, ready)
+		local tomorrow = if ready then round + 1 else round
 
 		local function claim(card: Frame, inks: string, props: Ui.Props)
 			props.Name, props.TextSize, props.ZIndex, props.Parent = "Glint", 30, 6, card
@@ -172,6 +179,8 @@ local function build(ctx: Window.Context)
 			})
 			if taken then
 				stamp(card, ordinary / 2, at + tall / 2, math.min(inner - 10, 132))
+			elseif i == tomorrow then
+				tag(print, "TOMORROW", label.ink)
 			elseif now then
 				tag(print, "TODAY", label.ink)
 				claim(card, "print", {
@@ -349,7 +358,7 @@ local function build(ctx: Window.Context)
 		local when = if days == 1 then "tomorrow" else `in {days} days`
 		if ready then
 			timer.Text = if Daily.days[first].building
-				then `{Loot.dayName(first)} is ready for you!  Then {name} {when}`
+				then `{Loot.dayName(first)} is ready for you!  {promise(first) or `Then {name} {when}`}`
 				else `Today's reward is ready!  {name} {when}`
 		else
 			local left = Format.time((Daily.today(now) + 1) * 86400 - now)

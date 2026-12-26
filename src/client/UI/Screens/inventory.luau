@@ -112,7 +112,14 @@ local function permanentTab(ctx: Window.Context)
 			entries[id] = entry
 			local card = entry.card
 			card.setCorner(if copies.count > 1 then "x" .. copies.count else nil)
-			card.setFloor(if copies.placed > 0 and copies.stashed > 0 then `{copies.placed} placed` else nil)
+			if copies.placed > 0 and copies.stashed > 0 then
+				card.setFloor(`{copies.placed} placed`)
+			elseif def.material or not (def.unit or def.workers) then
+				card.setFloor(Cards.floor(def, true))
+			else -- the line below says how long it takes to stand
+				local fact = Facts.headline(def)
+				card.setFloor(fact.text, fact.icon)
+			end
 			entry.place.setEnabled(copies.stashed > 0)
 			entry.place.setText(if copies.stashed > 0 then "Place" else "In your colony")
 			-- of the next one to be placed; of those that all stand, whether they would be back at once

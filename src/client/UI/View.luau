@@ -1,14 +1,17 @@
 --!strict
 -- Screen metrics. The interface is laid out in virtual pixels: 1600x900 on a desktop, about 1353x625 on a phone.
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
 local TOPBAR = 58 -- real pixels used by the Roblox top bar
+local BUTTONS = 164 -- real pixels its menu and chat buttons take at the left, while Roblox has not said yet
 local LEGIBLE = 9 -- real pixels; a phone's are fine enough to read letters this high
 local View = {
 	scale = 1,
 	width = 1600,
 	height = 900,
 	top = 48, -- virtual height of the top bar
+	bar = 164, -- virtual width of Roblox's own buttons in it, from the left: nothing of ours may lie there
 	compact = false, -- controls grow so they stay at least 44 real pixels
 	touch = 54, -- standard control height
 	-- The largest window: the middle of the screen, with the menus and counters around it left in sight.
@@ -36,15 +39,20 @@ function View.update(size: Vector2): boolean
 		View.jumpSize = 0
 	end
 	jump = math.ceil(jump / scale)
+	-- At the very start Roblox says 0, although its buttons come a moment later.
+	local taken = GuiService.TopbarInset.Min.X
+	local bar = math.ceil((if taken > 0 then taken else BUTTONS) / scale)
 	local changed = scale ~= View.scale
 		or compact ~= View.compact
 		or jump ~= View.jump
 		or size.X / scale ~= View.width
 		or size.Y / scale ~= View.height
+		or bar ~= View.bar
 	View.scale = scale
 	View.width = size.X / scale
 	View.height = size.Y / scale
 	View.top = TOPBAR / scale
+	View.bar = bar
 	View.compact = compact
 	View.touch = if compact then 74 else 54
 	View.jump = jump

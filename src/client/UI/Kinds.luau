@@ -114,7 +114,7 @@ function Kinds.tag(def: Types.BuildingDef, room: number, props: Ui.Props?, bare:
 	local band = Ui.frame({
 		Name = "Kind",
 		Size = UDim2.fromOffset(math.min(room, words + (if pictured then tall - 4 else 0)), tall),
-		BackgroundColor3 = tone.face:Lerp(tone.lip, 0.35),
+		BackgroundColor3 = Ui.under(tone.face:Lerp(tone.lip, 0.35)),
 	}, {
 		Ui.fit(kind.name, size, {
 			Position = UDim2.fromOffset(if pictured then tall + 1 else 4, 1),

@@ -8,6 +8,7 @@ local Client = script.Parent.Parent
 local State = require(Client.State)
 local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
+local Units = require(Shared.Config.Units)
 local Types = require(Shared.Types)
 local Well = require(Shared.Logic.Well)
 local Format = require(Shared.Util.Format)
@@ -246,17 +247,21 @@ function Cards.strip(icon: string?, color: Color3, height: number, props: Ui.Pro
 	return strip
 end
 
--- A clock in the sky, between the title and the money. `read` gives its words and how far it is, 0 to 1.
-function Cards.clock(ctx: Window.Context, rail: boolean, title: string, read: () -> (string, number))
+-- One line in the sky, between the title and the money.
+function Cards.sky(ctx: Window.Context, rail: boolean, title: string, icon: string, color: Color3): Strip
 	local left = Cards.beside(ctx, rail, title)
 	local right = ctx.width + 12 - 378
-	local strip = Cards.strip("clock", Theme.tones.dew.lip, 40, {
-		Name = "Clock",
+	return Cards.strip(icon, color, 40, {
+		Name = "Sky",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(right, -81),
 		Size = UDim2.fromOffset(math.min(236, right - left), 40),
 		Parent = ctx.body,
 	})
+end
+-- A clock there. `read` gives its words and how far it is, 0 to 1.
+function Cards.clock(ctx: Window.Context, rail: boolean, title: string, read: () -> (string, number))
+	local strip = Cards.sky(ctx, rail, title, "clock", Theme.tones.dew.lip)
 	ctx.tick(function()
 		local text, share = read()
 		strip.label.Text = text
@@ -516,10 +521,51 @@ function Cards.line(def: Types.BuildingDef, brief: boolean?): string
 	return if brief then Kinds.of(def).does else def.desc
 end
 
+-- What stands on the floor of a building's den: the number that counts for its kind, with its picture.
+function Cards.floor(def: Types.BuildingDef, brief: boolean?): (string?, string?)
+	if def.material then
+		return `{Format.short(Facts.earns(def))} Sugar/min`, "m:" .. def.material
+	elseif def.unit then
+		if def.amber then
+			return Facts.headline(def).text, "soldier"
+		end
+		return `{Format.short(Units.byId[def.unit].hp)} health`, "heart"
+	elseif def.tag == "storage" or def.aura then
+		local fact = Facts.headline(def)
+		return fact.text, fact.icon
+	elseif not brief and def.buildTime > 0 then
+		return `{Format.time(def.buildTime)} to dig`, "shovel"
+	end
+	return nil, nil
+end
+-- What else a buyer wants to know, beside the line and the floor.
+function Cards.more(def: Types.BuildingDef): { Facts.Fact }
+	local shown, out, room = { [(Cards.floor(def)) or ""] = true }, {}, nil :: Facts.Fact?
+	for i, fact in Facts.building(def) do
+		if
+			not shown[fact.text]
+			and fact.icon ~= "sugar"
+			and fact.icon ~= "worker"
+			and (i > 1 or def.material ~= nil)
+		then
+			if def.material and fact.icon == "stash" then
+				room = fact
+			else
+				table.insert(out, fact)
+			end
+		end
+	end
+	if room then -- last: a narrow screen can do without it
+		table.insert(out, room)
+	end
+	return out
+end
+
 export type Options = {
 	height: number?,
 	lines: number?, -- see Cards.lines
 	brief: boolean?,
+	kind: boolean?, -- false where the tab says what sort of building all of them are
 }
 function Cards.building(def: Types.BuildingDef, order: number, width: number, options: Options?): Card
 	local o: Options = options or {}
@@ -537,10 +583,13 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, op
 		height = o.height or Cards.height(),
 		order = order,
 	})
-	if def.material then
-		card.setFloor(`{Format.short(Facts.earns(def))} Sugar/min`, "m:" .. def.material)
-	elseif def.unit and def.amber then
-		card.setFloor(Facts.headline(def).text, "soldier")
+	card.setFloor(Cards.floor(def, o.brief))
+	if o.kind ~= false then
+		Kinds.tag(def, width - WALL * 2 - 10, {
+			Position = UDim2.fromOffset(WALL + 5, WALL + (if View.compact then 34 else 30)),
+			ZIndex = 5,
+			Parent = card.root,
+		})
 	end
 	Cards.explain(def, {
 		AnchorPoint = Vector2.new(0, 1),

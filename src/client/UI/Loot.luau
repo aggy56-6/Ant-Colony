@@ -20,9 +20,11 @@ local Trove = require(Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
+local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -194,6 +196,8 @@ function Loot.tile(
 	if def then
 		local floor = tile:FindFirstChild("Floor", true) :: Frame
 		local size = math.max(17, View.least)
+		local kind = Kinds.of(def).name
+		local both = (TextFit.width(def.rarity, size) + TextFit.width(kind, size)) / TextFit.WIDE + 10
 		floor.Size = UDim2.new(1, 0, 0, size + 6)
 		Ui.fit(def.rarity, size, {
 			Name = "Rarity",
@@ -203,6 +207,17 @@ function Loot.tile(
 			ZIndex = 5,
 			Parent = tile,
 		})
+		if both <= width - 22 then -- the kind across from it, on tiles wide enough for two words
+			Ui.fit(kind, size, {
+				Name = "Kind",
+				Position = UDim2.fromOffset(11, 6 + (floor.Parent :: Frame).Size.Y.Offset - size - 3),
+				Size = UDim2.fromOffset(width - 22, size + 4),
+				TextColor3 = Theme.label,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				ZIndex = 5,
+				Parent = tile,
+			})
+		end
 		local picture = (tile:FindFirstChild("Picture") :: any) :: GuiObject
 		picture.Position -= UDim2.fromOffset(0, size - 4)
 		picture.Size -= UDim2.fromOffset(size - 4, size - 4)

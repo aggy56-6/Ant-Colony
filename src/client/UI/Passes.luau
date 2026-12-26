@@ -29,13 +29,15 @@ Passes.icon = {
 	swift = "speed",
 } :: { [string]: string }
 
--- The tab's content. `ctx.detail` { pass = key } brings that one into view.
-function Passes.build(ctx: Window.Context)
+-- The tab's content, in a window called `title`. `ctx.detail` { pass = key } brings that one into view.
+function Passes.build(ctx: Window.Context, title: string)
 	Passes.open = true
 	ctx.trove:add(function()
 		Passes.open = false
 	end)
 	local wanted: string? = if type(ctx.detail) == "table" then ctx.detail.pass else nil
+	-- in the sky, so the cards keep their room
+	Cards.sky(ctx, true, title, "yes", Theme.tones.leaf.lip).label.Text = "Yours forever"
 	local columns = if View.compact then 3 else 4
 	local GAP = Cards.gap
 	local width = ctx.width - 18

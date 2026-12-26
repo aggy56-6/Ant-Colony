@@ -14,6 +14,7 @@ local Format = require(Shared.Util.Format)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
+local Kinds = require(UI.Kinds)
 local Loot = require(UI.Loot)
 local Passes = require(UI.Passes)
 local Store = require(UI.Store)
@@ -71,6 +72,11 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		ZIndex = 5,
 		Parent = card,
 	})
+	Kinds.tag(
+		def,
+		LEFT - 20,
+		{ Position = UDim2.fromOffset(10, if compact then 38 else 34), ZIndex = 5, Parent = card }
+	)
 	Ui.fit(star.text, 26, {
 		Position = UDim2.fromOffset(12, HEIGHT - LOW + 2),
 		Size = UDim2.fromOffset(LEFT - 24, 32),
@@ -140,6 +146,14 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		end
 		if cell.def then
 			corner(cell.def.rarity, false)
+			if cellWidth >= 96 then
+				Kinds.tag(
+					cell.def,
+					cellWidth - 12,
+					{ Position = UDim2.fromOffset(6, 28), ZIndex = 5, Parent = tile },
+					true
+				)
+			end
 		end
 		if (cell.count or 1) > 1 then
 			corner(`x{cell.count}`, true)
@@ -370,7 +384,7 @@ end
 
 local function build(ctx: Window.Context)
 	if ctx.tab == "passes" then
-		Passes.build(ctx)
+		Passes.build(ctx, "HONEY POT")
 		return
 	elseif ctx.tab == "sugar" or ctx.tab == "amber" then
 		packs(ctx, ctx.tab)

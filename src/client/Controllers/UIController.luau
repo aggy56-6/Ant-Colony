@@ -388,6 +388,7 @@ function UIController.Start()
 	end
 	guis.Hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(resized)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resized)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(resized) -- Roblox's buttons came, or grew
 
 	Bridge.cinema:Connect(function(on: boolean)
 		for _, name in { "Hud", "Windows", "Overlay" } do
