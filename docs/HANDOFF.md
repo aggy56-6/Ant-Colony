@@ -8,9 +8,11 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 ## Where it stands (December 26, 2026)
 
-Pull requests 1 to 15 are merged into `research/mini-war`. The game is not released; it launches very soon. **The owner has played it for hours nearly every day since the first version**, so it is well tested by hand, although nobody reported each check back.
+Pull requests 1 to 16 are merged into `research/mini-war`. **The game is live, with ads running**; a trailer is under review at Roblox. **The owner has played it for hours nearly every day since the first version**, so it is well tested by hand, although nobody reported each check back.
 
-The pull request after 15 answers the first live feedback (details in `ARCHITECTURE.md`):
+The pull request after 16 brings the owner's new Robux prices and **drafts for a new interface** (see "Interface redesign" below). Nothing in the game's look has changed yet.
+
+Pull request 16 answers the first live feedback (details in `ARCHITECTURE.md`):
 - **Goal**: new players said the game was fun but they did not know the goal. The tutorial says it first and last, the goal bar says what and why and pays by itself, Prestige is a main button with its progress, its window has one simple page.
 - **Screen**: four menus and "Help & More" (`UI/More`), at most two pills and one card on phones.
 - **War**: a big Attack button that picks the target (`UI/March`), an Attack prompt at every place (`AttackController`), Watch from above with spells (`WatchController`). The tutorial's first fight is watched. The first camp's flag goes up twice as fast (`Territories.FIRST_FLAG`).
@@ -20,9 +22,9 @@ The pull request after 15 answers the first live feedback (details in `ARCHITECT
 - **Stash**: sorted by kind; every finished building stands at once when placed again (`data.dug`, `DATA_VERSION` 4); selling something dear asks first (`UI/Selling`).
 - Fifteen of twenty badges have their ids.
 
-**Numbers to compare with** (December 25, 143 new players, old version): 69% made a first sale; 64 watched the first fight and 46 stayed to its end; 12 of 52 who took a place took a fort; 24 of 46 claimed a first goal (the step now means "reached it"); 12 of 54 played 30 minutes. Ads: 11.55 credits, 115 plays, 0.10 a play; best 0.076 (06:25AM), worst 0.171 (06:29AM, to be switched off).
+**Numbers to compare with** (December 25, 143 new players, old version): 69% made a first sale; 64 watched the first fight and 46 stayed to its end; 12 of 52 who took a place took a fort; 24 of 46 claimed a first goal (the step now means "reached it"); 12 of 54 played 30 minutes. Ads: 11.55 credits, 115 plays, 0.10 a play; best 0.076 (06:25AM), worst 0.171 (06:29AM, now switched off). On December 26: 12.35 credits, 37.9k views, 128 plays, 0.096 a play; 06:25AM 0.075, 06:32AM 0.078, 06:31AM 0.111.
 
-**Open with the owner**: whether later prestiges should cost more (ten take about 100 h by simulation; eight took 112 h before); black shapes of prestige buildings in each base as an idea; new Robux prices to copy into `Config/Shop`. Not tried in Roblox itself yet: the bowl, solid mounds, pinch and gamepad while watching, the loading screen on a weak phone.
+**Open with the owner**: whether later prestiges should cost more (ten take about 100 h by simulation; eight took 112 h before); black shapes of prestige buildings in each base as an idea; whether the repeatable packs should cost more, now that single buildings do (Forager and Digger Pack 19 with a Rare worth 49 inside, Mega Pack 79 with a Legendary worth 199). Not tried in Roblox itself yet: the bowl, solid mounds, pinch and gamepad while watching, the loading screen on a weak phone.
 
 Pull request 15 brought: plain words in every description; two silhouette loading screens with a drawn "Build an Ant Colony" logo that is the loading bar (tunnel on the first join, moonlight when the Night Market is open); the Army button right after the tutorial, a "Keep attacking or retreat?" card after a lost early attack and lessons about waves (`Config/WarLessons`); **Power** on the yard's leaderboard, in the tutorial and as the key to the Ant Games (500, `Config/Minigames`).
 

@@ -1180,6 +1180,124 @@ return function(h, env, set)
 			box(tree * C(0, 46 * tall, 0), V(46, 28, 46), leaf)
 			box(tree * C(0, 68 * tall, 0), V(32, 20, 32), Kit.shade(leaf, 0.18))
 		end
+	elseif set == "legion" then
+		-- round 6: rows of soldiers to the horizon, and the one who leads them
+		lawn(rgb(112, 190, 62))
+		for row = 0, 19 do
+			for i = -9 - row, 7 + row do
+				local x, z = i * 7 + (row % 2) * 3.5, 6 + row * 10
+				ant("army", "soldier", RED, 2.3, C(x, 0, z) * A(0, 0.1, 0), {
+					state = { moving = 1, gait = (row % 2) * 0.5 + 0.2, alert = 1 },
+					brow = 0.4,
+					eye = 1.6,
+					big = 1.25,
+					aim = V(4, 9, -90),
+					lod = if row > 3 then 3 else 1,
+				})
+			end
+		end
+		ant("hero", "soldier", RED, 6.6, C(-15, -1.5, -20) * A(0, 0.12, 0), {
+			state = { alert = 1 },
+			brow = 0.36,
+			browUp = 0.7,
+			mouth = "grin",
+			eye = 1.65,
+			big = 1.35,
+			part = 0.35,
+			chin = 0.2,
+			turn = 0.85,
+			tilt = -0.08,
+			aim = V(8, 12, -80),
+		})
+	elseif set == "tiny" then
+		-- round 6: one ant and one crumb in a very large, dark field
+		lawn(rgb(52, 84, 66))
+		ant(
+			"hero",
+			"worker",
+			RED,
+			2.1,
+			C(0, 0, 0) * A(0, 0.2, 0),
+			mood(SAD, { state = { crouch = 0.3 }, big = 1.45, feel = 0.35, aim = V(-8, 5, -40) })
+		)
+		crumb("hero", C(3.4, 0.7, -4) * A(0.05, 0.6, 0), 1.6)
+	elseif set == "towers" then
+		-- round 6: the same ant in front of everything it built
+		lawn(rgb(112, 190, 62))
+		for _, b in
+			{
+				{ "royal", "royal_hive", GOLD, -21, 26, 1.9, 0.1 },
+				{ "back", "elder_root", GREEN, 12, 50, 1.5, 0.1 },
+				{ "back", "stormglass_spire", BLUE, -58, 50, 1.6, 0 },
+				{ "back", "dream_hollow", PURPLE, -44, 8, 1.1, -0.2 },
+			}
+		do
+			local m = Buildings.build(b[2], b[3])
+			m:ScaleTo(b[6])
+			m:PivotTo(C(b[4], 0, b[5]) * A(0, b[7], 0))
+			m.Parent = group(b[1])
+		end
+		for row = 0, 1 do
+			for i = 0, 18 do
+				ant(
+					"army",
+					if (i + row) % 3 == 1 then "worker_leaf" else "worker_crumb",
+					RED,
+					1.7,
+					C(28 - i * 6 - row * 3, 0, -6 - row * 8) * A(0, 1.2, 0),
+					{ moving = 1, gait = i * 0.27 + row * 0.4, eye = 1.6, big = 1.2, aim = V(0, 6, -60) }
+				)
+			end
+		end
+		ant(
+			"hero",
+			"worker",
+			RED,
+			4.9,
+			C(9.5, -2, -32) * A(0, -0.05, 0),
+			mood(GLAD, { state = { cheer = 0.17 }, t = 0.1, crown = 0.85, feel = 0.45, aim = V(2, 14, -80) })
+		)
+	elseif set == "ladder" then
+		-- round 6: a guard, a wasp, the Giant Centipede, over the prices of the barracks they come from
+		ant(
+			"one",
+			"soldier",
+			RED,
+			4.6,
+			C(29, -3, -10) * A(0, -0.1, 0),
+			mood(GLAD, { state = {}, brow = -0.35, browUp = 0.9, eye = 1.7, aim = V(10, 12, -70) })
+		)
+		ant("two", "wasp", RED, 5.2, C(6.3, -1, -10) * A(0, 0.1, 0), {
+			state = { moving = 0, fly = true },
+			brow = 0.35,
+			mouth = "grin",
+			eye = 1.6,
+			big = 1.35,
+			turn = 0.7,
+			aim = V(4, 13, -70),
+		})
+		ant("three", "centipede", RED, 7, C(-22, -8.5, 6) * A(0, 0.2, 0), {
+			state = { attack = 0.28 },
+			brow = 0.4,
+			mouth = "grit",
+			eye = 1.55,
+			pupil = 0.8,
+			big = 1.3,
+			turn = 0.6,
+			aim = V(4, 14, -70),
+		})
+	elseif set == "first" then
+		-- round 6: Primordia, the only Titan among the queens
+		ant("hero", "primordia", RED, 6, C(-13, -6, 0) * A(0, -0.12, 0), {
+			queen = 0.8,
+			brow = 0.3,
+			browUp = 0.72,
+			eye = 1.5,
+			mouth = "grin",
+			big = 1.3,
+			turn = 0.85,
+			aim = V(8, 16, -80),
+		})
 	elseif set == "iconbroke" or set == "iconking" then
 		-- one face, made twice: the two halves meet in the picture
 		local king = set == "iconking"

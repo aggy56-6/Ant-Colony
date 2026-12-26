@@ -36,6 +36,17 @@ In `docs/thumbnails/round-5/`. The formats come from articles found through sear
 
 Square icons without words: `r5-icon-1-rich-poor`, `r5-icon-2-scream`, `r5-icon-3-storm-queen`, `r5-icon-4-venom`.
 
+## Round 6: the loading screen's letters and light
+
+In `docs/thumbnails/round-6/`: cut block letters, the banded sun and dark ground from the new loading screen, around the game's own models.
+
+| File | Reason to click | Words | True in the game |
+| --- | --- | --- | --- |
+| `r6-1-ant-army` | Being the leader of a huge army | ANT ARMY | Soldier Ants; the number of them is symbolic |
+| `r6-2-tiny-to-huge` | Growing | TINY, HUGE | Royal Hive, Elder Root, Stormglass Spire |
+| `r6-3-three-steps` | What the money buys | 750, 1.2M, 5T | Sugar prices of Soldier Den, Wasp Nest and Centipede Vault (`Config/Barracks`) |
+| `r6-4-one-in-5000` | Rare | 1 IN 5,000 | Primordia, 0.02% of guests at the Queen's Court before luck (`Config/Queens`). Royal Favour brings her after 720 invites at the latest. Change the picture if the chance changes |
+
 ## What they are built on
 
 - **One big thing and one face.** 83% of the 1,000 most played games build the main picture around one large object; 46% of 905 charted games show a clear expression, 72% a character.

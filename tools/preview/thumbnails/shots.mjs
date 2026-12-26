@@ -2,6 +2,17 @@
 // shift: moves the picture without turning the camera, in frames (0.3 = the middle lands 30 % further left).
 const BLUE = ["#1f8dff", "#7fd0ff", "#d8f3ff"], INK = "#160d12";
 export const shots = {
+  // round 6: the sky is drawn by compose.mjs, so the ground is a cut-out too
+  legion: { set: "legion", eye: [0, 24, -78], look: [0, 13.5, 0], fov: 38, span: 70, sun: [.6, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.08,
+    outline: { hero: [.14, INK], army: [.08, INK] }, rim: { "*": ["#ffe9b2", .8] }, cut: ["ground", "hero", "army"], fog: ["#e78f42", 170, 520] },
+  tiny: { set: "tiny", eye: [0, 7, -46], look: [0, 8, 0], shift: [.33, 0], fov: 36, span: 30, sun: [.6, 1, -.4], sky: ["#3a5650", "#688770", "#96be8c"], sat: .95, exposure: .92,
+    outline: { hero: [.07, INK] }, rim: { "*": ["#f6ecbe", .8] }, cut: ["ground", "hero"], fog: ["#263c38", 60, 260] },
+  towers: { set: "towers", eye: [0, 12, -84], look: [0, 20.5, 0], shift: [-.12, 0], fov: 38, span: 70, sun: [.6, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.08,
+    outline: { hero: [.12, INK], army: [.07, INK], royal: [.13, INK], back: [.14, INK] }, rim: { "*": ["#fff0b0", .6] }, cut: ["ground", "hero", "army", "royal", "back"], fog: ["#f2a453", 190, 600] },
+  ladder: { set: "ladder", eye: [0, 12, -84], look: [0, 13, 0], fov: 38, span: 60, sun: [.4, 1, -.9], sky: BLUE, sat: 1.25, exposure: 1.08,
+    outline: { one: [.12, INK], two: [.12, INK], three: [.14, INK] }, rim: { "*": ["#fff0b0", .7] }, cut: ["one", "two", "three"] },
+  first: { set: "first", eye: [0, 14, -84], look: [0, 19, 0], fov: 38, span: 50, sun: [.5, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.2,
+    outline: { hero: [.14, INK] }, rim: { "*": ["#8affea", 1.1] }, cut: ["hero"] },
   // round 5
   fall: { set: "fall", eye: [0, 12, -78], look: [0, 15, 0], fov: 36, span: 60, sun: [.5, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.06,
     outline: { hero: [.12, INK], poor: [.1, INK], gold: [.08, "#7a3a02"], stone: [.08, "#15181f"] }, rim: { "*": ["#fff0b0", .6] }, cut: ["hero", "poor", "gold", "stone"] },

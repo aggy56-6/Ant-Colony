@@ -4,6 +4,7 @@ import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { C, ant as shade, antFace, close, cutText, icon as flat, LEAF, light, poly, reseed, ridge, root as rootlet, textW } from "../drafts/kit.mjs";
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../../.."), require = createRequire(import.meta.url), out = join(root, `docs/thumbnails/round-${round}`);
 let chromium;
 for (const p of ["playwright", "/opt/node22/lib/node_modules/playwright"]) try { ({ chromium } = require(p)); break; } catch {}
@@ -37,7 +38,23 @@ const rain = `<g stroke="#b8cce8" stroke-width="5" opacity=".45">${Array.from({ 
 const code = (x0, x1) => `<g font-family="monospace" font-weight="bold" font-size="40" fill="#25ff4a">${Array.from({ length: 9 * 24 }, (_, i) => { const c = i % 9, r = i / 9 | 0; return `<text x="${x0 + (c + .3) * (x1 - x0) / 9}" y="${r * 46 + 20}" opacity="${(.12 + .6 * ((c * 7 + r * 5) % 11) / 11).toFixed(2)}">${(c * 13 + r * 7 + (r * c) % 5) % 2}</text>`; }).join("")}</g>`;
 const bar = (x, w, label, size) => `<rect x="${x}" y="0" width="${w}" height="190" fill="#e8141c"/><rect x="${x}" y="178" width="${w}" height="14" fill="#140a10"/>` + text(x + w / 2, 142, size, label, ["#ffffff", "#ffffff"], { stroke: .16, depth: .05 });
 const icon = (n, css, ray, op, glowing) => [1024, 1024, () => bg(css) + svg(rays(512, 560, ray, 16, op, 1200)) + pic(n + ".hero", halo(glowing, 12))];
+// round 6: the loading screen's light, letters and dark shapes round the 3D models
+const DAY = ["#0f6fd0", "#1f8be0", "#45a6ea", "#ffb84a", "#ffcf6e", "#ffe9b2"];
+const sun = (x, y, r, bands = C.glow, grow) => svg(light(0, 0, 1920, 1080, x, y, r, bands, grow));
+const cutting = (str, x, y, h, o = {}) => cutText(str, x, y, h, { lip: C.clay, lipH: h * .13, edge: C.ink, edgeW: h * .11, tilt: 4, align: "c", ...o });
+const dark = (from, rough, slope = 0, color = C.ink) => poly(close(ridge(-20, 1960, from, { steps: 9, rough, slope }), 1100), color);
+const slash = (d, w = 26) => `<path d="${d}" stroke="${C.ink}" stroke-width="${w}" fill="none"/>`;
 const all = {
+  "r6-1-ant-army": [1920, 1080, () => { reseed(11); return sun(1250, 400, 300) + svg(poly(close(ridge(-20, 1960, 325, { steps: 12, rough: 24 }), 700), C.rim)) + pic("legion.ground") + svg(poly(close(ridge(-20, 1960, 350, { steps: 14, rough: 14 }), 415), C.ink)) + pic("legion.army") + pic("legion.hero", halo("#ffe9b2", 14))
+      + svg(cutting("ANT ARMY", 960, 48, 215)); }],
+  "r6-2-tiny-to-huge": [1920, 1080, () => { reseed(23); const left = "0 0,700px 0,560px 1080px,0 1080px";
+    return sun(1330, 360, 330) + pic("towers.ground") + pic("towers.back") + pic("towers.royal", halo("#ffe9b2", 20)) + pic("towers.army") + pic("towers.hero", halo("#ffe9b2", 13))
+      + clipped(left, sun(330, 560, 200, C.moon, .5) + pic("tiny.ground") + pic("tiny.hero", halo("#f6ecbe", 5))) + svg(slash("M702,-20 L558,1100") + cutting("TINY", 320, 70, 150, { fill: "#f6ecbe", lip: "#688770" }) + cutting("HUGE", 1400, 45, 210)); }],
+  "r6-3-three-steps": [1920, 1080, () => { reseed(5); const price = (n, x, h) => { const w = textW(n, h) + h * 1.3; return `<g stroke="${C.ink}" stroke-width="22" stroke-linejoin="bevel">${flat("sugar", x - w / 2, 55, h * 1.05, C.ink, C.ink)}</g>` + flat("sugar", x - w / 2, 55, h * 1.05, C.light, C.clay) + cutting(n, x + h * .65, 60, h); };
+    return clipped("0 0,560px 0,600px 1080px,0 1080px", sun(290, 620, 190, C.moon, .5)) + clipped("560px 0,1100px 0,1060px 1080px,600px 1080px", sun(830, 560, 210, DAY, .4)) + clipped("1100px 0,1920px 0,1920px 1080px,1060px 1080px", sun(1500, 520, 330, C.glow, .34))
+      + svg(dark(965, 12)) + [["one", "0 0,560px 0,600px 1080px,0 1080px"], ["two", "560px 0,1100px 0,1060px 1080px,600px 1080px"], ["three", "1100px 0,1920px 0,1920px 1080px,1060px 1080px"]].map(([n, p]) => clipped(p, pic("ladder." + n, halo("#ffe9b2", 9)))).join("") + svg(slash("M560,-10 L600,1090") + slash("M1100,-10 L1060,1090") + price("750", 275, 120) + price("1.2M", 830, 112) + price("5T", 1500, 165)); }],
+  "r6-4-one-in-5000": [1920, 1080, () => { reseed(31); return sun(1400, 450, 370) + svg(rootlet(1830, -10, 260, C.ink) + rootlet(1730, -10, 150, C.ink)) + pic("first.hero", halo("#ffffff", 16))
+      + svg(dark(930, 16) + shade(200, 940, .62, C.ink, { step: .1 }) + shade(560, 940, .7, C.ink, { step: .5, load: C.rust }) + cutting("1 IN", 470, 110, 190) + cutting("5,000", 470, 365, 208)); }],
   "r5-1-rich-to-poor": [1920, 1080, () => bg("linear-gradient(#ff8a00,#ffd21a 60%,#fff2a0)") + `<div>${svg(rays(480, 480, "#ffffff", 20, .4))}</div>` + glow(480, 460, 620, "#fffbd0cc") + pic("fall.gold") + pic("fall.hero", halo("#ffffff", 13))
       + clipped("1010px 0,1920px 0,1920px 1080px,1090px 1080px", bg("linear-gradient(#1c2434,#46566e 60%,#66758a)") + svg(rain) + pic("fall.stone") + pic("fall.poor", halo("#dce8ff", 10)))
       + svg(`<path d="M1008,-20 L1092,1100" stroke="#140a10" stroke-width="42"/><path d="M1008,-20 L1092,1100" stroke="#fff" stroke-width="24"/>` + text(300, 195, 190, "RICH", GREEN, { rot: -4 }) + text(1500, 225, 215, "POOR", ["#ffffff", "#9aa6b6"], { rot: 4 }) + arrow("M860,400 Q1040,330 1190,480", "1190,480", 50, "#ff2020", 46)) + vig],
@@ -93,5 +110,5 @@ const wide = have.filter(([n]) => !n.includes("icon")), icons = have.filter(([n]
 const im = (n, w, r = 8) => `<img src="${src[n]}" style="width:${w}px;border-radius:${r}px;display:block">`, row = s => `<div style="display:flex;gap:20px;align-items:flex-end;margin-bottom:24px">${s}</div>`, cap = s => `<div style="color:#bbb;font-size:18px;margin-bottom:10px">${s}</div>`;
 const tall = icons.length > 2 ? 1300 : 1250;
 await snap(1500, tall, `<div style="padding:30px;width:1500px;height:${tall}px"><div style="display:grid;grid-template-columns:710px 710px;gap:20px;margin-bottom:24px">${wide.map(([n]) => im(n, 710, 12)).join("")}</div>`
-  + `<div style="display:flex;gap:40px"><div>${cap(icons.length ? "Icons" : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 205 : 300, 14)).join(""))}</div><div>${cap("Front-page size: wide at 150 px")}${row(wide.map(([n]) => im(n, 150)).join(""))}${(icons.length ? cap(`Icons at ${icons.length > 2 ? 118 : 150} px and 64 px`) : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 118 : 150)).join("") + (icons.length > 2 ? `</div><div style="display:flex;gap:20px">` : "") + icons.map(([n]) => im(n, 64)).join(""))}</div></div></div>`, join(out, "contact.png"));
+  + `<div style="display:flex;gap:40px"><div>${cap(icons.length ? "Icons" : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 205 : 300, 14)).join(""))}</div><div>${cap(`Front-page size: wide at ${round === "6" ? 300 : 150} px`)}${row(wide.map(([n]) => im(n, round === "6" ? 300 : 150)).join(""))}${(icons.length ? cap(`Icons at ${icons.length > 2 ? 118 : 150} px and 64 px`) : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 118 : 150)).join("") + (icons.length > 2 ? `</div><div style="display:flex;gap:20px">` : "") + icons.map(([n]) => im(n, 64)).join(""))}</div></div></div>`, join(out, "contact.png"));
 await browser.close();
