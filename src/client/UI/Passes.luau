@@ -69,7 +69,8 @@ function Passes.build(ctx: Window.Context)
 			card.setWall(Theme.amber)
 			card.root.Name = "Wanted"
 			card.setFloor("This one")
-			list.CanvasPosition = Vector2.new(0, (i - 1) // columns * (height + GAP)) -- Roblox stops at the end by itself
+			list.CanvasPosition =
+				Vector2.new(0, (i - 1) // columns * (height + GAP) * View.scale * View.windowZoom) -- real pixels; Roblox stops at the end by itself
 		end
 		local button = Store.passButton(pass, { Size = UDim2.fromScale(1, 1), Parent = card.footer })
 		card.root.Parent = grid

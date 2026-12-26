@@ -797,6 +797,22 @@ local SHOTS = {
 	{ "shop_special", screen("shop", "special") },
 	{ "shop_decor", screen("shop", "decor") },
 	{ "shop_first", screen("shop", "foragers"), fresh(3) },
+	{
+		"shop_jump", -- a tap on the way to a shelf
+		function(w)
+			w.Bridge.open:Fire("shop", "barracks")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Jump_Common"), "Activated")
+			w.h:advance(0.5, 1 / 30)
+		end,
+	},
+	{
+		"shop_saving", -- nothing on the shelves can be paid for
+		screen("shop"),
+		function(me)
+			me.sugar = 90
+		end,
+	},
 	{ "shop_codes", screen("shop", "codes") },
 	{ "sell", screen("sell") },
 	{ "sell_buildings", screen("sell", "buildings") },
