@@ -15,8 +15,8 @@ function em(fam) { // Roblox TextSize is the line height, CSS font-size is the e
   if (!ratios[fam]) { ctx.font = `100px ${fam}`; const m = ctx.measureText("Ag"); ratios[fam] = 100 / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent); }
   return ratios[fam];
 }
-// U+E002 is the Robux sign in Roblox fonts; no other font has it.
-const stripped = p => (p.RichText ? p.Text.replace(/<[^>]*>/g, "") : p.Text).replaceAll("\ue002", "R$");
+// U+E001 is the Premium symbol in Roblox fonts, U+E002 the Robux sign; no other font has them.
+const stripped = p => (p.RichText ? p.Text.replace(/<[^>]*>/g, "") : p.Text).replaceAll("\ue002", "R$").replaceAll("\ue001", "\u25c8");
 const widths = new Map();
 function wide(text, size, fam) { // letters grow in step with the size, so each text is measured once
   const key = fam + text; let w = widths.get(key);
@@ -254,7 +254,7 @@ function draw(n, parent, s) {
   const sheet = n.class === "ImageLabel" && /^rbxassetid:\/\/(\d{1,2})$/.exec(p.Image)?.[1]; // the sheets of tools/pictures
   if (sheet) { const [cw, ch] = p.ImageRectSize, k = Math.min(w / cw, h / ch), d = document.createElement("div");
     d.style.cssText = `position:absolute;left:${(w - cw * k) / 2}px;top:${(h - ch * k) / 2}px;width:${cw * k}px;height:${ch * k}px;background:url(/sheet_${sheet}.png) ${-p.ImageRectOffset[0] * k}px ${-p.ImageRectOffset[1] * k}px/${1024 * k}px;${Math.max(...p.ImageColor3) < .1 ? "filter:brightness(0)" : ""}`; el.append(d); }
-  let shown = (p.Text ?? "").replaceAll("\ue002", "R$"), color = p.TextColor3;
+  let shown = (p.Text ?? "").replaceAll("\ue002", "R$").replaceAll("\ue001", "\u25c8"), color = p.TextColor3;
   if (n.class === "TextBox" && !shown) { shown = p.PlaceholderText; color = p.PlaceholderColor3; }
   if (isText && shown) {
     const [l, t, r, b] = n.pad, size = textSize(n, w - l - r, h - t - b, q), fam = family(p.FontFace), d = document.createElement("div"); d.className = "t";

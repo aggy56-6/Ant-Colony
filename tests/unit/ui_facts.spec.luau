@@ -135,6 +135,8 @@ return {
 		me.sugar = 0
 		t.eq(step(), "power", "no Sugar, no shopping")
 		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
+		t.eq(step(), "help", "and where Help is")
+		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
 		local aim = h:shared("Config/Minigames").POWER
 		t.eq(step(), "done")
 		t.ok(Facts.tutorial(me, world, "1").text:find(`Reach {aim} Power`, 1, true), "the aim")

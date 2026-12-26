@@ -472,8 +472,13 @@ local function build(ctx: Window.Context)
 			local ready = Prestige.ready(me)
 			title.Text = if ready
 				then "Your colony is ready to prestige!"
-				else `Sell goods for {Format.short(need)} Sugar`
-			bar.set(earned / need, `{Format.short(math.min(earned, need))} / {Format.short(need)}`)
+				else `Sell goods for {Format.short(need)} Sugar in all, then start over stronger!`
+			bar.set(
+				earned / need,
+				`{Format.short(math.min(earned, need))} / {Format.short(need)} Sugar ({math.floor(
+					math.min(1, earned / need) * 100
+				)}%)`
+			)
 			if ready == shown then
 				return
 			end

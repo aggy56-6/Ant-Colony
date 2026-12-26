@@ -528,6 +528,23 @@ icon(
 		leaf(m, CF(0, 0, -0.4), 1.25, rgb(92, 36, 8))
 	end
 )
+icon("help", { yaw = 16, pitch = 8 }, function(m) -- a question mark of blocks
+	for i, color in { shade(GOLD, -0.45), GOLD } do -- a dark one behind the bright one
+		local z, more = if i == 1 then 0 else -0.3, if i == 1 then 0.2 else 0
+		for _, part in
+			{
+				{ 0.72, 0.85, 0.5, 0.6 }, -- the hook, its top, its side, back to the middle, the dot
+				{ 0, 1.3, 1.5, 0.5 },
+				{ -0.72, 0.8, 0.5, 1 },
+				{ -0.25, 0.25, 1, 0.5 },
+				{ 0, -0.1, 0.5, 0.6 },
+				{ 0, -0.95, 0.56, 0.52 },
+			}
+		do
+			box(m, CF(part[1], part[2], z), V(part[3] + more, part[4] + more, 0.5), color)
+		end
+	end
+end)
 icon("speed", { yaw = 14, pitch = 8 }, function(m)
 	for i = 0, 1 do
 		for _, s in { -1, 1 } do

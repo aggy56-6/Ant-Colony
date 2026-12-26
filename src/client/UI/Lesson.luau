@@ -395,7 +395,7 @@ function Lesson.mount(
 				said = text
 				words.Text = text
 			end
-			root.Visible, skip.root.Visible = true, true
+			root.Visible, skip.root.Visible = true, not new.last
 			if not first then
 				if new.action and not new.hold and action.label.Text ~= new.action then
 					action.setText(new.action) -- an invitation counts down

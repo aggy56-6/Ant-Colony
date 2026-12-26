@@ -20,6 +20,7 @@ local ORDER = {
 	"TutorialController",
 	"TrackController",
 	"WarController",
+	"AttackController",
 	"WalkController",
 	"TipsController",
 	"EventController",

@@ -351,6 +351,7 @@ end
 
 -- "How do I ...?": every walkthrough, to start at any time.
 local function help(ctx: Window.Context)
+	Bridge.did:Fire("help")
 	Ui.fit("What do you want to know?", 28, { Size = UDim2.new(1, 0, 0, 36), Parent = ctx.body }, 3)
 	local gap, tall = 10, View.touch + 16
 	local wide = math.floor((ctx.width - 24 - gap) / 2)
@@ -385,7 +386,7 @@ return {
 	width = 1080,
 	tabs = {
 		{ id = "general", label = "General", icon = "settings", tone = "dew", sign = "+" },
-		{ id = "help", label = "Help", icon = "quests", tone = "berry", sign = "?" },
+		{ id = "help", label = "Help", icon = "help", tone = "berry", sign = "?" },
 		{ id = "colony", label = "My Flag", icon = "flag", tone = "leaf", sign = "•" },
 		{ id = "tips", label = "Tips", icon = "book", tone = "honey", sign = "?" },
 	},

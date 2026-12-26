@@ -941,6 +941,7 @@ export type Step = {
 	radius: number?,
 	soft: boolean?, -- nothing has to be done now, so nothing goes dark
 	building: string?, -- own building (uid) it is about
+	last: boolean?, -- so near the end that the way out makes room for the menus
 	give: string?, -- kind of building the server hands out, because the player has none and can't afford one
 }
 
@@ -1236,6 +1237,18 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			show = "power",
 		}
 	end
+	if read < 45 then
+		return {
+			key = "help",
+			part = 8,
+			icon = "help",
+			text = "Stuck? Open Help here! It shows you how everything works.",
+			action = "Got it!",
+			lesson = 45,
+			last = true,
+			show = "menu:help",
+		}
+	end
 	return {
 		key = "done",
 		part = 8,
@@ -1245,6 +1258,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			else `Reach {Minigames.POWER} Power to play the {Minigames.NAME}! Sell goods and build barracks. Have fun!`,
 		action = "Hold to play!",
 		hold = true,
+		last = true,
 		lesson = Facts.TUTORIAL_DONE,
 	}
 end

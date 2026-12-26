@@ -364,6 +364,14 @@ local SHOTS = {
 	loading("moonlight_late", "night", 2.95),
 	{ "hud", function() end },
 	{
+		"hud_whole", -- everything there is, and a member among the colonies
+		function() end,
+		function(me, world)
+			me.stats.play, me.stats.earn = 5000, 1.2e9
+			world.plots["2"].member, world.plots["1"].member = true, true
+		end,
+	},
+	{
 		"hud_chat", -- a grey box where Roblox's chat window opens, and its round buttons in the bar
 		function(w)
 			local new, size = w.env.genv.Instance.new, w.h:service("Workspace").CurrentCamera.ViewportSize
@@ -1205,6 +1213,19 @@ local SHOTS = {
 					arrives = h.epoch + h.time + 41,
 				},
 			}
+		end,
+	},
+	{
+		"tutorial_help", -- the last card but one: where Help is
+		function(w)
+			local tutorial =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/TutorialController", w.env)
+			w.env.spawn(tutorial.Start)
+			w.h:advance(2, 1 / 30)
+		end,
+		function(me)
+			me.settings.tutorial, me.stats.play, me.claims.welcome = 40, 300, true
+			me.stats.capture = 1
 		end,
 	},
 	{ "tutorial_wave", warLesson("reinforcements"), storming },

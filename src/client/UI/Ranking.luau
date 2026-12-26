@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Bridge = require(script.Parent.Parent.Bridge)
 local State = require(script.Parent.Parent.State)
+local Members = require(Shared.Config.Members)
 local Palette = require(Shared.Config.Palette)
 local Raids = require(Shared.Config.Raids)
 local Types = require(Shared.Types)
@@ -235,7 +236,7 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 		name: TextLabel,
 		numbers: { TextLabel },
 		look: string,
-		crown: Instance?, -- only for subscribers
+		sign: Instance?, -- only for subscribers
 		badge: Instance?, -- only for wild colonies
 	}
 	local lines: { Line } = {} -- one per place, reused: the order changes all the time
@@ -351,18 +352,19 @@ function Ranking.mount(trove: Trove.Trove): Ranking
 					elseif row.mine then Theme.white
 					else Theme.sugar
 				line.face.BackgroundColor3 = color
-				if line.crown and not row.member then
-					line.crown:Destroy()
-					line.crown = nil
-				elseif row.member and not line.crown then
-					line.crown = Icons.view("queens", {
-						Name = "Crown",
+				if line.sign and not row.member then
+					line.sign:Destroy()
+					line.sign = nil
+				elseif row.member and not line.sign then
+					line.sign = Ui.label(Members.SIGN, 22, {
+						Name = "Premium",
 						AnchorPoint = Vector2.new(0.5, 0.5),
-						Position = UDim2.new(0, 32 + FACE, 0, 7),
-						Size = UDim2.fromOffset(22, 22),
+						Position = UDim2.new(0, 32 + FACE, 0, 8),
+						Size = UDim2.fromOffset(24, 24),
+						TextXAlignment = Enum.TextXAlignment.Center,
 						ZIndex = 4,
 						Parent = line.root,
-					})
+					}, 2.5)
 				end
 				if line.badge then
 					line.badge:Destroy()

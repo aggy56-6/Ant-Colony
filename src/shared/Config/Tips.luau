@@ -9,11 +9,13 @@ export type Kind = "mouse" | "touch" | "gamepad"
 -- Text for each device, at most a dozen words; a device without one never gets the tip. `keys` = the key cap to draw.
 export type Words = { mouse: string?, touch: string?, gamepad: string? }
 -- How often the player did what since they joined, by the names Bridge.did sends, and a few things that are measured:
--- "card" foragers opened, "open" windows, "open:shop" and so on, and the seconds "played", "walked" and "slow".
+-- "card" foragers opened, "open" windows, "open:shop" and so on, and the seconds "played", "walked", "slow" and "stuck":
+-- without selling, building, learning or taking anything.
 export type Seen = { [string]: number }
 export type Tip = {
 	id: string,
 	code: string, -- one letter in the save, a to z and then A to Z: never reuse or change one
+	again: string?, -- a second letter: it may come once more
 	icon: string,
 	text: Words,
 	keys: Words?,
@@ -31,6 +33,7 @@ local Tips = {
 	SHOW = 14, -- on the screen
 	READ = 4, -- on the screen that count as read
 	SAVE = 3, -- from learning something to saving it
+	STUCK = 180, -- seconds without any progress after which Help is pointed at, in the first hour
 	NEAR = 70, -- studs from which a tip points at a building
 	DONE = "tipsDone", -- the settings, each a row of codes
 	SHOWN = "tipsShown",
@@ -80,6 +83,22 @@ end
 
 -- The first one that is ready is shown, so what helps most stands first.
 Tips.list = {
+	{
+		id = "help",
+		code = "D",
+		again = "E",
+		icon = "help",
+		text = {
+			mouse = "Not sure what to do? Press Help!",
+			touch = "Not sure what to do? Tap Help!",
+			gamepad = "Not sure what to do? Choose Help!",
+		},
+		learn = { "help" },
+		ready = function(me, seen)
+			return has(seen, "stuck", Tips.STUCK) and (me.stats.play or 0) < 3600
+		end,
+		mark = "menu:help",
+	},
 	{
 		id = "pad",
 		code = "a",
@@ -499,7 +518,7 @@ Tips.list = {
 	{
 		id = "member",
 		code = "C",
-		icon = "queens",
+		icon = "robux",
 		text = {
 			mouse = "Roblox Plus and Premium give gifts here: Shop, then Passes",
 			touch = "Roblox Plus and Premium give gifts here: Shop, then Passes",
@@ -525,6 +544,12 @@ function Tips.known(me: Types.PlayerState, tip: Tip): boolean
 	return noted(me, Tips.DONE, tip) or (tip.done ~= nil and tip.done(me))
 end
 
+-- Whether it was on the screen as often as it may be.
+function Tips.shown(me: Types.PlayerState, tip: Tip): boolean
+	local codes = me.settings[Tips.SHOWN]
+	return type(codes) == "string" and codes:find(tip.again or tip.code, 1, true) ~= nil
+end
+
 -- What to show next on this device, if anything.
 function Tips.pick(kind: Kind, me: Types.PlayerState, seen: Seen): Tip?
 	for _, tip in Tips.list do
@@ -532,7 +557,7 @@ function Tips.pick(kind: Kind, me: Types.PlayerState, seen: Seen): Tip?
 			(tip.text :: any)[kind]
 			and tip.ready
 			and not Tips.known(me, tip)
-			and not noted(me, Tips.SHOWN, tip)
+			and not Tips.shown(me, tip)
 			and tip.ready(me, seen)
 		then
 			return tip
