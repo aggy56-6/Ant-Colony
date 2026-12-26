@@ -81,7 +81,6 @@ end
 
 function Escort.run(slot: string, course: Course)
 	local plot = Territories.plotCFrame(tonumber(slot) :: number)
-	local camp = Territories.byId["twig_" .. slot]
 	local opened: string? = nil -- the window that is open
 	local astray = 0 -- seconds in it without the thing to press
 	local screen = Instance.new("ScreenGui")
@@ -134,7 +133,9 @@ function Escort.run(slot: string, course: Course)
 			local s = step
 			if not s then
 				return
-			elseif not (course.act and course.act(s, button)) then
+			end
+			closeup.drop() -- the button may be about to take the camera
+			if not (course.act and course.act(s, button)) then
 				learn(s, button)
 			end
 		end,
@@ -175,6 +176,8 @@ function Escort.run(slot: string, course: Course)
 		since, wrong, answered = 0, 0, false
 		if not old then
 			return
+		elseif old.key == "march" and mode == "watch" and not (new and new.key == "hatch") then
+			Bridge.cancel:Fire() -- taken: back down to the avatar. New soldiers after a defeat are news for the view itself
 		end
 		if old.open and not (new and new.open == old.open) then
 			Bridge.open:Fire(nil) -- done in that window
@@ -264,9 +267,6 @@ function Escort.run(slot: string, course: Course)
 			return if s.hold or s.soft then nil else s.show or "action", nil
 		elseif s.point then
 			return s.point, nil
-		elseif s.key == "march" then
-			return if Pointer.kind() == "touch" and not running then "run" else nil,
-				{ at = camp.position, height = 16, radius = camp.radius }
 		end
 		return nil, nil
 	end
@@ -323,7 +323,7 @@ function Escort.run(slot: string, course: Course)
 	-- What to leave bright, how dark the rest is, and whether the dark takes presses.
 	local function lighting(s: Facts.Step): (Guide.Box?, number, boolean)
 		local strict = since < (if course.walk then SOFT else PATIENCE)
-		if over == "dialog" or mode or s.key == "march" or s.soft or s.lead or astrayNow(s) then
+		if over == "dialog" or mode or s.soft or s.lead or astrayNow(s) then
 			return nil, 0, false -- a question has its own shade, and building needs the whole view
 		elseif s.answer or s.hold then
 			return if s.building then sight(s.building) else nil, if s.building then DUSK else DARK, strict
@@ -420,8 +420,13 @@ function Escort.run(slot: string, course: Course)
 			if over == "dialog" or astrayNow(now) then
 				card.hide()
 			else
+				local words = now
+				if mode == "watch" and now.action then -- its button has been pressed: only the words are left
+					words = table.clone(now)
+					words.key, words.action = now.key .. ":watch", nil
+				end
 				card.show(
-					now,
+					words,
 					Pointer.kind(),
 					if over == "window"
 							or mode == "land"

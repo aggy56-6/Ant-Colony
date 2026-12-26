@@ -60,6 +60,8 @@ local function course(slot: string): Escort.Course
 				Actions.send(button, function()
 					Bridge.sound:Fire("horn")
 				end, "SendArmy", "1", "twig_" .. slot)
+			elseif s.key == "march" then
+				Bridge.watch:Fire("1")
 			else
 				return false
 			end

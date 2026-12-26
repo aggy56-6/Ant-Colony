@@ -3,6 +3,7 @@
 -- PlacementController's, so a window, a film or the fall of the avatar end it, and its trove gives everything back. Spells
 -- are SpellController's: it takes over the view where the army is and hands it back here afterwards.
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -24,7 +25,7 @@ local UnitRenderer = require(script.Parent.UnitRenderer)
 
 local PRIORITY = 3300 -- above the keys every mode has
 local LOOK_EVERY = 0.25 -- seconds between two looks at who belongs to the group, and what it does
-local START = 170 -- studs from the soldiers at first
+local START, FIRST = 170, 75 -- studs from the soldiers at first; for the first army of all
 local EASE = 3 -- how fast the middle follows the group, per second
 local CELL = 24 -- studs; soldiers in neighbouring squares are one group
 local LOYAL = 1.5 -- how much bigger another group must be before the view goes there
@@ -245,7 +246,8 @@ function WatchController.watch(wanted: string?, zoom: number?)
 		end,
 	}
 	watching = mine
-	CameraController.eagle(middle, zoom or START)
+	CameraController.eagle(middle, zoom or (if Calm.learning() then FIRST else START))
+	GuiService.SelectedObject = nil :: any -- the button that was pressed is gone, or a gamepad would go on in it
 	s.trove:add(function()
 		if watching == mine then
 			watching = nil
@@ -272,15 +274,16 @@ function WatchController.watch(wanted: string?, zoom: number?)
 		end
 	end
 	local function bar(text: string)
-		local target, other = goal(key) ~= nil and not over, nextArmy(key) ~= nil and not over
-		local kind = `{target}{other}{over ~= nil}`
+		local plain = over ~= nil or Calm.learning() -- in the tutorial there is only the way back
+		local target, other = goal(key) ~= nil and not plain, nextArmy(key) ~= nil and not plain
+		local kind = `{target}{other}{plain}`
 		if kind == buttons then
 			ContextBar.setTitle("mode", text)
 			return
 		end
 		buttons = kind
 		local actions: { ContextBar.Action } = {}
-		if not over then
+		if not plain then
 			table.insert(
 				actions,
 				{ text = "Spell", key = "E", pad = "X", tone = "dew", mark = "watch:spell", run = spell }
@@ -384,7 +387,7 @@ function WatchController.watch(wanted: string?, zoom: number?)
 	end
 	local function bind(name: string, run: () -> (), ...: Enum.KeyCode)
 		ContextActionService:BindActionAtPriority(name, function(_name, state)
-			if Motion.menu then
+			if Motion.menu or Calm.learning() then
 				return Enum.ContextActionResult.Pass
 			elseif state == Enum.UserInputState.Begin then
 				run()

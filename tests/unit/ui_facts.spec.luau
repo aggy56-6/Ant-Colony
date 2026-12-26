@@ -121,6 +121,11 @@ return {
 		t.eq(step(), "camp")
 		me.armies["1"] = { target = "twig_1" }
 		t.eq(step(), "march")
+		t.eq(Facts.tutorial(me, world, "1").action, "Watch!")
+		me.derived.soldiers = 0
+		t.eq(step(), "hatch", "all fell: wait for the next ones")
+		me.derived.soldiers = 1
+		t.eq(step(), "march", "who go there by themselves")
 		world.territories.twig_1.owner, me.stats.capture = "7", 1
 		me.derived.workers = 14
 		local camp = Facts.tutorial(me, world, "1")

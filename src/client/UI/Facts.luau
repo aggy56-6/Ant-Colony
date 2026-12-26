@@ -1158,26 +1158,25 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	local target = if slot then "twig_" .. slot else ""
 	local camp = world.territories[target]
 	if camp and camp.owner == nil and (me.stats.capture or 0) == 0 then
+		local sent = false
 		for _, army in me.armies do
-			if army.target == target then
-				return {
-					key = "march",
-					part = 7,
-					icon = "flag",
-					text = if camp.progress > 0 and camp.contested
-						then "More bugs came! Beat them, then your flag goes up again."
-						elseif camp.progress > 0 then "You won! Your flag goes up. Stay here!"
-						else "Run with your soldiers! Hold Shift.",
-					on = if camp.progress > 0
-						then nil
-						else {
-							touch = "Run with your soldiers! Tap Run.",
-							gamepad = "Run with your soldiers! Click the left stick.",
-						},
-				}
-			end
+			sent = sent or army.target == target
 		end
-		if me.derived.soldiers < 2 then
+		if sent and me.derived.soldiers > 0 then
+			local up = camp.progress > 0
+			local flag = if up and camp.contested
+				then "More bugs came! Beat them, then your flag goes up again."
+				elseif up then "You won! Your flag goes up."
+				else nil
+			return {
+				key = "march",
+				part = 7,
+				icon = "flag",
+				text = flag or "Your soldiers run to the camp. Watch them fight!",
+				inside = flag or "There they go! Later, queens cast spells from up here.", -- while watching
+				action = "Watch!",
+			}
+		elseif me.derived.soldiers < 2 then
 			return {
 				key = "hatch",
 				part = 6,

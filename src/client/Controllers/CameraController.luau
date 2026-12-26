@@ -255,7 +255,7 @@ local function enter(eagle: boolean)
 		return nil
 	end, Enum.KeyCode.Thumbstick1)
 	local function zoom(factor: number)
-		o.wantDistance = math.clamp(o.wantDistance * factor, NEAR, FAR)
+		o.wantDistance = math.clamp(o.wantDistance * factor, math.min(NEAR, o.wantDistance), FAR)
 	end
 	bind("OverheadZoom", function(state, input)
 		if state == Enum.UserInputState.Begin then

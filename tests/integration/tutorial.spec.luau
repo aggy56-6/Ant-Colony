@@ -76,12 +76,6 @@ local function obey(w)
 		return "action"
 	elseif w.Guide.aimed then
 		local name = w.Guide.aimed
-		if name == "run" then
-			w.ran = (w.ran or 0) + 1
-			if w.ran % 2 == 0 then
-				return name -- it is a switch
-			end
-		end
 		h:fire(w.Guide.find(name), "Activated")
 		return name
 	elseif now.key == "collect" then
@@ -94,6 +88,25 @@ local function obey(w)
 		return stall(h, h:env("client", w.player), w.player) and "stall"
 	end
 	return nil
+end
+-- A new colony whose first soldiers have hatched
+local function soldiersReady(colony, h)
+	colony.data.stats.play, colony.data.stats.earn = 60, 200
+	colony.data.claims.welcome, colony.data.settings.tutorial = true, 20
+	for i, id in { "crumb_pile", "egg_chamber", "soldier_den" } do
+		colony:set({ "buildings", tostring(700 + i) }, {
+			id = id,
+			x = 28,
+			z = i * 10 - 8,
+			rot = 0,
+			built = true,
+			stored = 0,
+			lastTick = 0,
+			worker = false,
+		})
+	end
+	h:serverModule("Bus").buildingsChanged:Fire(colony)
+	h:advance(25)
 end
 local function film(w)
 	return w.gui:FindFirstChild("Cutscene") ~= nil
@@ -164,7 +177,7 @@ return {
 		h:advance(0.5, 1 / 30)
 		local started = h.time
 		local reached, order, sold = {}, {}, {}
-		local key, stuck = nil, 0
+		local key, stuck, watched = nil, 0, 0
 		while h.time - started < 240 do
 			local now = step(w)
 			if not now then
@@ -179,6 +192,9 @@ return {
 				t.eq(w.gui.Overlay:FindFirstChild("Dialog", true), nil, "nothing pops up before the gift")
 			end
 			local pressed = obey(w)
+			if key == "march" and pressed == "action" then
+				watched += 1
+			end
 			if key == "sell" then
 				table.insert(sold, pressed)
 			end
@@ -188,6 +204,7 @@ return {
 		end
 		print("  " .. table.concat(order, ", "))
 		t.ok(reached.done, "finished")
+		t.eq(watched, 1, "watches the fight, from the first press to the end")
 		t.eq(sold[1], "sell", "to the market first")
 		t.ok(table.find(sold, "stall"), "the player opens the stall")
 		t.eq(sold[#sold], "sellAll", "and sold at the merchant")
@@ -222,6 +239,117 @@ return {
 		t.ok(w.gui.Hud.Root.Hud.Ranking.Visible, "the leaderboard stays, with the Power it told of")
 		t.eq(w.gui.Hud.Root.Hud.Message.Visible, false, "the rest comes later")
 		h:assertClean()
+	end,
+
+	["the first fight is watched from above, and nobody gets stuck in it"] = function(t)
+		local w = boot({
+			before = soldiersReady,
+		})
+		local h = w.h
+		local env = h:env("client", w.player)
+		local function client(path)
+			return h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/" .. path, env)
+		end
+		local Placement, Camera, Units =
+			client("PlacementController"), client("CameraController"), client("UnitRenderer")
+		local mode, kind = Placement.mode, w.camera.CameraType
+		local function words()
+			return w.gui.Guide.Root:FindFirstChild("Words", true).Text
+		end
+		local function act()
+			t.eq(w.Guide.aimed, "action", "it is lit")
+			h:fire(w.Guide.find("action"), "Activated")
+		end
+		local function down(what)
+			h:advance(1)
+			t.eq(mode(), nil, what)
+			t.eq(w.camera.CameraType, kind, what)
+			t.eq(w.gui.Hud.Enabled, true, what)
+			t.eq(w.player.Character.HumanoidRootPart.Anchored, false, what)
+		end
+		local function up()
+			act()
+			h:advance(0.7, 1 / 30)
+			t.eq(mode(), "watch")
+			local at = Units.own("1")[1].position
+			t.ok((Camera.focus() - at).Magnitude < 40, "on the soldiers at once")
+		end
+		t.eq(step(w).key, "camp")
+		act()
+		h:advance(1.2)
+		t.eq(step(w).key, "march")
+		t.ok(button(w.gui.Guide, "Watch!"))
+		up()
+		t.eq(words(), "There they go! Later, queens cast spells from up here.")
+		for _, other in { "watch:spell", "watch:next", "watch:retreat" } do
+			t.eq(w.Guide.find(other), nil, other)
+		end
+		h:input(Enum.KeyCode.R, "Begin")
+		h:advance(0.5)
+		t.eq(w.colony.data.armies["1"].target, "twig_1", "no retreat by accident")
+		-- stops early: it is offered again
+		h:fire(t.ok(w.Guide.find("watch:stop")), "Activated")
+		down("stopped")
+		up()
+		-- a new body
+		w.player:LoadCharacter()
+		down("new body")
+		-- they fall: the next ones hatch and go by themselves
+		up()
+		local sim = h:serverModule("Services/UnitService").sim
+		for _, u in table.clone(sim.units) do
+			if u.owner == w.colony.id then
+				sim:remove(u)
+			end
+		end
+		h:advance(0.5)
+		t.eq(step(w).key, "hatch")
+		for _ = 1, 40 do
+			h:advance(1)
+			if step(w).key == "march" then
+				break
+			end
+		end
+		t.eq(step(w).key, "march")
+		h:advance(0.3)
+		if mode() ~= "watch" then
+			up()
+		end
+		local won = false
+		for _ = 1, 100 do
+			h:advance(1)
+			if step(w).key ~= "march" and step(w).key ~= "hatch" then
+				break
+			elseif mode() == nil and step(w).key == "march" and w.Guide.aimed == "action" then
+				up()
+			end
+			won = won or mode() == "watch" and words() == "You won! Your flag goes up."
+		end
+		t.ok(won, "sees the flag go up")
+		t.eq(step(w).key, "learn_conquered")
+		down("taken")
+		h:assertClean()
+	end,
+
+	["skipping the tutorial from above brings the view down"] = function(t)
+		local w = boot({
+			before = soldiersReady,
+		})
+		local kind = w.camera.CameraType
+		for _ = 1, 2 do
+			w.h:fire(t.ok(w.Guide.find("action")), "Activated")
+			w.h:advance(1.2)
+		end
+		t.eq(w.gui.Hud.Enabled, false, "watching")
+		for _, text in { "Skip tutorial", "Really skip?" } do
+			w.h:fire(t.ok(button(w.gui.Guide, text), text), "Activated")
+			w.h:advance(0.5)
+		end
+		w.h:advance(1)
+		t.eq(step(w), nil)
+		t.eq(w.gui.Hud.Enabled, true)
+		t.eq(w.camera.CameraType, kind)
+		w.h:assertClean()
 	end,
 
 	["new parts of the interface wait their turn, and the rest comes with the first goals"] = function(t)

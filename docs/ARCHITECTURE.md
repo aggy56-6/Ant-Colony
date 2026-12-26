@@ -90,7 +90,7 @@ The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is thr
 
 **The opening film** (`World/Cutscene`, 7 s, played by `World/Film`) never plays for someone who has played or uses reduced motion. It ends on the game camera's own view and melts into it; skipping closes its bars like an eye and opens them at home.
 
-**The tutorial** teaches three things by letting them happen: a forager stands still because nobody works there, a chamber brings the workers, barracks hatch the soldiers who take a camp, and the camp's workers staff more foragers. So a new player owns no chamber at first but has one in the Stash; only wild colonies start with `Game.START_BUILDINGS` standing.
+**The tutorial** teaches three things by letting them happen: a forager stands still because nobody works there, a chamber brings the workers, barracks hatch the soldiers who take a camp, and the camp's workers staff more foragers. The first fight is watched from above (step `march`, `Bridge.watch`; there the bar only has Stop): nobody has to walk to the camp, and the view comes back when it is taken. So a new player owns no chamber at first but has one in the Stash; only wild colonies start with `Game.START_BUILDINGS` standing.
 
 - `Facts.tutorial` works out the current step from saved state alone, so it survives leaving halfway and can never be out of order. What was answered or pressed moves the `tutorial` setting up (10, 20, 30; 100 = over). Saves from the older tutorial skip what they don't need. Who has none of a kind and can't buy one gets it (`TutorialGive`).
 - `Facts.kinds` has the name, colour, picture and role of foragers, chambers and barracks: on the card, on the answers to the two questions, and in the shop.
