@@ -74,4 +74,34 @@ for _, id in IDS do
 		end
 	end
 end
+
+spec["ant_race: a middling player has company, and Bolt is not the only one to race"] = function(t)
+	local Logic = h:shared("Logic/Games/ant_race")
+	local near, ticks, places = 0, 0, {}
+	for seed = 1, 20 do
+		local s = Logic.new(seed * 7919)
+		local think = Gamers.new("ant_race", Logic, Gamers.skill("average"), seed)
+		while not Logic.done(s) do
+			Logic.step(s, think(s))
+			local me = s.runners[1]
+			ticks += 1
+			for i = 3, #s.runners do -- all but Bolt
+				if math.abs(s.runners[i].x - me.x) < 25 * Logic.STUD then
+					near += 1
+					break
+				end
+			end
+		end
+		local place = s.runners[1].place
+		places[place] = (places[place] or 0) + 1
+	end
+	t.ok(near / ticks > 0.6, `somebody near in {near / ticks} of the race`)
+	t.ok((places[2] or 0) + (places[3] or 0) + (places[4] or 0) >= 15, "in the middle of the field")
+	local wins = 0
+	for seed = 1, 20 do
+		local _, s = tier("ant_race", "flawless", seed)
+		wins += if s.runners[1].place == 1 then 1 else 0
+	end
+	t.ok(wins >= 14, `a flawless player won {wins} of 20`)
+end
 return spec

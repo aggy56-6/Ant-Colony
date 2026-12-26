@@ -9,6 +9,7 @@ local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
 local Mutations = require(Shared.Config.Mutations)
+local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Grid = require(Shared.Logic.Grid)
@@ -32,6 +33,7 @@ type Barracks = {
 }
 type Force = {
 	barracks: { [string]: Barracks },
+	waits: { [string]: number }, -- by building id: when one put back after being taken away hatches again
 	order: { Barracks }, -- strongest first, so they fill the soldier cap first
 	units: { Unit },
 	seats: { [number]: boolean },
@@ -208,7 +210,11 @@ local function restat(colony: Colony)
 	end
 	local cap = math.floor(colony:stat("soldiers.cap"))
 	colony:derive("soldierCap", cap)
-	colony:derive("power", math.round((UnitService.strength(colony))))
+	local power = math.round((UnitService.strength(colony)))
+	colony:derive("power", power)
+	if ColonyService.get(colony.player) == colony and power > (colony.data.stats.power or 0) then
+		colony:set({ "stats", "power" }, power) -- the most a player ever had, which opens the Ant Games
+	end
 	disband(force, cap)
 end
 
@@ -302,9 +308,11 @@ local function rescan(colony: Colony)
 		return
 	end
 	local buildings = colony.data.buildings
-	for uid in force.barracks do
+	for uid, gone in force.barracks do
 		if not (buildings[uid] and buildings[uid].built) then
 			force.barracks[uid] = nil
+			-- a finished one stands again at once; that must not be a quicker way to a fresh soldier
+			force.waits[gone.def.id] = sim.time + (gone.def.spawnInterval or 10)
 			for _, u in table.clone(force.units) do
 				if u.barracks == uid then
 					sim:remove(u)
@@ -333,7 +341,7 @@ local function rescan(colony: Colony)
 					def = def,
 					unit = Units.byId[def.unit],
 					alive = 0,
-					nextAt = 0,
+					nextAt = force.waits[def.id] or 0,
 					mutation = b.mutation,
 				}
 				force.barracks[uid] = barracks
@@ -400,6 +408,19 @@ function UnitService.applyOrders(colony: Colony)
 			sim:order(u, goal)
 		end
 	end
+end
+
+-- Living soldiers of each army.
+function UnitService.living(colony: Colony): { [string]: number }
+	local out: { [string]: number } = {}
+	local force = forces[colony.id]
+	if force then
+		for _, u in force.units do
+			local key = armyOf(colony, u.barracks :: string)
+			out[key] = (out[key] or 0) + 1
+		end
+	end
+	return out
 end
 
 -- While set, soldiers with no orders gather on their own mound to defend or retake it.
@@ -537,6 +558,50 @@ function UnitService.yardStrength(): (number, number)
 		end
 	end
 	return dps, health / math.max(1, count)
+end
+
+-- Helpers a spell calls: `count` that share this much strength and leave after `seconds`. They fill no barracks and no
+-- soldier cap, take no land, and beating them earns nothing.
+function UnitService.conjure(
+	colony: Colony,
+	unit: string,
+	count: number,
+	strength: number,
+	seconds: number,
+	x: number,
+	z: number,
+	goal: Zone?
+)
+	local def = Units.byId[unit]
+	local master = ({ alive = false, raised = count } :: any) :: Unit -- nobody: they follow the spell
+	local each = strength / count
+	for i = 1, count do
+		local a = i / count * 2 * math.pi
+		local nid = newNid()
+		local u = sim:spawn({
+			nid = nid,
+			owner = colony.id,
+			player = true,
+			slot = tonumber(colony.slot) :: number,
+			def = def,
+			stats = {
+				hp = each * Spells.TOUGH,
+				damage = each / Spells.TOUGH * def.cooldown,
+				range = def.range,
+				speed = def.speed,
+			},
+			x = x + math.cos(a) * 6,
+			z = z + math.sin(a) * 6,
+			yaw = a,
+			seat = i,
+			goal = goal,
+			master = master,
+			conjured = true,
+			fadesAt = sim.time + seconds,
+		})
+		byNid[nid] = u
+		table.insert(spawnQueue, u)
+	end
 end
 
 -- The fallen gets up on the side of the wasp that stung it, for a few seconds. It fills no barracks and no soldier cap.
@@ -734,6 +799,7 @@ function UnitService.Init()
 			order = {},
 			units = {},
 			seats = {},
+			waits = {},
 			turrets = {},
 			rally = false,
 			toughest = 0,

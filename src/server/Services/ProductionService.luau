@@ -288,13 +288,15 @@ local function mutate(colony: Colony)
 				local mutation = Pick.weighted(Mutations.list, function(m)
 					return m.weight
 				end, random:NextNumber()) :: Mutations.MutationDef
+				local before = colony.data.derived.output[uid]
 				BuildingService.setMutation(colony, uid, mutation.id)
-				colony:effect("mutation", { uid = uid, mutation = mutation.id })
-				local def = Buildings.get(buildings[uid].id)
-				local gain = if def.unit
-					then `soldiers {math.round((mutation.soldiers - 1) * 100)}% stronger`
-					else `x{mutation.mult} output`
-				colony:toast("reward", `{def.name} turned {mutation.name}: {gain}!`)
+				local after = colony.data.derived.output[uid]
+				colony:effect("mutation", {
+					uid = uid,
+					mutation = mutation.id,
+					from = if before then before.rate else nil,
+					to = if after then after.rate else nil,
+				})
 			end
 		end
 	end
@@ -381,7 +383,7 @@ local function housingGift(colony: Colony): { id: string, count: number }?
 		math.ceil(missing / ((fit.workers :: number) * data.derived.workerMult)),
 		Economy.room(data, fit)
 	)
-	BuildingService.addItem(colony, fit.id, count)
+	BuildingService.addItem(colony, fit.id, count, true)
 	return { id = fit.id, count = count }
 end
 

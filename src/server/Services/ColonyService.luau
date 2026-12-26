@@ -43,7 +43,7 @@ export type Colony = {
 	has: (Colony, string) -> boolean, -- finished research id
 	pass: (Colony, string) -> boolean,
 	-- Messages; dropped until the client is ready
-	toast: (Colony, "info" | "quiet" | "good" | "bad" | "reward", string) -> (),
+	toast: (Colony, "info" | "quiet" | "good" | "bad" | "war" | "reward", string) -> (),
 	effect: (Colony, string, any?) -> (),
 }
 
@@ -87,7 +87,9 @@ function ColonyService.handle(name: string, handler: (Colony, ...any) -> (boolea
 		if not colony then
 			return false, "Still loading"
 		end
-		return handler(colony, ...)
+		local ok, answer = handler(colony, ...)
+		Bus.asked:Fire(colony, name, ok, answer)
+		return ok, answer
 	end)
 end
 
@@ -190,10 +192,12 @@ local function noDerived(): Types.Derived
 		armySlots = 1,
 		incomeMult = 1,
 		friendBoost = 0,
+		member = false,
 		researchSlots = 1,
 		queenSlots = 1,
 		craftSlots = 1,
 		queenLuck = 1,
+		shopLuck = 1,
 		landMult = 1,
 		carry = {},
 		storageCap = Game.BASE["storage.cap"],
@@ -256,6 +260,15 @@ local function vacate(colony: Colony)
 	residents[colony.id] = nil
 	slots[colony.slot] = nil
 	World.set({ "plots", colony.slot }, { land = {}, buildings = {} })
+end
+
+-- Lets a player's colony begin again where it is: everything in the yard that knows it lets go of it, `change` rewrites its
+-- data, and it settles in anew. `change` must not yield.
+function ColonyService.startOver(colony: Colony, change: () -> ())
+	Bus.vacating:Fire(colony)
+	World.set({ "plots", colony.slot, "buildings" }, {})
+	change()
+	settle(colony)
 end
 
 -- Nobody receives a wild colony's own state, so its writes are applied and forgotten.
@@ -362,6 +375,14 @@ local function onJoin(player: Player)
 	pending -= 1
 
 	local data = result :: any
+	-- for the loading screen, which has to know before anything else is there; a save is always later than its start
+	player:SetAttribute(
+		"Visit",
+		if data.lastSeen <= data.createdAt
+			then "first"
+			elseif World.root.nightMarket.open then "night"
+			else "day"
+	)
 	if data.identity.name == "" then
 		local index = tonumber(slot) :: number
 		data.identity = {

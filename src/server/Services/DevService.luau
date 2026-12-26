@@ -7,6 +7,7 @@ local TextChatService = game:GetService("TextChatService")
 local Players = game:GetService("Players")
 local Shared = ReplicatedStorage.Shared
 local Buildings = require(Shared.Config.Buildings)
+local Eggs = require(Shared.Config.Eggs)
 local Events = require(Shared.Config.Events)
 local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
@@ -20,6 +21,9 @@ local BuildingService = require(script.Parent.BuildingService)
 local ColonyService = require(script.Parent.ColonyService)
 local EventService = require(script.Parent.EventService)
 local MinigameService = require(script.Parent.MinigameService)
+local GroupGiftService = require(script.Parent.GroupGiftService)
+local MemberService = require(script.Parent.MemberService)
+local PrestigeService = require(script.Parent.PrestigeService)
 local ProtectionService = require(script.Parent.ProtectionService)
 local RaidService = require(script.Parent.RaidService)
 type Colony = ColonyService.Colony
@@ -129,10 +133,7 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 				-- it is sized by the player's strength, which is looked at every few seconds
 				task.delay(6, function()
 					if not RaidService.now(colony, word == "push") then
-						colony:toast(
-							"info",
-							"Nobody can raid you now: get soldiers, and land or a wild neighbour"
-						)
+						colony:toast("info", "Nobody can raid you now: get soldiers and land")
 					end
 				end)
 				return "Your protection is over. Here they come"
@@ -149,6 +150,42 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 			end
 			BotService.set(math.clamp(math.floor(n), 0, Game.MAX_PLAYERS))
 			return `{BotService.count()} wild colonies here`
+		end,
+	},
+	gift = {
+		help = "/gift (the group gift is ready)",
+		run = function(colony)
+			GroupGiftService.ready(colony)
+			return "The gift beside your gate is ready"
+		end,
+	},
+	member = {
+		help = "/member on, /member off",
+		run = function(colony, args)
+			if args[1] ~= "on" and args[1] ~= "off" then
+				return "Try /member on"
+			end
+			MemberService.pretend(colony, args[1] == "on")
+			return `Member benefits {args[1]}`
+		end,
+	},
+	prestige = {
+		help = "/prestige (start over, one level higher)",
+		run = function(colony)
+			colony:set({ "settings", "tutorial" }, 100)
+			local ok, result = PrestigeService.perform(colony, true)
+			return if ok then `Prestige {(result :: any).level}` else tostring(result)
+		end,
+	},
+	egg = {
+		help = "/egg silver | golden | diamond",
+		run = function(colony, args)
+			local kind = args[1] or ""
+			if not Eggs.byId[kind] then
+				return "Try /egg silver"
+			end
+			colony:set({ "eggs", kind }, (colony.data.eggs[kind] or 0) + 1)
+			return `One more {Eggs.byId[kind].name}`
 		end,
 	},
 	shield = {

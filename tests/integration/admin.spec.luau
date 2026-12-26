@@ -1,4 +1,5 @@
 -- The owner's console: only for whoever owns the game, checked on the server at every request.
+local roblox = require("@lune/roblox")
 local Harness = require("../harness")
 
 local function boot(options)
@@ -92,5 +93,37 @@ return {
 		h:advance(1)
 		t.eq(h:serverModule("World").root.event.id, "lucky")
 		h:assertClean()
+	end,
+	["the owner of the group has the button on the main screen, even if Roblox answers late"] = function(t)
+		local h, come = boot()
+		h.game._props.CreatorId = 77
+		h.game._props.CreatorType = roblox.Enum.CreatorType.Group
+		h.groupRanks = { ["1:77"] = 255, ["2:77"] = 254 }
+		h.groupsDown = true
+		local owner, own = come("Boss", 1)
+		local guest, theirs = come("Guest", 2)
+		for _, p in { owner, guest } do
+			h:runScripts("client", p)
+		end
+		h:advance(0.5)
+		local function button(p) -- behind "Help & More"
+			local hud = p.PlayerGui.Hud
+			local open = hud:FindFirstChild("Beside", true)
+			if open then
+				h:fire(open, "Activated")
+			end
+			h:fire(hud:FindFirstChild("MoreButton", true), "Activated")
+			return hud:FindFirstChild("Owner", true)
+		end
+		t.eq(button(owner), nil, "not known yet")
+		h.groupsDown = false
+		h:advance(15)
+		t.eq(own.data.derived.admin, true)
+		t.eq(theirs.data.derived.admin, nil, "a high rank is not the owner")
+		t.ok(button(owner))
+		t.eq(button(guest), nil)
+		h:fire(button(owner), "Activated")
+		h:advance(1)
+		t.ok(owner.PlayerGui.Windows:FindFirstChild("land", true), "the console is open")
 	end,
 }

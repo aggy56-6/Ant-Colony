@@ -137,13 +137,38 @@ function Ground.lanes(model: Model, rng: Random)
 	end
 end
 
+local STOREYS = { 82, 70, 58, 46, 34, 24 } -- widths of the mound's storeys from the ground up
+local STOREY = 5.6
+
+-- What an avatar bumps into and can climb: an unseen block or two for each storey and one for the porch. Kept apart from
+-- the mound itself, so that yards saved before there was any get them at boot.
+function Ground.solid(model: Model)
+	local function block(cf: CFrame, size: Vector3)
+		-- pointers look through it, as through everything unseen
+		Kit.block(model, cf, size, { transparency = 1, collide = true, shadow = false }).CanQuery = false
+	end
+	for slot = 1, Game.MAX_PLAYERS do
+		local mound = Layout.mound(slot)
+		for i, w in STOREYS do
+			-- down to the ground, so nobody ends up between two of them
+			local top = i * STOREY
+			local at = mound * C(0, top / 2, 0)
+			if i <= 3 then
+				block(at, V(w, top, w * 0.7))
+				block(at, V(w * 0.7, top, w))
+			else -- small enough up there
+				block(at, V(w * 0.86, top, w * 0.86))
+			end
+		end
+		block(mound * C(0, 8.25, -37.2), V(20, 16.5, 14.4))
+	end
+end
+
 -- The mound: storeys of packed soil with a doorway, lit windows, planted ledges and a crater on top.
-local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
-	Kit.cylinder(model, mound * C(0, 10, 0), 20, 48, { transparency = 1, collide = true, shadow = false })
+function Ground.mound(model: Model, fine: Instance, mound: CFrame, rng: Random)
 	local soil = rgb(172, 126, 84)
-	local widths = { 82, 70, 58, 46, 34, 24 }
-	for i, w in widths do
-		Props.tier(model, mound * C(0, (i - 1) * 5.6 - 0.5, 0), 6.1, w, {
+	for i, w in STOREYS do
+		Props.tier(model, mound * C(0, (i - 1) * STOREY - 0.5, 0), 6.1, w, {
 			color = Kit.shade(soil, (i - 1) * 0.05 - i % 2 * 0.05),
 			studs = if i % 2 == 0 then "all" else "top",
 		})
@@ -175,9 +200,9 @@ local function home(model: Model, fine: Instance, mound: CFrame, rng: Random)
 	-- windows sit on the storeys' front faces
 	for _, w in { { -14, 2, 0 }, { 14, 2, 0 }, { 0, 4, 0 }, { -8, 5, 0 }, { 8, 5, 0 } } do
 		local storey = w[2]
-		local width = widths[storey]
+		local width = STOREYS[storey]
 		local near = if math.abs(w[1]) < width * 0.35 then width / 2 else width * 0.35
-		local pane = mound * C(w[1], (storey - 1) * 5.6 + 2.8, -near)
+		local pane = mound * C(w[1], (storey - 1) * STOREY + 2.8, -near)
 		local size = if storey == 5 then 3 else 4.4
 		Kit.block(
 			model,
@@ -376,7 +401,7 @@ function Ground.plot(model: Model, slot: number, rng: Random)
 		Props.mushroom(model, post * C(0, 10.4, 0), 6.4, rgb(226, 88, 66), true)
 		Props.grass(fine, post * C(if x < 0 then -3 else 3, 0, 1), rng, 7, 3)
 	end
-	home(model, fine, plot * C(0, 0, half + 46), rng)
+	Ground.mound(model, fine, Layout.mound(slot), rng)
 end
 
 function Ground.plots(model: Model, rng: Random)

@@ -112,7 +112,7 @@ return {
 		local first = g.wild()[1]
 		local plot = g.World.root.plots[first.slot]
 		t.eq(plot.wild, true)
-		t.ok(plot.name:find("^Wild %a+ Colony$"), plot.name)
+		t.ok(plot.name:find("^Wild %a+ I$"), plot.name)
 		t.eq(plot.ownerName, plot.name)
 		t.ok(plot.color ~= me.data.identity.color and plot.emblem ~= me.data.identity.emblem)
 		local sites, seen = 0, {}
@@ -280,12 +280,12 @@ return {
 		end
 		local foe = g.wild()[1]
 		t.eq(label("home_" .. foe.slot).title, foe.displayName)
-		t.eq(label("home_" .. foe.slot).holder, "No player here")
+		t.eq(label("home_" .. foe.slot).holder, "Level I: Easy")
 		local camp
 		for id, land in State.world.territories do
 			camp = if (land.owner or ""):find("wild") then id else camp
 		end
-		t.ok(label(t.ok(camp)).holder:find("^Held by Wild %a+ Colony$"))
+		t.ok(label(t.ok(camp)).holder:find("^Held by Wild %a+ I$"))
 		local plots = g.h:service("Workspace").Plots
 		local function parts(slot)
 			local n = 0
@@ -525,13 +525,16 @@ return {
 		end
 		local high = g.Units.strength(g.wild()[1])
 		local reference = g.Units.strength(strong)
-		t.ok(high > reference * 0.4 and high < reference, `{high} against {reference}`)
+		t.ok(high > reference * 0.3 and high < reference * 0.75, `{high} against {reference}`)
 		local weak = g.join(2)
 		g.give(weak, { "sentry_mound", "soldier_den" })
 		g.h:advance(100)
 		local mine = g.Units.strength(weak)
 		t.ok(g.Units.strength(g.wild()[1]) < mine, "one of them suits the newcomer")
-		t.ok(g.Units.strength(g.wild()[2]) > mine, "another one is for the veteran")
+		t.ok(
+			g.Units.strength(g.wild()[2]) > g.Units.strength(g.wild()[1]) * 1.1,
+			"another one is for the veteran"
+		)
 		g.h:leave(p)
 		g.h:advance(30)
 		for _, u in g.Units.sim.units do

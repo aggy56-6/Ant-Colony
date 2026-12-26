@@ -13,11 +13,14 @@ local Pictures = {
 		95880353539279,
 		85335851758294,
 		113477837649360,
-		72155066742106, -- called sheet_9 on Roblox
+		74355567520399, -- the queens and five Night Market barracks
 		86774177879431, -- called one barracks on Roblox
 		87337526615618,
 		90383401584713, -- called two icons on Roblox
+		123974163234275, -- prestige and egg icons, prestige buildings
 	} :: { number },
+	-- Made after the sheets were uploaded, and always drawn live: rarely on screen, so not worth another upload
+	live = { ["icon:token"] = true, ["icon:help"] = true } :: { [string]: boolean },
 	CELL = 204, -- pixels
 	PER_ROW = 5, -- and as many rows
 	MARGIN = 0.93, -- the part of a cell the model fills; the rest is for its outline

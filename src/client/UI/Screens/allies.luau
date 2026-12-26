@@ -17,7 +17,9 @@ local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
+local WildBadge = require(UI.WildBadge)
 local Window = require(UI.Window)
+local Common = require(UI.Supercolony.Common)
 
 local SHARES = { 0.1, 0.5, 1 }
 
@@ -31,7 +33,7 @@ local function yard(ctx: Window.Context)
 	local tell = true -- and whether they get to know
 	local paint: () -> ()
 	local me = tostring((Players.LocalPlayer :: Player).UserId)
-	local listing = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
+	local listing = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
 	local rowHeight = View.touch + 34
 	local function addRow(order: number, plot: Types.PublicPlot)
 		local id = plot.owner :: string
@@ -40,7 +42,7 @@ local function yard(ctx: Window.Context)
 		local isAlly, asked = allied(id), AllyRequests.pending(id)
 		local detail = if id == me
 			then "This is you"
-			elseif plot.wild then "No player runs it. Its land is yours to take"
+			elseif plot.wild then `{WildBadge.words(plot.level or 1)}. Beat it and it evolves!`
 			elseif isAlly then "Allied with you"
 			elseif asked then "Wants an alliance!"
 			elseif leader then `{Format.short(leader.sugar)} Sugar, holds {leader.conquered}`
@@ -52,23 +54,20 @@ local function yard(ctx: Window.Context)
 			color,
 			ctx.width - 16,
 			rowHeight,
-			Icons.emblem(plot.emblem or "leaf", Theme.cream, {
-				Size = UDim2.fromOffset(rowHeight - 16, rowHeight - 16),
-			}),
+			Common.flag(color, plot.emblem or "leaf", rowHeight - 20),
 			{ LayoutOrder = order, Parent = listing },
 			{
 				Ui.fit(plot.name or "Colony", 28, {
 					Position = UDim2.new(0, left, 0.5, -33),
 					Size = UDim2.new(1, -left - taken, 0, 32),
-				}, 3) :: GuiObject,
+				}) :: GuiObject,
 				Ui.fit(
 					if sure
 						then "End this alliance?"
 						elseif plot.wild then detail
-						else `{plot.ownerName or ""}  -  {detail}`,
+						else `{plot.ownerName or ""}. {detail}`,
 					22,
 					{
-						FontFace = Theme.body,
 						TextColor3 = if sure
 							then Theme.tones.honey.light
 							elseif isAlly then Theme.good
@@ -80,6 +79,16 @@ local function yard(ctx: Window.Context)
 				),
 			}
 		)
+		local level = WildBadge.level(plot)
+		if level then
+			WildBadge.build(level, {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -20, 0.5, 0),
+				Size = UDim2.fromOffset(rowHeight - 12, rowHeight - 12),
+				ZIndex = 3,
+				Parent = row,
+			})
+		end
 		if id == me or plot.wild then
 			return
 		end
@@ -100,7 +109,7 @@ local function yard(ctx: Window.Context)
 						Bridge.toast:Fire("info", done)
 					end
 				end, name, id)
-			end)
+			end).setTint(if name == "BreakAlly" then "berry" else "leaf")
 		end
 		if sure then
 			Ui.checkbox("Tell them", tell, {
@@ -119,10 +128,10 @@ local function yard(ctx: Window.Context)
 				Actions.send(button, nil, "BreakAlly", id, tell)
 			end)
 		elseif isAlly then
-			Ui.button("Break", "berry", at(1), function()
+			Ui.button("Break", "bark", at(1), function()
 				ending, tell = id, true
 				paint()
-			end)
+			end).setTint("berry")
 			Ui.button("Send", "leaf", at(2), function()
 				ctx.select("send")
 			end)
@@ -130,7 +139,7 @@ local function yard(ctx: Window.Context)
 			action(2, "Accept", "leaf", "RequestAlly")
 			action(1, "Decline", "bark", "BreakAlly")
 		else
-			action(1, "Ask to ally", "dew", "RequestAlly", `Asked {plot.name}. They have a minute to accept`)
+			action(1, "Ask to ally", "bark", "RequestAlly", `Asked {plot.name}. They have a minute to accept`)
 		end
 	end
 	function paint()
@@ -149,7 +158,6 @@ local function yard(ctx: Window.Context)
 			local holder = Ui.frame({ LayoutOrder = 50, Size = UDim2.new(1, -6, 0, 300), Parent = listing })
 			Art.empty(
 				"leaf",
-				"meadow",
 				"allies",
 				"No neighbours yet. Invite friends for +10% Sugar each!",
 				{ Parent = holder }
@@ -199,11 +207,10 @@ local function send(ctx: Window.Context)
 	if not hasPost or #targets == 0 then
 		Art.empty(
 			if hasPost then "leaf" else "plum",
-			if hasPost then "meadow" else "court",
 			if hasPost then "allies" else "night",
 			if hasPost
-				then "Make an ally first, then you can send them materials."
-				else "Build a Swap Post to send materials by moth courier. The Night Market sells them.",
+				then "Make an ally first, then you can send them goods."
+				else "Build a Swap Post to send goods to allies. The Night Market sells them.",
 			{ Parent = ctx.body }
 		)
 		return
@@ -225,13 +232,22 @@ local function send(ctx: Window.Context)
 			target = plot
 			paintTargets()
 		end)
+		local tint = Palette.colony[plot.color or 0] or Palette.neutral
+		Ui.apply(Common.flag(tint, plot.emblem or "leaf", 44), {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 10, 0.5, 0),
+			ZIndex = 4,
+			Parent = buttons[i].face,
+		})
+		buttons[i].label.Position = UDim2.fromOffset(62, 4)
+		buttons[i].label.Size = UDim2.new(1, -70, 1, -8)
 	end
 	paintTargets()
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, View.touch + 10),
 		Size = UDim2.new(1, 0, 1, -View.touch - 10),
 		Parent = ctx.body,
-	}, { Ui.list("y", 8), Ui.pad(4, 6, 8, 4) })
+	}, { Ui.list("y", 8), Ui.pad(5, 5, 8, 5) })
 	local rowHeight = View.touch + 14
 	type Row = { root: Frame, amount: TextLabel }
 	local rows: { [string]: Row } = {}
@@ -262,27 +278,32 @@ local function send(ctx: Window.Context)
 						Ui.fit(def.name, 26, {
 							Position = UDim2.new(0, rowHeight + 14, 0.5, -15),
 							Size = UDim2.new(0.38, -rowHeight - 20, 0, 30),
-						}, 2.5) :: GuiObject,
+						}) :: GuiObject,
 						amount,
 					}
 				)
 				for i, share in SHARES do
-					Ui.button(if share == 1 then "All" else string.format("%d%%", share * 100), "leaf", {
-						AnchorPoint = Vector2.new(1, 0.5),
-						Position = UDim2.new(1, -8 - (#SHARES - i) * 116, 0.5, 0),
-						Size = UDim2.fromOffset(108, View.touch),
-						Parent = root,
-					}, function(button)
-						local count =
-							math.clamp(math.floor((State.me.materials[def.id] or 0) * share), 1, 1000000)
-						Actions.send(button, function(sent: number)
-							local rest = if sent < count then ". They have no room for more!" else ""
-							Bridge.toast:Fire(
-								"good",
-								`Sent {Format.short(sent)} {def.name} to {target.name}{rest}`
-							)
-						end, "SendMaterials", target.owner, def.id, count)
-					end)
+					Ui.button(
+						if share == 1 then "All" else string.format("%d%%", share * 100),
+						if share == 1 then "leaf" else "bark",
+						{
+							AnchorPoint = Vector2.new(1, 0.5),
+							Position = UDim2.new(1, -8 - (#SHARES - i) * 116, 0.5, 0),
+							Size = UDim2.fromOffset(108, View.touch),
+							Parent = root,
+						},
+						function(button)
+							local count =
+								math.clamp(math.floor((State.me.materials[def.id] or 0) * share), 1, 1000000)
+							Actions.send(button, function(sent: number)
+								local rest = if sent < count then ". They have no room for more!" else ""
+								Bridge.toast:Fire(
+									"good",
+									`Sent {Format.short(sent)} {def.name} to {target.name}{rest}`
+								)
+							end, "SendMaterials", target.owner, def.id, count)
+						end
+					)
 				end
 				row = { root = root, amount = amount }
 				rows[def.id] = row
@@ -297,8 +318,8 @@ return {
 	icon = "allies",
 	width = 1080,
 	tabs = {
-		{ id = "yard", label = "Colonies", icon = "flag", tone = "leaf" },
-		{ id = "send", label = "Send", icon = "m:leaves", tone = "dew" },
+		{ id = "yard", label = "Colonies", icon = "flag" },
+		{ id = "send", label = "Send", icon = "m:leaves" },
 	},
 	build = function(ctx: Window.Context)
 		if ctx.tab == "send" then

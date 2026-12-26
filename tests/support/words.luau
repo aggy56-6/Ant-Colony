@@ -29,6 +29,8 @@ function Words.steps(shared, Facts)
 				jobs = 0,
 			},
 			research = { done = {} },
+			trial = { score = 0 },
+			minigames = { best = {} },
 			shop = {
 				items = {
 					{ id = "crumb_pile", stock = 1 },
@@ -107,11 +109,12 @@ function Words.steps(shared, Facts)
 			end)
 		end
 	end
-	for progress = 0, 1 do
+	for progress = 0, 2 do
+		held.twig_1.contested = progress == 2
 		ask(function(s)
 			army(s)
 			s.armies["1"] = { target = "twig_1" }
-		end, progress)
+		end, math.min(1, progress))
 	end
 	ask(function(s)
 		army(s)

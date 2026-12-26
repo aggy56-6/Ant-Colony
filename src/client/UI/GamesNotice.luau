@@ -1,5 +1,6 @@
 --!strict
--- "The Ant Games are ready!": a small see-through card over the hotbar, where tips appear too, with the way there.
+-- "The Ant Games are ready!", "Your group gift is ready!": a small dark card over the ground, where tips appear too,
+-- with the way there.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Minigames = require(ReplicatedStorage.Shared.Config.Minigames)
 local Clock = require(ReplicatedStorage.Shared.Util.Clock)
@@ -13,18 +14,25 @@ local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
 export type Notice = { leave: () -> () }
+export type News = {
+	name: string,
+	title: string,
+	hint: string,
+	prize: string,
+	icon: string,
+	tone: string,
+	travel: (Ui.Button?, (() -> ())?) -> (), -- the way there
+}
 local GamesNotice = {}
 local LEAVE = 0.18
 
--- How many games can be played now.
-function GamesNotice.ready(): number
-	local n, now = 0, Clock.now()
-	for _, game in Minigames.games do
-		if (State.me.minigames.ready[game.id] or 0) <= now then
-			n += 1
-		end
+-- How many runs are to be had now, and whether that is everything there is for this player.
+function GamesNotice.ready(): (number, boolean)
+	if not Minigames.unlocked(State.me) then
+		return 0, false
 	end
-	return n
+	local open, all = Minigames.runs(State.me.minigames.ready, State.me.queens.owned, Clock.now())
+	return open, open == all
 end
 
 -- Takes the avatar to the mound and opens the menu there.
@@ -38,57 +46,94 @@ function GamesNotice.travel(button: Ui.Button?, arrived: (() -> ())?)
 	end, "Teleport", "trial")
 end
 
-function GamesNotice.show(layer: Frame, done: () -> ()): Notice
+GamesNotice.GAMES = {
+	name = "GamesNotice",
+	title = `The {Minigames.NAME} are ready!`,
+	hint = "Play and win prizes!",
+	prize = "Then spin the wheel!",
+	icon = "trial",
+	tone = "honey",
+	travel = GamesNotice.travel,
+} :: News
+GamesNotice.OPENED = {
+	name = "OpenedNotice",
+	title = `{Minigames.NAME} unlocked!`,
+	hint = `You have {Minigames.POWER} Power!`,
+	prize = "Play and win prizes!",
+	icon = "trial",
+	tone = "honey",
+	travel = GamesNotice.travel,
+} :: News
+GamesNotice.GIFT = {
+	name = "GiftNotice",
+	title = "Your group gift is ready!",
+	hint = "It waits beside your gate.",
+	prize = "Free, every 30 minutes!",
+	icon = "gift",
+	tone = "berry",
+	travel = function(button, arrived)
+		Actions.send(button, function()
+			Bridge.sound:Fire("travel")
+			Bridge.open:Fire(nil)
+			if arrived then
+				arrived()
+			end
+		end, "Teleport", "gift")
+	end,
+} :: News
+
+function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 	local compact = View.compact
-	local tall = if compact then 104 else 98
-	local wide = 600
+	local tall = if compact then 82 else 98
+	local wide = if compact then 520 else 600
 	local cross = if compact then View.touch else 44 -- the area to tap; the mark itself is small
-	local go = 184
-	local tone = Theme.tones.honey
+	local go = if compact then 156 else 184
 	local root = Ui.frame({
-		Name = "GamesNotice",
+		Name = news.name,
 		AnchorPoint = Vector2.new(0.5, 1),
-		-- a little to the right, clear of the row of countdowns
-		Position = if compact then UDim2.new(0.5, 90, 1, -112) else UDim2.new(0.5, 200, 1, -122),
+		Position = UDim2.new(0.5, 0, 1, View.dock),
 		Size = UDim2.fromOffset(wide, tall),
 	})
 	local pop = Instance.new("UIScale")
 	pop.Parent = root
-	local left = tall + 10
-	local prize = Ui.label("Then spin the wheel!", 20, {
+	local left = tall + 14
+	local prize = Ui.label(news.prize, 20, {
 		Name = "Prize",
 		Position = UDim2.fromOffset(left, tall / 2 + 17),
 		Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
 		TextColor3 = Theme.amber,
+		Visible = not compact, -- two lines are enough there
 		ZIndex = 3,
-	}, 2.5)
+	})
 	local plate = Ui.frame({
 		Name = "Plate",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.3,
 		Parent = root,
 	}, {
-		Ui.corner(22),
-		Ui.stroke(3, tone.light, 0.1),
-		Ui.fit(`The {Minigames.NAME} are ready!`, 27, {
+		Ui.slab(Theme.ink, 7) :: any,
+		Ui.slab(Theme.tones.plum.lip, 5, { -- the hole the host stands in
+			Name = "Den",
+			Position = UDim2.fromOffset(5, 5),
+			Size = UDim2.fromOffset(tall - 4, tall - 10),
+		}),
+		Ui.fit(news.title, 27, {
 			Name = "Title",
-			Position = UDim2.fromOffset(left, tall / 2 - 43),
+			Position = UDim2.fromOffset(left, tall / 2 - (if compact then 34 else 43)),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
 			ZIndex = 3,
-		}, 3),
-		Ui.fit("Play and win prizes!", 21, {
+		}),
+		Ui.fit(news.hint, 21, {
 			Name = "Hint",
-			Position = UDim2.fromOffset(left, tall / 2 - 10),
+			Position = UDim2.fromOffset(left, tall / 2 + (if compact then 2 else -10)),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
 			TextColor3 = Theme.white,
 			ZIndex = 3,
-		}, 2.5),
+		}),
 		prize,
 	})
-	-- the host looks out over the edge
+	-- the host, or the present, looks out over the edge
 	local size = tall + 22
-	Icons.view("trial", {
+	Icons.view(news.icon, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0, tall / 2 + 2, 1, -2),
 		Size = UDim2.fromOffset(size, size),
@@ -122,7 +167,7 @@ function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 		ZIndex = 3,
 		Parent = plate,
 	}, function(button)
-		GamesNotice.travel(button, done)
+		news.travel(button, done)
 	end)
 	local close, mark = Ui.pressable({
 		Name = "Close",
@@ -137,7 +182,7 @@ function GamesNotice.show(layer: Frame, done: () -> ()): Notice
 		TextColor3 = Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = mark,
-	}, 2)
+	})
 	close.ZIndex = 4
 	root.Parent = layer
 	Motion.arrive(root, Vector2.new(0, 140))

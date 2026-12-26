@@ -31,6 +31,7 @@ export type Sky = {
 	cloud: Color3,
 	particles: Particles,
 	lightning: boolean?,
+	night: string?, -- the preset it has after dark; without one it is the night's light with these particles
 }
 
 local function sky(changes: { [string]: any }): Sky
@@ -176,18 +177,38 @@ return {
 		particles = "sugar",
 	}),
 	amber = sky({
-		clock = 16.9,
-		brightness = 2.7,
-		ambient = rgb(134, 114, 92),
-		outdoor = rgb(186, 156, 112),
-		density = 0.3,
-		haze = 1.8,
-		glare = 0.5,
-		air = rgb(255, 206, 120),
-		decay = rgb(236, 150, 60),
-		tint = rgb(255, 242, 214),
+		-- The world inside a drop of amber: the haze covers the whole sky, and the thick air swallows what is far away.
+		-- The ground is kept darker than on other days, so the pale, glowing tokens stand out.
+		clock = 17.2,
+		brightness = 2,
+		ambient = rgb(140, 88, 38),
+		outdoor = rgb(184, 118, 48),
+		density = 0.52,
+		haze = 8,
+		glare = 0.6,
+		air = rgb(255, 156, 36),
+		decay = rgb(214, 92, 8),
+		tint = rgb(255, 214, 140),
 		saturation = 0.2,
-		cloud = rgb(255, 222, 160),
+		contrast = 0.1,
+		cloud = rgb(255, 170, 62),
+		particles = "amber",
+		night = "amberNight",
+	}),
+	amberNight = sky({
+		clock = 17.9, -- the sun still touches the edge: under the moon the air would turn grey
+		brightness = 1.7,
+		ambient = rgb(128, 76, 36),
+		outdoor = rgb(158, 94, 40),
+		density = 0.54,
+		haze = 8,
+		glare = 0.3,
+		air = rgb(226, 118, 22),
+		decay = rgb(150, 56, 8),
+		tint = rgb(255, 206, 134),
+		saturation = 0.16,
+		contrast = 0.1,
+		cloud = rgb(206, 118, 40),
 		particles = "amber",
 	}),
 	-- While the Night Market is open. Dark and blue, but soldiers and buildings still stand out from the grass.

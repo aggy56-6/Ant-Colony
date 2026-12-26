@@ -12,6 +12,7 @@ local Territories = require(Shared.Config.Territories)
 local Protection = require(Shared.Logic.Protection)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
+local WildBadge = require(Client.UI.WildBadge)
 
 type Goal = { flag: string?, base: string?, by: string?, fill: number, raised: number }
 type Plots = { [string]: Types.PublicPlot }
@@ -73,11 +74,13 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 	if goal.base then
 		holder = if goal.base == mine then "Yours" else `Held by {nameOf(goal.base)}`
 		if def.kind == "Home" and not pub.owner then
-			holder = if holderPlot and holderPlot.wild then "No player here" else nameOf(goal.base)
+			holder = if holderPlot and holderPlot.wild
+				then WildBadge.words(holderPlot.level or 1)
+				else nameOf(goal.base)
 		end
 		color = if holderPlot and holderPlot.color then Palette.colony[holderPlot.color] else nil
 	elseif pub.defenders > 0 then
-		holder = `{Territories.kinds[def.kind].difficulty}, {pub.defenders} guarding`
+		holder = if pub.defenders == 1 then "1 guard" else `{pub.defenders} guards`
 	else
 		holder = "Unclaimed"
 	end
@@ -140,7 +143,7 @@ function TerritoryLabel.new(at: Vector3, onTap: () -> (), id: string?): Label
 	Ui.pad(2, 4, 5, 4).Parent = group
 	local title, holder, gives = line(22, 1), line(16, 2), line(14, 3)
 	gives.TextColor3 = Theme.sugar
-	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.amber }, { Ui.round() })
+	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.amber })
 	local barText = Ui.fit("", 14, {
 		Size = UDim2.fromScale(0.94, 0.9),
 		Position = UDim2.fromScale(0.03, 0.05),
@@ -153,7 +156,7 @@ function TerritoryLabel.new(at: Vector3, onTap: () -> (), id: string?): Label
 		LayoutOrder = 4,
 		Visible = false,
 		Parent = group,
-	}, { Ui.round(), Ui.stroke(2), fill, barText })
+	}, { Ui.stroke(2), fill, barText })
 	local button = Instance.new("TextButton")
 	button.Name = "Pick"
 	button.Size = UDim2.fromScale(1, 1)
@@ -180,7 +183,7 @@ function TerritoryLabel.new(at: Vector3, onTap: () -> (), id: string?): Label
 		has = text ~= nil
 		if text then
 			title.Text = text.title
-			title.TextColor3 = if text.color then Ui.shade(text.color, 0.35) else Theme.cream
+			title.TextColor3 = if text.color then Ui.shade(text.color, 0.35) else Theme.light
 			holder.Text = text.holder
 			gives.Text = text.gives
 			taking = text.bar ~= nil

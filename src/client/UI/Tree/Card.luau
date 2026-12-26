@@ -9,14 +9,16 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
+local Buildings = require(Shared.Config.Buildings)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(script.Parent.Parent.Actions)
 local Art = require(script.Parent.Parent.Art)
+local Cards = require(script.Parent.Parent.Cards)
 local Facts = require(script.Parent.Parent.Facts)
 local Guide = require(script.Parent.Parent.Guide)
-local Icons = require(script.Parent.Parent.Icons)
+local Marks = require(script.Parent.Parent.Marks)
 local Motion = require(script.Parent.Parent.Motion)
 local Store = require(script.Parent.Parent.Store)
 local Theme = require(script.Parent.Parent.Theme)
@@ -45,15 +47,12 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		Active = true,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 12),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = world.tone.lip:Lerp(world.deep, 0.5),
 		Visible = false,
 		ZIndex = 6,
 		Parent = parent,
 	}, {
-		Ui.corner(20),
 		Ui.stroke(4),
-		Ui.gradient(Theme.paper:Lerp(world.tone.lip, 0.35), Theme.paperDim:Lerp(world.deep, 0.5)),
-		Art.rim(20, 3, 0.55, world.tone.light) :: any,
 	})
 	Ui.floor(root) -- no chamber under it is meant
 	local content = Ui.frame({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = root })
@@ -85,26 +84,35 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		bar, main = nil, nil
 		local me = State.me
 		local state = Facts.researchState(me, def)
-		local light, face = Chamber.colors(world, state, 1)
-		if state == "ready" then
-			light, face = world.tone.light, world.tone.face -- white words need some colour behind them
-		end
 		local hero = if View.compact then 92 else 84
 		local y = 0
 		local exit = if View.compact then 68 else 42
 
+		local rare = Buildings.byId[def.unlocks[1] or ""]
+		-- the banner has the colour of the nest, or of learning
+		local shade = if state == "active"
+			then Worlds.busy.face
+			elseif state == "locked" then world.tone.lip:Lerp(world.dug, 0.4)
+			else world.tone.face:Lerp(world.tone.lip, 0.35)
 		local banner = Ui.frame({
 			Name = "Banner",
 			Size = UDim2.new(1, 0, 0, hero),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = shade,
 			Parent = content,
-		}, { Ui.corner(20), Ui.stroke(3), Ui.gradient(light, face), Art.rim(20, 3, 0.45) :: any })
-		Motion.drift(banner, 20, 8, 0.18)
-		Chamber.picture(def, hero - 4, { Position = UDim2.fromOffset(4, 2), ZIndex = 3, Parent = banner })
+		})
+		Art.den(
+			if rare then Cards.tint(rare.rarity) else Ui.shade(shade, -0.2),
+			hero - 8,
+			hero - 16,
+			10,
+			{ Position = UDim2.fromOffset(8, 8), Parent = banner }
+		)
+		Chamber.picture(def, hero - 16, { Position = UDim2.fromOffset(12, 7), ZIndex = 3, Parent = banner })
 		Ui.fit(def.name, 28, {
 			Name = "Title",
-			Position = UDim2.fromOffset(hero + 4, 10),
-			Size = UDim2.new(1, -hero - exit - 12, 1, -20),
+			Position = UDim2.fromOffset(hero + 16, 10),
+			Size = UDim2.new(1, -hero - exit - 16, 1, -16),
+			TextColor3 = Theme.white,
 			TextWrapped = true,
 			ZIndex = 3,
 			Parent = banner,
@@ -117,26 +125,17 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 			ZIndex = 4,
 			Parent = banner,
 		}, close)
-		Ui.frame({
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.fromOffset(38, 38),
-			BackgroundColor3 = Theme.ink,
-			BackgroundTransparency = 0.45,
+		Marks.at("close", 20, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -20, 0, 20),
 			Parent = plate,
-		}, {
-			Ui.round(),
-			Ui.label("x", 26, {
-				Size = UDim2.new(1, 0, 1, -4),
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextTruncate = Enum.TextTruncate.None,
-			}, 2),
 		})
-		y = hero + 8
+		y = hero + 10
 
-		local lines = if #def.desc > 26 then 2 else 1
+		local desc = if rare then `{def.desc} ({rare.rarity})` else def.desc
+		local lines = if #desc > 26 then 2 else 1
 		local size = if View.compact then 27 else 24
-		Ui.body(def.desc, size, {
+		Ui.body(desc, size, {
 			Position = UDim2.fromOffset(PAD + 4, y),
 			Size = UDim2.new(1, -PAD * 2 - 8, 0, lines * size + 4),
 			Parent = content,
@@ -146,25 +145,18 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		-- Facts share a line; `at` is the left or right half of it.
 		local function fact(half: number, icon: string, text: string, color: Color3, whole: boolean?)
 			local w = if whole then width - PAD * 2 else (width - PAD * 2 - 8) / 2
-			Ui.frame(
-				{
-					Position = UDim2.fromOffset(PAD + half * (w + 8), y),
-					Size = UDim2.fromOffset(w, 38),
-					BackgroundColor3 = Theme.ink,
-					BackgroundTransparency = 0.35,
-					Parent = content,
-				},
-				{
-					Ui.corner(12),
-					Ui.stroke(2, color, 0.55),
-					Icons.at(icon, 32, { Position = UDim2.fromOffset(4, 3) }),
-					Ui.fit(text, 24, {
-						Position = UDim2.fromOffset(40, 4),
-						Size = UDim2.new(1, -48, 0, 30),
-						TextColor3 = color,
-					}, 2.5),
-				} :: { any }
-			)
+			Ui.frame({
+				Position = UDim2.fromOffset(PAD + half * (w + 8), y),
+				Size = UDim2.fromOffset(w, 38),
+				Parent = content,
+			}, {
+				Art.hole(icon, 32, 32, nil, { Position = UDim2.fromOffset(2, 3) }) :: GuiObject,
+				Ui.fit(text, 25, {
+					Position = UDim2.fromOffset(40, 3),
+					Size = UDim2.new(1, -44, 0, 32),
+					TextColor3 = color,
+				}),
+			})
 		end
 		-- The next button; `share` of the width, starting at `from`.
 		local function row(from: number, share: number): Ui.Props
@@ -182,7 +174,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 			y += 38
 		else
 			if state == "active" then
-				local b = Ui.bar(Theme.tones.dew.face, {
+				local b = Art.meter(Worlds.busy.light, {
 					Position = UDim2.fromOffset(PAD, y),
 					Size = UDim2.new(1, -PAD * 2, 0, 38),
 					Parent = content,
@@ -193,9 +185,9 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 					0,
 					"sugar",
 					Format.short(def.cost),
-					if me.sugar >= def.cost then Theme.good else Theme.bad
+					if me.sugar >= def.cost then Theme.text else Theme.bad
 				)
-				fact(1, "clock", Format.time(def.time), Theme.white)
+				fact(1, "clock", Format.time(def.time), Theme.text)
 			end
 			y += 38 + 10
 
@@ -209,7 +201,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 					local props = row(0, 1)
 					button = Store.button(skip, props, "Finish now", "honey")
 				else
-					fact(0, "research", "Learning now", Theme.tones.dew.light, true)
+					fact(0, "research", "Learning now", Theme.amber, true)
 				end
 			elseif waits then
 				button = Ui.button("Remove from queue", "bark", row(0, 1), function(self)
@@ -228,6 +220,10 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 						end, "QueueResearch", def.id, true)
 					end
 				)
+				if not both then
+					Art.face(b, "clock", "dew", 40)
+				end
+				b.setTint("dew")
 				b.setEnabled(room)
 				Guide.mark("learn:" .. def.id, b.root)
 				button = b
@@ -245,6 +241,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 						local b = Ui.button("Needs " .. Research.byId[id].name, "bark", props, function()
 							jump(id)
 						end, nil)
+						Art.face(b, "lock", "honey", 40).setTint("bark")
 						button = button or b
 						y += View.touch + 6
 					end
@@ -260,8 +257,6 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 				Guide.mark("learn:" .. def.id, b.root)
 				if state == "poor" then
 					b.setText("Not enough Sugar")
-				elseif not Motion.plain then
-					Motion.glint(b.face, 12)
 				end
 				button = b
 			end

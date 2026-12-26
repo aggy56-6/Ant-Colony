@@ -123,7 +123,7 @@ return {
 		t.eq(s.holder, "Yours")
 		t.eq(s.gives, "+40 workers  +20% sales  +5% research")
 		s = text("twig_3", { progress = 0, contested = false, defenders = 2 })
-		t.eq(s.holder, "Very easy, 2 guarding")
+		t.eq(s.holder, "2 guards")
 		s = text("twig_1", { progress = 0, contested = false, defenders = 0, protectedUntil = 165 })
 		t.eq(s.gives, "New here: safe for 2 min")
 		t.eq(
@@ -201,7 +201,14 @@ return {
 		w.h:advance(10, 0.5)
 		t.ok(Lighting.ClockTime > 20, "still night in the rain")
 		t.eq(Weather.current().particles, "rain")
+		w.World.set({ "event", "id" }, "shower")
+		w.h:advance(10, 0.5)
+		t.eq(Weather.current().particles, "amber")
+		local air = Lighting.Atmosphere.Color
+		t.ok(air.R > 0.7 and air.B < 0.2, "amber even at night")
 		w.World.set({ "event", "id" }, nil)
+		w.h:advance(10, 0.5)
+		t.ok(Lighting.ClockTime > 20, "the night comes back")
 		w.World.set({ "nightMarket", "open" }, false)
 		w.h:advance(20, 0.5)
 		t.near(Lighting.ClockTime, usual, 1e-6)
@@ -265,6 +272,8 @@ return {
 	["the real yard: stalls open screens, boards fill, the moth keeps hours"] = function(t)
 		local w = boot({ world = true })
 		local market = w.workspace.World.Market
+		w.World.set({ "nightMarket", "open" }, true)
+		w.h:advance(0.5)
 		local opened = {}
 		w.Bridge.open:Connect(function(screen)
 			table.insert(opened, screen or "none")
@@ -307,8 +316,10 @@ return {
 	["a yard saved into the place is kept"] = function(t)
 		local w = boot()
 		local added = w.workspace.World:GetChildren()
-		t.eq(#added, 1, "only the mound of the challenge, which older yards lack")
-		t.eq(added[1].Name, "Mound")
+		t.eq(#added, 4, "only what older yards lack")
+		for _, name in { "Mound", "Well", "SolidMounds", "Passes" } do
+			t.ok(w.workspace.World:FindFirstChild(name), name)
+		end
 	end,
 	["six grown colonies stay inside the part budget, nearest in full detail"] = function(t)
 		local w = boot({ bots = false }) -- wild ones would dig on in the same plots

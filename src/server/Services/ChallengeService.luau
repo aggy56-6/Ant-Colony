@@ -49,6 +49,8 @@ local function look(colony: Colony)
 	end
 end
 
+ChallengeService.look = look
+
 local function pay(colony: Colony, c: Challenges.Challenge): number
 	local steps, amber = Challenges.waiting(colony.data, c)
 	if steps > 0 then

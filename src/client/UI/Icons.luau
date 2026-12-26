@@ -346,6 +346,29 @@ icon("colony", { yaw = 20, pitch = 14 }, function(m, color)
 	rod(m, V(0, 0.6, 0), V(0, 2, 0), 0.16, WOOD)
 	box(m, CF(0.5, 1.6, 0), V(0.95, 0.65, 0.12), color)
 end)
+icon("prestige", { yaw = 18, pitch = 12 }, function(m) -- a star rising out of the mound
+	Kit.stack(m, CF(0, -1.5, 0), 1.2, 3.2, 1.3, 5, { color = rgb(170, 104, 58) })
+	egg(m, CF(0, -1.2, -1.35), V(0.8, 0.8, 0.5), BLACK)
+	for i = 0, 4 do
+		local a = i / 5 * 2 * pi
+		for step, d in { 0.95, 0.72, 0.46, 0.22 } do -- arms that run out in a point
+			local from, to = (step - 1) * 0.33, step * 0.33
+			rod(
+				m,
+				V(math.sin(a) * from, 0.75 + math.cos(a) * from, 0),
+				V(math.sin(a) * to, 0.75 + math.cos(a) * to, 0),
+				d,
+				GOLD
+			)
+		end
+	end
+end)
+icon("egg", { yaw = 20, pitch = 12 }, function(m) -- a queen's egg in its nest
+	Kit.cylinder(m, CF(0, -1.25, 0), 0.7, 2.7, { color = rgb(164, 100, 44) })
+	Kit.cylinder(m, CF(0, -0.95, 0), 0.4, 3, { color = rgb(214, 148, 74) })
+	egg(m, CF(0, 0.15, 0), V(2.1, 2.9, 2.1), rgb(228, 238, 255))
+	crown(m, CF(0, 1.25, 0), 0.62)
+end)
 icon("sell", { yaw = 20, pitch = 14 }, function(m) -- sack of sugar
 	egg(m, CF(0, -0.35, 0), V(2.5, 2.3, 2.2), rgb(222, 168, 100))
 	Kit.cylinder(m, CF(0, 0.75, 0), 0.24, 1.25, { color = RED })
@@ -495,6 +518,32 @@ icon("robux", { yaw = 14, pitch = 8 }, function(m) -- generic premium token, not
 	disc(m, CF(0, 0, 0), 0.6, 2.4, GOLD)
 	disc(m, CF(0, 0, -0.3), 0.14, 1.85, shade(GOLD, 0.4))
 	leaf(m, CF(0, 0, -0.42), 1.3, rgb(230, 130, 20))
+end)
+icon(
+	"token",
+	{ yaw = 18, pitch = 8 },
+	function(m) -- of the Amber Rain: a pale coin like those that fall, no gem
+		disc(m, CF(0, 0, 0), 0.5, 2.5, rgb(92, 36, 8))
+		disc(m, CF(0, 0, -0.2), 0.3, 2.1, rgb(255, 244, 178))
+		leaf(m, CF(0, 0, -0.4), 1.25, rgb(92, 36, 8))
+	end
+)
+icon("help", { yaw = 16, pitch = 8 }, function(m) -- a question mark of blocks
+	for i, color in { shade(GOLD, -0.45), GOLD } do -- a dark one behind the bright one
+		local z, more = if i == 1 then 0 else -0.3, if i == 1 then 0.2 else 0
+		for _, part in
+			{
+				{ 0.72, 0.85, 0.5, 0.6 }, -- the hook, its top, its side, back to the middle, the dot
+				{ 0, 1.3, 1.5, 0.5 },
+				{ -0.72, 0.8, 0.5, 1 },
+				{ -0.25, 0.25, 1, 0.5 },
+				{ 0, -0.1, 0.5, 0.6 },
+				{ 0, -0.95, 0.56, 0.52 },
+			}
+		do
+			box(m, CF(part[1], part[2], z), V(part[3] + more, part[4] + more, 0.5), color)
+		end
+	end
 end)
 icon("speed", { yaw = 14, pitch = 8 }, function(m)
 	for i = 0, 1 do

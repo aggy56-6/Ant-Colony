@@ -14,7 +14,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 5. Stand by a forager. Good: its panel shows its name and a bar filling from left to right; nothing is taken by walking past; E (or a tap) empties it and the goods fly to you.
    Walk to the edge of your land. Good: a "Buy Land" sign with a price stands there; More Land at the right shows every patch for sale.
    Place, turn and move a building. Good: your other buildings have a thin outline in their rarity's colour, gone when you stop;
-   point at a building and press F (move), C (stash) or X twice (sell); and sell a spare one at the merchant's Buildings tab. Good: each acts on the building named; the ghost follows the mouse, green where it fits and red where it doesn't.
+   point at a building and press F (move), C (stash) or X (sell: a cheap one wants X twice, a dear one asks in a window); and sell a spare one at the merchant's Buildings tab. Good: each acts on the building named; the ghost follows the mouse, green where it fits and red where it doesn't.
 6. Hold Shift while walking. Good: you speed up at once and the view widens a little. On a phone: the Run button sits left of the jump button and does not touch it. Then reset the avatar (Esc > Reset). Good: you come back at your own gate, and the labels over buildings and flags are still there afterwards. Report: any that vanish.
 7. Click every kind of button once and listen. Good: each makes a sound, music plays, and it changes when a boss arrives. Report: silent ones, red "Failed to load sound" lines (then add the game under the sound's Permissions on create.roblox.com), and any that are too loud or get annoying.
 8. Walk to the Market Log, the Picnic and another plot. Good: no flickering ground, no holes, stalls answer to E.
@@ -50,7 +50,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 
 - [ ] Tutorial and menus in a small and a big window: no sentence is cut off
 - [ ] Ant Games: go to the mound, press Play; `/games` makes all of them ready. The menu, each game with keyboard, thumbstick and controller, the wheel turning (round, its letters upright at the top, ticking), the prize in the Stash, "Ready in" afterwards, also after rejoining
-- [ ] Last Ant Standing from that menu, once without a queen: Nettle and three ants help, the queen is always visible, the Amber arrives
+- [ ] Last Ant Standing from that menu: locked without a queen, with one the queen is always visible, the Amber arrives
 - [ ] The Buy button's chime after a restock is pleasant; the quest bar folds and unfolds
 - [ ] Trophies tab with two supercolonies in one yard; ending an alliance with and without telling
 - [ ] War map with two supercolonies in one yard (two test clients). A rival's place says "Up to 4 trophies if defended": take it while their army stands there and trophies come, take it empty and none do
@@ -99,6 +99,15 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - You may bump into the invisible corners of round things: their collision shape is a box.
 - Glowing parts and water: report anything that shines too much or shows through things it should be behind.
 
+
+## The new look
+- Letters are Denk One everywhere in the interface: angular, not Roblox's round default. Prices show the Robux sign, not an empty box.
+- Corners are cut straight, not round, and no outline sticks out at a corner.
+- On a real phone: nothing under the notch, every button easy to hit, all words readable at arm's length, three cards across in the shop.
+- Skills: the background drifts and ants walk, in all three nests, without stutter on a phone.
+- A new save: play the tutorial once on a phone and once on a computer. The light always sits on the button it means. Skip works.
+- Report whatever looks odd with a screenshot.
+
 ## Coming back
 
 - Play until foragers run, leave for two minutes or more, come back. Good: "Welcome back!" opens once the loading screen is gone, also in the middle of the tutorial.
@@ -115,7 +124,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 ## Good times and the shop's promises
 
 - `/event digging`, `lucky`, `helpers`, `sugar`, `shower`. Good: each has its own light and its own things in the air (brown clods, green and gold sparks, seeds, white sugar, falling amber), and the day looks normal afterwards.
-- During the shower: glowing amber lands a short run away, on open ground, up to 15 times. Report any that can't be reached.
+- `/event shower`: the sky turns amber, coins rain in waves for two and a half minutes, a beam shows where a jackpot lands, and a card at the end turns tokens into Amber (28 at most). Report any that can't be reached, and whether a phone stays smooth in the finale. The output must not name a sound file.
 - Shop: tap "Wish" on something that is not there. The line under the clock names it and counts down; tapping the line goes to its tab.
 
 ## The small games (Ant Race, Leaf Catch, Tunnel Dash)
@@ -127,7 +136,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 
 ## Raids
 
-- `/bots 2`, build a barracks, then `/bots raid` and `/bots push`. Good: a small card says who is coming and for what, with a countdown; a red mark bounces over the place and can be found from anywhere; the raiders walk out of the wild mound and arrive about when the countdown ends.
+- `/bots 2`, build a barracks, then `/bots raid` and `/bots push`. Good: a small card (you need land of your own for one to come) says who is coming and for what, with a countdown; a red mark bounces over the place and can be found from anywhere; the raiders walk out of the wild mound and arrive about when the countdown ends.
 - Tap "Defend!" and "Go there". Good: the army sets out, the card leaves; you land beside the fight. Report: whether the card or the mark is in the way on a phone, and whether raids feel too many or too hard.
 - Hold the Picnic for ten minutes. Good: wild ants climb out of the ground and fight for it.
 
@@ -140,7 +149,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 
 ## Owner console and new sounds
 
-- Settings > Owner console: give yourself Sugar, start an Amber Shower, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
+- The red Owner button beside the menus (or Settings > Owner console): give yourself Sugar, start an Amber Rain, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
 - After uploading (`AUDIO.md`): each Ant Game, the events and a boss have their own tune, which starts and stops with them. Report a tune that jumps where it loops, or is too loud: the volumes are in `SoundController`.
 
 ## Walkthroughs
@@ -150,3 +159,25 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Let a wild colony attack your land: the invitation to defend comes during the fight and does not block walking or the camera.
 - The bigger arrow and card never cover what they point at.
 - Economy: stand by an Amber Seep for its drip: "+10" rises from it with sparks, and its card counts down. An old save is welcomed with a gift of chambers. A chamber's card in the shop says how much more goods it means for you, and it fits on a phone.
+
+**Prestige, stash, games and rain** (pull request 12)
+- `/prestige`. Good: the film plays for about 8 seconds (buildings turn to gold and fly into the mound, the level's number and the reward show), then camera and buttons are back. Again with Skip, and with a reset avatar in the middle. Report: any stutter on a phone.
+- Open Prestige. Good: the roadmap opens at your next level, slides, and a tap shows each reward. Place every prestige building and hatch its ants (`/item ember_garden`, `ashwing_roost`, `sunheart_forge`, `phoenix_nest`, `starfall_well`, `umbra_gate`, `eternal_crown`). Good: all of them move, nothing flickers.
+- `/egg silver`, `/egg golden`, `/egg diamond`, then Queens > Eggs. Good: the egg cracks and a queen comes out.
+- Walk against the mound behind a base from every side, and jump up its storeys. Good: it is solid everywhere, nobody gets stuck, and the camera stays calm.
+- Stash: place a building, let it finish, stash it, place it again. Good: the second time it stands at once. Sell it, buy a new one: that one is dug.
+- Stash > Permanent: place something there, let it finish, stash it, place it again. Good: the second time it stands at once.
+- `/event shower`, once by day and once at night. Good: everything turns amber with fog, its tune replaces the one before, tokens are easy to see, and all of it goes back afterwards.
+- Press Esc, on a computer and on a phone. Good: "YOUR COLONY WORKS OFFLINE" can be read around Roblox's menu. **The menu's size was guessed**, so send a screenshot of both; the numbers are at the top of `OfflineController`.
+- Play one of the three small Ant Games. Good: all three rest for 25 minutes together. Without a queen, Last Ant Standing is locked and says why.
+- `/gift`, then walk to your gate. Good: the keeper waves and the box hops.
+- `/bots 3`. Good: a badge with a number stands over each wild base, on the map and in the ranking.
+- When your land is attacked, press Defend. Good: every army goes.
+
+## Wishing well and the fixes around it
+
+- Walk to the well beside the shop and press the prompt. Good: the camera glides to the water, every coin flies in with a splash, fast throwing pulls the camera closer, the tenth coin lights the well up. Leave: camera and buttons are back. Report: anything that stays hidden, or a camera that is stuck.
+- Throw ten Sugar coins, then wait for the restock. Good: each one is dearer, the message says how much luckier the shop is, and the price starts over.
+- Open the Night Market, the shop and the Stash five times each and scroll at once. Report: any list that doesn't move.
+- Play the Ant Race. Good: some ants are always near you, and you can still win.
+- Last Ant Standing with helpers: you hear their bites. Group gift: a chime and a card with Teleport when it is ready, a thump at each hop, a cheer when it opens.

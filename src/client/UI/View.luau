@@ -17,6 +17,7 @@ local View = {
 	windowY = 450, -- its centre
 	least = 1, -- the smallest letters that can still be read here; Ui never asks for less
 	windowZoom = 1, -- on phones everything inside is drawn smaller, so it holds as much as on a desktop
+	dock = -126, -- where a card over the hotbar ends, from the bottom: clear of the names on the buildings there
 	jump = 0, -- virtual height at the bottom right kept free for the jump button
 	jumpSize = 0, -- that button in real pixels; Roblox draws it this big and one and a half times this from the edge
 }
@@ -48,21 +49,20 @@ function View.update(size: Vector2): boolean
 	View.touch = if compact then 74 else 54
 	View.jump = jump
 	if compact then
-		-- between the side columns, under the top buttons and above the hotbar
-		local top, bottom = 92, View.height - 104
-		View.windowWidth = math.min(920, View.width - 40)
-		View.windowHeight = math.clamp(bottom - top, 420, 700)
-		View.windowY = top + (bottom - top) / 2
+		-- all of a phone but its rim: a window is a place of its own there
+		View.windowWidth = math.min(1220, View.width - 24)
+		View.windowHeight = math.min(View.height - 20, 760)
+		View.windowY = View.height / 2
 		-- the smallest phones have height to spare, so what is inside stays as big there as on the others
-		View.windowZoom = 0.8 * math.max(1, 0.6 / scale)
+		View.windowZoom = 0.92 * math.max(1, 0.6 / scale)
 		if size.X < size.Y then -- but upright there is no width for that
 			View.windowZoom = 0.8
 		end
 		View.least = math.ceil(LEGIBLE / (scale * View.windowZoom))
 	else
-		View.windowWidth = math.min(1060, View.width - 60)
-		View.windowHeight = math.min(655, View.height - 220)
-		View.windowY = View.height / 2 + 8
+		View.windowWidth = math.min(1100, View.width - 60)
+		View.windowHeight = math.min(690, View.height - 200)
+		View.windowY = View.height / 2 - 14
 		View.windowZoom = 1
 		View.least = 1
 	end

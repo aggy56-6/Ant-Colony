@@ -5,7 +5,7 @@
 
 Raw takes are named <sound>_<take>.<ext> for effects, music_<track>.<ext> and ambience_<place>.<ext>.
 Effects are trimmed, evened out and packed into one file, because Roblox limits uploads a month; where each one sits is
-written to src/shared/Config/SoundMap.luau. A second effects file (effects_more) saves uploading the first again.
+written to src/shared/Config/SoundMap.luau. Further effects files (effects_more, effects_new) save uploading the first again.
 Whatever is not in the folder keeps its place in SoundMap. Music is cut to a loop at the point where it best matches its own start.
 """
 import pathlib, re, subprocess, sys

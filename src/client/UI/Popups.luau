@@ -11,7 +11,9 @@ local Materials = require(Shared.Config.Materials)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Chat = require(script.Parent.Chat)
+local Earth = require(script.Parent.Earth)
 local Icons = require(script.Parent.Icons)
+local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
@@ -24,14 +26,23 @@ local TOAST_TEXT = 20
 local TOAST_WIDE, TOAST_SLIM = 560, 370 -- beside the open chat of a phone
 local Popups = {}
 
-local toneOf: { [string]: { tone: string, icon: string } } = {
-	info = { tone = "dew", icon = "flag" },
-	good = { tone = "leaf", icon = "yes" },
-	bad = { tone = "berry", icon = "no" },
-	reward = { tone = "honey", icon = "gift" },
-	trophy = { tone = "honey", icon = "trophy" },
+local toneOf: { [string]: { color: Color3, mark: string } } = {
+	info = { color = Theme.light, mark = "army" },
+	good = { color = Theme.good, mark = "yes" },
+	bad = { color = Theme.bad, mark = "close" },
+	war = { color = Theme.bad, mark = "army" }, -- somebody attacks; not said during a lesson
+	reward = { color = Theme.amber, mark = "gift" },
+	trophy = { color = Theme.amber, mark = "trophy" },
 }
 
+-- The light in a question: dark enough for the words over it.
+local GLOOM = {
+	Color3.fromRGB(62, 40, 32),
+	Theme.paperEdge,
+	Color3.fromRGB(88, 48, 33),
+	Color3.fromRGB(104, 54, 34),
+	Theme.clay,
+}
 -- Worked out beforehand: a frame that sizes itself to its text is drawn far too wide for its first frame. What is too
 -- long for one line gets a second one.
 local function toastSize(text: string): UDim2
@@ -50,7 +61,7 @@ function Popups.toasts(layer: Instance): Toasts
 	local holder = Ui.frame({
 		Name = "Toasts",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, if View.compact then 200 else 214),
+		Position = UDim2.new(0.5, 0, 0, if View.compact then 176 else 186),
 		Size = UDim2.fromOffset(620, 0),
 		ZIndex = 20,
 		Parent = layer,
@@ -71,6 +82,14 @@ function Popups.toasts(layer: Instance): Toasts
 			end
 		end
 	end
+	-- over an open window they would cover its head, so they stand above it
+	local usual = holder.Position
+	local moves = Bridge.open:Connect(function(name: string?)
+		holder.Position = if name then UDim2.new(0.5, 0, 0, 12) else usual
+	end)
+	holder.Destroying:Connect(function()
+		moves:Disconnect()
+	end)
 	return {
 		show = function(kind: string, text: string)
 			if (kind == "info" or kind == "quiet") and State.get("me.settings.notifications") == false then
@@ -93,28 +112,26 @@ function Popups.toasts(layer: Instance): Toasts
 				Bridge.sound:Fire("notify")
 			end
 			local style = toneOf[kind] or toneOf.info
-			local tone = Theme.tones[style.tone]
 			order += 1
 			local label = Ui.fit(text, TOAST_TEXT, {
-				Position = UDim2.fromOffset(38, 4),
+				Position = UDim2.fromOffset(40, 4),
 				Size = UDim2.new(1, -52, 1, -8),
-			}, 2)
+				TextColor3 = Theme.light,
+				ZIndex = 2,
+			})
 			local scale = Instance.new("UIScale")
 			local frame = Ui.frame({
 				Name = "Toast",
 				LayoutOrder = order,
 				Size = toastSize(text),
-				BackgroundColor3 = Theme.ink,
-				BackgroundTransparency = 0.45,
 				Parent = holder,
 			}, {
-				Ui.corner(18),
-				Ui.stroke(2, tone.light, 0.25),
-				Icons.view(
-					style.icon,
-					{ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(28, 28) },
-					0.09
-				),
+				Ui.slab(Theme.ink, 5) :: any,
+				Marks.at(style.mark, 18, {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, 12, 0.5, 0),
+					ZIndex = 2,
+				}, { style.color, Theme.ink, style.color:Lerp(Theme.ink, 0.35) }),
 				label,
 				scale,
 			})
@@ -160,8 +177,8 @@ function Popups.dialog(
 	shade.AutoButtonColor = false
 	shade.Selectable = false
 	shade.Modal = true
-	shade.BackgroundColor3 = Color3.fromRGB(24, 14, 8)
-	shade.BackgroundTransparency = 0.4
+	shade.BackgroundColor3 = Theme.ink
+	shade.BackgroundTransparency = 0.35
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.ZIndex = 30
 	shade.Parent = layer
@@ -169,60 +186,62 @@ function Popups.dialog(
 	local body = Ui.frame({
 		Position = UDim2.fromOffset(24, 62),
 		Size = UDim2.new(1, -48, 1, -62 - View.touch - 34),
+		ZIndex = 2,
 	})
 	local footer = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 24, 1, -18),
 		Size = UDim2.new(1, -48, 0, View.touch),
+		ZIndex = 2,
 	}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 	local pop = Instance.new("UIScale")
-	local tone = Theme.tones[Theme.headers[icon] or "honey"]
 	local width, tall = if options then options.width else 560, height + 62 + View.touch + 34
+	local mark = Marks.of(icon)
 	local head = Ui.frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.fromOffset(420, 64),
-		BackgroundColor3 = Theme.white,
+		Name = "Head",
+		Position = UDim2.fromOffset(26, 12),
+		Size = UDim2.new(1, -52, 0, 44),
 		ZIndex = 2,
 	}, {
-		Ui.corner(20),
-		Ui.stroke(4.5),
-		Ui.gloss(tone.light, tone.face),
-		Art.rim(20, 4, 0.35) :: any,
-		Icons.view(icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, -34, 0.5, -5),
-			Size = UDim2.fromOffset(98, 98),
-			ZIndex = 3,
-		}, 0.08),
-		Ui.title(title, 36, "silver", {
-			Position = UDim2.fromOffset(66, 8),
-			Size = UDim2.new(1, -82, 1, -16),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 3,
-		}, 3.5),
+		(if mark
+			then Marks.at(mark, 34, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5) })
+			else Icons.view(icon, { Size = UDim2.fromOffset(44, 44) }, 0.08)) :: any,
+		Ui.fit(title, 35, {
+			Position = UDim2.fromOffset(50, 0),
+			Size = UDim2.new(1, -54, 1, 0),
+			TextColor3 = Theme.light,
+		}),
 	})
-	Motion.drift(head, 20, 6, 0.25)
+	-- light falls in from the top right, behind the title
+	local lit = Earth.light(
+		{ Position = UDim2.fromOffset(9, 9), Size = UDim2.new(1, -18, 1, -18), ZIndex = 1 },
+		Vector2.new(0.94, 0),
+		70,
+		GLOOM
+	)
+	Motion.motes(lit, { Theme.clay }, 5, 9)
 	local dialog = Ui.frame({
 		Name = "Dialog",
 		Active = true,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(width, tall),
-		BackgroundColor3 = Theme.white,
 		Parent = shade,
 	}, {
-		Ui.corner(24),
-		Ui.stroke(5.5),
-		Ui.gradient(Theme.cream:Lerp(tone.lip, 0.75), Theme.cream),
-		pop,
+		pop :: any,
+		Ui.slab(Theme.rim, 12, { -- its lower edge catches the light
+			Name = "Edge",
+			Position = UDim2.fromOffset(12, 20),
+			Size = UDim2.new(1, -24, 1, -25),
+		}),
+		Ui.slab(Theme.ink, 12),
+		lit,
 		head,
 		body,
 		footer,
 	})
 	Ui.floor(dialog)
-	Art.dress(dialog, tone.face, width, tall, { corner = 24, sign = "•", rim = 0.45 })
-	Art.studs(dialog, tone.face, 17, 1)
+	Motion.bob(head:FindFirstChildWhichIsA("GuiObject") :: GuiObject, 2)
 	Motion.arrive(dialog, Vector2.new(0, -70))
 	local open = Motion.spring(dialog, 0.7, 2.8, 0.45, function(value)
 		pop.Scale = value
@@ -253,29 +272,61 @@ export type Question = {
 	text: string,
 	icon: string,
 	yes: string,
+	no: string?, -- instead of "Cancel"
 	tone: string?,
-	onYes: () -> (),
+	picture: ((Ui.Props) -> ())?, -- draws what it is about beside the words
+	check: string?, -- a box to tick; `onYes` is told whether it was
+	onYes: (boolean) -> (),
 }
+local PICTURE = 150
+local asking: (() -> ())? = nil -- closes the question that is open; there is one at a time
 function Popups.confirm(layer: Instance, q: Question): () -> ()
-	local body, footer, close = Popups.dialog(layer, q.title, q.icon, 110)
+	local beside = if q.picture then PICTURE + 16 else 0
+	local below = if q.check then View.touch + 6 else 0
+	local ticked = false
+	if asking then
+		asking()
+	end
+	local body, footer, close =
+		Popups.dialog(layer, q.title, q.icon, (if q.picture then PICTURE else 110) + below)
+	asking = close
+	if q.picture then
+		q.picture({ Size = UDim2.fromOffset(PICTURE, PICTURE), Parent = body })
+	end
+	if q.check then
+		Ui.checkbox(q.check, false, {
+			Name = "Check",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 1),
+			Size = UDim2.fromOffset(420, View.touch),
+			Parent = body,
+		}, function(on)
+			ticked = on
+		end)
+	end
 	Ui.body(q.text, 25, {
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(beside, 0),
+		Size = UDim2.new(1, -beside, 1, -below),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		Parent = body,
 	})
 	local size = UDim2.fromOffset(220, View.touch)
-	Ui.button("Cancel", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, close)
-	Popups.selectOnGamepad(
-		Ui.button(q.yes, q.tone or "leaf", { LayoutOrder = 2, Size = size, Parent = footer }, function()
+	local no = Ui.button(q.no or "Cancel", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, close)
+	local yes = Ui.button(
+		q.yes,
+		q.tone or "leaf",
+		{ LayoutOrder = 2, Size = size, Parent = footer },
+		function()
 			close()
-			q.onYes()
-		end)
+			q.onYes(ticked)
+		end
 	)
+	Popups.selectOnGamepad(if q.no then no else yes)
 	return close
 end
 
-export type Reward = { icon: string, text: string }
+export type Reward = { icon: string, text: string, picture: GuiObject? } -- `picture` in place of the icon
 -- One lit tile for each thing the player got, into a grid with cells of `width` by 92.
 function Popups.prizes(items: { Reward }, grid: Instance, width: number)
 	for i, item in items do
@@ -287,7 +338,7 @@ function Popups.prizes(items: { Reward }, grid: Instance, width: number)
 				elseif item.icon == "sugar" then "dew"
 				else "plum"].face
 		Art.tile(
-			Icons.view(item.icon, nil, 0.08),
+			item.picture or Icons.view(item.icon, nil, 0.08),
 			item.text,
 			color,
 			width,

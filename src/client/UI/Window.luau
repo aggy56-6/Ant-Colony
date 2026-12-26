@@ -1,5 +1,9 @@
 --!strict
 -- The one big panel. A screen declares its tabs and fills a body; the window owns the frame, tabs, wallet and clean-up.
+-- It comes in three styles, so that not every menu looks the same:
+--   tunnel    what runs the colony: dark earth, the content in a tunnel full of light, tabs in the ground below
+--   shop      where things are bought: under the surface, tabs are rooms down a shaft on the left
+--   matchbox  what is collected and won: no frame, index cards for tabs over a dark tray of printed labels
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -11,9 +15,14 @@ local State = require(Client.State)
 local Bridge = require(Client.Bridge)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
-local Art = require(script.Parent.Art)
+local Earth = require(script.Parent.Earth)
 local Icons = require(script.Parent.Icons)
+local Letters = require(script.Parent.Letters)
+local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
+local Plus = require(script.Parent.Plus)
+local Scenery = require(script.Parent.Scenery)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -22,9 +31,9 @@ export type Tab = {
 	id: string,
 	label: string,
 	icon: string,
-	tone: string?, -- its own colour, from Theme.tones; otherwise it gets one by position
-	sign: string?, -- letter or mark printed over the wall behind the content
+	tint: Color3?, -- while it is open, instead of amber
 	note: { path: string, text: () -> string }?, -- a few characters in its corner, read again when that state changes
+	done: (() -> number)?, -- 0 to 1: how far one is there, as a line along its foot; read together with `note`
 	mark: (() -> number)?, -- how much waits there, for a red badge on the tab
 }
 export type Context = {
@@ -40,14 +49,17 @@ export type Context = {
 	select: (string) -> (), -- switch tab
 	close: () -> (),
 }
+export type Style = "tunnel" | "shop" | "matchbox"
 export type Screen = {
 	title: string,
+	style: Style?, -- tunnel when nothing is said
 	icon: string,
 	tabs: { Tab }?,
 	width: number?, -- desktop size, when it needs less than View.windowWidth
 	height: number?,
 	tabOf: ((any) -> string?)?, -- the tab that shows a detail
-	bare: boolean?, -- covers the whole wall itself, so there is no point in decorating it
+	bare: boolean?, -- covers the whole wall itself, so no light goes behind it
+	spends: string?, -- the currency paid with here; its counter is the big one
 	build: (Context) -> (),
 }
 export type Window = {
@@ -57,67 +69,168 @@ export type Window = {
 	close: (instant: boolean?) -> (),
 }
 
+type Room = { left: number, top: number, right: number, bottom: number } -- around the content, in the window's own pixels
 local HEADER = 72
-local RAIL = 158
-local PAD = 14
+local RAIL = 172 -- the rooms on the left of a shop
+local FOOT = 92 -- the ground below a tunnel, with the tabs in it
+local CARDS = 58 -- index cards
+local ROBLOX = 116 -- real pixels that Roblox's own buttons take at the top left of a phone
+local PAD = 12
 local TICK = 0.25
 local PER_FRAME = 3 -- jobs of `later` done in one frame
-local DIM = 0.75 -- the game stays easy to see around the window
+local DIM = 0.45
+local DEEP = 0.22 -- behind a matchbox, whose head has no ground of its own
 local LEAVE = 0.18 -- seconds to drop out of sight
-local TAB_TONES = { "honey", "dew", "berry", "plum", "leaf", "bark" }
-
-local function walletPill(icon: string, color: Color3): (Frame, TextLabel)
-	local label = Ui.label("0", 24, {
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 40),
-		TextColor3 = color,
-		TextTruncate = Enum.TextTruncate.None,
-		LayoutOrder = 2,
-	}, 2.5)
-	local pill = Ui.frame({
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 42),
-		BackgroundColor3 = Theme.soilDark,
-	}, {
-		Ui.round(),
-		Ui.stroke(3),
-		Ui.pad(0, 16, 0, 8),
-		Ui.list("x", 6),
-		Icons.at(icon, 36, { LayoutOrder = 1 }),
-		label,
-	})
-	return pill, label
+local function room(style: Style, tabs: boolean): Room
+	if style == "shop" then
+		return { left = if tabs then RAIL + 12 else 12, top = HEADER + 12, right = 12, bottom = 12 }
+	elseif style == "matchbox" then
+		return { left = 10, top = HEADER + (if tabs then CARDS else 0) + 10, right = 10, bottom = 10 }
+	end
+	return { left = 14, top = HEADER + 6, right = 14, bottom = if tabs then FOOT else 20 }
 end
 
--- A red badge that counts what waits behind a tab. Returns its clean-up.
-local function mark(plate: Frame, waiting: () -> number): thread
+local function purse(icon: string, big: boolean): (Frame, TextLabel)
+	local label = Ui.label("0", if big then 36 else 26, {
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 44),
+		TextColor3 = Theme.light,
+		TextTruncate = Enum.TextTruncate.None,
+		LayoutOrder = 2,
+	})
+	return Ui.frame({
+		Name = "Wallet",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 48),
+	}, {
+		Ui.list("x", 6),
+		Marks.at(icon, if big then 40 else 30, { LayoutOrder = 1 }),
+		label,
+	}),
+		label
+end
+
+-- What colour a tab in the ground has, by its picture; the rest take turns.
+local TINTS: { [string]: string } = {
+	picnic = "leaf",
+	flag = "dew",
+	soldier = "berry",
+	event = "plum",
+	shovel = "bark",
+	prestige = "honey",
+	gift = "plum",
+	quests = "leaf",
+	clock = "dew",
+	queens = "plum",
+	supercolony = "plum",
+	trophy = "honey",
+	worker = "bark",
+	research = "leaf",
+	settings = "dew",
+	help = "honey",
+	book = "leaf",
+	home = "honey",
+	["m:leaves"] = "leaf",
+	["m:seeds"] = "leaf",
+	sell = "honey",
+	stash = "bark",
+	robux = "berry",
+	speed = "dew",
+	sugar = "dew",
+	amber = "honey",
+	starter = "berry",
+	egg = "honey",
+}
+local TURNS = { "honey", "leaf", "dew", "plum", "berry", "bark" }
+local BADGE = 32 -- what a red number takes at the end of a tab
+-- A red badge that counts what waits behind a tab. It stands right of the words, which make room for it, or on the
+-- picture where there is one. Returns its clean-up.
+local function mark(plate: Frame, words: TextLabel, picture: boolean, waiting: () -> number): thread
+	local size = words.Size
 	local label = Ui.fit("", 20, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 5,
-	}, 2)
-	local throb = Instance.new("UIScale")
+	})
 	local dot = Ui.frame({
 		Name = "Mark",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 5, 0, -5),
-		Size = UDim2.fromOffset(32, 32),
-		BackgroundColor3 = Theme.tones.berry.face,
+		AnchorPoint = if picture then Vector2.zero else Vector2.new(1, 0.5),
+		Position = if picture then UDim2.fromOffset(0, 2) else UDim2.new(1, -7, 0.5, 0),
+		Size = UDim2.fromOffset(28, 26),
+		BackgroundColor3 = Theme.rust,
 		Visible = false,
 		ZIndex = 4,
 		Parent = plate,
-	}, { Ui.round(), Ui.stroke(3, Theme.white), label, throb })
-	Motion.pulse(throb, 0.09, 1.1)
+	}, { label })
+	local throb = Instance.new("UIScale")
+	throb.Parent = dot
+	Motion.pulse(throb, 0.12)
 	return task.spawn(function()
 		while true do
 			local n = waiting()
 			dot.Visible = n > 0
+			words.Size = if n > 0 and not picture then size - UDim2.fromOffset(BADGE, 0) else size
 			label.Text = tostring(n)
 			task.wait(TICK)
 		end
 	end)
 end
 
+-- The ground of a shop, from the grass down: layers of earth with stones in them, so that it is no black hole.
+local STRATA = {
+	Color3.fromRGB(116, 63, 40),
+	Color3.fromRGB(104, 57, 38),
+	Color3.fromRGB(92, 50, 35),
+	Color3.fromRGB(80, 44, 32),
+}
+local STONES =
+	{ { 0.05, 0.1, 30 }, { 0.44, 0.05, 20 }, { 0.93, 0.17, 34 }, { 0.68, 0.36, 24 }, { 0.3, 0.45, 32 } }
+local MORE_STONES =
+	{ { 0.985, 0.6, 26 }, { 0.1, 0.72, 24 }, { 0.55, 0.8, 34 }, { 0.8, 0.94, 28 }, { 0.25, 0.95, 22 } }
+local function strata(panel: Frame, width: number, height: number)
+	local x, wide, tall = 12, width - 24, height - HEADER - 14
+	local each = tall / #STRATA
+	local ground = Ui.frame({
+		Name = "Ground",
+		Position = UDim2.fromOffset(x, HEADER),
+		Size = UDim2.fromOffset(wide, tall),
+		Parent = panel,
+	})
+	for i, color in STRATA do
+		Ui.frame({
+			Position = UDim2.fromOffset(0, (i - 1) * each),
+			Size = UDim2.new(1, 0, 0, each + 1),
+			BackgroundColor3 = color,
+			Parent = ground,
+		})
+		if i > 1 then
+			Earth.edge(
+				ground,
+				4,
+				(i - 1) * each,
+				wide - 8,
+				-1,
+				{ rough = 6, z = 1, color = color, rim = color }
+			)
+		end
+	end
+	for _, list in { STONES, MORE_STONES } do
+		for _, at in list do
+			local size = at[3]
+			local layer = math.min(#STRATA, math.floor(at[2] * #STRATA) + 1)
+			Ui.slab(Ui.shade(STRATA[layer], 0.05), 5, {
+				Name = "Stone",
+				Position = UDim2.new(at[1], -size / 2, at[2], 0),
+				Size = UDim2.fromOffset(size, size * 0.4),
+				ZIndex = 3,
+				Parent = ground,
+			})
+		end
+	end
+end
+
+local SKY = Color3.fromRGB(109, 125, 134)
+local WALLET = 400
 local function usingGamepad(): boolean
 	return UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1
 end
@@ -144,11 +257,16 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	shade.AutoButtonColor = false
 	shade.Selectable = false
 	shade.Modal = true -- frees the mouse when the camera has locked it
-	shade.BackgroundColor3 = Color3.fromRGB(24, 14, 8)
-	shade.BackgroundTransparency = DIM
+	shade.BackgroundColor3 = Theme.ink
+	local dim = if screen.style == "matchbox" then DEEP else DIM
+	shade.BackgroundTransparency = dim
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.Parent = layer
 	frameTrove:add(shade)
+
+	local style: Style = screen.style or "tunnel"
+	local around = room(style, #tabs > 0)
+	local bodyWidth, bodyHeight = width - around.left - around.right, height - around.top - around.bottom
 
 	local pop = Instance.new("UIScale")
 	pop.Scale = zoom
@@ -158,88 +276,129 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0, View.windowY),
 		Size = UDim2.fromOffset(width, height),
-		BackgroundColor3 = Theme.white,
-	}, {
-		Ui.corner(26),
-		Ui.stroke(5),
-		Ui.gradient(Theme.soil, Theme.soilDark),
-		Art.rim(26, 4, 0.72) :: any,
-		pop,
-	})
+	}, { pop })
 	Ui.floor(panel) -- or clicks inside would reach the shade
 
-	-- The strip: a rounded top, squared off at the bottom by a flat piece of the same colour.
-	local tone = Theme.tones[Theme.headers[screen.icon] or "honey"]
-	local strip = Ui.frame({
-		Name = "Strip",
-		Size = UDim2.new(1, 0, 0, HEADER),
-		BackgroundColor3 = Theme.white,
-		ClipsDescendants = true,
-		Parent = panel,
-	}, {
-		Ui.corner(26),
-		Ui.gloss(tone.light:Lerp(tone.face, 0.25), tone.face, tone.face),
-		Ui.frame({
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, 0, 0, 27),
-			BackgroundColor3 = tone.face,
-			ZIndex = 0,
-		}),
-	})
-	Art.bricks(strip, 19, width, HEADER - 7)
-	Motion.drift(strip, 26, 9, 0.24)
-	Ui.frame({ -- the strip's own shadow, so it reads as a thick slab
-		Name = "Lip",
-		Position = UDim2.fromOffset(0, HEADER - 7),
-		Size = UDim2.new(1, 0, 0, 7),
-		BackgroundColor3 = tone.lip,
-		ZIndex = 2,
-		Parent = panel,
-	})
-	Ui.frame({ -- and the light on its top edge
-		Name = "Shine",
-		Position = UDim2.fromOffset(24, 4),
-		Size = UDim2.new(1, -48, 0, 3),
-		BackgroundColor3 = Theme.white,
-		BackgroundTransparency = 0.35,
-		ZIndex = 2,
-		Parent = panel,
-	}, { Ui.round() })
-	Motion.drips(panel, HEADER, if #tabs > 0 then RAIL else 12, width - 12, tone.lip, Theme.ink)
-	Ui.frame({
-		Position = UDim2.fromOffset(0, HEADER),
-		Size = UDim2.new(1, 0, 0, 5),
-		BackgroundColor3 = Theme.ink,
-		ZIndex = 3,
-		Parent = panel,
-	})
+	if style == "matchbox" then
+		local top = around.top - 10
+		Ui.slab(Theme.ink, 8, {
+			Name = "Tray",
+			Position = UDim2.fromOffset(8, top + 8),
+			Size = UDim2.new(1, -16, 1, -top - 16),
+			Parent = panel,
+		})
+		-- its bottom is printed too, or the labels would lie in a dark hole
+		local wide, tall = width - 24, height - top - 24
+		local floor = Ui.frame({
+			Name = "Print",
+			Position = UDim2.fromOffset(12, top + 12),
+			Size = UDim2.fromOffset(wide, tall),
+			BackgroundColor3 = Theme.bands[1],
+			Parent = panel,
+		})
+		if not Motion.plain then
+			Scenery.rays(Theme.bands[2], wide / tall, Vector2.new(0.5, 0.5), nil, { Parent = floor })
+		end
+		Ui.frame({ -- the tabs stand on it
+			Position = UDim2.fromOffset(4, top - 2),
+			Size = UDim2.new(1, -8, 0, 5),
+			BackgroundColor3 = Theme.label,
+			ZIndex = 3,
+			Parent = panel,
+		})
+	else
+		Ui.slab(Theme.rim, 16, { -- its lower edge catches the light
+			Name = "Edge",
+			Position = UDim2.fromOffset(16, 24),
+			Size = UDim2.new(1, -32, 1, -32),
+			Parent = panel,
+		})
+		Ui.slab(Theme.ink, 16, { Name = "Earth", Parent = panel })
+	end
+	if style == "shop" then
+		strata(panel, width, height)
+		local sky = Ui.frame({
+			Name = "Sky",
+			Position = UDim2.fromOffset(0, 16),
+			Size = UDim2.new(1, 0, 0, HEADER - 14),
+			BackgroundColor3 = SKY,
+			Parent = panel,
+		}, {
+			Ui.frame({ -- the cut corners of the slab, in the same blue
+				Position = UDim2.fromOffset(16, 0),
+				Size = UDim2.new(1, -32, 0, 0),
+				BackgroundColor3 = SKY,
+			}, { Ui.stroke(16, SKY) }),
+		})
+		Earth.edge(sky, 0, HEADER - 14, width, -1, { rough = 4 })
+		if not View.compact then
+			Earth.march(sky, 20, width - 90, HEADER - 18, { 15, 15, 17 })
+		end
+		if #tabs > 0 then
+			Ui.frame({
+				Name = "Shaft",
+				Position = UDim2.fromOffset(RAIL - 8, HEADER),
+				Size = UDim2.new(0, 12, 1, -HEADER - 34),
+				BackgroundColor3 = Theme.clay,
+				Parent = panel,
+			})
+		end
+	elseif style == "tunnel" and not screen.bare then
+		local x, y, wide, tall = 14, HEADER, width - 28, height - HEADER - around.bottom + 6
+		Earth.light(
+			{ Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide, tall), Parent = panel },
+			Vector2.new(0.86, 0.42),
+			90
+		)
+		Earth.edge(panel, x, y, wide, 1, { rough = 7, z = 1 })
+		Earth.edge(panel, x, y + tall, wide, -1, { rough = 5, z = 1 })
+		Earth.edge(panel, x, y, tall, 1, { upright = true, rough = 5, z = 1 })
+		Earth.edge(panel, x + wide, y, tall, -1, { upright = true, rough = 5, z = 1 })
+	end
 
-	local badge = Ui.frame({
-		Name = "Icon",
-		Position = UDim2.fromOffset(if View.compact then 8 else -18, if View.compact then 2 else -26),
-		Size = UDim2.fromOffset(if View.compact then 68 else 104, if View.compact then 68 else 104),
-		ZIndex = 5,
-		Parent = panel,
-	}, { Icons.view(screen.icon, nil, 0.1) })
-	Motion.bob(badge, 4)
-	Ui.title(screen.title, 46, "silver", {
-		Position = UDim2.fromOffset(if View.compact then 86 else 96, 10),
-		Size = UDim2.new(1, -640, 0, HEADER - 18),
-		ZIndex = 3,
-		Parent = panel,
-	}, 3.5)
-
+	-- On a phone Roblox's own buttons lie over the top left corner.
+	local corner = 28
+	if View.compact and View.jump > 0 then
+		corner = math.max(corner, (ROBLOX / View.scale - (View.width - width * zoom) / 2) / zoom)
+	end
+	local purses = 0
 	local wallet = Ui.frame({
+		Name = "Purses",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -(View.touch + 26), 0, 0),
-		Size = UDim2.fromOffset(460, HEADER),
+		Position = UDim2.new(1, -(View.touch + 30), 0, 4),
+		Size = UDim2.fromOffset(WALLET, HEADER - 4),
 		ZIndex = 4,
 		Parent = panel,
-	}, { Ui.list("x", 12, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
-	for _, currency in { "amber", "sugar" } do
-		local pill, label = walletPill(currency, if currency == "amber" then Theme.amber else Theme.sugar)
+	}, { Ui.list("x", 18, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
+	local space = width - corner - WALLET - View.touch - 44
+	if Letters.can(screen.title) then
+		Letters.row(screen.title, math.min(42, 42 * space / Letters.width(screen.title, 42)), {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromOffset(corner, HEADER / 2),
+			ZIndex = 6,
+			Parent = panel,
+		})
+	else
+		Ui.title(screen.title, 46, "gold", {
+			Position = UDim2.fromOffset(corner, 10),
+			Size = UDim2.fromOffset(space, HEADER - 18),
+			ZIndex = 6,
+			Parent = panel,
+		})
+	end
+	for _, currency in { "sugar", "amber" } do
+		purses += 1
+		local pill, label = purse(currency, screen.spends == currency)
+		pill.LayoutOrder = purses
 		pill.Parent = wallet
+		if Plus.wanted(State.me) then
+			local spot = Ui.frame({ LayoutOrder = 3, Size = UDim2.fromOffset(20, 32), Parent = pill })
+			Plus.button(currency :: any, 18, Vector2.new(66, HEADER), {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Parent = spot,
+			})
+		end
 		local shown: number? = nil
 		frameTrove:add(State.observe("me." .. currency, function(value: number)
 			Motion.roll(label, shown or value, value, 0.5, function(n)
@@ -249,54 +408,17 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		end))
 	end
 
-	-- Behind the content: a slow glow in the tab's colour, wallpaper, and specks of light rising through it.
-	local air = Ui.frame({
-		Name = "Air",
-		Position = UDim2.fromOffset(if #tabs > 0 then RAIL else 12, HEADER + 14),
-		Size = UDim2.new(1, -(if #tabs > 0 then RAIL + 12 else 24), 1, -HEADER - 26),
-		Parent = panel,
-	})
-	local function toneOf(id: string): (string, string)
-		for i, t in tabs do
-			if t.id == id then
-				return t.tone or TAB_TONES[(i - 1) % #TAB_TONES + 1], t.sign or "•"
-			end
-		end
-		return Theme.headers[screen.icon] or "honey", "•"
-	end
-	local function decorate(id: string)
-		local name, sign = toneOf(id)
-		local own = Theme.tones[name]
-		Ui.clear(air)
-		if screen.bare then
-			return
-		end
-		local mood = "mood:" .. name
-		local deep = Theme.cream
-		Motion.define(mood, { deep, deep:Lerp(own.lip, 0.8), deep, deep:Lerp(own.lip, 0.5) })
-		local wall = Ui.frame({
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
-			ClipsDescendants = true,
-			Parent = air,
-		}, { Ui.corner(18), Ui.stroke(4, Theme.ink), Art.rim(18, 3, 0.45, own.face) :: any })
-		Motion.flow(wall, mood, 11, 55)
-		if not Motion.plain then
-			Motion.pattern(wall, sign, 46, 0.93, width, height, true)
-		end
-		Motion.motes(wall, own.light, if View.compact then 6 else 10)
-	end
-	Art.studs(panel, tone.light, 13, HEADER)
 	local body = Ui.frame({
 		Name = "Paper",
-		Position = UDim2.fromOffset(if #tabs > 0 then RAIL else 12, HEADER + 14),
-		Size = UDim2.new(1, -(if #tabs > 0 then RAIL + 12 else 24), 1, -HEADER - 26),
-		ZIndex = 2,
+		Position = UDim2.fromOffset(around.left, around.top),
+		Size = UDim2.fromOffset(bodyWidth, bodyHeight),
+		ZIndex = 4,
 		Parent = panel,
 	}, { Ui.pad(PAD) })
 
 	local self = {} :: Window
 	local tabButtons: { [string]: (boolean) -> () } = {}
+	local reveal: ((number) -> ())? = nil -- scrolls to a tab, where they do not all fit
 
 	local function clearTab()
 		if tabTrove then
@@ -321,9 +443,11 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		local down = place(id) - place(current)
 		clearTab()
 		current = id
-		decorate(id)
 		for tabId, paint in tabButtons do
 			paint(tabId == id)
+		end
+		if reveal then
+			reveal(place(id))
 		end
 		local trove = Trove.new()
 		tabTrove = trove
@@ -350,8 +474,8 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		local content = Ui.frame({ Name = "Content", Size = UDim2.fromScale(1, 1), Parent = body })
 		screen.build({
 			body = content,
-			width = width - (if #tabs > 0 then RAIL + 12 else 24) - PAD * 2,
-			height = height - HEADER - 26 - PAD * 2,
+			width = bodyWidth - PAD * 2,
+			height = bodyHeight - PAD * 2,
 			tab = id,
 			detail = detail,
 			trove = trove,
@@ -382,7 +506,12 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		detail = nil -- only meant for the first tab shown
 		Motion.cascade(content)
 		if down ~= 0 then
-			Motion.arrive(content, Vector2.new(0, if down > 0 then 60 else -60))
+			Motion.arrive(
+				content,
+				if style == "shop"
+					then Vector2.new(0, if down > 0 then 60 else -60)
+					else Vector2.new(if down > 0 then 60 else -60, 0)
+			)
 		end
 		if usingGamepad() then
 			GuiService.SelectedObject = nil :: any
@@ -421,88 +550,162 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 
 	Bridge.sound:Fire("open")
 	if #tabs > 0 then
-		local room = height - HEADER - 26
-		local gap = 8
-		local tall = math.min(92, (room - gap * (#tabs - 1)) / #tabs)
-		local rail = Ui.frame({
-			Name = "Tabs",
-			Position = UDim2.fromOffset(12, HEADER + 14),
-			Size = UDim2.new(0, RAIL - 12, 1, -HEADER - 26),
-			Parent = panel,
-		}, { Ui.list("y", gap) })
+		local gap = if style == "tunnel" then 6 else 8
+		local down = style == "shop"
+		local least = View.touch -- what a thumb still hits
+		local picture = if down then 40 elseif style == "tunnel" then 50 else 38
+		local lengths: { number } = {}
+		local place, long
+		if down then
+			long = height - HEADER - 30
+			local tall = math.clamp((long - gap * (#tabs - 1)) / #tabs, least, 78)
+			for i = 1, #tabs do
+				lengths[i] = tall
+			end
+			place = { Position = UDim2.fromOffset(12, HEADER + 14), Size = UDim2.fromOffset(RAIL - 20, long) }
+		else
+			long = width - (if style == "tunnel" then 48 else 12)
+			local total = gap * (#tabs - 1)
+			for i, t in tabs do
+				local note = if t.note then TextFit.width("  " .. t.note.text(), 20) else 0
+				lengths[i] = math.max(
+					least,
+					TextFit.width(t.label, 24) / TextFit.WIDE
+						+ note
+						+ 30
+						+ picture
+						+ (if t.mark then BADGE else 0)
+				)
+				total += lengths[i]
+			end
+			local by = (long - gap * (#tabs - 1)) / (total - gap * (#tabs - 1)) -- they fill the box
+			for i, n in lengths do
+				lengths[i] = n * by
+			end
+			place = if style == "tunnel"
+				then {
+					Position = UDim2.new(0, 24, 1, -FOOT + 14),
+					Size = UDim2.fromOffset(long, FOOT - 28),
+				}
+				else { Position = UDim2.fromOffset(6, HEADER), Size = UDim2.fromOffset(long, CARDS) }
+		end
+		place = Ui.apply(place :: any, { Name = "Tabs", ZIndex = 5, Parent = panel } :: any)
+		local crowded = down and (least + gap) * #tabs - gap > long -- more rooms than a phone has height for: they scroll
+		local list = Ui.list(if down then "y" else "x", gap)
+		local rail: any = if crowded then Ui.scroll(place, { list }) else Ui.frame(place, { list })
+		if crowded then
+			rail.ScrollBarThickness = 0
+			reveal = function(at: number)
+				local top = (at - 1) * (least + gap)
+				rail.CanvasPosition =
+					Vector2.new(0, math.clamp(rail.CanvasPosition.Y, math.max(0, top + least - long), top))
+			end
+		end
+		local before = ""
 		for i, t in tabs do
-			local button, face = Ui.pressable(
-				{ LayoutOrder = i, Size = UDim2.new(1, -8, 0, tall) },
-				function()
-					self.select(t.id)
-				end
-			)
-			local icon = math.min(56, tall - 30)
-			local own = Theme.tones[toneOf(t.id)]
-			local shade_ = Ui.gloss(Theme.soil, Theme.soilDark)
-			local rim = Ui.stroke(3.5)
-			local inner = Art.rim(16, 3, 0.7)
-			local plate = Ui.frame({
-				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = Theme.white,
-			}, {
-				Ui.corner(16),
-				rim,
-				shade_,
-				inner :: any,
-				Icons.at(t.icon, icon, {
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(0.5, 0, 0, 5),
-				}),
-				Ui.fit(t.label, 20, {
-					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.new(0.5, 0, 1, -5),
-					Size = UDim2.new(1, -10, 0, 21),
-					TextXAlignment = Enum.TextXAlignment.Center,
-				}, 2.5),
+			local size = if down then UDim2.new(1, 0, 0, lengths[i]) else UDim2.new(0, lengths[i], 1, 0)
+			local button, face = Ui.pressable({ LayoutOrder = i, Size = size }, function()
+				self.select(t.id)
+			end)
+			local ground = style == "tunnel"
+			local named = TINTS[t.icon] or TURNS[(i - 1) % #TURNS + 1]
+			if named == before then -- never two alike side by side
+				named = TURNS[(table.find(TURNS, named) :: number) % #TURNS + 1]
+			end
+			before = named
+			local tone = Theme.tones[named]
+			local bright, dull =
+				t.tint or tone.light, if t.tint then t.tint:Lerp(Theme.ink, 0.62) else tone.lip
+			local slab = Ui.slab(dull, 7)
+			local left = picture + (if ground then 18 else 12)
+			local words = Ui.fit(t.label, 24, {
+				Position = UDim2.fromOffset(left, 6),
+				Size = UDim2.new(1, -left - 6, 1, -12),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 2,
 			})
-			plate.Parent = face
+			local plate = Ui.frame(
+				{ Name = "Plate", Size = UDim2.fromScale(1, 1), Parent = face },
+				{ slab :: GuiObject, words }
+			)
+			local hop = Instance.new("UIScale")
+			local den: Frame?
+			if ground then -- its picture stands in a lit hole
+				den = Ui.slab(bright:Lerp(Theme.ink, 0.35), 5, {
+					Name = "Den",
+					Position = UDim2.fromOffset(11, 9),
+					Size = UDim2.new(0, picture - 10, 1, -18),
+					ZIndex = 1,
+					Parent = plate,
+				})
+			end
+			local drawing = Icons.at(t.icon, picture, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0, 7 + picture / 2, 0.5, 0),
+				ZIndex = 2,
+				Parent = plate,
+			})
+			hop.Parent = drawing
+			local line: Frame?
+			if t.done then
+				line = Ui.frame({
+					Name = "Done",
+					Position = UDim2.new(0, left, 1, -11),
+					Size = UDim2.new(1, -left - 14, 0, 5),
+					BackgroundColor3 = Theme.ink,
+					ZIndex = 2,
+					Parent = plate,
+				}, { Ui.frame({ Name = "Fill", BackgroundColor3 = bright, ZIndex = 2 }) })
+				words.Size -= UDim2.fromOffset(0, 8)
+			end
 			button.Parent = rail
 			local note = t.note
 			if note then
-				local pill, words = Ui.pill("", 18, Theme.ink, {
-					Name = "Note",
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -4, 0, 4),
-					ZIndex = 3,
-					Parent = plate,
-				})
-				pill.BackgroundTransparency = 0.25
 				frameTrove:add(State.observe(note.path, function()
-					words.Text = note.text()
+					words.Text = `{t.label}  {note.text()}`
+					if line and t.done then
+						(line :: any).Fill.Size = UDim2.fromScale(math.clamp(t.done(), 0, 1), 1)
+					end
 				end))
 			end
 			if t.mark then
-				frameTrove:add(mark(plate, t.mark))
+				frameTrove:add(mark(plate, words, down, t.mark))
 			end
-			local slide = Motion.spring(button, 0, 3, 0.4, function(value)
-				plate.Position = UDim2.fromOffset(value, 0)
+			local rise = Motion.spring(button, 0, 3, 0.4, function(value)
+				if down then
+					plate.Position = UDim2.fromOffset(value, 0)
+				elseif style == "matchbox" then -- an index card that is pulled out
+					plate.Position = UDim2.fromOffset(0, 10 - value)
+				else -- it comes up out of the ground
+					plate.Position = UDim2.fromOffset(0, -value)
+				end
+				hop.Scale = 1 + value / 9 * 0.14
 			end)
 			tabButtons[t.id] = function(on: boolean)
-				slide.to(if on then 8 else 0)
-				shade_.Color = if on
-					then Ui.glossy(own.light, own.face)
-					else Ui.glossy(
-						own.face:Lerp(Theme.soilDark, 0.42),
-						own.lip:Lerp(Theme.soilDark, 0.3)
-					);
-				(rim :: UIStroke).Color = if on then Theme.white else Theme.ink
+				rise.to(if on then 9 else 0)
+				local paper = style == "matchbox"
+				slab.BackgroundColor3 = if on
+					then bright
+					elseif paper then bright:Lerp(Theme.ink, 0.3)
+					else dull
+				words.TextColor3 = if on or paper then Theme.ink else Theme.text
+				if den then
+					den.BackgroundColor3 = bright:Lerp(if on then Theme.white else Theme.ink, 0.35)
+				end
+				if line then
+					(line :: any).Fill.BackgroundColor3 = if on then Theme.clay else bright
+				end
 			end
 		end
 	end
 
-	local close = Ui.button("X", "berry", {
+	local close = Ui.button("X", if style == "tunnel" then "dew" else "berry", {
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0, if View.compact then 0 else 8),
+		Position = UDim2.new(1, -10, 0, if View.compact then 2 else 10),
 		Size = UDim2.fromOffset(View.touch, View.touch),
 		TextSize = 32,
-		ZIndex = 6,
+		ZIndex = 7,
 		Parent = panel,
 	}, function()
 		Bridge.open:Fire(nil)
@@ -538,7 +741,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		open.set(0.82)
 		open.to(1)
 		shade.BackgroundTransparency = 1
-		Ui.tween(shade, 0.2, { BackgroundTransparency = DIM })
+		Ui.tween(shade, 0.2, { BackgroundTransparency = dim })
 	end
 	if usingGamepad() and not GuiService.SelectedObject then
 		GuiService.SelectedObject = close.root -- a screen with nothing to select still needs a way out

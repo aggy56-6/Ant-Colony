@@ -8,7 +8,7 @@ return function(h, env, set)
 		return h:find("ReplicatedStorage/Shared/" .. path, env)
 	end
 	local Ants, Kit = find("Models/Ants"), find("Models/Kit")
-	local Buildings = find("Models/Buildings")
+	local Buildings, Queens = find("Models/Buildings"), find("Models/Queens")
 	local Props = find("Models/World/Props")
 	local colony = find("Config/Palette").colony
 	local RED, BLUE, GREEN, GOLD, PURPLE = colony[1], colony[2], colony[3], colony[4], colony[5]
@@ -28,26 +28,77 @@ return function(h, env, set)
 	end
 	local INK = rgb(24, 20, 26)
 
+	local function drawCrown(parent, at, w, dull)
+		local function look(color)
+			return flat(if dull then color:Lerp(rgb(120, 112, 96), dull) else color)
+		end
+		local gold, deep = look(rgb(255, 196, 30)), look(rgb(236, 150, 16))
+		Kit.block(parent, at * C(0, w * 0.13, 0), V(w, w * 0.26, w * 0.8), gold)
+		Kit.block(parent, at * C(0, w * 0.03, 0), V(w * 1.08, w * 0.1, w * 0.88), deep)
+		for i = -2, 2 do
+			local tall = if i == 0 then 0.52 elseif math.abs(i) == 1 then 0.36 else 0.46
+			local x = i * w * 0.215
+			Kit.block(
+				parent,
+				at * C(x, w * (0.24 + tall / 2), -w * 0.32),
+				V(w * 0.14, w * tall, w * 0.14),
+				gold
+			)
+			Kit.block(
+				parent,
+				at * C(x, w * (0.26 + tall), -w * 0.32) * A(0, 0, math.pi / 4),
+				V(0.15, 0.15, 0.15) * w,
+				look(if i % 2 == 0 then rgb(255, 60, 84) else rgb(70, 200, 255))
+			)
+		end
+	end
+
 	-- One creature, posed by the game's own rigs. Its small dark eyes are swapped for big cartoon ones on the same head.
 	-- o: `state` goes to Ants.pose as it is (moving, gait, attack, cheer...), t = its clock
 	--    brow (radians, > 0 angry, < 0 worried), mouth "grin"|"grit"|"gasp"|"frown" (wide, drop, out: where), eye (size), gap (between them), aim (point it looks at)
 	--    jaw (radians, wider open), part (studs, jaws moved apart to show the mouth), chin (studs, and down), feel (radians, antennae outwards)
+	--    queen (0..1: one of Models/Queens, so far into putting on her crown), gild (0..1, how golden), dull (0..1, how grey), team (0..1, how much of the colony colour)
+	--    glare (eyes that glow in this colour)
 	--    big (size of the head), turn (0..1, how far the head turns to `aim`), tilt (and leans), arms (a mantis' claws)
 	local function ant(name, key, color, scale, root, o)
 		o = o or {}
 		local parent = group(name)
-		local rig = Ants.build(key, color, scale, o.lod)
+		local queen = o.queen and Queens.build(key, scale)
+		local rig = if queen then queen.body else Ants.build(key, color, scale, o.lod)
 		local cf = {}
 		local state = o.state
 			or { moving = o.moving or 0, gait = o.gait or 0, attack = o.attack or 0, fly = false }
 		state.moving, state.attack, state.fly = state.moving or 0, state.attack or 0, state.fly or false
-		Ants.pose(rig, root, o.t or 0, state, cf)
+		if queen then
+			Queens.pose(queen, root, 1, cf, queen.crowned, o.queen)
+		else
+			Ants.pose(rig, root, o.t or 0, state, cf)
+		end
 		local eyes = {}
 		for i, part in rig.parts do
 			part.CFrame = cf[i]
 			local c = part.Color
-			if #eyes < 2 and i > 1 and c.R > 0.99 and c.G > 0.98 and c.B > 0.95 and c.B < 0.96 then
+			local iris = queen and part.Material == g.Enum.Material.Neon and rig.owner[i] == rig.owner[i + 1]
+			if #eyes < 2 and iris and math.abs(rig.rest[i].Position.X) > 0.1 then
+				table.insert(eyes, i) -- the glowing eyes of a queen, with the lid after each
+			elseif #eyes < 2 and i > 1 and c.R > 0.99 and c.G > 0.98 and c.B > 0.95 and c.B < 0.96 then
 				table.insert(eyes, i - 1) -- the dark block comes just before its glint
+			end
+		end
+		for _, part in rig.parts do
+			if part.Color.R > 0.95 and part.Color.B > 0.9 then
+				continue
+			end
+			if o.team then
+				part.Color = part.Color:Lerp(color, o.team)
+			elseif o.gild and part.Material ~= g.Enum.Material.Neon then
+				local light = part.Color.R * 0.5 + part.Color.G * 0.4 + part.Color.B * 0.1
+				local gold = rgb(150, 74, 4):Lerp(rgb(255, 214, 60), math.clamp(light * 1.7, 0, 1))
+				part.Color = part.Color:Lerp(gold, o.gild)
+				part.Material = g.Enum.Material.SmoothPlastic
+			elseif o.dull then
+				local grey = part.Color.R * 0.35 + part.Color.G * 0.45 + part.Color.B * 0.2
+				part.Color = part.Color:Lerp(g.Color3.new(grey, grey, grey * 1.06), o.dull)
 			end
 		end
 		rig.model.Parent = parent
@@ -131,6 +182,9 @@ return function(h, env, set)
 			local x = side * math.max(size.X / 2 - e * 0.36, e * 0.53) * (o.gap or 1)
 			local mid = V(x, at.Y + e * (o.lift or 0.18), face + e * 0.2)
 			ball.Color, ball.Material = rgb(255, 255, 255), g.Enum.Material.SmoothPlastic
+			if o.glare then
+				ball.Color, ball.Material = o.glare, g.Enum.Material.Neon
+			end
 			ball.Size = V(e, e * 1.16, e * 0.8)
 			ball.CFrame = H * C(mid)
 			local to = V(0, 0, -1)
@@ -145,6 +199,9 @@ return function(h, env, set)
 			local front = mid + V(px, py, -e * 0.4)
 			Kit.block(parent, H * C(front), V(pupil, pupil * 1.2, e * 0.08), drawn(INK))
 			glint.Material = g.Enum.Material.Neon
+			if o.queen then
+				glint.Color = rgb(255, 255, 255)
+			end
 			glint.Size = V(pupil * 0.42, pupil * 0.42, e * 0.06)
 			glint.CFrame = H * C(front + V(pupil * 0.2, pupil * 0.28, -e * 0.05)) -- +X is the left of the picture
 			if o.brow then
@@ -157,6 +214,13 @@ return function(h, env, set)
 					flat(o.browColor or INK)
 				)
 			end
+		end
+		if o.crown then -- its width in heads
+			drawCrown(
+				parent,
+				H * C(headAt.X, headAt.Y + size.Y / 2, headAt.Z) * A(-0.06, 0, 0),
+				size.X * o.crown
+			)
 		end
 		if o.mouth then
 			local w = size.X * (o.wide or 0.46)
@@ -197,10 +261,10 @@ return function(h, env, set)
 		m.Parent = group(name)
 		return m
 	end
-	local function lawn(color, r)
+	local function lawn(color, r, y)
 		Kit.cylinder(
 			group("ground"),
-			C(0, -0.5, 0),
+			C(0, (y or 0) - 0.5, 0),
 			1,
 			(r or 3000) * 2,
 			flat(color or rgb(112, 190, 62), { material = g.Enum.Material.Grass })
@@ -245,6 +309,66 @@ return function(h, env, set)
 			r * 2,
 			flat(color, { material = g.Enum.Material.Ground })
 		)
+	end
+
+	-- the sandwich of the Picnic, its foot at `at`
+	local function sandwich(parent, at)
+		local World, def = find("Models/World"), nil
+		for _, d in find("Config/Territories").list do
+			if d.kind == "Picnic" then
+				def = d
+			end
+		end
+		local site = World.site(def)
+		site:PivotTo(C())
+		local a = math.rad(135)
+		local foot = V(math.sin(a) * 112, 0, -math.cos(a) * 112)
+		local lift = at * C(-foot)
+		for _, part in site:GetDescendants() do
+			if
+				part:IsA("BasePart")
+				and part.Size.X < 60
+				and part.Size.Z < 60
+				and part.Position.Y > 1.2
+				and ((part.Position - foot) * V(1, 0, 1)).Magnitude < 24
+			then
+				part.CFrame = lift * part.CFrame
+				part.Parent = parent
+			end
+		end
+	end
+	-- a heap of Amber and Sugar
+	local function heap(name, x, z, r, height, n, least)
+		for i = 1, n do
+			local far, turn = r * math.sqrt(rng:NextNumber()), rng:NextNumber(0, 6.28)
+			local size = rng:NextNumber(least or 2, (least or 2) * 1.7)
+			Kit.block(
+				group(name),
+				C(x + math.cos(turn) * far, height * (1 - far / r) ^ 0.8, z + math.sin(turn) * far * 0.7)
+					* A(rng:NextNumber(0, 3), rng:NextNumber(0, 3), rng:NextNumber(0, 3)),
+				V(size, size * 1.15, size),
+				flat(
+					if i % 4 == 0
+						then rgb(255, 255, 255)
+						elseif i % 2 == 1 then rgb(255, 150, 20)
+						else rgb(255, 196, 40),
+					{ material = g.Enum.Material.SmoothPlastic }
+				)
+			)
+		end
+		Kit.egg(group(name), C(x, 0, z), V(r * 1.8, height * 1.6, r * 1.25), flat(rgb(240, 140, 20)))
+	end
+	local SAD =
+		{ brow = -0.45, browUp = 0.86, mouth = "frown", eye = 1.7, big = 1.3, part = 0.26, chin = 0.2 }
+	local GLAD = { brow = -0.14, browUp = 0.74, mouth = "grin", eye = 1.7, big = 1.3, part = 0.3, chin = 0.2 }
+	local function mood(base, extra)
+		local o = { jaw = -0.2, tooth = 0.75, turn = 0.8 }
+		for _, from in { base, extra } do
+			for k, v in from do
+				o[k] = v
+			end
+		end
+		return o
 	end
 
 	if set == "start" then
@@ -501,6 +625,757 @@ return function(h, env, set)
 			big = 1.4,
 			arms = { 0.75, 0.75, 1.0 },
 			aim = V(0, 3, -12),
+		})
+	elseif set == "treasure" then
+		-- round 3: the prize. A queen egg from prestige opens, and a worker who can't believe it
+		lawn(rgb(74, 96, 190))
+		local Eggs = find("Models/Eggs")
+		local egg = Eggs.build("silver")
+		egg:ScaleTo(8.6)
+		egg:PivotTo(C(-14, -4, 4) * A(0, 0.25, 0) * A(0, 0, 0.1))
+		Eggs.pose(egg, 3.4, 0.3)
+		for _, part in egg:GetChildren() do -- compose.mjs draws one clear crack instead
+			if part.Name == "Glint" or part.Name == "Seam" then
+				part.Parent = nil
+			end
+		end
+		egg.Parent = group("egg")
+		ant("hero", "worker", RED, 7, C(16.5, -5, -14) * A(0, -0.25, 0) * A(-0.04, 0, 0.04), {
+			state = { cheer = 0.17 },
+			t = 0.1,
+			brow = -0.3,
+			browUp = 0.95,
+			mouth = "grin",
+			eye = 1.75,
+			pupil = 0.85,
+			big = 1.3,
+			part = 0.3,
+			chin = 0.2,
+			jaw = -0.2,
+			tooth = 0.75,
+			turn = 0.85,
+			tilt = -0.1,
+			aim = V(-12, 17, -50),
+		})
+	elseif set == "chase" then
+		-- round 3: the danger. The Old Mantis right behind a worker who runs at the camera
+		lawn(rgb(96, 150, 64))
+		ant("boss", "boss_mantis", PURPLE, 9, C(-14, -9, 14) * A(0, -0.25, 0), {
+			state = { attack = 0.25 },
+			brow = 0.42,
+			browUp = 0.56,
+			eye = 1.35,
+			pupil = 0.8,
+			browColor = rgb(62, 36, 26),
+			mouth = "grit",
+			wide = 0.5,
+			drop = 0.6,
+			out = 0.05,
+			big = 1.7,
+			arms = { 0.75, 0.75, 1.0 },
+			aim = V(10, 2, -36),
+			turn = 0.6,
+		})
+		ant("hero", "worker", RED, 5.4, C(13, -1, -24) * A(0, 0.25, 0) * A(0.1, 0, 0.1), {
+			state = { moving = 1, gait = 0.3 },
+			brow = -0.42,
+			browUp = 0.9,
+			mouth = "gasp",
+			eye = 1.75,
+			pupil = 0.6,
+			big = 1.3,
+			part = 0.3,
+			chin = 0.2,
+			jaw = -0.2,
+			tooth = 0.75,
+			turn = 0.75,
+			tilt = 0.1,
+			feel = 0.4,
+			aim = V(2, 9, -70),
+		})
+		tufts("grass", 90, -110, 110, 60, 130, 18)
+	elseif set == "steal" then
+		-- round 3: the mischief. The yard's own sandwich leaves on the backs of the colony
+		lawn(rgb(98, 186, 56))
+		for i = -12, 12 do
+			for j = -3, 12 do
+				Kit.block(
+					group("ground"),
+					C(i * 13, 0.05, j * 13),
+					V(13, 0.3, 13),
+					flat(
+						if (i + j) % 2 == 0
+							then rgb(255, 246, 230)
+							elseif i % 2 == 0 then rgb(226, 54, 50)
+							else rgb(240, 120, 110)
+					)
+				)
+			end
+		end
+		sandwich(group("prize"), C(-22, 6.5, 62) * A(0.03, 0.5, 0.06))
+		for row = 0, 2 do
+			for i = 0, 6 do
+				ant(
+					"army",
+					"worker",
+					RED,
+					2.7,
+					C(8 - i * 8.5, 0, 40 + row * 13 - (row % 2) * 2) * A(0, 0.7, 0),
+					{
+						state = { moving = 1, gait = i * 0.27 + row * 0.4 },
+						brow = 0.3,
+						mouth = if row == 0 then "grit" else nil,
+						eye = 1.6,
+						big = 1.2,
+						aim = V(14, 5, -60),
+					}
+				)
+			end
+		end
+		ant("hero", "worker_crumb", RED, 6, C(16.5, -4, -16) * A(0, 0.1, 0) * A(-0.02, 0, 0.05), {
+			state = { cheer = 0.17 },
+			t = 0.1,
+			brow = 0.3,
+			browUp = 0.72,
+			mouth = "grin",
+			eye = 1.7,
+			big = 1.3,
+			part = 0.3,
+			chin = 0.2,
+			jaw = -0.2,
+			tooth = 0.75,
+			turn = 0.8,
+			tilt = -0.08,
+			aim = V(6, 12, -80),
+		})
+		cloud(-120, 95, 300, 30)
+		cloud(110, 120, 320, 36)
+	elseif set == "rich" then
+		-- round 3: the progress. The same worker, crowned, on a hill of Amber and Sugar
+		lawn(rgb(98, 190, 54))
+		for i = 1, 520 do
+			local r, turn = 34 * math.sqrt(rng:NextNumber()), rng:NextNumber(0, 6.28)
+			local y = 10 * (1 - r / 34) ^ 0.8
+			local size = rng:NextNumber(2, 3.4)
+			local sugar = i % 3 == 0
+			Kit.block(
+				group("hill"),
+				C(math.cos(turn) * r, y, math.sin(turn) * r * 0.7)
+					* A(rng:NextNumber(0, 3), rng:NextNumber(0, 3), rng:NextNumber(0, 3)),
+				V(size, size * (if sugar then 1 else 1.25), size),
+				flat(
+					if sugar
+						then rgb(255, 255, 255)
+						elseif i % 3 == 1 then rgb(255, 150, 20)
+						else rgb(255, 190, 40),
+					{ material = g.Enum.Material.SmoothPlastic }
+				)
+			)
+		end
+		Kit.egg(group("hill"), C(0, 0, 0), V(60, 15, 40), flat(rgb(240, 140, 20)))
+		ant("hero", "worker", RED, 5.9, C(2, 4, -12) * A(0, -0.1, 0) * A(-0.03, 0, -0.04), {
+			state = { cheer = 0.17 },
+			t = 0.1,
+			brow = -0.12,
+			browUp = 0.72,
+			mouth = "grin",
+			eye = 1.7,
+			big = 1.35,
+			part = 0.3,
+			chin = 0.2,
+			jaw = -0.2,
+			tooth = 0.75,
+			turn = 0.8,
+			tilt = 0.08,
+			crown = 0.85,
+			feel = 0.5,
+			aim = V(4, 18, -80),
+		})
+		cloud(-120, 95, 300, 30)
+		cloud(110, 120, 320, 36)
+	elseif set == "future" then
+		-- round 4: poor to rich, one. A grey nobody looks up at the golden ruler it can become
+		lawn(rgb(20, 120, 84))
+		heap("hill", -17, 12, 40, 12, 620, 2.4)
+		ant(
+			"giant",
+			"worker",
+			RED,
+			10.7,
+			C(-15, -7.2, 6) * A(0, 0.2, 0) * A(0.1, 0, -0.03),
+			mood(GLAD, {
+				state = { cheer = 0.17 },
+				t = 0.1,
+				gild = 0.8,
+				crown = 0.85,
+				feel = 0.5,
+				aim = V(12, 2, -60),
+			})
+		)
+		dirt("ground", 24, -20, 13, rgb(110, 112, 118))
+		ant(
+			"hero",
+			"worker",
+			RED,
+			3.6,
+			C(20.5, 0, -22) * A(0, 0.1, 0),
+			mood(SAD, {
+				state = { crouch = 0.3 },
+				dull = 0.75,
+				tilt = -0.1,
+				feel = 0.35,
+				aim = V(-50, 45, -50),
+			})
+		)
+	elseif set == "grow" then
+		-- round 4: poor to rich, two. One colony, three times: a crumb, a mound, a palace
+		lawn(rgb(98, 190, 54))
+		dirt("ground", 27, -14, 15, rgb(120, 112, 108))
+		for _, b in { { "royal", "royal_hive", -33, 30, 1.5 } } do
+			local m = Buildings.build(b[2], GOLD)
+			m:ScaleTo(b[5])
+			m:PivotTo(C(b[3], 0, b[4]) * A(0, 0.1, 0))
+			m.Parent = group(b[1])
+		end
+		ant(
+			"hero",
+			"worker",
+			RED,
+			3.1,
+			C(23, 0, -20) * A(0, 0.1, 0),
+			mood(SAD, {
+				state = { crouch = 0.3 },
+				dull = 0.6,
+				feel = 0.1,
+				nod = 0.6,
+				aim = V(20, 0, -60),
+			})
+		)
+		ant(
+			"hero",
+			"worker_crumb",
+			RED,
+			4.1,
+			C(11, 0, -12) * A(0, 0.1, 0),
+			mood(GLAD, {
+				state = { moving = 1, gait = 0.3 },
+				aim = V(4, 12, -80),
+			})
+		)
+		ant(
+			"hero",
+			"worker",
+			RED,
+			7.6,
+			C(-10, -1.5, -10) * A(0, 0.05, 0),
+			mood(GLAD, {
+				state = { cheer = 0.17 },
+				t = 0.1,
+				crown = 0.85,
+				feel = 0.5,
+				aim = V(4, 14, -80),
+			})
+		)
+		crumb("hero", C(20.6, 0.9, -32) * A(0.05, 0.6, 0), 1.9)
+	elseif set == "storm" then
+		-- round 4: the power. A crowned queen calls her lightning down on an army
+		lawn(rgb(92, 66, 190), nil, -4.5)
+		ant("queen", "tempest", RED, 5.8, C(16, -4.7, -6) * A(0, -0.3, 0), {
+			queen = 0.6,
+			brow = 0.36,
+			browUp = 0.7,
+			eye = 1.5,
+			mouth = "grin",
+			big = 1.35,
+			turn = 0.8,
+			aim = V(-6, 12, -70),
+		})
+		for i, p in
+			{
+				{ -4.5, 5.5, -18, 0.3, 0.6, 0.5 },
+				{ -28, 6, -16, 0.3, -0.4, -0.5 },
+			}
+		do
+			ant(
+				"flung",
+				"ant",
+				RED,
+				3,
+				C(p[1], p[2], p[3]) * A(p[4], p[5], p[6]),
+				mood(SAD, {
+					state = { splay = 1, cheer = 0.17 },
+					t = i,
+					mouth = "gasp",
+					pupil = 0.65,
+					aim = V(4, 6, -60),
+				})
+			)
+		end
+		for i = 1, 26 do
+			ant(
+				"army",
+				"soldier",
+				RED,
+				2,
+				C(-2 - (i % 9) * 5, -4.5, 14 + (i // 9) * 9) * A(0, -0.8, 0),
+				{ state = { moving = 1, gait = i * 0.3 }, brow = -0.4, eye = 1.5, aim = V(10, 20, -30) }
+			)
+		end
+	elseif set == "rivals" then
+		-- round 4: the grudge. Two neighbours, nose to nose
+		lawn(rgb(98, 190, 54))
+		for side = -1, 1, 2 do
+			local color = if side > 0 then RED else BLUE
+			ant(
+				if side > 0 then "hero" else "rival",
+				"soldier",
+				color,
+				7,
+				C(if side > 0 then 19 else -21.5, -1.5, -8) * A(0, side * 0.75, 0),
+				{
+					state = { alert = 1 },
+					team = if side > 0 then 0.55 else 0.8,
+					brow = if side > 0 then 0.48 else -0.42,
+					browUp = if side > 0 then 0.62 else 0.9,
+					pupil = if side > 0 then 1 else 0.6,
+					eye = 1.6,
+					mouth = if side > 0 then "grit" else "gasp",
+					big = if side > 0 then 1.4 else 1.2,
+					part = if side > 0 then 0.24 else 0.42,
+					feel = if side > 0 then -0.05 else -0.3,
+					turn = 0.6,
+					aim = V(side * 6, 12, -50),
+				}
+			)
+			for i = 0, 17 do
+				ant(
+					"army",
+					"soldier",
+					color,
+					2,
+					C(side * (6 + (i % 6) * 7), 0, 26 + (i // 6) * 9) * A(0, side * 0.9, 0),
+					{
+						state = { moving = 1, gait = i * 0.3, alert = 1 },
+						team = 0.5,
+						brow = 0.4,
+						eye = 1.5,
+						aim = V(0, 6, -40),
+					}
+				)
+			end
+		end
+	elseif set == "fall" then
+		-- round 5: rich to poor. The crown at the top of golden stairs, and the same ant below, with nothing
+		for i = 0, 4 do
+			local y = -0.5 - i * 2.2
+			Kit.block(
+				group("gold"),
+				C(25 - i * 2.5, y - 10, 0 - i * 3.4),
+				V(36, 20, 14),
+				flat(
+					if i % 2 == 0 then rgb(240, 150, 10) else rgb(255, 184, 30),
+					{ material = g.Enum.Material.SmoothPlastic }
+				)
+			)
+		end
+		for i = 1, 46 do
+			local size = rng:NextNumber(1.6, 3)
+			Kit.block(
+				group("gold"),
+				C(rng:NextNumber(11, 42), rng:NextNumber(-0.6, 1), rng:NextNumber(-5, 6))
+					* A(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0),
+				V(size, size * 1.15, size),
+				flat(
+					if i % 3 == 0 then rgb(255, 255, 255) else rgb(255, 150, 20),
+					{ material = g.Enum.Material.SmoothPlastic }
+				)
+			)
+		end
+		ant(
+			"hero",
+			"worker",
+			RED,
+			6.4,
+			C(19, -2.6, -6) * A(0, -0.1, 0),
+			mood(GLAD, {
+				state = { cheer = 0.17 },
+				t = 0.1,
+				crown = 0.85,
+				feel = 0.5,
+				aim = V(6, 18, -80),
+			})
+		)
+		for i = 0, 5 do
+			for j = 0, 3 do
+				Kit.block(
+					group("stone"),
+					C(-5 - i * 8 + (j % 2) * 2, -3 - rng:NextNumber(0, 1), -30 + j * 9)
+						* A(0, rng:NextNumber(-0.1, 0.1), rng:NextNumber(-0.06, 0.06)),
+					V(7.4, 4, 8.4),
+					flat(
+						Kit.shade(rgb(104, 110, 124), rng:NextNumber(-0.2, 0.1)),
+						{ material = g.Enum.Material.Slate }
+					)
+				)
+			end
+		end
+		ant(
+			"poor",
+			"worker",
+			RED,
+			5.4,
+			C(-20, -1.2, -14) * A(0, 0.2, 0),
+			mood(SAD, {
+				state = { crouch = 0.35 },
+				dull = 0.55,
+				feel = 0.1,
+				nod = 0.5,
+				aim = V(-8, 2, -70),
+			})
+		)
+		drawCrown(group("poor"), C(-7.4, 1.6, -26) * A(0.3, 0.5, 1.2), 5, 0.25)
+	elseif set == "noob" then
+		-- round 5: noob, pro, hacker. A worker, a banner major with a crown, and a venom adept with glowing eyes
+		ant(
+			"noob",
+			"worker",
+			RED,
+			5.4,
+			C(24, 0, -10) * A(0, -0.3, 0),
+			mood(GLAD, {
+				state = {},
+				brow = -0.4,
+				browUp = 0.95,
+				pupil = 0.7,
+				cross = 1.1,
+				tilt = 0.16,
+				feel = 0.2,
+				aim = V(6, 13, -70),
+			})
+		)
+		ant("pro", "major", RED, 5, C(0, 0, -10), {
+			state = { alert = 1 },
+			brow = 0.32,
+			browUp = 0.7,
+			mouth = "grin",
+			eye = 1.6,
+			big = 1.3,
+			part = 0.3,
+			turn = 0.8,
+			aim = V(0, 14, -60),
+		})
+		for i, color in { rgb(20, 110, 220), rgb(232, 120, 0), rgb(6, 22, 10) } do
+			Kit.block(
+				group("base"),
+				C(50 - i * 25, -10.2, -8),
+				V(23, 20, 26),
+				flat(color, { material = g.Enum.Material.SmoothPlastic })
+			)
+			Kit.block(
+				group("base"),
+				C(50 - i * 25, -0.6, -8),
+				V(24, 1.2, 27),
+				flat(Kit.shade(color, 0.3), { material = g.Enum.Material.SmoothPlastic })
+			)
+		end
+		ant("hacker", "venom_adept", GREEN, 6.3, C(-23.6, 0, -10) * A(0, 0.3, 0), {
+			state = { alert = 1 },
+			brow = 0.5,
+			browUp = 0.62,
+			glare = rgb(60, 255, 70),
+			mouth = "grit",
+			eye = 1.6,
+			big = 1.35,
+			part = 0.3,
+			turn = 0.8,
+			aim = V(-6, 11, -70),
+		})
+	elseif set == "pov" then
+		-- round 5: through the player's own eyes. The Picnic's sandwich in your hands, and its guards have seen it
+		lawn(rgb(98, 186, 56))
+		for i = -14, 14 do
+			for j = -6, 12 do
+				Kit.block(
+					group("ground"),
+					C(i * 13, 0.05, j * 13),
+					V(13, 0.3, 13),
+					flat(
+						if (i + j) % 2 == 0
+							then rgb(255, 246, 230)
+							elseif i % 2 == 0 then rgb(226, 54, 50)
+							else rgb(240, 120, 110)
+					)
+				)
+			end
+		end
+		local food = Kit.model("food")
+		sandwich(food, C())
+		food:ScaleTo(0.105)
+		food:PivotTo(C(1, 7, -58) * A(-0.15, 0.4, 0))
+		food.Parent = group("food")
+		for side = -1, 1, 2 do
+			local at = C(1 + side * 4.6, 7.6, -58) * A(-0.5, -side * 0.75, 0)
+			Kit.block(group("hands"), at * C(0, 0, 0), V(2.6, 2.6, 3.4), flat(rgb(255, 206, 60)))
+			Kit.block(group("hands"), at * C(0, 0, -6), V(2.9, 2.9, 9), flat(rgb(30, 110, 235)))
+		end
+		ant("boss", "bullet", RED, 9.5, C(-9, 3, -4), {
+			state = { alert = 1 },
+			brow = 0.48,
+			browUp = 0.62,
+			mouth = "grit",
+			eye = 1.65,
+			big = 1.35,
+			part = 0.3,
+			turn = 0.8,
+			aim = V(0, 10, -60),
+		})
+		for i = 0, 15 do
+			ant("army", "bullet", RED, 3.6, C(-42 + (i % 8) * 12, 0, 22 + (i // 8) * 14), {
+				state = { alert = 1, moving = 1, gait = i * 0.3 },
+				brow = 0.45,
+				eye = 1.6,
+				big = 1.2,
+				aim = V(0, 12, -60),
+			})
+		end
+		-- the rest of the picnic behind them, and trees around the lawn
+		local function box(at: CFrame, size: Vector3, color: Color3)
+			Kit.block(group("back"), at, size, flat(color))
+		end
+		local WICKER, DARK = rgb(214, 142, 62), rgb(160, 92, 34)
+		local basket = C(72, 0, 84) * A(0, 0.3, 0)
+		box(basket * C(0, 15, 0), V(58, 30, 38), WICKER)
+		for i = 0, 2 do
+			for j = 0, 5 do
+				box(basket * C(-24 + j * 9.6 + (i % 2) * 2, 6 + i * 9, -19.4), V(6, 5, 1.6), DARK)
+			end
+		end
+		box(basket * C(0, 31, 0), V(63, 5, 43), DARK)
+		for side = -1, 1, 2 do
+			box(basket * C(side * 26, 45, 0), V(5, 26, 6), DARK)
+		end
+		box(basket * C(0, 59, 0), V(57, 5, 6), DARK)
+		box(basket * C(-9, 36, 4) * A(0, 0, 0.25), V(9, 26, 9), rgb(255, 196, 84)) -- bread
+		for i, at in { V(3, 36, -8), V(12, 36, -8), V(20, 36, -7), V(8, 43, -7), V(16, 43, -6) } do -- grapes
+			box(basket * C(at) * A(0, i, 0), V(8, 8, 8), Kit.shade(rgb(150, 70, 210), i % 3 * 0.12))
+		end
+		-- an apple with a bite taken out
+		local apple = C(27, 0, 74) * A(0, 0.5, 0)
+		box(apple * C(0, 9, 0), V(18, 17, 18), rgb(226, 40, 44))
+		box(apple * C(0, 19.5, 0), V(2.4, 7, 2.4), rgb(104, 62, 30))
+		box(apple * C(4, 21, 0) * A(0, 0, 0.4), V(8, 1.8, 5), rgb(90, 200, 60))
+		-- a carton of juice with a straw
+		local juice = C(-92, 0, 72) * A(0, -0.35, 0)
+		box(juice * C(0, 24, 0), V(30, 48, 22), rgb(255, 150, 20))
+		box(juice * C(0, 24, -11.4), V(21, 24, 1.4), rgb(255, 246, 226))
+		box(juice * C(0, 24, -12.4), V(12, 12, 1.4), rgb(255, 176, 30))
+		box(juice * C(0, 50, 0), V(31, 5, 23), rgb(255, 246, 226))
+		box(juice * C(7, 62, 0), V(3, 22, 3), rgb(240, 50, 60))
+		box(juice * C(1.5, 72, 0), V(14, 3, 3), rgb(240, 50, 60))
+		for i, x in { 200, 158, 104, 48, -36, -96, -140, -192 } do
+			local tree = C(x, 0, 215 + i % 3 * 22) * A(0, i * 0.7, 0)
+			local tall = 1 + i * 5 % 4 * 0.12
+			local leaf = if i % 2 == 0 then rgb(74, 186, 62) else rgb(46, 156, 70)
+			box(tree * C(0, 20, 0), V(10, 40, 10), rgb(126, 78, 42))
+			box(tree * C(0, 46 * tall, 0), V(46, 28, 46), leaf)
+			box(tree * C(0, 68 * tall, 0), V(32, 20, 32), Kit.shade(leaf, 0.18))
+		end
+	elseif set == "legion" then
+		-- round 6: rows of soldiers to the horizon, and the one who leads them
+		lawn(rgb(112, 190, 62))
+		for row = 0, 19 do
+			for i = -9 - row, 7 + row do
+				local x, z = i * 7 + (row % 2) * 3.5, 6 + row * 10
+				ant("army", "soldier", RED, 2.3, C(x, 0, z) * A(0, 0.1, 0), {
+					state = { moving = 1, gait = (row % 2) * 0.5 + 0.2, alert = 1 },
+					brow = 0.4,
+					eye = 1.6,
+					big = 1.25,
+					aim = V(4, 9, -90),
+					lod = if row > 3 then 3 else 1,
+				})
+			end
+		end
+		ant("hero", "soldier", RED, 6.6, C(-15, -1.5, -20) * A(0, 0.12, 0), {
+			state = { alert = 1 },
+			brow = 0.36,
+			browUp = 0.7,
+			mouth = "grin",
+			eye = 1.65,
+			big = 1.35,
+			part = 0.35,
+			chin = 0.2,
+			turn = 0.85,
+			tilt = -0.08,
+			aim = V(8, 12, -80),
+		})
+	elseif set == "tiny" then
+		-- round 6: one ant and one crumb in a very large, dark field
+		lawn(rgb(52, 84, 66))
+		ant(
+			"hero",
+			"worker",
+			RED,
+			2.1,
+			C(0, 0, 0) * A(0, 0.2, 0),
+			mood(SAD, { state = { crouch = 0.3 }, big = 1.45, feel = 0.35, aim = V(-8, 5, -40) })
+		)
+		crumb("hero", C(3.4, 0.7, -4) * A(0.05, 0.6, 0), 1.6)
+	elseif set == "towers" then
+		-- round 6: the same ant in front of everything it built
+		lawn(rgb(112, 190, 62))
+		for _, b in
+			{
+				{ "royal", "royal_hive", GOLD, -21, 26, 1.9, 0.1 },
+				{ "back", "elder_root", GREEN, 12, 50, 1.5, 0.1 },
+				{ "back", "stormglass_spire", BLUE, -58, 50, 1.6, 0 },
+				{ "back", "dream_hollow", PURPLE, -44, 8, 1.1, -0.2 },
+			}
+		do
+			local m = Buildings.build(b[2], b[3])
+			m:ScaleTo(b[6])
+			m:PivotTo(C(b[4], 0, b[5]) * A(0, b[7], 0))
+			m.Parent = group(b[1])
+		end
+		for row = 0, 1 do
+			for i = 0, 18 do
+				ant(
+					"army",
+					if (i + row) % 3 == 1 then "worker_leaf" else "worker_crumb",
+					RED,
+					1.7,
+					C(28 - i * 6 - row * 3, 0, -6 - row * 8) * A(0, 1.2, 0),
+					{ moving = 1, gait = i * 0.27 + row * 0.4, eye = 1.6, big = 1.2, aim = V(0, 6, -60) }
+				)
+			end
+		end
+		ant(
+			"hero",
+			"worker",
+			RED,
+			4.9,
+			C(9.5, -2, -32) * A(0, -0.05, 0),
+			mood(GLAD, { state = { cheer = 0.17 }, t = 0.1, crown = 0.85, feel = 0.45, aim = V(2, 14, -80) })
+		)
+	elseif set == "ladder" then
+		-- round 6: a guard, a wasp, the Giant Centipede, over the prices of the barracks they come from
+		ant(
+			"one",
+			"soldier",
+			RED,
+			4.6,
+			C(29, -3, -10) * A(0, -0.1, 0),
+			mood(GLAD, { state = {}, brow = -0.35, browUp = 0.9, eye = 1.7, aim = V(10, 12, -70) })
+		)
+		ant("two", "wasp", RED, 5.2, C(6.3, -1, -10) * A(0, 0.1, 0), {
+			state = { moving = 0, fly = true },
+			brow = 0.35,
+			mouth = "grin",
+			eye = 1.6,
+			big = 1.35,
+			turn = 0.7,
+			aim = V(4, 13, -70),
+		})
+		ant("three", "centipede", RED, 7, C(-22, -8.5, 6) * A(0, 0.2, 0), {
+			state = { attack = 0.28 },
+			brow = 0.4,
+			mouth = "grit",
+			eye = 1.55,
+			pupil = 0.8,
+			big = 1.3,
+			turn = 0.6,
+			aim = V(4, 14, -70),
+		})
+	elseif set == "first" then
+		-- round 6: Primordia, the only Titan among the queens
+		ant("hero", "primordia", RED, 6, C(-13, -6, 0) * A(0, -0.12, 0), {
+			queen = 0.8,
+			brow = 0.3,
+			browUp = 0.72,
+			eye = 1.5,
+			mouth = "grin",
+			big = 1.3,
+			turn = 0.85,
+			aim = V(8, 16, -80),
+		})
+	elseif set == "iconbroke" or set == "iconking" then
+		-- one face, made twice: the two halves meet in the picture
+		local king = set == "iconking"
+		ant(
+			"hero",
+			"worker",
+			RED,
+			1,
+			C(),
+			mood(if king then GLAD else SAD, {
+				state = {},
+				gild = if king then 0.75 else nil,
+				dull = if king then nil else 0.75,
+				crown = if king then 0.95 else nil,
+				brow = if king then -0.1 else -0.42,
+				big = 1.3,
+				turn = 1,
+				feel = 0.35,
+				cross = 0,
+				aim = V(0, 2.2, -14),
+			})
+		)
+	elseif set == "iconscream" then
+		ant(
+			"hero",
+			"worker",
+			RED,
+			1,
+			C() * A(0, 0.12, 0),
+			mood(SAD, {
+				state = {},
+				brow = -0.45,
+				browUp = 0.95,
+				mouth = "gasp",
+				wide = 0.58,
+				drop = 0.27,
+				eye = 1.85,
+				pupil = 0.5,
+				part = 0.42,
+				feel = 0.3,
+				tilt = 0.12,
+				aim = V(0, 2.2, -14),
+			})
+		)
+	elseif set == "iconqueen" then
+		local rig = ant("hero", "tempest", RED, 1, C() * A(0, 0.1, 0), {
+			queen = 0.8,
+			brow = 0.36,
+			browUp = 0.7,
+			eye = 1.55,
+			mouth = "grin",
+			big = 1.35,
+			turn = 0.9,
+			aim = V(0, 3.6, -14),
+		})
+		for _, part in rig.parts do -- no spark across her face
+			if
+				part.Color.R < 0.75
+				and part.Color.B > 0.9
+				and math.abs(part.Position.X) < 1.3
+				and part.Position.Z < -0.8
+				and part.Material == g.Enum.Material.Neon
+			then
+				part.Parent = nil
+			end
+		end
+	elseif set == "iconvenom" then
+		ant("hero", "venom_adept", GREEN, 1, C() * A(0, -0.1, 0), {
+			state = {},
+			brow = 0.5,
+			browUp = 0.62,
+			glare = rgb(60, 255, 70),
+			mouth = "grit",
+			eye = 1.7,
+			big = 1.35,
+			part = 0.3,
+			turn = 0.9,
+			aim = V(0, 2, -14),
 		})
 	end
 	return out

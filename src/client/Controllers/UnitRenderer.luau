@@ -38,7 +38,7 @@ local LOOK_ROUND = 41 -- frames between two looks at who is near, per unit
 local WARY_AT = 26 -- studs at which an enemy makes a unit take guard
 local BAR_DISTANCE, BAR_LIMIT = 110, 40
 local OFFSCREEN_PERIOD = 15 -- frames between updates of units nobody is looking at
-local POWER_TIME = { web = 0.8, raise = 1, eclipse = 1.7 } :: { [string]: number } -- how long using a power takes to watch
+local POWER_TIME = { web = 0.8, raise = 1, eclipse = 1.7, reborn = 1.2, pull = 1.1 } :: { [string]: number } -- how long using a power takes to watch
 local GHOST_OWN, GHOST_ENEMY = 0.5, 0.86 -- how clear hidden ones are to their own side, and to the others
 local TELEPORT = 40 -- studs in one snapshot; beyond this the unit jumps instead of gliding
 
@@ -46,6 +46,7 @@ export type Unit = {
 	nid: number,
 	def: Types.UnitDef,
 	slot: number,
+	army: number, -- 1..4 for soldiers of a barracks
 	mutated: boolean,
 	elite: boolean,
 	hp: number,
@@ -316,6 +317,7 @@ local function add(s: UnitCodec.Spawn, now: number)
 		nid = s.nid,
 		def = def,
 		slot = s.slot,
+		army = s.army,
 		mutated = s.flags % 2 == 1,
 		elite = s.flags // UnitCodec.ELITE % 2 == 1,
 		hp = s.hp,
@@ -526,7 +528,8 @@ local function strike(u: Record, target: Record, now: number)
 	end
 end
 
--- An ambush is the blow that follows in the same packet; every other power waits until the last blow is over.
+-- An ambush is the blow that follows in the same packet and a phoenix rises where it fell; every other power waits until
+-- the last blow is over.
 local function usePower(u: Record, now: number)
 	local power = Units.powers[u.def.id]
 	if not power then
@@ -536,6 +539,8 @@ local function usePower(u: Record, now: number)
 	if power.kind == "ambush" then
 		u.special, u.attackAt, u.attackTime = true, now, attackTime(u.def)
 		u.status -= bit32.band(u.status, STATUS.hidden)
+	elseif power.kind == "reborn" then
+		u.powerAt = now
 	else
 		u.powerAt = math.max(now, u.attackAt + u.attackTime)
 		delay = u.powerAt - now
@@ -904,6 +909,17 @@ function UnitRenderer.near(point: Vector3, radius: number): { number }
 		local dx, dz = u.position.X - point.X, u.position.Z - point.Z
 		if dx * dx + dz * dz <= limit then
 			table.insert(out, nid)
+		end
+	end
+	return out
+end
+-- The living soldiers of one of the player's armies.
+function UnitRenderer.own(army: string): { Unit }
+	local key = tonumber(army)
+	local out: { Unit } = {}
+	for _, u in units do
+		if u.army == key and sides[u.slot] == "mine" then
+			table.insert(out, u)
 		end
 	end
 	return out

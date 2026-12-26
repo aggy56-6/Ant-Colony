@@ -5,6 +5,7 @@ local layout = require("./layout")
 local TextFit, get = layout.TextFit, layout.get
 
 local LEGIBLE = { mouse = 9.5, touch = 9 } -- pixels of the screen; a phone's are finer
+local LARGE = 14 / 1080 -- of the height of a large screen: people sit further from those
 local SAFE_WIDE, SAFE_TALL = TextFit.WIDE, TextFit.TALL -- Roblox rounds letters, so words need a little room to spare
 local FAR = 1e6
 local SHIFT = { Left = 0, Center = 0.5, Right = 1, Top = 0, Bottom = 1 }
@@ -26,7 +27,7 @@ end
 
 return function(h, player, touch)
 	local found = {}
-	local least = if touch then LEGIBLE.touch else LEGIBLE.mouse
+	local least = if touch then LEGIBLE.touch else math.max(LEGIBLE.mouse, h.viewport.Y * LARGE)
 	local screen = { 0, 0, h.viewport.X, h.viewport.Y }
 	for _, gui in layout(h, player) do
 		local things = {} -- in the order they are painted
@@ -61,10 +62,10 @@ return function(h, player, touch)
 			}
 			local text = node.text
 			if text and text:find("[%w\195-\223]") and seen * (1 - get(inst, "TextTransparency")) > 0.1 then
-				local pad, size, face = node.pad, node.size, node.face
+				local pad, size = node.pad, node.size
 				local iw, ih = w - pad[1] - pad[3], h_ - pad[2] - pad[4]
 				local wraps = get(inst, "TextWrapped") or get(inst, "TextScaled")
-				local lines, wide = TextFit.lines(text, size, if wraps then iw else math.huge, face)
+				local lines, wide = TextFit.lines(text, size, if wraps then iw else math.huge)
 				local limit = node.UITextSizeConstraint
 				local fits = limit ~= nil and limit.Name == "Fit"
 				if size < least then
@@ -73,7 +74,7 @@ return function(h, player, touch)
 				end
 				if not node.auto:find("X") and node.auto ~= "XY" and not fits then
 					if wraps then
-						local safe, word = TextFit.lines(text, size, iw * SAFE_WIDE, face)
+						local safe, word = TextFit.lines(text, size, iw * SAFE_WIDE)
 						if word > iw * SAFE_WIDE then
 							say("broken", string.format("%.0f of %.0fpx", word, iw), text)
 						elseif not node.auto:find("Y") then
@@ -102,6 +103,14 @@ return function(h, player, touch)
 				if inside < area(at) * 0.97 then
 					local lost = string.format("%.0f%%", 100 - inside / area(at) * 100)
 					say(if inside == 0 then "hidden" else "clipped", lost, text)
+				end
+				-- words beside a picture grow with what they say: they may still not leave their button
+				local holder = parent
+				while holder and not holder.node.inst._info.isa.GuiButton do
+					holder = holder.parent
+				end
+				if holder and path:find("/Face/", 1, true) and wide > holder.node.w * 1.02 then
+					say("spills", string.format("%.0f of %.0fpx", wide, holder.node.w), text)
 				end
 				thing.text, thing.at = text, cut(at, clip)
 			end

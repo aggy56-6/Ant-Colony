@@ -1,5 +1,6 @@
 --!strict
--- A dug tunnel: round bites of earth, one after another along a curve. Round, because Roblox does not clip turned things.
+-- A dug tunnel: square bites of earth, one after another along a curve, because Roblox does not clip turned things. It
+-- fills with light when what it leads to is learned.
 local Motion = require(script.Parent.Parent.Motion)
 local Theme = require(script.Parent.Parent.Theme)
 local Ui = require(script.Parent.Parent.Ui)
@@ -9,7 +10,7 @@ local WIDTH = 34
 local RIM = 5
 local WASH = 0.65 -- seconds the light takes to run through
 
-export type Kind = "used" | "dug" | "traced" -- in use, waiting, or only marked out by scouts
+export type Kind = "lit" | "used" | "dug" | "traced" -- learned, open, waiting, or only marked out by scouts
 export type Tunnel = {
 	points: { Vector2 }, -- from middle to middle
 	low: Vector2, -- corners of the ground it covers
@@ -37,23 +38,24 @@ function Tunnel.new(
 	local rims: { [number]: Frame }, floors: { Frame }, dots: { [number]: Frame } = {}, {}, {}
 	local first, last = points[1], points[#points]
 	local low, high = first:Min(last), first:Max(last)
-	local function disc(layer: Frame, at: Vector2): Frame
+	local function block(layer: Frame, at: Vector2): Frame
 		return Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(at.X, at.Y),
 			BackgroundColor3 = Theme.ink,
 			Parent = layer,
-		}, { Ui.round() })
+		})
 	end
 	for _, p in points do
 		low, high = low:Min(p), high:Max(p)
 		if (p - first).Magnitude < fromRadius * 0.66 or (p - last).Magnitude < toRadius * 0.6 then
 			continue -- hidden under a chamber
 		end
-		table.insert(floors, disc(layers[2], p))
+		table.insert(floors, block(layers[2], p))
 	end
 	local n = #floors
 	local colors = {
+		lit = world.floor:Lerp(world.tone.face, 0.55),
 		used = world.floor,
 		dug = world.dug,
 		traced = world.dug:Lerp(world.trail, 0.16),
@@ -70,7 +72,10 @@ function Tunnel.new(
 	local function bite(i: number, kind: Kind)
 		local floor = floors[i]
 		local uneven = (i * 7) % 5 - 2 -- ants do not dig with a ruler
-		local d = if kind == "used" then WIDTH + uneven elseif kind == "dug" then WIDTH - 8 + uneven else 8
+		local d = if kind == "used" or kind == "lit"
+			then WIDTH - 4 + uneven
+			elseif kind == "dug" then WIDTH - 12 + uneven
+			else 8
 		floor.Size = UDim2.fromOffset(d, d)
 		floor.BackgroundColor3 = colors[kind]
 		if kind == "traced" then
@@ -78,17 +83,17 @@ function Tunnel.new(
 		end
 		local rim: Frame = rims[i]
 		if not rims[i] then
-			rim = disc(layers[1], Vector2.new(floor.Position.X.Offset, floor.Position.Y.Offset))
+			rim = block(layers[1], Vector2.new(floor.Position.X.Offset, floor.Position.Y.Offset))
 			rim.Visible = floor.Visible
 			rims[i] = rim
 		end
 		rim.Size = UDim2.fromOffset(d + RIM * 2, d + RIM * 2)
-		rim.BackgroundTransparency = if kind == "dug" then 0.35 else 0
-		if kind == "used" and i % 3 == 2 and not dots[i] then
-			local dot = disc(layers[3], Vector2.new(floor.Position.X.Offset, floor.Position.Y.Offset))
+		rim.BackgroundTransparency = 0
+		if (kind == "used" or kind == "lit") and i % 3 == 2 and not dots[i] then
+			local dot = block(layers[3], Vector2.new(floor.Position.X.Offset, floor.Position.Y.Offset))
 			dot.Size = UDim2.fromOffset(7, 7)
 			dot.BackgroundColor3 = world.trail
-			dot.BackgroundTransparency = 0.45
+			dot.BackgroundTransparency = 0.25
 			dot.Visible = floor.Visible
 			dots[i] = dot
 		end
@@ -115,7 +120,7 @@ function Tunnel.new(
 			while front < upTo do
 				front += 1
 				bite(front, self.kind :: Kind)
-				floors[front].BackgroundColor3 = Theme.white
+				floors[front].BackgroundColor3 = Theme.light
 				if front > 3 then
 					bite(front - 3, self.kind :: Kind)
 				end
@@ -154,7 +159,7 @@ function Tunnel.new(
 	function self.comet(t)
 		if #drops == 0 then
 			for i, size in { 13, 10, 7 } do
-				drops[i] = disc(layers[3], first)
+				drops[i] = block(layers[3], first)
 				drops[i].Size = UDim2.fromOffset(size, size)
 				drops[i].BackgroundColor3 = world.trail:Lerp(Theme.white, if i == 1 then 0.6 else 0.1)
 			end

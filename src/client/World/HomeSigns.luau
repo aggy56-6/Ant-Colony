@@ -1,6 +1,7 @@
 --!strict
--- Who lives where: the owner's face and name over every player's base. Your own is bigger, says so, and shows from
--- anywhere in the yard; it steps aside once you are in the middle of your base.
+-- Who lives where: the owner's face and name over every player's base, to be seen from anywhere in the yard. Your own
+-- is bigger, says so, and steps aside once you are in the middle of your base. A wild colony has its level instead of a
+-- face, and how hard it is under its name.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,25 +9,40 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Palette = require(Shared.Config.Palette)
+local Raids = require(Shared.Config.Raids)
 local Territories = require(Shared.Config.Territories)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Icons = require(Client.UI.Icons)
+local Members = require(Shared.Config.Members)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
+local WildBadge = require(Client.UI.WildBadge)
 
-export type Who =
-	{ id: number, name: string, username: string?, color: Color3, mine: boolean, safe: boolean? }
+export type Who = {
+	id: number,
+	name: string,
+	username: string?,
+	color: Color3,
+	mine: boolean,
+	safe: boolean?,
+	prestige: number?,
+	member: boolean?,
+	level: number?, -- of a wild colony
+}
 type Sign = { key: string, mine: boolean, at: Vector3, left: Vector3, gui: BillboardGui, anchor: BasePart }
 
-local MINE, OTHERS = 210, 110 -- pixels on a screen 900 high
-local REACH = 700 -- studs from which other people's signs show
+local MINE = 210 -- pixels on a screen 900 high
+local OTHERS, OTHERS_FAR = 130, 100 -- the same for other people's, near and across the yard; never under LEAST
+local LEAST = 84 -- pixels at which a name can still be read
+local FAR_AT = 900
 local LEARNING = 200 -- studs within which your own sign stays away during the tutorial: it hangs over the first building
 local INSIDE, GATE = 118, 150 -- studs from the middle of the base: hidden also at the gate, where it would hang over the buildings; full size
 -- Low from the gate, where little sky fits on the screen; high from afar, where buildings and hedges are in the way.
 local LOW, HIGH, LOW_AT, HIGH_AT = 3, 62, 135, 420
 -- Looking down on it from the War Table your own sign would lie over the buildings and what they have to say.
 local ABOVE, ABOVE_NEAR = 90, 520 -- height of the camera, and its distance from the base
+local MAP = 300 -- from this high up other signs name the bases
 local SIDE, DOWN, SMALL = 50, 11, 0.7 -- on phones it stands this far left and lower when near: the goal bar fills the middle
 
 local HomeSigns = {}
@@ -37,6 +53,12 @@ local cinema = false
 function HomeSigns.pose(distance: number): (number, number)
 	local far = math.clamp((distance - LOW_AT) / (HIGH_AT - LOW_AT), 0, 1)
 	return LOW + (HIGH - LOW) * far, math.clamp((distance - INSIDE) / (GATE - INSIDE), 0, 1)
+end
+
+-- Pixels of somebody else's sign on a screen of this scale.
+function HomeSigns.size(distance: number, screen: number): number
+	local far = math.clamp((distance - GATE) / (FAR_AT - GATE), 0, 1)
+	return math.max(LEAST, (OTHERS + (OTHERS_FAR - OTHERS) * far) * screen)
 end
 
 -- Draws a sign into a square. Everything is in shares of it, so it can be any size.
@@ -62,15 +84,28 @@ function HomeSigns.draw(parent: Instance, who: Who)
 		BackgroundColor3 = who.color,
 		Parent = parent,
 	}, { Ui.stroke(4) })
+	if who.level then
+		local rank = Raids.rank(who.level)
+		WildBadge.build(who.level, {
+			AnchorPoint = centre,
+			Position = UDim2.fromScale(0.5, -0.02),
+			Size = UDim2.fromScale(0.64, 0.64),
+			ZIndex = 2,
+			Parent = parent,
+		})
+		line(who.name, 60, 0.62, 0.2, Theme.light)
+		line(rank.word, 44, 0.81, 0.17, Ui.shade(rank.color, 0.3))
+		return
+	end
 	Ui.frame({
 		Name = "Face",
 		AnchorPoint = centre,
 		Position = UDim2.fromScale(0.5, 0.01),
 		Size = UDim2.fromScale(0.58, 0.58),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = who.color,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Ui.round(), Ui.stroke(4), Ui.gradient(Ui.shade(who.color, 0.35), Ui.shade(who.color, -0.1)) })
+	}, { Ui.stroke(4) })
 	local plate = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.3),
@@ -78,7 +113,7 @@ function HomeSigns.draw(parent: Instance, who: Who)
 		BackgroundColor3 = Ui.shade(who.color, 0.7),
 		ZIndex = 3,
 		Parent = parent,
-	}, { Ui.round(), Ui.stroke(2.5) })
+	}, { Ui.stroke(2.5) })
 	-- the initial shows until the picture has loaded, or if it never does
 	Ui.fit(string.upper(who.name:match(utf8.charpattern) or "?"), 90, {
 		Position = UDim2.fromScale(0.15, 0.15),
@@ -92,8 +127,6 @@ function HomeSigns.draw(parent: Instance, who: Who)
 	picture.Size = UDim2.fromScale(1, 1)
 	picture.ZIndex = 2
 	picture.Image = `rbxthumb://type=AvatarHeadShot&id={who.id}&w=150&h=150`
-	local round = Ui.round()
-	round.Parent = picture
 	picture.Parent = plate
 	if who.mine then
 		Ui.frame({
@@ -101,19 +134,29 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			AnchorPoint = centre,
 			Position = UDim2.fromScale(0.5, 0.51),
 			Size = UDim2.fromScale(0.86, 0.17),
-			BackgroundColor3 = Theme.white,
+			BackgroundColor3 = Theme.light,
 			ZIndex = 5,
 			Parent = parent,
 		}, {
-			Ui.round(),
 			Ui.stroke(4),
-			Ui.gradient(Theme.tones.honey.light, Theme.tones.honey.face),
 			Ui.fit("YOUR BASE", 44, {
+				TextColor3 = Theme.ink,
 				Position = UDim2.fromScale(0.06, 0.08),
 				Size = UDim2.fromScale(0.88, 0.84),
 				TextXAlignment = Enum.TextXAlignment.Center,
-			}, 3),
+			}),
 		})
+	end
+	if who.member then -- subscribes to Roblox Plus or Premium
+		Ui.fit(Members.SIGN, 90, {
+			Name = "Premium",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.22, 0.14),
+			Size = UDim2.fromScale(0.3, 0.3),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 6,
+			Parent = parent,
+		}, 4)
 	end
 	if who.safe then -- a new player other players can't attack yet
 		Icons.view("shield", {
@@ -125,9 +168,15 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			Parent = parent,
 		})
 	end
-	line(who.name, 60, if who.mine then 0.69 else 0.64, 0.2, Theme.white)
+	line(
+		(if who.prestige then `★{who.prestige} ` else "") .. who.name,
+		60,
+		if who.mine then 0.69 else 0.64,
+		0.2,
+		Theme.light
+	)
 	if who.username and who.username ~= who.name then
-		line("@" .. who.username, 36, if who.mine then 0.88 else 0.83, 0.12, Color3.fromRGB(216, 228, 242))
+		line("@" .. who.username, 36, if who.mine then 0.88 else 0.83, 0.12, Theme.textDim)
 	end
 end
 
@@ -168,7 +217,22 @@ end
 local function sync()
 	local me = Players.LocalPlayer :: Player
 	for slot, plot in State.world.plots do
-		local id = if plot.owner and not plot.wild then tonumber(plot.owner) else nil
+		local level = WildBadge.level(plot)
+		if level then
+			local key = `{plot.name}\0{level}`
+			if not signs[slot] or signs[slot].key ~= key then
+				remove(slot)
+				put(slot, key, {
+					id = 0,
+					name = ((plot.name or "Colony"):gsub("^Wild ", ""):gsub(" [IV]+$", "")),
+					color = Raids.rank(level).color,
+					mine = false,
+					level = level,
+				})
+			end
+			continue
+		end
+		local id = if plot.owner then tonumber(plot.owner) else nil
 		if not id then
 			remove(slot)
 			continue
@@ -176,7 +240,8 @@ local function sync()
 		local player = Players:GetPlayerByUserId(id :: any)
 		local name = plot.ownerName or (player and player.DisplayName) or "Someone"
 		local username = if player then player.Name else nil
-		local key = `{id}\0{name}\0{username}\0{plot.color}\0{plot.protectedUntil ~= nil}`
+		local key =
+			`{id}\0{name}\0{username}\0{plot.color}\0{plot.protectedUntil ~= nil}\0{plot.prestige}\0{plot.member}`
 		if not signs[slot] or signs[slot].key ~= key then
 			remove(slot)
 			put(slot, key, {
@@ -186,6 +251,8 @@ local function sync()
 				color = Palette.colony[plot.color or 1] or Palette.colony[1],
 				mine = plot.owner == tostring(me.UserId),
 				safe = plot.protectedUntil ~= nil,
+				prestige = plot.prestige,
+				member = plot.member,
 			})
 		end
 	end
@@ -202,7 +269,7 @@ local function step()
 	for _, sign in signs do
 		local distance = (sign.at - eye).Magnitude
 		local height, share = HomeSigns.pose(distance)
-		local shown = share > 0.05 and not cinema and (sign.mine or distance < REACH)
+		local shown = share > 0.05 and not cinema and (sign.mine or eye.Y < MAP)
 		if learning and sign.mine and distance < LEARNING then
 			shown = false
 		end
@@ -213,7 +280,8 @@ local function step()
 			sign.gui.Enabled = shown
 		end
 		if shown then
-			local size = math.round((if sign.mine then MINE else OTHERS) * screen * share)
+			local whole = if sign.mine then MINE * screen else HomeSigns.size(distance, screen)
+			local size = math.round(whole * share)
 			if sign.gui.Size.Y.Offset ~= size then
 				sign.gui.Size = UDim2.fromOffset(size, size)
 			end

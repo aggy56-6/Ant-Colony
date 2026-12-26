@@ -8,59 +8,20 @@ local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
 local Bridge = require(UI.Parent.Bridge)
 local Research = require(Shared.Config.Research)
-local Art = require(UI.Art)
 local Theme = require(UI.Theme)
-local Canvas = require(UI.Tree.Canvas)
 local Card = require(UI.Tree.Card)
+local Controls = require(UI.Tree.Controls)
 local Line = require(UI.Tree.Line)
 local Nest = require(UI.Tree.Nest)
-local Worlds = require(UI.Tree.Worlds)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
+local Worlds = require(UI.Tree.Worlds)
 
 local BLEED = 8 -- the nest reaches this far into the body's padding
 local FRAME = 7 -- thick enough to cover the corners, which are cut off square
 
--- A round button over the tree.
-local function control(
-	parent: Instance,
-	name: string,
-	order: number,
-	world: Worlds.World,
-	press: () -> ()
-): Frame
-	local size = View.touch - 2
-	local _, body = Ui.pressable({
-		Name = name,
-		LayoutOrder = order,
-		Size = UDim2.fromOffset(size, size),
-		Parent = parent,
-	}, press)
-	return Ui.frame({
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.white,
-		Parent = body,
-	}, {
-		Ui.round(),
-		Ui.stroke(3.5),
-		Ui.gradient(world.tone.face:Lerp(world.deep, 0.25), world.tone.lip:Lerp(world.deep, 0.45)),
-		Art.rim(math.floor(size / 2), 3, 0.5) :: any,
-	})
-end
-local function mark(parent: Frame, wide: number, tall: number, round: boolean?): Frame
-	return Ui.frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(wide, tall),
-		BackgroundColor3 = Theme.white,
-		ZIndex = 3,
-		Parent = parent,
-	}, { if round then Ui.round() else Ui.corner(3) })
-end
-
 local function build(ctx: Window.Context)
-	local world = Worlds.list[ctx.tab]
 	local width, height = ctx.width + BLEED * 2, ctx.height + BLEED * 2
 	local stage = Ui.frame({
 		Name = "Stage",
@@ -72,6 +33,7 @@ local function build(ctx: Window.Context)
 	local start = if asked and Research.byId[asked].branch == ctx.tab then asked else Nest.useful(ctx.tab)
 
 	local overlays: { GuiObject } = {}
+	local world = Worlds.list[ctx.tab]
 	local nest: Nest.Nest
 	local card: Card.Card
 	local chosen: string? = start
@@ -137,39 +99,12 @@ local function build(ctx: Window.Context)
 		ZIndex = 4,
 		Parent = stage,
 	}, {
-		Ui.corner(FRAME * 2),
 		Ui.stroke(FRAME, world.deep:Lerp(Theme.ink, 0.45)),
-		Art.rim(FRAME * 2, 1, 0.5, world.tone.light) :: any,
 	})
 
-	local gap = 8
-	local controls = Ui.frame({
-		Name = "Controls",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -12),
-		Size = UDim2.fromOffset(View.touch - 2, (View.touch - 2) * 3 + gap * 2),
-		ZIndex = 5,
-		Parent = stage,
-	}, { Ui.list("y", gap) })
-	local closer = control(controls, "ZoomIn", 1, world, function()
-		nest.canvas.zoom(Canvas.BUTTON)
-	end)
-	mark(closer, 26, 7)
-	mark(closer, 7, 26)
-	local wider = control(controls, "ZoomOut", 2, world, function()
-		nest.canvas.zoom(1 / Canvas.BUTTON)
-	end)
-	mark(wider, 26, 7)
-	local home = control(controls, "Recenter", 3, world, function()
+	local controls = Controls.new(stage, nest.canvas, function()
 		nest.home()
-	end)
-	for _, bar in { { 34, 5 }, { 5, 34 } } do
-		mark(home, bar[1], bar[2])
-	end
-	local eye = mark(home, 22, 22, true)
-	eye.ZIndex, eye.BackgroundColor3 = 4, world.tone.lip
-	Ui.stroke(4, Theme.white).Parent = eye
-	mark(home, 8, 8, true).ZIndex = 5
+	end, false, world.tone.lip)
 
 	local line = Line.new(stage, ctx.tab, View.touch + 20, visit)
 	overlays = { card.root, controls, line.strip, line.busy }
@@ -191,12 +126,12 @@ local function build(ctx: Window.Context)
 	end)
 end
 
-local function tab(id: string, label: string, icon: string, tone: string): Window.Tab
+local function tab(id: string, label: string, icon: string): Window.Tab
 	return {
 		id = id,
 		label = label,
 		icon = icon,
-		tone = tone,
+		tint = Worlds.list[id].tone.light,
 		note = {
 			path = "me.research",
 			text = function()
@@ -204,6 +139,10 @@ local function tab(id: string, label: string, icon: string, tone: string): Windo
 				return `{done}/{all}`
 			end,
 		},
+		done = function()
+			local done, all = Nest.count(id)
+			return done / math.max(all, 1)
+		end,
 	}
 end
 
@@ -214,9 +153,9 @@ return {
 	height = 800,
 	bare = true,
 	tabs = {
-		tab("Foraging", "Goods", "m:leaves", "leaf"),
-		tab("Swarm", "Army", "soldier", "berry"),
-		tab("Colony", "Colony", "home", "honey"),
+		tab("Foraging", "Goods", "m:leaves"),
+		tab("Swarm", "Army", "soldier"),
+		tab("Colony", "Colony", "home"),
 	},
 	tabOf = function(detail)
 		local def = Research.byId[detail]

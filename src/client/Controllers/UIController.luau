@@ -9,25 +9,32 @@ local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local UI = Client.UI
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Daily = require(Shared.Config.Daily)
+local Materials = require(Shared.Config.Materials)
 local Mutations = require(Shared.Config.Mutations)
 local Shop = require(Shared.Config.Shop)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
+local GroupGift = require(Client.World.GroupGift)
 local Actions = require(UI.Actions)
+local Ascend = require(UI.Ascend)
 local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
 local Chat = require(UI.Chat)
 local Facts = require(UI.Facts)
+local GroupCard = require(UI.GroupCard)
 local Hud = require(UI.Hud)
 local Loot = require(UI.Loot)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
+local MutationTable = require(UI.MutationTable)
 local Popups = require(UI.Popups)
+local RainCard = require(UI.RainCard)
 local Reveal = require(UI.Reveal)
 local Store = require(UI.Store)
 local SupercolonyInvites = require(UI.SupercolonyInvites)
@@ -136,6 +143,9 @@ local function open(name: string?, detail: any?)
 			Motion.menu = false
 		end)
 		Motion.menu = true
+		if name == "games" then
+			Bridge.sound:Fire("gameopen")
+		end
 	end
 end
 
@@ -191,7 +201,9 @@ end
 
 -- During the tutorial only what went wrong is said here: the card has the floor.
 local function toast(kind: string, text: string)
-	if playing then
+	if kind == "war" and Calm.guided then
+		return -- nobody is called away from a lesson
+	elseif playing then
 		Bridge.aside:Fire(kind, text)
 	elseif
 		toasts and (kind == "bad" or (tonumber(State.me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE)
@@ -224,22 +236,40 @@ local handlers: { [string]: (any) -> () } = {
 		if def then
 			Bridge.sound:Fire("alarm")
 			Bridge.sound:Fire("horn", 0.7)
+			if Calm.learning() then
+				return -- the card of the tutorial says it
+			end
 			local lead = if data.elite then `, led by an elite {Units.byId[data.unit].name}` else ""
+			local waves = if data.left == 1 then "wave" else "waves"
 			toast(
 				"bad",
-				`{if data.left == 0 then "Last wave" else "Reinforcements"} at {def.name}! {data.count} soldiers{lead}`
+				if data.left == 0
+					then `Last wave at {def.name}! {data.count} bugs{lead}`
+					else `{data.count} bugs attack at {def.name}{lead}! {data.left} more {waves} after this`
 			)
 		end
 	end,
 	tribute = function(data)
-		toast("reward", `Tribute from {data.from}: {Format.short(data.amount)} Sugar`)
+		toast("reward", `Your share of {data.from}'s sales: {Format.short(data.amount)} Sugar`)
 	end,
 	mutation = function(data)
 		local b = State.me.buildings[data.uid]
-		local def = Mutations.byId[data.mutation]
+		local mutation = Mutations.byId[data.mutation]
 		Bridge.sound:Fire("mutate")
-		if b and def then
-			toast("reward", `Your {Buildings.get(b.id).name} is now {def.name}: {def.mult}x output!`)
+		if b and mutation then
+			local def = Buildings.get(b.id)
+			local change = ""
+			if def.unit then
+				local health = Units.byId[def.unit].hp
+				change = `Health {Format.short(health)} to {Format.short(health * mutation.soldiers)}`
+			elseif (tonumber(data.from) or 0) > 0 then
+				local goods = Materials.byId[def.material :: string].name
+				change = `{Format.short(data.from * 60)} to {Format.short(data.to * 60)} {goods} a minute`
+			end
+			toast("reward", `Your {def.name} is now {Facts.mutated(def, mutation)}!`)
+			if change ~= "" then
+				toast("reward", `{change}, for good!`)
+			end
 		end
 	end,
 	autoBuy = function(bought: { [string]: number })
@@ -262,6 +292,19 @@ local handlers: { [string]: (any) -> () } = {
 			`{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
 			{ { icon = "amber", text = `+{data.amber}` } }
 		)
+	end,
+	rainOver = function(over)
+		while playing do -- one of the Ant Games: afterwards
+			task.wait(0.5)
+		end
+		RainCard.result(layers.Overlay, over)
+	end,
+	prestige = function(data)
+		Bridge.open:Fire(nil)
+		Bridge.warCamera:Fire(false)
+		Ascend.play(function()
+			return layers.Overlay
+		end, data.level)
 	end,
 	purchase = function(key: string)
 		Bridge.sound:Fire("purchase")
@@ -316,10 +359,7 @@ function UIController.Start()
 	task.spawn(Chat.close)
 	GuiService.AutoSelectGuiEnabled = false
 	-- What a gamepad has focused: a thick moving rim instead of the thin default box.
-	local ring = Ui.frame(
-		{ Name = "Focus", Size = UDim2.fromScale(1, 1) },
-		{ Ui.corner(18), Ui.glow(5, "gold") }
-	);
+	local ring = Ui.frame({ Name = "Focus", Size = UDim2.fromScale(1, 1) }, { Ui.glow(5, "gold") });
 	((Players.LocalPlayer :: Player):WaitForChild("PlayerGui") :: PlayerGui).SelectionImageObject = ring
 	View.update(guis.Hud.AbsoluteSize)
 	Model3D.preload()
@@ -351,6 +391,10 @@ function UIController.Start()
 			build() -- so it swings in now, not unseen behind the film
 		end
 	end)
+	-- Aiming a spell or watching an army needs the whole view; its own bar has all there is to press.
+	Bridge.mode:Connect(function(mode: string?)
+		guis.Hud.Enabled = mode ~= "spell" and mode ~= "watch" and guis.Windows.Enabled
+	end)
 	Bridge.play:Connect(function(on: boolean)
 		playing = on
 		for _, name in { "Hud", "Windows", "Overlay" } do
@@ -373,6 +417,15 @@ function UIController.Start()
 			end
 		end
 		Popups.rewards(layers.Overlay, "Free gift!", "gift", "All yours. Welcome to the yard!", items)
+	end)
+	Bridge.groupGift:Connect(function(got: any)
+		if got then
+			GroupCard.reward(layers.Overlay, got)
+		else
+			GroupCard.ask(layers.Overlay, function()
+				GroupGift.open(true)
+			end)
+		end
 	end)
 	Bridge.daily:Connect(function(index: number, haul: any, have: number?)
 		local intro = "Thanks for coming by today!"
@@ -400,6 +453,9 @@ function UIController.Start()
 		open("colony", id)
 	end)
 	Bridge.landTapped:Connect(landTapped)
+	Bridge.mutations:Connect(function()
+		MutationTable.explain(layers.Overlay)
+	end)
 	Bridge.ask:Connect(function(question: Popups.Question)
 		Popups.confirm(layers.Overlay, question)
 	end)

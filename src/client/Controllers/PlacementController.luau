@@ -32,13 +32,17 @@ local Pointer = require(Client.World.Pointer)
 local RarityOutlines = require(Client.World.RarityOutlines)
 local Reach = require(Client.World.Reach)
 local Stores = require(Client.World.Stores)
+local Tags = require(Client.World.Tags)
+local View = require(Client.UI.View)
 local Facts = require(Client.UI.Facts)
+local Selling = require(Client.UI.Selling)
 
 local PRIORITY = 3200 -- above the phone thumbstick (3000) and the overhead view, so grabbing the ghost does nothing else
 local FINGER = 90 -- pixels the ghost floats above a dragging finger, so it stays visible
 local TAP_TIME, TAP_SLOP = 0.4, 14
 local PLACE_TIMEOUT = 3
 local OUTLINE_EVERY = 0.15 -- seconds between looks at which buildings are near the ghost
+local MARKS, MARKS_SMALL = 28, 12 -- buildings with an outline in move mode, on a computer and on a phone
 local SIGN_EVERY = 0.25
 local REACH_EVERY = 0.1 -- seconds between looks at what the mouse is over
 local TILES = Game.PLOT_TILES
@@ -46,8 +50,8 @@ local GATE = Vector3.new(0, 0, 16 - Game.PLOT_TILES * Game.TILE / 2) -- just ins
 
 type Spot = { id: string, x: number, z: number, rot: number }
 type Pending = Spot & { marker: Model }
-type Session = {
-	name: string, -- "place" | "move" | "land" | "hammer"
+export type Session = {
+	name: string, -- "place" | "move" | "land" | "hammer" | "spell" | "watch"
 	uid: string?, -- the building being moved
 	trove: Trove.Trove,
 	step: (dt: number) -> (),
@@ -171,7 +175,7 @@ local function occupied(): { [string]: Spot }
 end
 
 local startLand: (backTo: string?) -> ()
-local quickKeys: (withMove: boolean) -> { ContextBar.Action }
+local quickKeys: (def: Types.BuildingDef?) -> { ContextBar.Action }
 
 local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 	local frame = plotFrame()
@@ -184,8 +188,15 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 	local moving = if uid then State.me.buildings[uid] else nil
 	local ghost = Ghost.new(def, colonyColor(), plot, Workspace)
 	s.trove:add(ghost.destroy)
-	local outlines = RarityOutlines(Workspace)
+	local outlines = RarityOutlines(Workspace, if uid and View.compact then MARKS_SMALL else MARKS)
 	s.trove:add(outlines.destroy)
+	local tags: Tags.Tags? = nil
+	local _, bulk = ghost.model:GetBoundingBox()
+	if uid then
+		local made = Tags()
+		s.trove:add(made.destroy)
+		tags = made
+	end
 	local reach: Reach.Reach? = nil
 	if def.aura then
 		local shown = Reach.new(Workspace, false)
@@ -223,7 +234,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			if def.limit and Economy.placed(State.me, def.id) + pendingCount(def.id) >= def.limit then
 				return `Only {def.limit} allowed`
 			elseif not Economy.unlocked(State.me, def) then
-				return "Needs more research first"
+				return "Learn it in Skills first"
 			end
 		end
 		return Grid.blocked(Buildings.byId, State.me.land, occupied(), def, x, z, rot, uid)
@@ -392,9 +403,15 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		end
 		draw()
 		ghost.step(dt)
+		local at = plot * Grid.localCFrame(def, x, z, rot)
+		if tags then
+			tags.carry(def, at, bulk.Y)
+		end
 		if os.clock() - outlinedAt >= OUTLINE_EVERY then
 			outlinedAt = os.clock()
-			local at = plot * Grid.localCFrame(def, x, z, rot)
+			if tags then
+				tags.update(BuildingRenderer.mine(), nil)
+			end
 			outlines.update(BuildingRenderer.mine(), at.Position)
 			if reach then
 				reach.show(
@@ -457,7 +474,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			mark = "confirm",
 			run = confirm,
 		},
-		{ text = "Rotate", key = "R", pad = "X", tone = "honey", run = s.rotate :: any },
+		{ text = "Rotate", key = "R", pad = "X", tone = "dew", run = s.rotate :: any },
 		{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = exit },
 	}
 	if not learning() then -- one thing at a time while learning
@@ -468,11 +485,11 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		)
 	end
 	if uid then
-		for i, action in quickKeys(false) do
+		for i, action in quickKeys(def) do
 			table.insert(actions, 2 + i, action)
 		end
 	end
-	ContextBar.show("mode", title(), actions)
+	ContextBar.show("mode", title(), actions, nil, def.rarity)
 	for _, path in { "me.buildings", "me.land", "me.inventory" } do
 		s.trove:add(State.observe(path, function()
 			if uid and not State.me.buildings[uid] then
@@ -661,26 +678,46 @@ local function tapWorld(ray: Ray)
 	end
 end
 
+-- Looks like building does: the grid, every building in the colour of its rarity, and a plate that says what it is.
 local function startHammer()
 	local s = enter("hammer")
+	local outlines = RarityOutlines(Workspace, if View.compact then MARKS_SMALL else MARKS)
+	s.trove:add(outlines.destroy)
+	local tags = Tags()
+	s.trove:add(tags.destroy)
+	BuildingRenderer.showGrid(true)
+	s.trove:add(function()
+		BuildingRenderer.showGrid(false)
+	end)
+	local lookedAt = -math.huge
 	s.tap = pick
 	s.step = function()
+		local over = if Pointer.kind() == "touch" then nil else BuildingRenderer.pick(Pointer.ray())
+		local focus = over or selected
 		if Pointer.kind() ~= "touch" then
-			mark(BuildingRenderer.pick(Pointer.ray()) or selected)
+			mark(focus)
+		end
+		if os.clock() - lookedAt >= OUTLINE_EVERY then
+			lookedAt = os.clock()
+			local views = BuildingRenderer.mine()
+			local v = if focus then views[focus] else nil
+			local near = if v then v.cframe.Position else feet() or GATE
+			outlines.update(views, near, focus)
+			tags.update(views, focus)
 		end
 	end
 	s.trove:add(function()
 		mark(selected)
 	end)
-	local actions = quickKeys(true)
+	local actions = quickKeys(nil)
 	table.insert(actions, { text = "Done", key = "Q", pad = "B", tone = "berry", run = exit })
 	ContextBar.show("mode", "Tap a building to manage it", actions)
 end
 
 ---------------------------------------------------------------- quick keys
 
--- Move, stash or sell the building being moved, open, or under the mouse. Selling takes a second press, and so does
--- stashing something that is half dug.
+-- Move, stash or sell the building being moved, open, or under the mouse. Selling a dear one opens the question; a cheap
+-- one takes a second press, and so does stashing something that is half dug.
 function PlacementController.quick(what: string)
 	if not State.ready or Stores.covered() then
 		return
@@ -711,7 +748,12 @@ function PlacementController.quick(what: string)
 	if what == "sell" and def.keep then
 		scold("There is only one of these. Stash it instead!")
 		return
-	elseif what == "sell" or Digging.precious(b, def, Clock.now()) then
+	end
+	local dear = what == "sell" and Facts.dear(State.me, def, 1)
+	local again = if what == "sell"
+		then not dear and Selling.asks(def, 1, true)
+		else Digging.precious(b, def, Clock.now())
+	if again then
 		local first = armed
 		if not first or first.uid ~= id or first.what ~= what or os.clock() - first.at > SURE then
 			armed = { uid = id, what = what :: string, at = os.clock() }
@@ -728,7 +770,7 @@ function PlacementController.quick(what: string)
 	end
 	armed = nil
 	local stashed = Facts.stashed(def, b)
-	task.spawn(function()
+	local function go()
 		local ok, reason = Net.request(if what == "sell" then "SellBuilding" else "PickUp", id)
 		if not ok then
 			scold(tostring(reason))
@@ -744,17 +786,26 @@ function PlacementController.quick(what: string)
 			Bridge.sound:Fire("place")
 			Bridge.toast:Fire("good", stashed)
 		end
-	end)
+	end
+	if dear then
+		Selling.ask(def, 1, true, function()
+			task.spawn(go)
+		end)
+	else
+		task.spawn(go)
+	end
 end
 
-quickKeys = function(withMove)
+-- `moved` = the building being moved, so there is nothing to move and the price is known.
+quickKeys = function(moved)
 	local list: { ContextBar.Action } = {}
 	for _, key in { { "Move", "F", "dew" }, { "Stash", "C", "bark" }, { "Sell", "X", "berry" } } do
-		if withMove or key[1] ~= "Move" then
+		if not moved or key[1] ~= "Move" then
 			local function run()
 				PlacementController.quick(key[1]:lower())
 			end
-			table.insert(list, { text = key[1], key = key[2], tone = key[3], mouseOnly = true, run = run })
+			local text = if moved and key[1] == "Sell" then `Sell for {Facts.payback(moved, 1)}` else key[1]
+			table.insert(list, { text = text, key = key[2], tone = key[3], mouseOnly = true, run = run })
 		end
 	end
 	return list
@@ -775,7 +826,11 @@ local function onAction(
 		local grabbed = s.drag ~= nil and (s.drag :: any)(input, state == Enum.UserInputState.Begin)
 		return if grabbed then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
 	end
-	if (name == "WorldRotate" and not s.rotate) or (name == "WorldLand" and not s.land) then
+	if
+		(name == "WorldRotate" and not s.rotate)
+		or (name == "WorldLand" and not s.land)
+		or (name == "WorldConfirm" and not s.tap)
+	then
 		return Enum.ContextActionResult.Pass
 	end
 	if state == Enum.UserInputState.Begin then
@@ -809,6 +864,11 @@ local function onTap(input: InputObject)
 	else
 		tapWorld(ray)
 	end
+end
+
+-- For a mode that lives elsewhere: it shares the taps, the keys and the ways out of the others. Bridge.cancel ends it.
+function PlacementController.enter(name: string, detail: string?): Session
+	return enter(name, detail)
 end
 
 function PlacementController.mode(): string?
@@ -845,8 +905,17 @@ function PlacementController.Init()
 		end
 	end)
 	Bridge.cancel:Connect(exit)
-	Bridge.open:Connect(function(screen)
-		if screen and session and (session.name == "place" or session.name == "move") then
+	Bridge.open:Connect(function(screen, detail)
+		if
+			screen
+			and session
+			and (
+				session.name == "place"
+				or session.name == "move"
+				or session.name == "spell"
+				or session.name == "watch" and detail ~= "spells" -- the choice of spells lies over it
+			)
+		then
 			exit()
 		end
 	end)

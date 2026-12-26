@@ -7,6 +7,7 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Harness = require("../../../tests/harness")
+local stall = require("../../../tests/support/stall")
 local arrange = require("../../../tests/support/layout")
 local visit = require("./tree")(Harness)
 local V2, V3 = roblox.Vector2, roblox.Vector3
@@ -144,6 +145,22 @@ local function colony()
 		h:advance(0.6, 1 / 30)
 		shot(name)
 	end
+	-- move mode, seen from where one walks
+	local Bridge = h:find("StarterPlayer/StarterPlayerScripts/Client/Bridge", env)
+	Bridge.hammer:Fire(true)
+	for name, view in
+		{
+			move = { V3.new(-10, 30, 90), V3.new(4, 0, 0) },
+			move_far = { V3.new(-30, 60, 230), V3.new(0, 0, 0) },
+		}
+	do
+		camera.CFrame = roblox.CFrame.lookAt(home * view[1], home * view[2])
+		settle(1.5)
+		camera.CFrame = roblox.CFrame.lookAt(home * view[1], home * view[2])
+		h:advance(0.6, 1 / 30)
+		shot(name)
+	end
+	Bridge.hammer:Fire(false)
 end
 if only == "colony" then
 	only = nil
@@ -159,6 +176,15 @@ local function dismiss(dialog)
 end
 if lesson then
 	h:advance(6, 1 / 30)
+	if lesson == "outpost" then -- an army that can win
+		local own = h:serverModule("Services/ColonyService").get(p)
+		for i = 0, 1 do
+			own:set({ "inventory", "bullet_den" }, 1)
+			h:serverModule("Services/BuildingService").digWild(own, "bullet_den", 26 + i * 24, 20, 0, 1)
+		end
+		h:serverModule("Services/BuildingService").finishDigging(own)
+		h:advance(30, 1 / 10)
+	end
 	client("Bridge").walk:Fire(lesson)
 	local said, waited = "", 0
 	while waited < 120 do
@@ -168,6 +194,9 @@ if lesson then
 		local card = screen and screen.Root:FindFirstChild("Hint")
 		local text = if card and card.Visible then card:FindFirstChild("Words", true).Text else ""
 		if text ~= "" and text ~= said then
+			if said == "" then
+				settle(1) -- the first card is on its way
+			end
 			said = text
 			shot(lesson)
 			print("  " .. text)
@@ -211,6 +240,7 @@ local function press(target)
 	h:fire(target, "Activated")
 end
 local last, scene = "", ""
+local spots = { { 28, 2 }, { 28, 12 }, { 40, 2 }, { 40, 14 }, { 16, 2 }, { 16, 14 } }
 local started = h.time
 while h.time - started < 200 do
 	local now = step()
@@ -228,13 +258,22 @@ while h.time - started < 200 do
 		.. (
 			if dialog
 				then "_dialog"
-				elseif aimed == "confirm" then "_place"
+				elseif aimed == "confirm" or now.place and not aimed then "_place"
 				elseif aimed and aimed:find("^buy:") or aimed == "sellAll" then "_window"
 				elseif aimed == "home" then "_home"
+				elseif p.PlayerGui:FindFirstChild("ContextBar") and now.key == "march" then (if now.text:find(
+						"You won"
+					)
+					then "_won"
+					elseif now.text:find("More bugs") then "_more"
+					else "_watch")
 				else ""
 		)
 	if name ~= last then
 		last = name
+		if now.point and not aimed then -- it is on its way
+			settle(1)
+		end
 		shot(name)
 	end
 	if dialog then
@@ -258,23 +297,17 @@ while h.time - started < 200 do
 		h:advance(0.6, 1 / 30)
 		shot("done_holding")
 		h:advance(0.7, 1 / 30)
-	elseif aimed and now.key ~= "march" then
+	elseif now.show then
+		press(Guide.find("action"))
+	elseif aimed then
 		press(Guide.find(aimed))
+	elseif now.open and not p.PlayerGui.Windows.Root:FindFirstChild("Panel") then
+		stall(h, env, p)
+	elseif now.place then -- a mouse has no button for it, it clicks on the spot
+		local at = table.remove(spots, 1)
+		h:request(p, "Place", now.place, at[1], at[2], 0)
 	elseif now.key == "collect" then
 		h:fire(p.PlayerGui:FindFirstChild("Collect", true), "Activated")
-	elseif now.key == "march" then
-		-- running there: the avatar follows its army
-		local camp = h:shared("Config/Territories", env).byId["twig_" .. slot]
-		local body = p.Character:GetPivot()
-		if (body.Position - camp.position).Magnitude > 25 then
-			local to = camp.position + V3.new(0, 3, 0)
-			local from = body.Position + (to - body.Position).Unit * 30
-			local cf = roblox.CFrame.lookAt(from, V3.new(to.X, from.Y, to.Z))
-			p.Character:PivotTo(cf)
-			local head = from + V3.new(0, 2, 0)
-			local ahead = V3.new(cf.LookVector.X, -0.15, cf.LookVector.Z)
-			camera.CFrame = roblox.CFrame.lookAt(head - ahead.Unit * 28, head)
-		end
 	end
 end
 settle(2)

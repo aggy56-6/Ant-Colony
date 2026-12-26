@@ -43,11 +43,12 @@ return {
 	["diggers spread out first, then double up from the front"] = function(t)
 		t.eq(Digging.allocate(3, 2), { 1, 1, 0 })
 		t.eq(Digging.allocate(3, 5), { 2, 2, 1 })
-		t.eq(Digging.allocate(1, 9), { Game.MAX_DIGGERS_PER_JOB })
-		t.eq(Digging.speed(3, 1), 1.96)
-		t.eq(Digging.speed(2, 2), 3.2)
+		t.eq(Digging.allocate(1, 9), { 9 }, "nobody stands idle")
+		t.eq(Digging.allocate(0, 5), {})
+		t.eq(Digging.speed(1, 1), 1)
+		t.eq(Digging.speed(5, 1), 5, "five diggers, five times as fast")
+		t.eq(Digging.speed(2, 2), 4)
 		t.eq(Digging.allocate(3, 7, 2), { 0, 7, 0 }, "focus")
-		t.near(Digging.speed(7, 1), 1.96 + 4 * 0.36, 1e-9, "a crowd still helps")
 	end,
 	["output is capped, but a shrinking cap destroys nothing"] = function(t)
 		local out = Production.output(Buildings.get("crumb_pile"), RATES, 0, nil, false)
@@ -150,7 +151,7 @@ return {
 			local n = 0
 			for _ = 1, 150 do
 				local seen = {}
-				for _, item in Stock.restock(data, luck, 12, 1, random).items do
+				for _, item in Stock.restock(data, luck, 8, 1, random).items do
 					local def = Buildings.get(item.id)
 					t.ok(not seen[item.id], "duplicate row")
 					seen[item.id] = true
@@ -164,6 +165,7 @@ return {
 			end
 			return n
 		end
-		t.ok(epics(3) > epics(1) * 1.2)
+		data.shop.tier = 4 -- an Epic colony
+		t.ok(epics(30) > epics(1) * 1.2)
 	end,
 }

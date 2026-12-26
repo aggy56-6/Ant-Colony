@@ -13,7 +13,9 @@ export type Sugar = { x: number, y: number, eaten: boolean }
 export type Runner = {
 	name: string, -- "" = the player
 	skill: number,
-	pace: number,
+	tempo: { number }, -- top speed in thousandths, for each third of the way
+	wait: number, -- rivals: the most they slow down when ahead of her
+	hurry: number, -- and the most they speed up when behind
 	x: number,
 	y: number,
 	vx: number,
@@ -47,6 +49,7 @@ export type Listen = (what: string, runner: number, detail: string) -> ()
 
 local TICKS = 30
 local STUD = 1000
+local NEAR = Config.near
 local ACTION = 4 -- the bit of the one button
 
 local function whole(n: number): number
@@ -130,11 +133,13 @@ local function lay(s: State)
 	end)
 end
 
-local function runner(name: string, skill: number, share: number): Runner
+local function runner(name: string, skill: number, tempo: { number }, wait: number, hurry: number): Runner
 	return {
 		name = name,
 		skill = skill,
-		pace = share,
+		tempo = tempo,
+		wait = wait,
+		hurry = hurry,
 		x = 0,
 		y = 0,
 		vx = START,
@@ -158,7 +163,7 @@ function Race.new(seed: number, _entry: any?): State
 		dice = Dice.seed(seed),
 		things = {},
 		sugars = {},
-		runners = { runner("", 1000, 1000) },
+		runners = { runner("", 1000, { 1000, 1000, 1000 }, 0, 0) },
 		held = false,
 		wish = 0,
 		eaten = 0,
@@ -167,7 +172,7 @@ function Race.new(seed: number, _entry: any?): State
 		over = false,
 	}
 	for _, rival in Config.rivals do
-		table.insert(s.runners, runner(rival.name, rival.skill, rival.pace))
+		table.insert(s.runners, runner(rival.name, rival.skill, rival.tempo, rival.wait, rival.hurry))
 	end
 	lay(s)
 	return s
@@ -191,11 +196,10 @@ local function think(s: State, r: Runner): boolean
 end
 
 local function move(s: State, i: number, r: Runner, press: boolean, hold: boolean, tell: Listen)
-	local most = MOST * r.pace // 1000
+	local most = MOST * r.tempo[math.min(3, r.x * 3 // LENGTH + 1)] // 1000
 	if i > 1 and r.finish == 0 then
-		local rule = Config.elastic
-		local lead = (r.x - s.runners[1].x) // STUD * rule.each
-		most = most * (1000 - math.clamp(lead, -rule.most, rule.most)) // 1000
+		local lead = math.clamp((r.x - s.runners[1].x) // STUD, -NEAR, NEAR)
+		most = most * (1000 - lead * (if lead > 0 then r.wait else r.hurry) // NEAR) // 1000
 	end
 	r.safe = math.max(0, r.safe - 1)
 	r.boost = math.max(0, r.boost - 1)

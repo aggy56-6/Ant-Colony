@@ -13,23 +13,33 @@ local View = require(script.Parent.View)
 export type Kind = {
 	id: string,
 	name: string, -- one word for a tag
+	many: string, -- the same over a shelf of them
 	does: string, -- what it is good for, in a few plain words
 	tone: string,
 	icon: string,
 }
 
 local all: { [string]: Kind } = {
-	storage = { id = "storage", name = "Storage", does = "Holds more goods", tone = "dew", icon = "stash" },
+	storage = {
+		id = "storage",
+		name = "Storage",
+		many = "Storage",
+		does = "Holds more goods",
+		tone = "dew",
+		icon = "stash",
+	},
 	tower = {
 		id = "tower",
 		name = "Tower",
-		does = "Hits raiders near your base",
+		many = "Towers",
+		does = "Hits enemies near your base",
 		tone = "bark",
 		icon = "shield",
 	},
 	helper = {
 		id = "helper",
 		name = "Helper",
+		many = "Helpers",
 		does = "Makes your colony better",
 		tone = "dew",
 		icon = "speed",
@@ -37,17 +47,32 @@ local all: { [string]: Kind } = {
 	special = {
 		id = "special",
 		name = "Special",
+		many = "Special",
 		does = "Opens something new to do",
 		tone = "plum",
 		icon = "craft",
 	},
-	decor = { id = "decor", name = "Decor", does = "Makes your base pretty", tone = "stone", icon = "heart" },
+	decor = {
+		id = "decor",
+		name = "Decor",
+		many = "Decor",
+		does = "Makes your base pretty",
+		tone = "stone",
+		icon = "heart",
+	},
 }
 -- `makes` speaks of many ("Foragers make goods"); a tag is about one.
 local ONE: { [string]: string } =
 	{ forager = "Makes goods to sell", chamber = "A home for workers", barracks = "Hatches soldiers" }
 for _, kind in Facts.kinds do
-	all[kind.id] = { id = kind.id, name = kind.one, does = ONE[kind.id], tone = kind.tone, icon = kind.icon }
+	all[kind.id] = {
+		id = kind.id,
+		name = kind.one,
+		many = kind.name,
+		does = ONE[kind.id],
+		tone = kind.tone,
+		icon = kind.icon,
+	}
 end
 
 -- Tags of the buildings with a window or a job of their own. Every other special one only makes things better.
@@ -63,6 +88,12 @@ local BY_TAG: { [string]: string } = {
 }
 
 local Kinds = {}
+
+-- All of them, in the order in which a player needs them.
+Kinds.list = {} :: { Kind }
+for _, id in { "forager", "chamber", "barracks", "storage", "tower", "helper", "special", "decor" } do
+	table.insert(Kinds.list, all[id])
+end
 
 function Kinds.of(def: Types.BuildingDef): Kind
 	if def.material then
@@ -85,14 +116,12 @@ function Kinds.tag(def: Types.BuildingDef, room: number, props: Ui.Props?, bare:
 		Size = UDim2.fromOffset(math.min(room, words + (if pictured then tall - 4 else 0)), tall),
 		BackgroundColor3 = tone.face:Lerp(tone.lip, 0.35),
 	}, {
-		Ui.corner(8),
-		Ui.stroke(2),
 		Ui.fit(kind.name, size, {
 			Position = UDim2.fromOffset(if pictured then tall + 1 else 4, 1),
 			Size = UDim2.new(1, if pictured then -tall - 5 else -8, 1, -2),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 2,
-		}, 2),
+		}),
 	})
 	if pictured then
 		Icons.flat(kind.icon, {

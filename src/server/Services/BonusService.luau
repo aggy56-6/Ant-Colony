@@ -1,6 +1,7 @@
 --!strict
--- Small Amber for playing: drops on the player's own land, and the first place captured each day. During an
--- Amber Shower (Config/Events) single pieces fall all around everybody instead. The numbers are in Config/Bonus. Where a drop lies, when it comes and what it holds is decided here; the client only draws it.
+-- Small Amber for playing: drops on the player's own land, and the first place captured each day. None fall during the
+-- Amber Rain (RainService). The numbers are in Config/Bonus. Where a drop lies, when it comes and what it holds is decided
+-- here; the client only draws it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Server = script.Parent.Parent
@@ -12,7 +13,6 @@ local Game = require(Shared.Config.Game)
 local Territories = require(Shared.Config.Territories)
 local Grid = require(Shared.Logic.Grid)
 local Pick = require(Shared.Logic.Pick)
-local Layout = require(Shared.Models.World.Layout)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local Every = require(Server.Every)
@@ -28,8 +28,6 @@ local BonusService = {}
 local random = Random.new()
 local nextAt: { [Colony]: number } = {}
 local serial = 0
-local rained: { [string]: boolean } = {} -- ids of drops that belong to the shower
-local caught: { [string]: number } = {} -- user id -> picked up in this shower, also after joining again
 
 -- Anything with a footprint of one tile, for Grid.
 local TINY = { size = { 1, 1 } } :: any
@@ -90,14 +88,6 @@ local function spot(colony: Colony): (number?, number?)
 	return bestX, bestZ
 end
 
-local function fall(colony: Colony, x: number, z: number, amber: number, stay: number): string
-	local now = Clock.now()
-	serial += 1
-	local id = tostring(serial)
-	colony:derive("drop", { id = id, x = x, z = z, amber = amber, at = now, gone = now + stay })
-	return id
-end
-
 -- Lets one fall right now. False when the land is full.
 function BonusService.drop(colony: Colony): boolean
 	local x, z = spot(colony)
@@ -107,59 +97,23 @@ function BonusService.drop(colony: Colony): boolean
 	local row = Pick.weighted(Bonus.drops.amounts, function(r)
 		return r.weight
 	end, random:NextNumber()) :: { amber: number, weight: number }
-	fall(colony, x, z, row.amber, Bonus.drops.stay)
+	local now = Clock.now()
+	serial += 1
+	colony:derive(
+		"drop",
+		{ id = tostring(serial), x = x, z = z, amber = row.amber, at = now, gone = now + Bonus.drops.stay }
+	)
 	if (colony.data.stats.drop or 0) < EXPLAIN then
 		colony:toast("info", "Amber fell on your land! Run to the glow")
 	end
 	return true
 end
 
----------------------------------------------------------------- the shower
-
-local function showering(): boolean
+local function raining(): boolean
 	local id = World.root.event.id
 	local def = if id then Events.byId[id] else nil
 	return def ~= nil and def.drops == true
 end
-
--- A short run from the player in any direction: open ground, or their own land where nothing stands.
-local function rain(colony: Colony)
-	local body = feet(colony)
-	if not body then
-		return
-	end
-	local plot = Territories.plotCFrame(tonumber(colony.slot) :: number)
-	local shower = Bonus.shower
-	for _ = 1, TRIES do
-		local a, far = random:NextNumber(0, 2 * math.pi), random:NextNumber(shower.near, shower.far)
-		local at = Vector3.new(body.X + math.cos(a) * far, 0, body.Z + math.sin(a) * far)
-		local x, z = Grid.tileAt(TINY, 0, plot:PointToObjectSpace(at))
-		local inside = math.max(math.abs(at.X), math.abs(at.Z)) <= shower.yard
-		local own = x >= 0 and z >= 0 and x < Game.PLOT_TILES and z < Game.PLOT_TILES
-		local free = if own
-			then not Grid.blocked(Buildings.byId, colony.data.land, colony.data.buildings, TINY, x, z, 0)
-			else not Layout.inPlot(at, 0)
-		if inside and free then
-			rained[fall(colony, x, z, shower.amber, shower.stay)] = true
-			return
-		end
-	end
-end
-
-local function shower(colony: Colony, now: number)
-	local drop = colony.data.derived.drop
-	if drop and rained[drop.id] then
-		if now >= drop.gone then
-			rained[drop.id] = nil
-			colony:derive("drop", nil)
-			nextAt[colony] = now + Bonus.shower.gap
-		end
-	elseif now >= nextAt[colony] and (caught[colony.id] or 0) < Bonus.shower.most then
-		rain(colony) -- in place of an ordinary one that still lay there
-	end
-end
-
-----------------------------------------------------------------
 
 local function clear(colony: Colony)
 	colony:derive("drop", nil)
@@ -171,13 +125,16 @@ local function step(colony: Colony)
 	local due, drop = nextAt[colony], colony.data.derived.drop
 	if not due then
 		return
-	elseif showering() and not HourlyService.learning(colony) then
-		shower(colony, now)
 	elseif drop then
 		if now >= drop.gone then
 			clear(colony)
 		end
-	elseif now >= due and today(colony).drops < Bonus.drops.perDay and not HourlyService.learning(colony) then
+	elseif
+		now >= due
+		and today(colony).drops < Bonus.drops.perDay
+		and not raining()
+		and not HourlyService.learning(colony)
+	then
 		if not BonusService.drop(colony) then
 			clear(colony)
 		end
@@ -186,29 +143,9 @@ end
 
 function BonusService.Start()
 	Bus.joined:Connect(function(colony: Colony)
-		nextAt[colony] = Clock.now()
-			+ (if showering() then Bonus.shower.first else between(Bonus.drops.first))
-	end)
-	Bus.eventStarted:Connect(function()
-		if showering() then
-			table.clear(caught)
-			for colony in nextAt do
-				nextAt[colony] = Clock.now() + Bonus.shower.first
-			end
-		end
-	end)
-	Bus.eventEnded:Connect(function(id: string)
-		if Events.byId[id].drops then
-			for colony in nextAt do
-				nextAt[colony] = Clock.now() + between(Bonus.drops.gap)
-			end
-		end
+		nextAt[colony] = Clock.now() + between(Bonus.drops.first)
 	end)
 	Bus.leaving:Connect(function(colony: Colony)
-		local drop = colony.data.derived.drop
-		if drop then
-			rained[drop.id] = nil
-		end
 		nextAt[colony] = nil
 	end)
 	Every(1, step)
@@ -233,15 +170,7 @@ function BonusService.Start()
 			return false, "Run closer to pick it up"
 		end
 		clear(colony)
-		if rained[drop.id] then
-			rained[drop.id] = nil
-			caught[colony.id] = (caught[colony.id] or 0) + 1
-			if showering() then
-				nextAt[colony] = now + Bonus.shower.gap
-			end
-		else
-			colony:set({ "bonus", "drops" }, today(colony).drops + 1)
-		end
+		colony:set({ "bonus", "drops" }, today(colony).drops + 1)
 		colony:give("amber", drop.amber)
 		Bus.metric:Fire(colony, "drop", 1)
 		return true, { amber = drop.amber }

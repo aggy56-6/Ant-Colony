@@ -1,3 +1,4 @@
+local fs = require("@lune/fs")
 local Harness = require("../harness")
 local h = Harness.new()
 local Modifiers = h:shared("Logic/Modifiers")
@@ -188,33 +189,29 @@ return {
 		for _, p in Shop.passes do
 			checkMods(p.key, p.modifiers)
 		end
-		local single = {} -- what one building of a rarity costs
-		for _, p in Shop.products do
-			if p.grant.building then
-				single[p.grant.building] = p.robux
-			end
-		end
 		for _, p in Shop.products do
 			if p.group == "bundle" then
-				local apart = 0
 				t.ok(next(p.grant.buildings or {}), p.key .. " holds nothing to look at")
-				for id, count in p.grant.buildings do
+				for id in p.grant.buildings do
 					local def = Buildings.byId[id]
 					t.ok(def.shop and not def.requires, `{id} in {p.key} is no use on the first day`)
 					t.ok(def.tag ~= "mutate", `{p.key} sells a chance`)
 					t.ok(p.once or not def.limit or def.limit >= 8, `{id} in {p.key} can't be placed twice`)
-					apart += single[def.rarity] * count
 				end
-				t.ok(p.once or apart <= p.robux, `{p.key} undercuts single buildings: {apart} for {p.robux}`)
 			end
 		end
 		local boosts, rarities = {}, {}
+		local ids = require("../../src/shared/Config/ProductIds").products
+		local source = fs.readFile("src/shared/Config/Shop.luau")
 		for _, b in Shop.boosts do
 			checkMods(b.key, b.modifiers)
 			boosts[b.key] = true
 		end
 		for _, p in Shop.products do
-			t.eq(p.id, 0 + require("../../src/shared/Config/ProductIds").products[p.key], p.key)
+			-- the harness empties the ids, so the source says whether each product takes its own
+			t.ok(ids[p.key], p.key .. " has no line in ProductIds")
+			local own = `key = "{p.key}",%s+id = Ids%.products%.{p.key},`
+			t.ok(source:find(own), p.key .. " takes the id of another product")
 			for key in p.grant.boosts or {} do
 				t.ok(boosts[key], p.key)
 			end

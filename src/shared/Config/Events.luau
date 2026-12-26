@@ -6,7 +6,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "rain",
 		name = "Summer Rain",
-		desc = "Forage +30%, unit damage +20%",
+		desc = "Foragers work 30% faster, and soldiers hit 20% harder",
 		chance = 20,
 		duration = 600,
 		modifiers = {
@@ -19,7 +19,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "bloom",
 		name = "Great Bloom",
-		desc = "Forage +50%",
+		desc = "All foragers work 50% faster",
 		chance = 14,
 		duration = 480,
 		modifiers = { { stat = "forage.rate", op = "pct", value = 0.5 } },
@@ -29,7 +29,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "drought",
 		name = "Dry Spell",
-		desc = "Forage -40%, but everything sells for 30% more",
+		desc = "Foragers are 40% slower, but everything sells for 30% more",
 		chance = 10,
 		duration = 480,
 		modifiers = { { stat = "forage.rate", op = "pct", value = -0.4 } },
@@ -73,7 +73,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "digging",
 		name = "Digging Day",
-		desc = "Everything is dug 2 times faster",
+		desc = "You build twice as fast",
 		chance = 22,
 		duration = 600,
 		modifiers = { { stat = "build.speed", op = "mult", value = 2 } },
@@ -83,7 +83,7 @@ local defs: { Types.EventDef } = {
 	{
 		id = "lucky",
 		name = "Lucky Shop",
-		desc = "Rare finds come much more often. Look each time the shop refills!",
+		desc = "Rare buildings come more often. Look each time the shop restocks!",
 		chance = 20,
 		duration = 900, -- three restocks, whenever it starts
 		modifiers = {
@@ -118,10 +118,10 @@ local defs: { Types.EventDef } = {
 	},
 	{
 		id = "shower",
-		name = "Amber Shower",
-		desc = "Amber falls all around you. Run and grab it!",
+		name = "Amber Rain",
+		desc = "Run over the falling tokens! At the end they turn into Amber",
 		chance = 20,
-		duration = 180,
+		duration = 110, -- the waves are in Config/Rain
 		modifiers = {},
 		marketShift = 0,
 		drops = true,

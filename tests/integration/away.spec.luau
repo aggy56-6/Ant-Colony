@@ -59,7 +59,7 @@ local function back(h, gap, options)
 		h2:advance(options.late)
 	end
 	h2:runScripts("client", p)
-	h2:advance(options.wait or 6.5)
+	h2:advance(options.wait or 7.5) -- the loading screen takes 3 s and fades
 	local c = colonyOf(h2, p)
 	local w = { h = h2, player = p, colony = c, data = c.data, gui = p.PlayerGui }
 	function w.find(text)
@@ -87,6 +87,40 @@ local function pile(h, p, c)
 end
 
 return {
+	["Roblox's menu: the words are there in the same frame, tell what the colony makes, and leave at once"] = function(
+		t
+	)
+		local h = Harness.new({ viewport = require("@lune/roblox").Vector2.new(1920, 1080) })
+		h:runScripts("server")
+		h:advance(0.1)
+		local p = h:join("A", 1)
+		h:advance(0.5)
+		h:runScripts("client", p)
+		h:advance(2)
+		local gui, menu = t.ok(p.PlayerGui:FindFirstChild("Offline")), h:service("GuiService")
+		local function says(text)
+			for _, d in gui:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text:find(text, 1, true) then
+					return true
+				end
+			end
+			return false
+		end
+		t.eq(gui.Enabled, false)
+		h:fire(menu, "MenuOpened")
+		t.eq(gui.Enabled, true)
+		t.ok(says("YOUR COLONY WORKS OFFLINE"))
+		t.ok(says("Come back to a full base!"), "nothing works there yet")
+		h:fire(menu, "MenuClosed")
+		t.eq(gui.Enabled, false)
+		local State = h:find("StarterPlayer/StarterPlayerScripts/Client/State", h:env("client", p))
+		State.me.buildings.x =
+			{ id = "crumb_pile", built = true, stored = 0, lastTick = 0, x = 0, z = 0, rot = 0 }
+		State.me.derived.output.x = { rate = 100, cap = 10, crew = 1, jobs = 1 }
+		h:fire(menu, "MenuOpened")
+		t.ok(says("Sugar a minute"))
+		h:assertClean()
+	end,
 	["everyone who returns is greeted, however fast or slow their client is"] = function(t)
 		for _, late in { 0, 0.5, 5 } do
 			local w = back(visit(pile), 3 * HOUR, { late = if late > 0 then late else nil })
@@ -225,7 +259,7 @@ return {
 		t.ok(w.waiting().crumbs > 25)
 		w.h:assertClean()
 	end,
-	["Night Shift: twice the room for goods made while away, and twelve hours of both Auto passes"] = function(
+	["Night Shift: everything that limits offline earnings is doubled, room and the time of both Auto passes"] = function(
 		t
 	)
 		local function night(...)
@@ -257,8 +291,8 @@ return {
 		t.eq(w.data.derived.away.limit, 2 * HOUR)
 		t.ok(w.data.derived.away.sugar > 0.6 * 2 * HOUR * price * 0.6)
 		local long = night("auto_collect", "auto_sell", "night_shift")
-		t.eq(long.data.derived.away.limit, 12 * HOUR)
-		t.ok(long.data.derived.away.sugar > w.data.derived.away.sugar * 3)
+		t.eq(long.data.derived.away.limit, 4 * HOUR)
+		t.ok(long.data.derived.away.sugar > w.data.derived.away.sugar * 1.5)
 	end,
 	["a forager that stands still says why"] = function(t)
 		local w = back(visit(pile), HOUR)

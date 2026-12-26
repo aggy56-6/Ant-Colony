@@ -5,7 +5,7 @@ local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
-local Rarity = require(Shared.Config.Rarity)
+local Shop = require(Shared.Config.Shop)
 local Production = require(script.Parent.Production)
 
 local Economy = {}
@@ -84,7 +84,24 @@ function Economy.waitingWorth(data: Types.PlayerState, now: number): number
 	return total
 end
 
--- Sugar in a Robux pack: a share of what this colony earns at normal prices, so it stays useful, but never below its floor.
+-- Sugar for something paid for with Robux. A boost that runs out in minutes must not double hours of income.
+function Economy.paidSugar(
+	data: Types.PlayerState,
+	grant: { sugar: number?, hours: number? },
+	now: number
+): number
+	local times = 1
+	for _, boost in Shop.boosts do
+		for _, m in boost.modifiers do
+			if (m.stat == "income" or m.stat == "forage.rate") and (data.boosts[boost.key] or 0) > now then
+				times *= m.value
+			end
+		end
+	end
+	return Economy.packSugar(data, grant.sugar, (grant.hours or 0) / times)
+end
+
+-- Sugar for a prize: a share of what this colony earns at normal prices, so it stays useful, but never below its floor.
 function Economy.packSugar(data: Types.PlayerState, floor: number?, hours: number?): number
 	return math.max(floor or 0, math.floor(Economy.hourly(data, {}) * (hours or 0)))
 end
@@ -166,26 +183,5 @@ function Economy.cheapest(data: Types.Profile, kind: string): Types.BuildingDef?
 		end
 	end
 	return best
-end
-
--- Today's shop with every unlocked building in stock as well.
-function Economy.fullShelves(data: Types.Profile): { Types.ShopItem }
-	local items = table.clone(data.shop.items)
-	for _, def in Buildings.list do
-		if def.shop and Economy.unlocked(data, def) then
-			local stock = math.min(Rarity.stock[def.rarity][2], Economy.room(data, def))
-			local found = false
-			for i, item in items do
-				if item.id == def.id then
-					found = true
-					items[i] = { id = item.id, stock = math.max(item.stock, stock) }
-				end
-			end
-			if not found and stock > 0 then
-				table.insert(items, { id = def.id, stock = stock })
-			end
-		end
-	end
-	return items
 end
 return Economy

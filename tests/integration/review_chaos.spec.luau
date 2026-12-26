@@ -71,13 +71,14 @@ local function run(t, minutes, seed)
 		owned[id][item] = if total ~= 0 then total else nil
 	end
 	local addItem = BuildingService.addItem
-	BuildingService.addItem = function(colony, item, n)
-		addItem(colony, item, n)
+	BuildingService.addItem = function(colony, item, n, gift)
+		addItem(colony, item, n, gift)
 		if not moving then
 			expect(colony.id, item, n)
 		end
 	end
 
+	local census
 	local function request(i, name, ...)
 		local player = seats[i].player
 		local args = table.pack(...)
@@ -92,13 +93,15 @@ local function run(t, minutes, seed)
 				accepted += 1
 				if selling then
 					expect(colony.id, selling.id, -1)
+				elseif name == "Prestige" then
+					owned[colony.id] = census(colony.data)
 				end
 			end
 		end)
 		moving = false
 	end
 
-	local function census(data)
+	function census(data)
 		local out = {}
 		for id, n in data.inventory do
 			out[id] = (out[id] or 0) + n
@@ -139,7 +142,15 @@ local function run(t, minutes, seed)
 	end
 
 	local trialRuns, gameRuns = {}, {} -- [seat] = run id
+	local Prestige = h:shared("Logic/Prestige")
+	local Permanent = h:shared("Logic/Permanent")
 	local actions = {
+		Prestige = function(i, data)
+			if chance(0.05) then
+				data.stats.earn = data.prestige.earned + Prestige.need(data.prestige.level)
+			end
+			request(i, "Prestige", if chance(0.2) then "none" else anyKey(data.inventory))
+		end,
 		Place = function(i, data)
 			local id = anyKey(data.inventory) or "crumb_pile"
 			if chance(0.5) then
@@ -395,6 +406,9 @@ local function run(t, minutes, seed)
 				if chance(0.8) then pick(TARGETS) else nil
 			)
 		end,
+		Defend = function(i)
+			request(i, "Defend", pick(TARGETS))
+		end,
 		AssignBarracks = function(i, data)
 			request(i, "AssignBarracks", anyKey(data.buildings) or "1", tostring(rng:NextInteger(0, 5)))
 		end,
@@ -426,7 +440,7 @@ local function run(t, minutes, seed)
 			request(i, "SetSetting", pick({ "autoSellAt", "music", "junk" }), rng:NextNumber(0, 2))
 		end,
 		Teleport = function(i)
-			request(i, "Teleport", pick({ "home", "market", "picnic" }))
+			request(i, "Teleport", pick({ "home", "shop", "picnic" }))
 		end,
 		Ready = function(i)
 			request(i, "Ready")
@@ -577,6 +591,24 @@ local function run(t, minutes, seed)
 				t.ok(n > 0 and n % 1 == 0, `{who} has {n} {id}`)
 			end
 			if not c.wild then
+				local owns = census(data)
+				for id, n in data.kept do
+					t.ok(n >= 1 and n <= (owns[id] or 0), `{who} keeps {n} {id}`)
+				end
+				for id in owns do
+					local copies = Permanent.copies(data, id)
+					t.ok(
+						copies.placed <= copies.count and copies.stashed + copies.placed == copies.count,
+						`{who}: a permanent {id} is nowhere`
+					)
+				end
+				for id, n in data.dug do
+					local most = data.inventory[id] or 0
+					for _, b in data.buildings do
+						most += if b.id == id and b.built then 1 else 0
+					end
+					t.ok(n >= 1 and n <= most, `{who} has dug {n} {id}`)
+				end
 				for uid, b in data.buildings do
 					for id, n in b.goods or {} do
 						t.ok(n > 0 and n % 1 == 0, `{who}: granary {uid} has {n} {id}`)
@@ -733,6 +765,7 @@ local function run(t, minutes, seed)
 		local c = Colonies.get(seats[i].player)
 		owned[seats[i].id] = census(c.data)
 		endow(c)
+		c.data.stats.power = h:shared("Config/Minigames").POWER -- the Ant Games are open
 		if i % 2 == 1 then -- fair game for wild colonies
 			c.data.settings.tutorial, c.data.protection = 100, 0
 		end

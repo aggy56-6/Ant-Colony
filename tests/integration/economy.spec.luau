@@ -6,6 +6,7 @@ local function boot(options)
 	for _, name in
 		{
 			"TrialService", -- it copies the army
+			"SpellService", -- it strikes soldiers
 			"UnitService",
 			"ProtectionService", -- it needs the units
 			"RaidService",
@@ -121,12 +122,12 @@ return {
 		t.eq(c.data.derived.diggersBusy, 5)
 		h:advance(15)
 		t.eq(#c.data.digQueue, 0)
-		t.eq(c.data.derived.workers, 2 * 4 + 7 * 9)
+		t.eq(c.data.derived.workers, 2 * 3 + 7 * 6)
 		local world = h:serverModule("World").root.plots["1"].buildings
 		t.ok(world[uids[6]].built, "mirrored for everyone")
-		-- a lone job gets three diggers: 15 s of work at 1.96x
+		-- a lone job gets all five diggers: 15 s of work in 3
 		t.ok(h:request(p, "Place", "nursery", 36, 4, 0))
-		h:advance(7)
+		h:advance(2.5)
 		t.eq(#c.data.digQueue, 1)
 		h:advance(1)
 		t.eq(#c.data.digQueue, 0)
@@ -261,13 +262,13 @@ return {
 		local h = boot()
 		local p, c = join(h, "A", 1)
 		h:settle(p)
-		c.data.buildings["2"] = nil -- four workers
+		c.data.buildings["2"] = nil -- three workers
 		local uids = {}
 		for i = 1, 3 do
 			uids[i] = build(h, p, c, "crumb_pile", 24 + i * 4, 2)
 		end
 		local out, shown = c.data.derived.output, h:serverModule("World").root.plots["1"].buildings
-		t.eq({ out[uids[1]].crew, out[uids[2]].crew, out[uids[3]].crew }, { 2, 2, 0 })
+		t.eq({ out[uids[1]].crew, out[uids[2]].crew, out[uids[3]].crew }, { 2, 1, 0 })
 		t.eq(shown[uids[3]].crew, 0)
 		h:request(p, "Collect", uids[3])
 		h:advance(30)
@@ -294,7 +295,7 @@ return {
 		t.ok(h:request(p, "FocusDig", uids[3]))
 		t.eq(c.data.digFocus, uids[3])
 		t.ok(b[uids[1]].queued and b[uids[2]].queued, "the others wait")
-		t.near(b[uids[3]].doneAt - (h.epoch + h.time), 300 / (1.96 + 0.72), 3)
+		t.near(b[uids[3]].doneAt - (h.epoch + h.time), 300 / 5, 3)
 		t.ok(h:request(p, "FocusDig", uids[3]), "again")
 		t.eq(c.data.digFocus, nil)
 		t.ok(b[uids[1]].doneAt and b[uids[2]].doneAt, "everyone back to work")
@@ -342,6 +343,7 @@ return {
 		h:settle(p)
 		c:set({ "inventory", "clay_flats" }, 1) -- 300 s of work
 		local _, uid = h:request(p, "Place", "clay_flats", 26, 2, 0)
+		c.data.buildings[uid].work = 800 -- long enough for five diggers
 		h:request(p, "Place", "crumb_pile", 38, 2, 0)
 		c.data.sugar = 1e6
 		t.ok(h:request(p, "StartResearch", "crowd_1")) -- 120 s
@@ -360,7 +362,7 @@ return {
 		local h3, _, c3 = rejoin(h2, p2, 3600)
 		t.ok(c3.data.buildings[uid].built)
 		t.eq(#c3.data.digQueue, 0)
-		t.eq(c3.data.derived.workers, 2 * 4 + 45)
+		t.eq(c3.data.derived.workers, 2 * 3 + 45)
 		h:assertClean()
 		h2:assertClean()
 		h3:assertClean()
@@ -388,7 +390,7 @@ return {
 		t.near(b[uids[1]].lastTick, due, 0.1, "done when its countdown said")
 		t.ok(not b[uids[6]].built, "waited")
 		-- three sites for five diggers, so the first gets two
-		t.near(b[uids[6]].doneAt, now - 1 + 15 / 1.6, 0.2, "and starts now, from the beginning")
+		t.near(b[uids[6]].doneAt, now - 1 + 15 / 2, 0.2, "and starts now, from the beginning")
 		t.ok(not b[uids[7]].built and not b[uids[8]].built)
 		local built, starting = h2:serverModule("Services/BuildingService").dugAway(c2)
 		t.eq({ built, starting }, { { nursery = 5 }, 3 })
@@ -397,7 +399,7 @@ return {
 		-- a hop to another yard costs nobody anything
 		c2:set({ "inventory" }, { clay_flats = 1 })
 		local _, flats = h2:request(p2, "Place", "clay_flats", 26, 14, 0)
-		h2:advance(100)
+		h2:advance(20)
 		local left = c2.data.buildings[flats].doneAt - (h2.epoch + h2.time)
 		local h3, _, c3 = rejoin(h2, p2, 5)
 		t.near(c3.data.buildings[flats].doneAt - (h3.epoch + h3.time), left - 7, 1.5)
@@ -460,14 +462,14 @@ return {
 	["a chamber dug offline does not backdate its workers"] = function(t)
 		local h = boot()
 		local p, c = join(h, "A", 1)
-		c.data.buildings["2"] = nil -- one chamber, four workers: two foragers
+		c.data.buildings["2"] = nil -- one chamber, three workers: one forager and a half
 		c:set({ "inventory", "crumb_pile" }, 3)
 		for i = 1, 3 do
 			h:request(p, "Place", "crumb_pile", 24 + i * 4, 2, 0)
 		end
 		h:advance(20)
 		t.eq(c.data.derived.jobs, 6)
-		t.eq(c.data.derived.employed, 4)
+		t.eq(c.data.derived.employed, 3)
 		c:set({ "inventory", "clay_flats" }, 1)
 		h:request(p, "Place", "clay_flats", 26, 14, 0)
 		local left = c.data.buildings["6"].doneAt - (h.epoch + h.time)
@@ -519,9 +521,9 @@ return {
 		c:set({ "claims" }, {})
 		local h2, p2, c2 = rejoin(h, p, 60)
 		local out = c2.data.derived.output
-		t.eq({ out[vat].crew, out[vat].jobs }, { 8, 70 }, "the best one gets everybody there is")
+		t.eq({ out[vat].crew, out[vat].jobs }, { 6, 81 }, "the best one gets everybody there is")
 		t.ok(out[vat].rate > 0)
-		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 29 })
+		t.eq({ out[vault].crew, out[vault].jobs }, { 0, 33 })
 		t.ok(c2.data.buildings[vault].stored >= 50, "what was made is still there")
 		t.eq(c2.data.materials.honey, 5)
 		t.ok(h2:request(p2, "Collect", vault))
@@ -595,7 +597,7 @@ return {
 		h.passes["1:33"] = true
 		local p, c = join(h, "A", 1)
 		t.eq(c.data.derived.workerCap, 900)
-		t.eq(c.data.derived.workers, 16, "doubled chambers")
+		t.eq(c.data.derived.workers, 12, "doubled chambers")
 		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 77, true)
 		h:advance(5)
 		t.eq(c.data.derived.incomeMult, 1, "a faked purchase signal gives nothing")
@@ -987,10 +989,19 @@ return {
 		build(h, p, c, "mutation_pool", 32, 0)
 		c.data.amber = 0
 		h:shared("Config/Buildings").get("mutation_pool").aura.pct = 1
+		local told
+		local effect = c.effect
+		c.effect = function(self, name, data)
+			told = if name == "mutation" then data else told
+			effect(self, name, data)
+		end
 		h:advance(61, 1)
 		local mutation = t.ok(c.data.buildings[uid].mutation, "mutated")
 		local mult = h:shared("Config/Mutations").byId[mutation].mult
 		t.eq(c.data.derived.output[uid].rate, 0.6 * mult)
+		t.eq({ told.from, told.to }, { 0.6, 0.6 * mult }, "the news has its own numbers")
+		h:advance(120, 1)
+		t.eq(c.data.buildings[uid].mutation, mutation, "it never changes again")
 		t.eq(h:serverModule("World").root.plots["1"].buildings[uid].mutation, mutation)
 		t.eq(h:request(p, "PickUp", uid), false, "a mutation can't be lost by accident")
 		h:request(p, "Collect", uid)

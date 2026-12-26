@@ -55,7 +55,7 @@ function QueenView.dots(size: number, props: Ui.Props): (Frame, (number) -> ())
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(size, size),
 			BackgroundColor3 = Theme.soilDark,
-		}, { Ui.round(), Ui.stroke(2.5) })
+		}, { Ui.stroke(2.5) })
 	end
 	local row =
 		Ui.frame({ Name = "Level", Size = UDim2.fromOffset(Config.LEVELS * (size + 5) - 5, size) }, dots)

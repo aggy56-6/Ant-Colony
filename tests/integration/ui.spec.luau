@@ -1,6 +1,7 @@
 -- The real interface on a live headless server: every screen, the main buttons, and nothing left behind.
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
+local stall = require("../support/stall")
 
 local PHONE = roblox.Vector2.new(812, 375)
 
@@ -66,7 +67,11 @@ local function boot(options)
 	end
 	function w.has(layer, text)
 		for _, d in w.gui[layer]:GetDescendants() do
-			if d:IsA("TextLabel") and d.Text:find(text, 1, true) and shown(d) then
+			local says = if d:IsA("TextLabel")
+				then d.Text
+				elseif d.Name == "Name" or d.Name == "Letters" then d:GetAttribute("Text")
+				else nil
+			if says and says:find(text, 1, true) and shown(d) then
 				return true
 			end
 		end
@@ -75,6 +80,11 @@ local function boot(options)
 	function w.open(name, detail)
 		w.Bridge.open:Fire(name, detail)
 		h:advance(0.15)
+	end
+	function w.stall() -- presses the prompt they stand at
+		local id = stall(h, env, p)
+		h:advance(0.3)
+		return id
 	end
 	function w.panel()
 		return w.gui.Windows.Root:FindFirstChild("Panel")
@@ -128,7 +138,7 @@ local function tour(t, w)
 end
 
 return {
-	["windows leave the menus, counters and hotbar in sight"] = function(t)
+	["windows leave the strip and the ground in sight, and fill a phone"] = function(t)
 		for _, size in
 			{
 				PHONE,
@@ -140,11 +150,15 @@ return {
 			local w = boot({ viewport = size })
 			local View = w.client("UI/View")
 			local share = View.windowWidth / View.width
-			t.ok(share > 0.5 and share < 0.7, `{size}: {share} of the width`)
+			if View.compact then
+				t.ok(share > 0.75, `{size}: {share} of the width`)
+			else
+				t.ok(share > 0.5 and share < 0.7, `{size}: {share} of the width`)
+			end
 			local top = View.windowY - View.windowHeight / 2
 			local bottom = View.windowY + View.windowHeight / 2
-			t.ok(top >= 88, `{size}: clear of the top buttons, {top}`)
-			t.ok(bottom <= View.height - 100, `{size}: clear of the hotbar, {bottom}`)
+			t.ok(View.compact or top >= 74, `{size}: clear of the top buttons, {top}`)
+			t.ok(View.compact or bottom <= View.height - 100, `{size}: clear of the hotbar, {bottom}`)
 			w.Bridge.open:Fire("shop")
 			w.h:advance(1)
 			local panel = w.gui.Windows.Root.Panel
@@ -161,12 +175,12 @@ return {
 		local Motion = w.client("UI/Motion")
 		w.h:advance(1)
 		local before = Motion.count()
-		t.ok(before > 10, "the HUD moves")
+		t.ok(before > 10, `the HUD moves: {before}`)
 		for _ = 1, 3 do
 			w.open("shop")
 			w.h:input(roblox.Enum.KeyCode.ButtonR1, "Begin")
 			w.h:advance(0.2)
-			t.ok(Motion.count() > before, "the shop moves")
+			t.ok(Motion.count() > before, "nothing of the HUD has gone")
 			w.press("Windows", "Close")
 		end
 		w.h:advance(0.5)
@@ -282,12 +296,12 @@ return {
 		w.h.robux[part.id] = nil -- Roblox does not know this one
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(not w.has("Windows", "SAVE 67%"), "one price is missing")
+		t.ok(not w.has("Windows", "SAVE 75%"), "one price is missing")
 		w.open(nil)
 		w.h.robux[part.id] = part.robux
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(w.has("Windows", "SAVE 67%"), "19 instead of 19 + 9 + 15 + 15")
+		t.ok(w.has("Windows", "SAVE 75%"), "19 instead of 49 + 9 + 9 + 9")
 		w.h:assertClean()
 	end,
 	["every screen works at phone size on a developed colony"] = function(t)
@@ -368,6 +382,9 @@ return {
 		local w = boot()
 		local sugar = w.State.me.sugar
 		w.press("Hud", "Buy")
+		w.h:advance(0.5)
+		t.eq(w.panel(), nil, "the button only leads to the stall")
+		t.eq(w.stall(), "shop")
 		t.ok(w.has("Windows", "Crumb Pile"), "shop lists the Crumb Pile")
 		w.press("Windows", "150")
 		t.eq(w.last("BuyItem")[2], "crumb_pile")
@@ -400,8 +417,10 @@ return {
 		w.press("Windows", "Sell")
 		t.eq(w.State.me.materials.crumbs, 100, "not from home")
 		w.press("Windows", "Go to the Market Log to sell")
-		t.eq(w.last("Teleport")[2], "market")
+		t.eq(w.last("Teleport")[2], "sell")
 		w.h:advance(0.5)
+		t.eq(w.panel(), nil, "there the merchant is asked")
+		w.stall()
 		w.press("Windows", "Sell")
 		t.eq(w.last("Sell")[2], "crumbs")
 		t.eq(w.State.me.materials.crumbs or 0, 0)
@@ -445,7 +464,7 @@ return {
 		w.Bridge.cancel:Fire()
 		w.Bridge.selected:Fire(uid)
 		w.h:advance(0.3)
-		w.h:fire(w.button("Hud", "Sell [X]", w.gui.Hud.Root.Building), "Activated")
+		w.h:fire(w.button("Hud", "Sell for 15 [X]", w.gui.Hud.Root.Building), "Activated")
 		w.h:advance(0.4)
 		t.ok(w.State.me.buildings[uid], "not sold before the answer")
 		t.ok(w.gui.Overlay.Root:FindFirstChild("Dialog", true), "asks first")
@@ -453,6 +472,173 @@ return {
 		t.eq(w.State.me.buildings[uid], nil, "sold")
 		t.eq(w.gui.Hud.Root:FindFirstChild("Building"), nil, "card closes with its building")
 		w.h:assertClean()
+	end,
+
+	["the Stash: a shelf for each kind, details on a tap, and one tap to place"] = function(t)
+		local w = boot()
+		w.colony:set({ "settings", "tutorial" }, 100)
+		w.colony:set({ "inventory" }, { crumb_pile = 3, seed_cache = 1, egg_chamber = 1, wasp_nest = 1 })
+		w.colony:set({ "dug", "crumb_pile" }, 2)
+		local standing = 0
+		for _, b in w.colony.data.buildings do
+			standing += if b.id == "egg_chamber" and b.built then 1 else 0
+		end
+		w.colony:set({ "dug", "egg_chamber" }, standing + 1)
+		w.open("inventory")
+		w.h:advance(1)
+		local function named(name)
+			return w.gui.Windows:FindFirstChild(name, true)
+		end
+		for kind, ids in
+			{
+				forager = { "crumb_pile", "seed_cache" },
+				chamber = { "egg_chamber" },
+				barracks = { "wasp_nest" },
+			}
+		do
+			local shelf = t.ok(named("Shelf_" .. kind), kind)
+			for _, id in ids do
+				t.ok(shelf:FindFirstChild("Tile_" .. id, true), `{id} is on {kind}`)
+			end
+		end
+		t.eq(named("Shelf_decor"), nil, "nothing for what is not there")
+		t.eq(named("Filter_all"), nil, "no filters for a handful")
+		local function pick(id)
+			w.h:fire(named("Tile_" .. id).Pick, "Activated")
+			w.h:advance(0.3)
+		end
+		pick("crumb_pile")
+		t.ok(w.has("Windows", "2 of 3 stand at once"))
+		pick("egg_chamber")
+		t.ok(w.has("Windows", "Stands at once"))
+		pick("wasp_nest")
+		t.ok(w.has("Windows", "First dig: "))
+		w.press("Windows", "Pin")
+		t.ok(w.has("Windows", "Pinned"))
+
+		w.colony:set({ "inventory", "toadstool" }, 2)
+		w.colony:set({ "inventory", "seed_cache" }, nil)
+		w.h:advance(0.3)
+		t.ok(named("Shelf_decor") and not named("Tile_seed_cache"))
+
+		local placed
+		w.Bridge.place:Connect(function(id)
+			placed = id
+		end)
+		w.h:fire(w.button("Windows", "Place", named("Tile_toadstool")), "Activated")
+		t.eq(placed, "toadstool")
+		w.h:assertClean()
+	end,
+
+	["the Stash of an old colony can be looked through by kind"] = function(t)
+		local w = boot()
+		local all, storage = {}, 0
+		local Kinds = w.client("UI/Kinds")
+		for _, def in w.h:shared("Config/Buildings").list do
+			all[def.id] = 2
+			storage += if Kinds.of(def).id == "storage" then 1 else 0
+		end
+		w.colony:set({ "inventory" }, all)
+		w.open("inventory")
+		w.h:advance(3)
+		local shelves = w.gui.Windows:FindFirstChild("Shelves", true)
+		local function tiles()
+			local n = 0
+			for _, shelf in shelves:GetChildren() do
+				if shelf.Name:find("^Shelf_") and shelf.Visible then
+					for _, d in shelf:GetDescendants() do
+						n += if d.Name:find("^Tile_") then 1 else 0
+					end
+				end
+			end
+			return n
+		end
+		local total = 0
+		for _ in all do
+			total += 1
+		end
+		t.eq(tiles(), total)
+		w.press("Windows", "Filter_storage")
+		t.eq(tiles(), storage)
+		w.press("Windows", "Filter_all")
+		t.eq(tiles(), total)
+		w.h:assertClean()
+	end,
+
+	["dear buildings ask before they are sold, until the box is ticked"] = function(t)
+		local w = boot()
+		w.colony:set({ "settings", "tutorial" }, 100)
+		w.colony:set({ "inventory" }, { crumb_pile = 3, elder_root = 5, wasp_nest = 1 })
+		w.colony:set({ "kept", "elder_root" }, 1)
+		w.open("inventory")
+		w.h:advance(1)
+		local function have(id)
+			return w.colony.data.inventory[id] or 0
+		end
+		local function asked()
+			return w.gui.Overlay.Root:FindFirstChild("Dialog", true) ~= nil
+		end
+		local function sell(id)
+			w.h:fire(w.gui.Windows:FindFirstChild("Tile_" .. id, true).Pick, "Activated")
+			w.h:advance(0.2)
+			w.press("Windows", "Sell")
+			w.h:advance(0.5)
+		end
+		w.colony.data.derived.output = {}
+		sell("elder_root")
+		t.ok(asked() and w.has("Overlay", "Sell this Elder Root"))
+		w.press("Overlay", "Keep")
+		t.ok(not asked())
+		t.eq(have("elder_root"), 5)
+		sell("elder_root")
+		w.press("Overlay", "Sell")
+		t.eq(have("elder_root"), 4)
+		sell("elder_root")
+		w.press("Overlay", "Check")
+		w.press("Overlay", "Keep")
+		sell("elder_root")
+		t.ok(asked(), "a no with the box ticked changes nothing")
+		w.press("Overlay", "Check")
+		w.press("Overlay", "Sell")
+		t.eq(have("elder_root"), 3)
+		sell("elder_root")
+		sell("elder_root")
+		t.eq(have("elder_root"), 1, "no question any more")
+		sell("elder_root")
+		t.ok(asked() and w.has("Overlay", "permanent"), "the permanent one still asks")
+		t.eq(w.gui.Overlay.Root:FindFirstChild("Check", true), nil, "and cannot be silenced")
+		w.press("Overlay", "Keep")
+		w.h:advance(w.h:shared("Config/Game").SELL_ASK.QUIET + 1, 5)
+		w.colony:set({ "inventory", "elder_root" }, 2)
+		w.h:advance(0.3)
+		sell("elder_root")
+		t.ok(asked(), "asks again after half an hour")
+		w.h:assertClean()
+	end,
+
+	["what is dear: rare enough, or many minutes of income"] = function(t)
+		local w = boot()
+		local Facts, Buildings = w.client("UI/Facts"), w.h:shared("Config/Buildings")
+		local me = w.h:shared("Net/Patch").clone(w.State.me)
+		me.kept = {}
+		me.buildings = { ["1"] = { id = "berry_patch", built = true } }
+		local function earn(sugarPerMinute)
+			me.derived.incomeMult = 1
+			me.derived.output = { ["1"] = { rate = 1, cap = 1 } }
+			local one = w.h:shared("Logic/Economy").hourly(me, {}) / 60
+			me.derived.output["1"].rate = sugarPerMinute / one
+		end
+		local nest = Buildings.get("wasp_nest")
+		me.inventory = { wasp_nest = 3, elder_root = 1 }
+		earn(nest.cost / 5)
+		t.ok(not Facts.dear(me, nest, 1), "five minutes")
+		t.ok(Facts.dear(me, nest, 3), "fifteen")
+		earn(nest.cost / 20)
+		t.ok(Facts.dear(me, nest, 1))
+		earn(1e18)
+		t.ok(not Facts.dear(me, nest, 3) and Facts.dear(me, Buildings.get("elder_root"), 1))
+		me.kept.wasp_nest = 1
+		t.ok(Facts.dear(me, nest, 3) and not Facts.dear(me, nest, 2), "a permanent one is always dear")
 	end,
 
 	["offline earnings, a queen and an ally request pop up"] = function(t)
@@ -468,8 +654,9 @@ return {
 		w.press("Overlay", "Go and sell!")
 		w.h:advance(0.5)
 		t.ok(not w.has("Overlay", "Welcome back!"), "closed")
-		t.eq(w.last("Teleport")[2], "market")
+		t.eq(w.last("Teleport")[2], "sell")
 		t.eq(w.State.me.materials.crumbs, 40, "nothing is sold from afar")
+		t.eq(w.stall(), "sell")
 		t.ok(w.panel(), "the merchant's window")
 		w.press("Windows", "Close")
 		Net.fire(
@@ -746,6 +933,7 @@ return {
 			local h, View = w.h, w.client("UI/View")
 			local goal = w.gui.Hud.Root.Hud.Goal
 			local first = h:shared("Config/Goals").list[1]
+			w.colony:set({ "stats", "power" }, 150) -- the next one is still to be reached
 			local function pile(i)
 				w.colony:set({ "buildings", "g" .. i }, {
 					id = "crumb_pile",
@@ -786,10 +974,15 @@ return {
 			for i = 2, 4 do
 				pile(i)
 			end
-			t.ok(w.has("Hud", `Claim {first.amber} Amber!`), "says so without being opened")
+			t.ok(w.has("Hud", `Done! +{first.amber} Amber`), "says so without being opened")
 			local before = w.colony.data.amber
-			w.press("Hud", "Goal")
-			t.eq(w.colony.data.amber, before + first.amber, "one tap claims")
+			if size.X > 1000 then
+				w.press("Hud", "Goal")
+				t.eq(w.colony.data.amber, before + first.amber, "one tap claims")
+			else
+				h:advance(2)
+				t.eq(w.colony.data.amber, before + first.amber, "it comes by itself, once")
+			end
 			h:advance(0.5)
 			t.ok(w.has("Hud", h:shared("Config/Goals").list[2].text), "a look at the next one")
 			h:advance(5)
@@ -917,6 +1110,9 @@ return {
 		end
 		local taken = {}
 		local function check(key)
+			if Pictures.live[key:gsub(":%x%x%x%x%x%x$", "")] then
+				return
+			end
 			local cell = t.ok(Pictures.find(key), `{key}: run tools/pictures, see docs/PICTURES.md`)
 			local place = `{cell.sheet} {cell.x} {cell.y}`
 			t.ok(not taken[place], key)
@@ -934,7 +1130,7 @@ return {
 		end
 		t.eq(Pictures.find("nest:Swarm:1:2"), nil)
 	end,
-	["goods in the stores show at the edge with their worth, and nothing there sells them"] = function(t)
+	["the stores show at the edge how full they are, and nothing there sells"] = function(t)
 		local w = boot()
 		local function bar()
 			return w.gui.Hud.Root.Hud.Goods
@@ -944,8 +1140,6 @@ return {
 		w.colony:set({ "materials", "honey" }, 2)
 		w.h:advance(1)
 		t.ok(bar().Visible)
-		t.ok(bar():FindFirstChild("crumbs", true) and bar():FindFirstChild("honey", true))
-		t.eq(bar():FindFirstChild("seeds", true), nil)
 		w.Bridge.mode:Fire("place")
 		w.h:advance(0.5)
 		t.eq(bar().Visible, false, "out of the way while building")
@@ -953,7 +1147,7 @@ return {
 		w.h:advance(0.5)
 		local worth = w.client("UI/Facts").stockValue(w.State.me, w.State.world.market.prices)
 		local Format = w.h:shared("Util/Format", w.env)
-		t.eq(bar():FindFirstChild("Worth", true).Text, `Worth {Format.short(worth)}`)
+		t.eq(bar():FindFirstChild("Worth", true).Text, `Goods worth {Format.short(worth)}`)
 		local held = bar():FindFirstChild("Held", true)
 		t.eq(held.Text, "42/200")
 		-- a tap on a forager says why nothing comes
@@ -964,7 +1158,6 @@ return {
 		w.colony:set({ "materials", "crumbs" }, 720)
 		w.h:advance(10, 0.5)
 		t.eq(held.Text, "Crumbs full!")
-		t.eq(bar():FindFirstChild("crumbs", true):FindFirstChildOfClass("TextLabel").Text, "FULL")
 		for _ = 1, 2 do -- the first tap brings what was made before the crumbs above were put there
 			w.client("World/Stores").collect(w.client("Controllers/BuildingRenderer").view(uid))
 			w.h:advance(2)
@@ -1002,10 +1195,10 @@ return {
 			local board = w.gui.Hud.Root.Hud.Ranking
 			t.eq(board.Panel.Rows.Visible and board.Panel.Visible, not phone, "a phone starts with it closed")
 			if phone then
-				h:fire(board.RankingButton, "Activated")
+				h:fire(board:FindFirstChild("RankingButton", true), "Activated")
 				h:advance(0.5)
 				t.ok(board.Panel.Visible and board.Panel.Rows.Visible)
-				t.eq(w.gui.Hud.Root.Hud.Right.Visible, false, "the counters make room")
+				t.eq(w.gui.Hud.Root.Hud.Wall.Visible, false, "the menus make room")
 			end
 			local function text(row)
 				local out = ""
@@ -1030,8 +1223,8 @@ return {
 			t.ok(text(1):find("Maple", 1, true), "takes the lead: " .. text(1))
 			h:fire(board:FindFirstChild("RankingButton", true), "Activated")
 			h:advance(0.5)
-			t.eq(board.Panel.Rows.Visible, false, "folded")
-			t.ok(w.gui.Hud.Root.Hud.Right.Visible)
+			t.eq(board.Panel.Rows.Visible and board.Panel.Visible, false, "folded")
+			t.ok(w.gui.Hud.Root.Hud.Wall.Visible)
 			h:assertClean()
 		end
 	end,
@@ -1080,6 +1273,8 @@ return {
 		t.ok(not w.has("Hud", "Get Chambers"), "nothing to fix")
 		staff(1)
 		w.press("Hud", "Get Chambers")
+		w.h:advance(0.5)
+		t.eq(w.stall(), "shop")
 		t.ok(w.has("Windows", "Egg Chamber"), "the chambers tab")
 		w.h:assertClean()
 	end,
@@ -1325,6 +1520,11 @@ return {
 		w.h:input(roblox.Enum.KeyCode.X, "Begin")
 		w.h:advance(0.3)
 		t.ok(w.State.me.buildings["52"], "and X after C does not sell")
+		w.press("Overlay", "Keep") -- a dear one: X asks with the picture
+		w.h:input(roblox.Enum.KeyCode.X, "Begin")
+		w.h:advance(0.3)
+		t.ok(w.has("Overlay", "Sell this Mantis Shrine"), "every time")
+		w.press("Overlay", "Keep")
 		w.h:input(roblox.Enum.KeyCode.C, "Begin")
 		w.h:input(roblox.Enum.KeyCode.C, "Begin")
 		w.h:advance(0.5)

@@ -33,6 +33,7 @@ export type BuildingDef = {
 	limit: number?, -- max owned per colony
 	keep: boolean?, -- given once and never again, so it can be stashed but not sold
 	requires: string?, -- research id
+	prestige: number?, -- given by the prestige of this level and by nothing else; see Config/Rebirths
 	-- kind-specific
 	material: string?, -- forager
 	rate: number?, -- forager: units per 10 s with every job filled
@@ -54,7 +55,18 @@ export type MaterialDef = { id: string, name: string, price: number, color: Colo
 export type UnitClass = "infantry" | "heavy" | "flying" | "artillery" | "support" | "titan"
 -- What a unit nobody can buy with Sugar does beyond fighting; see Config/Units.
 export type Power = {
-	kind: "aura" | "mend" | "web" | "ambush" | "drain" | "raise" | "cloud" | "eclipse" | "champion",
+	kind: "aura"
+		| "mend"
+		| "web"
+		| "ambush"
+		| "drain"
+		| "raise"
+		| "cloud"
+		| "eclipse"
+		| "champion"
+		| "burn"
+		| "reborn"
+		| "pull",
 	name: string,
 	text: string, -- one sentence for its card
 	worth: number?, -- see Units.worth
@@ -69,6 +81,7 @@ export type Power = {
 	most: number?,
 	radius: number?,
 	every: number?,
+	speed: number?,
 }
 export type UnitDef = {
 	id: string,
@@ -193,7 +206,7 @@ export type EventDef = {
 	modifiers: { Modifier }, -- applied to every colony while active
 	marketShift: number, -- added to every price, 0.25 = +25%
 	boss: string?, -- unit id of the boss placed at the Picnic
-	drops: boolean?, -- Amber rains all over the yard, see Config/Bonus.shower
+	drops: boolean?, -- the Amber Rain, see Config/Rain
 	outposts: number?, -- event outposts held by enemies
 	sky: string, -- key into Models/World/Sky
 }
@@ -213,6 +226,7 @@ export type Building = {
 	worker: boolean, -- somebody works here
 	mutation: string?,
 	goods: { [string]: number }?, -- granary: what haulers brought in, by material, until its owner collects it
+	stays: boolean?, -- a copy of the permanent stash; see Logic/Permanent
 	work: number?, -- unfinished only: digger-seconds left at `lastTick`
 }
 
@@ -276,6 +290,7 @@ export type Profile = {
 	challenges: { claimed: { [string]: number }, best: { [string]: number }, day: number }, -- steps paid; see Config/Challenges; last UTC day counted
 	trial: Trial,
 	minigames: Minigames,
+	spells: { readyAt: number, cast: number }, -- when the next one can be cast, server time; how many ever were
 	bonus: { day: number, drops: number, land: boolean }, -- of UTC `day`: amber drops picked up, first capture paid
 	shop: ShopState,
 	armies: { [string]: ArmySlot }, -- "1".."4"
@@ -294,6 +309,15 @@ export type Profile = {
 	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
 	supercolony: SupercolonyMembership,
+	-- stats.earn and stats.build when it was last done, and the levels whose reward was handed out; see Logic/Prestige
+	prestige: { level: number, earned: number, built: number, paid: number },
+	eggs: { [string]: number }, -- queen eggs waiting to be hatched, by kind from Config/Eggs
+	groupGift: { readyAt: number, count: number }, -- the gift beside the gate, see Config/GroupGift; 0 = not started
+	well: { round: number, thrown: number, base: number }, -- coins thrown for Sugar until the restock at `round`, see Logic/Well
+	member: { day: number, was: boolean }, -- UTC day of the last gift for subscribers; whether the player was one last time
+	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash
+	dug: { [string]: number }, -- copies that were finished once and stand at once from then on; see Logic/Permanent
+	everBuilt: { [string]: boolean }, -- building ids of which any copy was ever finished; one picked at a prestige then counts as dug
 	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
 }
 
@@ -416,11 +440,14 @@ export type Derived = {
 	incomeMult: number, -- everything a sale is multiplied by besides the market price
 	friendBoost: number,
 	researchSlots: number,
+	member: boolean, -- subscribed to Roblox Plus or Premium, see Config/Members
+	giftGroup: number?, -- Roblox group the gift beside the gate is for; 0 = none needed (Studio), nil = no gift
 	admin: boolean?, -- the owner of the game, who may open the console; the server checks again at every request
 	noInvites: boolean?, -- Roblox forbids paid random items where this player lives, so no queen can be invited
 	queenSlots: number,
 	craftSlots: number,
 	queenLuck: number,
+	shopLuck: number, -- 1 = none; what the wishing well adds is not in it
 	landMult: number, -- for Grid.chunkPrice
 	carry: { [string]: number }, -- most the colony has of each material the foragers make, wherever it lies; see Economy.limit
 	storageCap: number, -- goods one granary makes room for
@@ -475,6 +502,8 @@ export type PublicPlot = {
 	protectedUntil: number?, -- a new player lives here; see Logic/Protection
 	level: number?, -- of a wild colony that has learned: 2 and up, see Config/Raids
 	beatenTill: number?, -- this base was beaten lately and has nothing to take until then
+	prestige: number?, -- how often its owner started over
+	member: boolean?, -- its owner subscribes to Roblox Plus or Premium
 	queens: { string }?, -- crowned ones, for everybody to see at the Queen's Court
 	land: { [string]: boolean },
 	buildings: { [string]: PublicBuilding },
@@ -495,13 +524,14 @@ export type PublicRaid = {
 	place: string, -- territory id
 	victim: string, -- owner id of the player it is against
 	by: string, -- "Amberjaw II"
+	level: number?, -- of the wild colony that sent it
 	slot: string?, -- plot of the wild colony that sent it; nil = wild ants
 	big: boolean,
 	arrives: number, -- when they get there, or climb out of the ground
-	loot: number?, -- 0..1 at a mound nobody defends: at 1 they make off with goods
 }
 export type LeaderRow = {
 	name: string,
+	prestige: number?, -- how often they started over
 	sugar: number,
 	kills: number,
 	conquered: number,
@@ -518,6 +548,13 @@ export type WorldState = {
 	allies: { [string]: { [string]: boolean } }, -- symmetric
 	raids: { [string]: PublicRaid }, -- on their way to a player, or there
 	leaders: { [string]: LeaderRow },
+	rain: RainState?, -- while the Amber Rain falls
+	well: WellState,
 }
+-- The wishing well: coins of the whole yard since the last restock, and who threw the last one (user id, name).
+export type WellState = { coins: number, by: string?, name: string? }
+-- Worth of the tokens the yard has collected, and wants to; the best collectors, best first.
+export type RainState = { goal: number, total: number, top: { RainRow } }
+export type RainRow = { id: string, name: string, tokens: number }
 
 return nil

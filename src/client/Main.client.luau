@@ -16,14 +16,21 @@ local ORDER = {
 	"PlacementController",
 	"SoundController",
 	"UIController",
+	"SpellController",
+	"WatchController",
 	"TutorialController",
 	"TrackController",
+	"WarController",
+	"AttackController",
 	"WalkController",
 	"TipsController",
+	"EventController",
+	"PassController",
 	"NoticeController",
 	"RaidController",
 	"TrialController",
 	"GameController",
+	"OfflineController",
 }
 
 local loaded: { any } = {}

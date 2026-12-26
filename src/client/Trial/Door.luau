@@ -9,7 +9,7 @@ local Config = require(Shared.Config.Trial)
 local Queens = require(Shared.Config.Queens)
 local Logic = require(Shared.Logic.Trial)
 local State = require(Client.State)
-local Cards = require(UI.Cards)
+local Art = require(UI.Art)
 local Icons = require(UI.Icons)
 local Popups = require(UI.Popups)
 local Theme = require(UI.Theme)
@@ -37,64 +37,53 @@ end
 
 local function picker(body: Frame, chosen: string, choose: (string) -> ())
 	local queen, ability = Queens.byId[chosen], Config.abilities[chosen]
-	local tint = Cards.tint(queen.rarity)
 	local side = 170
-	Ui.frame({
+	local label = Art.label(queen.rarity, {
 		Name = "Portrait",
-		Size = UDim2.fromOffset(side, side),
-		BackgroundColor3 = Theme.white,
+		Size = UDim2.new(1, 0, 0, side),
 		Parent = body,
-	}, {
-		Ui.corner(20),
-		Ui.stroke(4),
-		Ui.gradient(Ui.shade(tint, 0.2), Ui.shade(tint, -0.45)),
-		Icons.queen(chosen, {
-			Position = UDim2.fromOffset(6, 6),
-			Size = UDim2.new(1, -12, 1, -12),
-			ZIndex = 2,
-		}),
 	})
-	local left = side + 20
-	Ui.fit(`{queen.name}, {queen.title}`, 34, {
-		Position = UDim2.fromOffset(left, 0),
-		Size = UDim2.new(1, -left, 0, 40),
-		TextColor3 = Ui.shade(tint, 0.55),
-		Parent = body,
-	}, 3.5)
-	Icons.at(ability.icon, 58, { Position = UDim2.fromOffset(left, 48), Parent = body })
-	Ui.fit(ability.name, 30, {
-		Name = "Ability",
-		Position = UDim2.fromOffset(left + 68, 58),
-		Size = UDim2.new(1, -left - 68, 0, 36),
-		TextColor3 = Theme.spark,
-		Parent = body,
-	}, 3)
-	Ui.label(ability.text, 24, {
-		Position = UDim2.fromOffset(left, 108),
-		Size = UDim2.new(1, -left, 0, 62),
-		TextWrapped = true,
-		TextTruncate = Enum.TextTruncate.None,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Parent = body,
-	}, 2.5)
-	local mine = Door.court(State.me)
-	if #mine == 0 then
-		Ui.label(
-			"You have no queen yet, so she helps you today. Get a queen of your own and she can fight here too!",
-			25,
-			{
-				Name = "Lent",
-				Position = UDim2.fromOffset(10, side + 18),
-				Size = UDim2.new(1, -20, 0, 80),
-				TextWrapped = true,
-				TextTruncate = Enum.TextTruncate.None,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextColor3 = Theme.spark,
-				Parent = body,
-			},
-			2.5
-		)
+	local wide = 156
+	Art.print(queen.rarity, wide, side - 32, 34, {
+		Position = UDim2.fromOffset(16, 16),
+		ZIndex = 2,
+		Parent = label.root,
+	})
+	Icons.queen(chosen, {
+		Position = UDim2.fromOffset(16, 18),
+		Size = UDim2.fromOffset(wide, side - 46),
+		ZIndex = 3,
+		Parent = label.root,
+	}, nil, wide / (side - 46))
+	local left = wide + 32
+	local function line(
+		name: string,
+		text: string,
+		size: number,
+		x: number,
+		y: number,
+		h: number,
+		color: Color3
+	)
+		Ui.fit(text, size, {
+			Name = name,
+			Position = UDim2.fromOffset(x, y),
+			Size = UDim2.new(1, -x - 18, 0, h),
+			TextColor3 = color,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			ZIndex = 3,
+			Parent = label.root,
+		})
 	end
+	line("Queen", `{queen.name}, {queen.title}`, 32, left, 16, 38, label.ink)
+	Art.rule(label.ink, {
+		Position = UDim2.fromOffset(left, 58),
+		Size = UDim2.new(1, -left - 18, 0, 2),
+		Parent = label.root,
+	})
+	Icons.at(ability.icon, 44, { Position = UDim2.fromOffset(left, 65), ZIndex = 3, Parent = label.root })
+	line("Ability", ability.name, 27, left + 54, 70, 34, Theme.labelRed)
+	line("Does", ability.text, 22, left, 111, 44, Theme.ink)
 	local row = Ui.scroll({
 		Name = "Court",
 		Position = UDim2.fromOffset(0, side + 10),
@@ -102,11 +91,10 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 6,
-		Visible = #mine > 0,
 		Parent = body,
 	}, { Ui.list("x", 10), Ui.pad(5, 6, 9, 6) })
-	for i, id in mine do
-		local color = Cards.tint(Queens.byId[id].rarity)
+	for i, id in Door.court(State.me) do
+		local rarity = Queens.byId[id].rarity
 		local _, tile = Ui.pressable({
 			Name = id,
 			LayoutOrder = i,
@@ -115,16 +103,15 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 		}, function()
 			choose(id)
 		end)
-		Ui.frame({
+		local face = Ui.frame({
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.white,
 			Parent = tile,
-		}, {
-			Ui.corner(14),
-			if id == chosen then Ui.stroke(5, Theme.spark) else Ui.stroke(3),
-			Ui.gradient(Ui.shade(color, 0.1), Ui.shade(color, -0.45)),
-			Icons.queen(id, { Size = UDim2.fromScale(1, 1), ZIndex = 2 }),
+		}, { if id == chosen then Ui.stroke(7, Theme.labelRed) else Ui.stroke(3, Theme.ink) })
+		Icons.queen(id, {
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 3,
+			Parent = Art.print(rarity, 80, 78, 18, { Parent = face }, false),
 		})
 	end
 	local start = Logic.standing(State.me.derived.power)
@@ -136,18 +123,19 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 		22,
 		{
 			Name = "Army",
+			TextColor3 = Theme.ink,
 			Position = UDim2.fromOffset(0, side + 108),
 			Size = UDim2.new(1, 0, 0, 28),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
-		},
-		2
+		}
 	)
 end
 
--- `enter` gets the queen to go in with.
+-- `enter` gets the queen to go in with. Without a queen there is no way in.
 function Door.open(enter: (string) -> ())
-	if close then
+	local chosen = Door.court(State.me)[1]
+	if close or not chosen then
 		return
 	end
 	local gui = Instance.new("ScreenGui")
@@ -164,7 +152,6 @@ function Door.open(enter: (string) -> ())
 		{ Name = "Root", Size = UDim2.fromScale(1 / View.scale, 1 / View.scale), Parent = gui },
 		{ scale }
 	)
-	local chosen = Door.court(State.me)[1] or Config.LENT
 	local drop: (() -> ())? = nil
 	local function shut()
 		if drop then
@@ -176,8 +163,9 @@ function Door.open(enter: (string) -> ())
 	close = shut
 	local body, footer, fold = Popups.dialog(root, Config.NAME, "trial", 316, nil, { width = 680 })
 	drop = fold
+	Art.paper(body, "Legendary", Vector2.new(0.2, 0.35))
 	local size = UDim2.fromOffset(220, View.touch)
-	Ui.button("Not now", "bark", { Name = "Back", LayoutOrder = 1, Size = size, Parent = footer }, shut)
+	Ui.button("Not now", "paper", { Name = "Back", LayoutOrder = 1, Size = size, Parent = footer }, shut)
 	local function refresh()
 		local row = body:FindFirstChild("Court") :: any
 		local at = if row then row.CanvasPosition else nil
@@ -194,7 +182,7 @@ function Door.open(enter: (string) -> ())
 	Popups.selectOnGamepad(
 		Ui.button(
 			"Fight!",
-			"leaf",
+			"print",
 			{ Name = "Glint", LayoutOrder = 2, Size = size, Parent = footer },
 			function()
 				shut()

@@ -40,6 +40,7 @@ local Bots = {
 
 	-- Strength. The first colony is measured against the weakest player here, the others against the average.
 	MIN_REFERENCE = 150, -- what the tutorial leaves you with: a Guard Ant and two Soldier Ants
+	LEAST = 112, -- about what wins a Twig Camp from the wild: with less it would hold no land to fight over
 	TUNE = { 0.25, 3 }, -- how far soldiers may differ from the catalogue to match the target
 	RETUNE = 0.08, -- smaller changes than this are not worth it
 	UPGRADE = 1.5, -- a target this far above the catalogue strength of its barracks: replace the weakest one
@@ -47,7 +48,7 @@ local Bots = {
 	SOLDIER_CAP = 14, -- far below a player's
 
 	-- Building
-	DIG_WORK = { 12, 45 }, -- digger-seconds, whatever the catalogue says; two or three diggers share it
+	DIG_WORK = { 30, 115 }, -- digger-seconds, whatever the catalogue says; all five diggers share it
 	DIG_FIRST = 4,
 	DIG_GAPS = {
 		{ count = 7, gap = { 7, 15 } },
@@ -74,6 +75,10 @@ local Bots = {
 	MOUND_BONUS = { floor = 1000, minutes = 4 } :: Bonus,
 	BONUS_GAP = 180,
 	BONUS_PER_HOUR = 4,
+
+	-- A colony of the top level (Raids.level.MOST) whose mound a player takes is gone from this yard for good. Its plot
+	-- stays free of wild colonies this long, and there is one fewer of them; whoever comes then is a stranger of level I.
+	wiped = { EMPTY = 1800, bonus = { floor = 5000, minutes = 20 } :: Bonus },
 
 	tempers = {} :: { Temper },
 	names = {
@@ -119,12 +124,12 @@ Bots.tempers = {
 	},
 }
 
--- "Wild Amberjaw Colony", and "Wild Amberjaw II" once it has learned something.
+-- "Wild Amberjaw II": the level is part of the name, so every message about it tells how strong it is.
 function Bots.colonyName(name: string, level: number): string
-	return if level > 1 then `Wild {Bots.shortName(name, level)}` else `Wild {name} Colony`
+	return `Wild {Bots.shortName(name, level)}`
 end
 
 function Bots.shortName(name: string, level: number): string
-	return if level > 1 then `{name} {Raids.numerals[level]}` else name
+	return `{name} {Raids.numerals[level]}`
 end
 return Bots

@@ -47,9 +47,11 @@ type State = {
 	left: { [string]: number }, -- owner ids that gave it up -> when they may take it again
 	from: string?, -- whose flag was taken down by force, until the next one flies or the garrison is back
 	fallen: { [string]: { count: number, at: number } }, -- killer -> soldiers its holder lost here, and when the last one
+	attacks: { [string]: Attack }, -- colonies that lost soldiers over this wild place, until their armies leave
 	gift: string?, -- who gave it up, while neither its garrison nor an attacker has made it a fight again
 }
 type Siege = { now: number, most: number, air: number } -- strength; `air` = share of it that flies
+type Attack = { party: { Unit }, size: number, told: boolean } -- who was sent, how many; those who hatch later don't count
 type Crowd = { [string]: number } -- owner id -> units standing in the zone
 type Force = { dps: number, health: number, flying: number } -- soldiers added up; `flying` = the fliers' health
 
@@ -62,7 +64,6 @@ local TerritoryService = {}
 local sim = UnitService.sim
 local states: { [string]: State } = {}
 local list: { State } = {}
-local alarms: { [string]: boolean } = {} -- colonies whose own mound raiders are heading for
 local rng = Random.new()
 
 for _, def in Territories.list do
@@ -87,6 +88,7 @@ for _, def in Territories.list do
 		refused = {},
 		left = {},
 		fallen = {},
+		attacks = {},
 	}
 	states[def.id] = state
 	table.insert(list, state)
@@ -464,11 +466,6 @@ end
 
 ---------------------------------------------------------------- raids, for RaidService
 
--- Calls the resting soldiers of a colony onto its mound for as long as raiders are on their way there.
-function TerritoryService.alarm(id: string, on: boolean)
-	alarms[id] = (if on then true else nil) :: any
-end
-
 -- What a player's colony could field at its best lately, and how much of it flies.
 function TerritoryService.peak(id: string): (number, number)
 	local peak = peaks[id]
@@ -558,10 +555,10 @@ local function barred(state: State, id: string): string?
 		return "gone" -- its armies were called home; the rest is only passing through
 	end
 	if TerritoryService.countHeld(id) >= math.floor(colony:stat("conquer.cap")) then
-		return "You can't hold more land. Give one up in the war room to take this!"
+		return "You can't hold more land. Give one up in Army to take this!"
 	end
 	if capturingElsewhere(state, id) >= math.floor(colony:stat("conquer.points")) then
-		return "Your colony is busy claiming another territory"
+		return "You are already capturing another place"
 	end
 	return nil
 end
@@ -629,7 +626,7 @@ local function finish(state: State, winner: string)
 	if host and state.def.kind == "Home" then
 		place = host.data.identity.name
 		host:toast(
-			"bad",
+			"war",
 			`{nameOf(winner)} has taken over your mound. March soldiers to its centre to win it back!`
 		)
 	end
@@ -658,10 +655,10 @@ local function lower(state: State, by: string)
 		put(state, "capturer", nil)
 		host:toast("good", "Your mound is yours again!")
 		if loser then
-			loser:toast("bad", `{nameOf(by)} drove you out of their mound`)
+			loser:toast("war", `{nameOf(by)} drove you out of their mound`)
 		end
 	elseif loser then
-		loser:toast("bad", `{nameOf(by)} took down your flag at {state.def.name}`)
+		loser:toast("war", `{nameOf(by)} took down your flag at {state.def.name}`)
 	end
 end
 
@@ -671,6 +668,12 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 		crew += count
 	end
 	local step = dt / state.kind.captureTime * flagSpeed(leader, crew)
+	local newcomer = if state.wild and state.def.kind == "TwigCamp"
+		then ColonyService.resident(leader)
+		else nil
+	if newcomer and not newcomer.wild and (newcomer.data.stats.capture or 0) == 0 then
+		step *= Territories.FIRST_FLAG
+	end
 	local pub = state.pub
 	if pub.owner then
 		if pub.capturer ~= leader then
@@ -679,7 +682,7 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 			local raider = ColonyService.resident(leader)
 			if owner and not (raider and raider.wild) then -- raids are announced by RaidService
 				local place = if state.def.kind == "Home" then "the mound you occupy" else state.def.name
-				owner:toast("bad", `{nameOf(leader)} is attacking {place}!`)
+				owner:toast("war", `{nameOf(leader)} is attacking {place}!`)
 			end
 		end
 		put(state, "progress", math.max(0, pub.progress - step))
@@ -696,7 +699,7 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 		put(state, "capturer", leader)
 		local host = resident(state)
 		if host and state.def.kind == "Home" then
-			host:toast("bad", `{nameOf(leader)} is raiding your mound!`)
+			host:toast("war", `{nameOf(leader)} is raiding your mound!`)
 		end
 	end
 	put(state, "progress", math.min(1, pub.progress + step))
@@ -718,7 +721,7 @@ local function reclaim(state: State, dt: number)
 		setOwner(state, nil)
 		garrison(state)
 		if loser then
-			loser:toast("bad", `The wild ants took back {state.def.name}`)
+			loser:toast("war", `The wild ants took back {state.def.name}`)
 		end
 	end
 end
@@ -896,6 +899,46 @@ local function update(
 	end
 end
 
+-- The first soldier lost over a wild place: from now on see whether the others live.
+local function mourn(state: State, id: string)
+	local colony = ColonyService.byId(id)
+	if state.attacks[id] or state.pub.owner or state.def.kind == "Home" or not colony or colony.wild then
+		return
+	end
+	local party: { Unit } = {}
+	for _, u in sim.units do
+		if u.alive and u.owner == id and u.goal == state.zone and not u.conjured and not u.master then
+			table.insert(party, u)
+		end
+	end
+	state.attacks[id] = { party = party, size = #party + 1, told = false }
+end
+
+-- Tells a colony when nearly everyone it sent to a wild place has fallen, once per attack.
+local function grieve(state: State)
+	for id, attack in state.attacks do
+		local colony = ColonyService.byId(id)
+		local ordered = false
+		if colony and not state.pub.owner then
+			for _, army in colony.data.armies do
+				ordered = ordered or army.target == state.def.id
+			end
+		end
+		if not colony or not ordered then
+			state.attacks[id] = nil
+		elseif not attack.told and attack.size > 1 and state.guardCount > 0 then
+			local left = 0
+			for _, u in attack.party do
+				left += if u.alive then 1 else 0
+			end
+			if left <= attack.size * WAR.BEATEN then
+				attack.told = true
+				colony:effect("beaten", { territory = state.def.id })
+			end
+		end
+	end
+end
+
 local function step(dt: number)
 	local armies: { [string]: { [string]: Force } } = {}
 	local crowds: { [string]: Crowd } = {}
@@ -903,7 +946,7 @@ local function step(dt: number)
 	local intruders: { [string]: number } = {}
 	for _, u in sim.units do
 		local zone = u.zone
-		if not u.alive then
+		if not u.alive or u.conjured then
 			continue
 		end
 		local goal = u.goal
@@ -938,13 +981,11 @@ local function step(dt: number)
 			end
 		end
 		local id = state.def.id
+		grieve(state)
 		update(state, crowds[id] or {}, enemies[id] or 0, armies[id], intruders[id] or 0, dt)
 		local host = if state.def.kind == "Home" then resident(state) else nil
 		if host then
-			UnitService.setRally(
-				host,
-				state.pub.owner ~= nil or state.pub.capturer ~= nil or alarms[host.id] == true
-			)
+			UnitService.setRally(host, state.pub.owner ~= nil or state.pub.capturer ~= nil)
 		end
 	end
 end
@@ -985,7 +1026,7 @@ function TerritoryService.canTarget(colony: Colony, id: string, defy: boolean?):
 		end
 	end
 	if not defy and sim.shielded[colony.id] and Protection.isAttack(World.root, colony.id, id) then
-		return false, "Attacking a player ends your protection"
+		return false, Protection.ENDS
 	end
 	return true
 end
@@ -998,6 +1039,10 @@ function TerritoryService.Init()
 			local row = at.fallen[killer]
 			local before = if row and now - row.at < WAR.FOUGHT then row.count else 0
 			at.fallen[killer] = { count = before + 1, at = now }
+		end
+		local besieged = if u.player and u.goal and not u.conjured then states[u.goal.id] else nil
+		if besieged then -- not one of an event's outposts
+			mourn(besieged, u.owner)
 		end
 		if u.owner == "neutral" and u.goal then
 			local state = states[u.goal.id]

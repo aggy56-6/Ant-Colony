@@ -214,14 +214,28 @@ local styles: { [Sky.Particles]: { Style } } = {
 		{
 			texture = SPARKLE,
 			color = Kit.rgb(255, 176, 52),
-			size = 0.9,
-			rate = 30,
-			life = 3,
-			velocity = V(-2, -22, 1),
-			spread = 8,
+			size = 0.8,
+			rate = 90,
+			life = 1.6,
+			velocity = V(-3, -48, 1),
+			spread = 4,
 			height = 4,
+			squash = 2,
 			glow = 0.9,
 			fade = 0,
+		},
+		{
+			texture = SMOKE,
+			color = Kit.rgb(255, 162, 52),
+			size = 18, -- banks of fog between the camera and the ground
+			rate = 6,
+			life = 9,
+			velocity = V(5, 0.4, 2),
+			spread = 15,
+			height = -8,
+			squash = 0,
+			glow = 0.3,
+			fade = 0.87,
 		},
 	},
 	pollen = {
@@ -328,15 +342,20 @@ local function apply(sky: Sky.Sky, seconds: number)
 	end
 end
 
--- At night the light is always the night's; an event only brings its rain, embers or lightning.
+-- At night the light is the night's and an event only brings its rain, embers or lightning, unless it has a night of its own.
 local nights: { [Sky.Sky]: Sky.Sky } = { [Sky.sunny] = Sky.night }
 local function nightOf(sky: Sky.Sky): Sky.Sky
 	local known = nights[sky]
 	if known then
 		return known
 	end
-	local made = table.clone(Sky.night)
-	made.particles, made.lightning = sky.particles, sky.lightning
+	local made: Sky.Sky
+	if sky.night then
+		made = Sky[sky.night]
+	else
+		made = table.clone(Sky.night)
+		made.particles, made.lightning = sky.particles, sky.lightning
+	end
 	nights[sky] = made
 	return made
 end

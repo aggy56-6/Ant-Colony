@@ -1,5 +1,7 @@
 --!strict
--- The building card used by the shop, stash, night market and rewards.
+-- The card for everything that has a price: a den in the colour of its rarity with the thing standing in the light, and
+-- under it, straight on the earth, its name, one line of what it does and the buttons. Used by the shop, the stash, the
+-- merchant and the night market for buildings, and by the Honey Pot for packs, boosts and passes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
@@ -7,47 +9,100 @@ local State = require(Client.State)
 local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Types = require(Shared.Types)
+local Well = require(Shared.Logic.Well)
+local Format = require(Shared.Util.Format)
+local Bridge = require(script.Parent.Parent.Bridge)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Kinds = require(script.Parent.Kinds)
+local Letters = require(script.Parent.Letters)
+local Marks = require(script.Parent.Marks)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
-local Scenery = require(script.Parent.Scenery)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
+local Window = require(script.Parent.Window)
 
 export type Card = {
-	root: Frame,
+	root: Frame, -- may be given another width
+	den: Frame,
+	title: TextLabel,
 	footer: Frame, -- holds the action buttons, View.touch high
-	setBadge: (string?, Color3?) -> (), -- top right, e.g. stock
-	setPitch: (string) -> (), -- the line that sells it, made for this player
-	setStamp: (string?, string?, string?) -> (), -- why it cannot be had: words, tone, and a line underneath
+	setCorner: (string?) -> (), -- top right in the den, e.g. stock
+	setLine: (string) -> (), -- what it does
+	setFloor: (string?, string?) -> (), -- on the dark floor: words and an icon
+	setState: (string?) -> (), -- why it cannot be had: takes the place of the floor's words, and the light goes out
+	setAside: (string?) -> (), -- on a flag at the right of the name, for the card that stands out
+	setProgress: (number?) -> (), -- a line at the foot of the den
+	setWall: (Color3?) -> (), -- a bright wall round the den, for the same and for great finds
 	cheer: (string) -> (), -- jumps and spins, with a word flying up
 }
+export type Look = {
+	picture: GuiObject, -- sized and placed by the card
+	color: Color3,
+	word: string?, -- top left in the den
+	name: string,
+	line: string?,
+	lines: number?, -- pixels kept for that line, see Cards.lines
+	width: number,
+	height: number,
+	order: number?,
+	small: boolean?, -- one of many: a smaller name and a lower floor
+	size: number?, -- of the picture, as a share of what there is room for
+}
 
-local SHINY = { Rare = true, Epic = true, Legendary = true } :: { [string]: boolean }
-local SPARKLES =
-	{ Epic = 2, Legendary = 3, Mythic = 4, Secret = 4, Divine = 5, Titan = 5 } :: { [string]: number }
-local RAINBOW = { Mythic = true, Secret = true, Divine = true, Titan = true } :: { [string]: boolean }
--- Rarity colours as cards wear them. Common is grey everywhere else, which looks switched off at this size.
-local TINT =
-	{ Common = Color3.fromRGB(150, 172, 222), Secret = Color3.fromRGB(92, 84, 128) } :: { [string]: Color3 }
+-- The rarities of Config, as they look on a wall of earth. Rebirth is no rarity but a page of the Index.
+local TINT = {
+	Common = Color3.fromRGB(116, 124, 134),
+	Uncommon = Color3.fromRGB(90, 142, 74),
+	Rare = Color3.fromRGB(63, 122, 184),
+	Epic = Color3.fromRGB(127, 79, 168),
+	Legendary = Color3.fromRGB(205, 128, 36),
+	Mythic = Color3.fromRGB(182, 52, 74),
+	Secret = Color3.fromRGB(80, 86, 150),
+	Divine = Color3.fromRGB(212, 194, 134),
+	Titan = Color3.fromRGB(34, 134, 120),
+	Rebirth = Color3.fromRGB(196, 88, 44),
+} :: { [string]: Color3 }
+-- For what has no rarity: packs and passes, one after the other.
+local ROW = { "Uncommon", "Mythic", "Rare", "Legendary", "Epic", "Titan" }
 local GAP = 14
-local PAD = 9
+local WALL = 4 -- the den's wall, outside of it
 
 local Cards = { gap = GAP }
 
 function Cards.tint(rarity: string): Color3
 	return TINT[rarity] or Rarity.color[rarity]
 end
+-- Words straight on that colour: dark ones on the pale walls.
+function Cards.on(color: Color3): Color3
+	return if color.R * 0.3 + color.G * 0.59 + color.B * 0.11 > 0.66 then Theme.ink else Theme.text
+end
+-- For places without a den, on something dark: the rarity as a word in its colour, and as a solid band beside a picture.
+function Cards.word(rarity: string, size: number, props: Ui.Props?): TextLabel
+	return Ui.apply(
+		Ui.fit(rarity, size, { Name = "Rarity", TextColor3 = Ui.shade(Cards.tint(rarity), 0.35) }),
+		props
+	)
+end
+function Cards.band(rarity: string, props: Ui.Props?): Frame
+	return Ui.apply(
+		Ui.frame({ Name = "Band", Size = UDim2.new(0, 8, 1, 0), BackgroundColor3 = Cards.tint(rarity) }),
+		props
+	)
+end
+function Cards.color(n: number): Color3
+	return TINT[ROW[(n - 1) % #ROW + 1]]
+end
 function Cards.colonyColor(): Color3
 	return Palette.colony[State.me.identity.color] or Palette.colony[1]
 end
 
 function Cards.height(): number
-	return View.touch + 200
+	return View.touch + (if View.compact then 272 else 226)
 end
 -- How wide each of `columns` cards is in a list this wide.
 function Cards.width(room: number, columns: number): number
@@ -55,228 +110,295 @@ function Cards.width(room: number, columns: number): number
 end
 -- Grid cell that fills `width` with cards about 240 wide.
 function Cards.layout(width: number): (Instance, number)
-	local cell = Cards.width(width, math.max(2, math.floor((width + GAP) / 244)))
+	local cell = Cards.width(width, math.max(2, math.floor((width + GAP) / 224)))
 	return Ui.grid(UDim2.fromOffset(cell, Cards.height()), GAP), cell
 end
 
--- `wide` puts the picture beside the words, for the finds that deserve more room.
-function Cards.building(def: Types.BuildingDef, order: number, width: number, wide: boolean?): Card
-	local color = Cards.tint(def.rarity)
-	local best = RAINBOW[def.rarity] == true
-	local height = Cards.height()
-	local wellWidth = if wide then math.floor(width * 0.46) else width - PAD * 2
-	local wellHeight = if wide then height - PAD * 2 else 116
-	-- What a special building does says more than any number. Its sentence may need several lines: the picture makes room.
-	local plain = not wide and def.kind == "special" and not def.material
-	local sentence = if plain
-		then def.desc
-		elseif def.material or def.unit then ""
-		else Facts.headline(def).text
-	local chipRoom = if wide then width * 0.54 - 68 else width - PAD * 2 - 40
-	local chipHeight = math.clamp(Ui.room(sentence, chipRoom, "body") + 7, 29, if wide then 64 else 90)
-	wellHeight -= if wide then 0 else chipHeight - 29
-	local textX = if wide then PAD + wellWidth + 12 else PAD + 2
-	local textY = if wide then PAD + 4 else PAD + wellHeight + 5
-	local textWidth = width - textX - PAD
-
-	local well = Ui.frame({
-		Name = "Well",
-		Position = UDim2.fromOffset(PAD, PAD),
-		Size = UDim2.fromOffset(wellWidth, wellHeight),
-		BackgroundColor3 = Theme.white,
-	}, {
-		Ui.corner(13),
-		Ui.stroke(3, Ui.shade(color, -0.7)),
-		Ui.gradient(Ui.shade(color, -0.12), Ui.shade(color, -0.6)),
-	})
-	if not Motion.plain then
-		Scenery.rays(
-			Ui.shade(color, 0.22),
-			wellWidth / wellHeight,
-			13,
-			Vector2.new(0.5, 0.55),
-			if best then 0.02 else nil,
-			{ Parent = well }
-		)
+local function lineSize(): number
+	return if View.compact then 24 else 18
+end
+-- Pixels that the longest of these lines needs on a card this wide.
+function Cards.lines(texts: { string }, width: number): number
+	local size = if View.compact then 21 else 17 -- a sentence may be a little smaller than a few words
+	local most = lineSize() + 3
+	for _, text in texts do
+		local lines = TextFit.lines(text, size, (width - 4) * TextFit.WIDE)
+		most = math.max(most, math.ceil(lines * size / TextFit.TALL) + 2)
 	end
-	Art.stand(color, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, if wide then -22 else -5),
-		Size = UDim2.new(0, math.min(wellWidth - 24, if wide then 220 else 150), 0, if wide then 40 else 28),
-		Parent = well,
-	})
-	local badge, badgeText = Ui.pill("", 21, Theme.soil, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = if wide then UDim2.fromOffset(PAD + wellWidth + 2, 3) else UDim2.new(1, -4, 0, 3),
-		Visible = false,
-		ZIndex = 6,
-	})
-	-- Larger than its window, so the roof pokes out over the frame.
-	local grow = Instance.new("UIScale")
-	local model = Model3D.building(def.id, Cards.colonyColor(), {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromOffset(PAD + wellWidth / 2, PAD + wellHeight + (if wide then -14 else 4)),
-		Size = UDim2.fromOffset(wellWidth, if wide then math.min(wellHeight, wellWidth) else wellHeight + 12),
-		ZIndex = 3,
-	}, {
-		aspect = wellWidth / (if wide then math.min(wellHeight, wellWidth) else wellHeight + 12),
-		zoom = 1.12,
-		outline = if Motion.plain or (View.compact and not wide) then nil else 0.045,
-	})
-	grow.Parent = model
+	return math.min(most, if View.compact then 92 else 75)
+end
 
-	local stamp, stampText = Art.stamp("berry", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 0, 0, PAD + wellHeight * (if wide then 0.76 else 0.7)),
-		Size = UDim2.new(0, if wide then wellWidth + PAD + 2 else width, 0, 38),
+-- A currency on a button: its mark in the inks that suit the button's colour. Returns what sets that.
+function Cards.coin(currency: string, size: number, props: Ui.Props?): (Frame, (boolean) -> ())
+	local dark = Marks.at(currency, size, nil, { Theme.ink, Theme.clay, Theme.clay })
+	local light = Marks.at(currency, size)
+	local root = Ui.apply(
+		Ui.frame({ Name = "Coin", Size = UDim2.fromOffset(size, size) }, { dark :: any, light }),
+		props
+	)
+	local function set(bright: boolean) -- is the button a bright one?
+		dark.Visible, light.Visible = bright, not bright
+	end
+	set(true)
+	return root, set
+end
+
+-- Where the title of a window ends, from the left edge of its body. `rail`: has it tabs?
+function Cards.beside(ctx: Window.Context, rail: boolean, title: string): number
+	local wide = ctx.width + (if rail then 208 else 36)
+	local corner = 28
+	if View.compact and View.jump > 0 then -- Roblox's own buttons push it aside, see Window
+		corner =
+			math.max(corner, (116 / View.scale - (View.width - wide * View.windowZoom) / 2) / View.windowZoom)
+	end
+	return corner + Letters.width(title, 42) + 18 - (if rail then 196 else 24)
+end
+
+export type Strip = {
+	root: Frame,
+	label: TextLabel,
+	color: (Color3) -> (),
+	picture: (string, () -> GuiObject) -> (), -- changes only with the key
+	fill: (number?, Color3?) -> (), -- a line along its foot, 0 to 1
+}
+-- One line that says something: a slab in a colour of its own, its picture in a dark hole at the left, words beside it.
+function Cards.strip(icon: string?, color: Color3, height: number, props: Ui.Props, size: number?): Strip
+	local hole = Ui.frame({
+		Name = "Hole",
+		Position = UDim2.fromOffset(3, 3),
+		Size = UDim2.fromOffset(height + 4, height - 6),
+		BackgroundColor3 = Ui.shade(color, -0.45),
+	})
+	local slab = Ui.slab(color, 5)
+	local label = Ui.fit("", size or 21, {
+		Position = UDim2.fromOffset(height + 14, 2),
+		Size = UDim2.new(1, -height - 20, 1, -6),
+		TextColor3 = Theme.light,
+	})
+	local line = Ui.frame({
+		Name = "Fill",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, height + 12, 1, -2),
+		Size = UDim2.fromOffset(0, 4),
+		BackgroundColor3 = Theme.amber,
+		Visible = false,
+	})
+	local root = Ui.frame({ Name = "Strip", Size = UDim2.new(1, 0, 0, height) }, {
+		slab :: any,
+		hole,
+		label,
+		line,
+	})
+	local shown = ""
+	local strip: Strip = {
+		root = root,
+		label = label,
+		color = function(value)
+			slab.BackgroundColor3 = value
+			hole.BackgroundColor3 = Ui.shade(value, -0.45)
+		end,
+		picture = function(key, make)
+			if key ~= shown then
+				shown = key
+				Ui.clear(hole)
+				Ui.apply(make(), {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromOffset(height, height),
+					ZIndex = 3,
+					Parent = hole,
+				})
+			end
+		end,
+		fill = function(share, ink)
+			line.Visible = share ~= nil
+			local s = math.clamp(share or 0, 0, 1)
+			line.Size = UDim2.new(s, -(height + 18) * s, 0, 4)
+			line.BackgroundColor3 = ink or Theme.amber
+		end,
+	}
+	if icon then
+		strip.picture(icon, function()
+			return Icons.view(icon, nil, 0.04)
+		end)
+	end
+	Ui.apply(root, props)
+	return strip
+end
+
+-- A clock in the sky, between the title and the money. `read` gives its words and how far it is, 0 to 1.
+function Cards.clock(ctx: Window.Context, rail: boolean, title: string, read: () -> (string, number))
+	local left = Cards.beside(ctx, rail, title)
+	local right = ctx.width + 12 - 378
+	local strip = Cards.strip("clock", Theme.tones.dew.lip, 40, {
+		Name = "Clock",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(right, -81),
+		Size = UDim2.fromOffset(math.min(236, right - left), 40),
+		Parent = ctx.body,
+	})
+	ctx.tick(function()
+		local text, share = read()
+		strip.label.Text = text
+		strip.fill(share)
+	end)
+end
+
+-- A second line on a buy button for what cannot be paid yet: how much is missing. Nil takes it away.
+function Cards.short(button: Ui.Button): (number?) -> ()
+	local row = button.label.Parent :: Frame
+	local line = Ui.fit("", 17, {
+		Name = "Short",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -2),
+		Size = UDim2.new(1, -8, 0, if View.compact then 25 else 18),
+		TextColor3 = Theme.textDim,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,
 		ZIndex = 5,
+		Parent = button.face,
 	})
-	local under = Ui.fit("", 19, {
-		Position = UDim2.new(0, 34, 1, 5),
-		Size = UDim2.new(1, -40, 0, 22),
-		ZIndex = 5,
-		Parent = stamp,
-	}, 2.5)
-	local lock = Icons.at("lock", 28, { Position = UDim2.new(0, 4, 1, 1), ZIndex = 6, Parent = stamp })
+	return function(missing: number?)
+		line.Visible = missing ~= nil
+		line.Text = if missing then `Need {Format.short(math.ceil(missing))} more` else ""
+		row.Size = UDim2.new(1, 0, 1, if missing then -line.Size.Y.Offset + 3 else 0)
+	end
+end
+
+-- "What?" on the building whose sentence is not enough: the whole story, before anyone pays for it.
+function Cards.explain(def: Types.BuildingDef, props: Ui.Props)
+	if def.tag == "mutate" then
+		local button = Ui.button("What?", "dew", {
+			Name = "Mutations",
+			Size = UDim2.fromOffset(
+				if View.compact then 110 else 78,
+				if View.compact then View.touch else 38
+			),
+			TextSize = 22,
+		}, function()
+			Bridge.mutations:Fire()
+		end)
+		Ui.apply(button.root, props)
+	end
+end
+
+function Cards.new(o: Look): Card
+	local compact = View.compact
+	local LOW = if o.small then 16 elseif compact then 38 else 28 -- the floor
+	local NAME = if o.small then 29 elseif compact then 40 else 29
+	local CORNER = if o.small then 17 elseif compact then 21 else 17
+	local lines = if o.line then o.lines or lineSize() + 3 else 0
+	local deep = o.height - WALL * 2 - 6 - NAME - lines - 7 - View.touch
+	local den = Art.den(o.color, o.width - WALL * 2, deep, LOW, {
+		Position = UDim2.fromOffset(WALL, WALL),
+		Size = UDim2.new(1, -WALL * 2, 0, deep),
+	})
+	local space = math.min(deep - LOW + 8, o.width - WALL * 2) * (o.size or 1)
+	local grow = Instance.new("UIScale")
+	Ui.apply(o.picture, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, WALL + deep - LOW + 9),
+		Size = UDim2.fromOffset(space, space),
+		ZIndex = 3,
+	}, { grow })
 	local dim = Ui.frame({
 		Name = "Dim",
-		Position = UDim2.fromOffset(PAD, PAD),
-		Size = UDim2.fromOffset(wellWidth, wellHeight),
+		Position = UDim2.fromOffset(WALL, WALL),
+		Size = UDim2.new(1, -WALL * 2, 0, deep),
 		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.6,
+		BackgroundTransparency = 0.45,
 		Visible = false,
 		ZIndex = 4,
-	}, { Ui.corner(13) })
-
-	local overlay = Ui.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 4 })
+	})
+	local corner = Ui.label("", CORNER, {
+		Name = "Corner",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -WALL - 9, 0, WALL + 6),
+		Size = UDim2.new(0.5, -14, 0, CORNER + 4),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 5,
+	})
+	local floorText = Ui.label("", CORNER, {
+		LayoutOrder = 2,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.new(0, 0, 1, 0),
+		TextTruncate = Enum.TextTruncate.None,
+	})
+	local floor = Ui.frame({
+		Name = "Ground",
+		Position = UDim2.fromOffset(WALL + 6, WALL + deep - CORNER - 7),
+		Size = UDim2.new(1, -WALL * 2 - 12, 0, CORNER + 4),
+		ZIndex = 5,
+	}, { Ui.list("x", 5, { HorizontalAlignment = Enum.HorizontalAlignment.Center }), floorText })
+	local top = WALL * 2 + deep + 6
+	local name = Ui.fit(o.name, if compact and not o.small then 37 else 26, {
+		Name = "Title",
+		Position = UDim2.fromOffset(2, top),
+		Size = UDim2.new(1, -4, 0, NAME),
+		TextColor3 = Theme.light,
+		ZIndex = 3,
+	})
+	local FLAG = if compact then 23 else 18
+	local flagText = Ui.fit("", FLAG, {
+		Position = UDim2.fromOffset(6, 2),
+		Size = UDim2.new(1, -12, 1, -4),
+		TextColor3 = Theme.ink,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	local aside = Ui.frame({
+		Name = "Aside",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 0, 0, top + NAME / 2),
+		Visible = false,
+		ZIndex = 3,
+	}, { Ui.slab(Theme.amber, 4) :: any, flagText })
+	local line = Ui.fit(o.line or "", lineSize(), {
+		Name = "Line",
+		Position = UDim2.fromOffset(2, top + NAME),
+		Size = UDim2.new(1, -4, 0, lines),
+		TextColor3 = Theme.tones.honey.light,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Visible = o.line ~= nil,
+		ZIndex = 3,
+	})
 	local footer = Ui.frame({
+		Name = "Footer",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, if wide then textX else PAD, 1, -PAD),
-		Size = UDim2.new(1, -PAD - (if wide then textX else PAD), 0, View.touch),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, View.touch),
 		ZIndex = 4,
 	}, { Ui.list("x", 6) })
-	local facts = Facts.building(def)
-	local power = if wide then Facts.power(def) else nil
-	local roomy = power ~= nil and View.compact -- on a phone its sentence takes the place of one chip, or it would be tiny
-	if roomy then
-		table.remove(facts, 1)
-	end
-	if wide and facts[1].icon == "craft" and #facts > 1 then -- the description beside it already says so
-		table.remove(facts, 1)
-	end
-	local first, second =
-		facts[1],
-		if (wide or width >= (if View.compact then 340 else 260))
-				and not def.workers
-				and not roomy
-				and chipHeight == 29
-			then facts[2]
-			else nil
-	if plain then
-		first, second = { icon = first.icon, text = def.desc }, nil
-	end
-	local descHeight = if View.compact then 61 else 46 -- three lines or two
-	local chips = Ui.frame({
-		Position = UDim2.fromOffset(
-			textX,
-			if roomy then textY + 122 elseif wide then textY + 40 + descHeight + 4 else textY + 32
-		),
-		Size = UDim2.fromOffset(textWidth, if wide then 64 else chipHeight),
-		ZIndex = 2,
-	}, { Ui.list(if wide then "y" else "x", 6) })
-	local pitch = Art.chip(if chipHeight > 29 then nil else first.icon, first.text, {
-		LayoutOrder = 1,
-		Size = UDim2.new(if second and not wide then 0.56 else 1, 0, 0, chipHeight),
-		Parent = chips,
-	})
-	if second then
-		Art.chip(if wide then second.icon else nil, second.text, {
-			LayoutOrder = 2,
-			Size = UDim2.new(if wide then 1 else 0.44, if wide then 0 else -6, 0, 29),
-			Parent = chips,
+	local root = Ui.frame({
+		Name = "Card",
+		LayoutOrder = o.order or 0,
+		Size = UDim2.fromOffset(o.width, o.height),
+	}, { den :: any, o.picture, dim, corner, floor, name, aside, line, footer })
+	local on = Cards.on(o.color)
+	corner.TextColor3 = on
+	local word: TextLabel? = nil
+	if o.word then
+		word = Ui.label(o.word, CORNER, {
+			Name = "Word",
+			TextColor3 = on,
+			Position = UDim2.fromOffset(WALL + 9, WALL + 6),
+			Size = UDim2.new(1, -WALL * 2 - 18, 0, CORNER + 4),
+			ZIndex = 5,
+			Parent = root,
 		})
 	end
 
-	local jobs: Frame? = nil
-	if def.jobs then -- who has to work there is part of the price
-		jobs = Ui.frame({
-			Name = "Jobs",
-			Position = UDim2.fromOffset(PAD + 4, PAD + wellHeight - 31),
-			Size = UDim2.fromOffset(if View.compact then 128 else 108, 27),
-			BackgroundColor3 = Theme.ink,
-			BackgroundTransparency = 0.25,
-			ZIndex = 4,
-			Parent = overlay,
-		}, {
-			Ui.round(),
-			Icons.at("worker", 27, { Position = UDim2.fromOffset(2, 0) }) :: any,
-			Ui.fit(`Needs {def.jobs}`, 18, {
-				Position = UDim2.fromOffset(30, 2),
-				Size = UDim2.new(1, -36, 1, -4),
-			}, 2),
-		})
-	end
-
-	local pattern = Ui.frame(
-		{ Name = "Print", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 0 },
-		{}
-	)
-	local root = Ui.frame({ LayoutOrder = order, BackgroundColor3 = Theme.white }, {
-		Ui.corner(18),
-		Ui.gradient(Ui.shade(color, 0.3), Ui.shade(color, -0.45)),
-		(if best then Ui.glow(4.5) else Ui.stroke(4)) :: any,
-		pattern :: GuiObject,
-		Art.rim(18, 3, 0.4),
-		well,
-		dim,
-		overlay,
-		model,
-		Ui.pill(def.rarity, 16, Ui.shade(color, -0.45), { Position = UDim2.fromOffset(4, 4), ZIndex = 6 }) :: any,
-		Kinds.tag(def, wellWidth * 0.62, { Position = UDim2.fromOffset(4, 34), ZIndex = 6 }),
-		badge,
-		Ui.fit(def.name, if wide then 33 else 27, {
-			Position = UDim2.fromOffset(textX, textY),
-			Size = UDim2.fromOffset(textWidth, if wide then 38 else 31),
-			ZIndex = 3,
-		}, 3),
-		chips,
-		footer,
-		stamp,
-	})
-	if wide then
-		Ui.fit(
-			power or def.desc,
-			if roomy then 23 else 20,
-			{ -- what nobody else can do sells better than a joke
-				FontFace = Theme.body,
-				TextColor3 = Theme.white,
-				TextWrapped = true,
-				Position = UDim2.fromOffset(textX, textY + 40),
-				Size = UDim2.fromOffset(textWidth, if roomy then 81 else descHeight),
-				ZIndex = 3,
-				Parent = root,
-			},
-			1.8
-		)
-	end
-	if not Motion.plain then
-		Motion.pattern(pattern, "•", 24, 0.88, width - 20, height - 24)
-	end
-	if best or SHINY[def.rarity] then
-		Motion.drift(root, 18, 6, 0.2)
-	end
-	local sparkles = SPARKLES[def.rarity]
-	if sparkles then
-		Motion.twinkle(root, sparkles)
-	end
-	-- Pointing at a card brings its building forward and turns it with the pointer.
+	-- Pointing at a card brings the thing forward and turns it with the pointer.
 	local size = Motion.spring(root, 1, 2.6, 0.4, function(value)
 		grow.Scale = value
 	end)
-	local turn = Motion.spring(root, 0, 1.6, 0.4, Motion.turners[model])
+	local turn = Motion.spring(root, 0, 1.6, 0.4, function(value)
+		local turner = Motion.turners[o.picture]
+		if turner then
+			turner(value)
+		end
+	end)
 	root.MouseEnter:Connect(function()
-		size.to(1.14)
+		size.to(1.08)
 		turn.kick(300)
 	end)
 	root.MouseMoved:Connect(function(x: number)
@@ -286,46 +408,178 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, wi
 		size.to(1)
 		turn.to(0)
 	end)
+
+	local wall = den:FindFirstChildWhichIsA("UIStroke") :: any
+	local plain = wall.Color
+	local meter = Ui.frame({
+		Name = "Meter",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Theme.amber,
+		Visible = false,
+		ZIndex = 3,
+		Parent = den,
+	})
+	local usual: { string? } = {}
+	local shown = ""
+	local state: string? = nil
+	local function ground()
+		local text, icon = state or usual[1], if state then nil else usual[2]
+		local key = `{text}|{icon}`
+		if key == shown then
+			return
+		end
+		shown = key
+		floorText.Text = text or ""
+		local old = floor:FindFirstChild("Icon")
+		if old then
+			old:Destroy()
+		end
+		if icon then
+			Art.sign(icon, CORNER + 5, { Name = "Icon", LayoutOrder = 1, Parent = floor })
+		end
+	end
 	return {
 		root = root,
+		den = den,
+		title = name,
 		footer = footer,
-		setBadge = function(text: string?, tint: Color3?)
-			badge.Visible = text ~= nil
-			badgeText.Text = text or ""
-			badge.BackgroundColor3 = tint or Theme.soil
+		setCorner = function(text: string?)
+			corner.Text = text or ""
 		end,
-		-- Swaps the line that sells it for what it would do for this player.
-		setPitch = function(text: string)
-			(pitch:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = text
+		setLine = function(text: string)
+			line.Text = text
 		end,
-		setStamp = function(text: string?, toneName: string?, line: string?)
-			stamp.Visible, dim.Visible = text ~= nil, text ~= nil
-			lock.Visible, under.Visible = line ~= nil, line ~= nil
-			if jobs then
-				jobs.Visible = text == nil -- the stamp lies over it
+		setFloor = function(text: string?, icon: string?)
+			usual = { text, icon }
+			ground()
+		end,
+		setState = function(text: string?)
+			state = text
+			dim.Visible = text ~= nil
+			corner.TextColor3 = if text then Theme.text else on
+			if word then
+				word.TextColor3 = corner.TextColor3
 			end
-			if text then
-				local tone = Theme.tones[toneName or "stone"]
-				stampText.Text, under.Text = text, line or ""
-				(stamp:FindFirstChildOfClass("UIGradient") :: UIGradient).Color =
-					ColorSequence.new(tone.face, tone.lip)
-			end
+			ground()
+		end,
+		setAside = function(text: string?)
+			local wide = if text then math.ceil(TextFit.width(text, FLAG) / TextFit.WIDE) + 18 else 0
+			aside.Visible, flagText.Text = text ~= nil, text or ""
+			aside.Size = UDim2.fromOffset(wide, FLAG + 9)
+			name.Size = UDim2.new(1, -4 - (if text then wide + 6 else 0), 0, NAME)
+		end,
+		setProgress = function(share: number?)
+			meter.Visible = share ~= nil
+			meter.Size = UDim2.new(math.clamp(share or 0, 0, 1), 0, 0, 5)
+		end,
+		setWall = function(color: Color3?)
+			wall.Color, wall.Thickness = color or plain, if color then WALL + 1 else WALL
 		end,
 		cheer = function(text: string)
 			size.kick(7)
 			turn.kick(1500)
-			Motion.burst(well, Theme.spark, 13)
+			Motion.burst(den, Theme.spark)
 			Motion.float(root, function()
 				return Ui.label(text, 46, {
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromOffset(PAD + wellWidth / 2, wellHeight * 0.6),
+					Position = UDim2.new(0.5, 0, 0, deep * 0.55),
 					Size = UDim2.fromOffset(160, 50),
-					TextColor3 = Theme.good,
+					TextColor3 = Theme.light,
 					TextXAlignment = Enum.TextXAlignment.Center,
 					ZIndex = 8,
-				}, 4.5)
+				}, 4)
 			end)
 		end,
 	}
 end
+
+-- The one line about a building: who has to work there, what it brings this player, who hatches there, or what it does.
+-- `brief` never says more than a few words.
+function Cards.line(def: Types.BuildingDef, brief: boolean?): string
+	if def.jobs and def.material then
+		return `Needs {def.jobs} worker{if def.jobs == 1 then "" else "s"}`
+	elseif def.workers then
+		return if brief then `+{def.workers} workers` else Facts.chamber(State.me, def)
+	elseif def.unit then
+		return if def.amber and not brief then Facts.power(def) or def.desc else Facts.headline(def).text
+	end
+	return if brief then Kinds.of(def).does else def.desc
+end
+
+export type Options = {
+	height: number?,
+	lines: number?, -- see Cards.lines
+	brief: boolean?,
+}
+function Cards.building(def: Types.BuildingDef, order: number, width: number, options: Options?): Card
+	local o: Options = options or {}
+	local card = Cards.new({
+		picture = Model3D.building(def.id, Cards.colonyColor(), nil, {
+			zoom = 1.16,
+			outline = if Motion.plain or View.compact then nil else 0.035,
+		}),
+		color = Cards.tint(def.rarity),
+		word = def.rarity,
+		name = def.name,
+		line = Cards.line(def, o.brief),
+		lines = o.lines,
+		width = width,
+		height = o.height or Cards.height(),
+		order = order,
+	})
+	if def.material then
+		card.setFloor(`{Format.short(Facts.earns(def))} Sugar/min`, "m:" .. def.material)
+	elseif def.unit and def.amber then
+		card.setFloor(Facts.headline(def).text, "soldier")
+	end
+	Cards.explain(def, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 0, card.den.Size.Y.Offset - (if View.compact then 36 else 26)),
+		ZIndex = 7,
+		Parent = card.root,
+	})
+	return card
+end
+-- How lucky the player is right now, in the shop (the wishing well included; a tap says how much is whose) or with queens.
+function Cards.luck(ctx: Window.Context, kind: "shop" | "queen", height: number, props: Ui.Props): GuiObject
+	local function parts(): (number, number)
+		local own = if kind == "shop" then State.me.derived.shopLuck else State.me.derived.queenLuck
+		return own - 1, if kind == "shop" then Well.luck(State.world.well.coins) else 0
+	end
+	local function percent(x: number): string
+		return `+{math.floor(x * 100 + 0.5)}%`
+	end
+	local root: GuiObject, body: GuiObject
+	if kind == "shop" then
+		local button, inside = Ui.pressable(props, function()
+			local own, well = parts()
+			Bridge.toast:Fire(
+				"info",
+				`You {percent(own)}, Wishing Well {percent(well)}. More luck brings rarer buildings. Prestige for more!`
+			)
+		end)
+		root, body = button, inside
+	else -- the chances stand beside it
+		local plain = Ui.frame(props)
+		root, body = plain, plain
+	end
+	root.Name = "Luck"
+	local strip = Cards.strip(nil, Theme.tones.leaf.lip, height, { Parent = body }, 22)
+	strip.picture("luck", function()
+		return Marks.at(
+			"luck",
+			height - 8,
+			nil,
+			{ Theme.tones.leaf.light, Theme.light, Theme.tones.leaf.face }
+		)
+	end)
+	ctx.tick(function()
+		local own, well = parts()
+		local all = (1 + own) * (1 + well) - 1
+		strip.label.Text = if kind == "shop" then `Shop luck {percent(all)}` else `Queen luck {percent(all)}`
+	end)
+	return root
+end
+
 return Cards

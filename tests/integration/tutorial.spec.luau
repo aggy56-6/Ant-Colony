@@ -2,10 +2,11 @@
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
 local arrange = require("../support/layout")
+local stall = require("../support/stall")
 local PHONE = roblox.Vector2.new(812, 375)
 local Enum = roblox.Enum
 
-local LOADING = 4.6 -- seconds the loading screen stays at least
+local LOADING = 3 -- seconds the loading screen stays at least
 local function boot(options)
 	options = options or {}
 	options.viewport = options.viewport or PHONE
@@ -70,14 +71,11 @@ local function obey(w)
 	elseif now.hold then
 		h:fire(w.Guide.find("action"), "MouseButton1Down")
 		return "hold"
+	elseif now.show then
+		h:fire(w.Guide.find("action"), "Activated")
+		return "action"
 	elseif w.Guide.aimed then
 		local name = w.Guide.aimed
-		if name == "run" then
-			w.ran = (w.ran or 0) + 1
-			if w.ran % 2 == 0 then
-				return name -- it is a switch
-			end
-		end
 		h:fire(w.Guide.find(name), "Activated")
 		return name
 	elseif now.key == "collect" then
@@ -86,8 +84,29 @@ local function obey(w)
 			h:fire(bubble, "Activated")
 		end
 		return "label"
+	elseif now.open and not w.gui.Windows.Root:FindFirstChild("Panel") then
+		return stall(h, h:env("client", w.player), w.player) and "stall"
 	end
 	return nil
+end
+-- A new colony whose first soldiers have hatched
+local function soldiersReady(colony, h)
+	colony.data.stats.play, colony.data.stats.earn = 60, 200
+	colony.data.claims.welcome, colony.data.settings.tutorial = true, 20
+	for i, id in { "crumb_pile", "egg_chamber", "soldier_den" } do
+		colony:set({ "buildings", tostring(700 + i) }, {
+			id = id,
+			x = 28,
+			z = i * 10 - 8,
+			rot = 0,
+			built = true,
+			stored = 0,
+			lastTick = 0,
+			worker = false,
+		})
+	end
+	h:serverModule("Bus").buildingsChanged:Fire(colony)
+	h:advance(25)
 end
 local function film(w)
 	return w.gui:FindFirstChild("Cutscene") ~= nil
@@ -158,7 +177,7 @@ return {
 		h:advance(0.5, 1 / 30)
 		local started = h.time
 		local reached, order, sold = {}, {}, {}
-		local key, stuck = nil, 0
+		local key, stuck, watched = nil, 0, 0
 		while h.time - started < 240 do
 			local now = step(w)
 			if not now then
@@ -173,6 +192,9 @@ return {
 				t.eq(w.gui.Overlay:FindFirstChild("Dialog", true), nil, "nothing pops up before the gift")
 			end
 			local pressed = obey(w)
+			if key == "march" and pressed == "action" then
+				watched += 1
+			end
 			if key == "sell" then
 				table.insert(sold, pressed)
 			end
@@ -182,7 +204,9 @@ return {
 		end
 		print("  " .. table.concat(order, ", "))
 		t.ok(reached.done, "finished")
+		t.eq(watched, 1, "watches the fight, from the first press to the end")
 		t.eq(sold[1], "sell", "to the market first")
+		t.ok(table.find(sold, "stall"), "the player opens the stall")
 		t.eq(sold[#sold], "sellAll", "and sold at the merchant")
 		for _, met in
 			{
@@ -194,6 +218,7 @@ return {
 				"camp",
 				"learn_conquered",
 				"buyNext",
+				"power",
 			}
 		do
 			t.ok(reached[met], `meets {met}`)
@@ -210,16 +235,128 @@ return {
 		t.eq(w.gui:FindFirstChild("Guide"), nil)
 		t.eq(w.gui:FindFirstChild("BeaconArrow"), nil)
 		t.ok(w.gui.Hud.Root.Hud.Goal.Visible, "a goal takes over")
-		t.ok(w.gui.Hud.Root.Hud.Left.Visible, "with the first menus")
-		t.eq(w.gui.Hud.Root.Hud.Ranking.Visible, false, "the rest comes later")
+		t.ok(w.gui.Hud.Root.Hud.Wall.Visible, "with the first menus")
+		t.ok(w.gui.Hud.Root.Hud.Ranking.Visible, "the leaderboard stays, with the Power it told of")
+		t.eq(w.gui.Hud.Root.Hud.Message.Visible, false, "the rest comes later")
 		h:assertClean()
+	end,
+
+	["the first fight is watched from above, and nobody gets stuck in it"] = function(t)
+		local w = boot({
+			before = soldiersReady,
+		})
+		local h = w.h
+		local env = h:env("client", w.player)
+		local function client(path)
+			return h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/" .. path, env)
+		end
+		local Placement, Camera, Units =
+			client("PlacementController"), client("CameraController"), client("UnitRenderer")
+		local mode, kind = Placement.mode, w.camera.CameraType
+		local function words()
+			return w.gui.Guide.Root:FindFirstChild("Words", true).Text
+		end
+		local function act()
+			t.eq(w.Guide.aimed, "action", "it is lit")
+			h:fire(w.Guide.find("action"), "Activated")
+		end
+		local function down(what)
+			h:advance(1)
+			t.eq(mode(), nil, what)
+			t.eq(w.camera.CameraType, kind, what)
+			t.eq(w.gui.Hud.Enabled, true, what)
+			t.eq(w.player.Character.HumanoidRootPart.Anchored, false, what)
+		end
+		local function up()
+			act()
+			h:advance(0.7, 1 / 30)
+			t.eq(mode(), "watch")
+			local at = Units.own("1")[1].position
+			t.ok((Camera.focus() - at).Magnitude < 40, "on the soldiers at once")
+		end
+		t.eq(step(w).key, "camp")
+		act()
+		h:advance(1.2)
+		t.eq(step(w).key, "march")
+		t.ok(button(w.gui.Guide, "Watch!"))
+		up()
+		t.eq(words(), "There they go! Later, queens cast spells from up here.")
+		for _, other in { "watch:spell", "watch:next", "watch:retreat" } do
+			t.eq(w.Guide.find(other), nil, other)
+		end
+		h:input(Enum.KeyCode.R, "Begin")
+		h:advance(0.5)
+		t.eq(w.colony.data.armies["1"].target, "twig_1", "no retreat by accident")
+		-- stops early: it is offered again
+		h:fire(t.ok(w.Guide.find("watch:stop")), "Activated")
+		down("stopped")
+		up()
+		-- a new body
+		w.player:LoadCharacter()
+		down("new body")
+		-- they fall: the next ones hatch and go by themselves
+		up()
+		local sim = h:serverModule("Services/UnitService").sim
+		for _, u in table.clone(sim.units) do
+			if u.owner == w.colony.id then
+				sim:remove(u)
+			end
+		end
+		h:advance(0.5)
+		t.eq(step(w).key, "hatch")
+		for _ = 1, 40 do
+			h:advance(1)
+			if step(w).key == "march" then
+				break
+			end
+		end
+		t.eq(step(w).key, "march")
+		h:advance(0.3)
+		if mode() ~= "watch" then
+			up()
+		end
+		local won = false
+		for _ = 1, 100 do
+			h:advance(1)
+			if step(w).key ~= "march" and step(w).key ~= "hatch" then
+				break
+			elseif mode() == nil and step(w).key == "march" and w.Guide.aimed == "action" then
+				up()
+			end
+			won = won or mode() == "watch" and words() == "You won! Your flag goes up."
+		end
+		t.ok(won, "sees the flag go up")
+		t.eq(step(w).key, "learn_conquered")
+		down("taken")
+		h:assertClean()
+	end,
+
+	["skipping the tutorial from above brings the view down"] = function(t)
+		local w = boot({
+			before = soldiersReady,
+		})
+		local kind = w.camera.CameraType
+		for _ = 1, 2 do
+			w.h:fire(t.ok(w.Guide.find("action")), "Activated")
+			w.h:advance(1.2)
+		end
+		t.eq(w.gui.Hud.Enabled, false, "watching")
+		for _, text in { "Skip tutorial", "Really skip?" } do
+			w.h:fire(t.ok(button(w.gui.Guide, text), text), "Activated")
+			w.h:advance(0.5)
+		end
+		w.h:advance(1)
+		t.eq(step(w), nil)
+		t.eq(w.gui.Hud.Enabled, true)
+		t.eq(w.camera.CameraType, kind)
+		w.h:assertClean()
 	end,
 
 	["new parts of the interface wait their turn, and the rest comes with the first goals"] = function(t)
 		local w = boot()
 		w.h:advance(1)
 		local hud = w.gui.Hud.Root.Hud
-		for _, name in { "Travel", "Left", "Ranking", "MoreLand", "Gifts", "Message", "Goal" } do
+		for _, name in { "Travel", "Wall", "Ranking", "Gifts", "Message", "Goal" } do
 			t.eq(hud[name].Visible, false, name)
 		end
 		t.ok(hud.Wallet.Visible and hud.Hotbar.Visible)
@@ -227,34 +364,34 @@ return {
 		w.h:advance(0.4)
 		w.h:fire(t.ok(button(w.gui.Guide.Root, "Skip tutorial")), "Activated")
 		w.h:advance(0.5)
-		t.eq(hud.Left.Visible, false, "asks first")
+		t.eq(hud.Wall.Visible, false, "asks first")
 		w.h:fire(t.ok(button(w.gui.Guide.Root, "Really skip?")), "Activated")
 		w.h:advance(1)
 		t.eq(w.gui.Guide.Root:FindFirstChild("Hint"), nil)
 		t.eq(w.gui.Guide.Root:FindFirstChild("Skip"), nil)
 		local function menus()
 			local names = {}
-			for _, name in { "Shop", "Quests", "Skills", "Queens", "Allies" } do
-				if button(hud.Left, name).Visible then
+			for _, name in { "Shop", "Quests", "Skills", "Prestige" } do
+				if hud.Wall:FindFirstChild(name, true).Visible then
 					table.insert(names, name)
 				end
 			end
 			return table.concat(names, " ")
 		end
-		for _, name in { "Travel", "Left", "Gifts", "Goal" } do
+		for _, name in { "Travel", "Wall", "Gifts", "Goal", "Ranking" } do
 			t.eq(hud[name].Visible, true, name)
 		end
-		for _, name in { "Ranking", "MoreLand", "Message" } do
-			t.eq(hud[name].Visible, false, `{name} waits`)
-		end
+		t.eq(hud.Message.Visible, false, "Message waits")
 		t.eq(menus(), "Shop Quests")
 		w.colony:set({ "claims", "goal_foragers_4" }, true)
 		w.h:advance(0.6)
-		t.eq(menus(), "Shop Quests Skills", "which the next goal is about")
-		t.ok(hud.MoreLand.Visible)
+		t.eq(menus(), "Shop Quests Skills Prestige", "which the next goal is about, and what it is all for")
 		w.colony:set({ "stats", "play" }, 720)
 		w.h:advance(0.6)
-		t.eq(menus(), "Shop Quests Skills Queens Allies")
+		t.eq(menus(), "Shop Quests Skills Prestige")
+		w.h:fire(hud:FindFirstChild("MoreButton", true), "Activated")
+		t.ok(hud:FindFirstChild("Allies", true), "the rest is behind one button")
+		t.ok(hud:FindFirstChild("MoreLand", true), "on a phone the shovel too")
 		t.ok(hud.Ranking.Visible and hud.Message.Visible)
 	end,
 
@@ -285,8 +422,9 @@ return {
 		place("crumb_pile", 46, 2)
 		h:advance(1.3)
 		local sixth = place("crumb_pile", 34, 12)
-		h:advance(2)
-		t.eq(sixth.built, false, "from here on digging takes its time")
+		h:advance(0.5)
+		t.ok(sixth.work > 5, "from here on digging takes its time: the catalogue's, shared by five diggers")
+		t.eq(sixth.built, false)
 	end,
 
 	["the welcome gift comes once, and goals pay in order and once"] = function(t)
@@ -427,7 +565,7 @@ return {
 			local h = w.h
 			local scene = t.ok(w.gui:FindFirstChild("Loading"))
 			t.eq(w.player:GetAttribute("ClientReady"), true)
-			h:advance(2, 1 / 30)
+			h:advance(1, 1 / 30)
 			h:input(Enum.UserInputType.Touch, "Begin")
 			h:input(Enum.UserInputType.Touch, "End")
 			h:advance(1.2, 1 / 30)
@@ -438,9 +576,9 @@ return {
 				t.ok(scene.CanvasGroup.GroupTransparency == 0)
 				t.eq(film(w), true, "the film waits behind it")
 				local at = w.camera.CFrame
-				h:advance(1, 1 / 30)
+				h:advance(0.5, 1 / 30)
 				t.eq(w.camera.CFrame, at, "on its first picture")
-				h:advance(1.5, 1 / 30)
+				h:advance(2.5, 1 / 30)
 				t.eq(w.gui:FindFirstChild("Loading"), nil)
 				t.ok(film(w))
 			end
@@ -658,7 +796,7 @@ return {
 		again("collect")
 		ok("CollectAll")
 		again("sell")
-		ok("Teleport", "market")
+		ok("Teleport", "sell")
 		ok("Sell")
 		again("gift")
 		ok("ClaimWelcome")
@@ -675,7 +813,10 @@ return {
 		ok("SetSetting", "tutorial", 30)
 		-- land is only held while one is here, so the workers it sent are gone: no talk of free ones
 		t.eq(key(), "buyNext")
-		t.ok(Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text:find("2 workers", 1, true))
+		t.ok(
+			Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text
+				:find("1 worker has no job", 1, true)
+		)
 		h:assertClean()
 	end,
 

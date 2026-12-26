@@ -28,7 +28,7 @@ local rows: { { any } } = {
 	{ "dragonfly", "Dragonfly", "flying", 6, 1900, 240, 0.8, 20, 42, 3, 0, true, true, "spit", 0, "dragonfly", 1.6 },
 	{ "stag_beetle", "Stag Beetle", "heavy", 7, 4200, 380, 1.3, 7, 15, 3.6, 5, false, true, "melee", 0, "stag", 1.7 },
 	{ "firefly", "Firefly Lancer", "flying", 7, 3400, 300, 0.7, 28, 28, 2.2, 0, true, true, "beam", 0, "firefly", 1.5 },
-	{ "banner_major", "Banner Major", "support", 7, 5200, 180, 1.2, 6, 14, 3, 0, false, true, "melee", 0, "major", 1.8 },
+	{ "banner_major", "Banner Bearer", "support", 7, 5200, 180, 1.2, 6, 14, 3, 0, false, true, "melee", 0, "major", 1.8 },
 	{ "scorpion", "Scorpion", "artillery", 8, 4600, 900, 2.6, 60, 12, 4, 10, true, true, "glob", 0, "scorpion", 1.7 },
 	{ "mantis", "Mantis", "heavy", 8, 7500, 820, 1.0, 10, 20, 3.6, 0, true, true, "melee", 0, "mantis", 1.7 },
 	{ "tarantula", "Tarantula", "heavy", 9, 13500, 1250, 1.2, 9, 17, 5, 8, false, true, "sting", 0, "spider", 1.8 },
@@ -50,6 +50,10 @@ local rows: { { any } } = {
 	{ "moon_roller", "Moon Roller", "titan", 11, 70000, 3600, 1.3, 12, 12, 7, 12, true, true, "melee", 0, "roller", 2.2 },
 	-- the reward calendar's own; its power below makes it grow with the colony
 	{ "peacock_spider", "Peacock Spider", "heavy", 8, 4800, 560, 1.1, 7, 21, 2.8, 5, true, true, "melee", 0, "peacock", 1.7 },
+	-- what prestige hatches (Config/Rebirths)
+	{ "ashwing", "Ashwing", "flying", 5, 1250, 125, 0.9, 14, 33, 2.2, 0, true, true, "sting", 0, "ashwing", 1.4 },
+	{ "phoenix_ant", "Phoenix Ant", "flying", 7, 3100, 340, 1.0, 15, 30, 2.6, 5, true, true, "sting", 0, "phoenix", 1.6 },
+	{ "umbra_knight", "Umbra Knight", "heavy", 8, 7600, 760, 1.1, 9, 18, 3.6, 6, true, true, "melee", 0, "umbra", 1.8 },
 }
 -- stylua: ignore end
 
@@ -63,7 +67,7 @@ local Units = {
 		drummer = { radius = 25, stats = { ["unit.range"] = 0.15, ["unit.haste"] = 0.15 } },
 		banner_major = { radius = 25, stats = { ["unit.damage"] = 0.2 } },
 	} :: { [string]: { radius: number, stats: { [string]: number } } },
-	-- What the ants of the Night Market and the reward calendar can do and nobody else. Times in seconds, distances in studs. `worth`: a power
+	-- What the ants of the Night Market, the reward calendar and prestige can do and nobody else. Times in seconds, distances in studs. `worth`: a power
 	-- makes its owner count for this many times its plain damage and health when armies are weighed (tools/war).
 	powers = {
 		drummer = {
@@ -104,7 +108,7 @@ local Units = {
 			worth = 1.5,
 			kind = "drain",
 			name = "Blood feast",
-			text = "Half of the damage it deals heals it. When it is full, it heals your other ants.",
+			text = "Half of the damage it deals heals it. At full health it heals your other ants.",
 			share = 0.5,
 		},
 		jewel_wasp = {
@@ -140,8 +144,34 @@ local Units = {
 			worth = 1.75, -- it hits a crowd; three of them made the Picnic easier than other late armies find it (tools/war)
 			kind = "champion",
 			name = "Star of the show",
-			text = "Grows with your colony: always at least half again as strong as your best soldier.",
+			text = "Grows with your colony: always at least 50% stronger than your best soldier.",
 			share = 1.5, -- of the health and the damage of the colony's best other fighter
+		},
+		ashwing = {
+			worth = 1.15,
+			kind = "burn",
+			name = "Hot ash",
+			text = "Whoever it hits keeps burning for 4 seconds, and nobody can heal them.",
+			seconds = 4,
+			share = 0.12, -- of the hit's damage, each second; a new hit starts it again
+		},
+		phoenix_ant = {
+			worth = 1.3,
+			kind = "reborn",
+			name = "Born again",
+			text = "When it falls, it rises from its ashes with 70% of its health.",
+			share = 0.7,
+			rest = 40, -- until it can do that again
+		},
+		umbra_knight = {
+			worth = 1.25,
+			kind = "pull",
+			name = "Dark sun",
+			text = "Every 9 seconds it drags all enemies nearby right up to its blades.",
+			every = 9,
+			seconds = 0.6,
+			radius = 26,
+			speed = 32, -- studs a second
 		},
 	} :: { [string]: Types.Power },
 	SUPPORT_SHARE = 0.4, -- supports have at least this much of the health of the colony's toughest soldier

@@ -9,6 +9,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Facts = require(Client.UI.Facts)
+local Guide = require(Client.UI.Guide)
+local Market = require(Client.UI.Market)
 local Stores = require(Client.World.Stores)
 local PlacementController = require(script.Parent.PlacementController)
 
@@ -38,9 +40,13 @@ local InputController = {
 	} :: { Binding },
 }
 
--- Building shown in a hotbar slot (4 to 9): the same order the HUD draws.
+-- Building shown in a hotbar slot (from 2, 3 or 4 to 9): the same order the HUD draws.
 function InputController.itemIn(slot: number): string?
-	return if State.ready then Facts.hotbar(State.me, 6)[slot - 3] else nil
+	if not State.ready then
+		return nil
+	end
+	local tools = Facts.tools(State.me)
+	return Facts.hotbar(State.me, 8 - tools, Guide.item)[slot - 1 - tools]
 end
 
 -- Puts every digger on the unfinished building whose card is open, or spreads them out again.
@@ -72,9 +78,9 @@ function InputController.run(action: string)
 	local slot = tonumber((action:match("^slot(%d)$")))
 	if slot == 1 then
 		Bridge.open:Fire("inventory")
-	elseif slot == 2 then
+	elseif slot == 2 and Facts.tools(State.me) >= 1 then
 		Bridge.hammer:Fire(PlacementController.mode() ~= "hammer")
-	elseif slot == 3 then
+	elseif slot == 3 and Facts.tools(State.me) >= 2 then
 		Bridge.open:Fire("colony", "map")
 	elseif slot then
 		local id = InputController.itemIn(slot)
@@ -82,7 +88,7 @@ function InputController.run(action: string)
 			Bridge.place:Fire(id)
 		end
 	elseif action == "shop" then
-		Bridge.open:Fire("shop")
+		Market.go("shop")
 	elseif action == "map" then
 		Bridge.open:Fire("colony")
 	elseif action == "research" then

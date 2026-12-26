@@ -1,5 +1,6 @@
 -- lune run tools/stock   How long a player waits at the shop, at each stage: until one certain building of their tier or
 -- the next comes, and until any forager of it does. Minutes of play, half of the players and nine in ten.
+-- First, of a hundred restocks, how many hold something of each rarity, by the player's tier and luck.
 -- Read it after changing Config/Rarity or what gives shop.luck and shop.slots.
 local Harness = require("../tests/harness")
 local h = Harness.new()
@@ -9,7 +10,7 @@ local Research = h:shared("Config/Research")
 local Game = h:shared("Config/Game")
 local Stock = h:shared("Logic/Stock")
 local Template = h:serverModule("Data/Template")
-local random = h:env("server").genv.Random.new(11)
+math.randomseed(11)
 
 local ROUNDS = 400
 -- What a colony of that tier has usually learned; everything that costs up to `learned` Sugar
@@ -51,6 +52,35 @@ local function at(list, share)
 	return if n then string.format("%3d", n * Game.SHOP_RESTOCK / 60) else "  -"
 end
 
+print("of 100 restocks hold  Rare  Epic  Leg.  Myth. Secr. Div.  Titan | things past Common")
+for _, s in STAGES do
+	for _, luck in { 1, 2, 5, 40, 300 } do -- 5 = every luck skill, 40 = and five prestiges, 300 = and ten
+		local data, _, slots = stage(s)
+		local with, things, rounds = {}, 0, 4000
+		for _ = 1, rounds do
+			local new = Stock.restock(data, luck, slots, 1, function()
+				return math.random()
+			end)
+			data.shop.since = new.since
+			local seen = {}
+			for _, item in new.items do
+				local rarity = Buildings.get(item.id).rarity
+				things += if rarity == "Common" then 0 else 1
+				seen[rarity] = true
+			end
+			for rarity in seen do
+				with[rarity] = (with[rarity] or 0) + 1
+			end
+		end
+		local line = string.format("%-10s luck %3d  ", s.tier, luck)
+		for i = 3, #Rarity.order do
+			line ..= string.format("%6.1f", (with[Rarity.order[i]] or 0) * 100 / rounds)
+		end
+		print(line .. string.format(" | %4.1f", things / rounds))
+	end
+end
+print()
+
 print(
 	"tier       luck slots |  one of the tier     any forager of it  |  one of the next     any forager of it   with a wish"
 )
@@ -78,7 +108,7 @@ for _, s in STAGES do
 				while not (seen and (met or wish)) and n < 5000 do
 					n += 1
 					local new = Stock.restock(data, luck, slots, 1, function()
-						return random:NextNumber()
+						return math.random()
 					end)
 					data.shop.since, data.shop.wishSince = new.since, new.wishSince
 					for _, item in new.items do

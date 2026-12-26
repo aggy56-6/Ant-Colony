@@ -19,6 +19,12 @@ return {
 	["the arena of the challenge and its fighters fit together"] = function(t)
 		t.eq(guard({ "trial" }), 28)
 	end,
+	["the group's gift and its keeper fit together"] = function(t)
+		t.eq(guard({ "gift" }), 4)
+	end,
+	["the thorns on wild mounds fit together"] = function(t)
+		t.eq(guard({ "wild_mound" }), 4)
+	end,
 	["flags, icons and scenery fit together"] = function(t)
 		t.ok(guard({ "flag", "icon", "scenery" }) > 60)
 	end,

@@ -15,6 +15,7 @@ local Bus = require(Server.Bus)
 local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
+local WellService = require(script.Parent.WellService)
 type Colony = ColonyService.Colony
 
 local TUTORIAL_DONE = 100
@@ -33,7 +34,7 @@ local function buy(colony: Colony, item: Types.ShopItem, count: number): (boolea
 	if item.stock < count then
 		return false, if item.stock == 0 then "Sold out until the next restock" else `Only {item.stock} left`
 	elseif not Economy.unlocked(colony.data, def) then
-		return false, "Needs more research first"
+		return false, "Learn it in Skills first"
 	elseif Economy.room(colony.data, def) < count then
 		return false, `Only {def.limit} allowed`
 	elseif not colony:spend("sugar", price) then
@@ -91,11 +92,12 @@ local function findItem(colony: Colony, id: string): Types.ShopItem?
 	return nil
 end
 
-local function restock(colony: Colony)
+-- `boost` = the luck the yard threw into the wishing well
+local function restock(colony: Colony, boost: number?)
 	local shop = colony.data.shop
 	shop.tier = Stock.tier(colony.data)
 	local slots, steps = math.floor(colony:stat("shop.slots")), math.floor(colony:stat("shop.steps"))
-	local new = Stock.restock(colony.data, colony:stat("shop.luck"), slots, steps, roll)
+	local new = Stock.restock(colony.data, colony:stat("shop.luck"), slots, steps, roll, boost)
 	local there = shop.wish ~= nil and findItem(colony, shop.wish) ~= nil
 	colony:set({ "shop" }, {
 		restockAt = nextDelivery(),
@@ -187,12 +189,9 @@ local function tell(text: string, kind: ("info" | "quiet")?)
 	end
 end
 
--- Paid for with Robux, so a delivery that is only seconds away must not clear the shelves again: they stay full until
--- the one after it.
-function ShopService.fillShelves(colony: Colony)
-	colony:set({ "shop", "restockAt" }, nextDelivery() + Game.SHOP_RESTOCK)
-	colony:set({ "shop", "items" }, Economy.fullShelves(colony.data))
-	autoBuy(colony)
+-- For a colony that has just begun again.
+function ShopService.newShelves(colony: Colony)
+	restock(colony)
 end
 
 function ShopService.Start()
@@ -237,7 +236,7 @@ function ShopService.Start()
 				return
 			elseif Clock.now() >= colony.data.shop.restockAt then
 				restock(colony)
-			elseif colony.data.shop.restockAt > nextDelivery() + Game.SHOP_RESTOCK then
+			elseif colony.data.shop.restockAt > nextDelivery() then
 				colony:set({ "shop", "restockAt" }, nextDelivery()) -- saved when everyone had a clock of their own
 			end
 		end)
@@ -248,12 +247,18 @@ function ShopService.Start()
 			while Clock.now() < due do
 				task.wait(due - Clock.now())
 			end
+			local luck = WellService.empty()
 			for _, colony in ColonyService.all() do
 				if Clock.now() >= colony.data.shop.restockAt then
-					task.spawn(restock, colony)
+					task.spawn(restock, colony, luck)
 				end
 			end
-			tell("Shop has restocked!", "quiet") -- the Buy button rings
+			tell( -- the Buy button rings
+				if luck > 0
+					then `Shop has restocked, {math.max(1, math.floor(luck * 100))}% luckier!`
+					else "Shop has restocked!",
+				"quiet"
+			)
 		end
 	end)
 

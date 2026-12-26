@@ -16,7 +16,6 @@ local Every = require(Server.Every)
 local ColonyService = require(script.Parent.ColonyService)
 local BuildingService = require(script.Parent.BuildingService)
 local ResearchService = require(script.Parent.ResearchService)
-local ShopService = require(script.Parent.ShopService)
 type Colony = ColonyService.Colony
 
 local RECEIPTS_KEPT = 100
@@ -175,10 +174,10 @@ end
 local function grant(colony: Colony, product: Shop.Product)
 	local g = product.grant
 	local name, given = product.name, true
-	colony:give("sugar", Economy.packSugar(colony.data, g.sugar, g.hours), "robux")
+	colony:give("sugar", Economy.paidSugar(colony.data, g, Clock.now()), "robux")
 	colony:give("amber", g.amber or 0, "robux")
 	for id, count in g.buildings or {} :: { [string]: number } do
-		BuildingService.addItem(colony, id, count)
+		BuildingService.addItem(colony, id, count, true)
 	end
 	for key, seconds in g.boosts or {} :: { [string]: number } do
 		MonetizationService.addBoost(colony, key, seconds)
@@ -187,13 +186,11 @@ local function grant(colony: Colony, product: Shop.Product)
 		given = BuildingService.finishDigging(colony)
 	elseif g.finish == "research" then
 		given = ResearchService.finishNow(colony)
-	elseif g.stock then
-		ShopService.fillShelves(colony)
 	elseif g.building then
 		local id = wished(colony, g.building)
 		given = id ~= nil
 		if id then
-			BuildingService.addItem(colony, id, 1)
+			BuildingService.addItem(colony, id, 1, true)
 			name = Buildings.get(id).name
 		end
 	end
@@ -212,12 +209,17 @@ local function grant(colony: Colony, product: Shop.Product)
 	colony:effect("purchase", product.key)
 end
 
+-- Whether the colony is set up as far as anything can be handed to it.
+function MonetizationService.isSettled(colony: Colony): boolean
+	return colony.data.derived.workerCap > 0
+end
+
 -- A purchase left over from the last visit arrives while the colony is still being set up. Yields until that is done.
 local function settled(colony: Colony): boolean
 	for _ = 1, SETTLE_TRIES do
 		if ColonyService.get(colony.player) ~= colony then
 			return false
-		elseif colony.data.derived.workerCap > 0 then
+		elseif MonetizationService.isSettled(colony) then
 			return true
 		end
 		task.wait(0.25)
@@ -287,7 +289,7 @@ function MonetizationService.Start()
 		colony:set({ "claims", "welcome" }, true)
 		colony:give("amber", gift.amber, "welcome")
 		for id, count in gift.buildings :: { [string]: number } do
-			BuildingService.addItem(colony, id, count)
+			BuildingService.addItem(colony, id, count, true)
 		end
 		for key, seconds in gift.boosts :: { [string]: number } do
 			MonetizationService.addBoost(colony, key, seconds)
@@ -301,7 +303,7 @@ function MonetizationService.Start()
 		if not def or not product then
 			return false, "Not for sale"
 		elseif not Economy.unlocked(colony.data, def) then
-			return false, "Needs more research first"
+			return false, "Learn it in Skills first"
 		elseif Economy.room(colony.data, def) < 1 then
 			return false, `Only {def.limit} allowed`
 		elseif def.tag == "mutate" and not mayBuyChance(colony) then

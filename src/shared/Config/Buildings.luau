@@ -8,6 +8,7 @@ local sources: { { Types.BuildingDef } } = {
 	require(script.Parent.Chambers),
 	require(script.Parent.Barracks),
 	require(script.Parent.Specials),
+	require(script.Parent.Rebirths),
 }
 for _, source in sources do
 	for _, def in source do

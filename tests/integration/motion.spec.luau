@@ -190,6 +190,12 @@ return {
 				for _, m in v.moving do
 					kinds[m.kind] = true
 					local off = (m.part.Position - m.base.Position).Magnitude
+					if m.kind == "Orbit" then
+						-- it goes all the way round, so what counts is that the middle of its circle stays put
+						local hinge = m.part.PivotOffset
+						off = ((m.part.CFrame * hinge).Position - (m.base * hinge).Position).Magnitude
+						t.ok(off < 0.5, `{def.id}'s circle strays {off}`)
+					end
 					t.ok(off < 5, `{def.id} {m.kind} strays {off}`)
 					t.ok(m.part.Transparency >= 0 and m.part.Transparency <= 1.001)
 				end

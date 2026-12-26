@@ -18,15 +18,14 @@ function Curtain.new(title: string): Curtain
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 40
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-	local name = Ui.title(title, 64, "gold", {
+	local name = Ui.fit(title, 64, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.8, 0.14),
 		TextXAlignment = Enum.TextXAlignment.Center,
+		TextColor3 = Theme.light,
 		TextTransparency = 1,
-	}, 4)
-	local rim = name:FindFirstChildWhichIsA("UIStroke") :: any
-	rim.Transparency = 1
+	})
 	local sheet = Ui.frame({
 		Name = "Sheet",
 		Size = UDim2.fromScale(1, 1),
@@ -42,7 +41,6 @@ function Curtain.new(title: string): Curtain
 			local to = if closed then 0 else 1
 			Ui.tween(sheet, FADE, { BackgroundTransparency = to })
 			Ui.tween(name, FADE, { TextTransparency = to })
-			Ui.tween(rim, FADE, { Transparency = to })
 			task.wait(FADE)
 			sheet.Visible = closed
 		end,

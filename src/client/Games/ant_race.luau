@@ -61,6 +61,8 @@ local HINT = {
 	counts = false,
 }
 
+local STRIDE = 3.4 -- studs from one footstep to the next
+
 local function at(x: number, y: number, z: number): Vector3
 	return ORIGIN + Vector3.new(x, y, z)
 end
@@ -127,7 +129,7 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 		Size = UDim2.fromOffset(BAR, 16),
 		BackgroundColor3 = Theme.soilDark,
 		Parent = stage.hud,
-	}, { Ui.round(), Ui.stroke(3) })
+	}, { Ui.stroke(3) })
 	local place = Ui.title("", 74, "gold", {
 		Name = "Place",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -160,7 +162,7 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 			BackgroundColor3 = color,
 			ZIndex = if mine then 5 else 3,
 			Parent = bar,
-		}, { Ui.round(), Ui.stroke(if mine then 5 else 3, if mine then Theme.spark else nil) })
+		}, { Ui.stroke(if mine then 5 else 3, if mine then Theme.spark else nil) })
 		actors[i] = {
 			rig = rig,
 			z = Models.LANES[i],
@@ -263,6 +265,7 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 		end
 	end
 
+	local stepped = 0 -- where she was at her last footstep
 	local function draw(s: Logic.State, alpha: number, dt: number)
 		frame += 1
 		local time = stage.time
@@ -287,6 +290,12 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 			a.dot.Position = UDim2.fromScale(math.clamp(x / Config.length, 0, 1), 0.5)
 			if i == 1 then
 				middle = x
+				if r.air > 0 then
+					stepped = x -- the landing is heard as well
+				elseif math.abs(x - stepped) > STRIDE then
+					stepped = x
+					Bridge.sound:Fire("footstep")
+				end
 				mark.at(where(1, x, y))
 				local fast = r.boost > 0 and r.stun == 0
 				rush += ((if fast then 1 else 0) - rush) * math.min(1, dt * 7)

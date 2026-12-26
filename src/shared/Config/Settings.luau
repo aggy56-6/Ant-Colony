@@ -11,9 +11,12 @@ return {
 	tips = { default = true },
 	tipsDone = { default = "" }, -- Config/Tips: a letter for each one the player has used
 	tipsShown = { default = "" }, -- and for each one they have been shown
+	offers = { default = true }, -- a card that suggests a pass now and then
+	passCards = { default = "" }, -- Config/PassCards: when each was shown
 	walk = { default = "" }, -- Config/Walkthroughs: the lesson that is on, and how far
 	walksDone = { default = "" }, -- a letter for each one that is over or was refused twice
 	walksLater = { default = "" }, -- and for each one put off once
+	warCards = { default = "" }, -- Config/WarLessons: a letter for each card shown
 	tutorial = { default = 0, min = 0, max = 100 }, -- last hint step finished
 	goalSmall = { default = false }, -- the next goal at the top of the screen is folded into a pill
 	autoSellAt = { default = 0, min = 0, max = 3 }, -- Auto Sell pass: lowest price multiplier to sell at; 0 = off

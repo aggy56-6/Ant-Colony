@@ -1,6 +1,8 @@
 --!strict
 -- The Market Log: a fallen, hollow log with its front rotted open. Built in Territories.MARKET's frame: visitors
 -- stand at -Z looking in. Stalls carry a ProximityPrompt whose "Screen" attribute names the UI screen to open.
+local Spots = require(script.Parent.Parent.Parent.Config.Kiosks).SPOTS
+local Keeper = require(script.Parent.Parent.Keeper)
 local Kit = require(script.Parent.Parent.Kit)
 local Layers = require(script.Parent.Layers)
 local Props = require(script.Parent.Props)
@@ -8,6 +10,7 @@ local V, C = Vector3.new, CFrame.new
 local rgb = Kit.rgb
 local Angles = CFrame.Angles
 local M = Enum.Material
+local blockEyes, bar, joint, arm, eyelids = Keeper.eyes, Keeper.bar, Keeper.joint, Keeper.arm, Keeper.lids
 
 local BARK, INNER = rgb(128, 90, 62), rgb(232, 186, 128)
 local PLANK, TRIM = rgb(206, 154, 98), rgb(160, 110, 68)
@@ -65,64 +68,6 @@ local function counter(m: Model, cf: CFrame, awning: Color3)
 			V(4, 0.8, 10),
 			{ color = if i % 2 == 0 then awning else rgb(255, 248, 234), material = M.Fabric }
 		)
-	end
-end
-
--- Dark square corner eyes with a glint, as on the walking ants. `head` is the size of the block they sit on.
-local function blockEyes(m: Instance, cf: CFrame, head: Vector3, size: number)
-	for _, x in { -1, 1 } do
-		local at = cf * C(x * (head.X / 2 - size * 0.4), head.Y * 0.08, -head.Z / 2 + size * 0.4)
-		Kit.block(m, at, V(size, size * 1.12, size), { color = rgb(24, 20, 26), shadow = false })
-		Kit.block(
-			m,
-			at * C(x * size * 0.1, size * 0.24, -size * 0.36),
-			V(0.46, 0.46, 0.36) * size,
-			{ color = rgb(255, 252, 244), shadow = false }
-		)
-	end
-end
-
-local function bar(m: Instance, a: Vector3, b: Vector3, thick: number, color: Color3)
-	local up = (b - a).Unit
-	local cf = CFrame.fromMatrix((a + b) / 2, up:Cross(Vector3.yAxis).Unit, up)
-	Kit.block(m, cf, V(thick, (b - a).Magnitude, thick), { color = color })
-end
-
--- A piece that can move on its own: its pivot is the hinge. Client/World/Keepers poses these by name, so a keeper is a
--- tree of them; parts directly in the keeper are its body.
-local function joint(parent: Instance, name: string, hinge: CFrame): Model
-	local j = Kit.model(name)
-	j.WorldPivot = hinge
-	j.Parent = parent
-	return j
-end
-
--- Shoulder, elbow and hand, for the right side; `x` = -1 mirrors it. Returns the hand, for things to hold.
-local function arm(
-	keeper: Model,
-	cf: CFrame,
-	x: number,
-	points: { Vector3 },
-	thick: number,
-	color: Color3
-): Model
-	local side = if x < 0 then "L" else "R"
-	local flip = V(x, 1, 1)
-	local shoulder, elbow, tip = points[1] * flip, points[2] * flip, points[3] * flip
-	local upper = joint(keeper, "Arm" .. side, cf * C(shoulder))
-	bar(upper, cf * shoulder, cf * elbow, thick, color)
-	local fore = joint(upper, "Fore" .. side, cf * C(elbow))
-	bar(fore, cf * elbow, cf * tip, thick * 0.86, Kit.shade(color, -0.12))
-	local hand = joint(fore, "Hand" .. side, cf * C(tip))
-	Kit.block(hand, cf * C(tip), V(1.3, 1.3, 1.3) * thick, { color = color, shadow = false })
-	return hand
-end
-
--- Eyelids wait inside the head, where nobody sees them, and jump out to the eyes for a blink.
-local function eyelids(headJoint: Model, cf: CFrame, head: Vector3, size: number, color: Color3)
-	for _, x in { -1, 1 } do
-		local lid = joint(headJoint, if x < 0 then "LidL" else "LidR", cf)
-		Kit.block(lid, cf * C(x * 1.2, 0, 0), V(1.1, 1.2, 1.1) * size, { color = color, shadow = false })
 	end
 end
 
@@ -319,7 +264,7 @@ end
 
 return function(m: Model, rng: Random)
 	-- clearing and boardwalk
-	for i, s in { { 0, -6, 180 }, { -74, 6, 90 }, { 78, 4, 96 }, { 0, -46, 92 } } do
+	for i, s in { { 0, -6, 180 }, { -78, -36, 96 }, { 64, -30, 74 }, { 0, -66, 130 } } do
 		Props.disc(m, C(s[1], 0, s[2]), Layers.floor(1) + (i - 1) * 0.01, s[3], rgb(196, 152, 104))
 	end
 	for i = 0, 13 do
@@ -388,9 +333,9 @@ return function(m: Model, rng: Random)
 		)
 	end
 	-- lamps strung across the opening
-	local last = V(-70.2, 42, -10)
+	local last = V(-70.2, 45, -10)
 	for i = 1, 8 do
-		local at = V(-70.2 + i * 17.55, if i % 2 == 0 then 42 else 36, -10)
+		local at = V(-70.2 + i * 17.55, if i % 2 == 0 then 45 else 40, -10)
 		Kit.limb(m, last, at, 0.5, { color = rgb(92, 68, 52), shadow = false })
 		if i % 2 == 1 then
 			local lamp = Kit.ball(m, C(at - V(0, 2, 0)), 4.4, {
@@ -433,7 +378,7 @@ return function(m: Model, rng: Random)
 		Kit.limb(m, V(x, 58, -1), V(x, 50, 2), 2, { color = TRIM })
 	end
 
-	local shop = C(-46, 0.4, -4)
+	local shop = Spots.shop * C(0, 0.4, 0)
 	counter(m, shop, rgb(244, 98, 78))
 	snail(m, shop * C(0, 0, 11))
 	sign(m, shop * C(0, 18.6, -4), "BUY", 13, 5)
@@ -441,27 +386,9 @@ return function(m: Model, rng: Random)
 		Kit.ball(m, shop * C(-7 + i * 2.6, 5.8, -1.6), 2.4, { color = c })
 	end
 	Props.acorn(m, shop * C(7, 4.6, -1), 4)
-	-- a crate of seedlings beside the counter
-	local crate = shop * C(-16.5, 0, 0) * Angles(0, 0.25, 0)
-	Kit.block(
-		m,
-		crate * C(0, 2.6, 0),
-		V(8, 5.2, 6),
-		{ color = PLANK, material = M.WoodPlanks, collide = true }
-	)
-	Kit.block(m, crate * C(0, 4.8, 0), V(8.6, 1.2, 6.6), { color = TRIM, material = M.Wood })
-	for i = -1, 1 do
-		Kit.egg(
-			m,
-			crate * C(i * 2.4, 6.6, i % 2 * 0.8) * Angles(0, 0, i * -0.3),
-			V(3.2, 5, 3.2),
-			{ color = if i == 0 then rgb(146, 208, 80) else rgb(108, 176, 68) }
-		)
-	end
-	Kit.ball(m, crate * C(0, 9.6, 0), 2.4, { color = rgb(250, 150, 190) })
 	prompt(m, shop * C(0, 6, -5), "shop", "Snail's Stall", "Buy")
 
-	local sell = C(-14, 0.4, -4)
+	local sell = Spots.sell * C(0, 0.4, 0)
 	counter(m, sell, rgb(66, 170, 150))
 	beetle(m, sell * C(0, -2.4, 9))
 	sign(m, sell * C(0, 18.6, -4), "SELL", 13, 5)
@@ -489,12 +416,12 @@ return function(m: Model, rng: Random)
 	end
 	prompt(m, sell * C(0, 6, -5), "sell", "Beetle Merchant", "Sell")
 
-	board(m, C(17, 14, 6) * Angles(0.04, 0, 0), 32, 24, "PriceBoard")
-	for _, x in { 4, 30 } do
-		Kit.cylinder(m, C(x, 8, 7.6), 16, 1.6, { color = TRIM, material = M.Wood })
+	board(m, Spots.board * C(0, 14, 0) * Angles(0.04, 0, 0), 32, 24, "PriceBoard")
+	for _, x in { -13, 13 } do
+		Kit.cylinder(m, Spots.board * C(x, 8, 1.6), 16, 1.6, { color = TRIM, material = M.Wood })
 	end
 
-	local stand = C(52, 0.4, 2)
+	local stand = Spots.queens * C(0, 0.3, 0)
 	for i, color in { rgb(150, 74, 140), rgb(236, 176, 214) } do -- royal rug
 		Kit.cylinder(
 			m,
@@ -507,12 +434,12 @@ return function(m: Model, rng: Random)
 	queen(m, stand)
 	sign(m, stand * C(0, 25, 4), "QUEENS", 18, 5)
 	for _, x in { -8, 8 } do
-		Kit.cylinder(m, stand * C(x, 13, 5), 26, 1.1, { color = TRIM, material = M.Wood })
+		Kit.cylinder(m, stand * C(x, 12.7, 5), 26.6, 1.1, { color = TRIM, material = M.Wood })
 	end
 	prompt(m, stand * C(0, 7, -9), "queens", "Royal Nursery", "Visit the queens")
 
 	-- moth's landing pad: a broad toadstool lit by lanterns
-	local pad = C(102, 0, -14)
+	local pad = Spots.moth
 	Kit.cylinder(m, pad * C(0, 2, 0), 4, 15, { color = rgb(240, 230, 210), collide = true })
 	Kit.cylinder(m, pad * C(0, 4.2, 0), 2.4, 34, { color = rgb(112, 92, 176), collide = true })
 	Kit.cylinder(m, pad * C(0, 5.1, 0), 1, 28, { color = rgb(150, 130, 214) })
@@ -537,7 +464,7 @@ return function(m: Model, rng: Random)
 	prompt(m, pad * C(0, 8, -12), "nightMarket", "Moth Trader", "Browse")
 
 	-- leaderboard: a standing slab of bark
-	local slab = C(-98, 0, -16) * Angles(0, -0.45, 0)
+	local slab = Spots.leaders
 	Kit.block(m, slab * C(0, 17, 2.4), V(38, 34, 3), { color = BARK, material = M.Wood, collide = true })
 	board(m, slab * C(0, 18, 0), 30, 26, "LeaderBoard")
 	Kit.wedge(
@@ -551,17 +478,24 @@ return function(m: Model, rng: Random)
 		Props.pebble(m, slab * C(x, 0, 0), rng, 8)
 	end
 
-	for i = 0, 6 do -- pebbles marking the edge of the clearing
-		Props.pebble(
-			m,
-			C(-54 + i * 18 + rng:NextNumber(-3, 3), 0, -84 + math.abs(i - 3) * 8),
-			rng,
-			5 + i % 3 * 2
-		)
-	end
-	for i, p in { V(-62, 0, -52), V(126, 0, -20), V(-86, 0, 24), V(92, 0, 26), V(-30, 0, 58), V(34, 0, 60) } do
+	-- the middle of the bowl, where players are set down
+	Kit.cylinder(
+		m,
+		C(0, 0.12, -66),
+		0.4,
+		30,
+		{ color = Kit.shade(PLANK, -0.2), material = M.Wood, collide = true, shadow = false }
+	)
+	Kit.cylinder(
+		m,
+		C(0, 0.32, -66),
+		0.4,
+		26,
+		{ color = Kit.shade(PLANK, 0.25), material = M.Wood, collide = true, shadow = false }
+	)
+	for i, p in { V(-86, 0, 24), V(92, 0, 26), V(-30, 0, 58), V(34, 0, 60) } do
 		Props.grass(m, C(p), rng, 24, 5)
-		if i > 3 then
+		if i > 1 then
 			Props.daisy(m, C(p + V(12, 0, 4)), rng, 40, rgb(255, 250, 244))
 		end
 	end

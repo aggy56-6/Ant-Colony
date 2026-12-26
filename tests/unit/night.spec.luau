@@ -1,4 +1,4 @@
--- What each ant of the Night Market can do and nobody else.
+-- What each ant of the Night Market and of prestige can do and nobody else.
 local Harness = require("../harness")
 local h = Harness.new()
 local Combat = h:serverModule("Sim/Combat")
@@ -301,6 +301,94 @@ return {
 		g.run(30)
 		uses = g.uses(roller)
 		t.ok(uses >= 2 and uses <= 4, `{uses} times in 30 seconds`)
+	end,
+	["hot ash burns on after the hit, does not add up, and nobody can heal it"] = function(t)
+		local function burnt(wings)
+			local g = setup()
+			for i = 1, wings do
+				g.add("a", "ashwing", 0, i * 5, { damage = 1000, hp = 1e9 })
+			end
+			local foe = g.add("b", "stag_beetle", 8, 5, { hp = 1e6, damage = 0 })
+			g.add("b", "medic", 14, 5, { hp = 1e9 })
+			t.ok(
+				g.run(4, function()
+					return foe.scorchTill > 0
+				end),
+				"alight"
+			)
+			for _, u in g.sim.units do
+				if u.owner == "a" then
+					u.readyAt = math.huge
+				end
+			end
+			g.run(0.6) -- the last blows land
+			foe.hp = 5e5
+			local before = foe.hp
+			g.run(2)
+			local dealt = before - foe.hp
+			g.run(1)
+			local over = foe.hp
+			g.run(3)
+			t.ok(foe.hp > over, "healed again once it is out")
+			return dealt
+		end
+		local each = 1000 * Units.powers.ashwing.share
+		t.near(burnt(1), 2 * each, each * 0.6)
+		t.near(burnt(3), 2 * each, each * 0.6, "three do not burn hotter")
+	end,
+	["a phoenix ant rises from its ashes once, then not for a while"] = function(t)
+		local g = setup()
+		local deaths = 0
+		g.sim.onDeath = function()
+			deaths += 1
+		end
+		local bird = g.add("a", "phoenix_ant", 0, 0, { hp = 1000, damage = 0 })
+		local power = Units.powers.phoenix_ant
+		g.sim:wound(bird, 5000, "b")
+		t.ok(bird.alive)
+		t.eq(bird.hp, 1000 * power.share)
+		t.eq(deaths, 0)
+		t.eq(g.uses(bird), 1, "clients are told")
+		g.sim:wound(bird, 5000, "b")
+		t.ok(not bird.alive, "not twice in a row")
+		t.eq(deaths, 1)
+		local later = g.add("a", "phoenix_ant", 0, 0, { hp = 1000, damage = 0 })
+		g.sim:wound(later, 5000, "b")
+		g.run(power.rest + 1)
+		g.sim:wound(later, 5000, "b")
+		t.ok(later.alive, "again after a rest")
+	end,
+	["a dark sun drags every enemy up to the knight, but no friend and no boss"] = function(t)
+		local g = setup()
+		local knight = g.add("a", "umbra_knight", 0, 0, { damage = 0, hp = 1e9 })
+		knight.speed = 0
+		local near = g.add("b", "antlion", 22, 0, DUMMY)
+		local flier = g.add("b", "wasp", 0, 24, DUMMY)
+		local far = g.add("b", "antlion", 60, 0, DUMMY)
+		local friend = g.add("friend", "stag_beetle", -20, 0, DUMMY)
+		local boss = g.add("neutral", "boss_mantis", 0, -30, DUMMY)
+		for _, u in { near, flier, far, friend, boss } do
+			u.speed = 0
+		end
+		local function off(u)
+			return math.sqrt((u.x - knight.x) ^ 2 + (u.z - knight.z) ^ 2) - u.radius - knight.radius
+		end
+		t.ok(
+			g.run(3, function()
+				return knight.powerAt > 0
+			end),
+			"somebody to fight"
+		)
+		g.run(1)
+		t.ok(off(near) < 5, `within reach: {off(near)}`)
+		t.ok(off(flier) < 5, `fliers too: {off(flier)}`)
+		t.near(far.x, 60, 0.1)
+		t.near(friend.x, -20, 0.1)
+		t.near(boss.z, -30, 0.1)
+		table.clear(g.sim.shots)
+		g.run(28)
+		local uses = g.uses(knight)
+		t.ok(uses >= 2 and uses <= 4, `{uses} times in 28 seconds`)
 	end,
 	["a drum quickens blows and a banner makes them harder"] = function(t)
 		local function dealt(helper)

@@ -1,7 +1,7 @@
 --!strict
 -- World-wide constants. Balance numbers live in the catalogue files next to this one.
 local Game = {
-	DATA_VERSION = 2,
+	DATA_VERSION = 4,
 	DATASTORE = "AntColony_v1",
 
 	MAX_PLAYERS = 6,
@@ -54,7 +54,7 @@ local Game = {
 		["craft.slots"] = 1,
 		["craft.speed"] = 1,
 		["shop.luck"] = 1,
-		["shop.slots"] = 12, -- finds on the shelves, plus every Common item, which never leaves the rotation
+		["shop.slots"] = 8, -- finds up to Epic on the shelves, plus every Common item, which never leaves the rotation
 		["shop.steps"] = 1, -- how far each restock brings the promises of Logic/Stock closer
 		["queen.luck"] = 1,
 		["queen.slots"] = 1,
@@ -76,9 +76,11 @@ local Game = {
 	AWAY_GREET = 60, -- seconds away from which a returning player is welcomed back
 	CARRY_LOOSE = 100, -- at least this much of goods no forager here makes, such as gifts
 	SELL_BACK = 0.1, -- share of cost returned when a building is sold
-	MAX_DIGGERS_PER_JOB = 3,
-	EXTRA_DIGGER_SPEED = 0.6, -- 2nd digger adds 60%, 3rd adds 36%
-	CROWD_DIGGER_SPEED = 0.36, -- what each one after that adds, when all are sent to one job
+	SELL_ASK = { -- what is dear enough that selling it asks first
+		RARITY = "Legendary", -- this rarity or a better one
+		MINUTES = 10, -- or when new ones would cost more than the colony earns in this many minutes
+		QUIET = 30 * 60, -- seconds without questions once the player ticked the box
+	},
 
 	MARKET_INTERVAL = 180,
 	MARKET_MIN = 0.7,

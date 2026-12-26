@@ -9,7 +9,10 @@ local State = require(Client.State)
 local Facts = require(Client.UI.Facts)
 
 local Calm = {
-	guided = false, -- a walkthrough has the floor
+	guided = false, -- a walkthrough or a lesson of the war has the floor
+	beaten = false, -- the army just lost at a wild place, and there is a card about it to come
+	asking = false, -- that card is up
+	offering = false, -- a card about a pass is up, where tips would be
 	away = false, -- a film or a minigame is on
 }
 local mode: string?, selected: string? = nil, nil
@@ -31,8 +34,9 @@ function Calm.learning(): boolean
 end
 
 -- A window, a question, a prize or the welcome back: anything over the game but the small notices. The news of the
--- challenge counts, because it takes the place of a tip.
-function Calm.covered(): boolean
+-- challenge, of an event and of a raid count, because they take the place of a tip;
+-- with `big` they do not.
+function Calm.covered(big: boolean?): boolean
 	local gui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
 	for _, name in { "Windows", "Overlay" } do
 		local screen = gui and gui:FindFirstChild(name)
@@ -45,7 +49,12 @@ function Calm.covered(): boolean
 			end
 		end
 	end
-	return if gui and gui:FindFirstChild("Notice") then true else false
+	for _, name in (if big then {} else { "Notice", "EventNews", "Raid" }) :: { string } do
+		if gui and gui:FindFirstChild(name) then
+			return true
+		end
+	end
+	return false
 end
 
 -- Whether the player is taking a place, or losing one.
@@ -64,14 +73,14 @@ function Calm.atWar(): boolean
 	return false
 end
 
--- `fight`: fighting is no reason to wait.
-function Calm.quiet(fight: boolean?): boolean
+-- `fight`: fighting is no reason to wait; `big`: nor are the small cards.
+function Calm.quiet(fight: boolean?, big: boolean?): boolean
 	return not Calm.away
 		and mode == nil
 		and selected == nil
 		and not GuiService.MenuIsOpen
 		and not Calm.learning()
-		and not Calm.covered()
+		and not Calm.covered(big)
 		and (fight == true or State.world.boss == nil and not Calm.atWar())
 end
 return Calm

@@ -1,0 +1,71 @@
+# Thumbnails: what we test, and why
+
+Round 3, December 25, 2026: `docs/thumbnails/round-3`, 1920 x 1080. Made from the game's own models. Rebuild: `tools/preview/thumbnails/all.sh`.
+
+## The four pictures
+
+Each asks a different question. Four versions of one idea would teach us nothing.
+
+| File | Reason to click | Words | In the game |
+| --- | --- | --- | --- |
+| `r3-1-egg` | What's inside? | none | Queen eggs, from prestige |
+| `r3-2-run` | Danger | RUN! | The Old Mantis, a boss |
+| `r3-3-mine` | Mischief, something huge | MINE! | The Picnic in the middle of the yard |
+| `r3-4-poor-to-rich` | Getting rich | +1, +1B | Sugar and Amber |
+
+## Round 4: `docs/thumbnails/round-4`
+
+| File | Reason to click | Words | In the game |
+| --- | --- | --- | --- |
+| `r4-1-broke` | Poor to rich: small and grey next to golden and crowned | BROKE | Amber and Sugar |
+| `r4-2-grow` | Poor to rich, in three steps | 1, 1K, 1B | Growing the colony |
+| `r4-3-zap` | Power | ZAP! | Queen spells |
+| `r4-4-rivals` | A grudge | REVENGE! | Raids and revenge between players |
+
+`r4-1` and `r3-4` are close: test one of them at a time. Order to try: 1, 3, 4, 2.
+
+## Round 5: common formats, and icons
+
+In `docs/thumbnails/round-5/`. The formats come from articles found through search; Roblox and YouTube could not be opened from there, so nobody compared these with today's charts.
+
+| File | Format | Mind |
+| --- | --- | --- |
+| `r5-1-rich-to-poor` | Rich to poor | You never lose everything in the game: symbolic |
+| `r5-2-noob-pro-hacker` | Noob, Pro, Hacker | There are no hackers in the game: a Worker, a Banner Bearer and a Venom Adept |
+| `r5-3-pov` | POV | The Picnic's sandwich and its Bullet Ant guards. No words, as the owner asked |
+
+Square icons without words: `r5-icon-1-rich-poor`, `r5-icon-2-scream`, `r5-icon-3-storm-queen`, `r5-icon-4-venom`.
+
+## Round 6: the loading screen's letters and light
+
+In `docs/thumbnails/round-6/`: cut block letters, the banded sun and dark ground from the new loading screen, around the game's own models.
+
+| File | Reason to click | Words | True in the game |
+| --- | --- | --- | --- |
+| `r6-1-ant-army` | Being the leader of a huge army | ANT ARMY | Soldier Ants; the number of them is symbolic |
+| `r6-2-tiny-to-huge` | Growing | TINY, HUGE | Royal Hive, Elder Root, Stormglass Spire |
+| `r6-3-three-steps` | What the money buys | 750, 1.2M, 5T | Sugar prices of Soldier Den, Wasp Nest and Centipede Vault (`Config/Barracks`) |
+| `r6-4-one-in-5000` | Rare | 1 IN 5,000 | Primordia, 0.02% of guests at the Queen's Court before luck (`Config/Queens`). Royal Favour brings her after 720 invites at the latest. Change the picture if the chance changes |
+
+## What they are built on
+
+- **One big thing and one face.** 83% of the 1,000 most played games build the main picture around one large object; 46% of 905 charted games show a clear expression, 72% a character.
+- **Hardly any words.** 57% of the 905 have none besides a logo, 29% have one to three.
+- **Posed 3D models,** not screenshots: 66% of the 905, and 83% of the new hits of 2026.
+- **Blue or orange** is the main colour of 60%.
+- **Nothing important at the bottom.** Roblox covers it with the player count.
+- **True to the game.** Roblox asks for it, and a wrong promise brings players who leave.
+
+These numbers show what popular games do, not what causes clicks: nobody outside Roblox can measure that. So test.
+
+## The test
+
+1. Upload all four and switch on thumbnail personalization (Roblox takes up to five). The old GROW YOUR COLONY! can be the fifth.
+2. Change nothing else for a week: not the icon, not the name.
+3. Compare **qualified play-through rate**, not clicks: it only counts people who stay to play.
+4. Keep the best two or three running; different players like different pictures. Replace the worst with a new idea.
+5. Watch the egg: the first one comes hours into the game. If it brings clicks but short visits, take it out.
+
+Roblox staff report 12% more qualified plays on average from personalization.
+
+Sources: [Roblox staff tips](https://devforum.roblox.com/t/5-tips-from-roblox-staff-to-get-the-most-out-of-thumbnail-personalization/3471689), [Discovery](https://create.roblox.com/docs/discovery), [905 games measured](https://clipclip.io/guides/roblox-thumbnail-ctr), [top 1,000 count](https://vizzbees.com/blog/what-makes-a-high-ctr-thumbnail), [card overlay](https://qptr.io/blog/roblox-thumbnail-ctr-tips). Read through search results, not the pages themselves; the last three sell thumbnail tools.

@@ -7,11 +7,12 @@ local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
+local Worlds = require(script.Parent.Worlds)
+local Art = require(script.Parent.Parent.Art)
 local Facts = require(script.Parent.Parent.Facts)
 local Theme = require(script.Parent.Parent.Theme)
 local Ui = require(script.Parent.Parent.Ui)
 local View = require(script.Parent.Parent.View)
-local Worlds = require(script.Parent.Worlds)
 
 export type Line = {
 	strip: Frame,
@@ -30,12 +31,11 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 		Position = UDim2.new(0, left, 1, -12),
 		Size = UDim2.new(1, -left - 12, 0, View.touch + 8),
 		Active = true,
-		BackgroundColor3 = Theme.soilDark,
-		BackgroundTransparency = 0.12,
+		BackgroundColor3 = Theme.ink,
 		Visible = false,
 		ZIndex = 5,
 		Parent = parent,
-	}, { Ui.corner(16), Ui.stroke(3, Theme.tones.dew.lip) })
+	}, { Ui.stroke(4) })
 	Ui.floor(strip)
 	local inLine = Ui.frame({
 		Position = UDim2.fromOffset(HEADING + 14, 4),
@@ -47,14 +47,13 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 		Position = UDim2.fromOffset(12, 5),
 		Size = UDim2.new(0, HEADING - 6, 0.5, -5),
 		Parent = strip,
-	}, 2.5)
+	})
 	local reason = Ui.fit("", 18, {
 		Name = "Reason",
 		Position = UDim2.fromScale(0, 0.5) + UDim2.fromOffset(12, 1),
 		Size = UDim2.new(0, HEADING - 6, 0.5, -6),
-		FontFace = Theme.body,
 		Parent = strip,
-	}, 2)
+	})
 
 	local rowHeight = if View.compact then 68 else 46
 	local busy = Ui.frame({
@@ -99,7 +98,16 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 		Ui.clear(busy)
 		table.clear(bars)
 		busy.Size = UDim2.fromOffset(busy.Size.X.Offset, 32 + #ids * (rowHeight + 6))
-		Ui.pill(`Learning {all} of {slots}`, 20, Theme.ink, { LayoutOrder = 0, Parent = busy })
+		local title = Ui.fit(`Learning {all} of {slots}`, 23, {
+			LayoutOrder = 0,
+			Size = UDim2.fromOffset(if View.compact then 200 else 172, 32),
+			BackgroundColor3 = Theme.ink,
+			BackgroundTransparency = 0,
+			TextColor3 = Theme.light,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Parent = busy,
+		})
+		title.Name = "Count"
 		for i, id in ids do
 			local def = Research.byId[id]
 			local _, body = Ui.pressable({
@@ -113,20 +121,18 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 			local plate = Ui.frame({
 				Size = UDim2.fromScale(1, 1),
 				BackgroundColor3 = Theme.ink,
-				BackgroundTransparency = 0.25,
 				Parent = body,
 			}, {
-				Ui.corner(13),
-				Ui.stroke(2.5, Theme.tones.dew.lip),
+				Ui.stroke(4),
 				Ui.fit(def.name, if View.compact then 25 else 19, {
 					Position = UDim2.fromOffset(9, 3),
 					Size = UDim2.new(1, -18, 0.5, -3),
-				}, 2),
+				}),
 			})
-			bars[id] = Ui.bar(Theme.tones.dew.face, {
+			bars[id] = Art.meter(Worlds.busy.light, {
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 6, 1, -5),
-				Size = UDim2.new(1, -12, 0.5, -7),
+				Position = UDim2.new(0, 9, 1, -5),
+				Size = UDim2.new(1, -18, 0.62, 0),
 				Parent = plate,
 			}, if View.compact then 22 else 16)
 		end
@@ -142,7 +148,7 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 		lineKey = key
 		strip.Visible = #line > 0
 		reason.Text = if waits then "Waiting for Sugar" else `{#line} of {Game.RESEARCH_QUEUE}`
-		reason.TextColor3 = if waits then Theme.tones.honey.light else Theme.textDim
+		reason.TextColor3 = if waits then Theme.amber else Theme.textDim
 		Ui.clear(inLine)
 		for i, id in line do
 			local def = Research.byId[id]
@@ -154,16 +160,17 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 			}, function()
 				pick(id)
 			end)
-			local tone = Worlds.list[def.branch].tone
-			Ui.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = tone.lip, Parent = body }, {
-				Ui.corner(12),
-				Ui.stroke(2.5),
+			Ui.frame({
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = Worlds.list[def.branch].tone.lip,
+				Parent = body,
+			}, {
 				Ui.fit(`{i}. {def.name}`, if View.compact then 22 else 19, {
 					Position = UDim2.fromOffset(7, 3),
 					Size = UDim2.new(1, -14, 1, -6),
 					TextWrapped = true,
 					TextXAlignment = Enum.TextXAlignment.Center,
-				}, 2),
+				}),
 			})
 		end
 	end

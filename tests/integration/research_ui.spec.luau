@@ -51,7 +51,7 @@ local function boot(options)
 	function w.press(text)
 		for _, d in w.windows:GetDescendants() do
 			if
-				(d:IsA("TextLabel") and d.Text == (TABS[text] or text))
+				(d:IsA("TextLabel") and d.Text:gsub("  %d+/%d+$", "") == (TABS[text] or text))
 				or (d:IsA("TextButton") and d.Name == text)
 			then
 				local button = if d:IsA("TextButton") then d else d:FindFirstAncestorWhichIsA("TextButton")
@@ -222,8 +222,9 @@ return {
 		end
 		local notes = {}
 		for _, d in w.windows:GetDescendants() do
-			if d.Name == "Note" then
-				table.insert(notes, d:FindFirstChildWhichIsA("TextLabel").Text)
+			local count = d:IsA("TextLabel") and d.Text:match("%a  (%d+/%d+)$") -- behind the word of a tab
+			if count then
+				table.insert(notes, count)
 			end
 		end
 		t.eq(notes, { `1/{all.Foraging}`, `2/{all.Swarm}`, `0/{all.Colony}` })

@@ -17,6 +17,7 @@ local WAR = {
 	"DevService",
 	"AdminService",
 	"TrialService", -- it copies the army
+	"SpellService", -- it strikes soldiers
 }
 -- Minutes into a visit, sale bonus, workers: camps and garrisons first, a Dew Well and a Stump Fort later.
 local CONQUESTS = {

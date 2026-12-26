@@ -408,7 +408,7 @@ local amberRows: { { any } } = {
 		40,
 		9,
 		9,
-		"A giant major whose banner rallies everyone near it.",
+		"A giant ant whose banner rallies everyone near it.",
 	},
 	{
 		"bolas_den",

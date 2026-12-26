@@ -11,6 +11,8 @@ Twenty badges, easiest first. The code is finished: a badge starts working as so
 **Cost:** five a day are free for each game (the day starts at midnight GMT); each one after that costs 100 Robux. Do five a day as in the "Day" column and all twenty are free. All at once would cost 1,500 Robux. [Roblox's page](https://create.roblox.com/docs/production/publishing/badges)
 
 ## The list
+**Done:** the fifteen of days 1 to 3, ids filled in. **Missing:** the five of day 4.
+
 | Day | Name | Description | Icon idea | Level | Key |
 | --- | --- | --- | --- | --- | --- |
 | 1 | First Crumbs | Dig your first forager and gather what it brings home. | A pile of cookie crumbs with a tiny ant on top | Very easy | `first_forager` |
@@ -25,7 +27,7 @@ Twenty badges, easiest first. The code is finished: a badge starts working as so
 | 2 | Collector | Own 40 different kinds of buildings. | An open book full of little mounds | Medium | `collector` |
 | 3 | Seven Days Underground | Play on seven different days. | A calendar page with an ant and a 7 | Medium | `week` |
 | 3 | Supercolony | Join or found a supercolony. | Three flags on one mound | Medium | `supercolony` |
-| 3 | Lunch Is Served | Capture the Picnic. | A sandwich carried by ants | Very hard | `picnic` |
+| 3 | Lunch is Served | Capture the Picnic. | A sandwich carried by ants | Very hard | `picnic` |
 | 3 | Pest Control | Help bring down every kind of boss. | Termite, mantis and wasp in a row | Hard | `all_bosses` |
 | 3 | Royal Family | Welcome ten different queens. | Crowns in a ring | Hard | `royal_family` |
 | 4 | Ten Thousand Jaws | Beat 10,000 enemy soldiers. | Two crossed mandibles | Hard | `veteran` |

@@ -112,6 +112,97 @@ return {
 		data.shop.since.Mythic = Rarity.sure.Mythic[1] - 1
 		t.ok(has(Stock.restock(data, 1, 0, 1, unlucky).items, "stag_arena"))
 	end,
+	["treasures come alone and stay rare, whatever the tier and the luck"] = function(t)
+		local ROUNDS = 1500
+		local treasure = table.find(Rarity.order, "Legendary")
+		for _, tier in { "Legendary", "Mythic", "Titan" } do
+			local rank, last = table.find(Rarity.order, tier), 0
+			for _, luck in { 1, 1000 } do -- far more than all boosts together give
+				local data, roll, own = colony(tier), dice(5), 0
+				data.research.done.unlock_elder = true
+				for _ = 1, ROUNDS do
+					local new, treasures = Stock.restock(data, luck, 11, 1, roll), 0
+					for _, item in new.items do
+						local at = table.find(Rarity.order, Buildings.get(item.id).rarity)
+						treasures += if at >= treasure then 1 else 0
+						own += if at >= rank then 1 else 0
+					end
+					t.ok(treasures <= 1, "one at a time")
+					keep(data, new)
+				end
+				t.ok(own > last, "luck helps")
+				last = own
+			end
+			t.ok(last < ROUNDS * (Rarity.together + 0.04), `{tier}: {last} of {ROUNDS}`)
+		end
+	end,
+	["Titans come once or twice an hour at prestige 10, and every prestige brings more of them"] = function(
+		t
+	)
+		local each, hour =
+			h:shared("Config/Prestige").SHOP_LUCK.each, 3600 / h:shared("Config/Game").SHOP_RESTOCK
+		local function anything()
+			return true
+		end
+		local SKILLS = 5.2 -- every luck skill
+		for _, tier in { 8, 9 } do -- a Divine colony and a Titan one
+			local last = 0
+			for level = 0, 10 do
+				local chances = Stock.chances(anything, tier, SKILLS * each ^ level)
+				t.ok(chances.Titan > last * 1.1, `prestige {level}`)
+				last = chances.Titan
+				local all = 0
+				for _, chance in chances do
+					all += chance
+				end
+				t.ok(all <= Rarity.together + 1e-6, "not in every restock")
+				if level == 10 then
+					t.ok(last * hour >= 1 and last * hour <= 2, last * hour)
+					t.ok(chances.Legendary > 0.1 and chances.Mythic > 0.1, "the others are not crowded out")
+				end
+			end
+			-- the same out of the shop itself, a wild 1000 restocks
+			local data, roll, titans = colony(Rarity.order[tier]), dice(9), 0
+			data.research.done.unlock_elder = true
+			for _ = 1, 1000 do
+				local new = Stock.restock(data, SKILLS * each ^ 10, 11, 1, roll)
+				titans += if rarest(new.items) == 9 then 1 else 0
+			end
+			t.ok(titans / 1000 * hour > 0.9 and titans / 1000 * hour < 2.5, titans)
+		end
+	end,
+	["a better forager comes within four restocks once it can be paid for, and only then"] = function(t)
+		local data = colony("Epic")
+		data.inventory.pollen_hive = 1 -- the best Rare
+		data.sugar = 1000
+		t.eq(Stock.betterDue(data), nil, "can't pay for one")
+		data.sugar = Buildings.get("honeypot_vault").cost
+		t.eq(#Stock.better(data), 1)
+		for due = Rarity.better[1], 2, -1 do
+			t.eq(Stock.betterDue(data), due)
+			keep(data, Stock.restock(data, 1, 0, 1, unlucky))
+			t.eq(has(data.shop.items, "honeypot_vault"), nil)
+		end
+		t.eq(Stock.betterDue(data), 1)
+		keep(data, Stock.restock(data, 1, 0, 1, unlucky))
+		t.ok(has(data.shop.items, "honeypot_vault"))
+		t.eq(Stock.betterDue(data), nil, "it is here")
+		t.eq(data.shop.since.better, nil)
+		data.shop.items, data.prestige.level = {}, 1
+		t.eq(Stock.betterDue(data), Rarity.better[2], "later the wait is longer")
+		data.inventory.honeypot_vault = 1
+		t.eq(Stock.betterDue(data), nil, "has it now")
+	end,
+	["a beginner soon finds something better than Common"] = function(t)
+		local found, rare = 0, 0
+		for seed = 1, 200 do
+			local best = rarest(Stock.restock(colony("Common"), 1, 8, 1, dice(seed)).items)
+			found += if best >= 2 then 1 else 0
+			rare += if best >= 3 then 1 else 0
+		end
+		t.eq(found, 200)
+		t.ok(rare > 100, rare)
+	end,
 	["double steps halve the wait"] = function(t)
 		local data, n = colony("Mythic"), 0
 		repeat

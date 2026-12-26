@@ -39,6 +39,29 @@ local function now(h)
 end
 
 return {
+	["Sugar packs: hours of income without boosts, more for each Robux in a bigger pack"] = function(t)
+		local h = Harness.new({ bots = false })
+		local Shop, Economy = h:shared("Config/Shop"), h:shared("Logic/Economy")
+		local real, last = Economy.hourly, 0
+		Economy.hourly = function()
+			return 1e9
+		end
+		for _, product in Shop.products do
+			if product.group == "sugar" then
+				local me = { boosts = {} }
+				local plain = Economy.paidSugar(me, product.grant, 100)
+				t.near(plain, product.grant.hours * 1e9, 1)
+				t.ok(product.grant.hours <= 12, "never days of play")
+				t.ok(plain / product.robux > last, product.key)
+				last = plain / product.robux
+				me.boosts = { sugar = 200, speed = 50 }
+				t.near(Economy.paidSugar(me, product.grant, 100), plain / 2, 1, "a boost still running")
+			end
+		end
+		Economy.hourly = real
+		local broke = { boosts = {}, buildings = {}, derived = { output = {}, incomeMult = 1 } }
+		t.eq(Economy.paidSugar(broke, Shop.products[1].grant, 0), Shop.products[1].grant.sugar, "the floor")
+	end,
 	["boosts double, stack in time, run out, and wait for the player"] = function(t)
 		local h, _, Shop = boot()
 		local p, c = join(h, "A", 1)
@@ -96,7 +119,7 @@ return {
 		h:advance(20)
 		local uid = next(c.data.derived.output)
 		c.data.derived.output[uid].rate = 1000
-		local worth = h:shared("Logic/Economy").packSugar(c.data, 2500, 0.5)
+		local worth = h:shared("Logic/Economy").packSugar(c.data, 2500, 0.3)
 		t.ok(worth > 100000)
 		before = c.data.sugar
 		buy(h, Shop, "sugar_1")
@@ -139,30 +162,13 @@ return {
 		t.eq(#c.data.digQueue, 0)
 		t.eq(c.data.amber, 0)
 		buy(h, Shop, "finish_dig")
-		t.eq(c.data.amber, 27, "9 Robux made good")
+		t.eq(c.data.amber, 45, "15 Robux made good")
 		for _, def in h:shared("Config/Research").list do
 			if #def.requires == 0 then
 				t.ok(h:request(p, "StartResearch", def.id))
 				buy(h, Shop, "finish_research", 1.5)
 				t.ok(c.data.research.done[def.id])
 				break
-			end
-		end
-		h:assertClean()
-	end,
-	["full shelves put everything unlocked in stock"] = function(t)
-		local h, _, Shop = boot()
-		local _, c = join(h, "A", 1)
-		buy(h, Shop, "full_shelves")
-		local Economy = h:shared("Logic/Economy")
-		local stock = {}
-		for _, item in c.data.shop.items do
-			t.eq(stock[item.id], nil, "listed once")
-			stock[item.id] = item.stock
-		end
-		for _, def in h:shared("Config/Buildings").list do
-			if def.shop and Economy.unlocked(c.data, def) and Economy.room(c.data, def) > 0 then
-				t.ok((stock[def.id] or 0) > 0, def.id)
 			end
 		end
 		h:assertClean()
@@ -191,7 +197,7 @@ return {
 		t.ok(h:request(p, "PickUp", uid))
 		t.eq(buy(h, Shop, "finish_dig"), "PurchaseGranted")
 		t.eq(c.data.inventory.soldier_den, 1)
-		t.eq(c.data.amber, 27)
+		t.eq(c.data.amber, 45)
 		h:assertClean()
 	end,
 }

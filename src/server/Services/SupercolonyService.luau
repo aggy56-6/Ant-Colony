@@ -29,7 +29,7 @@ type Batch = Types.SupercolonyBatch
 type Group = { doc: Doc, nextSync: number, syncing: boolean, stop: () -> () }
 type Parcel = { batches: { Batch }, info: Logic.Info }
 
-local BUSY = "The scent trails are blocked. Try again in a moment"
+local BUSY = "Clans can't be reached right now. Try again in a moment"
 local WAIT = "One thing at a time"
 local NOT_IN = "You are not in a clan"
 local TICK = 5

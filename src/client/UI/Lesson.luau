@@ -1,24 +1,23 @@
 --!strict
 -- The card of the tutorial and the walkthroughs: one sentence in the colour of the kind of building it is about, and for a question the three
 -- kinds as cards to choose from. Escort says what to show and where; this only draws and reports presses.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
-local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Facts = require(script.Parent.Facts)
 local Guide = require(script.Parent.Guide)
+local HudParts = require(script.Parent.HudParts)
 local Icons = require(script.Parent.Icons)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
-local Rarity = require(Shared.Config.Rarity)
-local Buildings = require(Shared.Config.Buildings)
+
+local Buildings = require(game:GetService("ReplicatedStorage").Shared.Config.Buildings)
 
 local HEIGHT = 124
 local HOLD = 1.1 -- seconds
@@ -26,22 +25,29 @@ local TAPS = 3 -- presses that count as a hold, for whoever can't hold
 local HELD = "Keep holding!"
 local SURE = 3 -- seconds for the second press on Skip
 local AWAY = "First go home!"
+local MORE = " It is under More." -- for a button that is not there until that is open
 local PLACING: { [string]: string } = {
 	mouse = "Click on a free green spot!",
 	touch = "Drag it to a green spot. Then tap Place!",
 	gamepad = "Look at a free spot. Then press A!",
 }
+local STALL: { [string]: string } = {
+	mouse = "Press E to talk to the shopkeeper!",
+	touch = "Tap the shopkeeper!",
+	gamepad = "Press X to talk to the shopkeeper!",
+}
 
 export type Spot = "low" | "top" | "bottom" -- over the hotbar, under the top buttons, at the very bottom
 -- What the player is busy with, which changes the words: the window the step is about, putting the building down, or being
--- somewhere else than home.
-export type Situation = "inside" | "placing" | "away"
+-- somewhere else than home, or standing before the stall that has the window.
+export type Situation = "inside" | "placing" | "away" | "stall" | "more"
 export type Lesson = {
 	root: Frame,
 	show: (step: Facts.Step, device: string, situation: Situation?) -> (),
 	hide: () -> (),
 	place: (Spot, Guide.Box?) -> (), -- where the card goes, and what it must not lie on
-	box: () -> Guide.Box,
+	box: () -> Guide.Box, -- with all that sticks out of it
+	plate: () -> Guide.Box, -- the card alone
 	shake: () -> (), -- a press that missed
 	destroy: () -> (),
 }
@@ -52,18 +58,17 @@ export type Doings = {
 }
 
 -- A button that has to be held for a moment while it fills up. `act` runs once.
-local function holding(button: Ui.Button, act: () -> ()): (boolean) -> ()
+local function holding(button: Ui.Button, act: () -> (), seconds: number?): (boolean) -> ()
 	local on, done, taps = false, false, 0
 	local since: number? = nil
 	local text = ""
 	local fill = Ui.frame({
 		Name = "Held",
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Theme.white,
-		BackgroundTransparency = 0.55,
+		BackgroundColor3 = Theme.amber,
 		ZIndex = 3,
 		Parent = button.face,
-	}, { Ui.corner(12) })
+	})
 	local function finish()
 		if not done then
 			done = true
@@ -79,7 +84,7 @@ local function holding(button: Ui.Button, act: () -> ()): (boolean) -> ()
 			button.setText(HELD)
 			task.spawn(function()
 				while since == mine and button.root.Parent do
-					local share = math.min(1, (os.clock() - mine) / HOLD)
+					local share = math.min(1, (os.clock() - mine) / (seconds or HOLD))
 					fill.Size = UDim2.fromScale(share, 1)
 					if share >= 1 then
 						finish()
@@ -136,6 +141,8 @@ end
 
 local Lesson = {}
 
+Lesson.holding = holding -- for other things not to be pressed by accident
+
 -- `leaving`: the words on the way out; with a second one it asks once more. `beside`: the way out hangs on the card, because
 -- the corner is taken.
 function Lesson.mount(
@@ -146,6 +153,7 @@ function Lesson.mount(
 	beside: boolean
 ): Lesson
 	local compact = View.compact
+	local measures = HudParts.measure()
 	local width = math.min(if compact then 730 else 800, View.width - 40)
 	local ACT = 220
 	local FINISH = Vector2.new(430, 100) -- the last button, under the card and all by itself
@@ -159,16 +167,17 @@ function Lesson.mount(
 	})
 	local pop = Instance.new("UIScale")
 	pop.Parent = root
-	local rim = Ui.stroke(5, Theme.tones.honey.light) :: UIStroke
-	local plateColor = Ui.gradient(Theme.tones.honey.lip, Theme.paper, 20)
+	local edge = Ui.slab(Theme.clay, 9, { -- in the colour of what the card is about
+		Name = "Edge",
+		Position = UDim2.fromOffset(9, 17),
+		Size = UDim2.new(1, -18, 1, -20),
+	})
 	local plate = Ui.frame({
 		Name = "Plate",
 		Active = true, -- a tap on the words is not a tap on the yard
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.white,
 		Parent = root,
-	}, { Ui.corner(22), rim, plateColor })
-	Art.dress(plate, Theme.tones.honey.face, width, HEIGHT, { corner = 22, sign = "•", rim = 0.5 })
+	}, { edge, Ui.slab(Theme.ink, 9) })
 	local icon = Ui.frame({
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.5, 4),
@@ -182,14 +191,14 @@ function Lesson.mount(
 		Position = UDim2.fromOffset(116, 14),
 		ZIndex = 2,
 		Parent = plate,
-	}, 3)
+	})
 	-- what kind of building this is about: "FORAGER  Make goods"
 	local tagText = Ui.fit("", 26, {
 		Position = UDim2.fromOffset(12, 3),
 		Size = UDim2.new(1, -24, 1, -6),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 5,
-	}, 2.5)
+	})
 	local tag = Ui.frame({
 		Name = "Tag",
 		Position = UDim2.fromOffset(92, -22),
@@ -197,7 +206,7 @@ function Lesson.mount(
 		BackgroundColor3 = Theme.tones.honey.face,
 		ZIndex = 4,
 		Parent = root,
-	}, { Ui.round(), Ui.stroke(3.5), tagText })
+	}, { tagText })
 	local dots: { Frame } = {}
 	local dotRow = Ui.frame({
 		Name = "Dots",
@@ -211,17 +220,17 @@ function Lesson.mount(
 		dots[i] = Ui.frame({
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(18, 18),
-			BackgroundColor3 = Theme.soilDark,
+			BackgroundColor3 = Theme.ink,
 			Parent = dotRow,
-		}, { Ui.round(), Ui.stroke(3) })
+		})
 	end
 	-- In the corner, far from everything there is to press; and it asks once more.
 	local asked = -math.huge
 	local skip = Ui.button(leaving[1], "bark", {
 		Name = "Skip",
 		AnchorPoint = Vector2.new(if beside then 1 else 0, if beside then 1 else 0),
-		Position = if beside then UDim2.new(1, -8, 0, 6) else UDim2.fromOffset(12, View.top + 8),
-		Size = UDim2.fromOffset(150, if compact then View.touch else 48),
+		Position = if beside then UDim2.new(1, -8, 0, 6) else UDim2.fromOffset(12, measures.ceiling + 14),
+		Size = UDim2.fromOffset(if #leaving[1] > 12 then 250 else 150, if compact then View.touch else 48),
 		TextSize = if beside then 26 else 22,
 		Visible = false,
 		ZIndex = if beside then 0 else 3,
@@ -268,7 +277,7 @@ function Lesson.mount(
 	local row = Ui.frame({
 		Name = "Kinds",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -14),
+		Position = UDim2.new(0.5, 0, 1, -3),
 		Size = UDim2.fromOffset(width, TALL),
 		Visible = false,
 		ZIndex = 3,
@@ -287,7 +296,7 @@ function Lesson.mount(
 				if kind.id == ask.answer then
 					settled = true
 					Bridge.sound:Fire("reward")
-					Motion.burst(body, Theme.spark, 20)
+					Motion.burst(body, Theme.spark)
 					Icons.view("yes", {
 						AnchorPoint = Vector2.new(0.5, 0.5),
 						Position = UDim2.fromScale(0.5, 0.4),
@@ -313,26 +322,20 @@ function Lesson.mount(
 			local face = Ui.frame({
 				Name = "Face",
 				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = Theme.white,
 				Parent = body,
 			}, {
-				Ui.corner(20),
-				Ui.stroke(4.5),
-				Ui.gloss(tone.light, tone.face, tone.lip),
-				Art.rim(20, 4, 0.3) :: any,
+				Ui.slab(Theme.rim, 7), -- its edge, or it is lost on the dark ground
+				Ui.slab(Theme.ink, 5, { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6) }),
 			})
-			local def = Buildings.get(kind.example)
-			Art.stand(Rarity.color[def.rarity], {
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 0, TALL - 72),
-				Size = UDim2.fromOffset(150, 30),
+			Art.den(tone.face, WIDE - 22, TALL - 80, 16, {
+				Position = UDim2.fromOffset(9, 8),
 				ZIndex = 2,
 				Parent = face,
 			})
 			Model3D.building(kind.example, Cards.colonyColor(), {
 				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 0, TALL - 72),
-				Size = UDim2.fromOffset(TALL - 70, TALL - 74),
+				Position = UDim2.new(0.5, 0, 0, TALL - 78),
+				Size = UDim2.fromOffset(TALL - 70, TALL - 82),
 				ZIndex = 3,
 				Parent = face,
 			})
@@ -342,14 +345,14 @@ function Lesson.mount(
 				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 4,
 				Parent = face,
-			}, 3.5)
+			})
 			Ui.fit(kind.makes, 26, {
 				Position = UDim2.new(0, 10, 1, -39),
 				Size = UDim2.new(1, -20, 0, 29),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 4,
 				Parent = face,
-			}, 3)
+			})
 			Guide.mark("answer:" .. kind.id, button)
 			Motion.arrive(button, Vector2.new(0, TALL + 60), i * 0.08)
 		end
@@ -373,7 +376,8 @@ function Lesson.mount(
 	local bump = Motion.spring(root, 1, 3, 0.35, function(value)
 		pop.Scale = value
 	end)
-	local HOTBAR = (if compact then 88 else 96) + 8
+	-- under the strip, and under the goal that hangs from it once the tutorial is over
+	local TOP = measures.ceiling + (if beside then measures.goal + 12 else 14)
 	local goal = at
 	local showing, said = "", ""
 	return {
@@ -388,12 +392,16 @@ function Lesson.mount(
 				text = PLACING[device]
 			elseif situation == "away" then
 				text = AWAY
+			elseif situation == "stall" then
+				text = STALL[device]
+			elseif situation == "more" then
+				text ..= MORE
 			end
 			if first or said ~= text then -- a wrong answer keeps its explanation
 				said = text
 				words.Text = text
 			end
-			root.Visible, skip.root.Visible = true, true
+			root.Visible, skip.root.Visible = true, not new.last
 			if not first then
 				if new.action and not new.hold and action.label.Text ~= new.action then
 					action.setText(new.action) -- an invitation counts down
@@ -403,15 +411,36 @@ function Lesson.mount(
 			showing = new.key
 			local kind = Facts.kind(new.kind)
 			local tone = Theme.tones[if kind then kind.tone else "honey"]
-			rim.Color = tone.light
-			plateColor.Color = ColorSequence.new(tone.lip, Theme.paper)
-			tag.Visible = kind ~= nil
+			edge.BackgroundColor3 = tone.face
+			tag.Visible = kind ~= nil or new.goal ~= nil
+			if new.goal then
+				tag.BackgroundColor3 = Theme.tones.leaf.face
+				tagText.Text = `GOAL: {new.goal}`
+			end
 			if kind then
 				tag.BackgroundColor3 = tone.face
 				tagText.Text = `{string.upper(kind.name)}: {string.lower(kind.makes)}`
 			end
 			Ui.clear(icon)
-			Icons.view(new.icon, { Parent = icon }, 0.08, Cards.colonyColor())
+			local own = Buildings.byId[new.place or new.buy or ""]
+			if own then -- the very building, in the light of its rarity
+				Art.den(
+					Cards.tint(own.rarity),
+					88,
+					88,
+					14,
+					{ Position = UDim2.fromOffset(2, 0), Parent = icon }
+				)
+				Model3D.building(own.id, Cards.colonyColor(), {
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 1, -6),
+					Size = UDim2.fromOffset(84, 84),
+					ZIndex = 3,
+					Parent = icon,
+				})
+			else
+				Icons.view(new.icon, { Parent = icon }, 0.08, Cards.colonyColor())
+			end
 			action.root.Visible = new.action ~= nil
 			action.setText(new.action or "")
 			hold(new.hold == true)
@@ -427,9 +456,9 @@ function Lesson.mount(
 				UDim2.new(1, -116 - 22 - (if new.action and not new.hold then ACT + 14 else 0), 1, -24)
 			for i, dot in dots do
 				dot.BackgroundColor3 = if i < new.part
-					then Theme.tones.leaf.face
-					elseif i == new.part then Theme.tones.honey.light
-					else Theme.soilDark
+					then Theme.clay
+					elseif i == new.part then Theme.light
+					else Theme.ink
 			end
 			local three = new.answer ~= nil
 			row.Visible = three
@@ -443,11 +472,11 @@ function Lesson.mount(
 			showing = ""
 		end,
 		place = function(spot: Spot, clear: Guide.Box?)
-			local low = View.height - HOTBAR - HEIGHT - 26
+			local low = View.height - measures.ground - HEIGHT - 18
 			local x = 0
 			-- a question stands at the top, so that what it asks about can be seen between it and the answers
 			local y = if row.Visible or spot == "top"
-				then View.top + 16 + over
+				then TOP + over
 				elseif step and step.hold then View.height * 0.46
 				elseif spot == "bottom" then View.height - HEIGHT - 10
 				else low
@@ -461,9 +490,9 @@ function Lesson.mount(
 					x = beside
 				elseif under or Guide.overlaps(mine, clear) then
 					local above = clear.y - HEIGHT - 150
-					y = if spot == "low" and above > View.top + 20
+					y = if spot == "low" and above > TOP + over - 10
 						then above
-						elseif spot == "low" then View.top + 16 + over
+						elseif spot == "low" then TOP + over
 						else low
 				end
 			elseif clear and spot == "bottom" then
@@ -471,6 +500,10 @@ function Lesson.mount(
 				if Guide.overlaps(mine, clear) then -- the thing to press is down there: over the window's title instead
 					y = over + 6
 				end
+			end
+			if not beside then -- over a window it leaves the tabs alone
+				local corner = if spot == "bottom" then 8 else measures.ceiling + 14
+				skip.root.Position = UDim2.fromOffset(12, corner)
 			end
 			if math.abs(x - goalX) > 1 then
 				goalX = x
@@ -483,6 +516,9 @@ function Lesson.mount(
 		end,
 		box = function(): Guide.Box
 			return { x = (View.width - width) / 2 - aside, y = at - over, w = width, h = HEIGHT + over + 4 }
+		end,
+		plate = function(): Guide.Box
+			return { x = (View.width - width) / 2 - aside, y = at + 6, w = width, h = HEIGHT - 12 }
 		end,
 		shake = function()
 			bump.kick(3)

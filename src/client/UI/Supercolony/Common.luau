@@ -58,34 +58,33 @@ function Common.pages(ctx: Window.Context, paint: (Frame, Types.Supercolony?) ->
 	return repaint
 end
 
--- Coloured plate with the emblem on it
-function Common.crest(color: number, emblem: string, side: number, props: Ui.Props): Frame
-	local tint = Palette.colony[color] or Palette.neutral
+-- The flag of a colony: its emblem on its colour.
+function Common.flag(color: Color3, emblem: string, side: number, props: Ui.Props?): Frame
 	return Ui.apply(
 		Ui.frame(
-			{ Size = UDim2.fromOffset(side, side), BackgroundColor3 = Theme.white },
+			{ Name = "Flag", Size = UDim2.fromOffset(side, side), BackgroundColor3 = Art.muted(color) },
 			{
-				Ui.corner(14),
-				Ui.stroke(3),
-				Ui.gradient(Ui.shade(tint, 0.25), Ui.shade(tint, -0.2)),
-				Icons.emblem(emblem, Theme.white, {
+				Icons.emblem(emblem, Theme.ink, {
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale(0.5, 0.5),
-					Size = UDim2.fromOffset(side - 14, side - 14),
+					Size = UDim2.fromOffset(side - 12, side - 12),
 				}),
-			} :: { any }
+			}
 		),
 		props
 	)
 end
+function Common.crest(color: number, emblem: string, side: number, props: Ui.Props?): Frame
+	return Common.flag(Palette.colony[color] or Palette.neutral, emblem, side, props)
+end
 
 -- What a tab shows to someone without a supercolony.
 function Common.empty(ctx: Window.Context, page: Frame, icon: string, text: string)
-	Art.empty("plum", "camp", icon, text, { Position = UDim2.new(0.5, 0, 0.5, -44), Parent = page })
+	Art.empty(nil, icon, text, { Position = UDim2.new(0.5, 0, 0.5, -64), Parent = page })
 	Ui.button("Find a clan", "leaf", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Name = "Glint",
-		Position = UDim2.new(0.5, 0, 0.5, 112),
+		Position = UDim2.new(0.5, 0, 0.5, 66),
 		Size = UDim2.fromOffset(300, View.touch),
 		Parent = page,
 	}, function()
@@ -103,9 +102,8 @@ function Common.tally(trophies: number, words: string, props: Ui.Props, ink: Col
 				Position = UDim2.fromOffset(33, 0),
 				Size = UDim2.new(0, 66, 1, 0),
 				TextColor3 = Theme.tones.honey.light,
-			}, 2),
+			}),
 			Ui.fit(words, 21, {
-				FontFace = Theme.body,
 				TextColor3 = ink or Theme.textDim,
 				Position = UDim2.fromOffset(106, 0),
 				Size = UDim2.new(1, -106, 1, 0),

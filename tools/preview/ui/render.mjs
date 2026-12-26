@@ -18,13 +18,12 @@ const files = {
   "/three.module.min.js": ["text/javascript", readFileSync(join(modules, "three/build/three.module.min.js"))],
   "/studs.js": ["text/javascript", readFileSync(join(here, "../studs.js"))],
   "/page.js": ["text/javascript", readFileSync(join(here, "page.js"))],
-  "/fredoka.woff2": ["font/woff2", readFileSync(join(modules, "@fontsource/fredoka-one/files/fredoka-one-latin-400-normal.woff2"))],
-  "/nunito.woff2": ["font/woff2", readFileSync(join(modules, "@fontsource/nunito/files/nunito-latin-800-normal.woff2"))],
+  "/denk.woff2": ["font/woff2", readFileSync(join(modules, "@fontsource/denk-one/files/denk-one-latin-400-normal.woff2"))],
 };
 if (backdrop) files["/backdrop.png"] = ["image/png", readFileSync(backdrop)];
 for (let i = 1; i < 100; i++) try { files[`/sheet_${i}.png`] = ["image/png", readFileSync(join(here, `../../../assets/pictures/sheet_${i}.png`))]; } catch { break; }
 const html = `<!doctype html><meta charset="utf-8"><style>
-@font-face{font-family:Fredoka;src:url(/fredoka.woff2)} @font-face{font-family:Nunito;src:url(/nunito.woff2)}
+@font-face{font-family:Denk;src:url(/denk.woff2)}
 *{box-sizing:border-box} body{margin:0;overflow:hidden} #stage{position:relative;overflow:hidden;background:${backdrop ? "url(/backdrop.png) center/cover" : "linear-gradient(#8ec9e8 0,#cfe9ee 38%,#7fb85a 38.2%,#4f8d3c 100%)"}}
 .n{position:absolute} .t{position:absolute;inset:0;display:flex;white-space:pre;paint-order:stroke fill}
 </style><div id="stage"></div><script src="/studs.js"></script><script type="module" src="/page.js"></script>`;

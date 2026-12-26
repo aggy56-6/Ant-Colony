@@ -19,13 +19,11 @@ local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
-local Cards = require(script.Parent.Cards)
 local Chamber = require(script.Parent.Tree.Chamber)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Loot = require(script.Parent.Loot)
 local Market = require(script.Parent.Market)
-local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
 local Theme = require(script.Parent.Theme)
@@ -35,7 +33,7 @@ local View = require(script.Parent.View)
 export type Summary = Types.Away
 export type Note = { icon: string, text: string }
 
-local TILE, TALL = 124, 98
+local TILE, TALL = 124, 114
 local GAP = 10
 local NOTE = 31 -- height of one line of news
 local Welcome = {}
@@ -52,7 +50,9 @@ local function busy(): Note?
 			first = b.doneAt
 			note = {
 				icon = "shovel",
-				text = `Your diggers are busy with the {Buildings.get(b.id).name}: {Format.time(first - now)} to go`,
+				text = `Your diggers are busy with the {Buildings.get(b.id).name}: ready in {Format.time(
+					first - now
+				)}`,
 			}
 		end
 	end
@@ -80,10 +80,11 @@ local function advice(summary: Summary): Note?
 	if not foragers then
 		return { icon = "gift", text = "Foragers keep working while you are away. Build one!" }
 	elseif summary.limit then
-		-- the instinct and the pass share a name, and both help
-		local longer = if not me.research.done.offline_1 or not me.passes.night_shift
-			then " Longer with Night Shift!"
+		-- the instinct and the pass share a name
+		local longer = if not me.research.done.offline_1
+			then " Longer with the Night Shift instinct!"
 			elseif not me.research.done.offline_2 then ` Longer with {Research.byId.offline_2.name}!`
+			elseif not me.passes.night_shift then " The Night Shift pass doubles it!"
 			else ""
 		return {
 			icon = "night",
@@ -91,6 +92,8 @@ local function advice(summary: Summary): Note?
 		}
 	elseif summary.full and not granary then
 		return { icon = "stash", text = "No room was left. A Granary next to your foragers makes more!" }
+	elseif summary.full and not me.passes.night_shift then
+		return { icon = "stash", text = "No room was left. The Night Shift pass gives you twice as much!" }
 	elseif summary.full then
 		return { icon = "stash", text = "No room was left. Sell your goods before you leave!" }
 	elseif me.derived.employed < me.derived.jobs then
@@ -165,8 +168,13 @@ end
 function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?): () -> ()
 	local me = State.me
 	local tiles: { Frame } = {}
-	local function tile(picture: GuiObject, text: string, color: Color3)
-		table.insert(tiles, Art.tile(picture, text, color, TILE, TALL, { LayoutOrder = #tiles + 1 }))
+	local function tile(picture: GuiObject, text: string, color: Art.Inks)
+		table.insert(tiles, Art.stub(picture, text, color, TILE, TALL, { LayoutOrder = #tiles + 1 }))
+	end
+	local function found(def: Types.BuildingDef, text: string)
+		local cell = Loot.building(def)
+		cell.text = text
+		table.insert(tiles, Loot.tile(cell, TILE, TALL, { LayoutOrder = #tiles + 1 }))
 	end
 	local function icon(name: string, text: string, tone: string)
 		tile(Icons.view(name, nil, 0.08), text, Theme.tones[tone].face)
@@ -192,22 +200,14 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	local gift = summary.gift
 	if gift then
 		local def = Buildings.get(gift.id)
-		tile(
-			Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.15 }),
-			`Gift: {gift.count}x {def.name}`,
-			Cards.tint(def.rarity)
-		)
+		found(def, `Gift: {gift.count}x {def.name}`)
 	end
 	local built = 0
 	for _, def in Buildings.list do
 		local n = if summary.built then summary.built[def.id] or 0 else 0
 		if n > 0 then
 			built += n
-			tile(
-				Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.15 }),
-				if n > 1 then `{n}x {def.name}` else def.name,
-				Cards.tint(def.rarity)
-			)
+			found(def, if n > 1 then `{n}x {def.name}` else def.name)
 		end
 	end
 	local learned: { string } = {}
@@ -253,13 +253,14 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		else math.clamp(math.ceil(#tiles / perRow), 1, if View.compact then 1 else 2)
 	local prizeAt = 34
 	local gridAt = prizeAt + 106
-	local gridTall = if rows == 0 then 0 else rows * (TALL + GAP) + 6
+	local gridTall = if rows == 0 then 0 else rows * (TALL + GAP) + 2
 	local notesAt = gridAt + gridTall + (if rows > 0 then 6 else 0)
 	local tall = notesAt + #notes * (NOTE + 6)
 
 	local trove = Trove.new()
 	local body, footer, close =
 		Popups.dialog(layer, "Welcome back!", "gift", tall, onClosed, { width = width })
+	local ink = Art.paper(body, "Legendary", Vector2.new(0.5, 0.22), 0.012)
 	local name = (Players.LocalPlayer :: Player).DisplayName
 	Ui.fit(
 		if summary.seconds < 60
@@ -268,6 +269,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		23,
 		{
 			Size = UDim2.new(1, 0, 0, 28),
+			TextColor3 = ink,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
 		}
@@ -277,26 +279,27 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		Size = UDim2.new(1, 0, 0, 104),
 		Parent = body,
 	})
-	Motion.halo(prize, 230, Color3.fromRGB(150, 255, 110), { ZIndex = 0 })
-	local total = Ui.title(big, if sugar > 0 then 74 else 58, "leaf", {
+	local total = Ui.fit(big, if sugar > 0 then 74 else 58, {
+		TextColor3 = ink,
 		Position = UDim2.fromOffset(20, 0),
 		Size = UDim2.new(1, -40, 0, 76),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 2,
 		Parent = prize,
-	}, 5)
+	})
 	if sugar > 0 then
 		Motion.roll(total, 0, sugar, 1.6, function(n)
 			total.Text = "+" .. Format.short(math.floor(n))
 		end)
 	end
 	Ui.fit(small, 23, {
+		TextColor3 = ink,
 		Position = UDim2.fromOffset(0, 76),
 		Size = UDim2.new(1, 0, 0, 26),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 2,
 		Parent = prize,
-	}, 2.5)
+	})
 
 	if rows > 0 then
 		local grid = Ui.scroll({
@@ -315,10 +318,13 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		Motion.cascade(grid)
 	end
 	for i, note in notes do
-		Art.chip(note.icon, note.text, {
+		local y = notesAt + (i - 1) * (NOTE + 6)
+		Icons.at(note.icon, 30, { Position = UDim2.fromOffset(4, y), Parent = body })
+		Ui.fit(note.text, 21, {
 			Name = "Note",
-			Position = UDim2.fromOffset(0, notesAt + (i - 1) * (NOTE + 6)),
-			Size = UDim2.new(1, 0, 0, NOTE),
+			Position = UDim2.fromOffset(42, y + 2),
+			Size = UDim2.new(1, -46, 0, NOTE - 4),
+			TextColor3 = Theme.ink,
 			Parent = body,
 		})
 	end
@@ -326,7 +332,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	local main: Ui.Button
 	local function button(order: number, text: string, tone: string, long: number, run: (Ui.Button) -> ())
 		main = Ui.button(text, tone, {
-			Name = if tone == "leaf" then "Glint" else "Button",
+			Name = if tone == "print" then "Glint" else "Button",
 			LayoutOrder = order,
 			Size = UDim2.fromOffset(long, View.touch),
 			Parent = footer,
@@ -349,14 +355,14 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		end
 		local present = Daily.ready(me, Clock.now())
 		if carries or present then
-			button(1, "Later", "bark", 160, leave())
+			button(1, "Later", "paper", 160, leave())
 		end
 		if present then
 			local star, days = Daily.nextStar(me, Clock.now())
 			button(
 				2,
 				if days == 0 then `Get {(Loot.dayName(star):gsub("^%+", ""))}!` else "Daily reward",
-				"honey",
+				"Legendary",
 				250,
 				leave(function()
 					Bridge.open:Fire("daily")
@@ -364,14 +370,22 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 			)
 		end
 		if carries then
-			button(3, "Go and sell!", "leaf", 230, leave(Market.sell))
+			button(
+				3,
+				"Go and sell!",
+				"print",
+				230,
+				leave(function()
+					Market.go("sell", "sell")
+				end)
+			)
 		elseif not present then
-			button(3, "Great!", "leaf", 250, leave())
+			button(3, "Great!", "print", 250, leave())
 		end
 		Popups.selectOnGamepad(main)
 	end
 	if next(goods) then
-		button(1, "Claim!", "leaf", 300, function(self)
+		button(1, "Claim!", "print", 300, function(self)
 			Actions.send(self, function()
 				Bridge.sound:Fire("collect")
 				if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then

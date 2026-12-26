@@ -97,7 +97,12 @@ function MinigameService.enter(colony: Colony, id: string, over: () -> ()): stri
 	if before then
 		before.over() -- whatever the device forgot about
 	end
-	local wait = (colony.data.minigames.ready[id] or 0) - Clock.now()
+	if not Minigames.unlocked(colony.data :: any) then
+		return `Reach {Minigames.POWER} Power to play! Build more barracks`
+	elseif Minigames.locked(Minigames.byId[id], colony.data.queens.owned) then
+		return "You need a queen to play this"
+	end
+	local wait = Minigames.readyAt(colony.data.minigames.ready, id) - Clock.now()
 	if wait > 0 then
 		return `Ready again in {Format.time(wait)}`
 	end
@@ -131,6 +136,9 @@ end
 
 -- For developers and tests: every game can be played now.
 function MinigameService.rest(colony: Colony)
+	if not Minigames.unlocked(colony.data :: any) then
+		colony:set({ "stats", "power" }, Minigames.POWER)
+	end
 	colony:set({ "minigames", "ready" }, {})
 end
 
@@ -180,7 +188,7 @@ local function pay(colony: Colony): { Types.WheelSlice }?
 	elseif slice.kind == "building" and Buildings.byId[id] then -- it may have left the game since it was won
 		local def = Buildings.get(id)
 		if Economy.room(colony.data, def) >= 1 then
-			BuildingService.addItem(colony, id, 1)
+			BuildingService.addItem(colony, id, 1, true)
 			table.insert(given, slice)
 		else
 			sugar(math.floor(def.cost * Game.SELL_BACK))
@@ -221,6 +229,7 @@ local function payForgotten(colony: Colony)
 		colony:toast("reward", `Your prize from the Ant Games: {describe(given)}!`)
 	end
 end
+MinigameService.settlePrize = payForgotten
 
 ---------------------------------------------------------------- the end of a run
 

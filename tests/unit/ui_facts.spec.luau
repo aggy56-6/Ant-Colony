@@ -19,6 +19,8 @@ local function setup()
 		armies = {},
 		research = { done = {}, active = {} },
 		quests = { slots = {} },
+		trial = { score = 0 },
+		minigames = { best = {} },
 		derived = {
 			output = {},
 			soldiers = 0,
@@ -119,6 +121,11 @@ return {
 		t.eq(step(), "camp")
 		me.armies["1"] = { target = "twig_1" }
 		t.eq(step(), "march")
+		t.eq(Facts.tutorial(me, world, "1").action, "Watch!")
+		me.derived.soldiers = 0
+		t.eq(step(), "hatch", "all fell: wait for the next ones")
+		me.derived.soldiers = 1
+		t.eq(step(), "march", "who go there by themselves")
 		world.territories.twig_1.owner, me.stats.capture = "7", 1
 		me.derived.workers = 14
 		local camp = Facts.tutorial(me, world, "1")
@@ -131,7 +138,15 @@ return {
 		t.ok(Facts.tutorial(me, world, "1").text:find("12 workers", 1, true), "who are free")
 		t.eq(Facts.tutorial(me, world, "1").buy, "seed_cache")
 		me.sugar = 0
-		t.eq(step(), "done", "no Sugar, no shopping")
+		t.eq(step(), "power", "no Sugar, no shopping")
+		t.ok(Facts.tutorial(me, world, "1").text:find(`Reach {h:shared("Config/Minigames").POWER}`, 1, true))
+		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
+		t.eq(step(), "help", "and where Help is")
+		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
+		t.eq(step(), "done")
+		t.ok(Facts.tutorial(me, world, "1").text:find("Prestige!", 1, true), "what the game is about")
+		me.stats.power = aim
+		t.eq(Facts.tutorial(me, world, "1").text:find("Power", 1, true), nil, "reached already")
 		me.sugar, me.inventory.seed_cache = 500, 1
 		t.eq(step(), "placeNext", "bought but still in the stash")
 		me.inventory.seed_cache = nil
@@ -254,9 +269,9 @@ return {
 		me.buildings = { ["3"] = { id = "berry_patch", built = true } }
 		me.derived.output = { ["3"] = { rate = 1, cap = 9, crew = 8, jobs = 12 } }
 		local nook = h:shared("Config/Buildings", env).get("larva_nook")
-		t.eq(Facts.chamber(me, nook), "+6 workers: 50% more goods", "four of the six find a job")
+		t.eq(Facts.chamber(me, nook), "+4 workers: 50% more goods", "all four find a job")
 		me.derived.workerCap = 8
-		t.eq(Facts.chamber(me, nook), "No room! Learn Cosier Chambers")
+		t.eq(Facts.chamber(me, nook), "+4 workers. No room! Learn Cosier Chambers")
 		text, short, words = Facts.workforce(me)
 		t.ok(words:find("Learn Cosier Chambers", 1, true), words)
 	end,
@@ -333,5 +348,31 @@ return {
 				t.ok(fact.text ~= "", def.id)
 			end
 		end
+	end,
+	["mutations are told in plain words and in the building's own numbers, all from Config"] = function(t)
+		local Facts, me, _, h = setup()
+		local Mutations, Buildings = h:shared("Config/Mutations"), h:shared("Config/Buildings")
+		local all, gilded = 0, Mutations.byId.gilded
+		for _, m in Mutations.list do
+			all += Facts.mutationChance(m)
+		end
+		t.near(all, 1, 1e-9)
+		local pile, den = Buildings.get("crumb_pile"), Buildings.get("soldier_den")
+		t.eq(Facts.mutated(pile, gilded), `Gilded: makes {gilded.mult}x the goods`)
+		t.eq(
+			Facts.mutated(den, gilded),
+			`Gilded: soldiers {math.round((gilded.soldiers - 1) * 100)}% stronger`
+		)
+		me.buildings = {
+			["1"] = { id = "mutation_pool", x = 10, z = 10, rot = 0, built = true },
+			["2"] = { id = "crumb_pile", x = 20, z = 10, rot = 0, built = true },
+			["3"] = { id = "soldier_den", x = 10, z = 20, rot = 0, built = true, mutation = "gilded" },
+			["4"] = { id = "crumb_pile", x = 80, z = 80, rot = 0, built = true },
+		}
+		me.derived.output["2"] = { rate = 1, cap = 1, crew = 2, jobs = 2 }
+		t.eq({ Facts.poolReach(me, "1") }, { 1, 1 })
+		t.eq(Facts.mayMutate(me, "2"), "Mutation: 60 becomes 90, 120 or 180")
+		t.eq(Facts.mayMutate(me, "3"), nil, "has one already")
+		t.eq(Facts.mayMutate(me, "4"), nil, "too far")
 	end,
 }

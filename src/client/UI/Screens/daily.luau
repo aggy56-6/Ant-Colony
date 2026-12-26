@@ -1,5 +1,5 @@
 --!strict
--- The seven-day calendar: ordinary days, two wide ones for what is worth coming back for, and the finale.
+-- The seven-day calendar: small labels for ordinary days, two wide ones for what is worth coming back for, and the finale.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
@@ -12,31 +12,59 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
-local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
 local Loot = require(UI.Loot)
-local Motion = require(UI.Motion)
+local TextFit = require(UI.TextFit)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
 
-local GAP = 14
-local SET, DONE = Color3.fromRGB(52, 40, 92), Color3.fromRGB(40, 132, 52) -- behind how much of a set one has
+local GAP = 10
 local STAR = 1.75 -- how much wider the two special days are than an ordinary one
 -- Row and place of the first six days: the special ones stand on opposite sides, the seventh fills the right edge.
 local ROWS = { { 1, 2, 3 }, { 4, 5, 6 } }
+local QUIET = "Plain" -- the inks of an ordinary day
+
+-- The next day worth coming back for, after `today` when that waits already, and in how many days it can be claimed.
+local function special(me: any, ready: boolean): (number, number)
+	local first = Daily.next(me)
+	for ahead = if ready then 1 else 0, #Daily.days do
+		local index = (first - 1 + ahead) % #Daily.days + 1
+		if Daily.days[index].building then
+			return index, ahead + (if ready then 0 else 1)
+		end
+	end
+	error("the calendar has no special day")
+end
+
+-- A name on two lines, split where the letters stay largest.
+local function split(name: string): { string }
+	local words = name:split(" ")
+	if #words == 1 then
+		return { name }
+	end
+	local best, least = { name }, math.huge
+	for cut = 1, #words - 1 do
+		local a, b = table.concat(words, " ", 1, cut), table.concat(words, " ", cut + 1)
+		local long = math.max(TextFit.width(a, 20), TextFit.width(b, 20))
+		if long < least then
+			best, least = { a, b }, long
+		end
+	end
+	return best
+end
 
 local function build(ctx: Window.Context)
-	local top = 50
+	local top = 42
 	local last = #Daily.days
-	local lastWidth = math.floor(ctx.width * 0.235)
-	local ordinary = math.floor((ctx.width - 12 - lastWidth - GAP * 3) / (2 + STAR))
-	local height = math.floor((ctx.height - top - GAP - 10) / 2)
-	local _, _, timer = Art.section("", Theme.tones.dew.face, { Parent = ctx.body }, 460)
+	local lastWidth = math.floor(ctx.width * 0.26)
+	local ordinary = math.floor((ctx.width - 6 - lastWidth - GAP * 3) / (2 + STAR))
+	local height = math.floor((ctx.height - top - GAP - 12) / 2)
+	local timer = Ui.fit("", 26, { Size = UDim2.new(1, 0, 0, 34), Parent = ctx.body })
 	local holder = Ui.frame({
-		Position = UDim2.fromOffset(6, top),
-		Size = UDim2.new(1, -12, 1, -top),
+		Position = UDim2.fromOffset(2, top),
+		Size = UDim2.new(1, -4, 1, -top),
 		Parent = ctx.body,
 	})
 
@@ -47,251 +75,267 @@ local function build(ctx: Window.Context)
 		local next = Daily.next(me)
 		-- After the last claim of a round the calendar shows it complete until tomorrow.
 		local round = if not ready and next == 1 and me.daily.claimed > 0 then last + 1 else next
-		local tomorrow = if ready then round + 1 else round
+		local coming, wait = special(me, ready)
 
-		local function claim(props: Ui.Props, taken: boolean, now: boolean): Ui.Button
-			props.Name = if now then "Glint" else "Wait"
-			props.TextSize = 30
-			props.ZIndex = 6
-			local button = Ui.button(
-				if taken then "Claimed" elseif now then "CLAIM" else "Locked",
-				"leaf",
-				props,
-				function(button)
-					Actions.send(button, function(got: any)
-						Bridge.daily:Fire(got.index, {
-							sugar = got.sugar,
-							amber = got.amber,
-							buildings = if got.building then { [got.building] = 1 } else nil,
-						}, got.have)
-					end, "ClaimDaily")
-				end
-			)
-			button.setEnabled(now)
-			return button
+		local function claim(card: Frame, inks: string, props: Ui.Props)
+			props.Name, props.TextSize, props.ZIndex, props.Parent = "Glint", 30, 6, card
+			Ui.button("CLAIM", inks, props, function(button)
+				Actions.send(button, function(got: any)
+					Bridge.daily:Fire(got.index, {
+						sugar = got.sugar,
+						amber = got.amber,
+						buildings = if got.building then { [got.building] = 1 } else nil,
+					}, got.have)
+				end, "ClaimDaily")
+			end)
 		end
-		local function mark(card: Frame, taken: boolean, wide: boolean?)
-			local left = wide and taken -- on the picture, clear of the words
-			Icons.at(if taken then "yes" else "lock", if taken then 58 else 42, {
-				AnchorPoint = Vector2.new(if left then 0 else 1, if wide then 1 else 0),
-				Position = UDim2.new(
-					if left then 0 else 1,
-					if left then 6 else -7,
-					if wide then 1 else 0,
-					if wide then -6 else 8
-				),
-				ZIndex = 7,
-				Parent = card,
-			})
-		end
-
-		-- Large picture, what it is, how rare it is and why one wants it.
-		local function star(card: Frame, i: number, width: number, taken: boolean, now: boolean)
-			local info = Daily.days[i]
-			local def = Buildings.get(info.building :: string)
-			local have, most = Daily.set(info, me)
-			local instead = if taken then nil else Daily.instead(info, me)
-			local tint = Cards.tint(def.rarity)
-			local wellWidth = math.floor(width * (if View.compact then 0.38 else 0.5))
-			local picture = Loot.portrait(
-				def,
-				card,
-				UDim2.fromOffset(wellWidth / 2 + 4, height / 2 + 6),
-				math.min(wellWidth + 22, height - 6),
-				4,
-				instead ~= nil
-			)
-			if not taken then
-				Motion.bob(picture, 5)
-				Motion.twinkle(card, 5)
-			end
-			Ui.title("DAY " .. i, 34, "gold", {
-				Position = UDim2.fromOffset(12, 8),
-				Size = UDim2.fromOffset(110, 34),
-				ZIndex = 5,
-				Parent = card,
-			}, 4)
-			local x = wellWidth + 12
-			local pressable = now or not View.compact
-			local room = height - 12 - (if pressable then View.touch + 14 else 8)
-			local y = if now or i == tomorrow then 26 else 12
-			Ui.title(
-				if instead then `+{instead} Amber` else def.name,
-				33,
-				if taken then "silver" else "rainbow",
-				{
-					Position = UDim2.fromOffset(x, y),
-					Size = UDim2.new(1, -x - 12, 0, 36),
-					ZIndex = 5,
-					Parent = card,
-				},
-				4
-			)
-			local pill = room - y > 62
-			if pill then
-				local pills = Ui.frame({
-					Position = UDim2.fromOffset(x, y + 40),
-					Size = UDim2.new(1, -x, 0, 26),
-					ZIndex = 5,
-					Parent = card,
-				}, { Ui.list("x", 6) })
-				Ui.pill(def.rarity, 16, Ui.shade(tint, -0.35), { Parent = pills })
-				Ui.pill(`{have} of {most}`, 16, if have >= most then DONE else SET, {
-					Name = "Set",
-					LayoutOrder = 2,
-					Parent = pills,
-				})
-			end
-			local wordsAt = y + (if pill then 74 else 38)
-			if room - wordsAt >= 24 then
-				Ui.fit(if instead then `You have all {most}! Enjoy the Amber.` else info.star :: string, 21, {
-					TextWrapped = true,
-					TextYAlignment = Enum.TextYAlignment.Top,
-					Position = UDim2.fromOffset(x, wordsAt),
-					Size = UDim2.new(1, -x - 12, 0, math.min(78, room - wordsAt)),
-					ZIndex = 5,
-					Parent = card,
-				}, 2.5)
-			end
-			if pressable then
-				claim({
-					AnchorPoint = Vector2.new(0, 1),
-					Position = UDim2.new(0, x, 1, -10),
-					Size = UDim2.new(1, -x - 12, 0, View.touch),
-					Parent = card,
-				}, taken, now)
-			end
-			if taken or not pressable then
-				mark(card, taken, true)
-			end
-		end
-
-		local function plain(card: Frame, i: number, h: number, taken: boolean, now: boolean)
-			local big = i == last
-			local cells = Loot.cells(Loot.ofDay(i))
-			local titleSize = if big then 46 else 34
-			local pressable = now or big or not View.compact -- phones have no room for buttons that do nothing
-			local foot = if pressable then View.touch + 14 else 8
-			local titleAt = if now and View.compact then 14 elseif now or i == tomorrow then 18 else 8 -- under the ribbon
-			local titleProps = {
-				Position = UDim2.new(if now and View.compact and not big then 0.4 else 0, 8, 0, titleAt),
-				Size = UDim2.new(if now and View.compact and not big then 0.6 else 1, -16, 0, titleSize),
-				TextXAlignment = Enum.TextXAlignment.Center,
-				ZIndex = 4,
-				Parent = card,
-			}
-			if big then
-				Ui.title("DAY " .. i, titleSize, "gold", titleProps, 4)
-			else
-				Ui.fit("DAY " .. i, titleSize, titleProps, 3.5)
-			end
-			local extra = if big then 34 else 0 -- a line for the Sugar and Amber that come with the last one
-			local room = h - titleSize - 8 - foot - extra - (if big then 24 else 6)
-			local beside = room < 60 -- a phone's card with a button: picture and amount share one line
-			local art = Ui.frame({
+		local function stamp(card: Frame, x: number, y: number, wide: number)
+			Ui.frame({
+				Name = "Stamp",
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = if beside
-					then UDim2.new(0.22, 0, 0, (h - foot) / 2 + 6)
-					else UDim2.new(
-						0.5,
-						0,
-						0,
-						titleSize + 8 + (h - titleSize - 8 - foot - extra - 24) / 2
-					),
-				Size = if beside
-					then UDim2.fromOffset(84, 84)
-					else UDim2.new(1, if big then 0 else -20, 0, room),
-				ZIndex = 3,
+				Position = UDim2.fromOffset(x, y),
+				Size = UDim2.fromOffset(wide, 40),
+				BackgroundColor3 = Theme.label,
+				Rotation = -11,
+				ZIndex = 6,
 				Parent = card,
 			}, {
-				Ui.apply(cells[1].picture(), { Size = UDim2.fromScale(1, 1) }) :: any,
-				Instance.new("UIAspectRatioConstraint") :: any,
+				Ui.stroke(3, Theme.labelRed),
+				Ui.fit("Claimed", 26, {
+					Position = UDim2.fromOffset(5, 3),
+					Size = UDim2.new(1, -10, 1, -6),
+					TextColor3 = Theme.labelRed,
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}),
 			})
-			if not taken then
-				Motion.bob(art, if big then 7 else 3)
-			end
-			Ui.fit(cells[1].text, if big then 30 else 28, {
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(if beside then 0.4 else 0, 8, 1, -foot - extra),
-				Size = UDim2.new(if beside then 0.6 else 1, -16, 0, if big then 34 else 30),
+		end
+		-- A word in the corner of a picture
+		local function tag(print: Frame, text: string, ink: Color3)
+			Ui.fit(text, 21, {
+				Name = "Tag",
+				Size = UDim2.fromOffset(TextFit.width(text, 21) / TextFit.WIDE + 20, 30),
+				BackgroundColor3 = ink,
+				BackgroundTransparency = 0,
+				TextColor3 = Theme.label,
 				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 5,
+				Parent = print,
+			})
+		end
+
+		-- Small and quiet: which day, how much, and a picture of it.
+		local function plain(i: number, x: number, y: number)
+			local EDGE = 11
+			local cell = Loot.cells(Loot.ofDay(i))[1]
+			local taken, now = i < round, i == round and ready
+			local label = Art.label(QUIET, {
+				Name = "Day" .. i,
+				Position = UDim2.fromOffset(x, y),
+				Size = UDim2.fromOffset(ordinary, height),
+				Parent = holder,
+			}, true)
+			local card, inner = label.root, ordinary - EDGE * 2
+			local function word(
+				text: string,
+				size: number,
+				from: number,
+				to: number,
+				right: boolean,
+				color: Color3
+			)
+				Ui.fit(text, size, {
+					Position = UDim2.fromOffset(EDGE + 3 + (inner - 6) * from, EDGE),
+					Size = UDim2.fromOffset((inner - 6) * (to - from), 32),
+					TextColor3 = color,
+					TextXAlignment = if right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
+					ZIndex = 4,
+					Parent = card,
+				})
+			end
+			word("Day " .. i, 22, 0, 0.36, false, label.ink)
+			word(cell.text, 25, 0.38, 1, true, label.ink)
+			local at = EDGE + 36
+			local tall = height - at - EDGE - (if now then View.touch + 7 else 0)
+			local floor = math.floor(tall * 0.24)
+			local print = Art.print(QUIET, inner, tall, floor, {
+				Position = UDim2.fromOffset(EDGE, at),
+				ZIndex = 2,
 				Parent = card,
-			}, 3.5)
-			if big then
-				local more: { string } = {}
-				for n = 2, #cells do
-					table.insert(
-						more,
-						cells[n].text .. (if cells[n].text:find("Amber") then "" else " Sugar")
-					)
-				end
-				Ui.fit(table.concat(more, "   "), 21, {
+			}, false)
+			local size = math.min(inner, math.floor(tall * 0.92))
+			Ui.apply(cell.picture(), {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.fromOffset(ordinary / 2, at + tall - 3),
+				Size = UDim2.fromOffset(size, size),
+				ZIndex = 3,
+				Parent = card,
+			})
+			if taken then
+				stamp(card, ordinary / 2, at + tall / 2, math.min(inner - 10, 132))
+			elseif now then
+				tag(print, "TODAY", label.ink)
+				claim(card, "print", {
 					AnchorPoint = Vector2.new(0, 1),
-					Position = UDim2.new(0, 8, 1, -foot - 6),
-					Size = UDim2.new(1, -16, 0, 26),
-					TextColor3 = Color3.fromRGB(255, 240, 130),
-					TextXAlignment = Enum.TextXAlignment.Center,
-					ZIndex = 5,
-					Parent = card,
-				}, 2.8)
-			end
-			if taken or not pressable then
-				mark(card, taken)
-			end
-			if pressable then
-				claim({
-					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.new(0.5, 0, 1, -9),
-					Size = UDim2.new(1, -22, 0, View.touch),
-					Parent = card,
-				}, taken, now)
+					Position = UDim2.new(0, EDGE, 1, -EDGE),
+					Size = UDim2.fromOffset(inner, View.touch),
+				})
 			end
 		end
 
-		local function day(i: number, x: number, y: number, width: number, h: number)
+		-- What one comes back for: the thing itself, large, on the rays of its rarity.
+		local function great(i: number, x: number, y: number, width: number, tall: number)
+			local EDGE = 16
 			local info = Daily.days[i]
+			local def = Buildings.get(info.building :: string)
 			local big = i == last
 			local taken, now = i < round, i == round and ready
-			local color = if big or info.star then "plum" elseif info.amber then "honey" else "dew"
-			local card = Art.banner({
-				width = width,
-				height = h,
-				tone = if taken then "stone" else color,
-				place = if taken then nil elseif big then "court" elseif info.star then "hoard" else nil,
-				lightAt = Vector2.new(if info.star then 0.26 else 0.5, 0.45),
-				flow = if now or ((big or info.star) and not taken)
-					then "rainbow"
-					elseif i == round then "gold"
-					else nil,
+			local instead = if info.star and not taken then Daily.instead(info, me) else nil
+			local label = Art.label(def.rarity, {
+				Name = "Day" .. i,
+				Position = UDim2.fromOffset(x, y),
+				Size = UDim2.fromOffset(width, tall),
+				Parent = holder,
 			})
-			card.Name = "Day" .. i
-			card.Position = UDim2.fromOffset(x, y)
-			card.Parent = holder
-			if now or i == tomorrow then
-				Art.ribbon(if now then "TODAY" else "TOMORROW", color, if now then 120 else 146, {
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(if info.star then 0.72 else 0.5, 0, 0, -16),
+			local card, ink = label.root, label.ink
+			local inner, high = width - EDGE * 2, tall - EDGE * 2
+			local foot = if now then View.touch + 8 else 0
+			-- the seventh is a poster with the words below, the others have them at the side
+			local picWide = if big then inner else math.floor(inner * 0.56)
+			local picTall = if big then high - 164 - foot else high
+			local floor = 32
+			local print = Art.print(def.rarity, picWide, picTall, floor, {
+				Position = UDim2.fromOffset(EDGE, EDGE),
+				ZIndex = 2,
+				Parent = card,
+			})
+			Loot.portrait(
+				def,
+				card,
+				UDim2.fromOffset(EDGE + picWide / 2, EDGE + (picTall - floor) / 2 + 3),
+				math.min(picWide + 14, picTall - floor + 16),
+				3,
+				instead ~= nil
+			)
+			local left = if big then EDGE else EDGE + picWide + 14
+			local room = width - left - EDGE - 2
+			local at = if big then EDGE + picTall + 7 else EDGE
+			local function line(text: string, size: number, h: number, color: Color3)
+				Ui.fit(text, size, {
+					Position = UDim2.fromOffset(left, at),
+					Size = UDim2.fromOffset(room, h),
+					TextColor3 = color,
+					TextYAlignment = Enum.TextYAlignment.Top,
+					ZIndex = 4,
 					Parent = card,
-				}, if now then "gold" else nil)
-			elseif big and not taken then
-				Motion.twinkle(card, 6)
+				})
+				at += h
 			end
-			if info.star then
-				star(card, i, width, taken, now)
+			Ui.fit(def.rarity, 20, {
+				Name = "Rarity",
+				Position = UDim2.fromOffset(left + room * 0.38, at),
+				Size = UDim2.fromOffset(room * 0.62, 27),
+				TextColor3 = ink,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				ZIndex = 4,
+				Parent = card,
+			})
+			line("Day " .. i, 22, 28, Theme.labelRed)
+			if instead then
+				line(`+{instead} Amber`, 32, 40, ink)
 			else
-				plain(card, i, h, taken, now)
+				for _, part in split(def.name) do
+					local letters = Art.name(part, 26, room - 6, ink, label.tint, {
+						Position = UDim2.fromOffset(left, at),
+						Parent = card,
+					})
+					letters:SetAttribute("Text", def.name) -- both lines are one name
+					at += 33
+				end
+			end
+			at += 3
+			if big then
+				line(def.desc, 21, 27, Theme.ink)
+				at += 2
+				local extra = Ui.frame({
+					Name = "Extra",
+					Position = UDim2.fromOffset(left, at),
+					Size = UDim2.fromOffset(room, 32),
+					ZIndex = 4,
+					Parent = card,
+				}, { Ui.list("x", 6) })
+				local haul = Loot.ofDay(i)
+				for n, more in
+					{
+						{ icon = "sugar", text = "+" .. Format.short(haul.sugar or 0) },
+						{ icon = "amber", text = `+{haul.amber or 0}` },
+					}
+				do
+					Icons.at(more.icon, 32, { LayoutOrder = n * 2, Parent = extra })
+					Ui.label(more.text, 25, {
+						LayoutOrder = n * 2 + 1,
+						AutomaticSize = Enum.AutomaticSize.X,
+						Size = UDim2.fromOffset(0, 30),
+						TextColor3 = ink,
+						TextTruncate = Enum.TextTruncate.None,
+						Parent = extra,
+					})
+				end
+			else
+				local have, most = Daily.set(info, me)
+				for n = 1, most do -- a square for each one of the set
+					Ui.frame({
+						Name = "Pip",
+						Position = UDim2.fromOffset(left + 2 + (n - 1) * 27, at + 5),
+						Size = UDim2.fromOffset(19, 19),
+						BackgroundColor3 = if n <= have then ink else Theme.label,
+						ZIndex = 4,
+						Parent = card,
+					}, { Ui.stroke(2.5, ink) })
+				end
+				Ui.fit(`{have} of {most}`, 22, {
+					Name = "Set",
+					Position = UDim2.fromOffset(left + most * 27 + 8, at),
+					Size = UDim2.fromOffset(room - most * 27 - 8, 30),
+					TextColor3 = ink,
+					ZIndex = 4,
+					Parent = card,
+				})
+				at += 36
+				local rest = EDGE + high - at - foot
+				local words = if instead then `You have all {most}! Enjoy the Amber.` else info.star :: string
+				if rest >= Ui.room(words, room) then
+					line(words, 22, rest, Theme.ink)
+				end
+			end
+			if taken then
+				stamp(card, EDGE + picWide / 2, EDGE + picTall * 0.5, 150)
+			elseif now then
+				tag(print, "TODAY", ink)
+				claim(card, def.rarity, {
+					AnchorPoint = Vector2.new(0, 1),
+					Position = UDim2.new(0, left, 1, -EDGE),
+					Size = UDim2.fromOffset(room, View.touch),
+				})
+			elseif i == coming then
+				tag(print, if wait == 1 then "TOMORROW" else `IN {wait} DAYS`, ink)
 			end
 		end
+
 		for row, days in ROWS do
-			local x = 0
+			local x, y = 0, (row - 1) * (height + GAP)
 			for _, i in days do
-				local width = if Daily.days[i].star then math.floor(ordinary * STAR) else ordinary
-				day(i, x, (row - 1) * (height + GAP), width, height)
-				x += width + GAP
+				if Daily.days[i].star then
+					local width = math.floor(ordinary * STAR)
+					great(i, x, y, width, height)
+					x += width + GAP
+				else
+					plain(i, x, y)
+					x += ordinary + GAP
+				end
 			end
 		end
-		day(last, ctx.width - 12 - lastWidth, 0, lastWidth, height * 2 + GAP)
+		great(last, ctx.width - 6 - lastWidth, 0, lastWidth, height * 2 + GAP)
 	end
 	ctx.observe("me.daily", paint)
 	ctx.observe("me.inventory", paint) -- how much of a set one has
@@ -299,17 +343,17 @@ local function build(ctx: Window.Context)
 	ctx.tick(function()
 		local now = Clock.now()
 		local ready = Daily.ready(State.me, now)
+		local first = Daily.next(State.me)
+		local index, days = special(State.me, ready)
+		local name = Loot.dayName(index)
+		local when = if days == 1 then "tomorrow" else `in {days} days`
 		if ready then
-			local index, days = Daily.nextStar(State.me, now)
-			local name = Loot.dayName(index)
-			timer.Text = if days == 0
-				then `{name} is ready for you!`
-				else `Today's reward is ready!  {name} {if days == 1
-					then "tomorrow"
-					else `in {days} days`}`
+			timer.Text = if Daily.days[first].building
+				then `{Loot.dayName(first)} is ready for you!  Then {name} {when}`
+				else `Today's reward is ready!  {name} {when}`
 		else
-			timer.Text =
-				`{Loot.dayName(Daily.next(State.me))} in {Format.time((Daily.today(now) + 1) * 86400 - now)}`
+			local left = Format.time((Daily.today(now) + 1) * 86400 - now)
+			timer.Text = if days == 1 then `{name} in {left}` else `Next reward in {left}.  {name} {when}`
 		end
 		if ready ~= wasReady then
 			wasReady = ready
@@ -320,6 +364,7 @@ end
 
 return {
 	title = "Daily Rewards",
+	style = "matchbox",
 	icon = "calendar",
 	width = 1180,
 	height = 700,

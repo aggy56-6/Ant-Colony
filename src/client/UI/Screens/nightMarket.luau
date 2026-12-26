@@ -6,42 +6,40 @@ local Client = UI.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
+local Game = require(Shared.Config.Game)
 local Economy = require(Shared.Logic.Economy)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
-local Icons = require(UI.Icons)
-local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
+local View = require(UI.View)
 local Window = require(UI.Window)
 
 local function build(ctx: Window.Context)
-	local _, _, timer = Art.section("", Theme.tones.plum.face, { Parent = ctx.body })
-	ctx.tick(function()
+	Cards.clock(ctx, false, "NIGHT MARKET", function()
 		local market = State.world.nightMarket
-		timer.Text =
-			`{if market.open then "Closes" else "Opens"} in {Format.time(market.changesAt - Clock.now())}`
+		return `{if market.open then "Closes" else "Opens"} in {Format.time(market.changesAt - Clock.now())}`,
+			1 - (market.changesAt - Clock.now()) / (if market.open
+				then Game.NIGHT_MARKET_OPEN
+				else Game.NIGHT_MARKET_CLOSED)
 	end)
-	-- Wide cards: every power is a sentence, and it has to be readable on a phone too.
-	local columns = math.max(1, math.floor(ctx.width / 480))
-	local cell = Cards.width(ctx.width - 6, columns)
-	local layout = Ui.grid(UDim2.fromOffset(cell, Cards.height()), Cards.gap)
+	-- Every power is a sentence, and it has to be readable on a phone too.
+	local columns = if View.compact then 3 else 4
+	local cell = Cards.width(ctx.width - 4, columns)
+	local height = if View.compact then ctx.height - 14 else math.min(ctx.height - 14, 470)
 	local grid = Ui.scroll({
-		Position = UDim2.fromOffset(0, 44),
-		Size = UDim2.new(1, 0, 1, -44),
 		Parent = ctx.body,
-	}, { layout, Ui.pad(8, 4, 14, 4) })
+	}, { Ui.grid(UDim2.fromOffset(cell, height), Cards.gap), Ui.pad(0, 0, 6, 0) })
 	local closed = Art.empty(
 		"plum",
-		"meadow",
 		"night",
 		"The moths are asleep. Rare finds for Amber when they return!",
 		{ Parent = ctx.body }
 	)
 
-	type Entry = { card: Cards.Card, buy: Ui.Button }
+	type Entry = { card: Cards.Card, buy: Ui.Button, short: (number?) -> (), bright: (boolean) -> () }
 	local entries: { [string]: Entry } = {}
 	local function paint()
 		local market = State.world.nightMarket
@@ -50,36 +48,40 @@ local function build(ctx: Window.Context)
 			local def = Buildings.get(item.id)
 			present[item.id] = true
 			if not entries[item.id] then
-				local card = Cards.building(def, i, cell, true)
-				entries[item.id] = {
-					card = card,
-					buy = Ui.button(
-						tostring(item.amber),
-						"plum",
-						{ TextSize = 28, Parent = card.footer },
-						function(button)
-							Actions.send(button, function()
-								Bridge.sound:Fire("reward")
-								Bridge.toast:Fire("good", `{def.name} is in your Stash`)
-							end, "BuyNightItem", item.id)
-						end,
-						Icons.at("amber", 36)
-					),
-				}
+				local card =
+					Cards.building(def, i, cell, { height = height, lines = if View.compact then 86 else 80 })
+				local coin, bright = Cards.coin("amber", 30)
+				local buy = Ui.button(
+					tostring(item.amber),
+					"leaf",
+					{ TextSize = 28, Parent = card.footer },
+					function(button)
+						Actions.send(button, function()
+							Bridge.sound:Fire("reward")
+							Bridge.toast:Fire("good", `{def.name} is in your Stash`)
+						end, "BuyNightItem", item.id)
+					end,
+					coin
+				)
+				entries[item.id] = { card = card, buy = buy, short = Cards.short(buy), bright = bright }
 				card.root.Parent = grid
 			end
 			local full = Economy.room(State.me, def) < 1
 			local entry = entries[item.id]
-			entry.card.setBadge(if item.stock > 0 then "x" .. item.stock else nil, Theme.tones.plum.lip)
+			entry.card.setCorner(if item.stock > 0 then `{item.stock} left` else nil)
 			if item.stock <= 0 then
-				entry.card.setStamp("SOLD OUT", "berry")
+				entry.card.setState("Sold out")
 			elseif full then
-				entry.card.setStamp("NO ROOM FOR MORE", "stone")
+				entry.card.setState("No room for more")
 			else
-				entry.card.setStamp(nil)
+				entry.card.setState(nil)
 			end
 			entry.buy.setEnabled(item.stock > 0 and not full)
-			entry.buy.setTone(if State.me.amber >= item.amber then "plum" else "berry")
+			local short = item.amber - State.me.amber
+			local can = short <= 0 and item.stock > 0 and not full
+			entry.buy.setTone(if can then "leaf" else "dew")
+			entry.bright(can)
+			entry.short(if short > 0 and item.stock > 0 and not full then short else nil)
 		end
 		for id, entry in entries do
 			if not present[id] then
@@ -94,4 +96,11 @@ local function build(ctx: Window.Context)
 	ctx.observe("me.inventory", paint)
 end
 
-return { title = "Night Market", icon = "night", width = 1140, build = build } :: Window.Screen
+return {
+	title = "Night Market",
+	style = "shop",
+	icon = "night",
+	width = 1140,
+	spends = "amber",
+	build = build,
+} :: Window.Screen

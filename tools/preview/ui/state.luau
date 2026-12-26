@@ -152,7 +152,7 @@ return function(h, shared)
 			["3"] = { name = "Army 3", target = "flower_1" },
 		},
 		assign = { ["6"] = "2", ["7"] = "3" },
-		stats = { earn = 5000000, collect = 26000000, craft = 2, drop = 41, hourly = 12 },
+		stats = { earn = 5000000, collect = 26000000, craft = 2, drop = 41, hourly = 12, power = 9565 },
 		settings = { tutorial = 100, pin4 = "wasp_nest" },
 		identity = { name = "Maple's Mound", color = 1, emblem = "mandible" },
 		passes = {},
@@ -180,6 +180,14 @@ return function(h, shared)
 			toadstool = true,
 		},
 		protection = 0,
+		prestige = { level = 0, earned = 0, built = 0, paid = 0 },
+		eggs = {},
+		member = { day = 0, was = false },
+		groupGift = { readyAt = 0, count = 0 },
+		well = { round = 0, thrown = 0, base = 0 },
+		kept = { honeypot_vault = 1, sentry_mound = 1, beetle_stable = 1, pebble_mine = 1, spore_archive = 2 },
+		dug = { honeypot_vault = 1, beetle_stable = 1, queens_court = 1 },
+		everBuilt = {},
 		supercolony = {
 			seq = 0,
 			outbox = {},
@@ -208,10 +216,12 @@ return function(h, shared)
 			armySlots = 3,
 			incomeMult = 1.62,
 			friendBoost = 0.1,
+			member = false,
 			researchSlots = 1,
 			queenSlots = 1,
 			craftSlots = 1,
-			queenLuck = 1,
+			queenLuck = 1.56,
+			shopLuck = 1.5,
 			landMult = 1,
 			carry = {
 				crumbs = 1800,
@@ -238,6 +248,7 @@ return function(h, shared)
 		plots = {},
 		territories = {},
 		leaders = {},
+		well = { coins = 12, by = "3", name = "Maple" },
 		raids = {},
 		allies = { ["1"] = { ["2"] = true }, ["2"] = { ["1"] = true } },
 	}
@@ -253,6 +264,8 @@ return function(h, shared)
 			kills = 12,
 			conquered = tonumber(o[1]),
 			soldiers = 7 * tonumber(o[1]),
+			power = 1.23 * 10 ^ (tonumber(o[1]) + 1),
+			prestige = (tonumber(o[1]) or 0) * 3 % 7,
 		}
 	end
 	world.plots["6"] = {
@@ -260,8 +273,9 @@ return function(h, shared)
 		buildings = {},
 		owner = "wild_1",
 		wild = true,
-		ownerName = "Wild Hollowroot Colony",
-		name = "Wild Hollowroot Colony",
+		ownerName = "Wild Hollowroot II",
+		name = "Wild Hollowroot II",
+		level = 2,
 		color = 6,
 		emblem = "star",
 	}
@@ -310,6 +324,7 @@ return function(h, shared)
 		},
 	}
 	me.trial = { score = 3120, wave = 8, lastWave = 8, lastAmber = 24, day = 0, today = 24 }
+	me.spells = { readyAt = 0, cast = 3 }
 	me.minigames =
 		{ ready = { ant_race = now + 750 }, best = { ant_race = 412, leaf_catch = 95 }, day = 0, today = 0 }
 	return me, world

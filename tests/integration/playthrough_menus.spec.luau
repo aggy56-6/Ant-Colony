@@ -276,7 +276,8 @@ return {
 
 		a.open("settings")
 		local settings = a.colony.data.settings
-		a.press("-")
+		h:fire(a.player.PlayerGui.Windows:FindFirstChild("Less", true), "Activated")
+		h:advance(0.5)
 		t.near(settings.music, h:shared("Config/Settings").music.default - 0.1, 1e-6) -- the first row
 		for key, title in
 			{
@@ -313,6 +314,69 @@ return {
 		h:advance(0.5)
 		t.eq(a.colony.data.armies["1"].name, "Night Watch")
 		t.eq(box.Text, "Night Watch")
+		h:assertClean()
+	end,
+
+	["prestige: the chip, the window, the pick, the held button, and a new mound for everyone to see"] = function(
+		t
+	)
+		local h, seat = boot()
+		local w, other = seat("Ann", 1), seat("Ben", 2)
+		local data = w.colony.data
+		w.dev("/learn", "/item seed_mill")
+		h:advance(1)
+		w.colony:set({ "settings", "tutorial" }, 100)
+		w.raise("egg_chamber", 34, 14)
+		local old = tostring(data.nextUid - 1)
+		t.ok(other.State.world.plots[w.colony.slot].buildings[old])
+		local hud = w.player.PlayerGui.Hud
+		h:advance(0.5)
+		t.ok(hud:FindFirstChild("Way", true).Text ~= "Ready!", "far off yet")
+		w.colony:set({ "stats", "earn" }, h:shared("Logic/Prestige").need(0))
+		h:advance(1)
+		h:fire(t.ok(hud:FindFirstChild("Prestige", true), "the button"), "Activated")
+		h:advance(0.5)
+		t.ok(w.player.PlayerGui.Windows:FindFirstChild("Perk1", true), "what for")
+		w.press("Prestige!")
+		h:fire(t.ok(w.find("Keep nothing"), "the picker"), "Activated")
+		h:advance(0.5)
+		t.eq(data.prestige.level, 0, "that is asked about too")
+		h:fire(
+			t.ok(w.player.PlayerGui.Windows:FindFirstChild("egg_chamber", true), "the chamber to keep"),
+			"Activated"
+		)
+		h:advance(0.5)
+		h:fire(t.ok(w.find("Keep Egg Chamber"), "the button"), "Activated")
+		h:advance(0.5)
+		w.press("Back")
+		w.press("Prestige!")
+		h:fire(w.player.PlayerGui.Windows:FindFirstChild("egg_chamber", true), "Activated")
+		h:advance(0.5)
+		w.press("Keep Egg Chamber")
+		t.eq(data.prestige.level, 0, "and now it wants to be held")
+		local hold = t.ok(w.find("Hold to prestige"), "the button")
+		h:fire(hold, "MouseButton1Down")
+		h:advance(1)
+		h:fire(hold, "MouseButton1Up")
+		h:advance(1.5)
+		t.eq(data.prestige.level, 0, "one second is not enough")
+		h:fire(hold, "MouseButton1Down")
+		h:advance(2.3)
+		h:advance(4)
+		t.eq(data.prestige.level, 1, table.concat(w.toasts, "; "))
+		t.eq(w.State.me.buildings[old], nil)
+		t.eq(w.State.me.prestige.level, 1)
+		t.eq(w.State.me.kept.egg_chamber, 1)
+		w.open("inventory", "permanent")
+		t.ok(w.find("Place"), "it waits in the permanent stash")
+		w.Bridge.open:Fire(nil)
+		h:advance(0.5)
+		t.eq(other.State.world.plots[w.colony.slot].prestige, 1)
+		t.eq(other.State.world.plots[w.colony.slot].buildings[old], nil)
+		t.eq(w.player.PlayerGui.Hud:FindFirstChild("Way", true).Text, "Prestige", "from the start again")
+		local ok, why = h:request(w.player, "Place", "crumb_pile", 34, 14, 0)
+		t.ok(ok, why)
+		h:advance(10)
 		h:assertClean()
 	end,
 }

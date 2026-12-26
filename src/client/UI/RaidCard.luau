@@ -1,14 +1,15 @@
 --!strict
--- "Amberjaw is coming for Dew Well! 0:40": a small see-through card over the hotbar, where tips appear too, with a line
+-- "Amberjaw is coming for Dew Well! 0:40": a small dark card over the ground, where tips appear too, with a line
 -- under the title and up to two buttons. Also tells a player who beat their base.
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
+local WildBadge = require(script.Parent.WildBadge)
 
 export type Act = { name: string, text: string, tone: string, press: (Ui.Button) -> () }
-export type Info = { icon: string, title: string, tone: string, acts: { Act } }
+export type Info = { icon: string, level: number?, title: string, tone: string, acts: { Act } }
 export type Card = { root: Frame, line: (string) -> (), leave: () -> () }
 
 local LEAVE = 0.18
@@ -25,7 +26,7 @@ function RaidCard.show(layer: Frame, info: Info, done: () -> ()): Card
 		Name = "RaidCard",
 		AnchorPoint = Vector2.new(0.5, 1),
 		-- a little to the right, clear of the row of countdowns
-		Position = if compact then UDim2.new(0.5, 90, 1, -112) else UDim2.new(0.5, 200, 1, -122),
+		Position = UDim2.new(0.5, 0, 1, View.dock),
 		Size = UDim2.fromOffset(WIDE, tall),
 	}, { pop })
 	local left = 92
@@ -35,31 +36,36 @@ function RaidCard.show(layer: Frame, info: Info, done: () -> ()): Card
 		Size = UDim2.new(1, -left - #info.acts * (BUTTON + 8) - 14, 0, press),
 		TextColor3 = Theme.amber,
 		ZIndex = 3,
-	}, 2.5)
+	})
 	local plate = Ui.frame({
 		Name = "Plate",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.3,
 		Parent = root,
 	}, {
-		Ui.corner(20),
-		Ui.stroke(3, tone.light, 0.1),
+		Ui.slab(
+			tone.lip,
+			7,
+			{ Name = "Edge", Position = UDim2.fromOffset(7, 14), Size = UDim2.new(1, -14, 1, -16) }
+		) :: any,
+		Ui.slab(Theme.ink, 7),
 		Ui.fit(info.title, 25, {
 			Name = "Title",
 			Position = UDim2.fromOffset(left, 7),
 			Size = UDim2.new(1, -left - 54, 0, 32),
 			ZIndex = 3,
-		}, 3),
+		}),
 		line,
 	})
-	local icon = Icons.view(info.icon, {
+	local place = {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, left / 2, 0.5, 0),
 		Size = UDim2.fromOffset(82, 82),
 		ZIndex = 3,
 		Parent = plate,
-	}, 0.08)
+	}
+	local icon: GuiObject = if info.level
+		then WildBadge.build(info.level, place)
+		else Icons.view(info.icon, place, 0.08)
 	Motion.add(icon, function(t)
 		icon.Rotation = 7 * math.sin(t * 5)
 	end)
@@ -90,7 +96,7 @@ function RaidCard.show(layer: Frame, info: Info, done: () -> ()): Card
 		TextColor3 = Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = cross,
-	}, 2)
+	})
 	local spring = Motion.spring(root, 1, 2.8, 0.5, function(value)
 		pop.Scale = math.max(0.02, value)
 	end)

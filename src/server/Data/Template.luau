@@ -5,6 +5,8 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Challenges = require(Shared.Config.Challenges)
 local Game = require(Shared.Config.Game)
+local Permanent = require(Shared.Logic.Permanent)
+local Prestige = require(Shared.Logic.Prestige)
 local Protection = require(Shared.Logic.Protection)
 local Queens = require(Shared.Config.Queens)
 
@@ -56,6 +58,7 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 		bonus = { day = 0, drops = 0, land = false },
 		trial = { score = 0, wave = 0, lastWave = 0, lastAmber = 0, day = 0, today = 0 },
 		minigames = { ready = {}, best = {}, day = 0, today = 0 },
+		spells = { readyAt = 0, cast = 0 },
 		shop = { restockAt = 0, items = {}, tier = 1, since = {}, wishSince = 0 },
 		armies = { ["1"] = { name = "Army 1" } },
 		assign = {},
@@ -82,6 +85,14 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 			extra = 0,
 			places = {},
 		},
+		prestige = { level = 0, earned = 0, built = 0, paid = 0 },
+		eggs = {},
+		member = { day = 0, was = false },
+		groupGift = { readyAt = 0, count = 0 },
+		well = { round = 0, thrown = 0, base = 0 },
+		kept = {},
+		dug = {},
+		everBuilt = {},
 		protection = Game.PROTECTION.SECONDS,
 	}
 end
@@ -93,6 +104,25 @@ local migrations: { [number]: (any) -> () } = {
 	[1] = function(saved)
 		for _, b in saved.buildings or {} do
 			b.x, b.z = math.floor(b.x * 1.5), math.floor(b.z * 1.5)
+		end
+	end,
+	-- Buildings bought with Sugar had been guessed into the permanent stash. They stay, as ordinary ones. Written before
+	-- the first Robux product was on sale, so nothing anybody paid for can be among them.
+	[2] = function(saved)
+		if not saved.kept then
+			return -- worked out below, without a guess
+		end
+		local level = if saved.prestige then saved.prestige.level or 0 else 0
+		for _, id in Prestige.unguess(saved.kept, level) do
+			if saved.dug then
+				Permanent.settle(saved, id)
+			end
+		end
+	end,
+	-- Every copy that was finished once stands at once from then on, not only permanent ones.
+	[3] = function(saved)
+		if saved.dug then
+			Permanent.countOrdinary(saved)
 		end
 	end,
 }
@@ -107,10 +137,15 @@ local RECORDS = {
 	"bonus",
 	"trial",
 	"minigames",
+	"spells",
 	"shop",
 	"identity",
 	"supercolony",
 	"daily",
+	"prestige",
+	"member",
+	"groupGift",
+	"well",
 }
 
 -- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it
@@ -128,6 +163,7 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 		saved.version = v + 1
 	end
 	local challenged, sheltered = saved.challenges ~= nil, saved.protection ~= nil
+	local counted, noted = saved.kept ~= nil, saved.dug ~= nil
 	local introduced = saved.queens ~= nil and saved.queens.met ~= nil
 	for key, value in fresh :: any do
 		if saved[key] == nil then
@@ -147,6 +183,12 @@ function Template.upgrade(saved: any, now: number): Types.Profile
 			saved.queens.met[id] = true
 			saved.queens.owned[id] = math.min(copies, Queens.LEVELS)
 		end
+	end
+	if not counted then
+		saved.kept = Prestige.fromOldSave(saved)
+	end
+	if not noted then
+		Permanent.fromOldSave(saved)
 	end
 	if not challenged then
 		saved.challenges.best = Challenges.fromOldSave(saved)
