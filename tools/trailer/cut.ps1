@@ -1,39 +1,49 @@
 # Cuts the trailer from the slow clips that trim.ps1 made: speeds them up, puts the cuts on the beat, lays the clips into the
-# skill tree, adds captions and sound.
+# skill tree, lays the drawn opening, transitions and end card over them, adds captions and sound. <Captions> is what draw.ps1 made.
+# A scene that has no take yet is shown with an old one ($stand), marked in the picture.
 #   cut.ps1 -Clips <folder> -Captions <folder> -Out <mp4> [-Show all|name|none] [-Tall] [-Crf 17]
 # -Effects <wav>: also saves the sound effects alone, to look for silent moments.
 # -Part collect,tree_colony,storm: just these clips, silent and without words, to look at the way from one to the next.
 # -Film <mp4>: keeps the picture of this finished film and only makes the sound again.
+# -Keep: for trying things out. Keeps the finished clips in the temporary folder and uses them again the next time, so only words,
+# drawings and sound are new; delete that folder after a new take or a change of lengths.
 # -Show name: only the game's name at the end, no other words. -Tall: 1080x1920, from the clips called tall_...
-param([string]$Clips, [string]$Captions, [string]$Out, [string]$Show = 'all', [switch]$Tall, [string]$Effects, [int]$Crf = 17, [string[]]$Part, [string]$Film)
+param([string]$Clips, [string]$Captions, [string]$Out, [string]$Show = 'all', [switch]$Tall, [string]$Effects, [int]$Crf = 17, [string[]]$Part, [string]$Film, [switch]$Keep)
 $ErrorActionPreference = 'Stop'
 [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture
 $repo = Split-Path (Split-Path $PSScriptRoot)
 $audio = Join-Path $repo 'assets\audio'
 $work = Join-Path ([IO.Path]::GetTempPath()) ("trailer_" + [IO.Path]::GetFileNameWithoutExtension($Out))
 New-Item -ItemType Directory -Force $work | Out-Null
+$made = $Keep -and (Test-Path "$work\made")
 
 ################ the edit
 # music_day1 has a beat every 0.508 s, music_battle every 0.4 s; the battle starts with the second look at the tree
 $d, $b = 0.508, 0.4
 $take = [ordered]@{
 	crumb = 1.6; build = 5 * $d; grow = 5 * $d; collect = 2 * $d; tree_colony = 1.26; storm = 8 * $d - 1.26
-	tree_swarm = 3 * $b; send = 2 * $b; clash = 4 * $b; flag = 2 * $b; market = 7 * $b; race = 2 * $b; catch = 2 * $b; dash = 2 * $b
-	arena = 2 * $b; trial = 4 * $b; boss = 9 * $b; empire = 6 * $b
+	tree_swarm = 3 * $b; attack = 2 * $b; watch = 4 * $b; clash = 2 * $b; flag = 2 * $b; market = 5 * $b; race = 2 * $b; dash = 2 * $b
+	arena = 2 * $b; trial = 2 * $b; boss = 8 * $b; prestige = 5 * $b; empire = 2.2
 }
-$full = @{ crumb = 2.5; collect = 2.2; clash = 2.7; send = 2; race = 1.2; catch = 1.2; dash = 1.2; arena = 2.6; trial = 2.4 } # seconds the whole clip would take at the pace it is shown; the others are shown whole
-$skip = @{ trial = 0.2; crumb = 0.255; arena = 0.25 } # the part of a clip left out at its start
+$stand = @{ attack = 'send'; watch = 'march'; prestige = 'grow' }
+function Find-Clip($s) {
+	$pre = if ($Tall) { 'tall_' } else { '' }
+	if (-not (Test-Path "$Clips\$pre$s.mp4") -and $stand[$s]) { $s = $stand[$s] }
+	"$Clips\$pre$s.mp4"
+}
+$full = @{ crumb = 2.5; collect = 2.2; clash = 2.7; attack = 2; watch = 3; race = 1.2; dash = 1.2; arena = 2.6; trial = 2.4 } # seconds the whole clip would take at the pace it is shown; the others are shown whole
+$skip = @{ trial = 0.2; crumb = 0.255; arena = 0.25; prestige = 0.1 } # the part of a clip left out at its start
 # seconds of the slow clips at whose start and end the filmed veil of crumbs, dirt or dust still covers the picture
 $veiled = @{ crumb = 0, 0; build = 0.8, 1.05; grow = 0.8, 0; boss = 0, 1.05; empire = 1.35, 0 }
 if ($Tall) { $veiled.grow = 1.35, 0 } # there it goes past the edge for longer
 # there the film flies through the cut instead: into the picture (1) or out of it (-1)
-$fly = @{ crumb = -1; build = 1; boss = -1 }
+$fly = @{ crumb = -1; build = 1 }
 $DEPART, $ARRIVE = 0.3, 0.42 # seconds before and after the cut
 $LAY = 0.42 # seconds a clip is still, or already, seen through its chamber
 $EASE = 2.2 # how much slower the way through the tree starts and ends than it is half way: 1 is even
 $tree = @{ # the clips before and after, and the two chambers: x, y, radius (ResearchLayout)
 	tree_colony = 'collect', 'storm', -250, -50, 42, 0, 230, 58
-	tree_swarm = 'storm', 'send', -210, -40, 42, 160, -200, 42
+	tree_swarm = 'storm', 'attack', -210, -40, 42, 160, -200, 42
 }
 $at = @{}
 $total = 0.0
@@ -43,31 +53,39 @@ $grade = @{
 	boss = "curves=all='0/0 0.15/0.18 0.5/0.48 1/0.95',eq=saturation=1.02,colorbalance=bh=0.02"
 	arena = "curves=all='0/0 0.5/0.42 0.8/0.66 1/0.92',eq=saturation=1.08"
 	trial = "curves=all='0/0 0.5/0.42 0.8/0.66 1/0.92',eq=saturation=1.08"
+	prestige = 'eq=saturation=0.45:contrast=1.08,colorbalance=rm=0.28:gm=0.08:bm=-0.3:rh=0.15:bh=-0.25'
 	market = 'eq=gamma=1.25:contrast=1.04:saturation=1.08'
 }
-$SMASH = $at.boss + 2.81 # the Mantis hits the ground
+$SMASH = $at.boss + 2.41 # the Mantis hits the ground
 $STRIKE = $at.storm - $LAY + 1.1 * ($take.storm + 2 * $LAY) / 3.4 # the lightning
 $words = @( # picture, from, to, height of its middle
 	@('build', ($at.build + 1.5), ($at.grow - 0.1), 0.76),
 	@('grow', ($at.grow + 0.4), ($at.collect - 0.1), 0.76),
 	@('hatch', ($STRIKE + 0.25), ($at.tree_swarm - 0.05), 0.8),
-	@('fight', $at.clash, ($at.clash + 1.45), 0.76),
-	@('prosper', ($at.market + 0.7), ($at.race - 0.45), 0.76),
-	@('compete', ($at.race + 0.05), ($at.arena - 0.05), 0.92),
+	@('fight', ($at.watch + 0.3), ($at.flag - 0.05), 0.76),
+	@('prosper', ($at.market + 0.5), ($at.race - 0.4), 0.76),
+	@('compete', ($at.race + 0.34), ($at.arena - 0.05), 0.88),
 	@('survive', ($at.arena + 0.1), ($at.boss - 0.1), 0.76),
-	@('name', ($at.empire + 0.9), $total, 0.40),
-	@('play', ($at.empire + 1.4), $total, 0.76)
+	@('prestige', ($at.prestige + 0.45), ($at.empire - 0.3), 0.76),
+	@('play', ($at.empire + 1.35), $total, 0.75)
 )
+# drawn sequences: name, first frame. Their frames before the cut are LEAD in draw.mjs.
+$layers = @(
+	@('light', 0), @('tunnel', ([math]::Round($at.race * 60) - 22)), @('shatter', ([math]::Round($at.prestige * 60) - 38)),
+	@('end', [math]::Round($at.empire * 60)), @('star', ([math]::Round($at.empire * 60) - 18))
+)
+if ($Show -eq 'none') { $layers = @($layers | Where-Object { $_[0] -ne 'end' }) }
 . "$PSScriptRoot\hits.ps1" # $hits: effect, when, volume, side (-1 left to 1 right), seconds it swells and fades (a pass)
-if ($Show -eq 'none') { $words = @() } elseif ($Show -eq 'name') { $words = @($words | Where-Object { $_[0] -eq 'name' }) }
+if ($Show -eq 'none') { $words = @() } elseif ($Show -eq 'name') { $words = @() }
 foreach ($w in $words) { $hits += , @('pop', $w[1], 0.5) }
 $zoom = 1
 if ($Tall) {
 	$zoom = 0.76
 	foreach ($w in $words) {
-		if ($w[0] -eq 'name') { $w[0] = 'name_tall'; $w[3] = 0.36 } elseif ($w[0] -eq 'play') { $w[3] = 0.64 } elseif ($w[0] -eq 'compete') { $w[3] = 0.86 } else { $w[3] = 0.74 }
+		if ($w[0] -eq 'play') { $w[3] = 0.71 } elseif ($w[0] -eq 'compete') { $w[3] = 0.86 } else { $w[3] = 0.74 }
 	}
 }
+foreach ($s in $stand.Keys) { if ((Find-Clip $s) -like "*$($stand[$s]).mp4") { $words += , @('standin', $at[$s], ($at[$s] + $take[$s]), 0.06) } }
 $graph = "$work\graph.txt"
 $wav = "$work\sound.wav"
 
@@ -138,8 +156,10 @@ $before = @{}; $after = @{}
 foreach ($s in $tree.Keys) { $after[$tree[$s][0]] = $over; $before[$tree[$s][1]] = $over }
 $code = '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-pix_fmt', 'yuv420p', '-r', '60'
 $wanted = @($take.Keys | Where-Object { -not $Part -or $Part -contains $_ })
-foreach ($s in $wanted) {
-	$file = if ($Tall) { "$Clips\tall_$s.mp4" } else { "$Clips\$s.mp4" }
+$todo = if ($made) { @() } else { $wanted }
+$running = @()
+foreach ($s in $todo) {
+	$file = Find-Clip $s
 	$real = [double](ffprobe -v error -show_entries format=duration -of csv=p=0 $file)
 	$n = $count[$s] + [int]$before[$s] + [int]$after[$s]
 	$head, $tail = if ($veiled[$s]) { $veiled[$s] } else { 0, 0 }
@@ -149,12 +169,22 @@ foreach ($s in $wanted) {
 	$pace = "(PTS-STARTPTS)*$([math]::Round($long / $(if ($full[$s]) { $real } else { $real - $head - $tail }), 6))"
 	if ($s -eq 'boss') { # the first 3.2 of its 5 seconds a lot faster, the last blow slowed down
 		$x = "((PTS-STARTPTS)*TB*$([math]::Round(5 / $real, 6)))"
-		$pace = "'if(lt($x,3.2),$x*2/3.2,2+($x-3.2)*1.6/$([math]::Round(5 - 5 * $tail / $real - 3.2, 4)))/TB'"
+		$pace = "'if(lt($x,3.2),$x*1.6/3.2,1.6+($x-3.2)*1.6/$([math]::Round(5 - 5 * $tail / $real - 3.2, 4)))/TB'"
 	}
 	$blur = if ($tree[$s]) { 'fps=60' } else { 'fps=240,tmix=frames=3,fps=60' } # the slow clips have the frames for real motion blur
 	$look = if ($tree[$s]) { 'null' } elseif ($grade[$s]) { $grade[$s] } else { 'eq=contrast=1.04:saturation=1.06' }
-	ffmpeg -v error -y -ss $late -i $file -vf "setpts=$pace,$blur,tpad=stop_mode=clone:stop_duration=2,trim=end_frame=$n,setpts=PTS-STARTPTS,$look,setsar=1" -an @code "$work\$s.mp4"
-	if ($LASTEXITCODE) { throw "$s failed" }
+	while (@($running | Where-Object { -not $_.HasExited }).Count -ge 4) { Start-Sleep -Milliseconds 100 }
+	$filter = "setpts=$pace,$blur,tpad=stop_mode=clone:stop_duration=2,trim=end_frame=$n,setpts=PTS-STARTPTS,$look,setsar=1"
+	$job = Start-Process ffmpeg -ArgumentList (@('-v', 'error', '-y', '-ss', $late, '-i', "`"$file`"", '-vf', "`"$filter`"", '-an') + $code + "`"$work\$s.mp4`"") -PassThru -NoNewWindow
+	$null = $job.Handle # keeps the exit code readable
+	$running += $job
+}
+foreach ($job in $running) { $job.WaitForExit(); if ($job.ExitCode) { throw 'a clip failed' } }
+if ($wanted -contains 'boss' -and -not $Part) { # its last picture breaks like dry ground
+	$broken = "$Captions\$(if ($Tall) { 'tall_' })broken.png"
+	ffmpeg -v error -y -i "$work\boss.mp4" -vf "select='eq(n,$($count.boss - 1))'" -frames:v 1 $broken
+	if ($LASTEXITCODE) { throw 'no last picture of boss' }
+	& "$PSScriptRoot\draw.ps1" -Out $Captions -Only shatter -Tall:$Tall | Out-Null
 }
 # The flight through a cut: slow, then faster and faster up to the cut, and out of that speed into the next picture. Drawn eight
 # times for every frame, for the blur. Where a picture is smaller than the film, its mirror images lie round it.
@@ -177,7 +207,7 @@ function Fly($s, $first, $long, $scale, $small) { # frames; `scale` is of the ti
 	if ($LASTEXITCODE) { throw "flight of $s failed" }
 	Move-Item "$work\fly.mp4" "$work\$s.mp4" -Force
 }
-foreach ($s in @($fly.Keys | Where-Object { $wanted -contains $_ -and $wanted -contains $names[$names.IndexOf($_) + 1] })) {
+foreach ($s in @($fly.Keys | Where-Object { $todo -contains $_ -and $wanted -contains $names[$names.IndexOf($_) + 1] })) {
 	$next = $names[$names.IndexOf($s) + 1]
 	$go, $come = [int]($DEPART * 60), [int]($ARRIVE * 60)
 	$n = $count[$s] + [int]$before[$s]
@@ -186,7 +216,7 @@ foreach ($s in @($fly.Keys | Where-Object { $wanted -contains $_ -and $wanted -c
 	Fly $next 0 $come "pow($b,pow(max(0,1-k),3.6))" ($b -lt 1)
 }
 # The clips lie in the green and the blue chamber, move with them and are as large as they are: the same path as in Tree.luau.
-foreach ($s in @($tree.Keys | Where-Object { $wanted -contains $_ })) {
+foreach ($s in @($tree.Keys | Where-Object { $todo -contains $_ })) {
 	$from, $to, $ax, $ay, $ar, $bx, $by, $br = $tree[$s]
 	$px, $long = if ($Tall) { (1920 / 800), 800 } else { 1.5, 1280 }
 	$across = $long * [math]::Sqrt(1 + 81 / 256) * 1.06
@@ -237,6 +267,7 @@ foreach ($s in @($tree.Keys | Where-Object { $wanted -contains $_ })) {
 	ffmpeg -v error -y -i "$work\$s.mp4" -i "$work\$from.mp4" -i "$work\$to.mp4" -/filter_complex $graph -map '[v]' -frames:v $count[$s] @code "$work\${s}_laid.mp4"
 	if ($LASTEXITCODE) { throw "$s failed" }
 }
+if ($Keep) { New-Item -ItemType File -Force "$work\made" | Out-Null }
 $in = @(); $f = @(); $n = 0
 foreach ($s in $wanted) {
 	$in += '-i', $(if ($tree[$s]) { "$work\${s}_laid.mp4" } else { "$work\$s.mp4" })
@@ -250,6 +281,13 @@ if ($Part) {
 	ffmpeg -v error -y @in -/filter_complex $graph -map "[p0]" @code $Out
 	Remove-Item $work -Recurse
 	return
+}
+foreach ($l in $layers) {
+	$in += "-framerate", "60", "-i", "$Captions\$(if ($Tall) { "tall_" })$($l[0])\%03d.png"
+	$f += "[$n]setpts=PTS+$($l[1])/60/TB[l$n]"
+	$f += "[$last][l$n]overlay=eof_action=pass[o$n]"
+	$last = "o$n"
+	$n++
 }
 if ($words.Count) {
 	$i = 0
@@ -269,9 +307,9 @@ if ($words.Count) {
 $in += '-i', $wav
 $f += "[$n]volume=${gain}dB,alimiter=limit=0.8:level=0,aresample=48000[sound]"
 [IO.File]::WriteAllText($graph, $f -join ";`n")
-ffmpeg -v error -y @in -/filter_complex $graph -map "[$last]" -map '[sound]' -frames:v $frames -c:v libx264 -preset medium -crf $Crf -pix_fmt yuv420p -r 60 -c:a aac -b:a 256k -movflags +faststart $Out
+ffmpeg -v error -y @in -/filter_complex $graph -map "[$last]" -map '[sound]' -frames:v $frames -c:v libx264 -preset $(if ($Keep) { "veryfast" } else { "medium" }) -crf $Crf -pix_fmt yuv420p -r 60 -c:a aac -b:a 256k -movflags +faststart $Out
 if ($LASTEXITCODE) { throw 'picture failed' }
-Remove-Item $work -Recurse
+if (-not $Keep) { Remove-Item $work -Recurse }
 $end = Get-Loudness $Out
 "$frames frames, $total s, $($end[0]) LUFS, peak $($end[1]) dB"
 $at.GetEnumerator() | Sort-Object Value | ForEach-Object { '{0} {1:n2}' -f $_.Key, $_.Value }
