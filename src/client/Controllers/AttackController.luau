@@ -4,16 +4,19 @@
 -- which army goes, is worked out in UI/March; the server has the last word (SendArmy).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Clock = require(Shared.Util.Clock)
+local Territories = require(Shared.Config.Territories)
 local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Bridge = require(Client.Bridge)
 local Calm = require(Client.Calm)
 local State = require(Client.State)
-local Actions = require(Client.UI.Actions)
+local Facts = require(Client.UI.Facts)
 local March = require(Client.UI.March)
+local Beacon = require(Client.World.Beacon)
 local CameraController = require(script.Parent.CameraController)
 local PlacementController = require(script.Parent.PlacementController)
 
@@ -23,6 +26,7 @@ local AHEAD, HIGH = 9, 3 -- the prompt hangs so many studs before the player, to
 local REACH = 20 -- how far off it can be used
 local STRAY = 14 -- it follows when they are so far from it
 local REST = 4 -- seconds without it after an order, so that a second press does not take it back
+local SHOWN = 45 -- seconds the way to a fight is shown
 local HOLD = 0.5 -- seconds to hold for a retreat
 
 local AttackController = {}
@@ -48,12 +52,8 @@ local function attack(o: March.Offer)
 		Bridge.toast:Fire("info", why)
 		return
 	end
-	March.on({ o.place }, function(defy)
-		Actions.send(nil, function()
-			restUntil = os.clock() + REST
-			Bridge.sound:Fire("horn")
-			Bridge.toast:Fire("good", `Your army marches to {o.name}!`)
-		end, "SendArmy", key, o.place, defy)
+	March.order(o.place, o.name, { key }, nil, function()
+		restUntil = os.clock() + REST
 	end)
 end
 
@@ -64,19 +64,11 @@ local function press()
 	end
 	restUntil = os.clock() + 1 -- until the answer is here
 	if o.act == "retreat" then
-		for _, key in March.armiesAt(State.me, o.place) do
-			Actions.send(nil, function()
-				restUntil = os.clock() + REST
-			end, "SendArmy", key)
-		end
-		Bridge.sound:Fire("travel")
-		Bridge.toast:Fire("info", "Your army comes home")
+		March.back(March.armiesAt(State.me, o.place), nil, function()
+			restUntil = os.clock() + REST
+		end)
 	elseif o.act == "full" then
-		Bridge.toast:Fire(
-			"info",
-			"You can't hold more land. Give some up first, or learn Conqueror in Skills!"
-		)
-		Bridge.open:Fire("colony", "land")
+		March.full()
 	else
 		attack(o)
 	end
@@ -161,9 +153,48 @@ local function think()
 	shown.Enabled = true
 end
 
+-- After an order from anywhere: the way to the fight, until they are there or have had time to see it.
+local trail: any = nil
+local function lead()
+	local last = March.last
+	local at = feet()
+	local target = if last then Facts.target(State.world, last.place) else nil
+	local def = if last then Territories.byId[last.place] else nil
+	local radius = if def then def.radius else 20
+	if
+		not last
+		or not at
+		or not target
+		or os.clock() - last.at > SHOWN
+		or Calm.away
+		or Calm.guided -- a lesson has its own
+		or #March.armiesAt(State.me, last.place) == 0
+		or ((at - target.position) * Vector3.new(1, 0, 1)).Magnitude < radius
+	then
+		if trail then
+			trail.step:Disconnect()
+			trail.beacon.destroy()
+			trail = nil
+			March.last = nil
+		end
+		return
+	end
+	if not trail then
+		local beacon = Beacon(Workspace)
+		trail = {
+			beacon = beacon,
+			step = RunService.RenderStepped:Connect(function()
+				beacon.step(os.clock())
+			end),
+		}
+	end
+	trail.beacon.aim({ at = target.position, height = 16, radius = radius })
+end
+
 function AttackController.Start()
 	while true do
 		think()
+		lead()
 		task.wait(THINK)
 	end
 end

@@ -1355,8 +1355,23 @@ local function armies(ctx: Window.Context)
 				ctx.select("map")
 			end
 		end)
+		local watch = Ui.button("Watch", "dew", {
+			Name = "Watch",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -10, 1, -10),
+			Size = UDim2.new(0.5, -14, 0, View.touch),
+			TextSize = 25,
+			Visible = false,
+			Parent = card,
+		}, function()
+			Bridge.open:Fire(nil)
+			Bridge.watch:Fire(key)
+		end)
 		table.insert(paints, function()
 			local army = me().armies[key]
+			local away = army.target ~= nil and squad(key) > 0
+			watch.root.Visible = away
+			act.root.Size = UDim2.new(if away then 0.5 else 1, if away then -14 else -20, 0, View.touch)
 			if not name:IsFocused() then
 				name.Text = army.name
 			end

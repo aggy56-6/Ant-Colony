@@ -72,7 +72,7 @@ local function build(): Showing
 		{ Name = "Root", Size = UDim2.fromScale(1 / View.scale, 1 / View.scale), Parent = gui },
 		{ zoom }
 	)
-	local top = View.top + (if View.compact then 84 else 118) -- under the next goal
+	local top = (if View.compact then 238 else 262) -- under the next goal
 	local card = Ui.frame({
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0),

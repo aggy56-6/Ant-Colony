@@ -77,7 +77,7 @@ return {
 		local badge = hud.Left.MoreButton:FindFirstChild("Badge", true)
 		t.eq(badge.Visible and badge:FindFirstChildWhichIsA("TextLabel").Text, "2", "two crafts are done")
 		t.eq(hud:FindFirstChild("Craft", true), nil, "not even built")
-		for _, name in { "Index", "Craft", "Allies", "Clan", "Settings", "Help" } do
+		for _, name in { "Queens", "Index", "Craft", "Allies", "Clan", "Settings", "Help" } do
 			press("MoreButton")
 			t.ok(hud:FindFirstChild("FriendBoost", true))
 			press(name)
@@ -113,7 +113,13 @@ return {
 			end
 			return n
 		end
-		local chips = hud.Wallet:FindFirstChild("Prestige", true).Parent
+		w.World = w.h:serverModule("World")
+		local chips = nil
+		for _, d in hud.Wallet:GetDescendants() do
+			chips = chips
+				or d:IsA("UIListLayout") and d.FillDirection.Name == "Horizontal" and d.Parent
+				or nil
+		end
 		t.eq(count(chips), 2)
 		t.eq(count(hud.Gifts), 1)
 		local card = w.h:env("client", w.player).genv.Instance.new("ScreenGui")
@@ -162,19 +168,22 @@ return {
 		t.ok(knows.data.settings.tipsDone:find("D"))
 	end,
 
-	["the way to prestige shows once the interface is whole, in numbers, and opens the window"] = function(t)
+	["Prestige is one of the main buttons, says how far it is, and opens a page for one glance"] = function(
+		t
+	)
 		for _, size in { roblox.Vector2.new(667, 375), roblox.Vector2.new(1920, 1080) } do
 			local w = boot(nil, size)
-			local hud = w.gui.Hud
-			t.eq(hud:FindFirstChild("Prestige", true), nil, "not among the first things")
+			local hud = w.gui.Hud.Root.Hud
+			local tile = t.ok(hud.Left:FindFirstChild("Prestige", true))
+			t.eq(tile.Visible, false, "not among the first things")
 			w.colony:set({ "stats", "play" }, 720)
 			w.colony:set({ "stats", "earn" }, 1.2e9)
 			w.h:advance(0.6)
-			local bar = t.ok(hud:FindFirstChild("Prestige", true))
-			local text = bar:FindFirstChild("Way", true).Text
-			t.eq(text, if size.X > 1000 then "Prestige: 1.2B / 5B (24%)" else "Prestige 24%")
-			t.near(bar:FindFirstChild("Fill", true).Size.X.Scale, 0.24, 0.001)
-			w.h:fire(bar, "Activated")
+			t.eq(tile.Visible, true)
+			local way = tile:FindFirstChild("Way", true)
+			t.eq(way.Text, "24%")
+			t.near(tile:FindFirstChild("Fill", true).Size.X.Scale, 0.24, 0.001)
+			w.h:fire(tile, "Activated")
 			w.h:advance(0.6)
 			local words = {}
 			for _, d in w.gui.Windows:GetDescendants() do
@@ -183,13 +192,46 @@ return {
 				end
 			end
 			local all = table.concat(words, "|")
-			t.ok(all:find("Sell goods for 5B Sugar in all, then start over stronger!", 1, true), all)
+			t.ok(all:find("You start over, but stronger.", 1, true), all)
 			t.ok(all:find("1.2B / 5B Sugar (24%)", 1, true), all)
+			t.ok(
+				w.gui.Windows:FindFirstChild("Perk3", true)
+					and not w.gui.Windows:FindFirstChild("Perk4", true)
+			)
+			w.client("Bridge").open:Fire(nil)
 			w.colony:set({ "stats", "earn" }, 5e9)
 			w.h:advance(0.6)
-			t.eq(bar:FindFirstChild("Way", true).Text, "You can prestige!")
+			t.eq(way.Text, "Ready!")
+			t.ok(hud.Goal:FindFirstChild("Why", true).Parent:FindFirstChild("TextLabel"))
+			local said = false
+			for _, d in hud.Goal:GetDescendants() do
+				said = said or d:IsA("TextLabel") and d.Text == "Prestige now!"
+			end
+			t.ok(said, "the next goal is to do it")
 			w.h:assertClean()
 		end
+	end,
+
+	["with every goal done the bar shows the way to prestige"] = function(t)
+		local w = boot(function(w)
+			w.data.stats.play, w.data.stats.earn = 1e5, 1.2e9
+			local Goals = w.h:shared("Config/Goals")
+			for _, goal in Goals.list do
+				t.ok(#goal.why > 0 and #goal.why <= 32, goal.id)
+				w.data.claims[Goals.claimKey(goal.id)] = true
+			end
+		end)
+		local bar, words = w.gui.Hud.Root.Hud.Goal, {}
+		for _, d in bar:GetDescendants() do
+			if d:IsA("TextLabel") then
+				words[d.Text] = true
+			end
+		end
+		t.ok(bar.Visible and words["Sell goods to prestige"] and words["24%"])
+		w.h:fire(bar, "Activated")
+		w.h:advance(0.6)
+		t.ok(w.gui.Windows:FindFirstChild("Perk1", true))
+		w.h:assertClean()
 	end,
 
 	["a member carries Roblox's Premium symbol on the leaderboard and over the base, no crown"] = function(t)

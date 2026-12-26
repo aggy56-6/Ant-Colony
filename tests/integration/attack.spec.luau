@@ -1,6 +1,7 @@
 -- The Army tool is taught as soon as an army can win a fort, and walking up to a place is enough to attack it.
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
+local stall = require("../support/stall")
 
 local function boot(options)
 	options = options or {}
@@ -100,7 +101,7 @@ return {
 		t.ok((p.Parent.Position - w.player.Character:GetPivot().Position).Magnitude < p.MaxActivationDistance)
 		w.press()
 		t.eq(w.data.armies["1"].target, fort)
-		t.ok(table.find(w.toasts, `Your army marches to {w.Territories.byId[fort].name}!`))
+		t.ok(table.find(w.toasts, `Your army attacks {w.Territories.byId[fort].name}!`))
 		t.eq(w.prompt(), nil, "no second press by accident")
 		w.h:advance(5)
 		p = t.ok(w.prompt())
@@ -247,5 +248,161 @@ return {
 			t.ok(all:find(words, 1, true), words)
 		end
 		h:assertClean()
+	end,
+
+	["the Attack button sends the army to the best place it can beat, and calls it back"] = function(t)
+		local w = boot({ barracks = { "bullet_den", "bullet_den" } })
+		local hud = w.gui.Hud.Root.Hud
+		local slot = w.colony.slot
+		local function says(text)
+			for _, d in hud.Attack:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text == text then
+					return true
+				end
+			end
+			return false
+		end
+		local function press()
+			w.h:fire(hud.Attack, "Activated")
+			w.h:advance(0.6)
+		end
+		w.h:advance(0.6)
+		local plan = w.client("UI/March").plan(
+			w.client("State").me,
+			w.client("State").world,
+			w.id,
+			w.h.epoch + w.h.time,
+			w.Territories.plotCFrame(tonumber(slot)).Position
+		)
+		t.eq(plan.act, "attack")
+		local def = w.Territories.byId[plan.place]
+		t.ok(def.kind ~= "Home" and says("Attack!") and says(def.name), plan.place)
+		t.eq(hud.Watch.Visible, false)
+		local watched = nil
+		w.client("Bridge").watch:Connect(function(key)
+			watched = key
+		end)
+		press()
+		t.eq(w.data.armies["1"].target, plan.place)
+		t.ok(table.find(w.toasts, `Your army attacks {def.name}!`))
+		t.ok(says("Retreat") and hud.Watch.Visible)
+		t.ok(w.h:service("Workspace"):FindFirstChild("Beacon", true), "the way there is shown")
+		press()
+		t.eq(w.data.armies["1"].target, plan.place, "a second tap by accident does nothing")
+		w.h:fire(hud.Watch, "Activated")
+		t.eq(watched, "1")
+		w.h:advance(5)
+		press()
+		t.eq(w.data.armies["1"].target, nil)
+		w.h:advance(1)
+		t.ok(says("Attack!"))
+		t.eq(w.h:service("Workspace"):FindFirstChild("Beacon", true), nil)
+		w.h:assertClean()
+	end,
+
+	["without a fight to win the Attack button says why and leads to what helps"] = function(t)
+		local w = boot()
+		local hud = w.gui.Hud.Root.Hud
+		local opened = {}
+		w.client("Bridge").open:Connect(function(name, tab)
+			table.insert(opened, `{name}/{tab}`)
+		end)
+		local function says(text)
+			w.h:advance(0.6)
+			for _, d in hud.Attack:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text == text then
+					return true
+				end
+			end
+			return false
+		end
+		t.ok(says("Get soldiers"))
+		w.h:fire(hud.Attack, "Activated")
+		w.h:advance(2)
+		t.eq(stall(w.h, w.h:env("client", w.player), w.player), "shop", "it brings them to the stall")
+		t.eq(opened[#opened], "shop/barracks")
+		w.client("Bridge").open:Fire(nil)
+		local March, State = w.client("UI/March"), w.client("State")
+		local function plan(change)
+			local mine = table.clone(State.me)
+			mine.derived = table.clone(mine.derived)
+			change(mine)
+			return March.plan(mine, State.world, w.id, w.h.epoch + w.h.time, roblox.Vector3.zero)
+		end
+		w.barracks({ "soldier_den" })
+		t.eq(
+			plan(function(mine)
+				mine.derived.soldiers = 0
+			end).act,
+			"hatching"
+		)
+		t.eq(
+			plan(function(mine)
+				mine.derived.power = 1
+			end).act,
+			"weak"
+		)
+		w.World.set({ "territories", "twig_" .. w.colony.slot, "owner" }, w.id)
+		w.colony:set({ "derived", "conquerCap" }, 0)
+		t.eq(
+			plan(function(mine)
+				mine.derived.conquerCap = mine.derived.conquered
+			end).act,
+			"full"
+		)
+		w.h:assertClean()
+	end,
+
+	["another colony's land comes last, homes never, and the question about protection stays"] = function(t)
+		local w = boot({ barracks = { "bullet_den", "bullet_den" } })
+		local March, State = w.client("UI/March"), w.client("State")
+		local other = w.h:join("Ben", 8)
+		w.h:advance(1)
+		w.h:settle(other)
+		w.World.set({ "leaders", "8" }, {
+			name = "Ben",
+			sugar = 0,
+			kills = 0,
+			conquered = 1,
+			soldiers = 1,
+			power = 1,
+		})
+		local slot = w.h:serverModule("Services/ColonyService").get(other).slot
+		local held = "pebble_" .. slot
+		w.World.set({ "territories", held, "owner" }, "8")
+		w.h:advance(1)
+		local function plan()
+			return March.plan(
+				State.me,
+				State.world,
+				w.id,
+				w.h.epoch + w.h.time,
+				w.Territories.byId[held].position
+			)
+		end
+		t.ok(plan().place ~= held, "wild places first, even next to it")
+		local left = {}
+		for _, def in w.Territories.list do
+			if def.id ~= held and def.kind ~= "Home" then
+				left[def.id] = 1e12 -- given up a moment ago: nothing there for now
+			end
+		end
+		w.data.derived.leftLand = left
+		local mine = table.clone(State.me)
+		mine.derived = table.clone(mine.derived)
+		mine.derived.leftLand = left
+		State.world.territories[held].protectedUntil = nil -- no longer new here
+		State.world.leaders["8"].power = 1
+		local p = March.plan(mine, State.world, w.id, w.h.epoch + w.h.time, roblox.Vector3.zero)
+		t.eq(p.place, held)
+		State.me.derived.protectedUntil = w.h.epoch + w.h.time + 500
+		local asked = nil
+		w.client("Bridge").ask:Connect(function(question)
+			asked = question
+		end)
+		March.order(p.place, p.name, p.keys)
+		w.h:advance(0.5)
+		t.eq(asked and asked.title, "End your protection?")
+		t.eq(w.data.armies["1"].target, nil, "nothing goes before the answer")
 	end,
 }

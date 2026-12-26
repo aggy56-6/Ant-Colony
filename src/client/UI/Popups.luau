@@ -51,7 +51,7 @@ function Popups.toasts(layer: Instance): Toasts
 	local holder = Ui.frame({
 		Name = "Toasts",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, if View.compact then 200 else 214),
+		Position = UDim2.new(0.5, 0, 0, if View.compact then 238 else 262),
 		Size = UDim2.fromOffset(620, 0),
 		ZIndex = 20,
 		Parent = layer,

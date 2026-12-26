@@ -1056,7 +1056,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = 1,
 			icon = "m:crumbs",
 			kind = "forager",
-			text = "This is your home! Take your first forager. It makes food to sell.",
+			text = "Build the strongest colony in the yard! Start with this forager. It makes food to sell.",
 			place = spare,
 		}
 	elseif foragers == 0 then
@@ -1250,7 +1250,9 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "power",
 			part = 8,
 			icon = "soldier",
-			text = "This is your Power! More soldiers, more Power.",
+			text = if Minigames.unlocked(me)
+				then "This is your Power! More soldiers, more Power."
+				else `This is your Power! Reach {Minigames.POWER} to play the {Minigames.NAME}. More soldiers, more Power!`,
 			action = "Got it!",
 			lesson = 40,
 			show = "power",
@@ -1271,10 +1273,8 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	return {
 		key = "done",
 		part = 8,
-		icon = "trial",
-		text = if Minigames.unlocked(me)
-			then "Make goods, sell them, build more. I will help you again later. Have fun!"
-			else `Reach {Minigames.POWER} Power to play the {Minigames.NAME}! Sell goods and build barracks. Have fun!`,
+		icon = "prestige",
+		text = "How to win: Sell goods → build more → take land → Prestige!",
 		action = "Hold to play!",
 		hold = true,
 		last = true,

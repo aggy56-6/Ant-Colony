@@ -420,6 +420,17 @@ local SHOTS = {
 		bar = 210,
 	},
 	{
+		"hud_attack", -- an army at home, and a place it can beat
+		function() end,
+		function(me)
+			me.stats.play, me.settings.tutorial = 1000, 100
+			for _, army in me.armies do
+				army.target = nil
+			end
+		end,
+		bar = 210,
+	},
+	{
 		"hud_new", -- somebody who has just finished the tutorial
 		function() end,
 		function(me, world, h)

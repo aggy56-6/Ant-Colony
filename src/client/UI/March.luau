@@ -13,7 +13,9 @@ local Protection = require(Shared.Logic.Protection)
 local Types = require(Shared.Types)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Actions = require(script.Parent.Actions)
 local Facts = require(script.Parent.Facts)
+local Ui = require(script.Parent.Ui)
 
 local March = {}
 
@@ -113,14 +115,8 @@ function March.armiesAt(me: Types.PlayerState, place: string): { string }
 	return keys
 end
 
--- The strongest army that is not in a fight somewhere, and its share of the whole power. Those at home go before those
--- that guard a place. Without one: what to do about it.
-function March.army(
-	me: Types.PlayerState,
-	world: Types.WorldState,
-	id: string,
-	now: number
-): (string?, number, string)
+-- What each army is worth, by its barracks, and all of them together.
+local function strengths(me: Types.PlayerState): ({ [string]: number }, number)
 	local power: { [string]: number }, all = {}, 0
 	for uid, b in me.buildings do
 		local def = Buildings.byId[b.id]
@@ -132,6 +128,18 @@ function March.army(
 			all += worth
 		end
 	end
+	return power, all
+end
+
+-- The strongest army that is not in a fight somewhere, and its share of the whole power. Those at home go before those
+-- that guard a place. Without one: what to do about it.
+function March.army(
+	me: Types.PlayerState,
+	world: Types.WorldState,
+	id: string,
+	now: number
+): (string?, number, string)
+	local power, all = strengths(me)
 	if next(power) == nil then
 		return nil, 0, "You need soldiers first. Buy barracks in the Shop and build them!"
 	elseif me.derived.soldiers <= 0 then
@@ -151,6 +159,170 @@ function March.army(
 	return best,
 		if best then most / math.max(all, 1) else 0,
 		"All your soldiers are fighting. Call them back in Army first!"
+end
+
+-- How an army with this share of the power would do against a wild place.
+local function chance(
+	me: Types.PlayerState,
+	world: Types.WorldState,
+	target: Facts.Target,
+	share: number
+): Facts.Odds
+	local sent = table.clone(me)
+	sent.derived = table.clone(me.derived)
+	sent.derived.power *= share
+	return Facts.odds(sent, target.kind :: any, world.territories[target.id].guards)
+end
+
+---------------------------------------------------------------- the Attack button: the next place to take
+
+export type Plan = {
+	act: "attack" | "retreat" | "soldiers" | "hatching" | "weak" | "full" | "map",
+	place: string?,
+	name: string,
+	keys: { string }, -- the armies it is about
+}
+
+-- What the big button does now. Wild places before those of other colonies; never a home, nor a camp somebody lives by.
+-- `from`: distance counts from there.
+function March.plan(
+	me: Types.PlayerState,
+	world: Types.WorldState,
+	id: string,
+	now: number,
+	from: Vector3
+): Plan
+	local out, whither = {} :: { string }, nil :: string?
+	for key, army in me.armies do
+		if army.target and March.may(me, world, id, army.target, now) then
+			table.insert(out, key)
+			whither = army.target
+		end
+	end
+	if whither then
+		table.sort(out)
+		local target = Facts.target(world, whither)
+		return { act = "retreat", place = whither, name = if target then target.name else "", keys = out }
+	end
+	local power, all = strengths(me)
+	if next(power) == nil then
+		return { act = "soldiers", name = "", keys = {} }
+	elseif me.derived.soldiers <= 0 then
+		return { act = "hatching", name = "", keys = {} }
+	elseif me.derived.conquered >= me.derived.conquerCap then
+		return { act = "full", name = "", keys = {} }
+	end
+	-- those at home; when all of them guard something, the guards
+	local idle, guards = {} :: { string }, {} :: { string }
+	for key in power do
+		local army = me.armies[key]
+		if army then
+			if army.target then
+				table.insert(guards, key)
+			else
+				table.insert(idle, key)
+			end
+		end
+	end
+	local free: { string } = if #idle > 0 then idle else guards
+	table.sort(free, function(a, b)
+		if power[a] == power[b] then
+			return a < b
+		end
+		return power[a] > power[b]
+	end)
+	local whole = 0
+	for _, key in free do
+		whole += power[key] / math.max(all, 1)
+	end
+
+	local best: Facts.Target?, score = nil, -math.huge
+	local weakest: Facts.Target?, least = nil, math.huge
+	for _, def in Territories.list do
+		if def.kind == "Home" or not March.may(me, world, id, def.id, now) then
+			continue
+		end
+		local target = Facts.target(world, def.id) :: Facts.Target
+		local kind = target.kind :: Types.TerritoryKindDef
+		local owner = world.territories[def.id].owner
+		local far = ((def.position - from) * Vector3.new(1, 0, 1)).Magnitude
+		if owner then
+			local leader = world.leaders[owner]
+			local theirs = if leader then leader.power or math.huge else math.huge
+			if def.kind ~= "TwigCamp" and theirs * 1.3 < me.derived.power * whole then
+				local worth = kind.workers / (200 + far) - 1000 -- only when nothing wild is left
+				if worth > score then
+					best, score = target, worth
+				end
+			end
+			continue
+		end
+		local odds = chance(me, world, target, whole)
+		if odds.level == "good" then
+			local worth = kind.workers / (200 + far)
+			if worth > score then
+				best, score = target, worth
+			end
+		end
+		if odds.need + far / 1000 < least then
+			weakest, least = target, odds.need + far / 1000
+		end
+	end
+	local target = best or weakest
+	if not target then
+		return { act = "map", name = "", keys = {} }
+	elseif not best and chance(me, world, target, whole).level == "bad" then
+		return { act = "weak", place = target.id, name = target.name, keys = {} }
+	end
+	-- as many as it takes, the strongest first
+	local keys, share = {} :: { string }, 0
+	for _, key in free do
+		table.insert(keys, key)
+		share += power[key] / math.max(all, 1)
+		if not world.territories[target.id].owner and chance(me, world, target, share).level == "good" then
+			break
+		end
+	end
+	return { act = "attack", place = target.id, name = target.name, keys = keys }
+end
+
+-- The last order to attack, so that the way there can be shown
+March.last = nil :: { place: string, at: number }?
+
+-- Sends these armies there; one question first where it has to be asked.
+function March.order(place: string, name: string, keys: { string }, button: Ui.Button?, done: (() -> ())?)
+	March.on({ place }, function(defy)
+		for i, key in keys do
+			Actions.send(if i == 1 then button else nil, function()
+				if i == 1 then
+					March.last = { place = place, at = os.clock() }
+					Bridge.sound:Fire("horn")
+					Bridge.toast:Fire("good", `Your army attacks {name}!`)
+					if done then
+						done()
+					end
+				end
+			end, "SendArmy", key, place, defy)
+		end
+	end)
+end
+
+function March.back(keys: { string }, button: Ui.Button?, done: (() -> ())?)
+	March.last = nil
+	for i, key in keys do
+		Actions.send(if i == 1 then button else nil, function()
+			if done then
+				done()
+			end
+		end, "SendArmy", key)
+	end
+	Bridge.sound:Fire("travel")
+	Bridge.toast:Fire("info", "Your army comes home")
+end
+
+function March.full()
+	Bridge.toast:Fire("info", "You can't hold more land. Give some up first, or learn Conqueror in Skills!")
+	Bridge.open:Fire("colony", "land")
 end
 
 export type Offer = {
@@ -194,10 +366,7 @@ function March.offer(
 	local key, share = March.army(me, world, id, now)
 	local odds = "You need soldiers"
 	if key then
-		local sent = table.clone(me)
-		sent.derived = table.clone(me.derived)
-		sent.derived.power *= share
-		odds = Facts.odds(sent, kind, land.guards).text
+		odds = chance(me, world, target, share).text
 	end
 	return { place = place, name = target.name, act = "attack", line = odds }
 end

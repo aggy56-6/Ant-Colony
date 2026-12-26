@@ -18,6 +18,7 @@ local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Shop = require(Shared.Config.Shop)
 local Spells = require(Shared.Config.Spells)
+local Territories = require(Shared.Config.Territories)
 local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Economy = require(Shared.Logic.Economy)
 local Prestige = require(Shared.Logic.Prestige)
@@ -35,6 +36,7 @@ local Goods = require(script.Parent.Goods)
 local Icons = require(script.Parent.Icons)
 local Kinds = require(script.Parent.Kinds)
 local Market = require(script.Parent.Market)
+local March = require(script.Parent.March)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local More = require(script.Parent.More)
@@ -312,8 +314,67 @@ function Hud.mount(layer: Instance): Hud
 	travelButton(2, "My Mound", "leaf", 30, "home")
 	travelButton(3, "Sell", "berry", 0, "sell")
 
+	---------------------------------------------------------------- attack: one tap sends the army to the next place it can beat
+	local FIGHT = if compact then 70 else 76
+	local fightWide = if compact then 270 else 320
+	local fightTop = tall + (if compact then 16 else 18)
+	local fightRest = 0 -- a second tap must not take the order back
+	local plan: March.Plan? = nil
+	local home = Vector3.zero
+	local fight = Ui.button("Attack!", "honey", {
+		Name = "Attack",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, fightTop),
+		Size = UDim2.fromOffset(fightWide, if compact then View.touch else FIGHT),
+		TextSize = if compact then 36 else 38,
+		Parent = root,
+	}, function(button)
+		local p = plan
+		if not p or os.clock() < fightRest then
+			return
+		end
+		fightRest = os.clock() + 1.5
+		if p.act == "attack" then
+			March.order(p.place :: string, p.name, p.keys, button, function()
+				fightRest = os.clock() + 4
+			end)
+		elseif p.act == "retreat" then
+			March.back(p.keys, button)
+		elseif p.act == "full" then
+			March.full()
+		elseif p.act == "hatching" then
+			Bridge.toast:Fire("info", "Your soldiers are hatching. Try again soon!")
+		elseif p.act == "map" then
+			Bridge.open:Fire("colony", "map")
+		else
+			Bridge.toast:Fire("info", "More barracks, more soldiers! Buy one here.")
+			Market.lead("shop", "barracks", button)
+		end
+	end)
+	Guide.mark("attack", fight.root)
+	fight.label.Position = UDim2.fromOffset(8, 3)
+	fight.label.Size = UDim2.new(1, -16, 0.6, 0)
+	local fightLine = Ui.fit("", if compact then 21 else 22, {
+		Name = "Line",
+		Position = UDim2.new(0, 8, 0.6, -1),
+		Size = UDim2.new(1, -16, 0.4, -2),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+		Parent = fight.face,
+	}, 2.5)
+	local watch = Ui.button("Watch", "dew", {
+		Name = "Watch",
+		Position = UDim2.new(0.5, fightWide / 2 + 10, 0, fightTop),
+		Size = UDim2.fromOffset(if compact then 100 else 120, if compact then View.touch else FIGHT),
+		TextSize = 26,
+		Parent = root,
+	}, function()
+		if plan and plan.act == "retreat" then
+			Bridge.watch:Fire(plan.keys[1])
+		end
+	end)
 	---------------------------------------------------------------- message line and boss
-	local below = tall + 20
+	local below = tall + 20 + FIGHT + 6
 	local message = Ui.fit("", if compact then 25 else 28, {
 		Name = "Message",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -372,6 +433,26 @@ function Hud.mount(layer: Instance): Hud
 			item.inst.Visible = show
 		end
 	end
+
+	local FIGHTS: { [string]: { string } } = {
+		attack = { "Attack!", "honey" },
+		retreat = { "Retreat", "bark" },
+		soldiers = { "Get soldiers", "leaf", "Build barracks" },
+		hatching = { "Attack!", "stone", "Soldiers are hatching" },
+		weak = { "Get more soldiers", "leaf" },
+		full = { "Land is full", "bark", "Give some up" },
+		map = { "Army", "leaf", "Open the map" },
+	}
+	tick(function()
+		local slot = tonumber(mySlot or "")
+		home = if slot then Territories.plotCFrame(slot).Position else home
+		local p = March.plan(me(), State.world, localId, Clock.now(), home)
+		plan = p
+		local look = FIGHTS[p.act]
+		fight.setText(look[1])
+		fight.setTone(look[2])
+		fightLine.Text = look[3] or (if p.act == "weak" then `to beat {p.name}` else p.name)
+	end)
 
 	local shownAt = os.clock()
 	tick(function()
@@ -453,18 +534,49 @@ function Hud.mount(layer: Instance): Hud
 	local LATER: { [string]: number } = {
 		research = 10,
 		index = 10,
+		prestige = 10, -- what it is all for
 		queens = 11,
 		craft = 11,
 		allies = 12,
 		supercolony = 12,
 	}
 	local badges: { [string]: (string?) -> () } = {}
+	-- How far the next prestige is, on its own tile
+	local function prestigeWay(face: Frame, badge: (string?) -> ())
+		local fill = Ui.frame({
+			Name = "Fill",
+			BackgroundColor3 = Theme.white,
+		}, { Ui.round(), Ui.gloss(Theme.tones.honey.light, Theme.tones.honey.face, Theme.tones.honey.lip) })
+		local label = Ui.label("", if compact then 19 else 20, {
+			Name = "Way",
+			Size = UDim2.fromScale(1, 1),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 2,
+		}, 2.5)
+		Ui.frame({
+			Name = "Bar",
+			Position = UDim2.fromOffset(7, 6),
+			Size = UDim2.new(1, -14, 0, 20),
+			BackgroundColor3 = Theme.ink,
+			BackgroundTransparency = 0.25,
+			ZIndex = 5,
+			Parent = face.Parent,
+		}, { Ui.round(), Ui.stroke(2), fill, label })
+		tick(function()
+			local share, ready = Prestige.share(me()), Prestige.ready(me())
+			label.Text = if ready then "Ready!" else Facts.pct(share)
+			fill.Visible = share > 0.01
+			fill.Size = UDim2.new(share, 20 * (1 - share), 1, 0) -- never narrower than round
+			badge(if ready then "!" else nil)
+		end)
+	end
+	local early: GuiObject? = nil -- there as soon as it is near, whatever else is
 	for i, menu in
 		{
 			{ icon = "shop", text = "Shop", tone = "honey", screen = "shop" },
 			{ icon = "quests", text = "Quests", tone = "leaf", screen = "quests" },
 			{ icon = "research", text = "Skills", tone = "dew", screen = "research" },
-			{ icon = "queens", text = "Queens", tone = "berry", screen = "queens" },
+			{ icon = "prestige", text = "Prestige", tone = "plum", screen = "prestige" },
 		}
 	do
 		local button, badge = menuButton(
@@ -480,6 +592,11 @@ function Hud.mount(layer: Instance): Hud
 		if LATER[menu.screen] then
 			from(LATER[menu.screen], button)
 		end
+		if menu.screen == "prestige" then
+			Guide.mark("chip:prestige", button)
+			prestigeWay(button:FindFirstChild("Face", true) :: Frame, badge)
+			early = button
+		end
 	end
 	local more: More.More
 	local moreButton = Ui.button("Help & More", "bark", {
@@ -491,13 +608,16 @@ function Hud.mount(layer: Instance): Hud
 		more.toggle()
 	end)
 	tick(function() -- under the tiles there are
-		moreButton.root.Position = UDim2.fromOffset(0, (tile + gap) * (if stage() >= 10 then 2 else 1))
+		local tile_ = early :: GuiObject
+		tile_.Visible = stage() >= 10 or stage() >= 9 and Prestige.near(me())
+		moreButton.root.Position = UDim2.fromOffset(0, (tile + gap) * (if tile_.Visible then 2 else 1))
 	end)
 	Guide.mark("menu:more", moreButton.root)
 	local moreBadge = badgeOn(moreButton.face.Parent :: Frame, 84)
 	local items: { More.Item } = {}
 	for _, menu in
 		{
+			{ icon = "queens", text = "Queens", tone = "berry", screen = "queens" },
 			{ icon = "book", text = "Index", tone = "dew", screen = "index" },
 			{ icon = "craft", text = "Craft", tone = "honey", screen = "craft" },
 			{ icon = "allies", text = "Allies", tone = "leaf", screen = "allies" },
@@ -603,7 +723,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Wallet",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, MARGIN, 1, -8),
-		Size = UDim2.fromOffset(420, if compact then 210 else 258),
+		Size = UDim2.fromOffset(420, 210),
 		Parent = root,
 	}, { Ui.list("y", if compact then 2 else 6, { VerticalAlignment = Enum.VerticalAlignment.Bottom }) })
 
@@ -658,85 +778,6 @@ function Hud.mount(layer: Instance): Hud
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
 	local gamesChip: { button: TextButton, label: TextLabel }? = nil -- only there while one of the Ant Games is ready
 	local spellChip: { button: TextButton, label: TextLabel }? = nil -- only when a queen's spell is ready, or nearly
-	-- The way to the next prestige: a slim bar over the chips. There from the moment the whole interface is, because
-	-- everybody asks how far it is. On a phone it is short, and all of it stands behind "Help & More".
-	type Way = { button: TextButton, label: TextLabel, fill: Frame, long: boolean }
-	local prestigeChip: Way? = nil
-	local prestigeRow: Way? = nil
-	local function wayBar(parent: Instance, order: number, width: UDim, long: boolean): Way
-		local button, body = Ui.pressable({
-			Name = "Prestige",
-			LayoutOrder = order,
-			Size = UDim2.new(width, UDim.new(0, chipHit)),
-			Parent = parent,
-		}, open("prestige"))
-		local label = Ui.fit("", if compact then 24 else 23, {
-			Name = "Way",
-			Position = UDim2.fromOffset(46, 0),
-			Size = UDim2.new(1, -56, 1, 0),
-			ZIndex = 3,
-		}, 3)
-		local fill = Ui.frame({
-			Name = "Fill",
-			BackgroundColor3 = Theme.white,
-		}, { Ui.round(), Ui.gloss(Theme.tones.honey.light, Theme.tones.honey.face, Theme.tones.honey.lip) })
-		Ui.frame(
-			{
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.fromScale(0, 0.5),
-				Size = UDim2.new(1, 0, 0, 44),
-				BackgroundColor3 = Theme.ink,
-				BackgroundTransparency = 0.45,
-				Parent = body,
-			},
-			{
-				Ui.round(),
-				Ui.stroke(2.5, Theme.white, 0.65),
-				fill,
-				Ui.label("★", 36, { -- drawn flat, like the goal's prize
-					Size = UDim2.fromOffset(46, 42),
-					TextColor3 = Theme.spark,
-					TextXAlignment = Enum.TextXAlignment.Center,
-					ZIndex = 3,
-				}, 3.5),
-				label,
-			} :: { any }
-		)
-		return { button = button, label = label, fill = fill, long = long }
-	end
-	local function rising(): boolean
-		return Prestige.near(me())
-			or Facts.met(me()) >= Facts.WHOLE
-			or Walkthroughs.current(me()) == Walkthroughs.byId.prestige
-	end
-	local function paintWay(way: Way)
-		local ready = Prestige.ready(me())
-		local share, need = Prestige.share(me()), Prestige.need(me().prestige.level)
-		local pct = Facts.pct(share)
-		way.label.Text = if ready
-			then "You can prestige!"
-			elseif
-				way.long
-			then `Prestige: {Format.short(math.min(Prestige.earned(me()), need))} / {Format.short(
-				need
-			)} ({pct})`
-			else `Prestige {pct}`
-		-- it begins under the picture, so that the least bit of it is round
-		way.fill.Size = UDim2.new(share, 44 * (1 - share), 1, 0)
-		if not way.long then
-			way.button.Size = UDim2.fromOffset(if ready then 250 else 200, chipHit)
-		end
-	end
-	if compact then
-		table.insert(moreRows, function(panel)
-			prestigeRow = nil
-			if rising() then
-				local way = wayBar(panel, 2, UDim.new(1, 0), true)
-				paintWay(way)
-				prestigeRow = way
-			end
-		end)
-	end
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
 	local function aboutProtection()
 		Bridge.ask:Fire({
@@ -809,22 +850,6 @@ function Hud.mount(layer: Instance): Hud
 		if spellChip then
 			spellChip.label.Text = if rest > 0 then Format.time(math.ceil(rest)) else "Spell!"
 		end
-		if rising() and not prestigeChip then
-			local way = if compact
-				then wayBar(chips, -1, UDim.new(0, 200), false)
-				else wayBar(purse, 0, UDim.new(0, 330), true)
-			Guide.mark("chip:prestige", way.button)
-			prestigeChip = way
-		elseif prestigeChip and not rising() then
-			prestigeChip.button:Destroy()
-			prestigeChip = nil
-		end
-		if prestigeChip then
-			paintWay(prestigeChip)
-		end
-		if prestigeRow and more.panel() then
-			paintWay(prestigeRow)
-		end
 		local safe = me().derived.protectedUntil
 		if safe and not shieldChip then
 			local button, label = chip(0, "shield", aboutProtection)
@@ -846,7 +871,7 @@ function Hud.mount(layer: Instance): Hud
 				room -= 1
 			end
 		end
-		for _, c in { gamesChip, spellChip, shieldChip, prestigeChip } :: { any } do
+		for _, c in { gamesChip, spellChip, shieldChip } :: { any } do
 			c.button.Visible = true
 		end
 		if compact and spellChip and rest > 0 then
@@ -854,9 +879,7 @@ function Hud.mount(layer: Instance): Hud
 		end
 		if Walkthroughs.current(me()) == Walkthroughs.byId.night then
 			claim(nightChip) -- the lesson points at it
-			claim(if compact and prestigeChip then prestigeChip.button else nil)
 		else
-			claim(if compact and prestigeChip then prestigeChip.button else nil)
 			claim(if shieldChip then shieldChip.button else nil)
 			claim(if event.id then eventChip else nil)
 			for _, boost in Shop.boosts do
@@ -1458,13 +1481,15 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- the next goal
 	-- The round button on its edge folds it into a pill with the picture, the count and the reward. It never goes away:
 	-- the pill stirs when there is progress, and unfolds by itself once there is something to claim.
-	local WIDE, CLAIM, PILL = if compact then 376 else 400, 250, 184
-	local TALL, PILL_TALL = if compact then 50 else 46, 38
+	local WIDE, CLAIM, PILL = if compact then 376 else 400, 300, 184
+	local TALL, PILL_TALL = 62, 38
+	local HIT = math.max(View.touch, TALL)
 	local small = me().settings.goalSmall == true
 	local peekUntil = 0
 	local reached = false
 	local form = ""
 	local goalText = Ui.fit("", 25, { ZIndex = 3 }, 3)
+	local goalWhy = Ui.fit("", 20, { Name = "Why", TextColor3 = Theme.spark, ZIndex = 3 }, 2.5)
 	local goalCount = Ui.fit("", 24, { ZIndex = 3 }, 3)
 	local goalIcon = Ui.frame({
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -1508,23 +1533,49 @@ function Hud.mount(layer: Instance): Hud
 		end
 		shape()
 	end
+	local claimedAt, claiming = -math.huge, ""
+	local function claimGoal(goal: Goals.Goal)
+		if claiming == goal.id and os.clock() - claimedAt < 5 then
+			return
+		end
+		claiming, claimedAt = goal.id, os.clock()
+		Actions.send(nil, function(reward: any)
+			peekUntil = os.clock() + PEEK
+			Bridge.sound:Fire("reward")
+			Bridge.toast:Fire("reward", `Goal reached! +{reward.amber} Amber`)
+		end, "ClaimGoal", goal.id)
+	end
+	-- The one next thing. When all goals are done, or a prestige is there for the taking, it is the way to that.
+	local function nextGoal(): Goals.Goal
+		local goal = Goals.current(me())
+		local ready = Prestige.ready(me())
+		if goal and not ready then
+			return goal
+		end
+		return {
+			id = if ready then "prestige_now" else "prestige",
+			text = if ready then "Prestige now!" else "Sell goods to prestige",
+			why = "Start over, but stronger!",
+			icon = "prestige",
+			open = "prestige",
+			need = 100,
+			amber = 0, -- nothing to claim
+			have = function()
+				return math.floor(Prestige.share(me()) * 100)
+			end,
+		}
+	end
 	-- The area to tap is as tall as any button, the panel itself is not.
 	local goalButton, goalBody = Ui.pressable({
 		Name = "Goal",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, below + (if compact then 0 else 34) - (View.touch - TALL) / 2),
+		Position = UDim2.new(0.5, 0, 0, below + (if compact then 0 else 34) - (HIT - TALL) / 2),
 		Visible = false,
 		Parent = root,
 	}, function()
-		local goal = Goals.current(me())
-		if not goal then
-			return
-		elseif reached then
-			Actions.send(nil, function(reward: any)
-				peekUntil = os.clock() + PEEK
-				Bridge.sound:Fire("reward")
-				Bridge.toast:Fire("reward", `Goal reached! +{reward.amber} Amber`)
-			end, "ClaimGoal", goal.id)
+		local goal = nextGoal()
+		if reached and goal.amber > 0 then
+			claimGoal(goal)
 		elseif form == "pill" then
 			fold(false)
 		elseif goal.walk and not Walkthroughs.known(me(), Walkthroughs.byId[goal.walk]) then
@@ -1551,6 +1602,7 @@ function Hud.mount(layer: Instance): Hud
 			goalFill,
 			goalIcon,
 			goalText,
+			goalWhy,
 			goalCount,
 			goalPrize,
 		} :: { any }
@@ -1603,14 +1655,22 @@ function Hud.mount(layer: Instance): Hud
 		goalScale.Scale = math.max(0.6, value)
 	end)
 	local goalSize = Motion.spring(goalButton, WIDE, 3, 0.7, function(width)
-		goalButton.Size = UDim2.fromOffset(width, View.touch)
+		goalButton.Size = UDim2.fromOffset(width, HIT)
 		local tall_ = PILL_TALL + (TALL - PILL_TALL) * math.clamp((width - PILL) / (WIDE - PILL), 0, 1)
 		goalPlate.Size = UDim2.new(1, 0, 0, tall_)
 	end)
 	local wider = 0 -- room for a count like 150/500
 	function shape()
 		local now = if not small or os.clock() < peekUntil then "open" elseif reached then "claim" else "pill"
-		goalText.Size = UDim2.new(1, if reached then -66 else -132 - wider, 1, -8)
+		goalText.Size = UDim2.new(
+			1,
+			if reached then -66 else -132 - wider,
+			if reached then 1 else 0,
+			if reached then -8 else 32
+		)
+		goalWhy.Position = UDim2.fromOffset(52, 33)
+		goalWhy.Size = UDim2.new(1, -132 - wider, 0, 26)
+		goalWhy.Visible = now == "open" and not reached
 		goalText.TextXAlignment = if reached then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 		goalText.Visible = reached or now == "open"
 		goalCount.Visible = not reached
@@ -1643,15 +1703,16 @@ function Hud.mount(layer: Instance): Hud
 	end
 	goalText.Position = UDim2.fromOffset(52, 4)
 	local goalId, most = "", 0
+	local CHEER, doneAt = 1.5, 0 -- so long it says that it is done, then the Amber comes by itself
 	local roomy = true -- nothing opened over the goal's place
 	if compact then -- close under the buttons, or under the line about what goes on
 		tick(function()
 			local line = if message.Visible and message.Text ~= "" then 34 else 8
-			goalButton.Position = UDim2.new(0.5, 0, 0, below + line - (View.touch - TALL) / 2)
+			goalButton.Position = UDim2.new(0.5, 0, 0, below + line - (HIT - TALL) / 2)
 		end)
 	end
 	tick(function()
-		local goal = if lesson then nil else Goals.current(me())
+		local goal = if lesson then nil else nextGoal()
 		goalButton.Visible = goal ~= nil
 			and not boss.Visible
 			and roomy
@@ -1670,8 +1731,9 @@ function Hud.mount(layer: Instance): Hud
 			Ui.clear(goalIcon)
 			Icons.view(goal.icon, { Parent = goalIcon }, nil, colonyColor())
 		end
-		local done = have >= goal.need
+		local done = have >= goal.need and goal.amber > 0
 		if done and not reached then
+			doneAt = os.clock()
 			Motion.burst(goalPlate, Theme.spark, 18)
 			Bridge.sound:Fire("notify")
 		end
@@ -1681,8 +1743,12 @@ function Hud.mount(layer: Instance): Hud
 			Motion.sweep(goalPlate, 18)
 		end
 		reached = done
-		goalText.Text = if done then `Claim {goal.amber} Amber!` else goal.text
-		goalCount.Text = `{Format.short(have)}/{goal.need}`
+		if done and os.clock() - doneAt > CHEER and not Motion.menu then
+			claimGoal(goal) -- half of the players never found out that they had to press it
+		end
+		goalText.Text = if done then `Done! +{goal.amber} Amber` else goal.text
+		goalWhy.Text = goal.why
+		goalCount.Text = if goal.amber == 0 then `{have}%` else `{Format.short(have)}/{goal.need}`
 		goalFill.Size = UDim2.fromScale(have / goal.need, 1)
 		goalFill.Visible = have > 0
 		shape()
@@ -1705,6 +1771,21 @@ function Hud.mount(layer: Instance): Hud
 	-- The building card opens on the right, so what lives there steps aside.
 	-- So does it all for the leaderboard on a phone, which opens over the same place.
 	local selected, crowded = false, false
+	local mode: string? = nil
+	from(9, fight.root, Vector2.new(0, -160))
+	table.insert(ticks, function()
+		local shown = stage() >= 9 and not crowded and mode == nil and not (compact and more.panel() ~= nil)
+		fight.root.Visible = shown
+		local two = plan ~= nil and plan.act == "retreat"
+		watch.root.Visible = shown and two
+		-- the pair stands in the middle as the one does
+		local wide_ = if two then fightWide - 60 else fightWide
+		local aside = if two then (watch.root.Size.X.Offset + 10) / 2 else 0
+		fight.root.Size = UDim2.fromOffset(wide_, fight.root.Size.Y.Offset)
+		fight.root.Position = UDim2.new(0.5, -aside, 0, fightTop)
+		watch.root.Position = UDim2.new(0.5, wide_ / 2 - aside + 10, 0, fightTop)
+	end)
+	watch.root.Visible = false
 	from(9, gifts, Vector2.new(0, -260), function()
 		return not crowded
 	end)
@@ -1739,7 +1820,6 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	makeRoom()
 
-	local mode: string? = nil
 	local stepPart = 0
 	local function follow(first: boolean?)
 		lesson = Facts.tutorial(me(), State.world, mySlot)
