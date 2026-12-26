@@ -11,6 +11,7 @@ local Kit = require(Shared.Models.Kit)
 local Queens = require(Shared.Models.Queens)
 local Trove = require(Shared.Util.Trove)
 local Weather = require(Client.World.Weather)
+local Odds = require(script.Parent.Odds)
 
 local V, rgb = Vector3.new, Kit.rgb
 local AWAY = CFrame.new(0, 9000, 0)
@@ -169,11 +170,13 @@ function Storm.start(trove: Trove.Trove, ground: CFrame, colony: Color3, screen:
 	flash.BackgroundColor3 = rgb(236, 240, 255)
 	flash.BackgroundTransparency = 1
 	flash.Parent = screen
+	local odds = Odds.start(screen, "tempest", STRIKE)
 	folder.Parent = Workspace
 
 	local pose: Ants.State = { moving = 0, attack = 0, fly = false, gait = 0 }
 	local top = V(6, 95, 26)
 	return function(t: number)
+		odds(t)
 		local after = t - STRIKE
 		local born = after >= 0
 		-- the shell shakes harder the nearer it is

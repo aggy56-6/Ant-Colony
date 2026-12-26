@@ -57,6 +57,7 @@ $grade = @{
 }
 $SMASH = $at.boss + 2.11 # the Mantis hits the ground
 $STRIKE = $at.storm - $LAY + 1.1 * ($take.storm + 2 * $LAY) / 3.4 # the lightning
+$SETTLE = $STRIKE + 0.72 * ($take.storm + 2 * $LAY) / 3.4 # the counter over the egg stands still (Odds.luau)
 $PRESS = $at.attack - $LAY + 0.7 / 2.2 * $full.attack # the Attack button goes down (Press.luau); the clip starts in its chamber
 $SPELL = $at.watch + 0.2 / 2.8 * $full.watch # the spell lands: 1.5 s after the cast, 0.2 s into the take (Stage.luau)
 $BURST = $at.prestige + 3.3 / 4.2 * $take.prestige # the star bursts (PrestigeFilm.luau)
