@@ -30,7 +30,7 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 
 ## Developer products (can be bought again)
 
-**Created on 25 December 2026**, at the advised prices; the ids are in `ProductIds.luau`. All 31 are there. Full Shelves was created too but is no longer in the game, so take it off sale.
+**Created on 25 December 2026**; prices as on the dashboard on 26 December, after the owner raised nine of them; the ids are in `ProductIds.luau`. All 31 are there. Full Shelves was created too but is no longer in the game, so take it off sale.
 
 | Name | Now | Advice | What it does | Why | Key |
 | --- | --- | --- | --- | --- | --- |
@@ -44,8 +44,8 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 | Double Speed 1 hour | 9 | 9 | Foragers work twice as fast for a while. | Same reason | `boost_speed_60` |
 | Double Digging 15 min | 5 | 5 | Buildings are dug twice as fast for a while. | Cheap way in | `boost_dig_15` |
 | Double Digging 1 hour | 9 | 9 | Buildings are dug twice as fast for a while. | Same reason | `boost_dig_60` |
-| Finish Digging | 9 | 9 | Finish everything you are digging right now. | Fine | `finish_dig` |
-| Finish Research | 19 | 19 | Finish the skills you are learning right now. | Fine; late research takes hours | `finish_research` |
+| Finish Digging | 15 | 15 | Finish everything you are digging right now. | Fine | `finish_dig` |
+| Finish Research | 29 | 29 | Finish the skills you are learning right now. | Fine; late research takes hours | `finish_research` |
 | Sugar Pinch | 5 | 5 | Sugar; the amount grows with the colony and is shown in the game. | Cheap way in | `sugar_1` |
 | Sugar Pouch | 9 | 9 | Sugar; the amount grows with the colony and is shown in the game. | Fine: bigger packs give more for each Robux | `sugar_2` |
 | Sugar Sack | 25 | 25 | Sugar; the amount grows with the colony and is shown in the game. | Fine: bigger packs give more for each Robux | `sugar_3` |
@@ -58,17 +58,17 @@ For the products, "Now" is the price in the code, "Advice" is what we would ask 
 | Amber Hoard | 279 | 279 | 2000 Amber. | Fine: bigger packs give more for each Robux | `amber_2000` |
 | Common Building | 5 | 5 | One building of this rarity that the player picks in the shop, in stock or not. | Cheap way in | `building_common` |
 | Uncommon Building | 9 | 9 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_uncommon` |
-| Rare Building | 19 | 19 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_rare` |
-| Epic Building | 39 | 39 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_epic` |
-| Legendary Building | 79 | 79 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_legendary` |
-| Mythic Building | 149 | 149 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_mythic` |
-| Secret Building | 249 | 249 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_secret` |
-| Divine Building | 399 | 399 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_divine` |
-| Titan Building | 599 | 599 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_titan` |
+| Rare Building | 49 | 49 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_rare` |
+| Epic Building | 99 | 99 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_epic` |
+| Legendary Building | 199 | 199 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_legendary` |
+| Mythic Building | 399 | 399 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_mythic` |
+| Secret Building | 749 | 749 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_secret` |
+| Divine Building | 1299 | 1299 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_divine` |
+| Titan Building | 1999 | 1999 | One building of this rarity that the player picks in the shop, in stock or not. | Fine; others go up to 8,999 | `building_titan` |
 
 ## How purchases behave
 
-- Every pack holds buildings. Its card shows them with picture, name, rarity and number, and a window shows them again after buying. A pack that can be bought again never holds more in buildings than its price buys one by one, so single buildings keep their worth.
+- Every pack holds buildings. Its card shows them with picture, name, rarity and number, and a window shows them again after buying. Since single buildings became dearer (26 December 2026), the packs that can be bought again are cheaper than the building inside: Forager and Digger Pack 19 against 49 for a Rare, Mega Pack 79 against 199 for a Legendary.
 - One product covers a whole rarity: Roblox only tells us "Rare Building" was paid for, so the game saves the player's pick first.
 - Bought boosts only run while the player is in the game, and buying the same one again adds time.
 - A receipt is confirmed only after the purchase is saved, so nothing is lost or given twice.

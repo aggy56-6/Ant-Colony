@@ -130,8 +130,8 @@ local passes: { Pass } = {
 		modifiers = { { stat = "queen.slots", op = "add", value = 1 } },
 	},
 }
--- Every bundle holds buildings that are useful on the first day, nothing by chance. One that can be bought again never
--- holds more of them than its price buys one by one, or nobody would pay for a "building_<rarity>".
+-- Every bundle holds buildings that are useful on the first day, nothing by chance. Since the
+-- owner raised the price of single buildings (26 December 2026) every bundle is cheaper than the buildings in it.
 local products: { Product } = {
 	{
 		key = "starter_pack",
@@ -243,7 +243,7 @@ local products: { Product } = {
 	{
 		key = "finish_dig",
 		id = Ids.products.finish_dig,
-		robux = 9,
+		robux = 15,
 		name = "Finish Digging",
 		group = "skip",
 		desc = "Finish everything you are digging right now.",
@@ -252,7 +252,7 @@ local products: { Product } = {
 	{
 		key = "finish_research",
 		id = Ids.products.finish_research,
-		robux = 19,
+		robux = 29,
 		name = "Finish Research",
 		group = "skip",
 		desc = "Finish the skills you are learning right now.",
@@ -369,7 +369,7 @@ local products: { Product } = {
 	{
 		key = "building_rare",
 		id = Ids.products.building_rare,
-		robux = 19,
+		robux = 49,
 		name = "Rare Building",
 		group = "building",
 		desc = "",
@@ -378,7 +378,7 @@ local products: { Product } = {
 	{
 		key = "building_epic",
 		id = Ids.products.building_epic,
-		robux = 39,
+		robux = 99,
 		name = "Epic Building",
 		group = "building",
 		desc = "",
@@ -387,7 +387,7 @@ local products: { Product } = {
 	{
 		key = "building_legendary",
 		id = Ids.products.building_legendary,
-		robux = 79,
+		robux = 199,
 		name = "Legendary Building",
 		group = "building",
 		desc = "",
@@ -396,7 +396,7 @@ local products: { Product } = {
 	{
 		key = "building_mythic",
 		id = Ids.products.building_mythic,
-		robux = 149,
+		robux = 399,
 		name = "Mythic Building",
 		group = "building",
 		desc = "",
@@ -405,7 +405,7 @@ local products: { Product } = {
 	{
 		key = "building_secret",
 		id = Ids.products.building_secret,
-		robux = 249,
+		robux = 749,
 		name = "Secret Building",
 		group = "building",
 		desc = "",
@@ -414,7 +414,7 @@ local products: { Product } = {
 	{
 		key = "building_divine",
 		id = Ids.products.building_divine,
-		robux = 399,
+		robux = 1299,
 		name = "Divine Building",
 		group = "building",
 		desc = "",
@@ -423,7 +423,7 @@ local products: { Product } = {
 	{
 		key = "building_titan",
 		id = Ids.products.building_titan,
-		robux = 599,
+		robux = 1999,
 		name = "Titan Building",
 		group = "building",
 		desc = "",

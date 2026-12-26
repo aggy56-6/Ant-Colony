@@ -76,6 +76,7 @@ return function(h, env, mode)
 		sugar = 1e6,
 		inventory = { honeypot_vault = 2, spiral_mound = 1 },
 		buildings = own,
+		digQueue = {},
 		land = land,
 		research = { done = {} },
 		identity = { color = 1 },

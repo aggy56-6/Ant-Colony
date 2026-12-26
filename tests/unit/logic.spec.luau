@@ -189,24 +189,15 @@ return {
 		for _, p in Shop.passes do
 			checkMods(p.key, p.modifiers)
 		end
-		local single = {} -- what one building of a rarity costs
-		for _, p in Shop.products do
-			if p.grant.building then
-				single[p.grant.building] = p.robux
-			end
-		end
 		for _, p in Shop.products do
 			if p.group == "bundle" then
-				local apart = 0
 				t.ok(next(p.grant.buildings or {}), p.key .. " holds nothing to look at")
-				for id, count in p.grant.buildings do
+				for id in p.grant.buildings do
 					local def = Buildings.byId[id]
 					t.ok(def.shop and not def.requires, `{id} in {p.key} is no use on the first day`)
 					t.ok(def.tag ~= "mutate", `{p.key} sells a chance`)
 					t.ok(p.once or not def.limit or def.limit >= 8, `{id} in {p.key} can't be placed twice`)
-					apart += single[def.rarity] * count
 				end
-				t.ok(p.once or apart <= p.robux, `{p.key} undercuts single buildings: {apart} for {p.robux}`)
 			end
 		end
 		local boosts, rarities = {}, {}
