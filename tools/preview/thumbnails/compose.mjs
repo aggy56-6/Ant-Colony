@@ -57,11 +57,16 @@ const rate = (str, x, y, h, o) => { const all = textW(str + "S", h) - h * .18, w
 // where two blows meet: splinters of light flying up
 const sparks = (x, y) => [[-52, 40, 120, 9], [-20, 60, 175, 12], [8, 50, 215, 13], [38, 60, 150, 10]].map(([a, from, to, w]) => { const t = a * Math.PI / 180, at = (f, q) => [x + Math.sin(t) * f + Math.cos(t) * q, y - Math.cos(t) * f + Math.sin(t) * q];
   return poly([at(from, -w * .3), at(to * .8, -w), at(to, 0), at(to * .8, w), at(from, w * .3)], C.light, `stroke="${C.ink}" stroke-width="13" paint-order="stroke" stroke-linejoin="miter"`); }).join("");
+// the colony on its hill. hills: colour, height and roughness of each ridge behind it, the last one is the land it stands on
+const SKY = ["#2f93dc", "#4ba5e4", "#6cb8eb", "#93cdf2", "#bce1f7", "#e6f5f6"];
+const KEY = `<svg width="0" height="0"><filter id="key" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 14 -14 0 0 -.4"/></filter></svg>`; // leaves the lawn out of a picture
+const grow = (behind, hills, ground) => { reseed(19); return behind + svg(hills.map(([c, top, rough]) => poly(close(ridge(-20, 1960, top, { steps: 11, rough }), 1100), c)).join("")) + clipped("0 440px,1920px 440px,1920px 1080px,0 1080px", ground) + pic("city.back") + pic("city.royal", halo("#ffe9b2", 14)) + pic("city.army") + pic("city.hero", halo("#ffe9b2", 12))
+  + svg(cutting("GROW YOUR", 1335, 665, 104) + cutting("COLONY!", 1335, 805, 178, { fill: "#ffc94a" })); };
 const all = {
   "r7-1-common-to-titan": [1920, 1080, () => { reseed(41); return sun(1480, 360, 330) + svg(rootlet(120, -10, 210, C.ink) + rootlet(230, -10, 120, C.ink) + poly(close(ridge(-20, 1960, 890, { steps: 13, rough: 26 }), 1100), C.rim)) + pic("climb.titan", halo("#ffe9b2", 14)) + pic("climb.steps") + pic("climb.cast", halo("#ffe9b2", 7))
       + svg(dark(975, 12) + cutting("COMMON", 385, 480, 122, { fill: "#dfe6ea", lip: "#7d8a93" }) + cutArrow([[765, 565], [930, 548], [1090, 445]], 50, C.light, C.clay) + cutting("TITAN", 680, 65, 250, { fill: "#4be8cb", lip: "#0d7768" })); }],
-  "r7-2-grow": [1920, 1080, () => { reseed(19); return sun(985, 370, 270) + clipped("0 420px,1920px 420px,1920px 1080px,0 1080px", pic("city.ground")) + svg(horizon(370, 440)) + pic("city.back") + pic("city.royal", halo("#ffe9b2", 18)) + pic("city.army") + pic("city.hero", halo("#ffe9b2", 14))
-      + svg(cutting("GROW YOUR", 1335, 665, 104) + cutting("COLONY!", 1335, 805, 178, { fill: "#ffc94a" })); }],
+  "r7-2-grow": [1920, 1080, () => grow(sun(985, 370, 270, SKY), [["#7fb8a0", 335, 26], ["#5f9f5a", 385, 20], ["#4c8f35", 425, 10]], pic("city.ground", "filter:saturate(.82) brightness(.97)"))],
+  "r7-2-grow-earth": [1920, 1080, () => grow(sun(985, 370, 270), [["#c8743c", 345, 26], ["#b5602f", 395, 18], ["#dc9150", 440, 9]], KEY + pic("city.ground", "filter:url(#key)"))],
   "r7-3-poor-to-rich": [1920, 1080, () => { reseed(29); return sun(1340, 420, 330) + pic("hive.ground") + svg(horizon(655, 720)) + pic("hive.back") + pic("hive.royal", halo("#ffe9b2", 20)) + pic("hive.army") + pic("hive.hero", halo("#ffe9b2", 13))
       + clipped("0 0,760px 0,600px 1080px,0 1080px", sun(350, 520, 210, C.moon, .5) + pic("poor.ground") + svg(horizon(520, 580, "#0c1313", "#263c38")) + pic("poor.hero", halo("#f6ecbe", 8))) + svg(slash("M762,-20 L602,1100", 30) + rate("+2/", 340, 70, 180, { fill: "#f6ecbe", lip: "#688770" }) + rate("+4.16B/", 1330, 60, 196, { fill: "#a6dc4c", lip: "#3f6d24" }) + cutArrow([[430, 420], [560, 340], [735, 372]], 44, "#f0512c", "#8c2412")); }],
   "r7-4-attack": [1920, 1080, () => { reseed(53); return pic("siege") + pic("siege.flag") + pic("siege.lead", halo("#ffe9b2", 9)) + pic("siege.bars")
