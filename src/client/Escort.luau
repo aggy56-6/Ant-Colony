@@ -221,6 +221,8 @@ function Escort.run(slot: string, course: Course)
 		end
 		if mode == "spell" then
 			return "spell:cast", nil
+		elseif mode == "watch" then
+			return nil, nil -- no light: the interface is away, and the bar says it all
 		elseif s.answer then
 			return if not answered and (wrong >= WRONG or since > HELP) then "answer:" .. s.answer else nil,
 				nil
@@ -424,6 +426,7 @@ function Escort.run(slot: string, course: Course)
 					if over == "window"
 							or mode == "land"
 							or mode == "spell"
+							or mode == "watch"
 						then "inside"
 						elseif mode == "place" then "placing"
 						elseif (now.place or now.building) and not atHome() then "away"

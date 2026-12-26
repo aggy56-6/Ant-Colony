@@ -882,6 +882,41 @@ local SHOTS = {
 			me.queens.equipped = { "umbra" }
 		end,
 	},
+	{
+		"watch_army", -- the same view, over an army on its way
+		function(w)
+			w.placement().Init()
+			w.player:LoadCharacter()
+			w.h:advance(0.5)
+			local function controller(name)
+				return w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/" .. name, w.env)
+			end
+			local at = w.State.world.plots["1"] and roblox.Vector3.new(150, 0, 150)
+			local soldiers = {}
+			for i = 1, 7 do
+				soldiers[i] = {
+					nid = i,
+					slot = 1,
+					army = 1,
+					position = at + roblox.Vector3.new(i * 3, 0, i % 3 * 3),
+					def = {},
+				}
+			end
+			controller("UnitRenderer").own = function(key)
+				return if key == "1" or key == "2" then soldiers else {}
+			end
+			controller("UnitRenderer").get = function(nid)
+				return soldiers[nid]
+			end
+			controller("WatchController").Init()
+			w.Bridge.watch:Fire("1")
+		end,
+		function(me)
+			me.armies["1"].target = "pebble_1"
+			me.armies["2"] = me.armies["2"] or { name = "Army 2" }
+			me.assign["5"] = "2"
+		end,
+	},
 	{ "colony_wild", screen("colony", "stump_1") },
 	{
 		"colony_last", -- a wild colony that can be wiped out

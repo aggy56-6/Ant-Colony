@@ -22,6 +22,7 @@ local NEAR, FAR = 110, 950 -- camera distance from the point it looks at
 local START = 420
 local EAGLE_PITCH, EAGLE_START = math.rad(80), 270 -- to aim a spell
 local GLIDE = 7 -- how fast the view follows a tap, per second
+local LOOK = 3 -- seconds after the player moved the view until it follows an army again
 local PAN = 0.9 -- view distances per second
 local EDGE = 14 -- pixels from the screen edge that scroll the view
 local BLEND = 0.55 -- seconds
@@ -46,7 +47,8 @@ type Overhead = {
 	pitch: number,
 	wantPitch: number,
 	glideTo: Vector3?, -- where a tap wants the middle of the view
-	eagle: boolean, -- something is being aimed
+	steered: number, -- when the player last moved it themselves
+	eagle: boolean, -- something is being aimed, or an army watched
 	before: number?, -- how far away the War Table was when that began; nil = it was not in use
 }
 local overhead: Overhead? = nil
@@ -95,7 +97,7 @@ local function clamped(p: Vector3): Vector3
 end
 
 local function moveFocus(o: Overhead, offset: Vector3)
-	o.glideTo = nil
+	o.glideTo, o.steered = nil, os.clock()
 	local p = o.focus + CFrame.Angles(0, o.yaw, 0):VectorToWorldSpace(offset)
 	o.focus = clamped(p)
 end
@@ -186,6 +188,7 @@ local function enter(eagle: boolean)
 		wantDistance = if eagle then EAGLE_START else START,
 		pitch = if eagle then EAGLE_PITCH else PITCH,
 		wantPitch = if eagle then EAGLE_PITCH else PITCH,
+		steered = -math.huge,
 		eagle = eagle,
 	}
 	overhead, stick = o, Vector3.zero
@@ -195,6 +198,7 @@ local function enter(eagle: boolean)
 	end)
 	local start = if character then character:GetPivot().Position else home.Position
 	moveFocus(o, CFrame.Angles(0, -o.yaw, 0):VectorToWorldSpace(Vector3.new(start.X, 0, start.Z)))
+	o.steered = -math.huge
 
 	local cameraType, fov = camera.CameraType, camera.FieldOfView
 	camera.CameraType = Enum.CameraType.Scriptable
@@ -354,9 +358,10 @@ local function enter(eagle: boolean)
 end
 
 -- The view a spell is aimed from: high above this spot, movable like the War Table's. Nil gives the camera and the avatar
--- back, or the War Table if that was where it began.
-function CameraController.eagle(at: Vector3?)
+-- back, or the War Table if that was where it began. Asked for again at once, before the view has left, it stays where it is.
+function CameraController.eagle(at: Vector3?, distance: number?)
 	local o = overhead
+	local far = distance or EAGLE_START
 	if not at then
 		if o and o.eagle then
 			local before = o.before
@@ -370,17 +375,19 @@ function CameraController.eagle(at: Vector3?)
 		return
 	end
 	if o and o.leaving then
-		finish(o)
-		o = nil
-	end
-	if o then
+		o.leaving, o.eagle = false, true
+		o.from, o.blend = (Workspace.CurrentCamera :: Camera).CFrame, 0
+		o.wantPitch, o.wantDistance = EAGLE_PITCH, far
+		o.focus, o.glideTo, o.steered = clamped(at), nil, -math.huge
+	elseif o then
 		o.before, o.eagle = o.wantDistance, true
-		o.wantPitch, o.wantDistance = EAGLE_PITCH, EAGLE_START
-		o.glideTo = clamped(at)
+		o.wantPitch, o.wantDistance = EAGLE_PITCH, far
+		o.glideTo, o.steered = clamped(at), -math.huge
 	else
 		enter(true)
 		local new = overhead :: any
 		new.focus = clamped(at)
+		new.distance, new.wantDistance = far, far
 	end
 end
 
@@ -389,6 +396,19 @@ function CameraController.glide(at: Vector3)
 	if overhead then
 		overhead.glideTo = clamped(at)
 	end
+end
+
+-- Keeps the middle of the view on something that moves, except for a while after the player looked elsewhere.
+function CameraController.follow(at: Vector3)
+	local o = overhead
+	if o and os.clock() - o.steered > LOOK then
+		o.glideTo = clamped(at)
+	end
+end
+
+-- How far away the player wants the overhead view.
+function CameraController.zoom(): number?
+	return if overhead then overhead.wantDistance else nil
 end
 
 -- The spot on the ground the middle of the overhead view is on.

@@ -51,7 +51,7 @@ local GATE = Vector3.new(0, 0, 16 - Game.PLOT_TILES * Game.TILE / 2) -- just ins
 type Spot = { id: string, x: number, z: number, rot: number }
 type Pending = Spot & { marker: Model }
 export type Session = {
-	name: string, -- "place" | "move" | "land" | "hammer" | "spell"
+	name: string, -- "place" | "move" | "land" | "hammer" | "spell" | "watch"
 	uid: string?, -- the building being moved
 	trove: Trove.Trove,
 	step: (dt: number) -> (),
@@ -826,7 +826,11 @@ local function onAction(
 		local grabbed = s.drag ~= nil and (s.drag :: any)(input, state == Enum.UserInputState.Begin)
 		return if grabbed then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
 	end
-	if (name == "WorldRotate" and not s.rotate) or (name == "WorldLand" and not s.land) then
+	if
+		(name == "WorldRotate" and not s.rotate)
+		or (name == "WorldLand" and not s.land)
+		or (name == "WorldConfirm" and not s.tap)
+	then
 		return Enum.ContextActionResult.Pass
 	end
 	if state == Enum.UserInputState.Begin then
@@ -901,11 +905,16 @@ function PlacementController.Init()
 		end
 	end)
 	Bridge.cancel:Connect(exit)
-	Bridge.open:Connect(function(screen)
+	Bridge.open:Connect(function(screen, detail)
 		if
 			screen
 			and session
-			and (session.name == "place" or session.name == "move" or session.name == "spell")
+			and (
+				session.name == "place"
+				or session.name == "move"
+				or session.name == "spell"
+				or session.name == "watch" and detail ~= "spells" -- the choice of spells lies over it
+			)
 		then
 			exit()
 		end

@@ -66,7 +66,7 @@ Waiting for the owner:
 - Sound: `effects_more` and the newer music stay silent in the game although their ids are in. Probably a missing permission on Roblox: steps in `AUDIO.md`. `effects_new.ogg` is uploaded.
 - Pictures: all twelve sheets are uploaded. Look once at the queens on a phone: no black boxes. The sheets must not change (`PICTURES.md`).
 - Ads: the plan and the budget are in `ADS.md`.
-- Create the last ten badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
+- Create the last five badges and fill in their ids (`PRODUCTS.md` has our price advice, `BADGES.md`). Release steps: `LAUNCH.md`. Afterwards: `ANALYTICS.md`.
 - The trailer: `TRAILER_HANDOFF.md`, for an agent on the owner's computer.
 
 Not finished:

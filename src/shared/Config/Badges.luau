@@ -132,7 +132,7 @@ local list: { Badge } = {
 	{
 		key = "picnic",
 		id = Ids.picnic,
-		name = "Lunch Is Served",
+		name = "Lunch is Served",
 		desc = "Capture the Picnic.",
 		earned = stat("capture:Picnic", 1),
 	},

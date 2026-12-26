@@ -12,11 +12,11 @@ return {
 	first_boss = 87079193250052, -- Giant Slayer
 	millionaire = 1509438725433992, -- Sugar Millionaire
 	collector = 2447964171729697, -- Collector
-	week = 0, -- Seven Days Underground
-	supercolony = 0, -- Supercolony
-	picnic = 0, -- Lunch Is Served
-	all_bosses = 0, -- Pest Control
-	royal_family = 0, -- Royal Family
+	week = 1167364047667325, -- Seven Days Underground
+	supercolony = 295063945475247, -- Supercolony
+	picnic = 330241639376060, -- Lunch is Served
+	all_bosses = 2249445869919610, -- Pest Control
+	royal_family = 1576473010054386, -- Royal Family
 	veteran = 0, -- Ten Thousand Jaws
 	titan = 0, -- Titan
 	all_instincts = 0, -- Hive Mind

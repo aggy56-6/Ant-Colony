@@ -24,6 +24,7 @@ local Pointer = require(Client.World.Pointer)
 local CameraController = require(script.Parent.CameraController)
 local PlacementController = require(script.Parent.PlacementController)
 local UnitRenderer = require(script.Parent.UnitRenderer)
+local WatchController = require(script.Parent.WatchController)
 
 local PRIORITY = 3300 -- above the keys every mode has
 local COUNT_EVERY = 0.2 -- seconds between looks at who is in the circle
@@ -110,11 +111,12 @@ local function aim(queen: string)
 	if not character or not slot then
 		return
 	end
+	local army, resume = WatchController.lend()
 	Bridge.open:Fire(nil)
 	Bridge.selected:Fire(nil)
 	local home = Territories.plotCFrame(tonumber(slot) :: number).Position
 	local s = PlacementController.enter("spell", queen)
-	CameraController.eagle(start(character:GetPivot().Position))
+	CameraController.eagle(army or start(character:GetPivot().Position))
 	s.trove:add(function()
 		CameraController.eagle(nil)
 	end)
@@ -141,6 +143,15 @@ local function aim(queen: string)
 	local function leave()
 		Bridge.cancel:Fire()
 	end
+	local function back() -- to the army, if it was being watched
+		if not over then
+			leave()
+			if resume then
+				resume()
+			end
+		end
+	end
+	s.cancel = back
 	local cast: (defy: boolean?) -> ()
 	function cast(defy)
 		local at = CameraController.focus()
@@ -159,13 +170,11 @@ local function aim(queen: string)
 				watching = true
 				clear() -- the warning takes its place
 				ContextBar.show("mode", `{spell.name}!`, {
-					{ text = "Back", key = "Q", pad = "B", tone = "bark", run = leave },
+					{ text = "Back", key = "Q", pad = "B", tone = "bark", run = back },
 				}, true)
 				CameraController.glide(at)
 				task.delay(Spells.DELAY + WATCH, function()
-					if not over then
-						leave()
-					end
+					back()
 				end)
 			elseif over then
 				return
@@ -184,7 +193,7 @@ local function aim(queen: string)
 				Bridge.sound:Fire("error")
 				Bridge.toast:Fire("bad", if type(reason) == "string" then reason else "That didn't work")
 				if State.me.spells.readyAt > Clock.now() then
-					leave()
+					back()
 				end
 			end
 		end)
@@ -258,7 +267,7 @@ local function aim(queen: string)
 				cast()
 			end,
 		},
-		{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = leave },
+		{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = back },
 	}, true)
 	Casts.jolt = 0
 	Bridge.sound:Fire("travel")
