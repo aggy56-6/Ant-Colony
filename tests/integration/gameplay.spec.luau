@@ -450,7 +450,8 @@ return {
 		t.eq(w.Placement.mode(), nil, "going to the shop leaves placement")
 		t.eq(opened, nil, "and opens nothing yet")
 		local Kiosks = w.h:shared("Config/Kiosks")
-		t.ok((w.player.Character:GetPivot().Position - Kiosks.place(Kiosks.byId.shop)).Magnitude < 20)
+		local middle = (w.h:shared("Config/Territories").MARKET * Kiosks.MIDDLE).Position
+		t.ok((w.player.Character:GetPivot().Position - middle).Magnitude < 20)
 		w.h:assertClean()
 	end,
 	["nothing leaks over 20 rounds, and a plot is cleared when its owner leaves"] = function(t)

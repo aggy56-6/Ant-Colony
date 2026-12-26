@@ -83,8 +83,15 @@ return {
 			w.home()
 			w.press(button)
 			local to = w.prompt(id).Parent.Position - w.at().Position
-			t.ok(to.Magnitude < w.Kiosks.REACH, `{id} is within reach: {to.Magnitude}`)
-			t.ok(w.at().LookVector:Dot((to * V(1, 0, 1)).Unit) > 0.8, id .. " is looked at")
+			w.h:advance(0.4)
+			t.ok(to.Magnitude < w.prompt(id).MaxActivationDistance, `{id} is within reach: {to.Magnitude}`)
+			for _, other in w.Kiosks.list do
+				if other.id ~= id then
+					local far = (w.prompt(other.id).Parent.Position - w.at().Position).Magnitude
+					t.ok(far > w.prompt(other.id).MaxActivationDistance, `{other.id} does not interfere`)
+				end
+			end
+			t.ok(w.at().LookVector:Dot((to * V(1, 0, 1)).Unit) > 0.95, id .. " is looked at")
 			t.eq(#w.opened, 0, id .. " opens nothing")
 			t.eq(w.panel(), nil)
 			-- once there, the button moves nobody
@@ -99,6 +106,34 @@ return {
 		w.h:advance(1.2)
 		t.ok(w.Market.at("shop"), "the key does the same")
 		t.eq(#w.opened, 0)
+		w.h:assertClean()
+	end,
+
+	["from the middle the whole bowl is in view, and walking up to another stall ends the call"] = function(
+		t
+	)
+		local w = boot()
+		local camera = w.h:service("Workspace").CurrentCamera
+		local MARKET = w.h:shared("Config/Territories").MARKET
+		for _, id in { "shop", "sell" } do
+			w.home()
+			w.Market.go(id)
+			w.h:advance(1.5)
+			for _, seen in { "shop", "sell", "booth" } do
+				local at = camera.CFrame:PointToObjectSpace((MARKET * w.Kiosks.SPOTS[seen]).Position)
+				local angle = math.deg(math.atan2(math.abs(at.X), -at.Z))
+				t.ok(angle < 45, `{seen} after {id}: {angle} degrees off`)
+			end
+		end
+		t.eq(w.prompt("sell").MaxActivationDistance, w.Kiosks.CALL)
+		local shop = w.Kiosks.place(w.Kiosks.byId.shop)
+		w.player.Character:PivotTo(w.at().Rotation + shop + V(3, 4, 3))
+		w.h:advance(0.5)
+		t.eq(w.prompt("sell").MaxActivationDistance, w.Kiosks.REACH)
+		t.ok(w.Market.at("shop") and not w.Market.at("sell"))
+		w.home()
+		w.h:advance(0.5)
+		t.eq(w.Market.called(), nil)
 		w.h:assertClean()
 	end,
 

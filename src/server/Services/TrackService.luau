@@ -29,7 +29,7 @@ local LOOK = 5 -- seconds between looks at every colony
 -- Roblox allows 120 events a minute and 20 more for each player; this stays under it.
 local RATE, RATE_EACH, BURST = 70 / 60, 15 / 60, 45
 local AT_HOME = Game.PLOT_TILES * Game.TILE / 2 + 40 -- studs
-local AT_MARKET, AT_PICNIC = 90, 130
+local AT_MARKET, AT_PICNIC = 100, 130
 local TUTORIAL_DONE = 100
 local DEVICE_WAIT = 10 -- seconds
 -- In `data.track`, beside the funnels

@@ -414,6 +414,7 @@ end
 -- While held, something else moves the camera and the avatar stands still.
 local held, first = false, true
 local last: Vector3? = nil
+local toward: Vector3? = nil -- where to look after the next arrival
 function CameraController.hold(on: boolean)
 	held = on
 	setControls(not on)
@@ -440,7 +441,9 @@ local function followArrivals()
 		if not last or (root.Position - last).Magnitude > ARRIVAL then
 			-- the default camera keeps this direction and its own distance
 			local camera = Workspace.CurrentCamera :: Camera
-			camera.CFrame = arrivalView(root)
+			camera.CFrame =
+				arrivalView(if toward then CFrame.lookAt(root.Position, root.Position + toward) else root)
+			toward = nil
 			if first then
 				first = false
 				player.CameraMinZoomDistance = FIRST_ZOOM -- pushes the default camera out, then lets go
@@ -462,12 +465,12 @@ function CameraController.Init()
 			leave()
 		end
 	end)
-	Bridge.arrived:Connect(function()
+	Bridge.arrived:Connect(function(way)
 		if overhead then
 			ContextBar.hide("overhead")
 			finish(overhead) -- no flight back to where the avatar stood
 		end
-		last = nil
+		last, toward = nil, way
 	end)
 end
 return CameraController

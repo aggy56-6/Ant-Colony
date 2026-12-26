@@ -1,9 +1,11 @@
 --!strict
 -- The wishing well beside the shop: coins for Sugar or Amber, and each one makes the next restock a little luckier for
 -- everybody in the yard. It is there for whoever has more Sugar than the shop can use. Rules in Logic/Well.
+local Kiosks = require(script.Parent.Kiosks)
+
 return {
 	NAME = "Wishing Well",
-	SPOT = CFrame.new(-68, 0, -32) * CFrame.Angles(0, -0.75, 0), -- in the market's frame; its front is towards -Z
+	SPOT = Kiosks.SPOTS.well, -- in the market's frame; its front is towards -Z
 	REACH = 45, -- studs from it within which one can throw
 	CLEAR = 34, -- studs around it without tall grass: the camera flies there
 	AMBER = 5, -- a coin, always
