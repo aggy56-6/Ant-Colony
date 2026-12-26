@@ -94,17 +94,17 @@ function Chamber.picture(def: Types.ResearchDef, size: number, props: Ui.Props):
 	return Icons.view(iconFor(def), props)
 end
 
--- Light and face colour of a plate.
+-- Upper and lower colour of a plate.
 function Chamber.colors(world: Worlds.World, state: string, far: number): (Color3, Color3)
 	local tone = world.tone
 	if state == "done" then
 		return tone.light, tone.face
 	elseif state == "active" then
-		return Theme.tones.dew.light, Theme.tones.dew.face
+		return Worlds.busy.light, Worlds.busy.face
 	elseif state == "ready" then
-		return Theme.white, tone.light:Lerp(Theme.white, 0.25)
+		return Theme.white, Theme.light
 	elseif state == "poor" then
-		return tone.face:Lerp(world.dug, 0.35), tone.lip:Lerp(world.dug, 0.25)
+		return tone.face:Lerp(world.dug, 0.4), tone.lip:Lerp(world.dug, 0.25)
 	elseif far <= 1 then
 		return world.floor:Lerp(world.deep, 0.42), world.floor:Lerp(world.deep, 0.62)
 	end
@@ -152,25 +152,28 @@ function Chamber.new(
 		Size = UDim2.fromOffset(r * 2, r * 2),
 		Parent = button,
 	}, { scale })
-	local outline = Shapes.plate(world.shape, r, big, 6, { ZIndex = 1, Parent = body })
+	local outline = Shapes.plate(world.shape, r, big, 6, { ZIndex = 2, Parent = body })
 	local plate = Shapes.plate(world.shape, r, big, 0, { Name = "Face", ZIndex = 2, Parent = body })
-	local dishSize = r * (if big then 1.5 else 1.36)
-	local dish = Shapes.disc(body, 0, 0, dishSize)
+	local dishSize = r * (if big then 1.44 else 1.3)
+	local dish, room = Shapes.cut(body, 0, 0, dishSize) -- the dark room the picture stands in
 	dish.Name, dish.ZIndex = "Dish", 3
-	Ui.stroke(2.5, Theme.white, 0.6).Parent = dish
-	local rim = dish:FindFirstChildWhichIsA("UIStroke") :: UIStroke
+	local function dye(slab: Frame, color: Color3)
+		slab.BackgroundColor3 = color;
+		(slab:FindFirstChild("Seam") :: Frame).BackgroundColor3 = color;
+		(slab:FindFirstChildWhichIsA("UIStroke") :: UIStroke).Color = color
+	end
 	local chip = Ui.frame({
 		Name = "Chip",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 1, -17),
-		Size = UDim2.fromOffset(86, 28),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 10),
+		Size = UDim2.fromOffset(80, 27),
 		BackgroundColor3 = Theme.ink,
 		ZIndex = 7,
 		Parent = body,
-	}, { Ui.round(), Ui.stroke(2.5, Theme.ink) })
+	}, { Ui.stroke(3) })
 	local price = Ui.fit("", 22, {
-		Position = UDim2.fromOffset(8, 3),
-		Size = UDim2.new(1, -16, 1, -6),
+		Position = UDim2.fromOffset(1, 0),
+		Size = UDim2.new(1, -2, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = chip,
 	})
@@ -188,29 +191,30 @@ function Chamber.new(
 	local ink = name:FindFirstChildWhichIsA("UIStroke") :: UIStroke
 
 	-- What only some chambers show is made when it is first needed.
+	local glow: (Color3, Color3) -> () = function() end
 	local extras: { [string]: GuiObject } = {}
 	local make: { [string]: () -> GuiObject } = {
-		Chosen = function()
-			local ring = Shapes.disc(body, 0, 0, r * 3)
-			ring.ZIndex, ring.BackgroundTransparency = 0, 1
-			Ui.stroke(4, Theme.white).Parent = ring
-			return ring
+		Chosen = function() -- a white line round it
+			local ring = Shapes.plate(world.shape, r, big, 12, { ZIndex = 1, Parent = body })
+			ring.paint(Theme.white, Theme.white)
+			return ring.root
 		end,
 		Halo = function()
-			local halo = Shapes.disc(body, 0, 0, r * 2.7)
-			halo.ZIndex = 0
-			return halo
+			local halo = Shapes.plate(world.shape, r * 1.32, big, 8, { ZIndex = 0, Parent = body })
+			glow = halo.paint
+			return halo.root
 		end,
 		Shroud = function()
-			local shroud = Shapes.disc(body, 0, 0, dishSize)
-			shroud.ZIndex, shroud.BackgroundColor3 = 5, world.deep
+			local shroud, slab = Shapes.cut(body, 0, 0, dishSize)
+			shroud.ZIndex = 5
+			dye(slab, world.deep)
 			return shroud
 		end,
 		Unknown = function()
 			return Ui.label("?", r * 1.1, {
 				Size = UDim2.fromScale(1, 1),
 				TextXAlignment = Enum.TextXAlignment.Center,
-				TextColor3 = world.floor:Lerp(world.deep, 0.25),
+				TextColor3 = world.floor,
 				ZIndex = 6,
 				Parent = body,
 			})
@@ -220,16 +224,16 @@ function Chamber.new(
 				AnchorPoint = middle,
 				Position = UDim2.new(1, 0, 0, 4),
 				Size = UDim2.fromOffset(34, 34),
-				BackgroundColor3 = Theme.tones.dew.face,
+				BackgroundColor3 = Worlds.busy.light,
 				ZIndex = 8,
 				Parent = body,
 			}, {
-				Ui.round(),
 				Ui.stroke(3),
-				Ui.fit("", 24, {
+				Ui.fit("", 26, {
 					Size = UDim2.fromScale(1, 1),
+					TextColor3 = Theme.ink,
 					TextXAlignment = Enum.TextXAlignment.Center,
-				}, 2.5) :: any,
+				}) :: any,
 			})
 		end,
 	}
@@ -259,7 +263,7 @@ function Chamber.new(
 		if #beads == 0 then
 			for i = 1, BEADS do
 				local a = (i - 1) / BEADS * 2 * math.pi - math.pi / 2
-				local bead = Shapes.disc(body, math.cos(a) * r * 1.42, math.sin(a) * r * 1.42, 13)
+				local bead = Shapes.block(body, math.cos(a) * r * 1.46, math.sin(a) * r * 1.46, 13)
 				bead.Name, bead.ZIndex = "Bead", 4
 				Ui.stroke(2.5).Parent = bead
 				beads[i] = bead
@@ -270,7 +274,7 @@ function Chamber.new(
 		if now ~= lit then
 			lit = now
 			for i, bead in beads do
-				bead.BackgroundColor3 = if i <= now then Theme.tones.dew.light else Theme.soilDark
+				bead.BackgroundColor3 = if i <= now then Worlds.busy.light else Worlds.busy.lip
 			end
 		end
 	end
@@ -278,31 +282,35 @@ function Chamber.new(
 	function self.paint(look)
 		self.look = look
 		local state, far = look.state, look.far
-		local light, face = Chamber.colors(world, state, far)
-		plate.paint(light, face)
+		plate.paint(Chamber.colors(world, state, far))
 		extra("Chosen", look.selected)
 		local edge = if state == "locked" and far > 1 then world.deep:Lerp(Theme.ink, 0.4) else Theme.ink
 		outline.paint(edge, edge)
+		dye(
+			room,
+			if state == "ready"
+				then world.tone.face
+				elseif state == "active" then Worlds.busy.lip
+				elseif state == "done" then world.tone.lip
+				else world.deep
+		)
 		button.ZIndex = if look.selected then 7 elseif state == "active" then 6 else 5
-		dish.BackgroundColor3 = if state == "ready"
-			then world.tone.lip
-			else (if state == "locked" then world.deep else Theme.ink)
-		dish.BackgroundTransparency = if state == "locked" then 0.2 elseif state == "ready" then 0.1 else 0.42
-		rim.Transparency = if state == "locked" then 0.88 else 0.5
 
 		-- the light goes out step by step; what lies deep in the dark is only guessed at
 		local hidden = far >= 3 and not look.selected
 		local shroud = extra("Shroud", state == "locked")
 		if shroud then
-			shroud.BackgroundTransparency = if hidden and not big then 0 elseif far >= 2 then 0.32 else 0.62
+			local through = if hidden and not big then 0 elseif far >= 2 then 0.32 else 0.62
+			local slab = shroud:FindFirstChild("Slab") :: Frame
+			slab.BackgroundTransparency = through;
+			(slab:FindFirstChildWhichIsA("UIStroke") :: UIStroke).Transparency = through;
+			(slab:FindFirstChild("Seam") :: Frame).Visible = through == 0
 		end
 		extra("Unknown", hidden and not big)
 		name.Visible = not hidden or big
-		name.TextColor3 = if state == "ready"
-			then world.tone.light:Lerp(Theme.white, 0.4)
-			elseif state ~= "locked" then Theme.white
-			else Theme.textDim:Lerp(world.floor, math.min(0.8, far * 0.24))
-		ink.Color = if far > 1 then world.deep:Lerp(Theme.ink, 0.5) else Theme.ink
+		name.TextColor3 = if state ~= "locked"
+			then Theme.white
+			else Theme.textDim:Lerp(world.floor, math.min(0.6, far * 0.2))
 
 		chip.Visible = state ~= "done" and far <= 1
 		if state ~= "active" then
@@ -310,23 +318,24 @@ function Chamber.new(
 		end
 		price.TextColor3 = if state == "active"
 			then Theme.white
-			elseif state == "ready" then Theme.good
+			elseif state == "ready" then Theme.ink
 			elseif state == "poor" then Theme.bad
 			else Theme.textDim
-		chip.BackgroundColor3 = if state == "active" then Theme.tones.dew.lip else Theme.ink
+		chip.BackgroundColor3 = if state == "active"
+			then Worlds.busy.lip
+			elseif state == "ready" then Theme.light
+			else Theme.ink
 
 		local badge = extra("Place", look.line ~= nil)
 		if badge then
 			(badge:FindFirstChildWhichIsA("TextLabel") :: TextLabel).Text = tostring(look.line)
 		end
-		local glow = if state == "done" then 0.93 elseif state == "locked" then 1 else 0.89
+		local shine = if state == "done" then 0.92 elseif state == "locked" then 1 else 0.88
 		for i, disc in pools do
-			disc.BackgroundTransparency = glow
-			disc.Visible = glow < 1 and (i == 1 or state ~= "poor")
+			disc.BackgroundTransparency = shine
+			disc.Visible = shine < 1 and (i == 1 or state ~= "poor")
 		end
-		local halo = extra("Halo", state == "ready" or state == "active")
-		if halo then
-			halo.BackgroundColor3 = if state == "active" then Theme.tones.dew.light else world.trail
+		if extra("Halo", state == "ready" or state == "active") then
 			self.breathe(0)
 		end
 		if state ~= "active" and #beads > 0 then
@@ -347,9 +356,9 @@ function Chamber.new(
 	function self.picture()
 		if not pictured then
 			pictured = true
-			Chamber.picture(def, r * (if big then 1.9 else 1.42), {
+			Chamber.picture(def, r * (if big then 1.7 else 1.4), {
 				AnchorPoint = middle,
-				Position = UDim2.fromScale(0.5, if big then 0.46 else 0.5),
+				Position = UDim2.fromScale(0.5, 0.47),
 				ZIndex = 4,
 				Parent = body,
 			})
@@ -357,17 +366,15 @@ function Chamber.new(
 	end
 	function self.breathe(t)
 		local wave = 0.5 + 0.5 * math.sin(t * 3.2 + place.x)
-		local d = r * (2.7 + 0.42 * wave)
-		local halo = extras.Halo
-		if halo then
-			halo.Size = UDim2.fromOffset(d, d)
-			halo.BackgroundTransparency = 0.62 + 0.22 * wave
+		local halo, look = extras.Halo, self.look
+		if halo and look then
+			local color = if look.state == "active" then Worlds.busy.light else world.trail
+			local now = world.deep:Lerp(color, 0.35 + 0.6 * wave)
+			glow(now, now)
 		end
 		local bead = beads[lit + 1]
 		if bead then -- the one being filled
-			local s = 11 + 6 * wave
-			bead.Size = UDim2.fromOffset(s, s)
-			bead.BackgroundColor3 = Theme.soilDark:Lerp(Theme.tones.dew.light, wave)
+			bead.BackgroundColor3 = Worlds.busy.lip:Lerp(Theme.white, wave)
 		end
 	end
 	function self.grow(share)
@@ -381,8 +388,8 @@ function Chamber.new(
 	end
 	function self.burst()
 		size.kick(9)
-		Motion.burst(body, world.trail, r)
-		Motion.burst(dish, Theme.white, r)
+		Motion.burst(body, world.trail)
+		Motion.burst(dish, Theme.white)
 	end
 
 	local function focus()
@@ -403,7 +410,7 @@ function Chamber.new(
 	button.Activated:Connect(function()
 		if not dragged() then
 			Bridge.sound:Fire("click")
-			Motion.burst(body, Theme.spark, r)
+			Motion.burst(body, Theme.spark)
 			pressed()
 		end
 	end)

@@ -474,7 +474,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			mark = "confirm",
 			run = confirm,
 		},
-		{ text = "Rotate", key = "R", pad = "X", tone = "honey", run = s.rotate :: any },
+		{ text = "Rotate", key = "R", pad = "X", tone = "dew", run = s.rotate :: any },
 		{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = exit },
 	}
 	if not learning() then -- one thing at a time while learning
@@ -489,7 +489,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			table.insert(actions, 2 + i, action)
 		end
 	end
-	ContextBar.show("mode", title(), actions)
+	ContextBar.show("mode", title(), actions, nil, def.rarity)
 	for _, path in { "me.buildings", "me.land", "me.inventory" } do
 		s.trove:add(State.observe(path, function()
 			if uid and not State.me.buildings[uid] then

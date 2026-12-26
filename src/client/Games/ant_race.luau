@@ -129,7 +129,7 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 		Size = UDim2.fromOffset(BAR, 16),
 		BackgroundColor3 = Theme.soilDark,
 		Parent = stage.hud,
-	}, { Ui.round(), Ui.stroke(3) })
+	}, { Ui.stroke(3) })
 	local place = Ui.title("", 74, "gold", {
 		Name = "Place",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -162,7 +162,7 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 			BackgroundColor3 = color,
 			ZIndex = if mine then 5 else 3,
 			Parent = bar,
-		}, { Ui.round(), Ui.stroke(if mine then 5 else 3, if mine then Theme.spark else nil) })
+		}, { Ui.stroke(if mine then 5 else 3, if mine then Theme.spark else nil) })
 		actors[i] = {
 			rig = rig,
 			z = Models.LANES[i],

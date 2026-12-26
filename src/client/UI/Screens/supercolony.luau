@@ -17,12 +17,12 @@ return {
 	icon = "supercolony",
 	width = 1140,
 	tabs = {
-		{ id = "home", label = "Council", icon = "supercolony", tone = "plum" },
-		{ id = "trophies", label = "Trophies", icon = "trophy", tone = "honey" },
-		{ id = "members", label = "Members", icon = "worker", tone = "bark" },
-		{ id = "perks", label = "Perks", icon = "research", tone = "leaf" },
-		{ id = "quests", label = "Quests", icon = "gift", tone = "berry" },
-		{ id = "find", label = "Rankings", icon = "queens", tone = "dew" },
+		{ id = "home", label = "Council", icon = "supercolony" },
+		{ id = "trophies", label = "Trophies", icon = "trophy" },
+		{ id = "members", label = "Members", icon = "worker" },
+		{ id = "perks", label = "Perks", icon = "research" },
+		{ id = "quests", label = "Quests", icon = "gift" },
+		{ id = "find", label = "Rankings", icon = "queens" },
 	},
 	build = function(ctx: Window.Context)
 		builders[ctx.tab](ctx)

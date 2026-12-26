@@ -1,6 +1,6 @@
 // Runs in the browser: Roblox UI layout (absolute rectangles) emitted as nested divs, plus three.js for ViewportFrames.
 import * as T from "/three.module.min.js";
-await Promise.all([document.fonts.load("20px Fredoka"), document.fonts.load("20px Nunito")]);
+await document.fonts.load("20px Denk");
 const stage = document.getElementById("stage");
 const ctx = document.createElement("canvas").getContext("2d");
 const arr = v => Array.isArray(v) ? v : [];
@@ -9,7 +9,7 @@ const css = (c, a = 1) => `rgba(${c.map(x => Math.round(x * 255)).join(",")},${a
 const isGui = n => n.p.Size !== undefined && n.p.Position !== undefined;
 
 // ---------------------------------------------------------------- text
-const family = f => /nunito/i.test(f?.family) ? "Nunito" : "Fredoka";
+const family = () => "Denk";
 const ratios = {};
 function em(fam) { // Roblox TextSize is the line height, CSS font-size is the em square
   if (!ratios[fam]) { ctx.font = `100px ${fam}`; const m = ctx.measureText("Ag"); ratios[fam] = 100 / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent); }
@@ -248,6 +248,8 @@ function draw(n, parent, s) {
   const border = strokes.find(k => !isText || k.p.ApplyStrokeMode === "Border"), rim = isText && strokes.find(k => k.p.ApplyStrokeMode === "Contextual");
   const glow = border && find(border, "UIGradient")?.p;
   if (glow) { const g = document.createElement("div"), T_ = border.p.Thickness * q; g.style.cssText = `position:absolute;inset:${-T_}px;border-radius:${radius + T_}px;padding:${T_}px;background:${paint(glow, border.p.Color, 1)};-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;z-index:-1`; el.append(g); }
+  else if (border && border.p.LineJoinMode === "Bevel" && !radius) { const g = document.createElement("div"), t = border.p.Thickness * q, W = w + 2 * t, H = h + 2 * t;
+    g.style.cssText = `position:absolute;inset:${-t}px;z-index:-1;background:${css(border.p.Color, 1 - border.p.Transparency)};clip-path:polygon(evenodd,${[[t,0],[W-t,0],[W,t],[W,H-t],[W-t,H],[t,H],[0,H-t],[0,t],[t,0],[t,t],[t,H-t],[W-t,H-t],[W-t,t],[t,t],[t,0]].map(k => k.map(v => v + "px").join(" ")).join(",")})`; el.append(g); }
   else if (border) el.style.boxShadow = `0 0 0 ${border.p.Thickness * q}px ${css(border.p.Color, 1 - border.p.Transparency)}`;
   parent.append(el);
   if (n.class === "ViewportFrame" && n.camera && w > 1) { const img = new Image(); img.src = viewport(n, w, h); img.style.cssText = `width:100%;height:100%;border-radius:${radius}px;opacity:${1 - p.ImageTransparency}`; if (grad && grad.Enabled) img.style.webkitMaskImage = paint(grad, [1, 1, 1], 1); el.append(img); }

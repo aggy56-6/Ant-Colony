@@ -5,11 +5,13 @@ local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local UI = Client.UI
 local Types = require(Shared.Types)
+local Buildings = require(Shared.Config.Buildings)
 local Minigames = require(Shared.Config.Minigames)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local Art = require(UI.Art)
+local Loot = require(UI.Loot)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
 local Theme = require(UI.Theme)
@@ -38,11 +40,11 @@ local function stars(parent: Instance, tier: number, width: number, y: number)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, (i - (STARS + 1) / 2) * (size + 4), 0, y + size / 2),
 			Size = UDim2.fromOffset(size + 8, size + 8),
-			TextColor3 = if i <= tier then Theme.tones.honey.light else Theme.soilLight,
+			TextColor3 = if i <= tier then Theme.clay else Theme.label:Lerp(Theme.labelDim, 0.7),
 			TextTruncate = Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = parent,
-		}, 3.5)
+		})
 		if i <= tier then
 			Motion.arrive(star, Vector2.new(0, -60), i * 0.12)
 			task.delay(i * 0.12, function()
@@ -57,7 +59,7 @@ end
 -- `leave` is called when the player has seen enough, with a building to put down at once if they want to.
 function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()): () -> ()
 	local game, spin = Minigames.byId[outcome.game], outcome.spin
-	local size = math.min(392, View.height - View.touch - 62 - 34 - 56)
+	local size = math.min(392, View.height - View.touch - 62 - 34 - 76)
 	local wide = 330 -- of the words beside the wheel
 	local body, footer, close = Popups.dialog(
 		layer,
@@ -69,9 +71,16 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		nil,
 		{ width = if spin then size + wide + 96 else 560 }
 	)
+	-- the light of the wheel falls over the whole sheet
+	local ink = Art.paper(
+		body,
+		"Legendary",
+		if spin then Vector2.new((size / 2 + 18) / (size + wide + 72), 0.42) else nil,
+		0.012
+	)
 	local side = Ui.frame({
 		Name = "Side",
-		Position = if spin then UDim2.fromOffset(size + 30, 0) else UDim2.new(),
+		Position = if spin then UDim2.fromOffset(size + 30, (size - 240) / 2) else UDim2.new(),
 		Size = if spin then UDim2.new(1, -size - 30, 1, 0) else UDim2.fromScale(1, 1),
 		Parent = body,
 	})
@@ -80,19 +89,21 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 			Name = name,
 			Position = UDim2.fromOffset(0, y),
 			Size = UDim2.new(1, 0, 0, tall),
+			TextColor3 = ink,
 			TextWrapped = true,
 			TextTruncate = Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = side,
-		}, 2.5)
+		})
 	end
 	line(game.name, 26, 4, 32, "Game")
-	local score = Ui.title(Format.commas(outcome.score), 64, if outcome.record then "gold" else "silver", {
+	local score = Ui.fit(Format.commas(outcome.score), 64, {
+		TextColor3 = ink,
 		Position = UDim2.fromOffset(0, 34),
 		Size = UDim2.new(1, 0, 0, 66),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = side,
-	}, 5)
+	})
 	Motion.roll(score, 0, outcome.score, 0.9, function(value)
 		score.Text = Format.commas(math.floor(value + 0.5))
 	end)
@@ -101,7 +112,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	local buttonSize = UDim2.fromOffset(230, View.touch)
 	local function button(text: string, tone: string, order: number, run: (Ui.Button) -> ()): Ui.Button
 		return Ui.button(text, tone, {
-			Name = if tone == "leaf" then "Glint" else "Button",
+			Name = if tone == "Legendary" then "Glint" else "Button",
 			LayoutOrder = order,
 			Size = buttonSize,
 			Parent = footer,
@@ -109,7 +120,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	end
 	if not spin then
 		line("Collect some points to earn a spin!", 24, 164, 32, "Hint")
-		Popups.selectOnGamepad(button("Okay", "leaf", 1, function()
+		Popups.selectOnGamepad(button("Okay", "Legendary", 1, function()
 			leave()
 		end))
 		return close
@@ -117,8 +128,8 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 
 	local hint = line(
 		if outcome.tier < STARS
-			then "More stars, better prizes. You earned a spin!"
-			else "All the stars! This is the best wheel there is!",
+			then "More stars, better prizes.\nYou earned a spin!"
+			else "All the stars!\nThis is the best wheel there is!",
 		24,
 		176,
 		64,
@@ -130,6 +141,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	-- What came out: usually the slice itself, or Sugar for something there was no room for.
 	local function reveal(given: { Types.WheelSlice })
 		hint:Destroy()
+		side.Position = UDim2.fromOffset(size + 30, 0) -- the prize needs the room
 		Ui.clear(footer)
 		Ui.apply(
 			Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) :: any,
@@ -142,35 +154,37 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		local placed: string? = nil
 		for i, one in shown do
 			local picture, text, color = Wheel.describe(one)
-			local tile = Art.tile(picture(), text, color, each, tall, {
+			local cell: Loot.Cell = if one.kind == "building"
+				then Loot.building(Buildings.get(one.id or ""))
+				else { picture = picture, text = text, color = color }
+			local tile = Loot.tile(cell, each, tall, {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new(0.5, (i - (#shown + 1) / 2) * (each + 10), 0, 198),
 				Parent = side,
-			})
+			}, 0.03)
 			Motion.arrive(tile, Vector2.new(0, 60))
-			Motion.burst(tile, Theme.spark, 24)
-			Motion.twinkle(tile, 5)
+			Motion.burst(tile, Theme.spark)
 			if one.kind == "building" then
 				placed = one.id
 			end
 		end
 		Bridge.sound:Fire(if slice.kind == "building" and slice.chance <= 10 then "jackpot" else "prize")
 		if placed then
-			button("Keep in Stash", "bark", 1, function()
+			button("Keep in Stash", "paper", 1, function()
 				leave()
 			end)
-			Popups.selectOnGamepad(button("Place it!", "leaf", 2, function()
+			Popups.selectOnGamepad(button("Place it!", "Legendary", 2, function()
 				leave(placed)
 			end))
 		else
-			Popups.selectOnGamepad(button("Yay!", "leaf", 1, function()
+			Popups.selectOnGamepad(button("Yay!", "Legendary", 1, function()
 				leave()
 			end))
 		end
 	end
 
 	local go: Ui.Button
-	go = button("SPIN!", "leaf", 1, function()
+	go = button("SPIN!", "Legendary", 1, function()
 		go.setEnabled(false)
 		local given: { Types.WheelSlice }? = nil
 		local refused = false

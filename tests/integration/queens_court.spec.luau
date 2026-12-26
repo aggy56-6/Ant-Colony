@@ -163,24 +163,31 @@ return {
 
 		open:Fire("queens", "court")
 		w.h:advance(1)
-		local list, stage
-		for _, d in gui.Windows:GetDescendants() do
-			list = if d.Name == "sage" and d:IsA("TextButton") then d else list
-			stage = if d.Name == "Poke" then d.Parent else stage
+		local function find(name)
+			for _, d in gui.Windows:GetDescendants() do
+				if d.Name == name and d:IsA("TextButton") then
+					return d
+				end
+			end
+			return nil
 		end
-		t.ok(stage and list, "stage and list")
+		local stage = find("Poke").Parent
+		t.eq(find("sage"), nil, "the rarities first")
+		w.h:fire(find("Epic"), "Activated")
+		w.h:advance(0.2)
+		local list = t.ok(find("sage"), "her rarity shows her")
 		local function named()
-			for _, d in stage:GetDescendants() do
-				if d:IsA("TextLabel") and string.find(d.Text, ", ", 1, true) then
+			for _, d in stage.Page:GetDescendants() do
+				if d.Name == "Title" then
 					return d.Text
 				end
 			end
 			return nil
 		end
-		t.eq(named(), title("breeze"), "the reigning queen has the stage")
+		t.eq(named(), Queens.breeze.title, "the reigning queen has the stage")
 		w.h:fire(list, "Activated")
 		w.h:advance(0.2)
-		t.eq(named(), title("sage"))
+		t.eq(named(), Queens.sage.title)
 		t.ok(moving(stage) > 40)
 		w.h:fire(stage.Poke, "Activated")
 		t.ok(moving(stage) > 40)

@@ -9,6 +9,7 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Events = require(Shared.Config.Events)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Popups = require(UI.Popups)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -31,6 +32,44 @@ local function ask(button: Ui.Button?, what: string, detail: string?)
 	end, "Admin", what, tostring(target().UserId), detail)
 end
 
+-- What each wish is about
+local PICTURES: { [string]: string } = {
+	sugar = "sugar",
+	amber = "amber",
+	item = "shovel",
+	land = "flag",
+	learn = "research",
+	rush = "shovel",
+	drop = "amber",
+	games = "trophy",
+	prestige = "prestige",
+	shield = "shield",
+	bots = "swarm",
+	fresh = "no",
+	visit = "speed",
+	bring = "worker",
+	kick = "no",
+	ban = "lock",
+	say = "home",
+	sayall = "supercolony",
+}
+local EVENTS: { [string]: string } = {
+	rain = "dew",
+	bloom = "flower",
+	drought = "event",
+	termites = "mandibles",
+	mantis = "soldier",
+	wasps = "swarm",
+	digging = "shovel",
+	lucky = "shop",
+	helpers = "worker",
+	sugar = "sugar",
+	shower = "amber",
+}
+local function pictured(button: Ui.Button, icon: string, tone: string?)
+	Art.face(button, icon, tone, 38).setTint(tone or Art.toneOf(icon))
+end
+
 local function sheet(ctx: Window.Context): ScrollingFrame
 	return Ui.scroll({ Parent = ctx.body }, { Ui.list("y", GAP), Ui.pad(4, 8, 8, 4) })
 end
@@ -43,7 +82,7 @@ local function buttons(
 	count: number,
 	least: number
 ): Frame
-	local room = ctx.width - 24
+	local room = ctx.width - 44
 	local across = math.max(2, math.floor((room + GAP) / (least + GAP)))
 	local rows = math.ceil(count / across)
 	return Ui.frame({
@@ -65,7 +104,7 @@ local function line(
 	local row = Ui.frame({ LayoutOrder = order, Size = UDim2.new(1, -4, 0, View.touch), Parent = parent })
 	local box = Ui.input(hint, { Size = UDim2.new(1, -#sends * (wide + GAP), 1, 0), Parent = row })
 	for i, send in sends do
-		Ui.button(send.text, send.tone, {
+		local button = Ui.button(send.text, send.tone, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -(#sends - i) * (wide + GAP), 0, 0),
 			Size = UDim2.new(0, wide, 1, 0),
@@ -77,6 +116,7 @@ local function line(
 			end
 			ask(button, send.what, box.Text)
 		end)
+		pictured(button, PICTURES[send.what])
 	end
 end
 
@@ -86,37 +126,43 @@ local function player(ctx: Window.Context)
 	local names = buttons(ctx, list, 1, #here, 230)
 	for i, one in here do
 		local on = one == target()
-		Ui.button(if one == me() then "Me" else one.DisplayName, if on then "leaf" else "bark", {
-			Name = "Player_" .. one.UserId,
-			LayoutOrder = i,
-			Parent = names,
-		}, function()
-			chosen = one.UserId
-			Bridge.open:Fire("admin", "player")
-		end)
+		local button = Ui.button(
+			if one == me() then "Me" else one.DisplayName,
+			if on then "leaf" else "bark",
+			{
+				Name = "Player_" .. one.UserId,
+				LayoutOrder = i,
+				Parent = names,
+			},
+			function()
+				chosen = one.UserId
+				Bridge.open:Fire("admin", "player")
+			end
+		)
+		pictured(button, "worker")
 	end
 	line(ctx, list, 2, "How much? 500, 20k, 5m", {
-		{ text = "Give Sugar", tone = "honey", what = "sugar" },
-		{ text = "Give Amber", tone = "honey", what = "amber" },
+		{ text = "Give Sugar", tone = "bark", what = "sugar" },
+		{ text = "Give Amber", tone = "bark", what = "amber" },
 	})
-	line(ctx, list, 3, "Building, like Seed Mill", { { text = "Give it", tone = "honey", what = "item" } })
+	line(ctx, list, 3, "Building, like Seed Mill", { { text = "Give it", tone = "bark", what = "item" } })
 	local mine = target() == me()
 	local all: { { text: string, tone: string, what: string, detail: string?, sure: string? } } = {
-		{ text = "All land", tone = "leaf", what = "land" },
-		{ text = "All skills", tone = "leaf", what = "learn" },
-		{ text = "Instant digging", tone = "leaf", what = "rush" },
-		{ text = "Drop Amber", tone = "leaf", what = "drop" },
-		{ text = "Games ready", tone = "leaf", what = "games" },
+		{ text = "All land", tone = "bark", what = "land" },
+		{ text = "All skills", tone = "bark", what = "learn" },
+		{ text = "Instant digging", tone = "bark", what = "rush" },
+		{ text = "Drop Amber", tone = "bark", what = "drop" },
+		{ text = "Games ready", tone = "bark", what = "games" },
 		{
 			text = "Prestige",
 			tone = "berry",
 			what = "prestige",
 			sure = "The plot, the Sugar and the soldiers start over. Rewards for it are kept.",
 		},
-		{ text = "Shield 30 min", tone = "dew", what = "shield", detail = "30" },
-		{ text = "Shield off", tone = "dew", what = "shield", detail = "off" },
-		{ text = "Raid", tone = "plum", what = "bots", detail = "raid" },
-		{ text = "Big raid", tone = "plum", what = "bots", detail = "push" },
+		{ text = "Shield 30 min", tone = "bark", what = "shield", detail = "30" },
+		{ text = "Shield off", tone = "bark", what = "shield", detail = "off" },
+		{ text = "Raid", tone = "bark", what = "bots", detail = "raid" },
+		{ text = "Big raid", tone = "bark", what = "bots", detail = "push" },
 	}
 	if mine then
 		table.insert(all, {
@@ -126,8 +172,8 @@ local function player(ctx: Window.Context)
 			sure = "Your whole colony will be gone when you leave. This can't be undone!",
 		})
 	else
-		table.insert(all, { text = "Go to them", tone = "dew", what = "visit" })
-		table.insert(all, { text = "Bring here", tone = "dew", what = "bring" })
+		table.insert(all, { text = "Go to them", tone = "bark", what = "visit" })
+		table.insert(all, { text = "Bring here", tone = "bark", what = "bring" })
 		table.insert(all, {
 			text = "Kick",
 			tone = "berry",
@@ -143,7 +189,8 @@ local function player(ctx: Window.Context)
 	end
 	local grid = buttons(ctx, list, 4, #all, 200)
 	for i, one in all do
-		Ui.button(one.text, one.tone, { Name = one.what, LayoutOrder = i, Parent = grid }, function(button)
+		local place: Ui.Props = { Name = one.what, LayoutOrder = i, Parent = grid }
+		local wish = Ui.button(one.text, one.tone, place, function(button)
 			if not one.sure then
 				ask(button, one.what, one.detail)
 				return
@@ -160,37 +207,47 @@ local function player(ctx: Window.Context)
 				end,
 			})
 		end)
+		pictured(wish, PICTURES[one.what])
 	end
 end
 
 local function server(ctx: Window.Context)
 	local list = sheet(ctx)
-	Ui.fit("Message", 28, { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 32), Parent = list }, 3)
+	Art.section("Message", nil, { LayoutOrder = 1, Parent = list })
 	line(ctx, list, 2, "What do you want to say?", {
-		{ text = "This server", tone = "leaf", what = "say" },
+		{ text = "This server", tone = "bark", what = "say" },
 		{ text = "All servers", tone = "berry", what = "sayall" },
 	})
-	Ui.fit("Start an event", 28, { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 32), Parent = list }, 3)
+	Art.section("Start an event", nil, { LayoutOrder = 3, Parent = list })
 	local events = buttons(ctx, list, 4, #Events.list + 1, 230)
 	for i, def in Events.list do
-		Ui.button(def.name, "honey", { Name = def.id, LayoutOrder = i, Parent = events }, function(button)
+		local place: Ui.Props = { Name = def.id, LayoutOrder = i, Parent = events }
+		local start = Ui.button(def.name, "bark", place, function(button)
 			ask(button, "event", def.id)
 		end)
+		pictured(start, EVENTS[def.id] or "event")
 	end
-	Ui.button("Stop event", "berry", { Name = "stop", LayoutOrder = 99, Parent = events }, function(button)
-		ask(button, "event", "stop")
-	end)
-	Ui.fit("Wild colonies", 28, { LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 32), Parent = list }, 3)
+	local stop = Ui.button(
+		"Stop event",
+		"berry",
+		{ Name = "stop", LayoutOrder = 99, Parent = events },
+		function(button)
+			ask(button, "event", "stop")
+		end
+	)
+	pictured(stop, "no")
+	Art.section("Wild colonies", nil, { LayoutOrder = 5, Parent = list })
 	local wild = buttons(ctx, list, 6, 5, 150)
 	for i, one in { { "Automatic", "auto" }, { "None", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" } } do
-		Ui.button(
+		local wild_ = Ui.button(
 			one[1],
-			"plum",
+			"bark",
 			{ Name = "wild_" .. one[2], LayoutOrder = i, Parent = wild },
 			function(button)
 				ask(button, "bots", one[2])
 			end
 		)
+		pictured(wild_, "home", if i == 2 then "stone" else "berry")
 	end
 end
 
@@ -199,8 +256,8 @@ return {
 	icon = "settings",
 	width = 1080,
 	tabs = {
-		{ id = "player", label = "Players", icon = "worker", tone = "leaf", sign = "+" },
-		{ id = "server", label = "Server", icon = "home", tone = "berry", sign = "•" },
+		{ id = "player", label = "Players", icon = "worker" },
+		{ id = "server", label = "Server", icon = "home" },
 	},
 	build = function(ctx: Window.Context)
 		if not State.me.derived.admin then

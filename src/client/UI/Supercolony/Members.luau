@@ -11,55 +11,50 @@ local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
-local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
 local Common = require(script.Parent.Common)
 
-local ROLE_ICON = { matriarch = "queens", council = "supercolony", member = "worker" } :: { [string]: string }
-local ROLE_TONE = { matriarch = "honey", council = "plum", member = "bark" } :: { [string]: string }
+local ROLES =
+	{ matriarch = { "queens", "plum" }, council = { "book", "dew" }, member = { "worker", "bark" } } :: { [string]: { string } }
 local BUTTON = 142
 local STEP = BUTTON + 8
 
 local function list(page: Frame, doc: Types.Supercolony, width: number)
-	local listing = Ui.scroll({ Parent = page }, { Ui.list("y", 9), Ui.pad(4, 8, 8, 4) })
+	local listing = Ui.scroll({ Parent = page }, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
 	local rowHeight = View.touch + 22
 	local function row(
 		order: number,
-		tone: string,
-		icon: string,
+		role: { string }, -- picture and colour
 		name: string,
 		detail: string,
 		buttons: number,
 		ink: Color3?,
 		trophies: number?
 	): Frame
-		local room = rowHeight + 28 + buttons * STEP
+		local left = rowHeight + 12
+		local room = left + 10 + buttons * STEP
 		local place: Ui.Props = {
-			Position = UDim2.new(0, rowHeight + 14, 0.5, 2),
+			Position = UDim2.new(0, left, 0.5, 2),
 			Size = UDim2.new(1, -room, 0, 25),
 		}
-		return Art.row(
-			Theme.tones[tone].face,
-			width - 16,
-			rowHeight,
-			Icons.view(icon, { Size = UDim2.fromOffset(rowHeight - 14, rowHeight - 14) }, 0.06),
-			{ LayoutOrder = order, Parent = listing },
-			{
-				Ui.fit(name, 27, {
-					Position = UDim2.new(0, rowHeight + 14, 0.5, -31),
-					Size = UDim2.new(1, -room, 0, 31),
-				}, 2.5) :: GuiObject,
-				if trophies
-					then Common.tally(trophies, detail, place) :: GuiObject
-					else Ui.apply(
-						Ui.fit(detail, 21, { FontFace = Theme.body, TextColor3 = ink or Theme.textDim }),
-						place
-					),
-			}
-		)
+		return Ui.card({
+			LayoutOrder = order,
+			Size = UDim2.fromOffset(width - 16, rowHeight),
+			BackgroundColor3 = Art.earth,
+			Parent = listing,
+		}, {
+			Art.hole(role[1], rowHeight, rowHeight, role[2]) :: GuiObject,
+			Ui.fit(name, 27, {
+				Position = UDim2.new(0, left, 0.5, -31),
+				Size = UDim2.new(1, -room, 0, 31),
+			}) :: GuiObject,
+			if trophies
+				then Common.tally(trophies, detail, place) :: GuiObject
+				else Ui.apply(Ui.fit(detail, 21, { TextColor3 = ink or Theme.textDim }), place),
+		})
 	end
 	local function place(parent: Frame, slot: number): Ui.Props
 		return {
@@ -74,13 +69,13 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 
 	for uid, request in doc.requests do
 		local detail = `Wants to join, strength {Format.short(request.strength)}`
-		local card = row(0, "leaf", "allies", request.name, detail, 2, Theme.amber)
+		local card = row(0, { "allies", "leaf" }, request.name, detail, 2, Theme.amber)
 		Ui.button("Accept", "leaf", place(card, 2), function(button)
 			Actions.send(button, nil, "AnswerSupercolonyRequest", uid, true)
 		end)
 		Ui.button("Decline", "bark", place(card, 1), function(button)
 			Actions.send(button, nil, "AnswerSupercolonyRequest", uid, false)
-		end)
+		end).setTint("berry")
 	end
 
 	local uids: { string } = {}
@@ -98,38 +93,26 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 		local role = Common.roleName[member.role]
 		local card = row(
 			i,
-			ROLE_TONE[member.role],
-			ROLE_ICON[member.role],
+			ROLES[member.role] or ROLES.member,
 			if uid == me then `{member.name} (you)` else member.name,
-			`{role}  -  gave {Format.short(member.donated)}`,
+			`{role}, gave {Format.short(member.donated)}`,
 			if not above then 0 elseif rank == 3 then 3 else 1,
 			nil,
 			member.trophies
 		)
 		if above then
-			Common.careful("Send away", "berry", place(card, 1), function(button)
+			Common.careful("Send away", "bark", place(card, 1), function(button)
 				Actions.send(button, nil, "KickFromSupercolony", uid)
-			end)
+			end).setTint("berry")
 		end
 		if above and rank == 3 then
 			local council = member.role == "council"
-			Ui.button(
-				if council then "Demote" else "Promote",
-				if council then "bark" else "dew",
-				place(card, 2),
-				function(button)
-					Actions.send(
-						button,
-						nil,
-						"SetSupercolonyRole",
-						uid,
-						if council then "member" else "council"
-					)
-				end
-			)
-			Common.careful("Crown", "plum", place(card, 3), function(button)
+			Ui.button(if council then "Demote" else "Promote", "bark", place(card, 2), function(button)
+				Actions.send(button, nil, "SetSupercolonyRole", uid, if council then "member" else "council")
+			end).setTint("dew")
+			Common.careful("Crown", "bark", place(card, 3), function(button)
 				Actions.send(button, nil, "SetSupercolonyRole", uid, "matriarch")
-			end)
+			end).setTint("plum")
 		end
 	end
 
@@ -146,13 +129,18 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 			and not doc.requests[owner]
 		then
 			local order = 100 + (tonumber(slot) :: number)
-			local card =
-				row(order, "dew", "home", plot.name or "Colony", `{plot.ownerName or ""}, in this yard`, 1)
-			Ui.button("Invite", "honey", place(card, 1), function(button)
+			local card = row(
+				order,
+				{ "home", "honey" },
+				plot.name or "Colony",
+				`{plot.ownerName or ""}, in this yard`,
+				1
+			)
+			Ui.button("Invite", "bark", place(card, 1), function(button)
 				Actions.send(button, function()
 					Bridge.toast:Fire("info", `Invited {plot.ownerName or "them"}`)
 				end, "InviteToSupercolony", owner)
-			end)
+			end).setTint("leaf")
 		end
 	end
 end

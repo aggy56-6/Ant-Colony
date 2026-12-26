@@ -20,7 +20,7 @@ local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
-local Kinds = require(UI.Kinds)
+local Marks = require(UI.Marks)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Passes = require(UI.Passes)
@@ -40,89 +40,64 @@ local KIND: { [string]: string } = {
 	special = "special",
 	decor = "decor",
 }
--- Every department is a corner of the yard with its own colour, view and wallpaper.
-local TONE: { [string]: string } = {
-	foragers = "leaf",
-	chambers = "honey",
-	barracks = "berry",
-	special = "plum",
-	decor = "dew",
-	passes = "berry",
-	codes = "bark",
-}
-local PLACE: { [string]: string } = {
-	foragers = "meadow",
-	chambers = "tunnel",
-	barracks = "camp",
-	special = "court",
-	decor = "garden",
-	codes = "hoard",
-}
-local WIDE = 5 -- place in Rarity.order from which a card is a big one
-local BANNER = 160
-local SECTION = 40 -- at least this much of the list goes to a heading
-local ROBUX, AUTO = 78, 62 -- widths of the smaller buttons beside the price; all else in the row is the price's
-local GOAL_REACH = 4 -- a goal may cost this many times what the player holds
+local ROBUX, AUTO = 84, 70 -- widths of the smaller buttons
+local NEWS = 44 -- the line with the promises
+local HOLD = 1.2 -- seconds after a press in which nothing moves under the finger
+local LOCKED = "locked" -- the last shelf
 
 local function codes(ctx: Window.Context)
-	local WIDTH, HEIGHT = 660, 300
-	local box = Art.banner({
-		width = WIDTH,
-		height = HEIGHT,
-		tone = TONE.codes,
-		place = PLACE.codes,
-		lightAt = Vector2.new(0.2, 0.42),
-		flow = "gold",
-	})
-	Ui.apply(box, {
+	local WIDTH, HEIGHT = math.min(ctx.width, 760), 250 + View.touch * 2
+	local LEFT = 280
+	local box = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(WIDTH, HEIGHT),
 		Parent = ctx.body,
-	})
-	Motion.twinkle(box, 4)
-	Motion.rattle(
+	}, {
+		Art.den(Theme.clay, LEFT - 24, HEIGHT - 8, 46, { Position = UDim2.fromOffset(4, 4) }) :: any,
 		Icons.view("gift", {
-			Position = UDim2.fromOffset(28, 18),
-			Size = UDim2.fromOffset(210, 176),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(LEFT / 2 - 8, HEIGHT - 32),
+			Size = UDim2.fromOffset(216, 216),
 			ZIndex = 4,
+		}, 0.04),
+		Ui.fit("Got a code?", 52, {
+			Position = UDim2.fromOffset(LEFT, 8),
+			Size = UDim2.new(1, -LEFT, 0, 58),
+			TextColor3 = Theme.light,
+		}),
+		Ui.fit("Codes give free Sugar and Amber. New ones come with updates.", 24, {
+			Position = UDim2.fromOffset(LEFT, 72),
+			Size = UDim2.new(1, -LEFT, 0, 60),
+			TextColor3 = Theme.tones.honey.light,
+			TextYAlignment = Enum.TextYAlignment.Top,
+		}),
+	})
+	for i, prize in { { "sugar", "Uncommon" }, { "amber", "Legendary" } } do -- what they give
+		Ui.frame({
+			Position = UDim2.fromOffset(LEFT + (i - 1) * 124, 138),
+			Size = UDim2.fromOffset(112, 84),
 			Parent = box,
-		}, 0.07),
-		3.4
-	)
-	Ui.title("GOT A CODE?", 60, "gold", {
-		Position = UDim2.fromOffset(250, 32),
-		Size = UDim2.new(1, -274, 0, 62),
-		ZIndex = 4,
-		Parent = box,
-	}, 5)
-	Ui.fit("Codes give free Sugar and Amber. New ones come with updates.", 25, {
-		TextWrapped = true,
-		Position = UDim2.fromOffset(252, 104),
-		Size = UDim2.new(1, -278, 0, 62),
-		ZIndex = 4,
-		Parent = box,
-	}, 2.8)
-	Ui.frame({
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -12),
-		Size = UDim2.new(1, -24, 0, View.touch + 24),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.35,
-		ZIndex = 3,
-		Parent = box,
-	}, { Ui.corner(18) })
+		}, {
+			Art.den(Cards.tint(prize[2]), 104, 76, 14, { Position = UDim2.fromOffset(4, 4) }) :: any,
+			Icons.view(prize[1], {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -10),
+				Size = UDim2.fromOffset(66, 66),
+				ZIndex = 3,
+			}, 0.04),
+		})
+	end
 	local input = Ui.input("Type it here", {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 24, 1, -24),
-		Size = UDim2.new(1, -224, 0, View.touch),
-		ZIndex = 5,
+		Position = UDim2.new(0, LEFT + 3, 1, -View.touch - 14),
+		Size = UDim2.new(1, -LEFT - 6, 0, View.touch),
 		Parent = box,
 	})
 	Ui.button("Redeem", "leaf", {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -24, 1, -24),
-		Size = UDim2.fromOffset(164, View.touch),
-		ZIndex = 5,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, LEFT, 1, 0),
+		Size = UDim2.new(1, -LEFT, 0, View.touch),
 		TextSize = 28,
 		Parent = box,
 	}, function(button)
@@ -176,16 +151,15 @@ local function price(def: Types.BuildingDef): string
 	return if def.cost == 0 then "Free" else Format.short(cost(def))
 end
 
----------------------------------------------------------------- the banner
+---------------------------------------------------------------- the one on top
 
-type Pick = { def: Types.BuildingDef, why: "start" | "best" | "goal" | "learn" }
--- What is worth the biggest card right now. Only ever says what the shelves and the wallet say too.
-local function pick(kind: string): Pick?
+-- What is worth the place on top right now. Only ever says what the shelves and the wallet say too.
+local function pick(kind: string): Types.BuildingDef?
 	local me = State.me
 	local step = Facts.tutorial(me, State.world, nil)
 	local wanted = if step and step.buy then Buildings.byId[step.buy] else nil
 	if wanted and wanted.kind == kind and (stockOf(wanted.id) or 0) > 0 then
-		return { def = wanted, why = "start" }
+		return wanted
 	end
 	-- The best that can be paid for, and the cheapest that cannot yet.
 	local top: Types.BuildingDef?, goal: Types.BuildingDef?, later: Types.BuildingDef? = nil, nil, nil
@@ -206,191 +180,22 @@ local function pick(kind: string): Pick?
 			end
 		end
 	end
-	if goal and (not top or cost(goal) <= me.sugar * GOAL_REACH) then
-		return { def = goal, why = "goal" }
-	elseif top then
-		return { def = top, why = "best" }
-	end
-	return if later then { def = later, why = "learn" } else nil
+	return top or goal or later
 end
 
-local WORDS = {
-	start = { "START HERE", "gold" },
-	best = { "BEST YOU CAN BUY", "gold" },
-	goal = { "SAVE UP FOR THIS", "royal" },
-	learn = { "LEARN THIS NEXT", "royal" },
-}
-
--- Returns how to refresh the live parts.
-local function banner(ctx: Window.Context, choice: Pick, width: number, parent: Instance): () -> ()
-	local def = choice.def
-	local words = WORDS[choice.why]
-	local HERO, SIDE = if View.compact then 210 else 252, if View.compact then 250 else 272
-	local BUTTON = if View.compact then View.touch else View.touch + 8
-	local card = Art.banner({
-		width = width,
-		height = BANNER,
-		tone = TONE[ctx.tab],
-		place = PLACE[ctx.tab],
-		lightAt = Vector2.new(HERO / 2 / width, 0.55),
-		flow = "gold",
-	})
-	Art.stand(Cards.tint(def.rarity), {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0, HERO / 2, 1, -7),
-		Size = UDim2.fromOffset(176, 38),
-		ZIndex = 2,
-		Parent = card,
-	})
-	local hero = Model3D.building(def.id, Cards.colonyColor(), {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0, HERO / 2, 1, -8),
-		Size = UDim2.fromOffset(HERO, BANNER + 8),
-		ZIndex = 4,
-		Parent = card,
-	}, { aspect = HERO / (BANNER + 8), zoom = 1.1, outline = 0.045 })
-	local turn = Motion.spring(card, 0, 1.4, 0.4, Motion.turners[hero])
-	card.MouseEnter:Connect(function()
-		turn.kick(420)
-	end)
-	Motion.twinkle(card, 4)
-	Kinds.tag(def, HERO, { Position = UDim2.fromOffset(9, 9), ZIndex = 5, Parent = card })
-	Cards.explain(def, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 10, 1, -10),
-		ZIndex = 6,
-		Parent = card,
-	})
-	local textWidth = width - HERO - SIDE - 34
-	Art.ribbon(words[1], TONE[ctx.tab], 236, {
-		Position = UDim2.fromOffset(HERO + 10, -13),
-		Parent = card,
-	}, words[2])
-	Ui.title(string.upper(def.name), 48, "gold", {
-		Position = UDim2.fromOffset(HERO, 23),
-		Size = UDim2.fromOffset(textWidth, 50),
-		ZIndex = 4,
-		Parent = card,
-	}, 5)
-	local facts = Facts.building(def)
-	if def.workers then
-		facts[1] = { icon = "worker", text = Facts.chamber(State.me, def) }
+-- Why it does, in a few words; nil when there is no reason left.
+local function reason(def: Types.BuildingDef): string?
+	local me = State.me
+	if not Economy.unlocked(me, def) then
+		return "Learn this next"
+	elseif (stockOf(def.id) or 0) == 0 or Economy.room(me, def) == 0 then
+		return nil
 	end
-	if def.jobs then -- who has to work there and what it brings, before what it makes
-		table.sort(facts, function(a, b)
-			local at: { [string]: number } = { worker = 1, sugar = 2, stash = 4, shovel = 5 }
-			return (at[a.icon] or 3) < (at[b.icon] or 3)
-		end)
+	local step = Facts.tutorial(me, State.world, nil)
+	if step and step.buy == def.id then
+		return "Start here"
 	end
-	local row = Ui.frame({
-		Position = UDim2.fromOffset(HERO, 76),
-		Size = UDim2.fromOffset(textWidth, 84),
-		ZIndex = 4,
-		Parent = card,
-	})
-	-- Two by two where each fits on one line, otherwise under each other on as many lines as needed.
-	local columns = if #facts > 1 and not View.compact then 2 else 1
-	for i = 1, math.min(4, #facts) do
-		if columns == 2 and Ui.room(facts[i].text, math.floor((textWidth - 8) / 2) - 38, "body") > 28 then
-			columns = 1
-		end
-	end
-	local w, down = math.floor((textWidth - 8 * (columns - 1)) / columns), 0
-	for i = 1, math.min(4, #facts) do
-		local tall = math.max(34, Ui.room(facts[i].text, w - 38, "body") + 6)
-		if down + tall > 84 then
-			break
-		end
-		Art.chip(facts[i].icon, facts[i].text, {
-			Position = UDim2.fromOffset((i - 1) % columns * (w + 8), down),
-			Size = UDim2.fromOffset(w, tall),
-			Parent = row,
-		})
-		if i % columns == 0 then
-			down += tall + 5
-		end
-	end
-
-	card.Parent = parent
-	if #facts <= columns and down <= 41 and Ui.room(facts[1].text, w - 38, "body") <= 30 then
-		Ui.fit(def.desc, 23, {
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(0, 41),
-			Size = UDim2.new(1, 0, 0, 30),
-			Parent = row,
-		}, 2.5)
-	end
-
-	local side = Ui.frame({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -18, 0, 0),
-		Size = UDim2.new(0, SIDE, 1, 0),
-		ZIndex = 5,
-		Parent = card,
-	})
-	local note = Ui.fit("", 30, {
-		Position = UDim2.fromOffset(0, if View.compact then 9 else 14),
-		Size = UDim2.new(1, 0, 0, 32),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = side,
-	}, 3.5)
-	local bar = Ui.bar(Theme.tones.leaf.face, {
-		Position = UDim2.fromOffset(0, if View.compact then 43 else 50),
-		Size = UDim2.new(1, 0, 0, 26),
-		Visible = choice.why == "goal",
-		Parent = side,
-	}, 19)
-	local place = {
-		Name = "Glint",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -12),
-		Size = UDim2.new(1, 0, 0, BUTTON),
-		TextSize = 34,
-		Parent = side,
-	}
-	if choice.why == "learn" then
-		note.Text = Research.byId[def.requires :: string].name
-		Ui.button("Go and learn it", "dew", place, function()
-			Bridge.open:Fire("research", def.requires)
-		end)
-		return function() end
-	end
-	local product = Store.forBuilding(def)
-	if product then
-		place.Size = UDim2.new(1, -98, 0, BUTTON)
-		Store.buildingButton(def, product, {
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, 0, 1, -12),
-			Size = UDim2.fromOffset(92, BUTTON),
-			TextSize = 26,
-			Parent = side,
-		})
-	end
-	local button = Ui.button(price(def), "leaf", place, function(self)
-		buy(def, self, function(count)
-			turn.kick(1500)
-			Motion.float(card, function()
-				return Ui.label("+" .. count, 60, {
-					Position = UDim2.fromOffset(HERO / 2 - 40, 50),
-					Size = UDim2.fromOffset(160, 60),
-					TextColor3 = Theme.good,
-					ZIndex = 8,
-				}, 5)
-			end)
-		end)
-	end, Icons.at("sugar", 40))
-	if choice.why == "start" then
-		Guide.mark("buy:" .. def.id, button.root)
-	end
-	return function()
-		local stock = stockOf(def.id) or 0
-		note.Text = if stock == 1 then "Only 1 here!" else `{stock} on the shelf`
-		button.setText(price(def))
-		if choice.why == "goal" then
-			bar.set(State.me.sugar / cost(def), `{Format.short(State.me.sugar)} / {price(def)}`)
-			button.setTone("berry")
-		end
-	end
+	return if cost(def) <= me.sugar then "Best you can buy" else "Save up for this"
 end
 
 ---------------------------------------------------------------- promises
@@ -417,38 +222,51 @@ local function onShelf(rank: number): Types.BuildingDef?
 	return best
 end
 
--- One line under the delivery clock: when the next great find is sure to come, and the wish.
-local function promises(ctx: Window.Context, height: number, parent: Instance)
-	local row = Ui.frame({ LayoutOrder = -2, Size = UDim2.new(1, 0, 0, height), Parent = parent })
-	local GAP = 10
-	local function half(x: number, icon: string, onPress: () -> ()): (Frame, TextLabel)
+-- One line between the shelves: when the next great find is sure to come, the wish, and the luck.
+local function promises(ctx: Window.Context, row: Frame)
+	local LUCK = if View.compact then 0 else 0.27 -- of the row; phones show it beside the title
+	local PART = (1 - LUCK) / 2
+	if LUCK > 0 then
+		Cards.luck(ctx, "shop", NEWS - 6, {
+			Position = UDim2.fromScale(1 - LUCK, 0),
+			Size = UDim2.new(LUCK, 0, 0, NEWS - 6),
+			Parent = row,
+		})
+	end
+	local function half(x: number, icon: string, onPress: () -> ()): Cards.Strip
 		local _, body = Ui.pressable({
-			Position = UDim2.new(x, if x > 0 then GAP / 2 else 0, 0, 0),
-			Size = UDim2.new(0.5, -GAP / 2, 1, 0),
+			Position = UDim2.fromScale(x, 0),
+			Size = UDim2.fromScale(PART, 1),
 			Parent = row,
 		}, onPress)
-		local label = Ui.fit("", 23, {
-			Position = UDim2.fromOffset(46, 3),
-			Size = UDim2.new(1, -56, 1, -6),
-			ZIndex = 3,
-		}, 2.5)
-		local pill = Ui.frame({
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.soil,
+		return Cards.strip(icon, Theme.tones.bark.lip, NEWS - 6, {
+			Size = UDim2.new(1, if x > 0 and LUCK == 0 then 0 else -Cards.gap, 0, NEWS - 6),
 			Parent = body,
-		}, {
-			Ui.corner(14),
-			Ui.stroke(3),
-			Icons.at(icon, 38, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0) }) :: any,
-			label,
-		})
-		return pill, label
+		}, 22)
 	end
 
+	-- What is there now wears its own colour, with its picture; what is still to come a darker shade of it.
+	local function light(
+		strip: Cards.Strip,
+		rarity: string?,
+		def: Types.BuildingDef?,
+		there: boolean,
+		icon: string
+	)
+		local tint = if rarity then Cards.tint(rarity) else Theme.tones.leaf.face
+		local color = if there then tint else Ui.shade(tint, -0.45)
+		strip.color(color)
+		strip.label.TextColor3 = Cards.on(color)
+		strip.picture(if def then def.id else icon, function()
+			return if def
+				then Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.16 })
+				else Icons.view(icon, nil, 0.04)
+		end)
+	end
 	local here: Types.BuildingDef? = nil
 	local rarity: string? = nil
 	local forager = false -- it tells of the better forager
-	local promise, promiseText = half(0, "gift", function()
+	local promise = half(0, "gift", function()
 		if here then
 			ctx.select(tabOf(here))
 		elseif forager then
@@ -460,7 +278,7 @@ local function promises(ctx: Window.Context, height: number, parent: Instance)
 			)
 		end
 	end)
-	local wishPill, wishText = half(0.5, "queens", function()
+	local wished = half(PART, "queens", function()
 		local wish = if State.me.shop.wish then Buildings.byId[State.me.shop.wish] else nil
 		if wish then
 			ctx.select(tabOf(wish))
@@ -480,193 +298,749 @@ local function promises(ctx: Window.Context, height: number, parent: Instance)
 		here = if rarity then onShelf(rank) else nil
 		local better = if here then nil else Stock.betterDue(me)
 		forager = better ~= nil and (due == nil or better <= due)
-		promise.Visible = rarity ~= nil or forager
+		promise.root.Visible = rarity ~= nil or forager
 		if forager and better then
-			promise.BackgroundColor3 = Ui.shade(Theme.tones.leaf.face, -0.45)
-			promiseText.Text = `Better forager in {Format.time(Stock.wait(me, better, now))}`
+			light(promise, nil, nil, false, "gift")
+			promise.label.Text = `Better forager in {Format.time(Stock.wait(me, better, now))}`
 		elseif rarity and due then
-			promise.BackgroundColor3 = Ui.shade(Cards.tint(if here then here.rarity else rarity), -0.45)
-			promiseText.Text = if here
-				then `{here.rarity} is here now!`
+			light(promise, if here then here.rarity else rarity, here, here ~= nil, "gift")
+			promise.label.Text = if here
+				then `{here.rarity} is here: {here.name}!`
 				else `{rarity} for sure in {Format.time(Stock.wait(me, due, now))}`
 		end
 		local wish = if me.shop.wish then Buildings.byId[me.shop.wish] else nil
 		local wishDue = Stock.wishDue(me)
 		if wish and (stockOf(wish.id) or 0) > 0 then
-			wishText.Text = `{wish.name} is here now!`
+			wished.label.Text = `{wish.name} is here now!`
 		elseif wish and wishDue then
-			wishText.Text = `Wish: {wish.name} in {Format.time(Stock.wait(me, wishDue, now))}`
+			wished.label.Text = `Wish: {wish.name} in {Format.time(Stock.wait(me, wishDue, now))}`
 		else
-			wishText.Text = "Make a wish!"
+			wished.label.Text = "Make a wish!"
 		end
-		wishPill.BackgroundColor3 = if wish then Ui.shade(Cards.tint(wish.rarity), -0.45) else Theme.soil
+		light(
+			wished,
+			if wish then wish.rarity else "Epic",
+			wish,
+			wish ~= nil and (stockOf(wish.id) or 0) > 0,
+			"queens"
+		)
 	end)
 end
 
 ---------------------------------------------------------------- the shelves
 
-local function department(ctx: Window.Context)
-	local kind = KIND[ctx.tab]
-	-- The delivery clock and how many to buy at once stay in sight while the shelves scroll.
-	local STRIP = if View.compact then 66 else 42 -- the buttons are smaller than others, but not too small for a thumb
-	local strip = Ui.frame({
-		Size = UDim2.new(1, 0, 0, STRIP),
+-- The delivery clock and how many to buy at once stand beside the title, in the sky over the shelves.
+local function header(ctx: Window.Context, beginner: boolean)
+	local HIGH = if View.compact then 64 else 40
+	local row = Ui.frame({
+		Name = "Header",
+		Position = UDim2.fromOffset(Cards.beside(ctx, true, "SHOP"), if View.compact then -92 else -80),
+		Size = UDim2.fromOffset(500, HIGH),
 		Parent = ctx.body,
+	}, { Ui.list("x", 6) })
+	local clock = Cards.strip("clock", Theme.tones.dew.lip, 40, {
+		LayoutOrder = 1,
+		Size = UDim2.fromOffset(if View.compact then 162 else 222, 40),
+		Parent = row,
 	})
-	local delivery = Ui.bar(Theme.tones[TONE[ctx.tab]].face, {
-		Position = UDim2.fromOffset(20, STRIP / 2 - 16),
-		Size = UDim2.new(1, -300, 0, 32),
-		Parent = strip,
-	}, 23)
-	Motion.rattle(
-		Icons.at("clock", 46, { Position = UDim2.fromOffset(0, STRIP / 2 - 23), ZIndex = 3, Parent = strip }),
-		6
-	)
-	local due = State.me.shop.restockAt
 	ctx.tick(function()
 		local left = State.me.shop.restockAt - Clock.now()
-		delivery.set(1 - left / Game.SHOP_RESTOCK, `New stock in {Format.time(left)}`)
-		if State.me.shop.restockAt ~= due then
-			due = State.me.shop.restockAt
-			Motion.burst(delivery.root, Theme.spark, 11)
-		end
+		clock.label.Text = `{if View.compact then "New" else "New stock"} in {Format.time(left)}`
+		clock.fill(1 - left / Game.SHOP_RESTOCK)
 	end)
-	Ui.label("Buy", 22, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -196, 0, 0),
-		Size = UDim2.fromOffset(60, STRIP),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		Parent = strip,
-	}, 2.5)
-	local amounts: { [boolean]: Ui.Button } = {}
-	local function paintAmounts()
-		amounts[false].setTone(if bulk then "stone" else "leaf")
-		amounts[true].setTone(if bulk then "leaf" else "stone")
+	-- One acorn or a chest full of them; the chosen one is lit.
+	local paints: { () -> () } = {}
+	local function paint()
+		for _, fn in paints do
+			fn()
+		end
 	end
-	for i, choice in { { "x1", false }, { "Max", true } } :: { { any } } do
-		amounts[choice[2]] = Ui.button(choice[1], "stone", {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -4 - (2 - i) * 94, 0, -2),
-			Size = UDim2.fromOffset(90, STRIP + 2),
-			TextSize = 23,
-			Parent = strip,
+	for i, choice in { { "x1", false, "stash" }, { "Max", true, "chest" } } :: { { any } } do
+		local size = if View.compact then 28 else 22
+		local _, body = Ui.pressable({
+			Name = choice[1],
+			LayoutOrder = i + 1,
+			Size = UDim2.fromOffset((if View.compact then 60 else 46) + i * 12, HIGH),
+			Parent = row,
 		}, function()
 			bulk = choice[2]
-			paintAmounts()
+			paint()
+		end)
+		local slab = Ui.slab(Theme.soil, 5)
+		slab.Parent = body
+		local label = Ui.fit(choice[1], 23, {
+			Position = UDim2.fromOffset(size + 8, 3),
+			Size = UDim2.new(1, -size - 11, 1, -6),
+			Parent = body,
+		})
+		local at = { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Parent = body }
+		local dark = Marks.at(choice[3], size, at, { Theme.ink, Theme.tones.leaf.light, Theme.clay })
+		local light = Marks.at(choice[3], size, at, { Theme.light, Theme.tones.leaf.lip, Theme.amber })
+		table.insert(paints, function()
+			local on = bulk == choice[2]
+			slab.BackgroundColor3 = if on then Theme.tones.leaf.light else Theme.tones.leaf.lip
+			label.TextColor3 = if on then Theme.ink else Theme.light
+			dark.Visible, light.Visible = on, not on
 		end)
 	end
-	paintAmounts()
-
-	local list = Ui.scroll({
-		Position = UDim2.fromOffset(0, STRIP + 6),
-		Size = UDim2.new(1, 0, 1, -STRIP - 6),
-		Parent = ctx.body,
-	}, { Ui.list("y", 8), Ui.pad(16, 6, 16, 6) })
-	local width = ctx.width - 24
-	local promised = 0
-	if not Facts.tutorial(State.me, State.world, nil) then -- one thing at a time for beginners
-		promised = (if View.compact then 60 else 44) + 8
-		promises(ctx, promised - 8, list)
+	paint()
+	if View.compact and not beginner then
+		Cards.luck(
+			ctx,
+			"shop",
+			40,
+			{ LayoutOrder = 4, Size = UDim2.fromOffset(112, HIGH), Parent = row },
+			true
+		)
 	end
-	local about = Facts.kind(kind)
-	if about then
-		Art.chip(about.icon, about.role, {
-			Name = "Role",
-			LayoutOrder = -1,
-			Size = UDim2.new(1, 0, 0, 34),
-			BackgroundColor3 = Theme.tones[about.tone].lip,
-			Parent = list,
+end
+
+type Status = {
+	stock: number?,
+	locked: boolean,
+	full: boolean,
+	absent: boolean,
+	wished: boolean,
+	wishable: boolean,
+	others: string?, -- more of the same, some other way
+	can: boolean,
+	saving: boolean,
+}
+local function statusOf(def: Types.BuildingDef): Status
+	local me = State.me
+	local stock = stockOf(def.id)
+	local locked = not Economy.unlocked(me, def)
+	local full = Economy.room(me, def) == 0
+	local absent = (stock or 0) == 0
+	local can = not (locked or full or absent) and me.sugar >= cost(def)
+	return {
+		stock = stock,
+		locked = locked,
+		full = full,
+		absent = absent,
+		wished = absent and me.shop.wish == def.id,
+		wishable = absent and Stock.wishable(me, def),
+		others = if full then Facts.others(me, def) else nil,
+		can = can,
+		saving = not (locked or full or absent or can),
+	}
+end
+local function left(s: Status): string?
+	return if s.absent
+			or s.full
+			or s.locked
+		then nil
+		elseif s.stock == 1 then "Last one!"
+		else `{Format.short(s.stock :: number)} left`
+end
+
+local pressed = 0 -- when a price was last tapped
+
+-- The price with everything it can say instead, and Robux beside it. `ready` may refuse a press.
+local function prices(
+	def: Types.BuildingDef,
+	footer: Frame,
+	size: number,
+	cheer: (string) -> (),
+	ready: (() -> boolean)?
+): (GuiObject, (Status) -> ())
+	local product = Store.forBuilding(def)
+	local coin, bright = Cards.coin("sugar", size)
+	local button = Ui.button(price(def), "leaf", {
+		LayoutOrder = 1,
+		Size = UDim2.new(1, if product then -ROBUX - 6 else 0, 1, 0),
+		TextSize = size,
+		Parent = footer,
+	}, function(button)
+		if ready and not ready() then
+			return
+		end
+		pressed = os.clock()
+		local s = statusOf(def)
+		if s.locked then
+			Bridge.open:Fire("research", def.requires)
+		elseif s.full then
+			Bridge.toast:Fire("info", s.others or "")
+		elseif s.absent then
+			Actions.send(button, function()
+				Bridge.sound:Fire("place")
+				Bridge.toast:Fire(
+					"good",
+					if s.wished then "No wish any more" else `The shop brings {def.name} sooner!`
+				)
+			end, "WishItem", if s.wished then nil else def.id)
+		else
+			buy(def, button, function(count)
+				cheer("+" .. count)
+			end)
+		end
+	end, coin)
+	local robux: Ui.Button? = nil
+	if product then
+		robux = Store.buildingButton(def, product, {
+			LayoutOrder = 2,
+			Size = UDim2.new(0, ROBUX, 1, 0),
+			TextSize = 24,
+			Parent = footer,
 		})
 	end
-	local top = Ui.frame({ LayoutOrder = 0, Size = UDim2.new(1, 0, 0, BANNER), Parent = list })
-	local shown = ""
-	local refresh: () -> () = function() end
-	local function feature()
-		local choice = pick(kind)
-		local key = if choice then choice.def.id .. choice.why else ""
-		if choice and choice.def.workers then
-			key ..= Facts.chamber(State.me, choice.def)
-		end
-		if key ~= shown then
-			shown = key
-			Ui.clear(top)
-			top.Visible = choice ~= nil
-			refresh = if choice then banner(ctx, choice, width, top) else function() end
-		end
-		refresh()
-	end
-
-	-- In stock first, then what may come back, then what still needs research.
-	local function sortKey(def: Types.BuildingDef): number
-		local stock = stockOf(def.id)
-		local group = if stock then 0 elseif Economy.unlocked(State.me, def) then 1000 else 2000
-		return group + def.order
-	end
-
-	local paints: { () -> () } = {}
-	-- Puts one card up and returns how to bring it up to date.
-	local function shelf(def: Types.BuildingDef, grid: Instance, cell: number, wide: boolean): () -> ()
-		local card = Cards.building(def, sortKey(def), cell, wide)
-		local product = Store.forBuilding(def)
-		local requires = def.requires
-		local locked = false
-		local coin = Icons.at("sugar", 34)
-		local buyButton = Ui.button(price(def), "leaf", {
-			LayoutOrder = 1,
-			Size = UDim2.new(1, if product then -ROBUX - 6 else 0, 1, 0),
-			TextSize = 28,
-			Parent = card.footer,
-		}, function(button)
-			if locked then
-				Bridge.open:Fire("research", requires)
-				return
-			elseif Economy.room(State.me, def) == 0 then
-				Bridge.toast:Fire("info", Facts.others(State.me, def) or "")
-				return
-			elseif (stockOf(def.id) or 0) == 0 then
-				local wished = State.me.shop.wish == def.id
-				Actions.send(button, function()
-					Bridge.sound:Fire("place")
-					Bridge.toast:Fire(
-						"good",
-						if wished then "No wish any more" else `The shop brings {def.name} sooner!`
-					)
-				end, "WishItem", if wished then nil else def.id)
-				return
+	local short = Cards.short(button)
+	local saved = Ui.frame({ -- how much of the price is there already
+		Name = "Saved",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 5, 1, 0),
+		BackgroundColor3 = Theme.amber,
+		ZIndex = 3,
+		Parent = button.face,
+	})
+	return button.root,
+		function(s: Status)
+			local me = State.me
+			coin.Visible = not s.locked and not s.full and not s.wishable
+			button.setText(
+				if s.locked
+					then "Learn it"
+					elseif s.others then "Get more"
+					elseif s.full then "Yours"
+					elseif s.wished then "Wished"
+					elseif s.wishable then "Wish"
+					else price(def)
+			)
+			button.setEnabled(s.locked or s.others ~= nil or s.wishable or not s.absent and not s.full)
+			button.setTone(if s.can then "leaf" else "dew")
+			bright(s.can)
+			short(if s.saving then cost(def) - me.sugar else nil)
+			saved.Visible = s.saving
+			saved.Size = UDim2.new(if s.saving then me.sugar / cost(def) else 0, -10, 0, 5)
+			if robux then
+				robux.setEnabled(not s.locked and not s.full) -- sold out does not matter to it
 			end
-			buy(def, button, function(count)
-				card.cheer("+" .. count)
-			end)
-		end, coin)
-		if shown ~= def.id .. "start" then -- the banner has the arrow already
-			Guide.mark("buy:" .. def.id, buyButton.root)
 		end
-		local robux: Ui.Button? = nil
-		if product then
-			robux = Store.buildingButton(def, product, {
+end
+
+type Feature = { show: (Types.BuildingDef?) -> (), paint: () -> (), button: () -> GuiObject? }
+-- The best one, alone on top: its den at the left, all there is to say and the price at the right.
+local function feature(width: number, height: number, parent: Instance): Feature
+	local shown: Types.BuildingDef? = nil
+	local holder: Frame? = nil
+	local paint: (() -> ())?, button: GuiObject? = nil, nil
+	local since = 0
+	local function make(def: Types.BuildingDef)
+		local tint = Cards.tint(def.rarity)
+		local PAD = 10
+		local wide = math.floor(width * 0.42)
+		local x = wide + PAD * 2 + 8
+		local TOP, NAME = if View.compact then 40 else 34, if View.compact then 46 else 40
+		local inner = height - PAD * 2 - 6
+		local grow = Instance.new("UIScale")
+		local den = Art.den(tint, wide - 8, inner - 8, if View.compact then 36 else 30, {
+			Position = UDim2.fromOffset(PAD + 4, PAD + 4),
+		})
+		local picture = Model3D.building(def.id, Cards.colonyColor(), nil, {
+			zoom = 1.16,
+			outline = if View.compact then nil else 0.035,
+		})
+		Ui.apply(picture, {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(PAD + wide / 2, PAD + inner - 20),
+			Size = UDim2.fromOffset(inner - 30, inner - 30),
+			ZIndex = 3,
+		}, { grow })
+		local head = Cards.strip(nil, Theme.amber, TOP, {
+			Position = UDim2.fromOffset(x, PAD),
+			Size = UDim2.new(1, -x - PAD, 0, TOP),
+		}, if View.compact then 27 else 22)
+		local stock = Ui.fit("", if View.compact then 24 else 20, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -10, 0, 2),
+			Size = UDim2.new(0.34, 0, 1, -6),
+			TextColor3 = Theme.ink,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 3,
+			Parent = head.root,
+		})
+		head.label.Size = UDim2.new(0.66, -TOP - 24, 1, -6)
+		head.label.TextColor3 = Theme.ink
+		local footer = Ui.frame({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, x, 1, -PAD - 6),
+			Size = UDim2.new(1, -x - PAD, 0, View.touch),
+			ZIndex = 3,
+		}, { Ui.list("x", 6) })
+		local RARE = if View.compact then 128 else 104
+		local line = Ui.fit("", if View.compact then 24 else 19, {
+			Position = UDim2.fromOffset(x, PAD + TOP + NAME + 4),
+			Size = UDim2.new(1, -x - PAD, 1, -(PAD * 2 + TOP + NAME + View.touch + 18)),
+			TextColor3 = Theme.tones.honey.light,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 3,
+		})
+		local floor = Ui.frame({
+			Position = UDim2.fromOffset(PAD + 4, PAD + inner - (if View.compact then 34 else 28)),
+			Size = UDim2.fromOffset(wide - 8, if View.compact then 27 else 22),
+			ZIndex = 5,
+		}, { Ui.list("x", 5, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+		local gain = if def.material
+			then `{Format.short(Facts.earns(def))} Sugar/min`
+			elseif def.unit and def.amber then Facts.headline(def).text
+			else nil
+		if gain then
+			local size = if View.compact then 23 else 18
+			Art.sign(
+				if def.material then "m:" .. def.material else "soldier",
+				size + 4,
+				{ LayoutOrder = 1, Parent = floor }
+			)
+			Ui.label(gain, size, {
 				LayoutOrder = 2,
-				Size = UDim2.new(0, ROBUX, 1, 0),
-				TextSize = 26,
-				Parent = card.footer,
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.new(0, 0, 1, 0),
+				TextTruncate = Enum.TextTruncate.None,
+				Parent = floor,
 			})
 		end
-		local auto: Ui.Button? = nil
-		if State.me.research.done.auto_buy then
-			local place: Ui.Props
-			if wide then -- the row is only half a card there: it goes on the picture, or the price would be a sliver
-				place = {
-					AnchorPoint = Vector2.new(0, 1),
-					Position = UDim2.new(0, 15, 1, -15),
-					Size = UDim2.fromOffset(84, if View.compact then View.touch else 42),
-					ZIndex = 7,
-					Parent = card.root,
-				}
-			else
-				buyButton.root.Size = UDim2.new(1, -AUTO - 6 - (if product then ROBUX + 6 else 0), 1, 0)
-				place = { LayoutOrder = 3, Size = UDim2.new(0, AUTO, 1, 0), Parent = card.footer }
+		local root = Ui.frame({
+			Name = "Best",
+			Size = UDim2.fromOffset(width, height),
+			Parent = parent,
+		}, {
+			Ui.slab(Ui.shade(tint, -0.55), 6) :: any,
+			den,
+			picture,
+			floor,
+			head.root,
+			Ui.fit(def.name, if View.compact then 42 else 36, {
+				Name = "Title",
+				Position = UDim2.fromOffset(x, PAD + TOP + 4),
+				Size = UDim2.new(1, -x - PAD - RARE - 8, 0, NAME),
+				TextColor3 = Theme.light,
+				ZIndex = 3,
+			}),
+			Ui.frame({
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -PAD, 0, PAD + TOP + 4 + NAME / 2),
+				Size = UDim2.fromOffset(RARE, if View.compact then 32 else 26),
+				ZIndex = 3,
+			}, {
+				Ui.slab(tint, 4) :: any,
+				Ui.fit(def.rarity, if View.compact then 23 else 18, {
+					Position = UDim2.fromOffset(5, 1),
+					Size = UDim2.new(1, -10, 1, -4),
+					TextColor3 = Cards.on(tint),
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}),
+			}),
+			line,
+			footer,
+		})
+		local size = Motion.spring(root, 1, 2.6, 0.4, function(value)
+			grow.Scale = value
+		end)
+		local press, bring = prices(def, footer, 34, function(text)
+			size.kick(7)
+			Motion.burst(den, Theme.spark)
+			Motion.float(root, function()
+				return Ui.label(text, 46, {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromOffset(PAD + wide / 2, inner * 0.55),
+					Size = UDim2.fromOffset(160, 50),
+					TextColor3 = Theme.light,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					ZIndex = 8,
+				}, 4)
+			end)
+		end, function() -- it may just have become another one
+			return os.clock() - since > 0.5
+		end)
+		holder, button = root, press
+		paint = function()
+			local s = statusOf(def)
+			local why = reason(def) or ""
+			head.label.Text = why
+			local color = if s.can or why == "Start here" then Theme.amber else Theme.tones.dew.lip
+			head.color(color)
+			head.label.TextColor3 = Cards.on(color)
+			stock.TextColor3 = Cards.on(color)
+			local mark = if s.locked then "book" elseif s.can then "crown" else "sugar"
+			head.picture(mark, function()
+				return Marks.at(mark, TOP - 8)
+			end)
+			stock.Text = left(s) or ""
+			line.Text = if s.locked and def.requires
+				then `Learn {Research.byId[def.requires].name}`
+				else Cards.line(def)
+			bring(s)
+		end
+	end
+	return {
+		show = function(def)
+			if def == shown then
+				return
 			end
-			place.Name, place.TextSize = "Auto", 21
-			auto = Ui.button("Auto", "bark", place, function(button)
+			if holder then
+				holder:Destroy()
+				since = os.clock()
+			end
+			shown, holder, paint, button = def, nil, nil, nil
+			if def then
+				make(def)
+			end
+		end,
+		paint = function()
+			if paint then
+				paint()
+			end
+		end,
+		button = function()
+			return button
+		end,
+	}
+end
+
+-- The heading of a shelf in the colour of its rarity: as many blocks as its rank, its word, and how many are there.
+type Heading = { root: Frame, count: (number) -> () }
+local function heading(key: string, height: number, parent: Instance): Heading
+	local locked = key == LOCKED
+	local color = if locked then Theme.tones.stone.face else Cards.tint(key)
+	local on = Cards.on(color)
+	local root = Ui.frame({ Name = "Head_" .. key, Parent = parent }, { Ui.slab(color, 5) })
+	local x = 12
+	if locked then
+		Marks.at("lock", height - 14, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, x, 0.5, -2),
+			ZIndex = 3,
+			Parent = root,
+		})
+		x += height - 4
+	else
+		for i = 1, table.find(Rarity.order, key) :: number do
+			Ui.frame({
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, x, 0.5, -2),
+				Size = UDim2.fromOffset(9, height - 20),
+				BackgroundColor3 = on,
+				ZIndex = 3,
+				Parent = root,
+			})
+			x += 13
+		end
+		x += 6
+	end
+	local size = if View.compact then 28 else 23
+	Ui.fit(if locked then "Not learned yet" else key, size, {
+		Position = UDim2.fromOffset(x, 1),
+		Size = UDim2.new(0.6, -x, 1, -5),
+		TextColor3 = on,
+		ZIndex = 3,
+		Parent = root,
+	})
+	local count = Ui.fit("", if View.compact then 24 else 19, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 1),
+		Size = UDim2.new(0.4, -12, 1, -5),
+		TextColor3 = on,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 3,
+		Parent = root,
+	})
+	return {
+		root = root,
+		count = function(n)
+			count.Text = if locked then "" elseif n > 0 then `{n} in stock` else "Not here today"
+		end,
+	}
+end
+
+type Group = { key: string, defs: { Types.BuildingDef }, stocked: number, y: number }
+
+local function department(ctx: Window.Context)
+	local kind = KIND[ctx.tab]
+	local compact = View.compact
+	local about = Facts.kind(kind)
+	local beginner = Facts.tutorial(State.me, State.world, nil) ~= nil
+	header(ctx, beginner)
+
+	-- What stays in place over the list: the ways to the shelves, or for beginners what this is all about.
+	local BAR = if compact then 64 else 42
+	local REAL = View.scale * View.windowZoom -- a list scrolls in real pixels
+	local bar = Ui.frame({ Name = "Jumps", Size = UDim2.new(1, -18, 0, BAR), Parent = ctx.body })
+	local list = Ui.scroll({
+		AutomaticCanvasSize = Enum.AutomaticSize.None,
+		Position = UDim2.fromOffset(0, BAR),
+		Size = UDim2.new(1, 0, 1, -BAR),
+		Parent = ctx.body,
+	})
+	local room = ctx.height - BAR
+	local news: Frame? = nil
+	if not beginner then -- one thing at a time for them
+		local row = Ui.frame({ Name = "News", Size = UDim2.new(1, -18, 0, NEWS), Parent = list })
+		promises(ctx, row)
+		news = row
+	elseif about then
+		local role =
+			Cards.strip(about.icon, Theme.tones[about.tone].lip, BAR - 8, { Name = "Role", Parent = bar }, 23)
+		role.label.Text = about.role
+	end
+
+	local defs: { Types.BuildingDef } = {}
+	local texts: { string } = {}
+	for _, def in Buildings.list do
+		if def.kind == kind and def.shop then
+			table.insert(defs, def)
+			table.insert(texts, Cards.line(def))
+		end
+	end
+	local GAP = Cards.gap
+	local columns = if compact then 3 else 4
+	local width = ctx.width - 18
+	local cell = math.floor((width - GAP * (columns - 1)) / columns)
+	local lines = Cards.lines(texts, cell)
+	local height = View.touch + (if compact then 236 else 206) + lines
+	local BIG = if compact then 254 else 218 -- the one on top
+	local HEAD = if compact then 42 else 36
+
+	---- where everything stands
+
+	local groups: { Group } = {}
+	local spots: { [Types.BuildingDef]: Vector2 } = {}
+	-- Every rarity on a shelf of its own: the best that is in stock first, then those with nothing today, at the end what
+	-- is not learned. On a shelf the dearest comes first, and what cannot be bought last.
+	local function arrange(top: boolean): number
+		local byKey: { [string]: Group } = {}
+		local order: { [Types.BuildingDef]: number } = {}
+		groups = {}
+		for _, def in defs do
+			local s = statusOf(def)
+			local key = if s.locked then LOCKED else def.rarity
+			local known = byKey[key]
+			local group: Group = known or { key = key, defs = {}, stocked = 0, y = 0 }
+			if not known then
+				byKey[key] = group
+				table.insert(groups, group)
+			end
+			table.insert(group.defs, def)
+			group.stocked += if s.absent or s.locked then 0 else 1
+			order[def] = if s.locked
+				then def.cost
+				else (if s.stock == nil then 3 elseif s.absent then 2 elseif s.full then 1 else 0) * 1e30
+					- def.cost
+		end
+		local function rank(group: Group): number
+			return if group.key == LOCKED
+				then -100
+				else (table.find(Rarity.order, group.key) :: number) - (if group.stocked > 0
+					then 0
+					else 50)
+		end
+		table.sort(groups, function(a, b)
+			return rank(a) > rank(b)
+		end)
+		local y = if top then BIG + GAP else 0
+		local function tell()
+			if news then
+				news.Position = UDim2.fromOffset(0, y)
+				y += NEWS + 8
+			end
+		end
+		if not compact then
+			tell()
+		end
+		for i, group in groups do
+			table.sort(group.defs, function(a, b)
+				return if order[a] == order[b] then a.order < b.order else order[a] < order[b]
+			end)
+			group.y = y
+			y += HEAD + 8
+			for n, def in group.defs do
+				spots[def] =
+					Vector2.new((n - 1) % columns * (cell + GAP), y + (n - 1) // columns * (height + GAP))
+			end
+			y += math.ceil(#group.defs / columns) * (height + GAP) + 6
+			if i == 1 and compact then -- the first view of a phone belongs to the shelves
+				tell()
+			end
+		end
+		return y
+	end
+
+	---- the ways to them
+
+	local chips: { [string]: (boolean) -> () } = {}
+	local jumped: { key: string, at: number }? = nil
+	local canvas = 0
+	local function current(): string
+		local at = list.CanvasPosition.Y / REAL
+		if jumped and math.abs(at - jumped.at) < 3 then
+			return jumped.key
+		end
+		local key = "Best"
+		if at > 8 then
+			for _, group in groups do
+				if group.y <= at + room * 0.35 then
+					key = group.key
+				end
+			end
+		end
+		return key
+	end
+	local lit = ""
+	local function light()
+		local key = current()
+		if key ~= lit then
+			lit = key
+			for name, paint in chips do
+				paint(name == key)
+			end
+		end
+	end
+	local drawn = ""
+	local function drawChips(top: boolean)
+		if beginner then
+			return
+		end
+		local key = tostring(top)
+		for _, group in groups do
+			key ..= `{group.key}{group.stocked > 0}`
+		end
+		if key == drawn then
+			return
+		end
+		drawn, lit = key, ""
+		Ui.clear(bar)
+		table.clear(chips)
+		local ways: { { key: string, y: number, color: Color3, there: boolean } } = {}
+		if top then
+			table.insert(ways, { key = "Best", y = 0, color = Theme.amber, there = true })
+		end
+		for _, group in groups do
+			table.insert(ways, {
+				key = group.key,
+				y = group.y,
+				color = if group.key == LOCKED then Theme.tones.stone.face else Cards.tint(group.key),
+				there = group.stocked > 0,
+			})
+		end
+		local locked = #groups > 0 and groups[#groups].key == LOCKED
+		local LOCK = if compact then 70 else 54
+		local n = #ways - (if locked then 1 else 0)
+		local each = math.min(
+			if compact then 168 else 132,
+			math.floor((width - (if locked then LOCK + 10 else 0) - (n - 1) * 10) / math.max(1, n))
+		)
+		local x = 0
+		for _, way in ways do
+			local wide = if way.key == LOCKED then LOCK else each
+			local _, body = Ui.pressable({
+				Name = "Jump_" .. way.key,
+				Position = UDim2.fromOffset(x, 0),
+				Size = UDim2.fromOffset(wide, BAR),
+				Parent = bar,
+			}, function()
+				local y = 0
+				for _, group in groups do
+					y = if group.key == way.key then group.y - 5 else y
+				end
+				y = math.min(y, math.max(0, canvas - room))
+				jumped = { key = way.key, at = y }
+				Ui.tween(list, 0.25, { CanvasPosition = Vector2.new(0, y * REAL) })
+				light()
+			end)
+			x += wide + 10
+			local slab = Ui.slab(way.color, 5)
+			slab.Size = UDim2.new(1, 0, 0, BAR - 8)
+			slab.Parent = body
+			local under = Ui.frame({ -- marks where one is
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 0, BAR - 10),
+				Size = UDim2.new(1, -16, 0, 5),
+				BackgroundColor3 = Theme.light,
+				ZIndex = 4,
+				Parent = body,
+			})
+			local word: TextLabel? = nil
+			if way.key == LOCKED then
+				Marks.at("lock", BAR - 22, {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.new(0.5, 0, 0, BAR / 2 - 5),
+					ZIndex = 3,
+					Parent = body,
+				})
+			else
+				word = Ui.fit(way.key, if compact then 25 else 20, {
+					Position = UDim2.fromOffset(5, 1),
+					Size = UDim2.new(1, -10, 0, BAR - 14),
+					TextXAlignment = Enum.TextXAlignment.Center,
+					ZIndex = 3,
+					Parent = body,
+				})
+			end
+			chips[way.key] = function(on)
+				local color = if on then way.color else Ui.shade(way.color, if way.there then -0.3 else -0.6)
+				slab.BackgroundColor3 = color
+				under.Visible = on
+				under.BackgroundColor3 = Cards.on(color)
+				if word then
+					word.TextColor3 = if way.there or on then Cards.on(color) else Theme.textDim
+				end
+			end
+		end
+		light()
+	end
+	list:GetPropertyChangedSignal("CanvasPosition"):Connect(light)
+
+	---- what stands there
+
+	local best = feature(width, BIG, list)
+	local star = pick(kind)
+	local heads: { [string]: Heading } = {}
+	type Shelf = { def: Types.BuildingDef, card: Cards.Card, button: GuiObject, paint: () -> () }
+	local shelves: { Shelf } = {}
+	local function place(shelf: Shelf)
+		local at = spots[shelf.def]
+		shelf.card.root.Position = UDim2.fromOffset(at.X, at.Y)
+		local first = shelf.def == star
+		shelf.card.setAside(if first and statusOf(shelf.def).can then "Best" else nil)
+		shelf.card.setWall(if first then Theme.amber else nil)
+		-- What a lesson points at is the price on top, where that is the same thing.
+		Guide.mark("buy:" .. shelf.def.id, (if first then best.button() else nil) or shelf.button)
+	end
+	local function stand()
+		canvas = arrange(star ~= nil)
+		list.CanvasSize = UDim2.fromOffset(0, canvas)
+		for _, head in heads do
+			head.root.Visible = false
+		end
+		for _, group in groups do
+			local head = heads[group.key] or heading(group.key, HEAD, list)
+			heads[group.key] = head
+			head.root.Visible = true
+			head.root.Position = UDim2.fromOffset(0, group.y)
+			head.root.Size = UDim2.fromOffset(width, HEAD)
+			head.count(group.stocked)
+		end
+		drawChips(star ~= nil)
+		for _, s in shelves do
+			place(s)
+		end
+	end
+
+	-- Puts one card up and says how to bring it up to date.
+	local function shelf(def: Types.BuildingDef): Shelf
+		local card = Cards.building(def, 0, cell, { height = height, lines = lines })
+		card.root.Name = "Item_" .. def.id
+		local button, bring = prices(def, card.footer, 30, card.cheer)
+		local auto: Ui.Button? = nil
+		if State.me.research.done.auto_buy then -- in the corner of the den: the row below belongs to the prices
+			auto = Ui.button("Auto", "dew", {
+				Name = "Auto",
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -10, 0, card.den.Size.Y.Offset - (if compact then 36 else 26)),
+				Size = UDim2.fromOffset(AUTO, if compact then View.touch - 10 else 36),
+				TextSize = 20,
+				ZIndex = 7,
+				Parent = card.root,
+			}, function(button)
 				Actions.send(
 					button,
 					nil,
@@ -676,136 +1050,81 @@ local function department(ctx: Window.Context)
 				)
 			end)
 		end
-		-- on a phone a Robux price beside it, in half a card or with Auto, leaves only room for the price
-		local short: ((number?) -> ())? = if View.compact
-				and product
-				and (auto or wide)
-			then nil
-			else Cards.short(buyButton)
-		card.root.Parent = grid
-		return function()
+		card.root.Parent = list
+		local function paint()
 			local me = State.me
-			local stock = stockOf(def.id)
-			local full = Economy.room(me, def) == 0
-			local absent = (stock or 0) == 0
-			local wished = absent and me.shop.wish == def.id
-			locked = requires ~= nil and not Economy.unlocked(me, def)
-			card.root.LayoutOrder = sortKey(def)
+			local s = statusOf(def)
 			-- The button of what is not there says "Wish", so its price moves up here.
-			local wishable = absent and Stock.wishable(me, def)
-			card.setBadge(
-				if wishable then price(def) elseif stock and stock > 0 and not full then "x" .. stock else nil,
-				if wishable then Theme.soil else Theme.tones.leaf.lip
+			card.setCorner(if s.wishable then price(def) else left(s))
+			card.setState(
+				if s.locked
+					then "Not learned yet"
+					elseif s.full then (if def.limit == 1
+						then "You have it"
+						else `You have all {def.limit}`)
+					elseif s.wished then "Your wish is coming"
+					elseif s.stock == 0 then "Sold out"
+					elseif not s.stock then "Not here today"
+					else nil
 			)
-			if locked then
-				card.setStamp("RESEARCH NEEDED", "dew", Research.byId[requires :: string].name)
-			elseif full then
-				card.setStamp(if def.limit == 1 then "YOU HAVE IT" else `YOU HAVE ALL {def.limit}`, "leaf")
-			elseif wished then
-				card.setStamp("YOUR WISH IS COMING", "plum")
-			elseif stock == 0 then
-				card.setStamp("SOLD OUT", "berry")
-			elseif not stock then
-				card.setStamp("NOT ON THE SHELF", "stone")
-			else
-				card.setStamp(nil)
-			end
-			if def.workers then
-				card.setPitch(Facts.chamber(me, def))
-			end
-			local others = if full then Facts.others(me, def) else nil -- more of the same, some other way
-			coin.Visible = not locked and not full and not wishable
-			buyButton.setText(
-				if locked
-					then "Learn it"
-					elseif others then "Get more"
-					elseif full then "Yours"
-					elseif wished then "Wished"
-					elseif wishable then "Wish"
-					else price(def)
+			card.setLine(
+				if s.locked and def.requires
+					then `Learn {Research.byId[def.requires].name}`
+					else Cards.line(def)
 			)
-			buyButton.setEnabled(locked or others ~= nil or wishable or not absent and not full)
-			if locked or others then
-				buyButton.setTone("dew")
-			elseif wishable then
-				buyButton.setTone(if wished then "stone" else "plum")
-			else
-				buyButton.setTone(if me.sugar >= cost(def) then "leaf" else "berry")
-			end
-			if short then
-				short(
-					if not (locked or full or absent) and me.sugar < cost(def)
-						then cost(def) - me.sugar
-						else nil
-				)
-			end
-			if robux then
-				robux.setEnabled(not locked and not full) -- sold out does not matter to it
-			end
+			bring(s)
 			if auto then
-				auto.root.Visible = not (wide and locked) -- the name of the skill stands there
-				auto.setTone(if me.settings["autobuy:" .. def.id] == true then "plum" else "bark")
+				auto.root.Visible = not s.locked
+				auto.setTone(if me.settings["autobuy:" .. def.id] == true then "honey" else "dew")
+			end
+		end
+		return { def = def, card = card, button = button, paint = paint }
+	end
+	best.show(star)
+	best.paint()
+	stand()
+	if star then -- there before its card is
+		Guide.mark("buy:" .. star.id, best.button() :: GuiObject)
+	end
+	local function add(def: Types.BuildingDef)
+		local new = shelf(def)
+		new.paint()
+		place(new)
+		table.insert(shelves, new)
+	end
+	for _, group in groups do
+		for _, def in group.defs do
+			if spots[def].Y < room then
+				add(def)
+			else -- starts out of sight
+				ctx.later(function()
+					add(def)
+				end)
 			end
 		end
 	end
 
-	local filled = BANNER + promised + (if about then 42 else 0) -- pixels of the list spoken for so far
-	for rank, rarity in Rarity.order do
-		local defs: { Types.BuildingDef } = {}
-		for _, def in Buildings.list do
-			if def.kind == kind and def.shop and def.rarity == rarity then
-				table.insert(defs, def)
-			end
-		end
-		if #defs == 0 then
-			continue
-		end
-		local _, count = Art.section(rarity, Cards.tint(rarity), { LayoutOrder = rank * 2, Parent = list })
-		local wide = rank >= WIDE or #defs <= 2 or #defs == 4 -- no card left alone in a row
-		local columns = if wide then math.min(2, #defs) else 3
-		local cell = Cards.width(width + 16, columns)
-		local rows = math.ceil(#defs / columns)
-		local grid = Ui.frame({
-			LayoutOrder = rank * 2 + 1,
-			Size = UDim2.new(1, 0, 0, rows * (Cards.height() + Cards.gap) - Cards.gap + 6),
-			Parent = list,
-		}, { Ui.grid(UDim2.fromOffset(cell, Cards.height()), Cards.gap) })
-		for i, def in defs do
-			local above = filled + (i - 1) // columns * (Cards.height() + Cards.gap)
-			if above < ctx.height then
-				table.insert(paints, shelf(def, grid, cell, wide))
-			else -- starts out of sight
-				ctx.later(function()
-					local paint = shelf(def, grid, cell, wide)
-					paint()
-					table.insert(paints, paint)
-				end)
-			end
-		end
-		filled += rows * (Cards.height() + Cards.gap) + SECTION
-		table.insert(paints, function()
-			local n = 0
-			for _, def in defs do
-				n += stockOf(def.id) or 0
-			end
-			count.Text = if n > 0 then `{n} in stock` else ""
-		end)
-	end
-	-- One pass per change, however many paths it touched. The banner comes last: its button wins the tutorial's arrow.
-	local dirty = true
-	local function mark()
-		dirty = true
-	end
+	-- One pass per change, however many paths it touched.
+	local dirty, moved = false, false
 	for _, path in { "me.shop", "me.sugar", "me.inventory", "me.buildings", "me.research", "me.settings" } do
-		ctx.observe(path, mark)
+		ctx.observe(path, function()
+			dirty = true
+		end)
 	end
 	ctx.tick(function()
 		if dirty then
-			dirty = false
-			for _, paint in paints do
-				paint()
+			dirty, moved = false, true
+			best.paint()
+			for _, s in shelves do
+				s.paint()
 			end
-			feature()
+		end
+		if moved and os.clock() - pressed > HOLD then
+			moved = false
+			star = pick(kind)
+			best.show(star)
+			best.paint()
+			stand()
 		end
 	end)
 end
@@ -822,16 +1141,17 @@ end
 
 return {
 	title = "Shop",
+	style = "shop",
 	icon = "shop",
 	spends = "sugar",
 	tabs = {
-		{ id = "foragers", tone = TONE.foragers, sign = "•", label = "Foragers", icon = "m:seeds" },
-		{ id = "chambers", tone = TONE.chambers, sign = "o", label = "Chambers", icon = "home" },
-		{ id = "barracks", tone = TONE.barracks, sign = "x", label = "Barracks", icon = "soldier" },
-		{ id = "special", tone = TONE.special, sign = "*", label = "Special", icon = "queens" },
-		{ id = "decor", tone = TONE.decor, sign = "+", label = "Decor", icon = "m:leaves" },
-		{ id = "passes", tone = TONE.passes, sign = "x", label = "Passes", icon = "robux" },
-		{ id = "codes", tone = TONE.codes, sign = "?", label = "Codes", icon = "gift" },
+		{ id = "foragers", label = "Foragers", icon = "m:seeds" },
+		{ id = "chambers", label = "Chambers", icon = "home" },
+		{ id = "barracks", label = "Barracks", icon = "soldier" },
+		{ id = "special", label = "Special", icon = "queens" },
+		{ id = "decor", label = "Decor", icon = "m:leaves" },
+		{ id = "passes", label = "Passes", icon = "robux" },
+		{ id = "codes", label = "Codes", icon = "gift" },
 	},
 	tabOf = function(detail) -- { pass = key } shows that pass
 		return if type(detail) == "table" and detail.pass then "passes" else nil

@@ -1,8 +1,9 @@
 --!strict
--- The green + beside a Sugar or Amber counter: opens the Honey Pot at the packs of that currency. The part to press is
+-- The + beside a Sugar or Amber counter: opens the Honey Pot at the packs of that currency. The part to press is
 -- larger than what one sees, and lies over its neighbours instead of pushing them away.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Facts = require(script.Parent.Facts)
+local Marks = require(script.Parent.Marks)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local Bridge = require(script.Parent.Parent.Bridge)
@@ -24,19 +25,11 @@ function Plus.button(currency: "sugar" | "amber", size: number, hit: Vector2, pr
 	}, function()
 		Bridge.open:Fire("premium", currency)
 	end)
-	Ui.apply(body, {
-		Size = UDim2.fromOffset(size, size),
-		BackgroundColor3 = Theme.tones.leaf.face,
-		BackgroundTransparency = 0,
-		Parent = button,
-	}, {
-		Ui.corner(size * 0.3),
-		Ui.stroke(3),
-		Ui.label("+", size * 0.88, {
-			Size = UDim2.fromScale(1, 0.94),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		}, 2.5),
-	})
+	Marks.at("plus", size, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Parent = body,
+	}, { Theme.amber })
 	Ui.apply(button, props)
 	return button
 end

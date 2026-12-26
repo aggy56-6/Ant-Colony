@@ -11,7 +11,7 @@ local Territories = {
 	kinds = {} :: { [string]: Types.TerritoryKindDef },
 	PLOT_DISTANCE = 620, -- plot centre to world centre
 	WORLD_RADIUS = 900,
-	FIRST_FLAG = 2, -- times faster goes the flag of a colony that never took a place, over a camp
+	FIRST_FLAG = 3, -- times faster goes the flag of a colony that never took a place, over a camp; no wave comes either
 	MARKET = CFrame.new(), -- set below; faces the centre
 	MOUND = CFrame.new(), -- the way down to the challenge, beside the Night Market; faces who comes from the stalls
 }

@@ -17,14 +17,39 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Facts = require(UI.Facts)
-local Icons = require(UI.Icons)
+local Cards = require(UI.Cards)
+local Marks = require(UI.Marks)
+local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
 
-local TONE = { Easy = "leaf", Medium = "dew", Hard = "berry", Insane = "plum" } :: { [string]: string }
+local GAP = 14 -- between two slabs, where the light shows
+-- What each kind of quest is about
+local KINDS: { [string]: string } = {
+	collect = "stash",
+	build = "shovel",
+	kill = "mandibles",
+	capture = "flag",
+	hold = "shield",
+	earn = "sugar",
+	buy = "shop",
+	research = "research",
+	play = "clock",
+	allied = "allies",
+	bossDamage = "event",
+	crumbs = "m:crumbs",
+	honeydew = "m:honeydew",
+	forager = "worker",
+	barracks = "soldier",
+	decor = "flower",
+	TwigCamp = "twig",
+	FlowerLab = "flower",
+	Picnic = "picnic",
+	Home = "home",
+}
 local GEMS = 6 -- fly to the wallet with every claim
 
 ---------------------------------------------------------------- shared pieces
@@ -40,88 +65,85 @@ local function cheer(ctx: Window.Context, button: Ui.Button, amber: number, text
 	end
 	local from = (button.root.AbsolutePosition + button.root.AbsoluteSize / 2 - body.AbsolutePosition) / scale
 	Motion.fly(body, from, Vector2.new(ctx.width - 210, -64), math.min(GEMS, amber), function()
-		return Icons.view("amber", { Size = UDim2.fromOffset(44, 44), ZIndex = 30 }, 0.08)
+		return Marks.at("amber", 40, { ZIndex = 30 })
 	end, function()
 		Bridge.sound:Fire("coin")
 	end)
 end
 
 type Track = {
-	tone: string,
-	place: string,
-	icon: string,
+	icon: string, -- where no building waits
+	picture: GuiObject?, -- of the building that waits at its end
+	rarity: string?,
 	title: string,
 	done: number,
 	size: number,
 	unit: string,
-	beads: boolean?, -- one for each step of the bar
+	beads: boolean?, -- one block for each step in place of a bar
 	ready: boolean,
 	claimed: boolean?,
 	button: string?,
 	press: (Ui.Button) -> (),
 }
--- The big card at the top of a tab: what all of it together pays.
+local ASIDE = 190 -- the button at the right
+-- The slab at the top of a tab: what all of it together pays.
 local function track(ctx: Window.Context, parent: Instance, height: number, t: Track)
-	local card = Art.banner({
-		width = ctx.width - 4,
-		height = height,
-		tone = t.tone,
-		place = t.place,
-		lightAt = Vector2.new(0.07, 0.5),
-		flow = if t.ready then "rainbow" else "gold",
-	})
-	card.Position = UDim2.fromOffset(2, 2)
+	local card = Art.banner({ width = ctx.width - 10, height = height })
+	card.Position = UDim2.fromOffset(5, 4)
 	card.Parent = parent
-	Motion.rattle(
-		Icons.view(t.icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 8, 0.5, 0),
-			Size = UDim2.fromOffset(104, 104),
+	local left = 18
+	local picture = t.picture
+	if picture then
+		left = height + 26
+		Ui.apply(
+			Art.den(if t.rarity then Cards.tint(t.rarity) else Theme.bands[4], height, height - 16, 12),
+			{
+				Position = UDim2.fromOffset(12, 8),
+				Parent = card,
+			}
+		)
+		Ui.apply(picture, {
+			Position = UDim2.fromOffset(12, 6),
+			Size = UDim2.fromOffset(height, height - 18),
 			ZIndex = 4,
 			Parent = card,
-		}, 0.08),
-		if t.ready then 1.6 else 5
-	)
-	Ui.title(t.title, 38, "gold", {
-		Position = UDim2.fromOffset(126, 10),
-		Size = UDim2.new(1, -330, 0, 42),
-		ZIndex = 4,
-		Parent = card,
-	}, 4)
-	local bar = Ui.bar(Theme.tones.leaf.face, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 126, 1, -14),
-		Size = UDim2.new(1, -332, 0, 32),
-		ZIndex = 4,
-		Parent = card,
-	}, 21)
-	bar.set( -- no words over the beads, which count as well
-		t.done / t.size,
-		if t.beads then "" else `{math.min(t.done, t.size)} / {t.size} {t.unit}`
-	)
-	for step = 1, if t.beads then t.size else 0 do
-		local tone = Theme.tones[if step <= t.done then "leaf" else "stone"]
-		Ui.frame({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(step / t.size, 0.5),
-			Size = UDim2.fromOffset(38, 38),
-			BackgroundColor3 = Theme.white,
-			ZIndex = 5,
-			Parent = bar.root,
-		}, {
-			Ui.round(),
-			Ui.stroke(3.5),
-			Ui.gloss(tone.light, tone.face),
-			Ui.fit(tostring(step), 22, {
-				Size = UDim2.fromScale(1, 1),
-				TextXAlignment = Enum.TextXAlignment.Center,
-			}, 2.5),
 		})
+	else
+		left = height + 14
+		Art.hole(t.icon, height, height, nil, { ZIndex = 4, Parent = card })
+	end
+	Ui.fit(t.title, 32, {
+		Position = UDim2.fromOffset(left, 8),
+		Size = UDim2.new(1, -left - ASIDE - 230, 0, 38),
+		TextColor3 = Theme.amber,
+		ZIndex = 4,
+		Parent = card,
+	})
+	local room: Ui.Props = {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, left, 1, -14),
+		Size = UDim2.new(1, -left - ASIDE - 18, 0, if t.beads then 18 else 34),
+		ZIndex = 4,
+		Parent = card,
+	}
+	if t.beads then
+		local row = Ui.frame(room, { Ui.list("x", 8) })
+		for step = 1, t.size do
+			Ui.frame({
+				LayoutOrder = step,
+				Size = UDim2.new(1 / t.size, -8, 1, 0),
+				BackgroundColor3 = if step <= t.done then Theme.light else Theme.paperEdge,
+				Parent = row,
+			})
+		end
+	else
+		Art.meter(Theme.light, room, 20)
+			.set(t.done / t.size, `{math.min(t.done, t.size)} / {t.size} {t.unit}`)
 	end
 	Ui.button(t.button or (if t.claimed then "Claimed" else "Claim"), "leaf", {
 		Name = if t.ready then "Glint" else "Wait",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -16, 0.5, 0),
+		Position = UDim2.new(1, -14, 0.5, 0),
 		Size = UDim2.fromOffset(160, View.touch + 4),
 		TextSize = 27,
 		ZIndex = 5,
@@ -129,112 +151,94 @@ local function track(ctx: Window.Context, parent: Instance, height: number, t: T
 	}, t.press).setEnabled(t.ready)
 end
 
+-- Amber and how much of it, ending at `right` pixels from the right edge.
+local function pay(card: Frame, amber: number, right: number)
+	Marks.at("amber", 30, {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -right - 52, 0.5, 0),
+		Parent = card,
+	})
+	Ui.fit(tostring(amber), 28, {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -right, 0.5, 0),
+		Size = UDim2.fromOffset(44, 32),
+		Parent = card,
+	})
+end
+
 type Row = {
 	order: number,
 	height: number,
-	tone: string,
-	word: string?, -- on the plate at the left; or a picture
-	icon: string?,
+	icon: string,
+	tone: string?,
 	text: string,
 	amber: number,
 	state: "claimed" | "ready" | "open",
 	note: string?, -- in place of a button that has nothing to do
 	press: ((Ui.Button) -> ())?,
 }
--- One quest: plate, words, bar, Amber and a button. Returns the bar.
-local function row(ctx: Window.Context, parent: Instance, r: Row): Ui.Bar
-	local tone = Theme.tones[r.tone]
-	local ready = r.state == "ready"
-	local bar = Ui.bar(tone.face, {
+-- One quest: its picture, words, a thin bar, Amber and a button. Returns the bar.
+local function row(parent: Instance, r: Row): Ui.Bar
+	local ready, over = r.state == "ready", r.state == "claimed"
+	local left = r.height + 14
+	local bar = Art.meter(if ready then Theme.amber elseif over then Theme.soilLight else Theme.light, {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 116, 1, -12),
-		Size = UDim2.new(1, -396, 0, 25),
-	}, 18)
+		Position = UDim2.new(0, left, 1, -14),
+		Size = UDim2.new(1, -left - 298, 0, 34),
+	})
 	local card = Ui.card({
 		LayoutOrder = r.order,
-		Size = UDim2.new(1, -6, 0, r.height),
-		BackgroundColor3 = Theme.paper:Lerp(tone.lip, if ready then 0.85 else 0.45),
+		Size = UDim2.new(1, -10, 0, r.height),
+		BackgroundColor3 = Art.earth,
 		Parent = parent,
 	}, {
-		Ui.frame({
-			Size = UDim2.new(0, 100, 1, 0),
-			BackgroundColor3 = Theme.white,
-		}, {
-			Ui.corner(16),
-			Ui.stroke(3),
-			Ui.gloss(tone.light, tone.face),
-			Art.rim(16, 3, 0.35) :: any,
-			if r.icon
-				then Icons.at(
-					r.icon,
-					math.min(84, r.height - 12),
-					{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 3 }
-				)
-				else Ui.fit(r.word or "", 23, {
-					Position = UDim2.fromOffset(6, 0),
-					Size = UDim2.new(1, -12, 1, 0),
-					TextXAlignment = Enum.TextXAlignment.Center,
-				}, 2.5),
+		Art.hole(r.icon, r.height, r.height, if over then "stone" else r.tone) :: GuiObject,
+		Ui.fit(r.text, 26, {
+			Position = UDim2.new(0, left, 0, (r.height - 74) / 2),
+			Size = UDim2.new(1, -left - 422, 0, 32),
+			TextColor3 = if over then Theme.textDim else Theme.text,
 		}) :: GuiObject,
-		Ui.fit(r.text, 25, {
-			Position = UDim2.new(0, 116, 0.5, -r.height / 2 + math.max(11, (r.height - 74) / 2)),
-			Size = UDim2.new(1, -396, 0, 28),
-		}, 2.5),
 		bar.root,
-		Icons.at("amber", 40, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, -264, 0.5, 0) }),
-		Ui.fit(tostring(r.amber), 28, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(1, -220, 0.5, 0),
-			Size = UDim2.fromOffset(50, 30),
-		}, 3),
 	})
-	Art.dress(card, tone.face, ctx.width - 14, r.height, {
-		light = if ready then Vector2.new(0.76, 0.5) else nil,
-		sign = "•",
-		rim = if r.state == "open" then 0.75 else 0.35,
-	})
-	if ready then
-		Motion.drift(card, 16, 4, 0.22)
-	end
+	pay(card, r.amber, 182)
 	local place = {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -11, 0.5, 0),
+		Position = UDim2.new(1, -12, 0.5, 0),
 		Size = UDim2.fromOffset(150, View.touch),
 		Parent = card,
 	} :: Ui.Props
 	local press = r.press
 	if press then
 		place.TextSize = 25
-		Ui.button(
-			if r.state == "claimed" then "Claimed" elseif ready then "Claim" else "Not yet",
-			"leaf",
-			place,
-			press
-		).setEnabled(ready)
+		Ui.button(if over then "Claimed" elseif ready then "Claim" else "Not yet", "leaf", place, press)
+			.setEnabled(ready)
 	else
 		place.Size = UDim2.fromOffset(150, 56)
-		place.TextWrapped = true
 		place.TextXAlignment = Enum.TextXAlignment.Center
 		place.TextYAlignment = Enum.TextYAlignment.Center
+		place.TextColor3 = Theme.textDim
 		Ui.body(r.note or "", 20, place)
 	end
 	return bar
 end
 
--- The line under the big card, and the list below it. Returns the line, the list and where the list starts.
+-- A line in the corner of the top slab, and the list below it. Returns the line, the list and where the list starts.
 local function under(ctx: Window.Context, height: number): (TextLabel, ScrollingFrame, number)
-	local line = Ui.label("", 21, {
-		Position = UDim2.fromOffset(4, height + 10),
-		Size = UDim2.new(1, -8, 0, 24),
+	local line = Ui.fit("", 21, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -ASIDE - 24, 0, 16),
+		Size = UDim2.fromOffset(220, 26),
 		TextColor3 = Theme.textDim,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 6,
 		Parent = ctx.body,
 	})
-	local top = height + 40
+	local top = height + 10
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, top),
 		Size = UDim2.new(1, 0, 1, -top),
 		Parent = ctx.body,
-	}, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
+	}, { Ui.list("y", GAP), Ui.pad(5, 5, 8, 5) })
 	return line, listing, top
 end
 
@@ -245,7 +249,7 @@ end
 ---------------------------------------------------------------- daily
 
 local function daily(ctx: Window.Context)
-	local height = View.touch + 52
+	local height = View.touch + 30
 	local head = Ui.frame({ Size = UDim2.new(1, 0, 0, height), Parent = ctx.body })
 	local reset, listing = under(ctx, height)
 	ctx.tick(function()
@@ -260,10 +264,10 @@ local function daily(ctx: Window.Context)
 		local progress = quests.completed - quests.tierClaimed * size
 		local building = if tier.building then Buildings.get(tier.building) else nil
 		track(ctx, head, height, {
-			tone = if building then "plum" else "honey",
-			place = if building then "court" else "hoard",
-			icon = if building then "gift" else "amber",
-			title = if building then building.name else `+{tier.amber} Amber`,
+			icon = "amber",
+			picture = if building then Model3D.building(building.id, Cards.colonyColor()) else nil,
+			rarity = if building then building.rarity else nil,
+			title = `{size} quests: {if building then building.name else `+{tier.amber} Amber`}`,
 			done = progress,
 			size = size,
 			unit = "quests",
@@ -282,7 +286,7 @@ local function daily(ctx: Window.Context)
 		})
 	end
 
-	local rowHeight = View.touch + 28
+	local rowHeight = View.touch + 24
 	local bars: { [number]: Ui.Bar } = {}
 	local function paintBar(i: number)
 		local slot = State.me.quests.slots[i]
@@ -294,7 +298,7 @@ local function daily(ctx: Window.Context)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.new(1, 0, 0, 0),
 		Parent = listing,
-	}, { Ui.list("y", 10) })
+	}, { Ui.list("y", GAP) })
 	local function paintRows()
 		Ui.clear(quests)
 		table.clear(bars)
@@ -305,11 +309,10 @@ local function daily(ctx: Window.Context)
 			end
 			local done = slot.progress >= def.target
 			local group = if slot.claimed then 200 elseif done then 0 else 100
-			bars[i] = row(ctx, quests, {
+			bars[i] = row(quests, {
 				order = group + i,
 				height = rowHeight,
-				tone = TONE[def.difficulty],
-				word = def.difficulty,
+				icon = KINDS[def.filter or ""] or KINDS[def.metric] or "quests",
 				text = Facts.questText(def),
 				amber = Facts.questAmber(State.me, def.amber),
 				state = if slot.claimed then "claimed" elseif done then "ready" else "open",
@@ -349,12 +352,12 @@ local function daily(ctx: Window.Context)
 
 	-- What pays by itself, so there is nothing to press.
 	ctx.later(function()
-		Art.section("More every day", Theme.tones.honey.face, { LayoutOrder = 2, Parent = listing })
+		Art.section("More every day", nil, { LayoutOrder = 2, Parent = listing })
 		local extras = Ui.frame({
 			LayoutOrder = 3,
-			Size = UDim2.new(1, 0, 0, rowHeight * 2 + 10),
+			Size = UDim2.new(1, 0, 0, rowHeight * 2 + GAP),
 			Parent = listing,
-		}, { Ui.list("y", 10) })
+		}, { Ui.list("y", GAP) })
 		local shown = ""
 		local function paint()
 			local mine = State.me.bonus
@@ -366,10 +369,9 @@ local function daily(ctx: Window.Context)
 			end
 			shown = now
 			Ui.clear(extras)
-			row(ctx, extras, {
+			row(extras, {
 				order = 1,
 				height = rowHeight,
-				tone = "berry",
 				icon = "flag",
 				text = "Capture a place",
 				amber = Bonus.FIRST_LAND,
@@ -377,10 +379,9 @@ local function daily(ctx: Window.Context)
 				note = if land then "Paid today!" else "Paid at once",
 			}).set(if land then 1 else 0, if land then "1 / 1" else "0 / 1")
 			local most = Bonus.drops.perDay
-			row(ctx, extras, {
+			row(extras, {
 				order = 2,
 				height = rowHeight,
-				tone = "honey",
 				icon = "amber",
 				text = "Run to the amber that falls on your land",
 				amber = 1,
@@ -395,7 +396,7 @@ end
 ---------------------------------------------------------------- hourly
 
 local function hourly(ctx: Window.Context)
-	local height = View.touch + 52
+	local height = View.touch + 30
 	local head = Ui.frame({ Size = UDim2.new(1, 0, 0, height), Parent = ctx.body })
 	local reset, listing, top = under(ctx, height)
 	ctx.tick(function()
@@ -404,7 +405,7 @@ local function hourly(ctx: Window.Context)
 		reset.TextColor3 = if left < 300 then Theme.tones.honey.light else Theme.textDim
 	end)
 	local tall =
-		math.clamp(math.floor((ctx.height - top - 34) / Hourly.COUNT), View.touch + 28, View.touch + 60)
+		math.clamp(math.floor((ctx.height - top - 20) / Hourly.COUNT) - GAP, View.touch + 24, View.touch + 40)
 	local bars: { Ui.Bar } = {}
 	local function paint()
 		local mine = State.me.hourly
@@ -416,9 +417,7 @@ local function hourly(ctx: Window.Context)
 		local all = Hourly.allDone(mine.slots)
 		local bonus = Facts.questAmber(State.me, Hourly.BONUS)
 		track(ctx, head, height, {
-			tone = "dew",
-			place = "hoard",
-			icon = "gift",
+			icon = "clock",
 			title = `All of them: +{bonus} Amber`,
 			done = done,
 			size = math.max(1, #mine.slots),
@@ -437,11 +436,11 @@ local function hourly(ctx: Window.Context)
 		for i, slot in mine.slots do
 			local def = Hourly.byId[slot.id]
 			if def then
-				bars[i] = row(ctx, listing, {
+				bars[i] = row(listing, {
 					order = i,
 					height = tall,
+					icon = def.icon,
 					tone = def.tone,
-					icon = if slot.arg then "m:" .. slot.arg else def.icon,
 					text = Facts.hourlyText(slot),
 					amber = Facts.questAmber(State.me, def.amber),
 					state = if slot.claimed then "claimed" elseif Hourly.done(slot) then "ready" else "open",
@@ -484,11 +483,8 @@ local function challenge(
 	width: number,
 	height: number
 ): Card
-	local tone = Theme.tones[c.tone]
 	local holder = Ui.frame({ Size = UDim2.fromOffset(width, height), Parent = parent })
 	local bar: Ui.Bar? = nil
-	local plate = math.min(92, height - 44)
-	local wide = width - plate - 34
 	local function state(): (number, number, number)
 		local waiting, amber = Challenges.waiting(State.me, c)
 		return State.me.challenges.claimed[c.id] or 0, waiting, amber
@@ -514,63 +510,48 @@ local function challenge(
 		local step = math.min(#c.steps, paid + math.max(1, waiting))
 		holder.LayoutOrder = (if ready then 0 elseif over then 2 else 1) * 100
 			+ table.find(Challenges.list, c) :: number
+		local PIP, foot, left = 12, if ready then 178 else 112, if View.compact then 92 else 104
 		local card = Ui.card({
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.paper:Lerp(tone.lip, if ready then 0.9 elseif over then 0.2 else 0.5),
+			BackgroundColor3 = Art.earth,
 			Parent = holder,
 		}, {
-			Ui.frame({
-				Position = UDim2.fromOffset(10, 10),
-				Size = UDim2.fromOffset(plate, plate),
-				BackgroundColor3 = Theme.white,
-			}, {
-				Ui.corner(18),
-				Ui.stroke(3),
-				Ui.gloss(tone.light, tone.face),
-				Art.rim(18, 3, 0.35) :: any,
-				Icons.at(
-					c.icon,
-					plate - 12,
-					{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 3 }
-				),
-			}) :: GuiObject,
+			Art.hole(c.icon, left - 14, height, if over then "stone" else c.tone) :: GuiObject,
 			Ui.fit(c.name, 27, {
-				Position = UDim2.fromOffset(plate + 22, 8),
-				Size = UDim2.fromOffset(wide, 30),
-			}, 3),
-			Ui.body(Facts.challengeText(c, step), 20, {
-				Position = UDim2.fromOffset(plate + 22, 38),
-				Size = UDim2.fromOffset(wide, 24),
+				Position = UDim2.fromOffset(left, 8),
+				Size = UDim2.new(1, -left - 28 - #c.steps * (PIP + 5), 0, 31),
+				TextColor3 = if over then Theme.textDim else Theme.text,
+			}) :: GuiObject,
+			Ui.body(Facts.challengeText(c, step), 21, {
+				Position = UDim2.fromOffset(left, 40),
+				Size = UDim2.new(1, -left - 12, 0, 26),
+				TextColor3 = Theme.textDim,
 			}),
 		})
-		-- a gem for each step: paid ones shine in the colour of the card, the ones to claim in gold
-		for i = 1, #c.steps do
-			local look =
-				Theme.tones[if i <= paid then c.tone elseif i <= paid + waiting then "honey" else "stone"]
+		for i = 1, #c.steps do -- a block for each step: paid ones light, the ones to claim amber
 			Ui.frame({
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(10 + plate * (i - 0.5) / #c.steps, height - 17),
-				Size = UDim2.fromOffset(13, 13),
-				Rotation = 45,
-				BackgroundColor3 = if i <= paid + waiting then look.light else look.lip,
-				ZIndex = 3,
+				Position = UDim2.new(1, -14 - (#c.steps - i + 1) * (PIP + 5), 0, 18),
+				Size = UDim2.fromOffset(PIP, PIP),
+				BackgroundColor3 = if i <= paid
+					then Theme.light
+					elseif i <= paid + waiting then Theme.amber
+					else Theme.paperEdge,
 				Parent = card,
-			}, { Ui.corner(3), Ui.stroke(2.5) })
+			})
 		end
-		local foot = if ready then 172 else 84
-		local b = Ui.bar(if ready then Theme.tones.honey.face else tone.face, {
+		local b = Art.meter(if ready then Theme.amber elseif over then Theme.soilLight else Theme.light, {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, plate + 22, 1, if ready then -(View.touch - 26) / 2 - 10 else -14),
-			Size = UDim2.fromOffset(wide - foot, 26),
+			Position = UDim2.new(0, left, 1, -14),
+			Size = UDim2.new(1, -left - foot - (if over then -84 else 0), 0, 34),
 			Parent = card,
-		}, 18)
+		})
 		bar = b
 		if ready then
 			Ui.button(`Claim {amber}`, "leaf", {
 				Name = "Glint",
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -10, 1, -10),
-				Size = UDim2.fromOffset(160, View.touch),
+				Position = UDim2.new(1, -10, 1, -8),
+				Size = UDim2.fromOffset(154, View.touch - (if View.compact then 6 else 0)),
 				TextSize = 25,
 				ZIndex = 4,
 				Parent = card,
@@ -579,47 +560,31 @@ local function challenge(
 					cheer(ctx, button, result.amber, `{c.name}: +{result.amber} Amber`)
 				end, "ClaimChallenges", c.id)
 			end)
-			Motion.drift(card, 16, 4, 0.22)
-		elseif over then
-			Icons.at("yes", 46, {
+		elseif not over then
+			local corner = Ui.frame({
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -14, 1, -6),
+				Position = UDim2.new(1, 0, 1, -8),
+				Size = UDim2.fromOffset(110, 34),
 				Parent = card,
 			})
-		else
-			Icons.at("amber", 34, {
-				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -44, 1, -9),
-				Parent = card,
-			})
-			Ui.fit(tostring(Challenges.AMBER[step]), 25, {
-				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -8, 1, -13),
-				Size = UDim2.fromOffset(34, 27),
-				Parent = card,
-			}, 3)
+			pay(corner, Challenges.AMBER[step], 10)
 		end
-		Art.dress(card, tone.face, width, height, {
-			sign = "•",
-			rim = if ready then 0.3 else 0.7,
-		})
 		self.set()
 	end
 	return self
 end
 
 local function lifetime(ctx: Window.Context)
-	local height = View.touch + 40
+	local height = View.touch + 30
 	local head = Ui.frame({ Size = UDim2.new(1, 0, 0, height), Parent = ctx.body })
 	local top = height + 10
-	local GAP = 10
-	local width = math.floor((ctx.width - 20 - GAP) / 2)
-	local tall = if View.compact then View.touch + 74 else 124
+	local width = math.floor((ctx.width - 22 - GAP) / 2)
+	local tall = if View.compact then View.touch + 70 else 126
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, top),
 		Size = UDim2.new(1, 0, 1, -top),
 		Parent = ctx.body,
-	}, { Ui.grid(UDim2.fromOffset(width, tall), GAP), Ui.pad(4, 4, 8, 4) })
+	}, { Ui.grid(UDim2.fromOffset(width, tall), GAP), Ui.pad(5, 5, 8, 5) })
 
 	local function paintHead()
 		Ui.clear(head)
@@ -631,9 +596,7 @@ local function lifetime(ctx: Window.Context)
 			paid += State.me.challenges.claimed[c.id] or 0
 		end
 		track(ctx, head, height, {
-			tone = "plum",
-			place = "court",
-			icon = "queens",
+			icon = "trophy",
 			title = if waiting > 0 then `{waiting} Amber waits for you!` else "Challenges for a lifetime",
 			done = paid,
 			size = steps,
@@ -714,24 +677,18 @@ return {
 	tabs = {
 		{
 			id = "daily",
-			tone = "leaf",
-			sign = "•",
 			label = "Daily",
 			icon = "quests",
 			mark = waiting(Facts.dailyClaims),
 		},
 		{
 			id = "hourly",
-			tone = "dew",
-			sign = "+",
 			label = "Hourly",
 			icon = "clock",
 			mark = waiting(Facts.hourlyClaims),
 		},
 		{
 			id = "challenges",
-			tone = "plum",
-			sign = "*",
 			label = "Challenges",
 			icon = "queens",
 			mark = waiting(Facts.challengeClaims),

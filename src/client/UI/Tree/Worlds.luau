@@ -6,6 +6,7 @@ local Model3D = require(script.Parent.Parent.Model3D)
 local Motion = require(script.Parent.Parent.Motion)
 local Theme = require(script.Parent.Parent.Theme)
 local Ui = require(script.Parent.Parent.Ui)
+local View = require(script.Parent.Parent.View)
 
 local CF, V = CFrame.new, Vector3.new
 local HALF = 5 -- the scenery camera sees y = -5..5
@@ -23,6 +24,7 @@ export type World = {
 	floor: Color3, -- and of one in use
 	trail: Color3, -- scent on it
 	ant: Color3,
+	specks: { count: number, seconds: number, colors: { Color3 } }, -- of light, rising
 	far: Layer,
 	near: Layer,
 }
@@ -30,8 +32,11 @@ export type World = {
 local function flat(color: Color3): Kit.Look
 	return { color = color, material = Enum.Material.Neon } -- unlit, like cut paper
 end
-local function egg(m: Model, x: number, y: number, z: number, wide: number, tall: number, color: Color3)
-	Kit.egg(m, CF(x, y, z), V(wide, tall, 0.4), flat(color))
+-- A lump with its corners cut off.
+local function lump(m: Model, x: number, y: number, z: number, wide: number, tall: number, color: Color3)
+	local cut = math.min(wide, tall) * 0.28
+	Kit.block(m, CF(x, y, z), V(wide - cut * 2, tall, 0.4), flat(color))
+	Kit.block(m, CF(x, y, z), V(wide, tall - cut * 2, 0.4), flat(color))
 end
 local function rod(m: Model, a: Vector3, b: Vector3, d: number, color: Color3)
 	Kit.limb(m, a, b, d, flat(color))
@@ -43,7 +48,7 @@ local function strata(m: Model, reach: number, random: Random, colors: { Color3 
 		local x = -reach - 2
 		while x < reach + 3 do
 			local wide = random:NextNumber(4, 8)
-			egg(m, x, y - 1.4, 12 - i, wide * 1.5, random:NextNumber(3.6, 5), color)
+			lump(m, x, y - 1.4, 12 - i, wide * 1.5, random:NextNumber(3.6, 5), color)
 			x += wide * 0.6
 		end
 	end
@@ -52,8 +57,8 @@ local function pebbles(m: Model, reach: number, random: Random, count: number, c
 	for _ = 1, count do
 		local x, y, d =
 			random:NextNumber(-reach, reach), random:NextNumber(-HALF, HALF), random:NextNumber(0.25, 0.7)
-		egg(m, x, y, 2, d * 1.3, d, color)
-		egg(m, x - d * 0.15, y + d * 0.18, 1.6, d * 0.6, d * 0.35, lit)
+		lump(m, x, y, 2, d * 1.3, d, color)
+		lump(m, x - d * 0.15, y + d * 0.18, 1.6, d * 0.6, d * 0.35, lit)
 	end
 end
 -- A root that wanders from `from` along `way`, thinner and thinner, with rootlets.
@@ -114,9 +119,11 @@ local function hexagon(m: Model, x: number, y: number, z: number, r: number, thi
 end
 
 local Worlds = {}
+-- Being learned looks the same in every nest, and like nothing else there.
+Worlds.busy = { light = rgb(126, 226, 246), face = rgb(44, 146, 196), lip = rgb(20, 66, 102) } :: Theme.Tone
 Worlds.list = {
 	Foraging = {
-		tone = Theme.tones.leaf,
+		tone = { light = rgb(180, 232, 92), face = rgb(80, 172, 62), lip = rgb(32, 92, 42) },
 		shape = "bloom",
 		icon = "m:leaves",
 		name = "The Root Garden",
@@ -126,6 +133,7 @@ Worlds.list = {
 		floor = rgb(134, 104, 58),
 		trail = rgb(214, 255, 120),
 		ant = rgb(34, 16, 16),
+		specks = { count = 10, seconds = 11, colors = { rgb(214, 255, 120), rgb(120, 226, 176) } },
 		far = function(m, reach, random)
 			strata(
 				m,
@@ -159,7 +167,7 @@ Worlds.list = {
 						0.2,
 						rgb(96, 132, 108)
 					)
-					egg(
+					lump(
 						m,
 						px + (i - 2) * 0.2,
 						-HALF + tall,
@@ -168,20 +176,22 @@ Worlds.list = {
 						0.62,
 						rgb(52, 158, 132)
 					)
-					egg(m, px + (i - 2) * 0.2 - 0.15, -HALF + tall + 0.12, 2.2, 0.4, 0.2, rgb(136, 236, 196))
+					lump(m, px + (i - 2) * 0.2 - 0.15, -HALF + tall + 0.12, 2.2, 0.4, 0.2, rgb(136, 236, 196))
 				end
 			end
 			for _ = 1, 9 do -- leaves pulled into the earth
 				local x, y = random:NextNumber(-reach, reach), random:NextNumber(-2.5, HALF)
 				local turn = random:NextNumber(0, math.pi)
 				local cf = CF(x, y, 1) * CFrame.Angles(0, 0, turn)
-				Kit.egg(m, cf, V(1.5, 0.66, 0.2), flat(rgb(66, 124, 56)))
-				Kit.egg(m, cf * CF(0, 0, -0.3), V(1.3, 0.09, 0.1), flat(rgb(122, 176, 84)))
+				for k, tall in { 0.24, 0.62, 0.86, 0.7, 0.4 } do
+					Kit.block(m, cf * CF(-0.66 + k * 0.24, 0, 0), V(0.25, tall, 0.2), flat(rgb(74, 140, 60)))
+				end
+				Kit.block(m, cf * CF(0, 0, -0.3), V(1.7, 0.1, 0.1), flat(rgb(122, 176, 84)))
 			end
 		end,
 	},
 	Swarm = {
-		tone = Theme.tones.berry,
+		tone = { light = rgb(255, 128, 92), face = rgb(222, 52, 56), lip = rgb(120, 20, 38) },
 		shape = "blade",
 		icon = "swarm",
 		name = "The War Burrow",
@@ -191,6 +201,11 @@ Worlds.list = {
 		floor = rgb(158, 62, 44),
 		trail = rgb(255, 176, 84),
 		ant = rgb(26, 6, 14),
+		specks = {
+			count = 16,
+			seconds = 5,
+			colors = { rgb(255, 150, 60), rgb(255, 84, 48), rgb(255, 214, 120) },
+		},
 		far = function(m, reach, random)
 			strata(
 				m,
@@ -242,17 +257,17 @@ Worlds.list = {
 						0.16,
 						rgb(120, 52, 44)
 					)
-					egg(m, at + side * 1.62, y + 1.88, 1.8, 0.42, 0.62, rgb(196, 92, 66))
+					lump(m, at + side * 1.62, y + 1.88, 1.8, 0.42, 0.62, rgb(196, 92, 66))
 				end
-				egg(m, at, y, 1.4, 1.5, 1.5, rgb(88, 22, 34))
-				egg(m, at, y, 1.1, 1.15, 1.15, rgb(150, 38, 46))
-				egg(m, at, y, 0.8, 0.42, 0.42, rgb(226, 118, 70))
+				lump(m, at, y, 1.4, 1.5, 1.5, rgb(88, 22, 34))
+				lump(m, at, y, 1.1, 1.15, 1.15, rgb(150, 38, 46))
+				lump(m, at, y, 0.8, 0.42, 0.42, rgb(226, 118, 70))
 			end
 			pebbles(m, reach, random, 14, rgb(214, 88, 40), rgb(255, 188, 96)) -- embers
 		end,
 	},
 	Colony = {
-		tone = Theme.tones.honey,
+		tone = { light = rgb(255, 220, 92), face = rgb(244, 154, 36), lip = rgb(156, 78, 18) },
 		shape = "cell",
 		icon = "queens",
 		name = "The Royal Nest",
@@ -262,6 +277,7 @@ Worlds.list = {
 		floor = rgb(206, 134, 40),
 		trail = rgb(255, 246, 170),
 		ant = rgb(48, 18, 12),
+		specks = { count = 12, seconds = 9, colors = { rgb(255, 236, 150), rgb(255, 186, 60) } },
 		far = function(m, reach, random)
 			strata(
 				m,
@@ -275,8 +291,8 @@ Worlds.list = {
 					if random:NextNumber() < 0.3 then
 						hexagon(m, x, y, 2, 1, 0.13, rgb(142, 86, 26))
 						if random:NextNumber() < 0.5 then
-							egg(m, x, y, 2.4, 1.5, 1.5, rgb(150, 86, 18))
-							egg(m, x - 0.25, y + 0.3, 2, 0.5, 0.34, rgb(230, 158, 50))
+							lump(m, x, y, 2.4, 1.5, 1.5, rgb(150, 86, 18))
+							lump(m, x - 0.25, y + 0.3, 2, 0.5, 0.34, rgb(230, 158, 50))
 						end
 					end
 				end
@@ -286,9 +302,9 @@ Worlds.list = {
 			for x = -reach, reach, 3.1 do -- lamps of amber on threads
 				local at, long = x + random:NextNumber(-0.8, 0.8), random:NextNumber(0.8, 3)
 				rod(m, V(at, HALF + 0.5, 4), V(at, HALF - long, 4), 0.07, rgb(160, 104, 40))
-				egg(m, at, HALF - long - 0.4, 3.4, 1.05, 1.3, rgb(170, 88, 18))
-				egg(m, at, HALF - long - 0.45, 3, 0.72, 0.95, rgb(246, 164, 40))
-				egg(m, at - 0.12, HALF - long - 0.25, 2.6, 0.24, 0.36, rgb(255, 236, 150))
+				lump(m, at, HALF - long - 0.4, 3.4, 1.05, 1.3, rgb(170, 88, 18))
+				lump(m, at, HALF - long - 0.45, 3, 0.72, 0.95, rgb(246, 164, 40))
+				lump(m, at - 0.12, HALF - long - 0.25, 2.6, 0.24, 0.36, rgb(255, 236, 150))
 			end
 			for x = -reach + 0.5, reach, 5.2 do -- heaps of eggs and gold dust
 				for i, at in
@@ -301,7 +317,7 @@ Worlds.list = {
 						V(0, 1.2, -0.6),
 					}
 				do
-					egg(
+					lump(
 						m,
 						x + at.X,
 						-HALF + 0.3 + at.Y,
@@ -310,7 +326,7 @@ Worlds.list = {
 						1.1,
 						if i > 3 then rgb(232, 196, 140) else rgb(186, 138, 84)
 					)
-					egg(m, x + at.X - 0.15, -HALF + 0.5 + at.Y, 2.4 + at.Z, 0.3, 0.42, rgb(255, 238, 200))
+					lump(m, x + at.X - 0.15, -HALF + 0.5 + at.Y, 2.4 + at.Z, 0.3, 0.42, rgb(255, 238, 200))
 				end
 			end
 			pebbles(m, reach, random, 12, rgb(196, 122, 30), rgb(255, 220, 110))
@@ -320,6 +336,7 @@ Worlds.list = {
 
 local EYE = CFrame.lookAt(V(0, 0, -HALF / math.tan(math.rad(Model3D.fov / 2))), Vector3.zero)
 local REST = 90 -- how much further than the view a layer reaches to each side, so it can slide
+local SWAY = 5
 
 -- Paints the wall behind the tunnels into `view`, `width` x `height`. Returns how to slide it when the view moves.
 function Worlds.wall(branch: string, view: Frame, width: number, height: number): (number, number) -> ()
@@ -356,17 +373,34 @@ function Worlds.wall(branch: string, view: Frame, width: number, height: number)
 		Name = "Haze",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = world.deep,
-		BackgroundTransparency = 0.52,
+		BackgroundTransparency = 0.68,
 		ZIndex = 1,
 		Parent = view,
 	})
-	return function(x: number, y: number)
-		for _, layer in layers do
+	local specks = world.specks
+	Motion.motes(
+		view,
+		specks.colors,
+		if View.compact then math.ceil(specks.count * 0.7) else specks.count,
+		specks.seconds
+	)
+	local spotX, spotY, clock = 0, 0, 0
+	local function place()
+		for i, layer in layers do
+			local sway = math.sin(clock * (0.35 + i * 0.12) + i) * SWAY * i -- it never stands quite still
 			layer.frame.Position = UDim2.fromOffset(
-				-REST - math.clamp(x * layer.share, -REST, REST),
-				-REST - math.clamp(y * layer.share, -REST, REST)
+				-REST - math.clamp(spotX * layer.share, -REST + SWAY * 2, REST - SWAY * 2) + sway,
+				-REST - math.clamp(spotY * layer.share, -REST, REST)
 			)
 		end
+	end
+	Motion.add(layers[1].frame, function(t)
+		clock = t
+		place()
+	end)
+	return function(x: number, y: number)
+		spotX, spotY = x, y
+		place()
 	end
 end
 return Worlds

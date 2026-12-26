@@ -797,6 +797,22 @@ local SHOTS = {
 	{ "shop_special", screen("shop", "special") },
 	{ "shop_decor", screen("shop", "decor") },
 	{ "shop_first", screen("shop", "foragers"), fresh(3) },
+	{
+		"shop_jump", -- a tap on the way to a shelf
+		function(w)
+			w.Bridge.open:Fire("shop", "barracks")
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Jump_Common"), "Activated")
+			w.h:advance(0.5, 1 / 30)
+		end,
+	},
+	{
+		"shop_saving", -- nothing on the shelves can be paid for
+		screen("shop"),
+		function(me)
+			me.sugar = 90
+		end,
+	},
 	{ "shop_codes", screen("shop", "codes") },
 	{ "sell", screen("sell") },
 	{ "sell_buildings", screen("sell", "buildings") },
@@ -1082,6 +1098,14 @@ local SHOTS = {
 		end,
 	},
 	{ "queens", screen("queens") },
+	{
+		"queens_rarity",
+		function(w)
+			screen("queens")(w)
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Uncommon"), "Activated")
+		end,
+	},
 	{
 		"queens_eggs",
 		screen("queens", "eggs"),
@@ -1446,6 +1470,30 @@ local SHOTS = {
 			me.shop.items = { { id = "crumb_pile", stock = 8 }, { id = "seed_cache", stock = 6 } }
 		end,
 	},
+	{
+		"admin",
+		screen("admin"),
+		function(me)
+			me.derived.admin = true
+		end,
+	},
+	{
+		"admin_server",
+		screen("admin", "server"),
+		function(me)
+			me.derived.admin = true
+		end,
+	},
+	{
+		"colony_next", -- everybody at home: the map says where to go
+		screen("colony", "map"),
+		function(me)
+			for _, army in me.armies do
+				army.target = nil
+			end
+		end,
+	},
+	{ "prestige_roadmap", screen("prestige", "roadmap"), rising(0.4, 2) },
 	{ "prestige_changes", screen("prestige", "changes"), rising(0.4, 2) },
 	{
 		"prestige_confirm",

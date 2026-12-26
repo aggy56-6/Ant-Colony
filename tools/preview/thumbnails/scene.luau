@@ -1180,6 +1180,124 @@ return function(h, env, set)
 			box(tree * C(0, 46 * tall, 0), V(46, 28, 46), leaf)
 			box(tree * C(0, 68 * tall, 0), V(32, 20, 32), Kit.shade(leaf, 0.18))
 		end
+	elseif set == "legion" then
+		-- round 6: rows of soldiers to the horizon, and the one who leads them
+		lawn(rgb(112, 190, 62))
+		for row = 0, 19 do
+			for i = -9 - row, 7 + row do
+				local x, z = i * 7 + (row % 2) * 3.5, 6 + row * 10
+				ant("army", "soldier", RED, 2.3, C(x, 0, z) * A(0, 0.1, 0), {
+					state = { moving = 1, gait = (row % 2) * 0.5 + 0.2, alert = 1 },
+					brow = 0.4,
+					eye = 1.6,
+					big = 1.25,
+					aim = V(4, 9, -90),
+					lod = if row > 3 then 3 else 1,
+				})
+			end
+		end
+		ant("hero", "soldier", RED, 6.6, C(-15, -1.5, -20) * A(0, 0.12, 0), {
+			state = { alert = 1 },
+			brow = 0.36,
+			browUp = 0.7,
+			mouth = "grin",
+			eye = 1.65,
+			big = 1.35,
+			part = 0.35,
+			chin = 0.2,
+			turn = 0.85,
+			tilt = -0.08,
+			aim = V(8, 12, -80),
+		})
+	elseif set == "tiny" then
+		-- round 6: one ant and one crumb in a very large, dark field
+		lawn(rgb(52, 84, 66))
+		ant(
+			"hero",
+			"worker",
+			RED,
+			2.1,
+			C(0, 0, 0) * A(0, 0.2, 0),
+			mood(SAD, { state = { crouch = 0.3 }, big = 1.45, feel = 0.35, aim = V(-8, 5, -40) })
+		)
+		crumb("hero", C(3.4, 0.7, -4) * A(0.05, 0.6, 0), 1.6)
+	elseif set == "towers" then
+		-- round 6: the same ant in front of everything it built
+		lawn(rgb(112, 190, 62))
+		for _, b in
+			{
+				{ "royal", "royal_hive", GOLD, -21, 26, 1.9, 0.1 },
+				{ "back", "elder_root", GREEN, 12, 50, 1.5, 0.1 },
+				{ "back", "stormglass_spire", BLUE, -58, 50, 1.6, 0 },
+				{ "back", "dream_hollow", PURPLE, -44, 8, 1.1, -0.2 },
+			}
+		do
+			local m = Buildings.build(b[2], b[3])
+			m:ScaleTo(b[6])
+			m:PivotTo(C(b[4], 0, b[5]) * A(0, b[7], 0))
+			m.Parent = group(b[1])
+		end
+		for row = 0, 1 do
+			for i = 0, 18 do
+				ant(
+					"army",
+					if (i + row) % 3 == 1 then "worker_leaf" else "worker_crumb",
+					RED,
+					1.7,
+					C(28 - i * 6 - row * 3, 0, -6 - row * 8) * A(0, 1.2, 0),
+					{ moving = 1, gait = i * 0.27 + row * 0.4, eye = 1.6, big = 1.2, aim = V(0, 6, -60) }
+				)
+			end
+		end
+		ant(
+			"hero",
+			"worker",
+			RED,
+			4.9,
+			C(9.5, -2, -32) * A(0, -0.05, 0),
+			mood(GLAD, { state = { cheer = 0.17 }, t = 0.1, crown = 0.85, feel = 0.45, aim = V(2, 14, -80) })
+		)
+	elseif set == "ladder" then
+		-- round 6: a guard, a wasp, the Giant Centipede, over the prices of the barracks they come from
+		ant(
+			"one",
+			"soldier",
+			RED,
+			4.6,
+			C(29, -3, -10) * A(0, -0.1, 0),
+			mood(GLAD, { state = {}, brow = -0.35, browUp = 0.9, eye = 1.7, aim = V(10, 12, -70) })
+		)
+		ant("two", "wasp", RED, 5.2, C(6.3, -1, -10) * A(0, 0.1, 0), {
+			state = { moving = 0, fly = true },
+			brow = 0.35,
+			mouth = "grin",
+			eye = 1.6,
+			big = 1.35,
+			turn = 0.7,
+			aim = V(4, 13, -70),
+		})
+		ant("three", "centipede", RED, 7, C(-22, -8.5, 6) * A(0, 0.2, 0), {
+			state = { attack = 0.28 },
+			brow = 0.4,
+			mouth = "grit",
+			eye = 1.55,
+			pupil = 0.8,
+			big = 1.3,
+			turn = 0.6,
+			aim = V(4, 14, -70),
+		})
+	elseif set == "first" then
+		-- round 6: Primordia, the only Titan among the queens
+		ant("hero", "primordia", RED, 6, C(-13, -6, 0) * A(0, -0.12, 0), {
+			queen = 0.8,
+			brow = 0.3,
+			browUp = 0.72,
+			eye = 1.5,
+			mouth = "grin",
+			big = 1.3,
+			turn = 0.85,
+			aim = V(8, 16, -80),
+		})
 	elseif set == "iconbroke" or set == "iconking" then
 		-- one face, made twice: the two halves meet in the picture
 		local king = set == "iconking"
@@ -1259,6 +1377,227 @@ return function(h, env, set)
 			turn = 0.9,
 			aim = V(0, 2, -14),
 		})
+	elseif set == "city" then
+		-- round 7: the whole plot from above its front edge, and the worker who shows it to you
+		lawn(rgb(104, 168, 62))
+		Kit.block(
+			group("ground"),
+			C(0, 0.1, 62),
+			V(212, 0.8, 172),
+			flat(rgb(150, 96, 58), { material = g.Enum.Material.Ground })
+		)
+		for i = 0, 3 do -- the lanes the workers walk
+			Kit.block(
+				group("ground"),
+				C(0, 0.4, ({ -14, 29, 72, 115 })[i + 1]),
+				V(208, 0.8, 13),
+				flat(rgb(222, 176, 112), { material = g.Enum.Material.Ground })
+			)
+		end
+		local rows = {
+			-- z, size, { building, x, colour }
+			{ 8, 1.35, { "berry_patch", 78 }, { "honeypot_vault", 54 }, { "queens_court", 0 } },
+			{ 8, 1.35, { "mushroom_block", -27 }, { "war_table", -53 }, { "crumb_pile", -80 } },
+			{ 50, 1.5, { "toadstool", 88 }, { "spiral_mound", 61 }, { "rainbow_falls", 32 } },
+			{ 50, 1.5, { "crystal_grotto", -36 }, { "pinecone_spire", -64 }, { "soldier_den", -92 } },
+			{ 92, 1.7, { "wasp_nest", 92 }, { "sunstone_forge", 62 }, { "elder_root", 27, GREEN } },
+			{ 92, 1.7, { "stormglass_spire", -30, BLUE }, { "dream_hollow", -62, PURPLE } },
+			{ 92, 1.7, { "pollen_hive", -94 } },
+		}
+		for _, row in rows do
+			for i = 3, #row do
+				local m = Buildings.build(row[i][1], row[i][3] or RED)
+				m:ScaleTo(row[2])
+				m:PivotTo(C(row[i][2], 0.5, row[1]) * A(0, (row[i][2] % 5) * 0.06 - 0.12, 0))
+				m.Parent = group("back")
+			end
+		end
+		local hive = Buildings.build("royal_hive", GOLD)
+		hive:ScaleTo(1.75)
+		hive:PivotTo(C(-1, 0.5, 50))
+		hive.Parent = group("royal")
+		for lane, z in { -14, 29, 72 } do
+			local way = if lane % 2 == 0 then -1 else 1
+			for i = 0, 17 do
+				ant(
+					"army",
+					if (i + lane) % 3 == 1 then "worker_leaf" else "worker_crumb",
+					RED,
+					2.1,
+					C(98 - i * 11.6 + (i * 7 % 5) * 0.6, 0.8, z + math.sin(i * 1.9) * 1.6)
+						* A(0, way * 1.05, 0),
+					{
+						moving = 1,
+						gait = i * 0.27 + lane * 0.4,
+						eye = 1.6,
+						big = 1.25,
+						turn = 0.4,
+						aim = V(0, 50, -120),
+						lod = 3,
+					}
+				)
+			end
+		end
+		ant(
+			"hero",
+			"worker",
+			RED,
+			7.2,
+			C(27, 17, -62) * A(-0.05, -0.18, 0),
+			mood(GLAD, {
+				state = { cheer = 0.17 },
+				t = 0.1,
+				feel = 0.5,
+				aim = V(8, 46, -130),
+			})
+		)
+	elseif set == "siege" then
+		-- round 7: Acorn Camp as the overhead view shows it. The blue colony (the player's: blue discs and a gem) breaks in
+		local World, Flag = find("Models/World"), find("Models/Flag")
+		local Territories = find("Config/Territories")
+		local def = Territories.byId.twig_1
+		-- the yard round the camp, turned so that the path from the player's mound comes in from the left
+		local yard = g.Instance.new("Folder")
+		World.build(yard)
+		local camp = C(-25, 0, 2)
+		local place = camp * A(0, math.pi / 2 + 0.24, 0) * World.Layout.frame(def):Inverse()
+		for _, part in yard:GetDescendants() do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				local reach = if part.Size.Magnitude > 400 then 1e9 else 190
+				if
+					((part.Position - def.position) * V(1, 0, 1)).Magnitude
+					< reach + part.Size.Magnitude / 2
+				then
+					local top = part.Parent
+					while top.Parent ~= yard do
+						top = top.Parent
+					end
+					part.CFrame = place * part.CFrame
+					part.Parent =
+						group(if top.Name == "Lawn" or top.Name == "Lanes" then "ground" else "place")
+				end
+			end
+		end
+		local eye = V(0, 92, -58) -- as in shots.mjs
+		local tones = { mine = rgb(20, 110, 255), foe = rgb(235, 24, 24) } -- World/Sides
+		local function glow(color)
+			return flat(color, { material = g.Enum.Material.Neon, shadow = false })
+		end
+		-- the ring that fills as the camp changes hands
+		Kit.ring(camp * C(0, 0.75, 0), 24, def.radius, function(i, spot)
+			local w = 2 * math.pi * def.radius / 24 * 0.86
+			Kit.block(group("ring"), spot, V(w, 0.3, 2.6), glow(if i > 13 then tones.mine else tones.foe))
+		end)
+		local flag = Flag.build(RED, "mandible", 34)
+		flag.setRaised(0.72)
+		flag.model:PivotTo(camp * C(-2, 0, 11) * A(0, -0.1, 0))
+		flag.model.Parent = group("flag")
+
+		-- one soldier with its disc, its health and, on the player's side, the gem. turn > 0 faces right
+		local function fighter(side, key, scale, x, z, turn, hp, o)
+			o = o or {}
+			local mine = side == "mine"
+			local up = o.up or 0
+			local root = C(x, 0.8 + up, z) * A(0, turn, 0) * (o.lean or g.CFrame.identity)
+			o.brow = o.brow or 0.38
+			o.browUp = o.browUp or 0.72
+			o.eye = o.eye or 1.65
+			o.big = o.big or 1.4
+			o.turn = o.turn or 0.55
+			o.team = o.team or (if mine then 0.64 else 0.3)
+			o.aim = o.aim or V(x - math.sign(turn) * 26, 46, -74)
+			local rig = ant(o.group or side, key, if mine then BLUE else RED, scale, root, o)
+			local wide = 4.6 * scale
+			Kit.cylinder(
+				group("discs"),
+				C(x, 0.7, z),
+				0.12,
+				wide,
+				flat(tones[side], { transparency = 0.3, shadow = false })
+			)
+			local head = V(x, rig.height + 0.8 + up, z)
+			local to = eye.Unit
+			local board = g.CFrame.lookAt(head + V(0, scale * 0.9, 0), head + V(0, scale * 0.9, 0) + to)
+			if hp then
+				local w, h = 2.7 * scale ^ 0.9, 0.55 * scale ^ 0.9
+				Kit.block(
+					group("bars"),
+					board,
+					V(w + 0.24 * scale, h + 0.24 * scale, 0.05),
+					glow(rgb(20, 14, 18))
+				)
+				Kit.block(
+					group("bars"),
+					board * C(w * (1 - hp) / 2, 0, -0.1),
+					V(w * hp, h, 0.05),
+					glow(tones[side])
+				)
+			end
+			if mine then
+				local gem = 0.75 * scale ^ 0.85
+				Kit.block(
+					group("bars"),
+					board * C(0, 0.95 * scale, 0) * A(0, 0, math.pi / 4),
+					V(gem, gem, gem * 0.4),
+					flat(rgb(70, 160, 255))
+				)
+			end
+			return rig
+		end
+		-- the two who meet in the middle
+		fighter("mine", "soldier", 5.4, 1, -9, 0.9, 0.8, {
+			state = { attack = 0.3, alert = 1 },
+			mouth = "grin",
+			part = 0.35,
+			chin = 0.2,
+			turn = 0.7,
+			group = "lead",
+		})
+		fighter("foe", "soldier", 5, -27, -9, -0.9, 0.35, {
+			state = { attack = 0.1, alert = 1 },
+			mouth = "gasp",
+			brow = -0.3,
+			browUp = 0.85,
+			pupil = 0.7,
+			part = 0.4,
+			turn = 0.7,
+			group = "lead",
+		})
+		-- the others who fight
+		local rows = {
+			{ "mine", "soldier", 3, 2, 14, 1.1, 0.7 },
+			{ "foe", "ant", 3.2, -9, 19, -1, 0.4 },
+			{ "mine", "soldier", 3, -9, -27, 1, 0.6 },
+			{ "foe", "ant", 3.2, -24, -30, -0.9, 0.3 },
+			{ "foe", "soldier", 3, -43, 12, -0.9, 0.9 },
+			{ "foe", "ant", 3.2, -51, -8, -0.9, 0.75 },
+		}
+		for i, r in rows do
+			fighter(
+				r[1],
+				r[2],
+				r[3],
+				r[4],
+				r[5],
+				r[6],
+				r[7],
+				{ state = { attack = 0.12 * (i % 3 + 1), alert = 1 } }
+			)
+		end
+		-- the column on the path
+		for i = 0, 11 do
+			local along, side = 21 + math.floor(i / 2) * 11.5, if i % 2 == 0 then 1 else -1
+			fighter(
+				"mine",
+				if i == 6 then "beetle" else "soldier",
+				if i == 6 then 3 else 2.7,
+				along + (i * 5 % 3) * 0.6,
+				-2.5 - (along - 14) * 0.24 + side * 4.8,
+				1.15,
+				nil,
+				{ state = { moving = 1, gait = i * 0.37, alert = 1 } }
+			)
+		end
 	end
 	return out
 end

@@ -168,7 +168,6 @@ function Model3D.view(model: Model, options: Options?, props: Ui.Props?): Frame
 		front.ImageColor3 = Color3.new()
 	end
 	if o.corner then
-		Ui.corner(o.corner).Parent = front
 	end
 	table.insert(cameras, fill(front, model, cf))
 	local spin = o.spin

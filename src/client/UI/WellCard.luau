@@ -63,16 +63,14 @@ local function build(): Card
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 14),
 		Size = UDim2.fromOffset(WIDE, TALL),
-		BackgroundColor3 = Theme.soilDark,
-		BackgroundTransparency = 0.18,
 		Parent = root,
-	}, { Ui.corner(22), Ui.stroke(4, Theme.tones.honey.face) })
+	}, { Ui.slab(Theme.ink, 9) })
 	Ui.fit("Shop luck for everyone here", 25, {
 		Name = "Title",
 		Position = UDim2.fromOffset(18, 8),
 		Size = UDim2.fromOffset(WIDE - 190, 32),
 		Parent = plate,
-	}, 3)
+	})
 	local time = Ui.label("", 22, {
 		Name = "Time",
 		AnchorPoint = Vector2.new(1, 0),
@@ -80,14 +78,15 @@ local function build(): Card
 		Size = UDim2.fromOffset(160, 32),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = plate,
-	}, 3)
-	local percent = Ui.title("+0%", 54, "gold", {
+	})
+	local percent = Ui.fit("+0%", 54, {
+		TextColor3 = Theme.amber,
 		Name = "Luck",
 		Position = UDim2.fromOffset(14, 42),
 		Size = UDim2.fromOffset(170, 62),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = plate,
-	}, 5)
+	})
 	local size = Instance.new("UIScale")
 	size.Parent = percent
 	local bar = Ui.bar(Theme.tones.honey.face, {
@@ -102,7 +101,7 @@ local function build(): Card
 		Size = UDim2.new(1, -36, 0, 32),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = plate,
-	}, 2.5)
+	})
 
 	-- below: one big button for each currency, and what is left to throw
 	local tall = if View.compact then View.touch + 6 else 74
@@ -238,7 +237,7 @@ function WellCard.landed(big: boolean)
 	if c and not Motion.still() then
 		c.pop.kick(if big then 7 else 3)
 		if big then
-			Motion.burst(c.percent, Theme.spark, 20)
+			Motion.burst(c.percent, Theme.spark)
 		end
 	end
 end

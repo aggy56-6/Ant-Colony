@@ -62,10 +62,10 @@ return function(h, player, touch)
 			}
 			local text = node.text
 			if text and text:find("[%w\195-\223]") and seen * (1 - get(inst, "TextTransparency")) > 0.1 then
-				local pad, size, face = node.pad, node.size, node.face
+				local pad, size = node.pad, node.size
 				local iw, ih = w - pad[1] - pad[3], h_ - pad[2] - pad[4]
 				local wraps = get(inst, "TextWrapped") or get(inst, "TextScaled")
-				local lines, wide = TextFit.lines(text, size, if wraps then iw else math.huge, face)
+				local lines, wide = TextFit.lines(text, size, if wraps then iw else math.huge)
 				local limit = node.UITextSizeConstraint
 				local fits = limit ~= nil and limit.Name == "Fit"
 				if size < least then
@@ -74,7 +74,7 @@ return function(h, player, touch)
 				end
 				if not node.auto:find("X") and node.auto ~= "XY" and not fits then
 					if wraps then
-						local safe, word = TextFit.lines(text, size, iw * SAFE_WIDE, face)
+						local safe, word = TextFit.lines(text, size, iw * SAFE_WIDE)
 						if word > iw * SAFE_WIDE then
 							say("broken", string.format("%.0f of %.0fpx", word, iw), text)
 						elseif not node.auto:find("Y") then

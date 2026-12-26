@@ -162,7 +162,7 @@ return {
 		t.eq(#c.data.digQueue, 0)
 		t.eq(c.data.amber, 0)
 		buy(h, Shop, "finish_dig")
-		t.eq(c.data.amber, 27, "9 Robux made good")
+		t.eq(c.data.amber, 45, "15 Robux made good")
 		for _, def in h:shared("Config/Research").list do
 			if #def.requires == 0 then
 				t.ok(h:request(p, "StartResearch", def.id))
@@ -197,7 +197,7 @@ return {
 		t.ok(h:request(p, "PickUp", uid))
 		t.eq(buy(h, Shop, "finish_dig"), "PurchaseGranted")
 		t.eq(c.data.inventory.soldier_den, 1)
-		t.eq(c.data.amber, 27)
+		t.eq(c.data.amber, 45)
 		h:assertClean()
 	end,
 }

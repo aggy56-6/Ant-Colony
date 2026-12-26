@@ -42,7 +42,7 @@ local function boot(before, viewport)
 	end
 	return w
 end
-local HELP = "Not sure what to do? Tap Help!"
+local HELP = "Not sure what to do? Tap More, then Help!"
 
 return {
 	["the Help button is there from the start and opens the lessons"] = function(t)
@@ -74,8 +74,12 @@ return {
 			w.h:fire(t.ok(hud:FindFirstChild(name, true), name), "Activated")
 			w.h:advance(0.4)
 		end
-		local badge = hud.Left.MoreButton:FindFirstChild("Badge", true)
-		t.eq(badge.Visible and badge:FindFirstChildWhichIsA("TextLabel").Text, "2", "two crafts are done")
+		local badge = hud:FindFirstChild("MoreButton", true):FindFirstChild("Badge", true)
+		t.eq(
+			badge.Visible and badge:FindFirstChildWhichIsA("TextLabel").Text,
+			"3",
+			"two crafts are done, and a day's gift waits"
+		)
 		t.eq(hud:FindFirstChild("Craft", true), nil, "not even built")
 		for _, name in { "Queens", "Index", "Craft", "Allies", "Clan", "Settings", "Help" } do
 			press("MoreButton")
@@ -114,12 +118,7 @@ return {
 			return n
 		end
 		w.World = w.h:serverModule("World")
-		local chips = nil
-		for _, d in hud.Wallet:GetDescendants() do
-			chips = chips
-				or d:IsA("UIListLayout") and d.FillDirection.Name == "Horizontal" and d.Parent
-				or nil
-		end
+		local chips = hud.Chips
 		t.eq(count(chips), 2)
 		t.eq(count(hud.Gifts), 1)
 		local card = w.h:env("client", w.player).genv.Instance.new("ScreenGui")
@@ -174,7 +173,7 @@ return {
 		for _, size in { roblox.Vector2.new(667, 375), roblox.Vector2.new(1920, 1080) } do
 			local w = boot(nil, size)
 			local hud = w.gui.Hud.Root.Hud
-			local tile = t.ok(hud.Left:FindFirstChild("Prestige", true))
+			local tile = t.ok(hud.Wall:FindFirstChild("Prestige", true))
 			t.eq(tile.Visible, false, "not among the first things")
 			w.colony:set({ "stats", "play" }, 720)
 			w.colony:set({ "stats", "earn" }, 1.2e9)
@@ -182,7 +181,6 @@ return {
 			t.eq(tile.Visible, true)
 			local way = tile:FindFirstChild("Way", true)
 			t.eq(way.Text, "24%")
-			t.near(tile:FindFirstChild("Fill", true).Size.X.Scale, 0.24, 0.001)
 			w.h:fire(tile, "Activated")
 			w.h:advance(0.6)
 			local words = {}
@@ -193,7 +191,7 @@ return {
 			end
 			local all = table.concat(words, "|")
 			t.ok(all:find("You start over, but stronger.", 1, true), all)
-			t.ok(all:find("1.2B / 5B Sugar (24%)", 1, true), all)
+			t.ok(all:find("1.2B|of 5B Sugar", 1, true), all)
 			t.ok(
 				w.gui.Windows:FindFirstChild("Perk3", true)
 					and not w.gui.Windows:FindFirstChild("Perk4", true)
@@ -202,7 +200,6 @@ return {
 			w.colony:set({ "stats", "earn" }, 5e9)
 			w.h:advance(0.6)
 			t.eq(way.Text, "Ready!")
-			t.ok(hud.Goal:FindFirstChild("Why", true).Parent:FindFirstChild("TextLabel"))
 			local said = false
 			for _, d in hud.Goal:GetDescendants() do
 				said = said or d:IsA("TextLabel") and d.Text == "Prestige now!"

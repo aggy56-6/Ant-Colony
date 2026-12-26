@@ -13,6 +13,7 @@ local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local Calm = require(Client.Calm)
 local State = require(Client.State)
+local HudParts = require(script.Parent.HudParts)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
@@ -28,7 +29,7 @@ export type Over = {
 	goal: number,
 	top: { Types.RainRow },
 }
-local WIDE, TALL = 430, 120
+local WIDE, TALL = 372, 150
 local SHOUT = 2.2 -- seconds
 local STAY = 14 -- seconds the card at the end waits to be closed
 local MEDALS = { "1st", "2nd", "3rd" }
@@ -72,86 +73,80 @@ local function build(): Showing
 		{ Name = "Root", Size = UDim2.fromScale(1 / View.scale, 1 / View.scale), Parent = gui },
 		{ zoom }
 	)
-	local top = (if View.compact then 238 else 262) -- under the next goal
+	-- at the left, under what runs out: the middle stays free for the rain itself
+	local measures = HudParts.measure()
+	local top = measures.ceiling + (if View.compact then 92 else 64)
 	local card = Ui.frame({
 		Name = "Card",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, top),
+		Position = UDim2.fromOffset(14, top),
 		Size = UDim2.fromOffset(WIDE, TALL),
-		BackgroundColor3 = Theme.soilDark,
-		BackgroundTransparency = 0.2,
 		Parent = layer,
-	}, { Ui.corner(18), Ui.stroke(4, Theme.tones.honey.face) })
+	}, { Ui.slab(Theme.ink, 7) })
 	Icons.view("token", { -- not a gem: these are tokens, and become Amber only at the end
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(18, 32),
-		Size = UDim2.fromOffset(76, 76),
+		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.fromOffset(46, 46),
 		ZIndex = 3,
 		Parent = card,
 	}, 0.08)
 	local pop = Instance.new("UIScale")
-	local own = Ui.title("0", 40, "gold", {
+	local own = Ui.fit("0", 38, {
 		Name = "Own",
-		Position = UDim2.fromOffset(58, 6),
-		Size = UDim2.fromOffset(100, 46),
+		Position = UDim2.fromOffset(62, 8),
+		Size = UDim2.fromOffset(116, 42),
+		TextColor3 = Theme.light,
 		Parent = card,
-	}, 4)
+	})
 	pop.Parent = own
 	local combo = Ui.label("", 24, {
 		Name = "Combo",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromOffset(-64, 74),
-		Size = UDim2.fromOffset(60, 30),
-		TextColor3 = Theme.spark,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		Position = UDim2.fromOffset(184, 14),
+		Size = UDim2.fromOffset(80, 30),
+		TextColor3 = Theme.amber,
 		Parent = card,
-	}, 3)
-	local time = Ui.label("", 26, {
+	})
+	local time = Ui.label("", 24, {
 		Name = "Time",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 13),
-		Size = UDim2.fromOffset(66, 32),
+		Size = UDim2.fromOffset(90, 32),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = card,
-	}, 3)
-	local fill = Ui.frame(
-		{ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.tones.honey.face },
-		{ Ui.round() }
-	)
+	})
+	local fill = Ui.frame({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.rust })
 	local goal = Ui.label("", 18, {
 		Name = "Goal",
 		Position = UDim2.fromOffset(4, 0),
 		Size = UDim2.new(1, -8, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 3,
-	}, 2.5)
+	})
 	Ui.frame({
 		Name = "Bar",
-		Position = UDim2.fromOffset(164, 15),
-		Size = UDim2.fromOffset(180, 28),
-		BackgroundColor3 = Theme.ink,
+		Position = UDim2.fromOffset(12, 56),
+		Size = UDim2.new(1, -24, 0, 26),
+		BackgroundColor3 = Theme.paperEdge,
 		Parent = card,
-	}, { Ui.round(), Ui.stroke(2), fill, goal })
-	local best = Ui.label("", 19, {
+	}, { fill :: GuiObject, goal })
+	local best = Ui.fit("", 18, {
 		Name = "Best",
-		Position = UDim2.fromOffset(14, 57),
-		Size = UDim2.new(1, -28, 0, 28),
-		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(12, 88),
+		Size = UDim2.new(1, -24, 0, 26),
+		TextColor3 = Theme.textDim,
 		Parent = card,
-	}, 2.5)
-	local worth = Ui.fit("", 20, {
+	})
+	local worth = Ui.fit("", 19, {
 		Name = "Worth",
-		Position = UDim2.fromOffset(14, 86),
-		Size = UDim2.new(1, -28, 0, 28),
-		TextColor3 = Theme.spark,
-		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(12, 116),
+		Size = UDim2.new(1, -24, 0, 26),
+		TextColor3 = Theme.amber,
 		Parent = card,
-	}, 2.5)
+	})
 	local shoutPop = Instance.new("UIScale")
-	local shout = Ui.title("", 58, "gold", {
+	local shout = Ui.fit("", 58, {
+		TextColor3 = Theme.light,
 		Name = "Shout",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, top + TALL + 52),
+		Position = UDim2.new(0.5, 0, 0, measures.ceiling + measures.goal + 90),
 		Size = UDim2.fromOffset(760, 70),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,
@@ -190,13 +185,13 @@ local function write(s: Showing)
 	s.combo.Text = if streak >= 5 then `x{streak}` else ""
 	local left = math.max(0, ends - Clock.now())
 	s.time.Text = Format.time(left)
-	s.time.TextColor3 = if left < 32 then Theme.spark else Theme.white
+	s.time.TextColor3 = if left < 32 then Theme.bad else Theme.light
 	local rain = State.world.rain
 	if rain then
 		local done = rain.total >= rain.goal
 		s.fill.Size = UDim2.fromScale(math.clamp(rain.total / rain.goal, 0, 1), 1)
 		s.fill.Visible = rain.total > rain.goal * 0.05
-		s.fill.BackgroundColor3 = if done then Theme.tones.leaf.face else Theme.tones.honey.face
+		s.fill.BackgroundColor3 = if done then Theme.tones.leaf.face else Theme.rust
 		s.goal.Text = if done then `Goal! +{Rain.pay.bonus} Amber` else `Yard {rain.total}/{rain.goal}`
 		s.names.Text = if #rain.top > 0 then names(rain.top) else "Run over the tokens!"
 	end
@@ -269,7 +264,7 @@ end
 function RainCard.result(layer: Instance, over: Over)
 	local reached = over.total >= over.goal
 	local body, footer, close = Popups.dialog(layer, "Amber Rain", "amber", 238)
-	local function big(icon: string?, name: string, x: number, flow: string): TextLabel
+	local function big(icon: string?, name: string, x: number, color: Color3): TextLabel
 		if icon then
 			Icons.view(icon, {
 				AnchorPoint = Vector2.new(1, 0.5),
@@ -284,18 +279,19 @@ function RainCard.result(layer: Instance, over: Over)
 			Size = UDim2.new(0.5, -20, 0, 28),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
-		}, 2.5)
-		return Ui.title("0", 58, flow, {
+		})
+		return Ui.fit("0", 58, {
+			TextColor3 = color,
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(x, if icon then 20 else 0, 0, 10),
 			Size = UDim2.new(0.5, if icon then -120 else -20, 0, 62),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
-		}, 5)
+		})
 	end
-	local coins = big("token", "Tokens", 0.25, "silver")
+	local coins = big("token", "Tokens", 0.25, Theme.light)
 	coins.Name = "Tokens"
-	local gems = big("amber", "Amber", 0.75, "gold")
+	local gems = big("amber", "Amber", 0.75, Theme.amber)
 	gems.Name = "Gems"
 	Ui.label("=", 44, {
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -303,7 +299,7 @@ function RainCard.result(layer: Instance, over: Over)
 		Size = UDim2.fromOffset(40, 50),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = body,
-	}, 3.5)
+	})
 	Ui.label(
 		if reached and over.bonus > 0
 			then `The yard reached its goal: +{over.bonus} Amber`
@@ -328,7 +324,7 @@ function RainCard.result(layer: Instance, over: Over)
 			TextColor3 = if row.id == me then Theme.spark else Theme.white,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
-		}, 2.5)
+		})
 	end
 	coins.Text = Format.commas(over.tokens)
 	task.spawn(function()
@@ -344,7 +340,7 @@ function RainCard.result(layer: Instance, over: Over)
 			end
 			if share >= 1 then
 				coins.Text = Format.commas(over.tokens)
-				Motion.burst(gems, Theme.spark, 30)
+				Motion.burst(gems, Theme.spark)
 			end
 		end)
 	end)

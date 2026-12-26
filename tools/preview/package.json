@@ -1,1 +1,1 @@
-{"name":"ant-preview","private":true,"type":"module","dependencies":{"@fontsource/fredoka-one":"^5.3.1","@fontsource/nunito":"^5.3.1","three":"^0.170.0"}}
+{"name":"ant-preview","private":true,"type":"module","dependencies":{"@fontsource/denk-one":"^6.0.0","@fontsource/fredoka-one":"^5.3.1","@fontsource/nunito":"^5.3.1","@fontsource/oswald":"^6.0.0","@fontsource/roboto-condensed":"^6.0.0","@fontsource/sarpanch":"^6.0.0","three":"^0.170.0"}}

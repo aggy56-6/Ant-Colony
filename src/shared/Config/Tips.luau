@@ -89,9 +89,9 @@ Tips.list = {
 		again = "E",
 		icon = "help",
 		text = {
-			mouse = "Not sure what to do? Press Help!",
-			touch = "Not sure what to do? Tap Help!",
-			gamepad = "Not sure what to do? Choose Help!",
+			mouse = "Not sure what to do? Press More, then Help!",
+			touch = "Not sure what to do? Tap More, then Help!",
+			gamepad = "Not sure what to do? Choose More, then Help!",
 		},
 		learn = { "help" },
 		ready = function(me, seen)
@@ -177,9 +177,9 @@ Tips.list = {
 		code = "f",
 		icon = "worker",
 		text = {
-			mouse = "Click Workers to hear if your foragers need more hands",
-			touch = "Tap Workers to hear if your foragers need more hands",
-			gamepad = "Choose Workers to hear if your foragers need more hands",
+			mouse = "Click your workers to hear if your foragers need more hands",
+			touch = "Tap your workers to hear if your foragers need more hands",
+			gamepad = "Choose your workers to hear if your foragers need more hands",
 		},
 		learn = { "workers" }, -- a walkthrough teaches it
 		mark = "count:workers",
@@ -387,7 +387,7 @@ Tips.list = {
 		icon = "queens",
 		text = {
 			mouse = "Click the top of the leaderboard to fold it away",
-			touch = "Tap the crown to see everyone's Power",
+			touch = "See everyone's Power: More, then Colonies",
 			gamepad = "Choose the top of the leaderboard to fold it away",
 		},
 		learn = { "ranking" },

@@ -74,9 +74,6 @@ local function read(inst): Node
 		if inst._class == "TextBox" and node.text == "" then
 			node.text = get(inst, "PlaceholderText")
 		end
-		node.face = if node.text and tostring(get(inst, "FontFace").Family):find("Nunito")
-			then "body"
-			else "display"
 		node.auto = get(inst, "AutomaticSize").Name
 	else
 		node.auto = "None"
@@ -96,7 +93,7 @@ local function letters(node: Node, w: number, h: number): number
 		return get(inst, "TextSize")
 	end
 	local limit = node.UITextSizeConstraint
-	return TextFit.size(node.text, w, h, if limit then limit.MaxTextSize else 100, node.face)
+	return TextFit.size(node.text, w, h, if limit then limit.MaxTextSize else 100)
 end
 
 local function baseSize(node: Node, pw: number, ph: number, q: number): (number, number)
@@ -241,7 +238,7 @@ function fill(node: Node, w: number, h: number, outer: number): (number, number)
 	if node.text and (ax or ay) then
 		local size = letters(node, iw / q, ih / q) * q
 		local wraps = get(node.inst, "TextWrapped") and not ax
-		local lines, wide = TextFit.lines(node.text, size, if wraps then iw else math.huge, node.face)
+		local lines, wide = TextFit.lines(node.text, size, if wraps then iw else math.huge)
 		w = if ax then math.max(w, wide + left + right) else w
 		h = if ay then math.max(h, lines * size + top + bottom) else h
 		iw, ih = w - left - right, h - top - bottom

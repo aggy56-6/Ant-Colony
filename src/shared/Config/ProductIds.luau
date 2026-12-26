@@ -25,8 +25,8 @@ return {
 		boost_speed_60 = 3751175394, -- Double Speed 1 hour, 9 Robux
 		boost_dig_15 = 3751175449, -- Double Digging 15 min, 5 Robux
 		boost_dig_60 = 3751175478, -- Double Digging 1 hour, 9 Robux
-		finish_dig = 3751175511, -- Finish Digging, 9 Robux
-		finish_research = 3751175564, -- Finish Research, 19 Robux
+		finish_dig = 3751175511, -- Finish Digging, 15 Robux
+		finish_research = 3751175564, -- Finish Research, 29 Robux
 		sugar_1 = 3751175655, -- Sugar Pinch, 5 Robux
 		sugar_2 = 3751175707, -- Sugar Pouch, 9 Robux
 		sugar_3 = 3751175754, -- Sugar Sack, 25 Robux
@@ -39,12 +39,12 @@ return {
 		amber_2000 = 3751176081, -- Amber Hoard, 279 Robux
 		building_common = 3751176144, -- Common Building, 5 Robux
 		building_uncommon = 3751176198, -- Uncommon Building, 9 Robux
-		building_rare = 3751176235, -- Rare Building, 19 Robux
-		building_epic = 3751176264, -- Epic Building, 39 Robux
-		building_legendary = 3751176305, -- Legendary Building, 79 Robux
-		building_mythic = 3751176350, -- Mythic Building, 149 Robux
-		building_secret = 3751176384, -- Secret Building, 249 Robux
-		building_divine = 3751176418, -- Divine Building, 399 Robux
-		building_titan = 3751176475, -- Titan Building, 599 Robux
+		building_rare = 3751176235, -- Rare Building, 49 Robux
+		building_epic = 3751176264, -- Epic Building, 99 Robux
+		building_legendary = 3751176305, -- Legendary Building, 199 Robux
+		building_mythic = 3751176350, -- Mythic Building, 399 Robux
+		building_secret = 3751176384, -- Secret Building, 749 Robux
+		building_divine = 3751176418, -- Divine Building, 1299 Robux
+		building_titan = 3751176475, -- Titan Building, 1999 Robux
 	},
 }

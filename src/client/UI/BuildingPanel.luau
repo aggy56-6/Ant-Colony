@@ -20,9 +20,9 @@ local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Facts = require(script.Parent.Facts)
-local Icons = require(script.Parent.Icons)
 local Kinds = require(script.Parent.Kinds)
 local Market = require(script.Parent.Market)
+local Marks = require(script.Parent.Marks)
 local Model3D = require(script.Parent.Model3D)
 local MutationTable = require(script.Parent.MutationTable)
 local Motion = require(script.Parent.Motion)
@@ -34,6 +34,7 @@ local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
 -- Buildings that are a door to a screen.
+local ARMIES = { "berry", "dew", "leaf", "plum" } -- each army has its own colour (Theme.tones), as on the Army screen
 local DOORS: { [string]: { text: string, screen: string, detail: string? } } = {
 	craft = { text = "Open workbench", screen = "craft" },
 	queens = { text = "Open court", screen = "queens" },
@@ -69,69 +70,49 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			Ui.list("y", 8),
 		}
 	)
-	local closing = Ui.button("X", "berry", {
+	local exit = if View.compact then 74 else 48
+	local closing = Ui.button("", "dew", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -2, 0, 0),
-		Size = UDim2.fromOffset(if View.compact then 74 else 48, if View.compact then 74 else 48),
-		TextSize = 28,
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(exit, exit),
 		ZIndex = 5,
 	}, function()
 		Bridge.selected:Fire(nil)
 	end)
-	local hero = Ui.frame(
-		{
-			LayoutOrder = 1,
-			Size = UDim2.new(1, 0, 0, HERO),
-			BackgroundColor3 = Theme.white,
-		},
-		{
-			Ui.corner(14),
-			Ui.stroke(3.5),
-			Ui.gradient(Ui.shade(color, 0.25), Ui.shade(color, -0.25)),
-			Art.stand(
-				Ui.shade(color, -0.2),
-				{ Position = UDim2.fromOffset(6, HERO - 32), Size = UDim2.fromOffset(106, 26) }
-			),
-			Model3D.building(def.id, Cards.colonyColor(), {
-				Position = UDim2.fromOffset(2, -6),
-				Size = UDim2.fromOffset(114, 108),
-				ZIndex = 3,
-			}, { zoom = 1.1, outline = 0.045 }),
-			Ui.fit(def.name, 29, {
-				Position = UDim2.fromOffset(120, 12),
-				Size = UDim2.new(1, -124 - (if View.compact then 78 else 52), 0, 34),
-				ZIndex = 3,
-			}, 3),
-			Ui.frame({
-				Position = UDim2.fromOffset(120, 54),
-				Size = UDim2.fromOffset(if View.compact then 98 else 112, 30),
-				BackgroundColor3 = Theme.ink,
-				BackgroundTransparency = 0.35,
-				ZIndex = 3,
-			}, {
-				Ui.round(),
-				Ui.fit(def.rarity, 21, {
-					Position = UDim2.fromOffset(8, 2),
-					Size = UDim2.new(1, -16, 1, -4),
-					TextColor3 = Ui.shade(color, 0.5),
-					TextXAlignment = Enum.TextXAlignment.Center,
-				}, 2),
-			}),
-			Kinds.tag(
-				def,
-				if View.compact then 98 else 126,
-				{ -- a phone's close button reaches down beside it
-					Position = UDim2.fromOffset(if View.compact then 223 else 238, 56),
-					ZIndex = 3,
-				}
-			),
-			closing.root,
-		} :: { any }
-	)
-	Art.dress(hero, color, width - 20, HERO, {
-		corner = 14,
-		light = Vector2.new(59 / (width - 20), 0.55),
-		rim = 0.4,
+	Marks.at("close", 20, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		ZIndex = 5,
+		Parent = closing.face,
+	})
+	local WIDE = 118 -- of the room it stands in
+	local hero = Ui.frame({ LayoutOrder = 1, Size = UDim2.new(1, 0, 0, HERO) }, {
+		Art.den(color, WIDE, HERO, 14, { ZIndex = 1 }) :: GuiObject,
+		Ui.frame({
+			Name = "Rarity",
+			Position = UDim2.fromOffset(0, HERO),
+			Size = UDim2.fromOffset(WIDE, 6),
+			BackgroundColor3 = color,
+		}),
+		Model3D.building(def.id, Cards.colonyColor(), {
+			Position = UDim2.fromOffset(4, -4),
+			Size = UDim2.fromOffset(WIDE - 8, HERO),
+			ZIndex = 3,
+		}, { zoom = 1.1 }),
+		Ui.fit(def.name, 29, {
+			Position = UDim2.fromOffset(WIDE + 14, 0),
+			Size = UDim2.new(1, -WIDE - 20 - exit, 0, 62),
+			TextColor3 = Theme.light,
+			TextWrapped = true,
+			ZIndex = 3,
+		}),
+		Ui.fit(`{def.rarity} {Kinds.of(def).name:lower()}`, 22, {
+			Position = UDim2.fromOffset(WIDE + 14, 72),
+			Size = UDim2.new(1, -WIDE - 14 - (if View.compact then exit + 6 else 0), 0, 28),
+			TextColor3 = Ui.shade(color, 0.55),
+			ZIndex = 3,
+		}),
+		closing.root,
 	})
 	local card = trove:add(Ui.card({
 		Name = "Building",
@@ -140,58 +121,40 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		Position = UDim2.new(1, -14, 0.5, if View.compact then 24 else 0),
 		Size = UDim2.fromOffset(width, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Art.earth,
 		ZIndex = 10,
 	}, {
-		Ui.stroke(4.5),
-		Ui.gradient(Theme.paper:Lerp(Ui.shade(color, -0.5), 0.6), Theme.cream),
-		Ui.pad(10),
-		Ui.list("y", 10),
+		Ui.pad(12),
+		Ui.list("y", 14),
 		pop,
 		hero,
 		info,
 		actions,
 	}))
-	local base = card:FindFirstChildOfClass("UIStroke") :: UIStroke
-	base:Destroy() -- the ink stroke replaces the card's paper edge
-
 	local mark = Ui.fit("Permanent", 18, {
 		Name = "Permanent",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 5, 1, -4),
-		Size = UDim2.fromOffset(110, 25),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromOffset(WIDE, 26),
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Theme.tones.plum.lip,
+		BackgroundColor3 = Theme.ink,
+		TextColor3 = Theme.amber,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 		Parent = hero,
-	}, 2)
-	Ui.round().Parent = mark
-	Ui.pad(2, 6).Parent = mark
+	})
 
 	local function line(icon: string, text: string, tint: Color3?, height: number?): TextLabel
-		local tall = math.max(height or 34, Ui.room(text, width - 70, "body") + 8)
+		local tall = math.max(height or 32, Ui.room(text, width - 62) + 6)
 		local label = Ui.fit(text, 22, {
-			FontFace = Theme.body,
 			TextColor3 = tint or Theme.text,
-			Position = UDim2.fromOffset(42, 4),
-			Size = UDim2.new(1, -50, 0, tall - 8),
+			Position = UDim2.fromOffset(36, 2),
+			Size = UDim2.new(1, -38, 0, tall - 4),
 		})
-		Ui.frame(
-			{
-				LayoutOrder = #info:GetChildren(),
-				Size = UDim2.new(1, 0, 0, tall),
-				BackgroundColor3 = Theme.ink,
-				BackgroundTransparency = 0.5,
-				Parent = info,
-			},
-			{
-				Ui.corner(11),
-				Ui.stroke(1.5, Ui.shade(color, 0.3), 0.7),
-				Icons.at(icon, 32, { Position = UDim2.fromOffset(4, tall / 2 - 16) }),
-				label,
-			} :: { any }
-		)
+		Ui.frame({ LayoutOrder = #info:GetChildren(), Size = UDim2.new(1, 0, 0, tall), Parent = info }, {
+			Art.hole(icon, 28, 28, nil, { Position = UDim2.fromOffset(1, tall / 2 - 14) }) :: GuiObject,
+			label,
+		})
 		return label
 	end
 	local function row(order: number): Frame
@@ -264,11 +227,8 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		local mutation = if b.mutation then Mutations.byId[b.mutation] else nil
 		local chance = Facts.mayMutate(State.me, uid)
 		if not b.built then
-			local made = Ui.bar(
-				Theme.tones.honey.face,
-				{ LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 30), Parent = info },
-				20
-			)
+			local made =
+				Art.meter(Theme.light, { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 38), Parent = info }, 20)
 			bar = made
 			local skip = Store.live("finish_dig")
 			local holder = row(1)
@@ -285,7 +245,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					skip,
 					{ LayoutOrder = 2, Size = wide(2), TextSize = 23, Parent = holder },
 					"Finish",
-					"honey"
+					"plum"
 				)
 			end
 			local focused = State.me.digFocus == uid
@@ -299,13 +259,13 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					Position = UDim2.fromOffset(38, 0),
 					Size = UDim2.new(0, 50, 1, 0),
 					Parent = working.Parent,
-				}, 2.5)
+				})
 				working.Position += UDim2.fromOffset(50, 0)
 				working.Size -= UDim2.fromOffset(50, 0)
 			end
 			Ui.button(
 				named(if focused then "Spread diggers out" else "All diggers here", "T"),
-				if focused then "honey" else "dew",
+				"dew",
 				{ LayoutOrder = 1, TextSize = 26, Size = wide(1), Parent = row(2) },
 				function(button)
 					Actions.send(button, nil, "FocusDig", uid)
@@ -323,7 +283,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			line(
 				"worker",
 				`{crew}/{jobs} workers`,
-				if crew == 0 then Theme.bad elseif short then Theme.tones.honey.light else nil
+				if crew == 0 then Theme.bad elseif short then Theme.amber else nil
 			)
 			if crew == 0 then
 				line("no", `Makes nothing! Needs {jobs} workers. Build a chamber!`, Theme.bad)
@@ -331,7 +291,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				line(
 					"speed",
 					`Making {Facts.pct(crew / jobs)} speed. Needs {jobs - crew} more workers. Build a chamber!`,
-					Theme.tones.honey.light
+					Theme.amber
 				)
 			end
 			local about = line("stash", "")
@@ -346,14 +306,14 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				line("speed", Facts.mutated(def, mutation), Ui.shade(mutation.color, 0.25))
 			end
 			local made =
-				Ui.bar(material.color, { LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 30), Parent = info }, 20)
+				Art.meter(Theme.light, { LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 38), Parent = info }, 22)
 			bar = made
 			local holder = row(1)
 			collect(holder, if short then 2 else 1)
 			if short then
 				Ui.button(
 					"Get Chambers",
-					"honey",
+					"bark",
 					{ LayoutOrder = 2, TextSize = 25, Size = wide(2), Parent = holder },
 					function()
 						Bridge.selected:Fire(nil)
@@ -380,13 +340,10 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			end
 			local more = Facts.raises(State.me, "storage.cap")
 			if more then
-				line("research", `Learn {more.name}: {more.desc}`, Theme.tones.honey.light)
+				line("research", `Learn {more.name}: {more.desc}`, Theme.amber)
 			end
-			bar = Ui.bar(
-				Theme.tones.honey.face,
-				{ LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 30), Parent = info },
-				20
-			)
+			bar =
+				Art.meter(Theme.light, { LayoutOrder = 50, Size = UDim2.new(1, 0, 0, 38), Parent = info }, 20)
 			collect(row(1), 1).setEnabled(total >= 1)
 		elseif def.tag == "mutate" then
 			line("craft", Facts.POOL_WHAT, nil, 56)
@@ -401,7 +358,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					then `In reach: {left} to mutate, {done} done`
 					elseif done > 0 then `All {done} in reach are done. Move it to new ones!`
 					else "Nothing in reach! Move it beside foragers or barracks.",
-				if left > 0 then nil else Theme.tones.honey.light
+				if left > 0 then nil else Theme.amber
 			)
 		else
 			local power = Facts.power(def)
@@ -415,7 +372,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				end
 			end
 			if power then
-				line("night", power, Theme.tones.honey.light, 62)
+				line("night", power, Theme.amber, 62)
 			elseif def.tag == "amber" then
 				line("amber", def.desc)
 				local clock = line("clock", "")
@@ -436,7 +393,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			end
 		end
 		if chance then
-			line("craft", chance, Theme.tones.plum.light)
+			line("craft", chance, Theme.amber)
 		end
 		if b.built and def.unit then
 			local slots = State.me.derived.armySlots
@@ -444,8 +401,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local holder = row(2)
 			for i = 1, 4 do
 				local key = tostring(i)
-				local tone = if key == assigned then "honey" else "bark"
-				local button = Ui.button(`Army {key}`, tone, {
+				local button = Ui.button(`Army {key}`, "bark", {
 					LayoutOrder = i,
 					Size = wide(4),
 					TextSize = 20,
@@ -453,21 +409,29 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				}, function(self)
 					Actions.send(self, nil, "AssignBarracks", uid, key)
 				end)
+				button.setTint(ARMIES[i], key == assigned)
 				button.setEnabled(i <= slots)
 			end
 		end
 		local door = if def.tag then DOORS[def.tag] else nil
 		if b.built and door then
-			Ui.button(door.text, "plum", { LayoutOrder = 1, Size = wide(1), Parent = row(3) }, function()
+			Ui.button(door.text, "leaf", { LayoutOrder = 1, Size = wide(1), Parent = row(3) }, function()
 				Bridge.selected:Fire(nil)
 				Market.lead(door.screen, door.detail)
 			end)
 		end
 		local holder = row(4)
-		Ui.button(named("Move", "F"), "dew", { LayoutOrder = 1, Size = wide(3), Parent = holder }, function()
-			Bridge.selected:Fire(nil)
-			Bridge.move:Fire(uid)
-		end)
+		local count = if def.keep then 2 else 3
+		local move = Ui.button(
+			named("Move", "F"),
+			"dew",
+			{ LayoutOrder = 1, Size = wide(count), Parent = holder },
+			function()
+				Bridge.selected:Fire(nil)
+				Bridge.move:Fire(uid)
+			end
+		)
+		Art.face(move, "move", "dew", 34).setTint("dew")
 		local button: Ui.Button
 		local function stash()
 			local text = Facts.stashed(def, State.me.buildings[uid])
@@ -478,7 +442,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		button = Ui.button(
 			named("Stash", "C"),
 			"bark",
-			{ LayoutOrder = 2, Size = wide(3), Parent = holder },
+			{ LayoutOrder = 2, Size = wide(count), Parent = holder },
 			function()
 				local now = State.me.buildings[uid]
 				if now and Digging.precious(now, def, Clock.now()) then
@@ -495,10 +459,11 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				end
 			end
 		)
+		Art.face(button, "stash", "leaf", 34).setTint("leaf")
 		if not def.keep then
-			Ui.button(
+			local sell = Ui.button(
 				named(`Sell for {Facts.payback(def, 1, true)}`, "X"),
-				"berry",
+				"bark",
 				{ Name = "SellBuilding", LayoutOrder = 3, Size = wide(3), Parent = holder },
 				function()
 					Selling.ask(def, 1, true, function()
@@ -508,6 +473,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					end)
 				end
 			)
+			Art.face(sell, "sell", "honey", 34).setTint("honey")
 		end
 		tick()
 	end

@@ -1,26 +1,31 @@
 --!strict
--- What a player needs now and then: a small panel beside the menus with the rest of them, opened by "Help & More". It is
+-- What a player needs now and then: a small panel beside the wall with the rest of the menus, opened by "More". It is
 -- built each time it opens, so it costs nothing while it is closed. What waits in there is counted on that button.
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local Bridge = require(script.Parent.Parent.Bridge)
 local Guide = require(script.Parent.Guide)
+local HudParts = require(script.Parent.HudParts)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Trove = require(game:GetService("ReplicatedStorage").Shared.Util.Trove)
 local Ui = require(script.Parent.Ui)
-local View = require(script.Parent.View)
 
 export type Item = {
-	icon: string,
+	mark: string,
 	text: string,
-	tone: string,
 	screen: string,
 	free: () -> boolean, -- whether the player has got that far
 	press: () -> (),
 }
--- As the HUD draws its own tiles; the second value sets the badge
-type Draw = (string, string, number, string?, Ui.Props, () -> ()) -> (TextButton, (string?) -> ())
+export type Place = {
+	right: number, -- how far its edges are from those of the screen
+	top: number?, -- it hangs from there, or else it stands on `bottom`
+	bottom: number,
+	columns: number,
+	cell: Vector2,
+	look: { picture: number, letters: number },
+}
 export type More = {
 	badge: (string, string?) -> (), -- what waits behind a menu: a number, "!" or nothing
 	total: () -> string?, -- all of it
@@ -28,21 +33,19 @@ export type More = {
 	close: () -> (),
 	panel: () -> Frame?,
 }
-local PAD = 14
+local PAD = 16
 local More = {}
 
--- `extra` adds rows under the tiles.
+-- `extra` adds rows under the menus.
 function More.mount(
 	trove: Trove.Trove,
 	root: Frame,
 	opener: GuiObject,
-	place: { at: Vector2, tile: number, gap: number },
+	place: Place,
 	items: { Item },
-	draw: Draw,
 	changed: () -> (),
 	extra: (Frame) -> ()
 ): More
-	local COLUMNS = if View.compact then 4 else 3 -- short on a phone, narrow elsewhere: clear of the next goal
 	local waiting: { [string]: string } = {}
 	local setters: { [string]: (string?) -> () } = {}
 	local holder: Frame? = nil
@@ -102,21 +105,23 @@ function More.mount(
 		beside.Size = UDim2.fromScale(1, 1)
 		beside.Activated:Connect(more.close)
 		beside.Parent = layer
+		local wide = place.cell.X * place.columns
 		local new = Ui.frame({
 			Name = "More",
 			Active = true,
-			Position = UDim2.fromOffset(place.at.X, place.at.Y),
-			Size = UDim2.fromOffset(place.tile * COLUMNS + place.gap * (COLUMNS - 1) + PAD * 2, 0),
+			AnchorPoint = Vector2.new(1, if place.top then 0 else 1),
+			Position = if place.top
+				then UDim2.new(1, -place.right, 0, place.top)
+				else UDim2.new(1, -place.right, 1, -place.bottom),
+			Size = UDim2.fromOffset(wide + PAD * 2, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundColor3 = Theme.soilDark,
-			BackgroundTransparency = 0.1,
+			BackgroundColor3 = Theme.ink,
 			ZIndex = 2,
 			Parent = layer,
 		}, {
-			Ui.corner(22),
-			Ui.stroke(4),
-			Ui.pad(PAD),
-			Ui.list("y", place.gap),
+			Ui.stroke(6, Theme.rim),
+			Ui.pad(PAD - 4, PAD),
+			Ui.list("y", 6),
 		})
 		panel = new
 		local shown: { Item } = {}
@@ -125,32 +130,31 @@ function More.mount(
 				table.insert(shown, item)
 			end
 		end
-		local rows = math.ceil(#shown / COLUMNS)
+		local rows = math.ceil(#shown / place.columns)
 		local grid = Ui.frame({
 			LayoutOrder = 1,
-			Size = UDim2.new(1, 0, 0, rows * place.tile + (rows - 1) * place.gap),
+			Size = UDim2.fromOffset(wide, rows * place.cell.Y),
 			Parent = new,
-		}, { Ui.grid(UDim2.fromOffset(place.tile, place.tile), place.gap) })
+		}, { Ui.grid(UDim2.fromOffset(place.cell.X, place.cell.Y), 0) })
 		local first: TextButton? = nil
 		for i, item in shown do
-			local button, set = draw(
-				item.icon,
-				item.text,
-				place.tile,
-				item.tone,
-				{ LayoutOrder = i, Parent = grid },
-				function()
-					more.close()
-					item.press()
-				end
-			)
+			local button, set = HudParts.button({
+				mark = item.mark,
+				text = item.text,
+				picture = place.look.picture,
+				letters = place.look.letters,
+				den = true,
+			}, { LayoutOrder = i, Parent = grid }, function()
+				more.close()
+				item.press()
+			end)
 			first = first or button
 			setters[item.screen] = set
 			set(waiting[item.screen])
 			Guide.mark("menu:" .. item.screen, button)
 		end
 		extra(new)
-		Motion.arrive(new, Vector2.new(-60, 0))
+		Motion.arrive(new, Vector2.new(60, 0))
 		Bridge.sound:Fire("hover")
 		if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
 			GuiService.SelectedObject = first :: any

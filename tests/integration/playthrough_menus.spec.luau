@@ -276,7 +276,8 @@ return {
 
 		a.open("settings")
 		local settings = a.colony.data.settings
-		a.press("-")
+		h:fire(a.player.PlayerGui.Windows:FindFirstChild("Less", true), "Activated")
+		h:advance(0.5)
 		t.near(settings.music, h:shared("Config/Settings").music.default - 0.1, 1e-6) -- the first row
 		for key, title in
 			{
@@ -372,7 +373,7 @@ return {
 		h:advance(0.5)
 		t.eq(other.State.world.plots[w.colony.slot].prestige, 1)
 		t.eq(other.State.world.plots[w.colony.slot].buildings[old], nil)
-		t.eq(w.player.PlayerGui.Hud:FindFirstChild("Way", true).Text, "0%", "from the start again")
+		t.eq(w.player.PlayerGui.Hud:FindFirstChild("Way", true).Text, "Prestige", "from the start again")
 		local ok, why = h:request(w.player, "Place", "crumb_pile", 34, 14, 0)
 		t.ok(ok, why)
 		h:advance(10)

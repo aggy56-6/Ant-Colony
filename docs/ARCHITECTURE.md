@@ -41,7 +41,7 @@ Everything stands on y = 0; the flat ground around that height collides, so avat
 
 The yard is built by code, but a place can keep a saved copy in Workspace > World (`Map.save()`, see `docs/STUDIO_SETUP.md`), which then wins. After any change to the yard raise `VERSION` in `Models/World/init.luau`; `map.spec` fails until you do, and Studio warns owners of an old copy.
 
-Classic studs: `studs = "top" | "all" | "inlet"` in a Kit `Look` on parts, `Art.bricks` on interface surfaces. Use them on built or toy-like things seen from near; keep creatures, plants, wood grain, cloth and most of the lawn smooth.
+Classic studs: `studs = "top" | "all" | "inlet"` in a Kit `Look` on parts, none in the interface. Use them on built or toy-like things seen from near; keep creatures, plants, wood grain, cloth and most of the lawn smooth.
 
 The yard may hold 10,000 parts (a test counts them). Parts that only decorate go in a model's `Fine` folder (`Props.fine`), which `DetailController` hides in low-detail mode.
 
@@ -68,7 +68,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 ## Interface
 
-`UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. `UI/Ranking` is the leaderboard at the top right (people by Sugar from `World.leaders`, then wild colonies with their land only); it folds away while a window or a building card is open and starts closed on phones. Look and rules: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
+`UI/Motion` is the one driver behind every idle and hover animation; it stops for reduced motion. `UI/Ui` has the kit, `UI/Window` the frame every screen in `UI/Screens` sits in. `UI/Ranking` is the leaderboard at the top right (people by Sugar from `World.leaders`, then wild colonies with their land only); it folds away while a window or a building card is open; on phones it is under More. `UI/Letters`, `UI/Earth` and `UI/Marks` draw titles, ground and flat icons. Look, rules and the three kinds of window: `docs/UI_PLAN.md`. The previewer warns about cut text and about buttons under 44 px on a phone (about 32 px inside a window).
 
 **Clicks.** `Active` on a Frame keeps clicks from the world, not from a button under it. Every panel that lies over something therefore calls `Ui.floor(panel)`, an invisible button that takes what misses the rest. The shade behind a window only closes it when a press begins and ends beside the window. `tests/support/pointer` sends clicks the way Roblox does and `clicks.spec` tries every window, question and the minigame's door.
 
@@ -76,7 +76,7 @@ Two surfaces that face the same way flicker when they are too close: the further
 
 A counter whose second number is not something to buy up to says it in words (`Facts.diggers`, `Facts.workforce`: "11, 2 free").
 
-The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is three nests on a canvas. `Config/ResearchLayout` says where each chamber lies and how its tunnel winds; a new instinct needs a place there, and `research_layout.spec` checks that nothing runs through anything else. `Tree/Canvas` is the view: drag, flick, pinch, wheel, stick, soft edges. `Tree/Nest` builds what comes near the view, rests what is out of it and shows the state as light. Nothing on the canvas is ever turned, because `ClipsDescendants` does not cut turned things: tunnels and ants are rows of round pieces, and slanted edges are squares half faded by a gradient (`Tree/Shapes`).
+The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is three nests on a canvas. `Config/ResearchLayout` says where each chamber lies and how its tunnel winds; a new instinct needs a place there, and `research_layout.spec` checks that nothing runs through anything else. `Tree/Canvas` is the view: drag, flick, pinch, wheel, stick, soft edges. `Tree/Nest` builds what comes near the view, rests what is out of it and shows the state as light. Nothing on the canvas is ever turned, because `ClipsDescendants` does not cut turned things: tunnels are rows of blocks, and slanted edges are squares half faded by a gradient (`Tree/Shapes`). The tree keeps its own colours, a world for each nest and a background that moves; the rest of the interface is quieter.
 
 ## Members and the group's gift
 

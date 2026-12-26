@@ -229,6 +229,7 @@ function QueenService.Start()
 		local slots = math.floor(colony:stat("queen.slots"))
 		colony:derive("queenSlots", slots)
 		colony:derive("queenLuck", colony:stat("queen.luck"))
+		colony:derive("shopLuck", colony:stat("shop.luck"))
 		if applied[colony] and applied[colony] ~= slots then
 			apply(colony)
 		end

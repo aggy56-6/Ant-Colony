@@ -67,7 +67,7 @@ node("Swarm", "heavy_2", "Beetle Masters", "Big soldiers like beetles: +25% dama
 node("Swarm", "wings_1", "Strong Wings", "Flying soldiers: +15% damage and speed", 2e6, 25 * MIN, { "heavy_1" }, { { "unit.damage:flying", "pct", 0.15 }, { "unit.speed:flying", "pct", 0.15 } })
 node("Swarm", "glob_1", "Boiling Chemistry", "Bombardiers, Antlions and scorpions hit 20% harder", 2e7, 2 * HOUR, { "wings_1" }, { { "unit.damage:artillery", "pct", 0.2 } })
 -- FORAGING ------------------------------------------------------------------------------------------------------------
-node("Foraging", "forage_1", "Brisk Foragers", "Foragers work 10% faster", 5000, 30, {}, { { "forage.rate", "pct", 0.1 } })
+node("Foraging", "forage_1", "Brisk Foragers", "Foragers work 10% faster", 400, 10, {}, { { "forage.rate", "pct", 0.1 } })
 node("Foraging", "forage_2", "Scent Highways", "Foragers work 15% faster", 150000, 5 * MIN, { "forage_1" }, { { "forage.rate", "pct", 0.15 } })
 node("Foraging", "forage_3", "Tireless Trails", "Foragers work 25% faster", 2e7, 2 * HOUR, { "forage_2" }, { { "forage.rate", "pct", 0.25 } })
 node("Foraging", "haul_1", "Double Carry", "Every forager makes 1 more every 10 seconds", 1e9, 20 * HOUR, { "forage_3" }, { { "forage.flat", "add", 1 } })

@@ -190,21 +190,25 @@ local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 local FLOWS: { [string]: { Color3 } } = {
-	gold = { rgb(255, 244, 120), rgb(255, 176, 32), rgb(255, 226, 84), rgb(255, 140, 40) },
-	silver = { rgb(255, 255, 255), rgb(206, 214, 255), rgb(255, 255, 255), rgb(255, 224, 238) },
-	leaf = { rgb(206, 255, 96), rgb(88, 226, 70), rgb(170, 255, 120), rgb(60, 206, 110) },
-	berry = { rgb(255, 168, 120), rgb(255, 70, 92), rgb(255, 130, 90), rgb(240, 50, 130) },
-	royal = { rgb(255, 170, 255), rgb(168, 96, 255), rgb(120, 170, 255), rgb(214, 110, 255) },
-	amber = { rgb(255, 220, 110), rgb(255, 128, 30), rgb(255, 190, 70), rgb(240, 90, 30) },
-	rainbow = {
-		rgb(255, 92, 110),
-		rgb(255, 184, 60),
-		rgb(236, 240, 80),
-		rgb(90, 232, 110),
-		rgb(70, 196, 255),
-		rgb(176, 110, 255),
+	gold = { rgb(255, 233, 178), rgb(231, 143, 66), rgb(251, 209, 147), rgb(194, 90, 42) },
+	silver = { rgb(255, 240, 207), rgb(204, 180, 146) },
+	leaf = { rgb(204, 222, 150), rgb(96, 132, 62) },
+	berry = { rgb(255, 178, 140), rgb(184, 62, 36) },
+	royal = { rgb(236, 200, 232), rgb(134, 80, 134) },
+	amber = { rgb(251, 209, 147), rgb(231, 143, 66) },
+	rainbow = { -- for what hardly anybody has
+		rgb(255, 233, 178),
+		rgb(231, 143, 66),
+		rgb(184, 62, 36),
+		rgb(134, 80, 134),
+		rgb(70, 128, 146),
+		rgb(150, 178, 92),
 	},
 }
+-- The first colour of a loop, for words that stand still.
+function Motion.brightest(name: string): Color3
+	return FLOWS[name][1]
+end
 local built: { [string]: { ColorSequence } } = {}
 function Motion.define(name: string, colors: { Color3 })
 	FLOWS[name] = FLOWS[name] or colors
@@ -277,17 +281,17 @@ local function band(strength: number): NumberSequence
 	})
 end
 
--- A rounded overlay carrying two diagonal stripes of light. Being a gradient, it keeps inside rounded corners.
-local function overlay(target: GuiObject, radius: number, strength: number): (Frame, UIGradient)
+-- An overlay carrying two diagonal stripes of light. It keeps clear of cut corners.
+local INSET = 5
+local function overlay(target: GuiObject, strength: number): (Frame, UIGradient)
+	local free = if target.Name == "Slab" then 0 else INSET -- a slab is smaller than what one sees of it
 	local f = Instance.new("Frame")
 	f.Name = "Sheen"
 	f.BorderSizePixel = 0
 	f.BackgroundColor3 = Color3.new(1, 1, 1)
-	f.Size = UDim2.fromScale(1, 1)
+	f.Position = UDim2.fromOffset(free, free)
+	f.Size = UDim2.new(1, -free * 2, 1, -free * 2)
 	f.ZIndex = 2
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = f
 	local g = Instance.new("UIGradient")
 	g.Rotation = 20
 	g.Transparency = band(strength)
@@ -296,22 +300,38 @@ local function overlay(target: GuiObject, radius: number, strength: number): (Fr
 	return f, g
 end
 
--- Stripes that drift across forever, for headers and banners.
-function Motion.drift(target: GuiObject, radius: number, seconds: number?, strength: number?)
-	local f, g = overlay(target, radius, strength or 0.16)
+-- One quick sweep, now. `z`: over what of the target it goes.
+function Motion.sweep(target: GuiObject, z: number?)
+	if Motion.still() or Motion.plain or target:FindFirstChild("Sheen") then
+		return
+	end
+	local f, g = overlay(target, 0.4)
+	f.ZIndex = z or 2
+	g.Offset = Vector2.new(-1, 0)
+	local tween =
+		TweenService:Create(g, TweenInfo.new(0.55, Enum.EasingStyle.Quad), { Offset = Vector2.new(1, 0) })
+	tween.Completed:Connect(function()
+		f:Destroy()
+	end)
+	tween:Play()
+end
+
+-- Two wide stripes of light that go across for ever, for banners.
+function Motion.drift(target: GuiObject, seconds: number?, strength: number?)
+	local f, g = overlay(target, strength or 0.14)
 	local period = seconds or 7
 	Motion.add(f, function(t)
 		g.Offset = Vector2.new((t / period + 0.62) % 1 * 2.2 - 1.1, 0)
 	end)
 end
 
--- Candy stripes that march along a bar for ever. Every phase is made once and shared.
+-- Blocks that march along a bar for ever. Every phase is made once and shared.
 local STRIPES, STRIPE_FRAMES = 4, 16
 local marching: { NumberSequence } = {}
 for f = 0, STRIPE_FRAMES - 1 do
 	local shift = f / STRIPE_FRAMES
 	local function at(u: number): number
-		return if (u * STRIPES - shift) % 1 < 0.5 then 0.8 else 1
+		return if (u * STRIPES - shift) % 1 < 0.5 then 0.72 else 1
 	end
 	local keys = { NumberSequenceKeypoint.new(0, at(0.0001)) }
 	for i = 0, STRIPES * 2 do
@@ -324,33 +344,73 @@ for f = 0, STRIPE_FRAMES - 1 do
 	table.insert(keys, NumberSequenceKeypoint.new(1, at(0.9999)))
 	marching[f + 1] = NumberSequence.new(keys)
 end
-function Motion.stripes(target: GuiObject, radius: number)
-	local f, g = overlay(target, radius, 0)
+function Motion.stripes(target: GuiObject, color: Color3)
+	local f, g = overlay(target, 0)
 	f.Name = "Stripes"
+	f.BackgroundColor3 = color
+	f.Position, f.Size = UDim2.new(), UDim2.fromScale(1, 1)
+	f.ZIndex = 0 -- behind the words on the bar
 	Motion.add(f, function(t)
-		g.Transparency = marching[math.floor(t * 14) % STRIPE_FRAMES + 1]
+		g.Transparency = marching[math.floor(t * 10) % STRIPE_FRAMES + 1]
 	end)
 end
 
--- One quick sweep, now.
-function Motion.sweep(target: GuiObject, radius: number)
-	if Motion.still() or target:FindFirstChild("Sheen") then
-		return
-	end
-	local f, g = overlay(target, radius, 0.45)
-	g.Offset = Vector2.new(-1, 0)
-	local tween =
-		TweenService:Create(g, TweenInfo.new(0.55, Enum.EasingStyle.Quad), { Offset = Vector2.new(1, 0) })
-	tween.Completed:Connect(function()
+-- A block of light under the pointer. Returns how to move it (0..1 across) and how to put it out.
+local LAMP = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.22, 1),
+	NumberSequenceKeypoint.new(0.225, 0.88),
+	NumberSequenceKeypoint.new(0.775, 0.88),
+	NumberSequenceKeypoint.new(0.78, 1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+function Motion.spotlight(target: GuiObject): ((number) -> (), () -> ())
+	local f, g = overlay(target, 0)
+	f.Name = "Spotlight"
+	f.ZIndex = 0 -- behind the words
+	g.Transparency = LAMP
+	return function(across: number)
+		g.Offset = Vector2.new(across - 0.5, 0)
+	end, function()
 		f:Destroy()
+	end
+end
+
+-- The end of a bar of light, burning: blocks of uneven length that jump. Put it where the light ends; `tall` is its height.
+function Motion.flame(target: GuiObject, tall: number, color: Color3): Frame
+	local ROWS = 5
+	local root = Instance.new("Frame")
+	root.Name = "Flame"
+	root.BackgroundTransparency = 1
+	root.Size = UDim2.fromOffset(0, tall)
+	local rows: { Frame } = {}
+	for i = 1, ROWS do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = color
+		f.Position = UDim2.fromOffset(-1, math.floor((i - 1) * tall / ROWS))
+		f.Parent = root
+		rows[i] = f
+	end
+	root.Parent = target
+	local last = -1
+	Motion.add(root, function(t)
+		local beat = math.floor(t * 7)
+		if beat ~= last then
+			last = beat
+			for i, f in rows do
+				local long = 2 + math.floor(math.abs(math.sin(beat * 1.7 + i * 2.3)) * 4) * 3
+				f.Size = UDim2.fromOffset(long, math.ceil(tall / ROWS))
+			end
+		end
 	end)
-	tween:Play()
+	return root
 end
 
 -- A sweep every few seconds, for the button we want pressed.
-function Motion.glint(target: GuiObject, radius: number, every: number?)
+function Motion.glint(target: GuiObject, every: number?)
 	local period = every or 3.4
-	local f, g = overlay(target, radius, 0.4)
+	local f, g = overlay(target, 0.4)
 	local late = math.random() * period
 	f.Visible = false
 	Motion.add(f, function(t)
@@ -399,73 +459,22 @@ function Motion.halo(parent: GuiObject, size: number, color: Color3, props: { [s
 	return f
 end
 
--- Honey dripping off the bottom edge of a header: each drop slowly stretches and pulls back. `y` is that edge.
-function Motion.drips(parent: GuiObject, y: number, left: number, right: number, color: Color3, ink: Color3)
-	local clip = Instance.new("Frame") -- cuts the round tops off, so drops grow out of the edge
-	clip.Name = "Drips"
-	clip.BackgroundTransparency = 1
-	clip.ClipsDescendants = true
-	clip.Position = UDim2.fromOffset(0, y - 1)
-	clip.Size = UDim2.new(1, 0, 0, 60)
-	clip.ZIndex = 4
-	clip.Parent = parent
-	local x, i = left + 26, 0
-	while x < right - 50 do
-		i += 1
-		local width = 18 + (i * 7) % 5 * 4
-		local long, phase, period = 12 + (i * 5) % 4 * 4, i * 1.7, 3 + (i * 3) % 4
-		local function pill(name: string, z: number, grow: number, tint: Color3): Frame
-			local f = Instance.new("Frame")
-			f.Name = name
-			f.BorderSizePixel = 0
-			f.BackgroundColor3 = tint
-			f.Position = UDim2.fromOffset(x - grow, -14)
-			f.ZIndex = z
-			local c = Instance.new("UICorner")
-			c.CornerRadius = UDim.new(0.5, 0)
-			c.Parent = f
-			f.Parent = clip
-			return f
-		end
-		local rim, drop = pill("DripRim", 1, 4, ink), pill("Drip", 2, 0, color)
-		local shine = Instance.new("Frame") -- light caught by the hanging drop
-		shine.BorderSizePixel = 0
-		shine.BackgroundColor3 = Color3.new(1, 1, 1)
-		shine.BackgroundTransparency = 0.45
-		shine.AnchorPoint = Vector2.new(0, 1)
-		shine.Position = UDim2.new(0, 4, 1, -5)
-		shine.Size = UDim2.fromOffset(5, 9)
-		local bend = Instance.new("UICorner")
-		bend.CornerRadius = UDim.new(0.5, 0)
-		bend.Parent = shine
-		shine.Parent = drop
-		Motion.add(drop, function(t)
-			local length = long + 5 * math.sin(t / period * 2 * math.pi + phase)
-			drop.Size = UDim2.fromOffset(width, 15 + length)
-			rim.Size = UDim2.fromOffset(width + 8, 19 + length)
-		end)
-		x += width + 40 + (i * 37) % 7 * 22
-	end
-end
-
--- Specks of light drifting up through a panel. `target` must clip.
-function Motion.motes(target: GuiObject, color: Color3, count: number)
+-- Specks of light drifting up through a panel, `seconds` from the bottom to the top. `target` must clip.
+function Motion.motes(target: GuiObject, colors: { Color3 }, count: number, seconds: number)
 	for i = 1, if Motion.plain then 0 else count do
-		local size = 5 + (i * 5) % 4 * 4
+		local size = 5 + (i * 5) % 4 * 3
 		local f = Instance.new("Frame")
 		f.Name = "Mote"
 		f.BorderSizePixel = 0
-		f.BackgroundColor3 = color
+		f.BackgroundColor3 = colors[i % #colors + 1]
 		f.Size = UDim2.fromOffset(size, size)
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0.5, 0)
-		c.Parent = f
+		f.ZIndex = 1
 		f.Parent = target
-		local x, late, period = (i * 0.618) % 1, (i * 0.37) % 1, 9 + (i * 3) % 7
+		local x, late, period = (i * 0.618) % 1, (i * 0.37) % 1, seconds * (0.8 + (i * 3) % 7 * 0.1)
 		Motion.add(f, function(t)
 			local p = (t / period + late) % 1
 			f.Position = UDim2.fromScale(x + math.sin(p * 9 + i) * 0.012, 1.02 - p * 1.06)
-			f.BackgroundTransparency = 1 - 0.45 * math.sin(p * math.pi)
+			f.BackgroundTransparency = 1 - 0.75 * math.sin(p * math.pi)
 		end)
 	end
 end
@@ -517,26 +526,6 @@ function Motion.twinkle(target: GuiObject, count: number)
 	end)
 end
 
--- A soft light under the pointer. Returns how to move it (0..1 across) and how to put it out.
-local GLOW = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 1),
-	NumberSequenceKeypoint.new(0.25, 1),
-	NumberSequenceKeypoint.new(0.5, 0.6),
-	NumberSequenceKeypoint.new(0.75, 1),
-	NumberSequenceKeypoint.new(1, 1),
-})
-function Motion.spotlight(target: GuiObject, radius: number): ((number) -> (), () -> ())
-	local f, g = overlay(target, radius, 0)
-	f.Name = "Spotlight"
-	g.Rotation = 0
-	g.Transparency = GLOW
-	return function(across: number)
-		g.Offset = Vector2.new(across - 0.5, 0)
-	end, function()
-		f:Destroy()
-	end
-end
-
 -- Calls `step(seconds since the last frame)` every frame until it answers true or `owner` is gone. For movement that
 -- follows the player's hand; everything else belongs in a spring or in `add`.
 function Motion.run(owner: Instance, step: (number) -> boolean, finished: (() -> ())?)
@@ -563,7 +552,7 @@ local function play(inst: Instance, seconds: number, draw: (number) -> ())
 end
 
 -- A ring and sparks jumping off something that was just pressed.
-function Motion.burst(target: GuiObject, color: Color3, radius: number)
+function Motion.burst(target: GuiObject, color: Color3)
 	if Motion.still() or Motion.plain or target:FindFirstChild("Burst") then
 		return
 	end
@@ -574,12 +563,10 @@ function Motion.burst(target: GuiObject, color: Color3, radius: number)
 	holder.Position = UDim2.fromScale(0.5, 0.5)
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 9
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = holder
 	local ring = Instance.new("UIStroke")
 	ring.Color = color
 	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ring.LineJoinMode = Enum.LineJoinMode.Bevel
 	ring.Parent = holder
 	local sparks: { Frame } = {}
 	for i = 1, 8 do
@@ -587,9 +574,6 @@ function Motion.burst(target: GuiObject, color: Color3, radius: number)
 		f.BorderSizePixel = 0
 		f.BackgroundColor3 = if i % 2 == 0 then color else Color3.new(1, 1, 1)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0.5, 0)
-		c.Parent = f
 		f.Parent = holder
 		sparks[i] = f
 	end
@@ -726,42 +710,6 @@ function Motion.pulse(scale: UIScale, amount: number, seconds: number?)
 	Motion.add(scale, function(t)
 		scale.Scale = 1 + math.abs(math.sin(t / period * math.pi)) * amount
 	end)
-end
-
--- Rows of one small sign ("•", "+", "x") printed over a surface like wallpaper, sliding down when `moves`.
--- `width` and `height` are what it has to cover; `target` must clip when it moves.
-function Motion.pattern(
-	target: GuiObject,
-	sign: string,
-	size: number,
-	transparency: number,
-	width: number,
-	height: number,
-	moves: boolean?
-): TextLabel
-	local l = Instance.new("TextLabel")
-	l.Name = "Pattern"
-	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.FredokaOne
-	l.TextSize = size
-	l.TextColor3 = Color3.new(1, 1, 1)
-	l.TextTransparency = transparency
-	l.TextXAlignment = Enum.TextXAlignment.Center
-	l.TextYAlignment = Enum.TextYAlignment.Top
-	local row = string.rep(sign .. "  ", math.max(1, math.floor(width / size * 1.15)))
-	l.Text = string.rep(
-		row .. "\n " .. row .. "\n",
-		math.max(1, math.ceil(height / size / 2) + (if moves then 1 else -1))
-	)
-	l.Size = UDim2.new(1, 0, 1, size * 2)
-	l.ZIndex = 0
-	l.Parent = target
-	if moves then
-		Motion.add(l, function(t)
-			l.Position = UDim2.fromOffset(0, (t * 9) % (size * 2) - size * 2)
-		end)
-	end
-	return l
 end
 
 -- Runs a number from one value to another, calling `show` along the way.

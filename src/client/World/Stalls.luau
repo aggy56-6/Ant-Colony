@@ -76,7 +76,6 @@ function Stalls.draw(parent: Instance, id: string, key: string?): () -> ()
 			BackgroundColor3 = Theme.white,
 			Parent = words,
 		}, {
-			Ui.corner(14) :: any,
 			Ui.stroke(4),
 			Ui.label(key, 42, {
 				Size = UDim2.fromScale(1, 1),

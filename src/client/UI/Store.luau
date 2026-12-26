@@ -142,7 +142,7 @@ local function button(
 ): Ui.Button
 	local live = item.id ~= 0
 	props.TextSize = props.TextSize or (if live then 32 else 25)
-	props.Name = if live then "Glint" else "Soon"
+	props.Name = if live then "Price" else "Soon"
 	local lead = if before then before .. "   " else ""
 	local b = Ui.button(if live then "" else "Coming soon", toneName, props, onPress)
 	b.setEnabled(live)
@@ -167,7 +167,7 @@ function Store.passButton(pass: Shop.Pass, props: Ui.Props): Ui.Button
 end
 -- Buys one particular building. The server is told which one first, since Roblox only knows its rarity.
 function Store.buildingButton(def: Types.BuildingDef, product: Shop.Product, props: Ui.Props): Ui.Button
-	return button(product, false, "honey", props, nil, function(self)
+	return button(product, false, "plum", props, nil, function(self)
 		Actions.send(self, function()
 			prompt(product)
 		end, "WishBuilding", def.id)

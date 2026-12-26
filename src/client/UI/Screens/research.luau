@@ -8,22 +8,20 @@ local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
 local Bridge = require(UI.Parent.Bridge)
 local Research = require(Shared.Config.Research)
-local Art = require(UI.Art)
 local Theme = require(UI.Theme)
 local Card = require(UI.Tree.Card)
 local Controls = require(UI.Tree.Controls)
 local Line = require(UI.Tree.Line)
 local Nest = require(UI.Tree.Nest)
-local Worlds = require(UI.Tree.Worlds)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
+local Worlds = require(UI.Tree.Worlds)
 
 local BLEED = 8 -- the nest reaches this far into the body's padding
 local FRAME = 7 -- thick enough to cover the corners, which are cut off square
 
 local function build(ctx: Window.Context)
-	local world = Worlds.list[ctx.tab]
 	local width, height = ctx.width + BLEED * 2, ctx.height + BLEED * 2
 	local stage = Ui.frame({
 		Name = "Stage",
@@ -35,6 +33,7 @@ local function build(ctx: Window.Context)
 	local start = if asked and Research.byId[asked].branch == ctx.tab then asked else Nest.useful(ctx.tab)
 
 	local overlays: { GuiObject } = {}
+	local world = Worlds.list[ctx.tab]
 	local nest: Nest.Nest
 	local card: Card.Card
 	local chosen: string? = start
@@ -100,14 +99,12 @@ local function build(ctx: Window.Context)
 		ZIndex = 4,
 		Parent = stage,
 	}, {
-		Ui.corner(FRAME * 2),
 		Ui.stroke(FRAME, world.deep:Lerp(Theme.ink, 0.45)),
-		Art.rim(FRAME * 2, 1, 0.5, world.tone.light) :: any,
 	})
 
-	local controls = Controls.new(stage, world.tone, world.deep, nest.canvas, function()
+	local controls = Controls.new(stage, nest.canvas, function()
 		nest.home()
-	end)
+	end, false, world.tone.lip)
 
 	local line = Line.new(stage, ctx.tab, View.touch + 20, visit)
 	overlays = { card.root, controls, line.strip, line.busy }
@@ -129,12 +126,12 @@ local function build(ctx: Window.Context)
 	end)
 end
 
-local function tab(id: string, label: string, icon: string, tone: string): Window.Tab
+local function tab(id: string, label: string, icon: string): Window.Tab
 	return {
 		id = id,
 		label = label,
 		icon = icon,
-		tone = tone,
+		tint = Worlds.list[id].tone.light,
 		note = {
 			path = "me.research",
 			text = function()
@@ -142,6 +139,10 @@ local function tab(id: string, label: string, icon: string, tone: string): Windo
 				return `{done}/{all}`
 			end,
 		},
+		done = function()
+			local done, all = Nest.count(id)
+			return done / math.max(all, 1)
+		end,
 	}
 end
 
@@ -152,9 +153,9 @@ return {
 	height = 800,
 	bare = true,
 	tabs = {
-		tab("Foraging", "Goods", "m:leaves", "leaf"),
-		tab("Swarm", "Army", "soldier", "berry"),
-		tab("Colony", "Colony", "home", "honey"),
+		tab("Foraging", "Goods", "m:leaves"),
+		tab("Swarm", "Army", "soldier"),
+		tab("Colony", "Colony", "home"),
 	},
 	tabOf = function(detail)
 		local def = Research.byId[detail]

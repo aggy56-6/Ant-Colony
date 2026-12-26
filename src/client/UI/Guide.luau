@@ -12,9 +12,10 @@ local View = require(script.Parent.View)
 local Guide = {
 	aimed = nil :: string?, -- what the arrow is on
 	wish = nil :: { open: string, detail: string? }?, -- the window a lesson is about, and what it should show
+	about = nil :: string?, -- the mark a lesson leads to, which has to be there then
 	item = nil :: string?, -- the building it wants placed: first on the hotbar
 }
-local GOLD = Color3.fromRGB(255, 226, 90)
+local GOLD = Theme.light
 local marked: { [string]: GuiObject } = {}
 local drawn: { [GuiObject]: GuiObject } = setmetatable({}, { __mode = "k" }) :: any
 local behind: { [string]: { opener: GuiObject, there: () -> boolean } } = {}
@@ -30,6 +31,12 @@ end
 -- What is only there once `opener` has been pressed: until then the way leads to that.
 function Guide.behind(name: string, opener: GuiObject, there: () -> boolean)
 	behind[name] = { opener = opener, there = there }
+end
+
+-- Whether that is still so.
+function Guide.tucked(name: string): boolean
+	local own, way = marked[name], behind[name]
+	return way ~= nil and way.there() and Guide.find(name) == way.opener and own ~= way.opener
 end
 
 -- What a window should show when it is opened by its button.
@@ -109,7 +116,6 @@ Guide.overlaps = overlaps
 
 ---------------------------------------------------------------- the light
 
-local ROUND = 24 -- radius of the hole
 local BEYOND = 3000 -- the dark reaches past the safe area and the top bar
 local FOLLOW, DARKEN = 16, 9 -- how fast the hole and the dark change, per second
 local SETTLED = 8 -- pixels from its goal within which the hole counts as being there
@@ -119,7 +125,7 @@ export type Light = {
 	step: (number) -> (),
 	hole: () -> Box?, -- what is bright right now, if the dark is on
 }
--- Darkens the screen around one bright spot. The dark is four plates and four rounded corners around the hole, so nothing
+-- Darkens the screen around one bright spot. The dark is four plates around the hole, so nothing
 -- ever lies over the thing to press; it lifts by itself when there is nothing to show. `missed` = a press on the dark.
 function Guide.light(layer: Frame, missed: () -> ()): Light
 	local plates: { Frame } = {}
@@ -143,25 +149,6 @@ function Guide.light(layer: Frame, missed: () -> ()): Light
 				missed()
 			end
 		end)
-	end
-	-- a corner: a square that shows a quarter of a thick ring
-	local corners: { { cell: Frame, rim: UIStroke } } = {}
-	for i = 1, 4 do
-		local rim = Ui.stroke(ROUND, Theme.ink, 1) :: UIStroke
-		local cell = Ui.frame({
-			Name = "DarkCorner",
-			Size = UDim2.fromOffset(ROUND, ROUND),
-			ClipsDescendants = true,
-			Visible = false,
-			ZIndex = 1,
-			Parent = layer,
-		}, {
-			Ui.frame({
-				Position = UDim2.fromOffset(if i % 2 == 0 then -ROUND else 0, if i > 2 then -ROUND else 0),
-				Size = UDim2.fromOffset(ROUND * 2, ROUND * 2),
-			}, { Ui.round(), rim }),
-		})
-		corners[i] = { cell = cell, rim = rim }
 	end
 	local goal: Box? = nil
 	local now: Box? = nil
@@ -204,12 +191,6 @@ function Guide.light(layer: Frame, missed: () -> ()): Light
 			plate.BackgroundTransparency = 1 - dark
 			plate.Active = active
 		end
-		for i, corner in corners do
-			corner.cell.Visible = on and w > ROUND * 2 and h > ROUND * 2
-			corner.cell.Position =
-				UDim2.fromOffset(if i % 2 == 0 then x + w - ROUND else x, if i > 2 then y + h - ROUND else y)
-			corner.rim.Transparency = 1 - dark
-		end
 	end
 	return {
 		aim = function(box: Box?, strength: number, takes: boolean)
@@ -248,10 +229,7 @@ type Way = { sign: string, x: number, y: number }
 -- `small`: a hint nobody has to follow, so it takes less room and leaves a gamepad's selection alone.
 function Guide.pointer(layer: Frame, small: boolean?): Pointer
 	local scale = if small then 0.55 else 1.25
-	local ring = Ui.frame(
-		{ Name = "Ring", Visible = false, ZIndex = 2, Parent = layer },
-		{ Ui.corner(ROUND) }
-	)
+	local ring = Ui.frame({ Name = "Ring", Visible = false, ZIndex = 2, Parent = layer }, {})
 	local rim = Ui.stroke(if small then 5 else 7, GOLD) :: UIStroke
 	rim.Parent = ring
 	local arrow = Ui.label("▼", 120 * scale, {
@@ -264,8 +242,7 @@ function Guide.pointer(layer: Frame, small: boolean?): Pointer
 		Visible = false,
 		Parent = layer,
 	}, 6 * scale)
-	Motion.flow(arrow, "gold", 1.4, 90)
-	arrow.TextColor3 = Theme.white
+	arrow.TextColor3 = GOLD
 	local target: GuiObject? = nil
 	local function hide()
 		ring.Visible, arrow.Visible = false, false
@@ -314,7 +291,12 @@ function Guide.pointer(layer: Frame, small: boolean?): Pointer
 					< View.height * 0.42 -- near the top there is only room underneath
 				then { below, above }
 				else { above, below }
-			table.insert(ways, if slim then 1 else 3, { sign = "►", x = box.x - gap, y = middle.y })
+			-- beside a line of text there are more lines above and below, but nothing hangs under the strip
+			table.insert(
+				ways,
+				if slim and middle.y > View.height * 0.42 then 1 else 3,
+				{ sign = "►", x = box.x - gap, y = middle.y }
+			)
 			table.insert(ways, { sign = "◄", x = box.x + box.w + gap, y = middle.y })
 			local way = ways[1]
 			local half = 48 * scale
@@ -353,10 +335,8 @@ function Guide.cheer(layer: Frame, text: string, big: boolean?, height: number?)
 		Size = UDim2.new(0.8, 0, 0, if big then 130 else 100),
 		Parent = layer,
 	})
-	if big then
-		Motion.halo(holder, 560, GOLD, { ZIndex = 0 })
-	end
-	Ui.title(text, if big then 112 else 84, if big then "rainbow" else "gold", {
+	Ui.fit(text, if big then 112 else 84, {
+		TextColor3 = if big then Theme.amber else Theme.light,
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 2,
@@ -369,6 +349,7 @@ function Guide.cheer(layer: Frame, text: string, big: boolean?, height: number?)
 	end)
 	pop.set(0.2)
 	pop.to(1)
+	Motion.burst(holder, if big then Theme.amber else Theme.light)
 	task.delay(if big then 2 else 1, function()
 		if holder.Parent then
 			pop.to(0)

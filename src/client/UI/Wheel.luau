@@ -11,6 +11,7 @@ local Shop = require(Shared.Config.Shop)
 local Kit = require(Shared.Models.Kit)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
+local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Model3D = require(script.Parent.Model3D)
@@ -25,8 +26,7 @@ export type Wheel = {
 local SLICES = 8
 local STEP = 360 / SLICES
 local TURNS, SECONDS = 5, 5.2
-local LAMPS = 16
-local TONES = { "leaf", "plum", "honey", "berry", "dew", "honey", "leaf", "berry" }
+local EDGE = 11.7 -- radius of the disc with its rim; a slice is 10 long
 
 local Wheel = {}
 
@@ -79,6 +79,20 @@ end
 -- The disc, seen from the front, where X runs to the left. A sector is two right-angled wedges with their points in the middle.
 local function disc(colors: { Color3 }): Model
 	local m = Kit.model("Wheel")
+	for i, r in { EDGE - 0.1, EDGE - 0.55 } do -- the rim: ink, then paper
+		for n = 0, SLICES - 1 do -- eight long blocks make a round of sixteen sides
+			Kit.block(
+				m,
+				CFrame.new(0, 0, 1.4 - i * 0.3) * CFrame.Angles(0, 0, (n + 0.5) * math.pi / SLICES),
+				Vector3.new(
+					r * 2 * math.sin(math.pi / SLICES / 2),
+					r * 2 * math.cos(math.pi / SLICES / 2),
+					0.2
+				),
+				{ color = if i == 1 then Theme.ink else Theme.label, shadow = false }
+			)
+		end
+	end
 	local parts = 2 -- sectors for each slice, so that the edge looks round
 	local half = math.pi / SLICES / parts
 	local long, wide = math.cos(half) * 10, math.sin(half) * 10
@@ -96,16 +110,26 @@ local function disc(colors: { Color3 }): Model
 			)
 		end
 	end
+	for i = 0, SLICES - 1 do -- a line between two slices
+		local a = (i + 0.5) * math.pi * 2 / SLICES
+		Kit.block(
+			m,
+			CFrame.Angles(0, 0, a) * CFrame.new(0, 5, -0.25),
+			Vector3.new(0.13, 10, 0.1),
+			{ color = Theme.ink, shadow = false }
+		)
+	end
 	return m
 end
 
 function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?): Wheel
 	local root = Ui.apply(Ui.frame({ Name = "Wheel", Size = UDim2.fromOffset(size, size) }), props)
 	local colors: { Color3 } = {}
-	for i, slice in slices do
+	for i, slice in slices do -- only buildings wear a colour: that of their rarity
 		colors[i] = if slice.kind == "building"
-			then Ui.shade(select(3, Wheel.describe(slice)), -0.1)
-			else Theme.tones[TONES[i]].face
+			then select(2, Art.inks(Buildings.get(slice.id or "").rarity))
+			elseif i % 2 == 0 then Theme.label
+			else select(2, Art.inks("Plain"))
 	end
 	local face = Ui.frame({
 		Name = "Face",
@@ -115,8 +139,8 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		ZIndex = 2,
 		Parent = root,
 	})
-	-- the lens that shows a disc of radius 10 from edge to edge
-	local far = 10.4 / math.tan(math.rad(Model3D.fov / 2))
+	-- the lens that shows the disc from edge to edge
+	local far = EDGE / math.tan(math.rad(Model3D.fov / 2))
 	Model3D.view(disc(colors), { eye = CFrame.lookAt(Vector3.new(0, 0, -far), Vector3.zero) }, {
 		Size = UDim2.fromScale(1, 1),
 		Parent = face,
@@ -134,10 +158,10 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 			Parent = face,
 		})
 		local art = picture()
-		local side = math.floor(size * 0.15)
+		local side = math.floor(size * 0.125)
 		Ui.apply(art, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.035),
+			Position = UDim2.fromScale(0.5, 0.172),
 			Size = UDim2.fromOffset(side, side),
 			ZIndex = 2,
 			Parent = spoke,
@@ -145,76 +169,38 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		Ui.fit(brief(slice), if words then 20 else 27, {
 			Name = "What",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0.18, 0),
-			Size = UDim2.new(if words then 0.8 else 0.84, 0, 0, 42),
+			Position = UDim2.new(0.5, 0, 0.084, 0),
+			Size = UDim2.new(0.84, 0, 0.088, 0),
+			TextColor3 = Theme.ink,
 			TextWrapped = words,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 3,
 			Parent = spoke,
-		}, 2.5)
+		})
 		Ui.fit(`{slice.chance}%`, 19, {
 			Name = "Chance",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0.18, 41),
-			Size = UDim2.new(0.5, 0, 0, 22),
-			TextColor3 = Theme.spark,
+			Position = UDim2.new(0.5, 0, 0.3, 0),
+			Size = UDim2.new(0.5, 0, 0, 20),
+			TextColor3 = Theme.labelRed:Lerp(Theme.ink, 0.35),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 3,
 			Parent = spoke,
-		}, 2.2)
+		})
 	end
 
-	-- What does not turn: the rim with its lamps, the hub, the pointer.
-	Ui.frame({
-		Name = "Back",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.97, 0.97),
-		BackgroundColor3 = Theme.ink,
-		ZIndex = 1,
-		Parent = root,
-	}, { Ui.round() })
-	Ui.frame({
-		Name = "Rim",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.95, 0.95),
-		ZIndex = 4,
-		Parent = root,
-	}, { Ui.round(), Ui.stroke(15, Theme.tones.honey.face) })
-	local lamps: { Frame } = {}
-	for i = 0, LAMPS - 1 do
-		local a = math.pi * 2 * i / LAMPS
-		table.insert(
-			lamps,
-			Ui.frame({
-				Name = "Lamp",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5 + math.sin(a) * 0.49, 0.5 - math.cos(a) * 0.49),
-				Size = UDim2.fromOffset(12, 12),
-				BackgroundColor3 = Theme.white,
-				ZIndex = 5,
-				Parent = root,
-			}, { Ui.round() })
-		)
-	end
+	-- What does not turn: the hub and the pointer.
 	local hub = Ui.frame({
 		Name = "Hub",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.2, 0.2),
-		BackgroundColor3 = Theme.white,
+		Size = UDim2.fromScale(0.15, 0.15),
+		BackgroundColor3 = Theme.ink,
 		ZIndex = 5,
 		Parent = root,
 	}, {
-		Ui.round(),
-		Ui.stroke(5),
-		Ui.gloss(Theme.tones.honey.light, Theme.tones.honey.face),
-		Icons.view(
-			"trophy",
-			{ Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.8) },
-			0.08
-		),
+		Ui.stroke(4, Theme.label),
+		Icons.view("trophy", { Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.8) }),
 	})
 	local pointer = Ui.frame({
 		Name = "Pointer",
@@ -222,18 +208,10 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(34, 34),
 		Rotation = 45,
-		BackgroundColor3 = Theme.tones.berry.face,
+		BackgroundColor3 = Theme.labelRed,
 		ZIndex = 6,
 		Parent = root,
-	}, { Ui.corner(6), Ui.stroke(4) })
-
-	local chase = 0
-	local function light()
-		for i, lamp in lamps do
-			lamp.BackgroundColor3 = if (i + chase) % 2 == 0 then Theme.white else Theme.tones.berry.face
-		end
-	end
-	light()
+	}, { Ui.stroke(4, Theme.label) })
 
 	local spinning = false
 	local function spin(index: number, done: () -> ())
@@ -263,8 +241,6 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 			local crossed = math.floor((at + STEP / 2) / STEP)
 			if crossed ~= passed then
 				passed, kick = crossed, 1
-				chase += 1
-				light()
 				Bridge.sound:Fire("wheel", 1.0 + 0.5 * age / SECONDS)
 			end
 			kick = math.max(0, kick - dt * 7)

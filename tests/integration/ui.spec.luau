@@ -67,7 +67,11 @@ local function boot(options)
 	end
 	function w.has(layer, text)
 		for _, d in w.gui[layer]:GetDescendants() do
-			if d:IsA("TextLabel") and d.Text:find(text, 1, true) and shown(d) then
+			local says = if d:IsA("TextLabel")
+				then d.Text
+				elseif d.Name == "Name" or d.Name == "Letters" then d:GetAttribute("Text")
+				else nil
+			if says and says:find(text, 1, true) and shown(d) then
 				return true
 			end
 		end
@@ -134,7 +138,7 @@ local function tour(t, w)
 end
 
 return {
-	["windows leave the menus, counters and hotbar in sight"] = function(t)
+	["windows leave the strip and the ground in sight, and fill a phone"] = function(t)
 		for _, size in
 			{
 				PHONE,
@@ -146,11 +150,15 @@ return {
 			local w = boot({ viewport = size })
 			local View = w.client("UI/View")
 			local share = View.windowWidth / View.width
-			t.ok(share > 0.5 and share < 0.7, `{size}: {share} of the width`)
+			if View.compact then
+				t.ok(share > 0.75, `{size}: {share} of the width`)
+			else
+				t.ok(share > 0.5 and share < 0.7, `{size}: {share} of the width`)
+			end
 			local top = View.windowY - View.windowHeight / 2
 			local bottom = View.windowY + View.windowHeight / 2
-			t.ok(top >= 88, `{size}: clear of the top buttons, {top}`)
-			t.ok(bottom <= View.height - 100, `{size}: clear of the hotbar, {bottom}`)
+			t.ok(View.compact or top >= 74, `{size}: clear of the top buttons, {top}`)
+			t.ok(View.compact or bottom <= View.height - 100, `{size}: clear of the hotbar, {bottom}`)
 			w.Bridge.open:Fire("shop")
 			w.h:advance(1)
 			local panel = w.gui.Windows.Root.Panel
@@ -167,12 +175,12 @@ return {
 		local Motion = w.client("UI/Motion")
 		w.h:advance(1)
 		local before = Motion.count()
-		t.ok(before > 10, "the HUD moves")
+		t.ok(before > 10, `the HUD moves: {before}`)
 		for _ = 1, 3 do
 			w.open("shop")
 			w.h:input(roblox.Enum.KeyCode.ButtonR1, "Begin")
 			w.h:advance(0.2)
-			t.ok(Motion.count() > before, "the shop moves")
+			t.ok(Motion.count() > before, "nothing of the HUD has gone")
 			w.press("Windows", "Close")
 		end
 		w.h:advance(0.5)
@@ -288,12 +296,12 @@ return {
 		w.h.robux[part.id] = nil -- Roblox does not know this one
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(not w.has("Windows", "SAVE 58%"), "one price is missing")
+		t.ok(not w.has("Windows", "SAVE 75%"), "one price is missing")
 		w.open(nil)
 		w.h.robux[part.id] = part.robux
 		w.open("premium", "deals")
 		w.h:advance(0.3)
-		t.ok(w.has("Windows", "SAVE 58%"), "19 instead of 19 + 9 + 9 + 9")
+		t.ok(w.has("Windows", "SAVE 75%"), "19 instead of 49 + 9 + 9 + 9")
 		w.h:assertClean()
 	end,
 	["every screen works at phone size on a developed colony"] = function(t)
@@ -924,8 +932,10 @@ return {
 			local w = boot({ viewport = size })
 			local h, View = w.h, w.client("UI/View")
 			local goal = w.gui.Hud.Root.Hud.Goal
-			local first = h:shared("Config/Goals").list[1]
+			local first = h:shared("Config/Goals").byId.foragers_4 -- one that counts
 			w.colony:set({ "stats", "power" }, 150) -- the next one is still to be reached
+			w.colony:set({ "claims", "goal_learn_1" }, true)
+			h:advance(0.5)
 			local function pile(i)
 				w.colony:set({ "buildings", "g" .. i }, {
 					id = "crumb_pile",
@@ -976,9 +986,9 @@ return {
 				t.eq(w.colony.data.amber, before + first.amber, "it comes by itself, once")
 			end
 			h:advance(0.5)
-			t.ok(w.has("Hud", h:shared("Config/Goals").list[2].text), "a look at the next one")
+			t.ok(w.has("Hud", h:shared("Config/Goals").byId.power.text), "a look at the next one")
 			h:advance(5)
-			t.ok(not w.has("Hud", h:shared("Config/Goals").list[2].text), "then small again")
+			t.ok(not w.has("Hud", h:shared("Config/Goals").byId.power.text), "then small again")
 			t.ok(goal.Visible and w.colony.data.settings.goalSmall)
 			h:assertClean()
 		end
@@ -1122,7 +1132,7 @@ return {
 		end
 		t.eq(Pictures.find("nest:Swarm:1:2"), nil)
 	end,
-	["goods in the stores show at the edge with their worth, and nothing there sells them"] = function(t)
+	["the stores show at the edge how full they are, and nothing there sells"] = function(t)
 		local w = boot()
 		local function bar()
 			return w.gui.Hud.Root.Hud.Goods
@@ -1132,8 +1142,6 @@ return {
 		w.colony:set({ "materials", "honey" }, 2)
 		w.h:advance(1)
 		t.ok(bar().Visible)
-		t.ok(bar():FindFirstChild("crumbs", true) and bar():FindFirstChild("honey", true))
-		t.eq(bar():FindFirstChild("seeds", true), nil)
 		w.Bridge.mode:Fire("place")
 		w.h:advance(0.5)
 		t.eq(bar().Visible, false, "out of the way while building")
@@ -1141,7 +1149,7 @@ return {
 		w.h:advance(0.5)
 		local worth = w.client("UI/Facts").stockValue(w.State.me, w.State.world.market.prices)
 		local Format = w.h:shared("Util/Format", w.env)
-		t.eq(bar():FindFirstChild("Worth", true).Text, `Worth {Format.short(worth)}`)
+		t.eq(bar():FindFirstChild("Worth", true).Text, `Goods worth {Format.short(worth)}`)
 		local held = bar():FindFirstChild("Held", true)
 		t.eq(held.Text, "42/200")
 		-- a tap on a forager says why nothing comes
@@ -1152,7 +1160,6 @@ return {
 		w.colony:set({ "materials", "crumbs" }, 720)
 		w.h:advance(10, 0.5)
 		t.eq(held.Text, "Crumbs full!")
-		t.eq(bar():FindFirstChild("crumbs", true):FindFirstChildOfClass("TextLabel").Text, "FULL")
 		for _ = 1, 2 do -- the first tap brings what was made before the crumbs above were put there
 			w.client("World/Stores").collect(w.client("Controllers/BuildingRenderer").view(uid))
 			w.h:advance(2)
@@ -1190,10 +1197,10 @@ return {
 			local board = w.gui.Hud.Root.Hud.Ranking
 			t.eq(board.Panel.Rows.Visible and board.Panel.Visible, not phone, "a phone starts with it closed")
 			if phone then
-				h:fire(board.RankingButton, "Activated")
+				h:fire(board:FindFirstChild("RankingButton", true), "Activated")
 				h:advance(0.5)
 				t.ok(board.Panel.Visible and board.Panel.Rows.Visible)
-				t.eq(w.gui.Hud.Root.Hud.Right.Visible, false, "the counters make room")
+				t.eq(w.gui.Hud.Root.Hud.Wall.Visible, false, "the menus make room")
 			end
 			local function text(row)
 				local out = ""
@@ -1218,8 +1225,8 @@ return {
 			t.ok(text(1):find("Maple", 1, true), "takes the lead: " .. text(1))
 			h:fire(board:FindFirstChild("RankingButton", true), "Activated")
 			h:advance(0.5)
-			t.eq(board.Panel.Rows.Visible, false, "folded")
-			t.ok(w.gui.Hud.Root.Hud.Right.Visible)
+			t.eq(board.Panel.Rows.Visible and board.Panel.Visible, false, "folded")
+			t.ok(w.gui.Hud.Root.Hud.Wall.Visible)
 			h:assertClean()
 		end
 	end,

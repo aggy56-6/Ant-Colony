@@ -243,7 +243,7 @@ return {
 		t.eq(w.data.armies["1"].target, nil, "called back by hand")
 		local all = table.concat(said, "|")
 		for _, words in
-			{ "Tap the fort", "Press the green button", "Run with your soldiers", "red Recall button" }
+			{ "Tap the fort", "Press the bright button", "Run with your soldiers", "red Recall button" }
 		do
 			t.ok(all:find(words, 1, true), words)
 		end

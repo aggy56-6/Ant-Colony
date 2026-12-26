@@ -1,36 +1,39 @@
-# UI overhaul plan
+# The interface
 
-The owner supplied screenshots of current viral games (shop, index, daily rewards, upgrades, loading screen, HUD) and asked us to "go all out on UI". The work list below is the source of truth: tick items as they land, so any session can resume from here.
+Made of what the loading screen is made of: dark earth, amber light, slabs cut a little crooked. The owner's rules: blocky, not ovals; simple and blunt; not crowded on phones; nothing that looks made by AI; nothing copied from other games.
 
-## Look (take the style, never the art, names or text)
-- Dark, slightly see-through panel bodies; a bright header strip per screen in its own colour, with a faint dot pattern and a diagonal sheen.
-- Thick dark outlines, chunky rounded type in white, titles and key numbers filled with a moving gradient.
-- Cards filled with their rarity colour, a light burst behind the picture, a rainbow edge on the best ones.
-- Square, colourful HUD tiles with big icons; timed offers on the right with a halo.
+## Three kinds of window
+A screen names its `style`, `UI/Window` draws the rest.
+- `tunnel` (the default) runs the colony. The content stands in a tunnel full of light, the tabs lie in the ground below it.
+- `shop` sells. Sky and a line of earth on top, tabs are rooms down a shaft on the left, things stand in dens lit from above (`Art.den`).
+- `matchbox` is for what is collected or won. No frame, tabs are index cards, the things are printed labels in two inks (`Art.label`, `Art.print`).
 
-## Motion (the owner: "everything moves")
-- Idle: gradients drift, sheens sweep, halos turn, icons bob, badges pulse.
-- Hover or gamepad focus: grow, tilt the icon, sweep a sheen. Press: sink, then spring back.
-- Screens pop in, cards arrive one after another, money rolls up instead of jumping.
-- One shared driver (`UI/Motion.luau`) runs all of it. It stops for `ReducedMotionEnabled`, and does no work for things that are not on screen.
-- `ClipsDescendants` ignores rounded corners and rotated children, so sheens are gradients on a rounded overlay, and burst rays fade out instead of being clipped.
+On phones a window fills the screen and the main screen hides behind it.
 
-## Work list
-- [x] Motion driver, theme and kit (buttons, cards, bars, window header, tabs)
-- [x] HUD tiles, offers, rolling wallet
-- [x] Offline earnings greeting: total worth, count-up, sell-all button; HUD line with earnings while away
-- [x] Loading screen: ants marching across, in ReplicatedFirst
-- [x] Console: LB/RB change tabs, B closes, focus ring, focus lands in the content, a way into the HUD
-- [x] Phone: every screen checked at 812x375; HUD touch targets of at least 44 px, most inside windows about 35 px
-- [x] Windows take only the middle of the screen, as in the owner's reference screenshots: about two thirds of the width, between the side columns, under the top buttons and above the hotbar. `View.windowWidth`, `windowHeight` and `windowZoom` (phones draw the inside at 80%) set this for every screen
-- [x] Shop front page: animated banners for packs, passes with big art
-- [x] Daily rewards, seven days, day 7 the big one (server, save field, screen)
-- [x] Colony Index: silhouettes until discovered, progress bar and a small bonus per finished set (server, save field, screen)
-- [x] Every screen re-rendered and looked at, on desktop and phone
-- [x] Springs for every hover, press, window, tab, toast and bar; buttons lean to the pointer and 3D icons turn with it
-- [x] Moving textures: honey drips, drifting glow and specks in every window, candy stripes on bars, sparkles on rare cards
-- [x] Sparks on press, a shake on "no", sugar cubes flying into the wallet, the HUD swinging in
-- [x] Robux store in five tabs, Robux prices on shop cards, running boosts on the HUD
-- [x] Instinct Tree: three nests to drag and zoom through, lit by what is learned, with ants on the tunnels
+## Rules
+- Flat colours from `UI/Theme` only. No gradients, gloss, glow, wallpaper, rounded corners. `Ui.round` is for light alone.
+- One cream button on a card or screen: what to do. Everything else is dark; Robux dark red; what leaves or destroys rust. See `Theme.buttons`.
+- One typeface, Denk One. Cream on dark, ink on cream. Outlined letters only over the 3D world.
+- Buildings and queens are shown as they are. Flat pictures (`UI/Marks`) are for menus and currencies.
+- The middle of the main screen stays free: 20% to 80% of the height.
+- Nothing big and plainly dark: behind things there is light in rings, layers of earth or printed rays (`Art.paper`).
+- The Shop: one large "Best you can buy" (or "Save up for this") on top, then a shelf for each rarity, best in stock first, what is not here today after it and "Not learned yet" last. The row of rarities above the list stays in place and jumps to a shelf.
+- The player's luck stands where it counts: `Cards.luck` in the shop (well included) and at the court.
+- Rarity shows wherever a building, soldier or queen shows: its colour (`Cards.tint`, printed `Theme.prints`) and, where it fits, its word (`Cards.word`).
+- Rewards have an order: what somebody comes back for is large (days 2, 4 and 7), the rest is quiet.
+- No boxes in boxes. A name needs no plate and a number no pill.
 
-`lune run tools/preview/ui/shots .out/film.json "^film" 1920x1080` exports a short film of the motion, one shot per frame; `^research_film` shows a nest opening and an instinct being learned.
+## Exceptions the owner asked for
+- The skill tree keeps its own worlds, bright colours and moving backgrounds.
+- Places on the map of the yard are circles.
+
+## Pieces
+- Corners are cut by the outline: `Ui.stroke` joins with a bevel, so an outline `n` thick cuts `n` pixels off. `Ui.slab` is a flat piece with an outline of its own colour.
+- `UI/Letters`: the titles of windows, blocks like the name of the game while it loads. Letters, apostrophe and nothing else; other titles fall back to the typeface.
+- `UI/Earth`: light in rings, ragged edges, roots, ants.
+- Roblox does not clip what is turned (`Rotation`). Earth, letters and most marks are turned: never in a scrolling list (`Marks.straight`).
+
+## Motion
+Buttons grow a little under the pointer and sink when pressed, cards arrive one after another, money rolls up. The main screen is alive: what can be claimed rattles, ants walk along the ground, and marks move under the pointer. `UI/Motion` runs all of it, stops for `ReducedMotionEnabled` and rests while something is out of sight.
+
+`lune run tools/preview/ui/shots .out/film.json "^film" 1920x1080` exports a short film of the motion, one shot per frame.

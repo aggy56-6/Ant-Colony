@@ -1,5 +1,5 @@
 --!strict
--- "Amberjaw is coming for Dew Well! 0:40": a small see-through card over the hotbar, where tips appear too, with a line
+-- "Amberjaw is coming for Dew Well! 0:40": a small dark card over the ground, where tips appear too, with a line
 -- under the title and up to two buttons. Also tells a player who beat their base.
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
@@ -36,22 +36,24 @@ function RaidCard.show(layer: Frame, info: Info, done: () -> ()): Card
 		Size = UDim2.new(1, -left - #info.acts * (BUTTON + 8) - 14, 0, press),
 		TextColor3 = Theme.amber,
 		ZIndex = 3,
-	}, 2.5)
+	})
 	local plate = Ui.frame({
 		Name = "Plate",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.3,
 		Parent = root,
 	}, {
-		Ui.corner(20),
-		Ui.stroke(3, tone.light, 0.1),
+		Ui.slab(
+			tone.lip,
+			7,
+			{ Name = "Edge", Position = UDim2.fromOffset(7, 14), Size = UDim2.new(1, -14, 1, -16) }
+		) :: any,
+		Ui.slab(Theme.ink, 7),
 		Ui.fit(info.title, 25, {
 			Name = "Title",
 			Position = UDim2.fromOffset(left, 7),
 			Size = UDim2.new(1, -left - 54, 0, 32),
 			ZIndex = 3,
-		}, 3),
+		}),
 		line,
 	})
 	local place = {
@@ -94,7 +96,7 @@ function RaidCard.show(layer: Frame, info: Info, done: () -> ()): Card
 		TextColor3 = Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = cross,
-	}, 2)
+	})
 	local spring = Motion.spring(root, 1, 2.8, 0.5, function(value)
 		pop.Scale = math.max(0.02, value)
 	end)

@@ -167,6 +167,7 @@ return {
 
 	["the goal after four foragers is that Power, and pays"] = function(t)
 		local w = boot()
+		w.colony:set({ "claims", "goal_learn_1" }, true)
 		w.colony:set({ "claims", "goal_foragers_4" }, true)
 		w.h:advance(1)
 		t.eq((w.h:request(w.p, "ClaimGoal", "power")), false)
