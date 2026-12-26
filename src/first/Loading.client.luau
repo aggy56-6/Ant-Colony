@@ -486,7 +486,7 @@ local function words(text: string, x: number, y: number, size: number, color: Co
 	label.AnchorPoint = Vector2.new(0, 0.5)
 	label.Position = UDim2.new(0.5, x, 0.5, y)
 	label.Size = UDim2.fromOffset(1000, size * 1.2)
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Enum.Font.DenkOne
 	label.TextSize = size
 	label.TextColor3 = color
 	label.TextXAlignment = Enum.TextXAlignment.Left

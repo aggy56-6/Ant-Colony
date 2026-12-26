@@ -116,13 +116,12 @@ function Kinds.tag(def: Types.BuildingDef, room: number, props: Ui.Props?, bare:
 		Size = UDim2.fromOffset(math.min(room, words + (if pictured then tall - 4 else 0)), tall),
 		BackgroundColor3 = tone.face:Lerp(tone.lip, 0.35),
 	}, {
-		Ui.stroke(2),
 		Ui.fit(kind.name, size, {
 			Position = UDim2.fromOffset(if pictured then tall + 1 else 4, 1),
 			Size = UDim2.new(1, if pictured then -tall - 5 else -8, 1, -2),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 2,
-		}, 2),
+		}),
 	})
 	if pictured then
 		Icons.flat(kind.icon, {

@@ -13,7 +13,6 @@ local Card = require(UI.Tree.Card)
 local Controls = require(UI.Tree.Controls)
 local Line = require(UI.Tree.Line)
 local Nest = require(UI.Tree.Nest)
-local Worlds = require(UI.Tree.Worlds)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
@@ -22,7 +21,6 @@ local BLEED = 8 -- the nest reaches this far into the body's padding
 local FRAME = 7 -- thick enough to cover the corners, which are cut off square
 
 local function build(ctx: Window.Context)
-	local world = Worlds.list[ctx.tab]
 	local width, height = ctx.width + BLEED * 2, ctx.height + BLEED * 2
 	local stage = Ui.frame({
 		Name = "Stage",
@@ -99,10 +97,10 @@ local function build(ctx: Window.Context)
 		ZIndex = 4,
 		Parent = stage,
 	}, {
-		Ui.stroke(FRAME, world.deep:Lerp(Theme.ink, 0.45)),
+		Ui.stroke(FRAME, Theme.ink),
 	})
 
-	local controls = Controls.new(stage, world.tone, world.deep, nest.canvas, function()
+	local controls = Controls.new(stage, nest.canvas, function()
 		nest.home()
 	end)
 

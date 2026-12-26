@@ -98,7 +98,7 @@ local function render()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(14, 14),
-		BackgroundColor3 = Theme.cream,
+		BackgroundColor3 = Theme.light,
 		Visible = kind == "gamepad",
 		Parent = root,
 	}, { Ui.stroke(3) })

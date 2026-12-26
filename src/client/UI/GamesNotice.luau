@@ -1,5 +1,5 @@
 --!strict
--- "The Ant Games are ready!", "Your group gift is ready!": a small see-through card over the hotbar, where tips appear too,
+-- "The Ant Games are ready!", "Your group gift is ready!": a small dark card over the ground, where tips appear too,
 -- with the way there.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Minigames = require(ReplicatedStorage.Shared.Config.Minigames)
@@ -88,7 +88,6 @@ function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 	local wide = if compact then 520 else 600
 	local cross = if compact then View.touch else 44 -- the area to tap; the mark itself is small
 	local go = if compact then 156 else 184
-	local tone = Theme.tones[news.tone]
 	local root = Ui.frame({
 		Name = news.name,
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -105,28 +104,26 @@ function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 		TextColor3 = Theme.amber,
 		Visible = not compact, -- two lines are enough there
 		ZIndex = 3,
-	}, 2.5)
+	})
 	local plate = Ui.frame({
 		Name = "Plate",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.3,
 		Parent = root,
 	}, {
-		Ui.stroke(3, tone.light, 0.1),
+		Ui.slab(Theme.ink, 7) :: any,
 		Ui.fit(news.title, 27, {
 			Name = "Title",
 			Position = UDim2.fromOffset(left, tall / 2 - (if compact then 34 else 43)),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
 			ZIndex = 3,
-		}, 3),
+		}),
 		Ui.fit(news.hint, 21, {
 			Name = "Hint",
 			Position = UDim2.fromOffset(left, tall / 2 + (if compact then 2 else -10)),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
 			TextColor3 = Theme.white,
 			ZIndex = 3,
-		}, 2.5),
+		}),
 		prize,
 	})
 	-- the host, or the present, looks out over the edge
@@ -180,7 +177,7 @@ function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 		TextColor3 = Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = mark,
-	}, 2)
+	})
 	close.ZIndex = 4
 	root.Parent = layer
 	Motion.arrive(root, Vector2.new(0, 140))

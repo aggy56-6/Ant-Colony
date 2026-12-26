@@ -18,6 +18,7 @@ local Trove = require(Shared.Util.Trove)
 local Earth = require(script.Parent.Earth)
 local Icons = require(script.Parent.Icons)
 local Letters = require(script.Parent.Letters)
+local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local Plus = require(script.Parent.Plus)
 local TextFit = require(script.Parent.TextFit)
@@ -74,7 +75,8 @@ local ROBLOX = 116 -- real pixels that Roblox's own buttons take at the top left
 local PAD = 12
 local TICK = 0.25
 local PER_FRAME = 3 -- jobs of `later` done in one frame
-local DIM = 0.55
+local DIM = 0.45
+local DEEP = 0.22 -- behind a matchbox, whose head has no ground of its own
 local LEAVE = 0.18 -- seconds to drop out of sight
 local function room(style: Style, tabs: boolean): Room
 	if style == "shop" then
@@ -99,7 +101,7 @@ local function purse(icon: string, big: boolean): (Frame, TextLabel)
 		Size = UDim2.fromOffset(0, 48),
 	}, {
 		Ui.list("x", 6),
-		Icons.at(icon, if big then 46 else 34, { LayoutOrder = 1 }),
+		Marks.at(icon, if big then 40 else 30, { LayoutOrder = 1 }),
 		label,
 	}),
 		label
@@ -111,19 +113,17 @@ local function mark(plate: Frame, waiting: () -> number): thread
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 5,
-	}, 2)
-	local throb = Instance.new("UIScale")
+	})
 	local dot = Ui.frame({
 		Name = "Mark",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 5, 0, -5),
-		Size = UDim2.fromOffset(32, 32),
-		BackgroundColor3 = Theme.tones.berry.face,
+		Size = UDim2.fromOffset(28, 26),
+		BackgroundColor3 = Theme.rust,
 		Visible = false,
 		ZIndex = 4,
 		Parent = plate,
-	}, { Ui.stroke(3), label, throb })
-	Motion.pulse(throb, 0.09, 1.1)
+	}, { label })
 	return task.spawn(function()
 		while true do
 			local n = waiting()
@@ -162,8 +162,9 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	shade.AutoButtonColor = false
 	shade.Selectable = false
 	shade.Modal = true -- frees the mouse when the camera has locked it
-	shade.BackgroundColor3 = Color3.fromRGB(24, 14, 8)
-	shade.BackgroundTransparency = DIM
+	shade.BackgroundColor3 = Theme.ink
+	local dim = if screen.style == "matchbox" then DEEP else DIM
+	shade.BackgroundTransparency = dim
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.Parent = layer
 	frameTrove:add(shade)
@@ -285,8 +286,8 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		pill.LayoutOrder = purses
 		pill.Parent = wallet
 		if Plus.wanted(State.me) then
-			local spot = Ui.frame({ LayoutOrder = 3, Size = UDim2.fromOffset(32, 32), Parent = pill })
-			Plus.button(currency :: any, 32, Vector2.new(66, HEADER), {
+			local spot = Ui.frame({ LayoutOrder = 3, Size = UDim2.fromOffset(20, 32), Parent = pill })
+			Plus.button(currency :: any, 18, Vector2.new(66, HEADER), {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				Parent = spot,
@@ -586,7 +587,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		open.set(0.82)
 		open.to(1)
 		shade.BackgroundTransparency = 1
-		Ui.tween(shade, 0.2, { BackgroundTransparency = DIM })
+		Ui.tween(shade, 0.2, { BackgroundTransparency = dim })
 	end
 	if usingGamepad() and not GuiService.SelectedObject then
 		GuiService.SelectedObject = close.root -- a screen with nothing to select still needs a way out

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Buildings = require(Shared.Config.Buildings)
 local Mutations = require(Shared.Config.Mutations)
+local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Popups = require(script.Parent.Popups)
@@ -34,22 +35,22 @@ function MutationTable.new(props: Ui.Props): Frame
 		local holder = Ui.frame({
 			Position = UDim2.fromOffset(0, n * (tall + GAP)),
 			Size = UDim2.new(1, 0, 0, tall),
-			BackgroundColor3 = if color then Ui.shade(color, -0.62) else Theme.ink,
-			BackgroundTransparency = if color then 0.1 else 1,
+			BackgroundColor3 = Theme.soil,
+			BackgroundTransparency = if color then 0 else 1,
 			Parent = root,
-		}, if color then { Ui.stroke(2.5, color) } else nil)
+		})
+		if color then -- a sample of it
+			Ui.frame({ Size = UDim2.new(0, 10, 1, 0), BackgroundColor3 = Art.muted(color), Parent = holder })
+		end
 		local x = 0
 		for i, text in texts do
 			Ui.fit(text, if color then 22 else 19, {
-				Position = UDim2.new(x, 8, 0, 3),
-				Size = UDim2.new(COLUMNS[i], -10, 1, -6),
-				TextColor3 = if not color
-					then Theme.textDim
-					elseif i == 1 then Ui.shade(color, 0.35)
-					else Theme.white,
+				Position = UDim2.new(x, if i == 1 then 20 else 8, 0, 3),
+				Size = UDim2.new(COLUMNS[i], if i == 1 then -22 else -10, 1, -6),
+				TextColor3 = if color then Theme.light else Theme.textDim,
 				TextXAlignment = if i == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
 				Parent = holder,
-			}, 2)
+			})
 			x += COLUMNS[i]
 		end
 	end

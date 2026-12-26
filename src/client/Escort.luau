@@ -338,7 +338,7 @@ function Escort.run(slot: string, course: Course)
 			local own = bright == "action"
 			local pad = if box.h < 48 then 6 else PAD
 			return if own and lesson
-				then lesson.box()
+				then lesson.plate()
 				else { x = box.x - pad, y = box.y - pad, w = box.w + pad * 2, h = box.h + pad * 2 },
 				if own then DUSK else DARK,
 				strict and not own
@@ -361,6 +361,7 @@ function Escort.run(slot: string, course: Course)
 			step = now
 			Guide.wish = if now and now.open then { open = now.open, detail = now.detail or now.tab } else nil
 			Guide.item = if now then now.place else nil
+			Guide.about = if now then now.point else nil
 			if not now then
 				break
 			end
@@ -443,9 +444,6 @@ function Escort.run(slot: string, course: Course)
 				local close = v ~= nil
 					and (Workspace.CurrentCamera :: Camera).CameraType == Enum.CameraType.Scriptable
 				local clear = if mode or close or button == "action" then nil else light.hole()
-				if clear and button and button:sub(1, 6) == "count:" then -- a line of text at the side, with the arrow before it
-					clear = { x = clear.x - 130, y = clear.y, w = clear.w + 130, h = clear.h }
-				end
 				card.place(spot, clear)
 			end
 			if Pointer.kind() == "gamepad" and not GuiService.SelectedObject and not mode then
@@ -471,7 +469,7 @@ function Escort.run(slot: string, course: Course)
 		connection:Disconnect()
 	end
 	closeup.drop()
-	Guide.wish, Guide.item = nil, nil
+	Guide.wish, Guide.item, Guide.about = nil, nil, nil
 	Stores.only = nil
 	beacon.destroy()
 	arrow.aim(nil)

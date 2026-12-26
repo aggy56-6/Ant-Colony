@@ -1,12 +1,14 @@
 --!strict
 -- Pieces shared by the screens: section headers, reward tiles, stamps, banners, dens with light in them and the printed
 -- labels of the matchbox.
-local Earth = require(script.Parent.Earth)
 local Icons = require(script.Parent.Icons)
+local Letters = require(script.Parent.Letters)
+local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local Scenery = require(script.Parent.Scenery)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
+local View = require(script.Parent.View)
 
 local Art = {}
 
@@ -28,44 +30,97 @@ function Art.ribbon(text: string, toneName: string, width: number, props: Ui.Pro
 	)
 end
 
--- Title of a part of a list: a plain word with a block of its colour before it, a line after it, and a note at the right.
--- Returns the whole, the note and the title.
+-- Title of a part of a list: a plain word standing in the light, and a note at the right. Returns the whole, the note and
+-- the title.
 function Art.section(
 	text: string,
-	color: Color3,
+	_color: Color3?,
 	props: Ui.Props?,
 	titleWidth: number?
 ): (Frame, TextLabel, TextLabel)
-	local HEIGHT, WIDE, NOTE = 36, titleWidth or 250, 170
-	local bright = Ui.shade(color, 0.35)
+	local HEIGHT, WIDE, NOTE = 36, titleWidth or 420, 170
 	local title = Ui.fit(text, 26, {
-		Position = UDim2.fromOffset(22, 3),
+		Position = UDim2.fromOffset(4, 3),
 		Size = UDim2.new(0, WIDE, 1, -6),
-	})
+		TextColor3 = Theme.light,
+	}, 3)
 	local note = Ui.label("", 20, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -8, 0, 0),
-		Size = UDim2.fromOffset(NOTE, HEIGHT - 8),
-		TextColor3 = bright,
+		Size = UDim2.fromOffset(NOTE, HEIGHT - 4),
+		TextColor3 = Theme.light,
 		TextXAlignment = Enum.TextXAlignment.Right,
-	})
-	local root = Ui.frame({ Size = UDim2.new(1, 0, 0, HEIGHT) }, {
-		Ui.frame({
-			Position = UDim2.fromOffset(4, 7),
-			Size = UDim2.fromOffset(10, HEIGHT - 14),
-			BackgroundColor3 = bright,
-		}) :: GuiObject,
-		Ui.frame({
-			Name = "Line",
-			Position = UDim2.new(0, 4, 1, -3),
-			Size = UDim2.new(1, -8, 0, 3),
-			BackgroundColor3 = color,
-			BackgroundTransparency = 0.4,
-		}),
-		title,
+	}, 3)
+	return Ui.apply(Ui.frame({ Size = UDim2.new(1, 0, 0, HEIGHT) }, { title :: GuiObject, note }), props),
 		note,
+		title
+end
+
+-- A colour from the yard, where it is as bright as paint, as it looks down here.
+function Art.muted(color: Color3): Color3
+	local h, s, v = color:ToHSV()
+	return Color3.fromHSV(h, math.min(s, 0.62), math.clamp(v * 0.8, 0.24, 0.76)):Lerp(Theme.rim, 0.12)
+end
+
+-- What stands for a menu or a currency: the flat mark where there is one that may go into lists, else the picture.
+local SIGNS: { [string]: string } = {
+	sugar = "sugar",
+	sell = "sugar",
+	amber = "amber",
+	robux = "robux",
+	clock = "clock",
+	shovel = "shovel",
+	lock = "lock",
+	gift = "gift",
+	queens = "crown",
+	flag = "army",
+	stash = "stash",
+}
+function Art.sign(icon: string, size: number, props: Ui.Props?): Frame
+	local mark = SIGNS[icon]
+	return if mark then Marks.at(mark, size, props) else Icons.at(icon, size, props)
+end
+
+-- A thin bar with its numbers above its right end. `height` is that of both together.
+function Art.meter(color: Color3, props: Ui.Props?, textSize: number?): Ui.Bar
+	local THIN = 10
+	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = color })
+	local label = Ui.fit("", textSize or 20, {
+		Size = UDim2.new(1, 0, 1, -THIN - 3),
+		TextColor3 = Theme.textDim,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextYAlignment = Enum.TextYAlignment.Bottom,
 	})
-	return Ui.apply(root, props), note, title
+	local root = Ui.frame({ Name = "Meter", Size = UDim2.new(1, 0, 0, 36) }, {
+		label :: GuiObject,
+		Ui.frame({
+			Name = "Track",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, THIN),
+			BackgroundColor3 = Theme.paperEdge,
+		}, { fill }),
+	})
+	Ui.apply(root, props)
+	local flow = Motion.spring(fill, 0, 1.6, 0.7, function(value)
+		fill.Size = UDim2.fromScale(math.clamp(value, 0, 1), 1)
+	end)
+	local first = true
+	return {
+		root = root,
+		set = function(fraction: number, text: string?)
+			if first then
+				flow.set(fraction)
+			else
+				flow.to(fraction)
+			end
+			first = false
+			label.Text = text or ""
+		end,
+		setColor = function(value: Color3)
+			fill.BackgroundColor3 = value
+		end,
+	}
 end
 
 -- Band across a picture that says why a thing cannot be had.
@@ -113,36 +168,57 @@ function Art.strike(text: string, size: number, props: Ui.Props?): (Frame, TextL
 	return Ui.apply(root, props), label
 end
 
--- A room under the ground with light falling in from above, in the colour of what stands there, and a dark floor
--- `floor` high. Nothing in it is turned, so it may go into lists. The thing itself goes on top with ZIndex 3 and up.
+-- Half of a box in one colour, cut off along its diagonal. Hard stops instead of a turned block, which would not be cut
+-- off by a list.
+local function slope(color: Color3, wide: number, tall: number, left: boolean, props: Ui.Props): Frame
+	local cut = Instance.new("UIGradient")
+	local near = if left then 1 else 0 -- what is before the diagonal
+	cut.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, near),
+		NumberSequenceKeypoint.new(0.499, near),
+		NumberSequenceKeypoint.new(0.501, 1 - near),
+		NumberSequenceKeypoint.new(1, 1 - near),
+	})
+	local turn = math.deg(math.atan2(wide, tall))
+	cut.Rotation = if left then turn else -turn
+	return Ui.apply(
+		Ui.frame({ Size = UDim2.fromOffset(wide, tall), BackgroundColor3 = color }, { cut :: any }),
+		props
+	)
+end
+
+-- A room under the ground with a shaft of light falling in from above, in the colour of what stands there, and a dark
+-- floor `floor` high. The wall round it is 4 thick and lies outside. Nothing in it is turned, so it may go into lists. The
+-- thing itself goes on top with ZIndex 3 and up. Its Size may be changed to any other width.
 function Art.den(color: Color3, width: number, height: number, floor: number?, props: Ui.Props?): Frame
 	local low = floor or 26
-	local face, lit = Ui.shade(color, -0.12), Ui.shade(color, 0.32)
+	local tall = height - low
+	local lit = Ui.shade(color, 0.42)
+	local side = math.floor(math.min(tall * 0.3, width * 0.24)) -- how far the light spreads on its way down
 	local root = Ui.frame({
 		Name = "Den",
 		Size = UDim2.fromOffset(width, height),
-		BackgroundColor3 = face,
-		ClipsDescendants = true,
-	})
-	local STEPS = if Motion.plain then 1 else 6
-	for i = 1, STEPS do -- a shaft of light that widens in steps
-		local tall = (height - low) / STEPS
-		Ui.frame({
+		BackgroundColor3 = color,
+	}, {
+		Ui.stroke(4, Ui.shade(color, -0.45)) :: any,
+		Ui.frame({ -- the light: straight in the middle, and a slope on either side
+			Name = "Shaft",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, (i - 1) * tall),
-			Size = UDim2.fromOffset(width * (0.3 + 0.5 * (i - 1) / math.max(1, STEPS - 1)), tall + 1),
+			Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.new(0.34, 0, 0, tall),
 			BackgroundColor3 = lit,
-			Parent = root,
-		})
-	end
-	Ui.frame({
-		Name = "Floor",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, low),
-		BackgroundColor3 = Theme.ink,
-		ZIndex = 2,
-		Parent = root,
+		}, {
+			slope(lit, side, tall, true, { AnchorPoint = Vector2.new(1, 0) }),
+			slope(lit, side, tall, false, { Position = UDim2.fromScale(1, 0) }),
+		}),
+		Ui.frame({
+			Name = "Floor",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, low),
+			BackgroundColor3 = Theme.ink,
+			ZIndex = 2,
+		}),
 	})
 	for i, x in { 0.08, 0.34, 0.71 } do -- lumps, so that the floor is not a line
 		Ui.frame({
@@ -158,24 +234,49 @@ function Art.den(color: Color3, width: number, height: number, floor: number?, p
 end
 
 export type Label = { root: Frame, ink: Color3, tint: Color3 }
+export type Inks = Color3 | string -- a rarity, or any colour to be muted into two inks
+-- The two inks of a label: a dark one for words, lines and floors, and a light one for rays.
+function Art.inks(color: Inks): (Color3, Color3)
+	if type(color) == "string" then
+		local pair = Theme.prints[color] or Theme.prints.Common
+		return pair[1], pair[2]
+	end
+	local h, s, v = (color :: Color3):ToHSV()
+	return Color3.fromHSV(h, math.min(s * 1.2, 0.7), 0.27),
+		Color3.fromHSV(h, math.min(s, 0.5), math.clamp(v, 0.6, 0.76))
+end
 -- A printed label, as on a matchbox: cream paper, a double line round it and two inks. What is printed goes on top in
--- `ink`, with ZIndex 2 and up and at least 14 pixels from the edge.
-function Art.label(color: Color3, props: Ui.Props?): Label
-	local ink = Ui.shade(color, -0.55)
-	local root = Ui.frame({ Name = "Label", BackgroundColor3 = Theme.label }, { Ui.stroke(4, Theme.label) })
-	for i, inset in { 3, 8 } do
+-- `ink`, with ZIndex 2 and up and at least 14 pixels from the edge. A `small` one has one line, 5 pixels from the edge.
+function Art.label(color: Inks, props: Ui.Props?, small: boolean?): Label
+	local ink, tint = Art.inks(color)
+	local thick = if View.compact then 1.5 else 1
+	local root = Ui.frame({ Name = "Label" }, {
+		Ui.slab(tint, 4, { Name = "Lip", Position = UDim2.fromOffset(4, 8) }) :: GuiObject,
+		Ui.slab(Theme.label, 4, { Name = "Paper" }),
+	})
+	local insets: { number } = if small then { 5 } else { 6, 11 }
+	for i, inset in insets do
 		Ui.frame({
 			Name = "Rule",
 			Position = UDim2.fromOffset(inset, inset),
 			Size = UDim2.new(1, -inset * 2, 1, -inset * 2),
 			Parent = root,
-		}, { Ui.stroke(if i == 1 then 2 else 1, ink) })
+		}, { Ui.stroke((if i == 1 and not small then 2.5 else 1.2) * thick, ink) })
 	end
-	return { root = Ui.apply(root, props), ink = ink, tint = color:Lerp(Theme.label, 0.25) }
+	return { root = Ui.apply(root, props), ink = ink, tint = tint }
 end
--- The picture on such a label: rays behind whatever stands there, and a floor in the darker ink.
-function Art.print(color: Color3, width: number, height: number, floor: number?, props: Ui.Props?): Frame
-	local low = floor or 22
+-- The picture on such a label: rays behind whatever stands there, and a floor in the darker ink. `spin` turns the rays:
+-- for the moment something is won, nowhere else. false = a
+-- plain picture without rays, for long lists.
+function Art.print(
+	color: Inks,
+	width: number,
+	height: number,
+	floor: number?,
+	props: Ui.Props?,
+	spin: (number | false)?
+): Frame
+	local ink, tint = Art.inks(color)
 	local root = Ui.frame({
 		Name = "Print",
 		Size = UDim2.fromOffset(width, height),
@@ -186,24 +287,104 @@ function Art.print(color: Color3, width: number, height: number, floor: number?,
 			Name = "Floor",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, 0, 0, low),
-			BackgroundColor3 = Ui.shade(color, -0.55),
+			Size = UDim2.new(1, 0, 0, floor or 22),
+			BackgroundColor3 = ink,
 			ZIndex = 2,
 		}),
 	})
-	if not Motion.plain then
-		Scenery.rays(
-			color:Lerp(Theme.label, 0.25),
-			width / height,
-			Vector2.new(0.5, 0.62),
-			nil,
-			{ Parent = root }
+	if Motion.plain or spin == false then
+		root.BackgroundColor3 = tint
+	else
+		Ui.apply(
+			Scenery.rays(tint, width / height, Vector2.new(0.5, 0.56), spin :: number?),
+			{ Name = "Rays", Parent = root }
 		)
 	end
 	return Ui.apply(root, props)
 end
+-- A thin line between two facts on a label.
+function Art.rule(color: Color3, props: Ui.Props): Frame
+	return Ui.apply(
+		Ui.frame({
+			Name = "Rule",
+			Size = UDim2.new(1, 0, 0, if View.compact then 3 else 2),
+			BackgroundColor3 = color,
+			ZIndex = 2,
+		}),
+		props
+	)
+end
+-- A small label for one thing that was won or lies in a pack: its picture on the rays, its name on the paper below.
+function Art.stub(
+	picture: GuiObject,
+	text: string,
+	color: Inks,
+	width: number,
+	height: number,
+	props: Ui.Props?,
+	spin: (number | false)?
+): Frame
+	local tall = math.max(26, Ui.room(text, width - 22))
+	local room = height - tall - 14
+	local label = Art.label(color, { Size = UDim2.fromOffset(width, height) }, true)
+	Art.print(color, width - 14, room, math.floor(room * 0.24), {
+		Position = UDim2.fromOffset(7, 7),
+		ZIndex = 2,
+		Parent = label.root,
+	}, spin)
+	local size = math.min(width - 14, room - 2)
+	Ui.apply(picture, {
+		Name = "Picture",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, 7 + room - 2),
+		Size = UDim2.fromOffset(size, size),
+		ZIndex = 3,
+		Parent = label.root,
+	})
+	Ui.fit(text, 22, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -6),
+		Size = UDim2.new(1, -20, 0, tall),
+		TextColor3 = label.ink,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+		Parent = label.root,
+	})
+	label.root.Name = "Stub"
+	return Ui.apply(label.root, props)
+end
+-- A name in the cut letters of the game's own, printed a little out of place, as wide as `room` at most. One that is
+-- too long for that, or has letters we never cut, is written instead.
+function Art.name(
+	text: string,
+	height: number,
+	room: number,
+	ink: Color3,
+	tint: Color3,
+	props: Ui.Props?
+): Frame
+	local tall = if Letters.can(text)
+		then math.min(height, height * room / Letters.width(text, height))
+		else 0
+	if tall < 14 then
+		return Ui.fit(
+			text,
+			height,
+			Ui.apply(
+				{
+					Name = "Name",
+					Size = UDim2.fromOffset(room, height * 1.1),
+					TextColor3 = ink,
+					ZIndex = 3,
+				} :: any,
+				props
+			)
+		) :: any
+	end
+	return Letters.row(text, tall, Ui.apply({ Name = "Name", ZIndex = 3 } :: any, props), ink, tint)
+end
 
--- One thing inside a pack: a den of its colour with the picture in the light and its name underneath.
+-- One thing inside a pack: a den of its colour with the picture in the light and its name on the floor.
 function Art.tile(
 	picture: GuiObject,
 	text: string,
@@ -212,19 +393,21 @@ function Art.tile(
 	height: number,
 	props: Ui.Props?
 ): Frame
-	local tall = math.max(25, Ui.room(text, width - 10))
-	local size = math.min(width - 6, height - tall)
-	picture.AnchorPoint = Vector2.new(0.5, 1)
-	picture.Position = UDim2.new(0.5, 0, 1, -tall)
-	picture.Size = UDim2.fromOffset(size, size)
-	picture.ZIndex = 4
+	local tall = math.max(26, Ui.room(text, width - 16))
+	local size = math.min(width - 12, height - tall - 4)
+	Ui.apply(picture, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -tall - 4),
+		Size = UDim2.fromOffset(size, size),
+		ZIndex = 4,
+	})
 	local root = Ui.frame({ Name = "Tile", Size = UDim2.fromOffset(width, height) }, {
-		Art.den(color, width, height, tall + 4) :: GuiObject,
+		Art.den(color, width - 8, height - 8, tall + 2, { Position = UDim2.fromOffset(4, 4) }) :: GuiObject,
 		picture,
-		Ui.fit(text, 22, {
+		Ui.fit(text, 21, {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 5, 1, -2),
-			Size = UDim2.new(1, -10, 0, tall),
+			Position = UDim2.new(0, 7, 1, -6),
+			Size = UDim2.new(1, -14, 0, tall),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 5,
 		}),
@@ -243,20 +426,19 @@ function Art.plus(position: UDim2): TextLabel
 	}, 5)
 end
 
--- A fact on a dark plate: picture and a few words.
+-- A fact: picture and a few words, straight on what lies behind.
 function Art.chip(icon: string?, text: string, props: Ui.Props?): Frame
-	local f = Ui.frame({
-		Size = UDim2.new(1, 0, 0, 29),
-		BackgroundColor3 = Theme.soil,
-	})
+	local f = Ui.frame({ Size = UDim2.new(1, 0, 0, 29) })
 	if icon then
-		Icons.at(icon, 27, { Position = UDim2.fromOffset(3, 1), Parent = f })
+		Art.sign(
+			icon,
+			23,
+			{ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 1, 0.5, 0), Parent = f }
+		)
 	end
 	Ui.fit(text, 20, {
-		FontFace = Theme.body,
-		TextColor3 = Theme.white,
-		Position = UDim2.fromOffset(if icon then 32 else 7, 3),
-		Size = UDim2.new(1, if icon then -38 else -14, 1, -6),
+		Position = UDim2.fromOffset(if icon then 31 else 0, 1),
+		Size = UDim2.new(1, if icon then -31 else 0, 1, -2),
 		TextXAlignment = if icon then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
 		Parent = f,
 	})
@@ -281,9 +463,9 @@ function Art.stand(color: Color3, props: Ui.Props?): Frame
 	)
 end
 
--- One line of a list in the colour of what it is about, its picture on a glossy plate. Words start at `height + 14`.
+-- One line of a list: a dark slab with its picture at the left. Words start at `height + 14`.
 function Art.row(
-	color: Color3,
+	_color: Color3?,
 	width: number,
 	height: number,
 	picture: GuiObject,
@@ -295,16 +477,9 @@ function Art.row(
 	picture.ZIndex = 3
 	local card = Ui.card({
 		Size = UDim2.fromOffset(width, height),
-		BackgroundColor3 = Theme.paper:Lerp(Ui.shade(color, -0.4), 0.5),
+		BackgroundColor3 = Theme.ink,
 	}, {
-		Ui.frame({
-			Name = "Plate",
-			Size = UDim2.fromOffset(height, height),
-			BackgroundColor3 = Ui.shade(color, -0.3),
-		}, {
-			Ui.stroke(3),
-			picture,
-		}),
+		Ui.frame({ Name = "Plate", Size = UDim2.fromOffset(height, height) }, { picture }),
 	})
 	Ui.apply(card, props, children)
 	return card
@@ -313,67 +488,45 @@ end
 export type Banner = {
 	width: number,
 	height: number,
-	tone: string,
-	lightAt: Vector2, -- where the hero stands
-	flow: string?, -- moving rim: "gold" or "rainbow"
 	order: number?,
+	-- what it was once painted with; nothing of it is drawn any more
+	tone: string?,
+	lightAt: Vector2?,
+	flow: string?,
+	place: string?,
 }
--- A big card with light in the colour of its tone. The hero and the words go on top with ZIndex 3 and up.
+-- A big dark slab. What stands on it goes on top with ZIndex 3 and up.
 function Art.banner(b: Banner): Frame
-	local tone = Theme.tones[b.tone]
-	local bands = {
-		tone.lip,
-		tone.lip:Lerp(tone.face, 0.5),
-		tone.face,
-		tone.face:Lerp(tone.light, 0.35),
-		tone.face:Lerp(tone.light, 0.7),
-	}
-	local root = Ui.frame({
+	return Ui.card({
 		Name = "Banner",
 		LayoutOrder = b.order or 0,
 		Size = UDim2.fromOffset(b.width, b.height),
-		BackgroundColor3 = tone.lip,
-	}, { (if b.flow then Ui.glow(4, b.flow) else Ui.stroke(4, tone.lip)) :: any })
-	Earth.light(
-		{ Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = root },
-		b.lightAt,
-		b.height * 0.42,
-		bands
-	)
-	return root
+		BackgroundColor3 = Theme.ink,
+	})
 end
 
--- What a screen shows when it has nothing to list: a picture and a line that says what to do next.
-function Art.empty(toneName: string, icon: string, text: string, props: Ui.Props?): Frame
-	local card = Art.banner({
-		width = 600,
-		height = 280,
-		tone = toneName,
-		lightAt = Vector2.new(0.5, 0.35),
-	})
+-- What a screen shows when it has nothing to list: a line that says what to do next.
+function Art.empty(_tone: string?, icon: string, text: string, props: Ui.Props?): Frame
+	local mark = SIGNS[icon]
+	local top = if mark then 96 else 24
+	local card = Art.banner({ width = 600, height = top + 112 })
 	Ui.apply(card, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	Motion.bob(
-		Icons.view(icon, {
+	if mark then
+		Marks.at(mark, 64, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 12),
-			Size = UDim2.fromOffset(134, 134),
+			Position = UDim2.new(0.5, 0, 0, 22),
 			ZIndex = 4,
 			Parent = card,
-		}, 0.06),
-		5
-	)
-	local words = Ui.body(text, 25, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 14, 1, -14),
-		Size = UDim2.new(1, -28, 0, 82),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.25,
+		})
+	end
+	Ui.body(text, 27, {
+		Position = UDim2.fromOffset(28, top),
+		Size = UDim2.new(1, -56, 0, 88),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		ZIndex = 4,
 		Parent = card,
 	})
-	Ui.pad(4, 14).Parent = words
 	return Ui.apply(card, props)
 end
 return Art

@@ -93,8 +93,18 @@ function Ui.slab(color: Color3, cut: number, props: Props?): Frame
 		BackgroundColor3 = color,
 		ZIndex = 0,
 	}, { edge })
+	-- Between a frame and its outline a hair of what is behind can shine through. This lies over that seam and just
+	-- touches the cut corners.
+	local seam = Ui.frame({
+		Name = "Seam",
+		Position = UDim2.fromOffset(-cut / 2, -cut / 2),
+		Size = UDim2.new(1, cut, 1, cut),
+		BackgroundColor3 = color,
+		Parent = f,
+	})
 	f:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
 		(edge :: UIStroke).Color = f.BackgroundColor3
+		seam.BackgroundColor3 = f.BackgroundColor3
 	end)
 	return apply(f, props)
 end
@@ -393,7 +403,8 @@ function Ui.button(
 	end
 
 	local function paint()
-		local t = Theme.buttons[if enabled then currentTone else "stone"]
+		local printed = currentTone == "print" or currentTone == "paper" or Theme.prints[currentTone] ~= nil
+		local t = Theme.buttons[if enabled then currentTone elseif printed then "faded" else "stone"]
 		lip.BackgroundColor3 = t.lip
 		skin.BackgroundColor3 = t.face
 		label.TextColor3 = t.text

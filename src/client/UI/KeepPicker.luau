@@ -7,9 +7,9 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Permanent = require(Shared.Logic.Permanent)
+local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
-local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
@@ -37,11 +37,11 @@ function KeepPicker.build(ctx: Window.Context, onPick: (id: string?) -> (), onBa
 		return
 	end
 	local foot = View.touch + 12
-	Ui.title("Pick 1 building to keep for ever!", 34, "gold", {
+	Ui.fit("Pick 1 building to keep for ever!", 34, {
 		Size = UDim2.new(1, 0, 0, HEAD),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = ctx.body,
-	}, 4)
+	})
 	local columns = math.max(3, math.ceil((ctx.width - 14 + GAP) / (WIDEST + GAP)))
 	local cell = math.floor((ctx.width - 30 - GAP * (columns - 1)) / columns)
 	local tall = cell + 8
@@ -66,34 +66,21 @@ function KeepPicker.build(ctx: Window.Context, onPick: (id: string?) -> (), onBa
 
 	local function tile(order: number, choice: Permanent.Choice)
 		local def = Buildings.get(choice.id)
-		local color = Cards.tint(def.rarity)
 		local _, body = Ui.pressable({ Name = def.id, LayoutOrder = order, Parent = grid }, function()
 			pick(def.id)
 		end)
-		local edge = Ui.stroke(3.5) :: UIStroke
-		local face = Ui.frame({
-			Name = "Face",
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = color,
-			Parent = body,
-		}, {
-			edge :: any,
-			Model3D.building(def.id, Cards.colonyColor(), {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.45),
-				Size = UDim2.fromOffset(cell * 0.84, cell * 0.84),
-			}, { zoom = 1.08 }),
-			Kinds.tag(def, cell - 50, { Position = UDim2.fromOffset(5, 5), ZIndex = 3 }),
-		})
-		local words = math.max(24, Ui.room(def.name, cell - 14) + 2)
-		Ui.fit(def.name, 21, {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 5, 1, -5),
-			Size = UDim2.new(1, -10, 0, words),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 3,
-			Parent = face,
-		}, 2.5)
+		local edge = Ui.stroke(5, Theme.amber) :: UIStroke
+		local face = Art.stub(
+			Model3D.building(def.id, Cards.colonyColor()),
+			def.name,
+			def.rarity,
+			cell,
+			tall,
+			{ Name = "Face", Parent = body },
+			false
+		)
+		edge.Enabled = false
+		edge.Parent = face
 		local tick = Icons.at("yes", 46, {
 			Name = "Picked",
 			AnchorPoint = Vector2.new(1, 0),
@@ -109,8 +96,7 @@ function KeepPicker.build(ctx: Window.Context, onPick: (id: string?) -> (), onBa
 		end)
 		marks[def.id] = function(on: boolean)
 			tick.Visible = on
-			edge.Color = if on then Theme.white else Theme.ink
-			edge.Thickness = if on then 6 else 3.5
+			edge.Enabled = on
 			spring.to(if on then 1.05 else 1)
 		end
 		if choice.id == picked then

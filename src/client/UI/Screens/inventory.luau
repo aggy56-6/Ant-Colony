@@ -56,23 +56,18 @@ end
 
 -- Everything that stays through a prestige, wherever it is now, and how fast it stands when it is placed.
 local function permanentTab(ctx: Window.Context)
-	local plate = Ui.frame({
-		Size = UDim2.new(1, 0, 0, 44),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.45,
+	Ui.fit("Yours for ever, even after a prestige. Dug once? Then it's instant!", 22, {
+		Position = UDim2.fromOffset(4, 0),
+		Size = UDim2.new(1, -4, 0, 32),
+		TextColor3 = Theme.textDim,
 		Parent = ctx.body,
-	}, { Icons.at("prestige", 40, { Position = UDim2.fromOffset(8, 2) }) :: any })
-	Ui.fit("Yours for ever, even after a prestige. Dug once? Then it's instant!", 23, {
-		Position = UDim2.fromOffset(56, 4),
-		Size = UDim2.new(1, -68, 1, -8),
-		Parent = plate,
-	}, 2.5)
+	})
 	local layout, cell = Cards.layout(ctx.width - 6)
 	local grid = Ui.scroll({
-		Position = UDim2.fromOffset(0, 52),
-		Size = UDim2.new(1, 0, 1, -52),
+		Position = UDim2.fromOffset(0, 40),
+		Size = UDim2.new(1, 0, 1, -40),
 		Parent = ctx.body,
-	}, { layout, Ui.pad(8, 4, 14, 4) })
+	}, { layout, Ui.pad(0, 0, 8, 0) })
 	local empty = Art.empty(
 		"plum",
 		"prestige",
@@ -80,32 +75,20 @@ local function permanentTab(ctx: Window.Context)
 		{ Position = UDim2.fromScale(0.5, 0.55), Parent = ctx.body }
 	)
 
-	type Entry = { card: Cards.Card, place: Ui.Button, where: TextLabel, plate: Frame }
+	type Entry = { card: Cards.Card, place: Ui.Button }
 	local entries: { [string]: Entry } = {}
 	local function newEntry(def: typeof(Buildings.list[1])): Entry
-		local card = Cards.building(def, rankOf(def), cell)
+		local card = Cards.building(def, rankOf(def), cell, { brief = true })
 		local place = Ui.button("Place", "leaf", {
-			LayoutOrder = 1,
+			Size = UDim2.fromScale(1, 1),
 			TextSize = 27,
 			Parent = card.footer,
 		}, function()
 			ctx.close()
 			Bridge.place:Fire(def.id)
 		end)
-		local where = Ui.fit("", 21, {
-			Position = UDim2.fromOffset(6, 4),
-			Size = UDim2.new(1, -12, 1, -8),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 2,
-		}, 2)
-		local plate = Ui.frame({
-			LayoutOrder = 2,
-			BackgroundColor3 = Theme.ink,
-			BackgroundTransparency = 0.5,
-			Parent = card.footer,
-		}, { where })
 		card.root.Parent = grid
-		return { card = card, place = place, where = where, plate = plate }
+		return { card = card, place = place }
 	end
 	local function paint()
 		local any = false
@@ -126,24 +109,22 @@ local function permanentTab(ctx: Window.Context)
 			any = true
 			local entry = entries[id] or newEntry(def)
 			entries[id] = entry
-			entry.card.setBadge(if copies.count > 1 then "x" .. copies.count else nil, Theme.tones.plum.lip)
-			local both = copies.stashed > 0 and copies.placed > 0
-			entry.place.root.Visible = copies.stashed > 0
-			entry.place.root.Size = UDim2.new(if both then 0.54 else 1, if both then -3 else 0, 1, 0)
-			entry.plate.Visible = copies.placed > 0
-			entry.plate.Size = UDim2.new(if both then 0.46 else 1, if both then -3 else 0, 1, 0)
-			entry.where.Text = if copies.count == 1 then "In your colony" else `{copies.placed} placed`
+			local card = entry.card
+			card.setCorner(if copies.count > 1 then "x" .. copies.count else nil)
+			card.setFloor(if copies.placed > 0 and copies.stashed > 0 then `{copies.placed} placed` else nil)
+			entry.place.setEnabled(copies.stashed > 0)
+			entry.place.setText(if copies.stashed > 0 then "Place" else "In your colony")
 			-- of the next one to be placed; of those that all stand, whether they would be back at once
 			local digging = false
 			for _, b in State.me.buildings do
 				digging = digging or b.id == id and not b.built and Permanent.is(b)
 			end
 			if def.buildTime <= 0 or copies.ready > 0 or (copies.stashed == 0 and not digging) then
-				entry.card.setNote("Instant", "speed", "leaf")
+				card.setLine("Instant")
 			elseif copies.stashed == 0 then
-				entry.card.setNote("Being dug", "shovel", "honey")
+				card.setLine("Being dug")
 			else
-				entry.card.setNote(`First dig: {Format.time(def.buildTime)}`, "shovel", "honey")
+				card.setLine(`First dig: {Format.time(def.buildTime)}`)
 			end
 		end
 		for id, entry in entries do
@@ -172,17 +153,18 @@ end
 
 -- width of the plate about the one that is picked
 local function side(): number
-	return if View.compact then 244 else 262
+	return if View.compact then 292 else 240
 end
 local GAP = 12
-local PAD = 6
-local PICTURE = 92
 local HEADING = 28
 local MANY = 12 -- kinds of buildings from which the row of filters is worth its room
 
 type Def = typeof(Buildings.list[1])
 type Tile = { root: Frame, paint: () -> () }
 
+local function tileHeight(): number
+	return View.touch + (if View.compact then 158 else 136)
+end
 -- Picture, name and count; everything else is on the plate beside the list.
 local function newTile(
 	ctx: Window.Context,
@@ -191,62 +173,41 @@ local function newTile(
 	pick: () -> (),
 	picked: () -> boolean
 ): Tile
-	local names = if View.compact then 56 else 40
-	local color = Cards.tint(def.rarity)
-	local ring = Ui.stroke(3, Theme.ink) :: UIStroke
-	local root = Ui.frame({
-		Name = "Tile_" .. def.id,
-		LayoutOrder = rankOf(def),
-		BackgroundColor3 = Theme.soil,
-	}, { ring })
-	local _, body = Ui.pressable({
+	local card = Cards.new({
+		picture = Model3D.building(def.id, Cards.colonyColor(), nil, {
+			zoom = 1.16,
+			outline = if Motion.plain or View.compact then nil else 0.035,
+		}),
+		color = Cards.tint(def.rarity),
+		name = def.name,
+		width = width,
+		height = tileHeight(),
+		order = rankOf(def),
+		small = true,
+	})
+	card.root.Name = "Tile_" .. def.id
+	Ui.pressable({
 		Name = "Pick",
-		Size = UDim2.new(1, 0, 0, PAD + PICTURE + names),
-		Parent = root,
+		Size = UDim2.new(1, 0, 1, -View.touch - 4),
+		ZIndex = 6,
+		Parent = card.root,
 	}, pick)
-	local well = Ui.frame({
-		Position = UDim2.fromOffset(PAD, PAD),
-		Size = UDim2.new(1, -PAD * 2, 0, PICTURE),
-		BackgroundColor3 = Ui.shade(color, -0.35),
-		Parent = body,
-	}, {
-		Model3D.building(def.id, Cards.colonyColor(), {
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -2),
-			Size = UDim2.new(1, 0, 1, 0),
-		}, { aspect = (width - PAD * 2) / PICTURE, outline = if Motion.plain then nil else 0.045 }) :: any,
-	})
-	local count, countText = Ui.pill("", 20, Theme.tones.dew.lip, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 4, 0, -4),
-		ZIndex = 4,
-		Parent = well,
-	})
-	Ui.fit(def.name, 20, {
-		Position = UDim2.fromOffset(PAD, PAD + PICTURE + 2),
-		Size = UDim2.new(1, -PAD * 2, 0, names - 4),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = body,
-	}, 2)
-	Ui.button("Place", "leaf", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, PAD, 1, -PAD),
-		Size = UDim2.new(1, -PAD * 2, 0, View.touch - 8),
-		TextSize = 22,
-		Parent = root,
+	Ui.button("Place", "dew", {
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 24,
+		Parent = card.footer,
 	}, function()
 		ctx.close()
 		Bridge.place:Fire(def.id)
 	end)
+	local wall = card.den:FindFirstChildWhichIsA("UIStroke") :: any
+	local plain = wall.Color
 	return {
-		root = root,
+		root = card.root,
 		paint = function()
 			local n = State.me.inventory[def.id] or 0
-			count.Visible = n > 1
-			countText.Text = "x" .. n
-			local on = picked()
-			ring.Color = if on then Theme.white else Theme.ink
-			ring.Thickness = if on then 4 else 3
+			card.setCorner(if n > 1 then "x" .. n else nil)
+			wall.Color = if picked() then Theme.light else plain
 		end,
 	}
 end
@@ -258,8 +219,6 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0, side(), 1, 0),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.45,
 		Parent = parent,
 	})
 	local shown = ""
@@ -304,58 +263,57 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 
 		-- from the bottom up: buttons, then as many facts as fit under a picture of a decent size
 		local buttons = View.touch * 2 + 8
-		local room = ctx.height - 12 * 2 - buttons - 10 - 66
-		local inner = side() - 24
+		local room = ctx.height - buttons - 10 - 46
+		local inner = side()
 		local tall: { number }, facts, used = {}, 0, 0
 		for i, chip in chips do
-			local height = math.clamp(Ui.room(chip.text, inner - 40) + 7, 30, 90)
-			if used + height + 6 > room - 84 then
+			local height = math.clamp(Ui.room(chip.text, inner - 34) + 5, 27, 90)
+			if used + height + 3 > room - 150 then
 				break
 			end
 			tall[i], facts = height, i
-			used += height + 6
+			used += height + 3
 		end
-		local picture = math.min(room - used - 4, 170)
-		Ui.frame({
-			Position = UDim2.fromOffset(12, 12),
-			Size = UDim2.fromOffset(inner, picture),
-			BackgroundColor3 = Ui.shade(Cards.tint(def.rarity), -0.35),
+		local deep = math.min(room - used, inner)
+		local size = math.min(deep - 20, inner - 20)
+		Art.den(Cards.tint(def.rarity), inner - 8, deep - 8, 24, {
+			Position = UDim2.fromOffset(4, 4),
 			Parent = root,
-		}, {
-			Model3D.building(def.id, Cards.colonyColor(), {
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, -4),
-				Size = UDim2.new(1, 0, 1, -4),
-			}, { aspect = inner / picture, outline = if Motion.plain then nil else 0.045 }) :: any,
 		})
-		Ui.fit(def.name, 27, {
-			Position = UDim2.fromOffset(12, 12 + picture + 4),
-			Size = UDim2.fromOffset(inner, 32),
-			TextXAlignment = Enum.TextXAlignment.Center,
+		Model3D.building(def.id, Cards.colonyColor(), {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(inner / 2, deep - 14),
+			Size = UDim2.fromOffset(size, size),
+			ZIndex = 3,
 			Parent = root,
-		}, 3)
-		Ui.fit(def.rarity, 19, {
-			Position = UDim2.fromOffset(12, 12 + picture + 36),
-			Size = UDim2.fromOffset(inner, 24),
-			TextColor3 = Ui.shade(Cards.tint(def.rarity), 0.35),
-			TextXAlignment = Enum.TextXAlignment.Center,
+		}, { zoom = 1.16, outline = if Motion.plain then nil else 0.035 })
+		Ui.label(def.rarity, if View.compact then 21 else 17, {
+			Position = UDim2.fromOffset(13, 10),
+			Size = UDim2.fromOffset(inner / 2, 24),
+			ZIndex = 5,
 			Parent = root,
-		}, 2)
-		local down = 12 + picture + 66
+		})
+		Ui.fit(def.name, 32, {
+			Position = UDim2.fromOffset(2, deep + 4),
+			Size = UDim2.fromOffset(inner - 4, 36),
+			TextColor3 = Theme.light,
+			Parent = root,
+		})
+		local down = deep + 42
 		for i = 1, facts do
 			Art.chip(chips[i].icon, chips[i].text, {
-				Position = UDim2.fromOffset(12, down),
-				Size = UDim2.fromOffset(inner, tall[i]),
+				Position = UDim2.fromOffset(2, down),
+				Size = UDim2.fromOffset(inner - 2, tall[i]),
 				Parent = root,
 			})
-			down += tall[i] + 6
+			down += tall[i] + 3
 		end
 
 		local sells = not def.keep and (tonumber(me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE
 		local half = if sells then (inner - 8) / 2 else inner
 		Ui.button("Place", "leaf", {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 12, 1, -12 - View.touch - 8),
+			Position = UDim2.new(0, 0, 1, -View.touch - 8),
 			Size = UDim2.fromOffset(inner, View.touch),
 			TextSize = 30,
 			Parent = root,
@@ -365,7 +323,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 		end)
 		Ui.button(if pinned then "Pinned" else "Pin", if pinned then "honey" else "bark", {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 12, 1, -12),
+			Position = UDim2.fromScale(0, 1),
 			Size = UDim2.fromOffset(half, View.touch),
 			TextSize = 24,
 			Parent = root,
@@ -375,7 +333,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 		if sells then
 			Ui.button("Sell", "berry", {
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -12, 1, -12),
+				Position = UDim2.fromScale(1, 1),
 				Size = UDim2.fromOffset(half, View.touch),
 				TextSize = 24,
 				Parent = root,
@@ -394,25 +352,23 @@ end
 -- One shelf for each kind of building, under a line with its name and how many are there.
 local function buildingsTab(ctx: Window.Context)
 	local listWidth = ctx.width - side() - GAP
-	local room = listWidth - 36 -- beside the scroll bar
-	local columns = math.max(2, math.floor((room + GAP) / 143))
+	local room = listWidth - 24 -- beside the scroll bar
+	local columns = math.max(2, math.floor((room + GAP) / (if View.compact then 182 else 150)))
 	local width = math.floor((room - GAP * (columns - 1)) / columns)
-	local height = PAD * 2 + PICTURE + (if View.compact then 56 else 40) + View.touch - 6
+	local height = tileHeight()
 	local filters = Ui.frame(
 		{ Size = UDim2.fromOffset(listWidth, 0), Parent = ctx.body },
 		{ Ui.list("x", 4) }
 	)
 	local back = Ui.frame({
 		Size = UDim2.new(0, listWidth, 1, 0),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.45,
 		Parent = ctx.body,
 	})
 	local list = Ui.scroll({
 		Name = "Shelves",
 		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		Parent = back,
-	}, { Ui.pad(10, 10, 14, 12) })
+	}, { Ui.pad(0, 0, 8, 0) })
 	local describe = plate(ctx, ctx.body)
 	local empty = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -447,29 +403,27 @@ local function buildingsTab(ctx: Window.Context)
 	local paint: () -> ()
 
 	local function newShelf(kind: Kinds.Kind): Shelf
-		local tone = Theme.tones[kind.tone]
 		local count = Ui.label("", 20, {
 			LayoutOrder = 3,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, HEADING),
 			TextColor3 = Theme.textDim,
 			TextTruncate = Enum.TextTruncate.None,
-		}, 2)
+		})
 		local grid = Ui.frame({
 			Position = UDim2.fromOffset(0, HEADING + 6),
 			Size = UDim2.new(1, 0, 1, -HEADING - 6),
 		}, { Ui.grid(UDim2.fromOffset(width, height), GAP) })
 		local root = Ui.frame({ Name = "Shelf_" .. kind.id, Parent = list }, {
 			Ui.frame({ Size = UDim2.new(1, 0, 0, HEADING) }, {
-				Ui.list("x", 6),
-				Icons.at(kind.icon, HEADING, { LayoutOrder = 1 }) :: any,
+				Ui.list("x", 6) :: any,
 				Ui.label(kind.many, 23, {
 					LayoutOrder = 2,
 					AutomaticSize = Enum.AutomaticSize.X,
 					Size = UDim2.fromOffset(0, HEADING),
-					TextColor3 = Ui.shade(tone.face, 0.45),
+					TextColor3 = Theme.light,
 					TextTruncate = Enum.TextTruncate.None,
-				}, 3),
+				}),
 				count,
 			}),
 			grid,
@@ -497,8 +451,8 @@ local function buildingsTab(ctx: Window.Context)
 			return
 		end
 		local each = math.min(84, math.floor((listWidth - 4 * #kinds) / (#kinds + 1)))
-		local function chip(order: number, id: string?, text: string, tone: string, icon: string?)
-			local button = Ui.button(text, if only == id then tone else "stone", {
+		local function chip(order: number, id: string?, text: string, icon: string?)
+			local button = Ui.button(text, if only == id then "honey" else "dew", {
 				Name = "Filter_" .. (id or "all"),
 				LayoutOrder = order,
 				Size = UDim2.fromOffset(each, tall),
@@ -518,9 +472,9 @@ local function buildingsTab(ctx: Window.Context)
 				})
 			end
 		end
-		chip(0, nil, "All", "dew")
+		chip(0, nil, "All")
 		for i, kind in kinds do
-			chip(i, kind.id, "", kind.tone, kind.icon)
+			chip(i, kind.id, "", kind.icon)
 		end
 	end
 
@@ -648,6 +602,7 @@ end
 
 return {
 	title = "Stash",
+	style = "shop",
 	icon = "stash",
 	tabs = {
 		{ id = "buildings", label = "Buildings", icon = "stash" },

@@ -22,41 +22,38 @@ function PassCard.show(layer: Frame, pass: Shop.Pass, text: string, see: () -> (
 	local tall = if compact then View.touch + 34 else 104
 	local wide = if compact then 680 else 640
 	local side = if compact then View.touch else 44
-	local tone = Theme.tones.leaf
 	local pop: any = Instance.new("UIScale")
-	local rim = Ui.stroke(3.5, tone.light) :: UIStroke
 	local words = tall + 6
 	local root = Ui.frame({
 		Name = "Offer",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, View.dock), -- over the hotbar
 		Size = UDim2.fromOffset(wide, tall),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.12,
 		Parent = layer,
 	}, {
 		pop,
-		rim,
+		Ui.slab(Theme.ink, 8),
 		Icons.view(Passes.icon[pass.key] or "gift", {
 			Position = UDim2.fromOffset(10, 4),
 			Size = UDim2.fromOffset(tall - 14, tall - 8),
 			ZIndex = 3,
-		}, 0.08) :: GuiObject,
+		}) :: GuiObject,
 		Ui.fit(pass.name, 32, {
 			Name = "Title",
 			Position = UDim2.fromOffset(words, 8),
 			Size = UDim2.new(1, -words - BUTTON - side - 26, 0, 34),
-			TextColor3 = Theme.sugar,
+			TextColor3 = Theme.light,
 			ZIndex = 3,
-		}, 3),
+		}),
 		Ui.fit(text, 22, {
 			Name = "Words",
 			Position = UDim2.fromOffset(words, 42),
 			Size = UDim2.new(1, -words - BUTTON - side - 26, 1, -50),
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
+			TextColor3 = Theme.textDim,
 			ZIndex = 3,
-		}, 2.5),
+		}),
 	})
 	Ui.floor(root)
 	Ui.button("Have a look", "leaf", {
@@ -68,7 +65,7 @@ function PassCard.show(layer: Frame, pass: Shop.Pass, text: string, see: () -> (
 		ZIndex = 4,
 		Parent = root,
 	}, see)
-	Ui.button("X", "stone", {
+	Ui.button("X", "dew", {
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, 0),

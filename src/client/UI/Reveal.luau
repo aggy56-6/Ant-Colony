@@ -8,17 +8,17 @@ local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local Eggs = require(Shared.Config.Eggs)
 local Queens = require(Shared.Config.Queens)
-local Rarity = require(Shared.Config.Rarity)
 local Court = require(Shared.Logic.Court)
 local Trove = require(Shared.Util.Trove)
 local Types = require(Shared.Types)
 local Actions = require(script.Parent.Actions)
-local Cards = require(script.Parent.Cards)
+local Art = require(script.Parent.Art)
 local EggView = require(script.Parent.EggView)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
 local QueenView = require(script.Parent.QueenView)
+local Scenery = require(script.Parent.Scenery)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -37,9 +37,22 @@ local BURST, HATCH = 2.3, 3.1 -- when it bursts, and when she is shown
 -- see QueenService
 export type Roll =
 	{ id: string, duplicate: boolean, level: number, amber: number, full: boolean, egg: string? }
+local EGGS = { silver = "Epic", golden = "Legendary", diamond = "Rare" } :: { [string]: string }
+-- Rays over the whole screen, turning slowly: the one place in the game that has them.
+local function beams(parent: Instance, inks: string)
+	local _, tint = Art.inks(inks)
+	if not Motion.plain then
+		Scenery.rays(
+			tint:Lerp(Theme.ink, 0.35),
+			View.width / View.height,
+			Vector2.new(0.5, 0.5),
+			0.02,
+			{ Name = "Beams", ZIndex = 0, Parent = parent }
+		)
+	end
+end
 -- Rocks the egg, cracks it knock by knock and calls `done` once it is open.
 local function hatch(shade: GuiObject, kind: string, done: () -> ())
-	local color = Eggs.byId[kind].color
 	local nest = Ui.frame({
 		Name = "Egg",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -47,15 +60,13 @@ local function hatch(shade: GuiObject, kind: string, done: () -> ())
 		Size = UDim2.fromOffset(420, 420),
 		Parent = shade,
 	})
-	Motion.halo(nest, 900, Ui.shade(color, 0.3))
+	beams(shade, EGGS[kind])
 	local egg = EggView.new(kind, { Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = nest })
-	Ui.title(Eggs.byId[kind].name, 44, "gold", {
+	Art.name(Eggs.byId[kind].name, 40, 640, Theme.light, Theme.clay, {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(620, 54),
-		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = nest,
-	}, 5)
+	})
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.3
 	pop.Parent = nest
@@ -87,44 +98,29 @@ end
 local function roulette(show: Frame, queen: Types.QueenDef): number
 	local rng = Random.new()
 	local width = math.min(View.width - 60, CELL * 6)
-	local strip = Ui.frame({ Size = UDim2.fromOffset(CELL * STRIP, CELL + 40) })
+	local strip = Ui.frame({ Size = UDim2.fromOffset(CELL * STRIP, CELL + 50) })
 	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(width, CELL + 40),
-		BackgroundColor3 = Theme.soilDark,
+		Size = UDim2.fromOffset(width, CELL + 50),
+		BackgroundColor3 = Theme.ink,
 		ClipsDescendants = true,
 		Parent = show,
-	}, { Ui.stroke(5, Theme.tones.honey.face), strip })
+	}, { Ui.stroke(6, Theme.ink), strip })
 	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(8, CELL + 76),
-		BackgroundColor3 = Theme.tones.honey.light,
+		Size = UDim2.fromOffset(8, CELL + 90),
+		BackgroundColor3 = Theme.light,
 		ZIndex = 3,
 		Parent = show,
 	}, { Ui.stroke(3) })
 	for i = 1, STRIP do
 		local shown = if i == LAND then queen else Queens.list[rng:NextInteger(1, #Queens.list)]
-		local tint = Cards.tint(shown.rarity)
-		Ui.frame({
-			Position = UDim2.fromOffset((i - 1) * CELL + 8, 12),
-			Size = UDim2.fromOffset(CELL - 16, CELL + 16),
-			BackgroundColor3 = Ui.shade(tint, 0.35):Lerp(Ui.shade(tint, -0.35), 0.5),
+		Art.stub(Icons.queen(shown.id, {}), shown.name, shown.rarity, CELL - 12, CELL + 30, {
+			Position = UDim2.fromOffset((i - 1) * CELL + 6, 8),
 			Parent = strip,
-		}, {
-			Ui.stroke(3.5),
-			Icons.queen(shown.id, {
-				Position = UDim2.fromScale(0.06, 0.06),
-				Size = UDim2.fromScale(0.88, 0.7),
-			}),
-			Ui.fit(shown.name, 24, {
-				Position = UDim2.new(0, 8, 1, -36),
-				Size = UDim2.new(1, -16, 0, 28),
-				TextXAlignment = Enum.TextXAlignment.Center,
-				ZIndex = 3,
-			}, 3),
-		})
+		}, false)
 	end
 	local stop = -(LAND - 0.5) * CELL + width / 2 + rng:NextNumber(-0.3, 0.3) * CELL
 	strip.Position = UDim2.fromOffset(width / 2, 0)
@@ -153,14 +149,13 @@ end
 function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	local trove = Trove.new()
 	local queen = Queens.byId[roll.id]
-	local color = Cards.tint(queen.rarity)
 
 	local shade = trove:add(Instance.new("TextButton"))
 	shade.Text = ""
 	shade.AutoButtonColor = false
 	shade.Modal = true
-	shade.BackgroundColor3 = Color3.fromRGB(30, 14, 44)
-	shade.BackgroundTransparency = 0.2
+	shade.BackgroundColor3 = Theme.ink
+	shade.BackgroundTransparency = 0.12
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.ZIndex = 40
 	shade.SelectionImageObject = Ui.frame() -- no rim around the whole screen
@@ -189,76 +184,84 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		local pop = Instance.new("UIScale")
 		local asked = roll.duplicate and not roll.full
 		local words = Court.words(queen, roll.level)
-		local grand = (table.find(Rarity.order, queen.rarity) or 1) >= 4
-		Motion.halo(shade, if grand then 1250 else 950, Ui.shade(color, 0.35))
-		-- she makes her entrance over the card, head and wings free to reach past its edge
-		local visitor = QueenView.new(queen.id, {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 30),
-			Size = UDim2.fromOffset(460, 300),
-			ZIndex = 2,
-		}, 460 / 300, "enter")
-		local card = Ui.frame({
+		beams(shade, queen.rarity)
+		local WIDE, TALL, EDGE = 800, 440, 20
+		local pic, picTall, floor = 360, TALL - 40, 84
+		local left = EDGE + pic + 22
+		local room = WIDE - left - EDGE - 8
+		local label = Art.label(queen.rarity, {
 			Name = "Result",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(470, 520),
-			BackgroundColor3 = Ui.shade(color, 0.4):Lerp(Ui.shade(color, -0.2), 0.5),
+			Size = UDim2.fromOffset(WIDE, TALL),
+			ZIndex = 2,
 			Parent = shade,
-		}, {
-			(if grand then Ui.glow(7) else Ui.stroke(5)) :: any,
-			pop,
-			Ui.frame({
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 58),
-				Size = UDim2.fromOffset(250, 250),
-				BackgroundColor3 = Theme.white,
-				BackgroundTransparency = 0.72,
-			}),
-			visitor.root,
-			Ui.fit(`{queen.name}, {queen.title}`, 34, {
-				Position = UDim2.fromOffset(20, 316),
-				Size = UDim2.new(1, -40, 0, 38),
-				TextXAlignment = Enum.TextXAlignment.Center,
-			}, 3.5),
-			Ui.fit(
-				if roll.full
-					then `She has every level: +{roll.amber} Amber`
-					elseif roll.duplicate then "She is here already. Keep her or take Amber?"
-					else words,
-				24,
-				{
-					Position = UDim2.fromOffset(20, 356),
-					Size = UDim2.new(1, -40, 0, 30),
-					TextXAlignment = Enum.TextXAlignment.Center,
-				},
-				3
-			),
-			Ui.fit(
-				if asked then `Kept: level {roll.level}, {words}` elseif roll.full then words else "",
-				20,
-				{
-					Position = UDim2.fromOffset(20, 385),
-					Size = UDim2.new(1, -40, 0, 44),
-					TextWrapped = true,
-					TextXAlignment = Enum.TextXAlignment.Center,
-				},
-				3
-			),
 		})
-		Ui.title(string.upper(queen.rarity), 42, if grand then "rainbow" else "silver", {
-			Position = UDim2.fromOffset(20, 10),
-			Size = UDim2.new(1, -40, 0, 46),
-			TextXAlignment = Enum.TextXAlignment.Center,
+		local card = label.root
+		pop.Parent = card
+		Art.print(queen.rarity, pic, picTall, floor, {
+			Position = UDim2.fromOffset(EDGE, EDGE),
+			ZIndex = 2,
 			Parent = card,
-		}, 4.5)
-		local row = Ui.frame({
+		})
+		-- she makes her entrance over the picture, head and wings free to reach past its edge
+		local visitor = QueenView.new(queen.id, {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -18),
-			Size = UDim2.new(1, -40, 0, View.touch),
+			Position = UDim2.fromOffset(EDGE + pic / 2, EDGE + picTall - 34),
+			Size = UDim2.fromOffset(pic + 20, picTall - 30),
+			ZIndex = 3,
+			Parent = card,
+		}, (pic + 20) / (picTall - 30), "enter")
+		Art.name(queen.rarity, 30, room, Theme.labelRed, label.tint, {
+			Position = UDim2.fromOffset(left, EDGE + 6),
+			Parent = card,
+		})
+		Art.rule(label.ink, {
+			Position = UDim2.fromOffset(left, 68),
+			Size = UDim2.fromOffset(room, 2),
+			Parent = card,
+		})
+		Art.name(queen.name, 46, room, label.ink, label.tint, {
+			Position = UDim2.fromOffset(left, 86),
+			Parent = card,
+		})
+		local function line(text: string, size: number, y: number, h: number, color: Color3)
+			Ui.fit(text, size, {
+				Position = UDim2.fromOffset(left, y),
+				Size = UDim2.fromOffset(room, h),
+				TextColor3 = color,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				ZIndex = 3,
+				Parent = card,
+			})
+		end
+		line(queen.title, 28, 146, 34, label.ink)
+		Art.rule(label.ink, {
+			Position = UDim2.fromOffset(left, 190),
+			Size = UDim2.fromOffset(room, 2),
+			Parent = card,
+		})
+		if asked or roll.full then
+			line(
+				if asked
+					then `{queen.name} is here already. Keep her or take Amber?`
+					else `She has every level: +{roll.amber} Amber`,
+				25,
+				202,
+				56,
+				Theme.labelRed
+			)
+			line(if asked then `Kept: level {roll.level}, {words}` else words, 22, 262, 74, Theme.ink)
+		else
+			line(words, 26, 204, 126, Theme.ink)
+		end
+		local row = Ui.frame({
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, left, 1, -EDGE - 2),
+			Size = UDim2.fromOffset(room, View.touch),
 			ZIndex = 4,
 			Parent = card,
-		}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+		}, { Ui.list("x", 10) })
 		if asked then
 			local function answer(button: Ui.Button, keep: boolean)
 				Actions.send(button, function()
@@ -266,29 +269,29 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 					close()
 				end, "AnswerQueen", keep)
 			end
-			local size = UDim2.fromOffset(206, View.touch)
+			local size = UDim2.new(0.5, -5, 1, 0)
 			local keep = Ui.button(
 				"Keep her",
-				"leaf",
-				{ LayoutOrder = 1, Size = size, TextSize = 27, Parent = row },
+				queen.rarity,
+				{ LayoutOrder = 1, Size = size, TextSize = 25, Parent = row },
 				function(button)
 					answer(button, true)
 				end
 			)
 			Ui.button(
 				`Refund {roll.amber}`,
-				"honey",
-				{ LayoutOrder = 2, Size = size, TextSize = 27, Parent = row },
+				"paper",
+				{ LayoutOrder = 2, Size = size, TextSize = 25, Parent = row },
 				function(button)
 					answer(button, false)
 				end,
-				Icons.at("amber", 34)
+				Icons.at("amber", 30)
 			)
 			Popups.selectOnGamepad(keep)
 		else
-			Popups.selectOnGamepad(Ui.button("Lovely!", "leaf", {
+			Popups.selectOnGamepad(Ui.button("Lovely!", queen.rarity, {
 				Name = "Glint",
-				Size = UDim2.fromOffset(260, View.touch),
+				Size = UDim2.fromScale(1, 1),
 				TextSize = 29,
 				Parent = row,
 			}, close))
@@ -298,7 +301,8 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		poke.Text = ""
 		poke.BackgroundTransparency = 1
 		poke.Selectable = false
-		poke.Position, poke.Size, poke.ZIndex = UDim2.fromOffset(20, 60), UDim2.new(1, -40, 0, 250), 3
+		poke.Position, poke.Size, poke.ZIndex =
+			UDim2.fromOffset(EDGE, EDGE), UDim2.fromOffset(pic, picTall), 4
 		poke.Activated:Connect(function()
 			visitor.act("own")
 		end)

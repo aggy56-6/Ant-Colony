@@ -235,7 +235,7 @@ return {
 		t.eq(w.gui:FindFirstChild("Guide"), nil)
 		t.eq(w.gui:FindFirstChild("BeaconArrow"), nil)
 		t.ok(w.gui.Hud.Root.Hud.Goal.Visible, "a goal takes over")
-		t.ok(w.gui.Hud.Root.Hud.Left.Visible, "with the first menus")
+		t.ok(w.gui.Hud.Root.Hud.Wall.Visible, "with the first menus")
 		t.ok(w.gui.Hud.Root.Hud.Ranking.Visible, "the leaderboard stays, with the Power it told of")
 		t.eq(w.gui.Hud.Root.Hud.Message.Visible, false, "the rest comes later")
 		h:assertClean()
@@ -356,7 +356,7 @@ return {
 		local w = boot()
 		w.h:advance(1)
 		local hud = w.gui.Hud.Root.Hud
-		for _, name in { "Travel", "Left", "Ranking", "MoreLand", "Gifts", "Message", "Goal" } do
+		for _, name in { "Travel", "Wall", "Ranking", "Gifts", "Message", "Goal" } do
 			t.eq(hud[name].Visible, false, name)
 		end
 		t.ok(hud.Wallet.Visible and hud.Hotbar.Visible)
@@ -364,7 +364,7 @@ return {
 		w.h:advance(0.4)
 		w.h:fire(t.ok(button(w.gui.Guide.Root, "Skip tutorial")), "Activated")
 		w.h:advance(0.5)
-		t.eq(hud.Left.Visible, false, "asks first")
+		t.eq(hud.Wall.Visible, false, "asks first")
 		w.h:fire(t.ok(button(w.gui.Guide.Root, "Really skip?")), "Activated")
 		w.h:advance(1)
 		t.eq(w.gui.Guide.Root:FindFirstChild("Hint"), nil)
@@ -372,28 +372,26 @@ return {
 		local function menus()
 			local names = {}
 			for _, name in { "Shop", "Quests", "Skills", "Prestige" } do
-				if button(hud.Left, name).Visible then
+				if button(hud.Wall, name).Visible then
 					table.insert(names, name)
 				end
 			end
 			return table.concat(names, " ")
 		end
-		for _, name in { "Travel", "Left", "Gifts", "Goal", "Ranking" } do
+		for _, name in { "Travel", "Wall", "Gifts", "Goal", "Ranking" } do
 			t.eq(hud[name].Visible, true, name)
 		end
-		for _, name in { "MoreLand", "Message" } do
-			t.eq(hud[name].Visible, false, `{name} waits`)
-		end
+		t.eq(hud.Message.Visible, false, "Message waits")
 		t.eq(menus(), "Shop Quests")
 		w.colony:set({ "claims", "goal_foragers_4" }, true)
 		w.h:advance(0.6)
 		t.eq(menus(), "Shop Quests Skills Prestige", "which the next goal is about, and what it is all for")
-		t.ok(hud.MoreLand.Visible)
 		w.colony:set({ "stats", "play" }, 720)
 		w.h:advance(0.6)
 		t.eq(menus(), "Shop Quests Skills Prestige")
-		w.h:fire(hud.Left.MoreButton, "Activated")
+		w.h:fire(hud:FindFirstChild("MoreButton", true), "Activated")
 		t.ok(hud:FindFirstChild("Allies", true), "the rest is behind one button")
+		t.ok(hud:FindFirstChild("MoreLand", true), "on a phone the shovel too")
 		t.ok(hud.Ranking.Visible and hud.Message.Visible)
 	end,
 

@@ -180,7 +180,7 @@ local function key(text: string, wide: number, x: number, parent: Instance): Fra
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, x, 0.5, 0),
 		Size = UDim2.fromOffset(wide, 62),
-		BackgroundColor3 = Theme.white:Lerp(Color3.fromRGB(196, 190, 204), 0.5),
+		BackgroundColor3 = Theme.label,
 		Parent = parent,
 	}, {
 		Ui.stroke(4),
@@ -205,15 +205,15 @@ local function demonstrate(parent: Frame, control: Control, device: string)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(WIDE, 112),
-			BackgroundColor3 = Theme.tones.dew.lip,
+			BackgroundColor3 = Theme.ink,
 			Parent = parent,
-		}, { Ui.stroke(5, Theme.white) })
+		}, { Ui.stroke(5, Theme.label) })
 		if control == "lanes" then
 			Ui.frame({
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				Size = UDim2.new(0, 4, 1, -24),
-				BackgroundColor3 = Theme.white,
+				BackgroundColor3 = Theme.label,
 				BackgroundTransparency = 0.5,
 				Parent = phone,
 			})
@@ -226,7 +226,7 @@ local function demonstrate(parent: Frame, control: Control, device: string)
 		local tip = Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromOffset(56, 56),
-			BackgroundColor3 = Color3.fromRGB(255, 214, 178),
+			BackgroundColor3 = Theme.amber,
 			ZIndex = 3,
 			Parent = phone,
 		}, { Ui.stroke(4) })
@@ -269,7 +269,7 @@ local function icons(parent: Instance, names: { string }, sign: string, x: numbe
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, x, 0, 186),
 		Size = UDim2.fromOffset(210, 70),
-		BackgroundColor3 = if sign == "yes" then Theme.tones.leaf.lip else Theme.tones.berry.lip,
+		BackgroundColor3 = if sign == "yes" then Theme.buttons.Uncommon.face else Theme.buttons.berry.lip,
 		BackgroundTransparency = 0.25,
 		Parent = parent,
 	}, {

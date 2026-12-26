@@ -97,6 +97,100 @@ local PICTURES: { [string]: { Block } } = {
 		{ b, 26, 44, 15, 15 },
 		{ b, 59, 44, 15, 15 },
 	},
+	book = {
+		{ a, 12, 8, 76, 84 },
+		{ c, 12, 8, 15, 84 },
+		{ b, 38, 26, 38, 8 },
+		{ b, 38, 44, 38, 8 },
+	},
+	craft = { { a, 38, 32, 16, 62 }, { c, 10, 8, 62, 28 }, { c, 72, 14, 18, 14 } }, -- hammer
+	allies = { -- two ants' faces
+		{ a, 2, 26, 44, 34 },
+		{ a, 10, 58, 28, 14 },
+		{ a, 8, 10, 7, 18 },
+		{ a, 32, 10, 7, 18 },
+		{ c, 54, 38, 44, 34 },
+		{ c, 62, 70, 28, 14 },
+		{ c, 60, 22, 7, 18 },
+		{ c, 84, 22, 7, 18 },
+		{ b, 10, 36, 10, 12 },
+		{ b, 28, 36, 10, 12 },
+		{ b, 62, 48, 10, 12 },
+		{ b, 80, 48, 10, 12 },
+	},
+	clan = { -- a banner
+		{ a, 6, 6, 88, 11 },
+		{ c, 18, 17, 64, 50 },
+		{ c, 18, 67, 22, 22 },
+		{ c, 60, 67, 22, 22 },
+		{ a, 38, 30, 24, 24 },
+	},
+	settings = {
+		{ a, 6, 16, 88, 11 },
+		{ a, 6, 45, 88, 11 },
+		{ a, 6, 74, 88, 11 },
+		{ c, 20, 9, 16, 25 },
+		{ c, 62, 38, 16, 25 },
+		{ c, 36, 67, 16, 25 },
+	},
+	help = {
+		{ a, 20, 6, 60, 18 },
+		{ a, 20, 6, 18, 28 },
+		{ a, 62, 6, 18, 42 },
+		{ a, 41, 38, 39, 16 },
+		{ a, 41, 38, 18, 30 },
+		{ c, 41, 76, 18, 18 },
+	},
+	calendar = {
+		{ a, 8, 16, 84, 76 },
+		{ c, 8, 16, 84, 20 },
+		{ a, 24, 6, 11, 20 },
+		{ a, 65, 6, 11, 20 },
+		{ b, 20, 45, 16, 14 },
+		{ b, 42, 45, 16, 14 },
+		{ b, 64, 45, 16, 14 },
+		{ b, 20, 68, 16, 14 },
+		{ c, 42, 68, 16, 14 },
+	},
+	night = { -- crescent and star
+		{ a, 14, 22, 30, 56 },
+		{ a, 24, 8, 36, 24 },
+		{ a, 24, 68, 36, 24 },
+		{ a, 56, 64, 22, 16 },
+		{ c, 66, 18, 18, 18 },
+	},
+	event = { -- lightning
+		{ a, 42, 2, 26, 44, 20 },
+		{ a, 20, 38, 58, 18 },
+		{ c, 34, 50, 22, 48, 20 },
+	},
+	shield = {
+		{ a, 12, 6, 76, 52 },
+		{ a, 22, 56, 56, 18 },
+		{ a, 36, 72, 28, 20 },
+		{ c, 43, 16, 14, 60 },
+		{ c, 24, 30, 52, 14 },
+	},
+	games = { -- a die
+		{ a, 10, 10, 80, 80 },
+		{ b, 22, 22, 16, 16 },
+		{ b, 62, 22, 16, 16 },
+		{ c, 42, 42, 16, 16 },
+		{ b, 22, 62, 16, 16 },
+		{ b, 62, 62, 16, 16 },
+	},
+	trophy = {
+		{ a, 24, 6, 52, 46 },
+		{ c, 6, 12, 18, 9 },
+		{ c, 6, 12, 9, 26 },
+		{ c, 76, 12, 18, 9 },
+		{ c, 85, 12, 9, 26 },
+		{ a, 34, 50, 32, 12 },
+		{ a, 43, 60, 14, 20 },
+		{ c, 26, 78, 48, 15 },
+	},
+	chest = { { c, 8, 16, 84, 26 }, { a, 8, 47, 84, 43 }, { b, 42, 47, 16, 22 }, { a, 46, 50, 8, 10 } },
+	yes = { { a, 8, 52, 40, 17, 45 }, { a, 28, 40, 72, 17, -48 } },
 	plus = { { a, 40, 14, 20, 72 }, { a, 14, 40, 72, 20 } },
 	minus = { { a, 14, 40, 72, 20 } },
 	close = { { a, 40, 2, 20, 96, 45 }, { a, 40, 2, 20, 96, -45 } },
@@ -128,6 +222,18 @@ local PICTURES: { [string]: { Block } } = {
 	},
 }
 local STRAIGHT = {
+	book = true,
+	craft = true,
+	allies = true,
+	clan = true,
+	settings = true,
+	help = true,
+	calendar = true,
+	night = true,
+	shield = true,
+	games = true,
+	trophy = true,
+	chest = true,
 	more = true,
 	stash = true,
 	army = true,
@@ -156,6 +262,26 @@ function Marks.has(name: string): boolean
 end
 function Marks.straight(name: string): boolean
 	return STRAIGHT[name] == true
+end
+-- The mark that stands for one of the pictures in Icons, for places that are given one of those.
+local ICONS: { [string]: string } = {
+	research = "skills",
+	queens = "crown",
+	supercolony = "clan",
+	swarm = "army",
+	flag = "army",
+	soldier = "army",
+	mandibles = "move",
+	speed = "run",
+	trial = "games",
+	starter = "chest",
+	no = "close",
+	home = "prestige",
+	sell = "sugar",
+}
+function Marks.of(icon: string): string?
+	local name = ICONS[icon] or icon
+	return if PICTURES[name] then name else nil
 end
 -- A square of `size`. `inks` are main, cut out and accent; the cut-out colour is that of whatever lies behind.
 function Marks.at(name: string, size: number, props: Ui.Props?, inks: { Color3 }?): Frame

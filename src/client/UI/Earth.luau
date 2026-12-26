@@ -68,7 +68,7 @@ function Earth.light(props: Ui.Props, at: Vector2, reach: number, bands: { Color
 	return Ui.apply(root, props)
 end
 
-type Edge = { upright: boolean?, z: number?, rough: number?, color: Color3?, rim: Color3? }
+export type Edge = { upright: boolean?, z: number?, rough: number?, color: Color3?, rim: Color3? }
 -- The ragged edge of earth along a straight line from (x, y), `long` pixels to the right, or down when `upright`. `side`
 -- says where the light is: 1 below or right of the line, -1 above or left. The earth itself is drawn by its owner.
 function Earth.edge(parent: Instance, x: number, y: number, long: number, side: number, props: Edge?)
@@ -130,7 +130,7 @@ function Earth.ant(parent: Instance, x: number, y: number, size: number, load: C
 	local k = size / 100
 	local function lay(list: { { number } }, color: Color3)
 		for _, s in list do
-			bar(
+			local part = bar(
 				parent,
 				x + s[1] * k,
 				y + s[2] * k,
@@ -140,6 +140,9 @@ function Earth.ant(parent: Instance, x: number, y: number, size: number, load: C
 				color,
 				z or 6
 			)
+			if size > 12 then
+				Ui.round().Parent = part -- joints, as on the ant of the loading screen
+			end
 		end
 	end
 	if load then

@@ -35,7 +35,7 @@ local View = require(script.Parent.View)
 export type Summary = Types.Away
 export type Note = { icon: string, text: string }
 
-local TILE, TALL = 124, 98
+local TILE, TALL = 124, 114
 local GAP = 10
 local NOTE = 31 -- height of one line of news
 local Welcome = {}
@@ -170,8 +170,8 @@ end
 function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?): () -> ()
 	local me = State.me
 	local tiles: { Frame } = {}
-	local function tile(picture: GuiObject, text: string, color: Color3)
-		table.insert(tiles, Art.tile(picture, text, color, TILE, TALL, { LayoutOrder = #tiles + 1 }))
+	local function tile(picture: GuiObject, text: string, color: Art.Inks)
+		table.insert(tiles, Art.stub(picture, text, color, TILE, TALL, { LayoutOrder = #tiles + 1 }))
 	end
 	local function icon(name: string, text: string, tone: string)
 		tile(Icons.view(name, nil, 0.08), text, Theme.tones[tone].face)
@@ -200,7 +200,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		tile(
 			Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.15 }),
 			`Gift: {gift.count}x {def.name}`,
-			Cards.tint(def.rarity)
+			def.rarity
 		)
 	end
 	local built = 0
@@ -211,7 +211,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 			tile(
 				Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.15 }),
 				if n > 1 then `{n}x {def.name}` else def.name,
-				Cards.tint(def.rarity)
+				def.rarity
 			)
 		end
 	end
@@ -282,14 +282,14 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		Size = UDim2.new(1, 0, 0, 104),
 		Parent = body,
 	})
-	Motion.halo(prize, 230, Color3.fromRGB(150, 255, 110), { ZIndex = 0 })
-	local total = Ui.title(big, if sugar > 0 then 74 else 58, "leaf", {
+	local total = Ui.fit(big, if sugar > 0 then 74 else 58, {
+		TextColor3 = Theme.light,
 		Position = UDim2.fromOffset(20, 0),
 		Size = UDim2.new(1, -40, 0, 76),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 2,
 		Parent = prize,
-	}, 5)
+	})
 	if sugar > 0 then
 		Motion.roll(total, 0, sugar, 1.6, function(n)
 			total.Text = "+" .. Format.short(math.floor(n))
@@ -301,7 +301,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 2,
 		Parent = prize,
-	}, 2.5)
+	})
 
 	if rows > 0 then
 		local grid = Ui.scroll({

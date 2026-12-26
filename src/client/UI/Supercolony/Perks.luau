@@ -10,14 +10,12 @@ local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
-local Icons = require(UI.Icons)
+local Marks = require(UI.Marks)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
 local Common = require(script.Parent.Common)
-
-local TONES = { "leaf", "honey", "berry", "dew", "plum" }
 
 local function total(perk: Config.Perk, level: number): string
 	return if perk.op == "pct" then `+{math.round(perk.step * level * 100)}%` else `+{perk.step * level}`
@@ -25,7 +23,7 @@ end
 
 local function list(page: Frame, doc: Types.Supercolony, width: number)
 	local leads = Common.rank() >= 2
-	local _, note, funds = Art.section("", Theme.tones.leaf.face, { Parent = page })
+	local _, note, funds = Art.section("", nil, { Parent = page })
 	funds.Text = `{Format.short(doc.funds)} shared Sugar`
 	note.Text = if leads then "You may spend it" else "The council decides"
 	local rowHeight = View.touch + 34
@@ -33,34 +31,27 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 		Position = UDim2.fromOffset(0, 42),
 		Size = UDim2.new(1, 0, 1, -42),
 		Parent = page,
-	}, { Ui.list("y", 10), Ui.pad(4, 8, 8, 4) })
+	}, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
 	for i, perk in Config.perks do
 		local level = doc.research[perk.id] or 0
 		local cost = perk.costs[level + 1]
-		local left = rowHeight + 14
-		local card = Art.row(
-			Theme.tones[TONES[(i - 1) % #TONES + 1]].face,
-			width - 16,
-			rowHeight,
-			Icons.view(perk.icon, { Size = UDim2.fromOffset(rowHeight - 18, rowHeight - 18) }, 0.06),
-			{ LayoutOrder = i, Parent = listing },
-			{
-				Ui.fit(perk.name, 28, {
-					Position = UDim2.new(0, left, 0.5, -40),
-					Size = UDim2.new(1, -left - 216, 0, 32),
-				}, 3) :: GuiObject,
-				Ui.fit(
-					if level > 0 then `{perk.desc} per level, now {total(perk, level)}` else perk.desc,
-					21,
-					{
-						FontFace = Theme.body,
-						TextColor3 = if level > 0 then Theme.good else Theme.textDim,
-						Position = UDim2.new(0, left, 0.5, -7),
-						Size = UDim2.new(1, -left - 216, 0, 25),
-					}
-				),
-			}
-		)
+		local left = 20
+		local card = Ui.card({
+			LayoutOrder = i,
+			Size = UDim2.fromOffset(width - 16, rowHeight),
+			BackgroundColor3 = Theme.ink,
+			Parent = listing,
+		}, {
+			Ui.fit(perk.name, 28, {
+				Position = UDim2.new(0, left, 0.5, -40),
+				Size = UDim2.new(1, -left - 216, 0, 32),
+			}) :: GuiObject,
+			Ui.fit(if level > 0 then `{perk.desc} per level, now {total(perk, level)}` else perk.desc, 21, {
+				TextColor3 = if level > 0 then Theme.good else Theme.textDim,
+				Position = UDim2.new(0, left, 0.5, -7),
+				Size = UDim2.new(1, -left - 216, 0, 25),
+			}),
+		})
 		local pips = Ui.frame({
 			Position = UDim2.new(0, left + 2, 0.5, 22),
 			Size = UDim2.fromOffset(300, 14),
@@ -70,11 +61,11 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 			Ui.frame({
 				LayoutOrder = n,
 				Size = UDim2.fromOffset(44, 13),
-				BackgroundColor3 = if n <= level then Theme.light else Theme.soilDark,
+				BackgroundColor3 = if n <= level then Theme.light else Theme.paperEdge,
 				Parent = pips,
-			}, { Ui.stroke(2.5) })
+			})
 		end
-		Ui.button(if cost then Format.short(cost) else "Complete", "leaf", {
+		Ui.button(if cost then Format.short(cost) else "Complete", "bark", {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -12, 0.5, 0),
 			Size = UDim2.fromOffset(186, View.touch),
@@ -85,7 +76,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 				Bridge.sound:Fire("reward")
 				Bridge.toast:Fire("good", `Everyone learned {perk.name}!`)
 			end, "BuySupercolonyPerk", perk.id, level + 1)
-		end, if cost then Icons.at("sugar", 36) else nil).setEnabled(leads and cost ~= nil)
+		end, if cost then Marks.at("sugar", 28) else nil).setEnabled(leads and cost ~= nil)
 	end
 end
 

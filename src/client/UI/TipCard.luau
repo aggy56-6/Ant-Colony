@@ -1,5 +1,5 @@
 --!strict
--- A tip: a small see-through card over the hotbar with a picture that shows what to press. It takes no space from
+-- A tip: a small dark card over the ground with a picture that shows what to press. It takes no space from
 -- anything, a tap puts it away, and it cheers when the player does what it says.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Tips = require(ReplicatedStorage.Shared.Config.Tips)
@@ -35,7 +35,7 @@ function TipCard.picture(
 		local cap = Ui.frame({
 			Name = "Cap",
 			Size = UDim2.new(1, 0, 0, tall),
-			BackgroundColor3 = Theme.white:Lerp(Color3.fromRGB(214, 206, 222), 0.5),
+			BackgroundColor3 = Theme.light,
 			ZIndex = 2,
 		}, {
 			Ui.fit(name, size * 0.5, {
@@ -50,9 +50,9 @@ function TipCard.picture(
 			Name = "Key",
 			Position = UDim2.fromOffset(0, 4),
 			Size = UDim2.new(1, 0, 0, tall + LIP),
-			BackgroundColor3 = Color3.fromRGB(138, 126, 150),
+			BackgroundColor3 = Theme.clay,
 			Parent = holder,
-		}, { Ui.stroke(3), cap })
+		}, { cap })
 		move = function(down)
 			cap.Position = UDim2.fromOffset(0, down * LIP)
 		end
@@ -69,8 +69,7 @@ function TipCard.picture(
 		local fingertip = Ui.frame({
 			Name = "Fingertip",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = Theme.white,
-			BackgroundTransparency = 0.15,
+			BackgroundColor3 = Theme.light,
 			ZIndex = 5,
 			Parent = holder,
 		}, { Ui.stroke(2.5) })
@@ -104,7 +103,6 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 	local compact = View.compact
 	local tall = if compact then View.touch + 4 else 68
 	local wide = 470
-	local tone = Theme.tones.honey
 	local pop = Instance.new("UIScale")
 	local root, body = Ui.pressable({
 		Name = "Tip",
@@ -116,14 +114,13 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 	}, dismissed)
 	pop.Parent = root
 	local size = tall - 16
-	local rim = Ui.stroke(3, tone.light, 0.15) :: UIStroke
 	local text = Ui.fit((tip.text :: any)[kind], 24, {
 		Name = "Words",
 		Position = UDim2.fromOffset(size + 26, 7),
 		Size = UDim2.new(1, -size - 72, 1, -14),
 		TextWrapped = true,
 		ZIndex = 3,
-	}, 2.5)
+	})
 	local cross = Ui.label("x", 24, {
 		Name = "Cross",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -132,22 +129,13 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 		TextColor3 = Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 3,
-	}, 2)
+	})
 	local picture = TipCard.picture(tip, kind, size, true, { Position = UDim2.fromOffset(12, 8), ZIndex = 3 })
 	local plate = Ui.frame({
 		Name = "Plate",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.32,
 		Parent = body,
-	}, { rim :: any, picture, text, cross })
-	local badge = Ui.pill("Tip", 18, tone.lip, {
-		Name = "Badge",
-		Position = UDim2.fromOffset(size + 24, -16),
-		ZIndex = 4,
-		Parent = body,
-	})
-	badge.Size = UDim2.fromOffset(0, 25)
+	}, { Ui.slab(Theme.ink, 7) :: any, picture, text, cross })
 	root.Parent = layer
 	Motion.arrive(root, Vector2.new(0, 120))
 	local spring = Motion.spring(root, 1, 2.8, 0.5, function(value)
@@ -190,7 +178,6 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 			}, 0.08)
 			text.Text = "You got it!"
 			text.TextColor3 = Theme.good
-			rim.Color = Theme.good
 			spring.kick(3)
 			Motion.burst(plate, Theme.spark)
 			Bridge.sound:Fire("reward")

@@ -20,7 +20,7 @@ local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
 local Market = require(UI.Market)
-local Motion = require(UI.Motion)
+local Marks = require(UI.Marks)
 local Selling = require(UI.Selling)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -32,69 +32,45 @@ local THRESHOLD_STEP = 0.1
 local function priceOf(id: string): number
 	return State.world.market.prices[id] or 1
 end
--- Prices above normal are green, below normal red.
-local function priceTone(mult: number): Theme.Tone
-	return Theme.tones[if mult > 1.005 then "leaf" elseif mult < 0.995 then "berry" else "stone"]
-end
-
 local function sold(sale: any)
 	Bridge.sound:Fire("sell")
 	Bridge.toast:Fire("reward", `Sold for {Format.short(sale.total)} Sugar`)
 end
 
 local function autoTab(ctx: Window.Context)
-	local width, height = math.min(700, ctx.width - 20), math.min(440, ctx.height - 20)
-	local card = Art.banner({
-		width = width,
-		height = height,
-		tone = "honey",
-		place = "hoard",
-		lightAt = Vector2.new(0.5, 0.2),
-		flow = "gold",
-	})
-	Ui.apply(card, {
+	local WIDTH, HEIGHT = math.min(ctx.width, 800), if View.compact then 400 else 340
+	local LEFT = math.floor(WIDTH * 0.36)
+	local card = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(WIDTH, HEIGHT),
 		Parent = ctx.body,
-	})
-	for side = -1, 1, 2 do -- a clock and a purse, so it reads without words
-		Motion.bob(
-			Icons.view(if side < 0 then "clock" else "sell", {
-				Size = UDim2.fromOffset(108, 108),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, side * (width / 2 - 86), 0, 18),
-				ZIndex = 4,
-				Parent = card,
-			}, 0.06),
-			4
-		)
-	end
-	Ui.title("Auto Sell", 46, "gold", {
-		Position = UDim2.fromOffset(150, 22),
-		Size = UDim2.new(1, -300, 0, 50),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 4,
-		Parent = card,
-	}, 4.5)
-	local words = Ui.body("Sells your goods for you when their price reaches the level you pick.", 23, {
-		Position = UDim2.fromOffset(150, 76),
-		Size = UDim2.new(1, -300, 0, 68),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.3,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextYAlignment = Enum.TextYAlignment.Center,
-		ZIndex = 4,
-		Parent = card,
-	})
-	Ui.pad(2, 10).Parent = words
-	if not State.me.passes.auto_sell then
-		Ui.button("Get Auto Sell", "honey", {
-			Name = "Glint",
+	}, {
+		Art.den(Cards.tint("Rare"), LEFT - 24, HEIGHT - 8, 50, { Position = UDim2.fromOffset(4, 4) }) :: any,
+		Icons.view("sell", {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -30),
-			Size = UDim2.fromOffset(300, View.touch + 6),
+			Position = UDim2.fromOffset(LEFT / 2 - 8, HEIGHT - 44),
+			Size = UDim2.fromOffset(LEFT - 50, LEFT - 50),
+			ZIndex = 4,
+		}, 0.04),
+		Ui.fit("Auto Sell", 46, {
+			Position = UDim2.fromOffset(LEFT, 0),
+			Size = UDim2.new(1, -LEFT, 0, 52),
+			TextColor3 = Theme.light,
+		}),
+		Ui.fit("Sells your goods for you when their price reaches the level you pick.", 24, {
+			Position = UDim2.fromOffset(LEFT, 58),
+			Size = UDim2.new(1, -LEFT, 0, 62),
+			TextColor3 = Theme.amber,
+			TextYAlignment = Enum.TextYAlignment.Top,
+		}),
+	})
+	if not State.me.passes.auto_sell then
+		Ui.button("Get Auto Sell", "leaf", {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, LEFT, 1, 0),
+			Size = UDim2.new(1, -LEFT, 0, View.touch),
 			TextSize = 30,
-			ZIndex = 5,
 			Parent = card,
 		}, function()
 			Bridge.open:Fire("shop", { pass = "auto_sell" })
@@ -102,22 +78,19 @@ local function autoTab(ctx: Window.Context)
 		return
 	end
 	local dial = Ui.frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 20),
-		Size = UDim2.fromOffset(330 + View.touch * 2, View.touch + 26),
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.3,
-		ZIndex = 4,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, LEFT, 1, -View.touch - 24),
+		Size = UDim2.new(1, -LEFT, 0, View.touch),
 		Parent = card,
-	}, { Ui.stroke(3) })
+	})
 	local value = Ui.fit("", 40, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(280, 46),
+		Size = UDim2.new(1, -View.touch * 2 - 40, 0, 46),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 3,
 		Parent = dial,
-	}, 4)
+	})
 	local toggle: Ui.Button
 	local function threshold(): number
 		return tonumber(State.me.settings.autoSellAt) or 0
@@ -130,7 +103,7 @@ local function autoTab(ctx: Window.Context)
 	for _, side in { -1, 1 } do
 		Ui.button(if side < 0 then "-" else "+", "dew", {
 			AnchorPoint = Vector2.new(0.5 + side / 2, 0.5),
-			Position = UDim2.new(0.5 + side / 2, side * -14, 0.5, 0),
+			Position = UDim2.fromScale(0.5 + side / 2, 0.5),
 			Size = UDim2.fromOffset(View.touch + 10, View.touch),
 			TextSize = 36,
 			ZIndex = 3,
@@ -140,11 +113,10 @@ local function autoTab(ctx: Window.Context)
 		end)
 	end
 	toggle = Ui.button("", "leaf", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.fromOffset(260, View.touch + 4),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, LEFT, 1, 0),
+		Size = UDim2.new(1, -LEFT, 0, View.touch),
 		TextSize = 28,
-		ZIndex = 5,
 		Parent = card,
 	}, function()
 		Actions.setting("autoSellAt", if threshold() > 0 then 0 else 1)
@@ -159,11 +131,12 @@ end
 
 -- Every kind of building the player owns: copies in the Stash go first, then the ones standing on the plot.
 local function buildingsTab(ctx: Window.Context)
-	local note = Ui.fit("", 24, {
-		Size = UDim2.new(1, 0, 0, 36),
-		TextXAlignment = Enum.TextXAlignment.Center,
+	local note = Ui.fit("", 22, {
+		Position = UDim2.fromOffset(4, 0),
+		Size = UDim2.new(1, -4, 0, 32),
+		TextColor3 = Theme.textDim,
 		Parent = ctx.body,
-	}, 2.5)
+	})
 	if (tonumber(State.me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then
 		note.Text = "Finish the tutorial first. You'll need your buildings!"
 		return
@@ -174,7 +147,7 @@ local function buildingsTab(ctx: Window.Context)
 		Position = UDim2.fromOffset(0, 40),
 		Size = UDim2.new(1, 0, 1, -40),
 		Parent = ctx.body,
-	}, { layout, Ui.pad(8, 4, 14, 4) })
+	}, { layout, Ui.pad(0, 0, 8, 0) })
 
 	local function stashed(id: string): number
 		return State.me.inventory[id] or 0
@@ -197,7 +170,7 @@ local function buildingsTab(ctx: Window.Context)
 	local entries: { [string]: Entry } = {}
 	local function newEntry(def: typeof(Buildings.list[1])): Entry
 		local rank = table.find(Rarity.order, def.rarity) or 1
-		local card = Cards.building(def, rank * 100 + def.order, cell)
+		local card = Cards.building(def, rank * 100 + def.order, cell, { brief = true })
 		local function sold(count: number): () -> ()
 			return function()
 				local what = if count > 1 then `{count} x {def.name}` else def.name
@@ -235,24 +208,20 @@ local function buildingsTab(ctx: Window.Context)
 			end)
 		end)
 		-- A coin beside the words, and gold instead of the shop's green: this pays, it doesn't cost.
-		local coin = Icons.at(if select(2, Economy.sellBack(def)) > 0 then "amber" else "sugar", 32, {
+		Cards.coin(if select(2, Economy.sellBack(def)) > 0 then "amber" else "sugar", 26, {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 5, 0.5, 0),
+			Position = UDim2.new(0, 9, 0.5, 0),
 			ZIndex = 5,
 			Parent = one.face,
 		})
-		coin.Name = "Coin"
-		one.label.Position = UDim2.fromOffset(38, 4)
-		one.label.Size = UDim2.new(1, -44, 1, -8)
+		one.label.Position = UDim2.fromOffset(36, 4)
+		one.label.Size = UDim2.new(1, -42, 1, -8)
 		card.root.Parent = grid
 		local function paint()
 			local have = stashed(def.id)
-			local badge = if have > 0 then `x{have}` else `{standing(def.id)} placed`
-			card.setBadge(badge, Theme.tones[if have > 0 then "dew" else "bark"].lip)
+			card.setCorner(if have > 0 then `x{have}` else `{standing(def.id)} placed`)
 			if Permanent.copies(State.me, def.id).count > 0 then
-				card.setNote("Permanent", "prestige", "plum")
-			else
-				card.setNote(nil)
+				card.setFloor("Permanent")
 			end
 			all.root.Visible = have > 1
 			one.root.Size = UDim2.fromScale(if have > 1 then 0.64 else 1, 1)
@@ -287,23 +256,24 @@ local function build(ctx: Window.Context)
 		buildingsTab(ctx)
 		return
 	end
-	local footer = View.touch + 18
+	Cards.clock(ctx, true, "MARKET LOG", function()
+		return `Prices move in {Format.time(State.world.market.nextAt - Clock.now())}`
+	end)
+	local footer = View.touch + 14
 	local listing = Ui.scroll({
-		Position = UDim2.fromOffset(0, 44),
-		Size = UDim2.new(1, 0, 1, -44 - footer),
+		Position = UDim2.fromOffset(0, 38),
+		Size = UDim2.new(1, 0, 1, -38 - footer),
 		Parent = ctx.body,
-	}, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
-	local _, _, timer = Art.section("", Theme.tones.berry.face, { Parent = ctx.body })
+	}, { Ui.list("y", 8), Ui.pad(4, 0, 8, 4) })
 	local held = Ui.fit("", 22, {
-		Size = UDim2.new(0.5, -150, 0, 36),
-		Position = UDim2.fromOffset(6, 0),
+		Position = UDim2.fromOffset(4, 0),
+		Size = UDim2.new(1, -8, 0, 32),
 		Parent = ctx.body,
-	}, 2.5)
+	})
 	ctx.tick(function()
-		timer.Text = `Prices move in {Format.time(State.world.market.nextAt - Clock.now())}`
 		local stash = Facts.stash(State.me)
 		held.Text = if stash.level == "ok" then `Stash: {stash.text}` else stash.text
-		held.TextColor3 = if stash.level == "ok" then Theme.textDim else Theme.level[stash.level]
+		held.TextColor3 = if stash.level == "ok" then Theme.textDim else Theme.bad
 	end)
 	local empty = Art.empty(
 		"honey",
@@ -315,14 +285,14 @@ local function build(ctx: Window.Context)
 	local bar = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, View.touch + 6),
+		Size = UDim2.new(1, 0, 0, View.touch),
 		Parent = ctx.body,
 	})
 	-- Collecting is done by hand at the foragers, except with the pass.
 	local everywhere = State.me.passes.auto_collect == true
 	if everywhere then
-		Ui.button("Collect All", "honey", {
-			Size = UDim2.fromOffset(220, View.touch + 6),
+		Ui.button("Collect All", "dew", {
+			Size = UDim2.fromOffset(220, View.touch),
 			TextSize = 28,
 			Parent = bar,
 		}, function(button)
@@ -331,8 +301,8 @@ local function build(ctx: Window.Context)
 			end, "CollectAll")
 		end)
 	end
+	local coin, bright = Cards.coin("sugar", 34)
 	local sellAll = Ui.button("Sell All", "leaf", {
-		Name = "Glint",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(1, if everywhere then -236 else 0, 1, 0),
@@ -344,63 +314,69 @@ local function build(ctx: Window.Context)
 		else
 			Market.go("sell", "sell", button)
 		end
-	end, Icons.at("sugar", 44))
+	end, coin)
 	Guide.mark("sellAll", sellAll.root)
 
 	local here = Market.here() -- away from the merchant there is only the way to them
 	type Row = { root: Frame, paint: () -> () }
 	local rows: { [string]: Row } = {}
-	local rowHeight = View.touch + 18
+	local rowHeight = View.touch + 14
+	local SMALL = if View.compact then 24 else 20
 	local function newRow(def: typeof(Materials.list[1])): Row
-		local left = rowHeight + 14
-		local amount = Ui.fit("", 22, {
-			FontFace = Theme.body,
-			Position = UDim2.fromOffset(left, rowHeight / 2 + 2),
-			Size = UDim2.new(0.42, -left, 0, 25),
-			TextColor3 = Theme.textDim,
+		local left = rowHeight + 34
+		local size = rowHeight - 10
+		local function words(size: number, color: Color3, props: Ui.Props): TextLabel
+			return Ui.apply(Ui.fit("", size, { TextColor3 = color }), props)
+		end
+		local amount = words(SMALL, Theme.textDim, {
+			Position = UDim2.fromOffset(left, rowHeight / 2 + 1),
+			Size = UDim2.new(0.42, -left, 0, SMALL + 4),
 		})
-		local trend = Ui.fit("", 23, {
-			Size = UDim2.new(1, -12, 1, 0),
-			Position = UDim2.fromOffset(6, 0),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		}, 2.5)
-		local tag = Ui.frame({
+		local trend = words(26, Theme.textDim, {
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.fromScale(0.43, 0.5),
-			Size = UDim2.fromOffset(104, 36),
-			BackgroundColor3 = Theme.white,
-		}, { Ui.stroke(3), trend })
-		local tint = Ui.gradient(Theme.white, Theme.white)
-		tint.Parent = tag
-		local worth = Ui.fit("", 30, {
+			Size = UDim2.new(0.17, 0, 0, 34),
+		})
+		local worth = words(32, Theme.light, {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(1, -266, 0.5, 0),
-			Size = UDim2.fromOffset(98, 34),
-			TextColor3 = Theme.sugar,
-		}, 3)
-		local root = Art.row(
-			def.color,
-			ctx.width - 16,
-			rowHeight,
-			Icons.view("m:" .. def.id, { Size = UDim2.fromOffset(rowHeight - 8, rowHeight - 8) }, 0.06),
-			{ LayoutOrder = -def.order, Parent = listing },
-			{
-				Ui.fit(def.name, 26, {
-					Position = UDim2.fromOffset(left, rowHeight / 2 - 28),
-					Size = UDim2.new(0.42, -left, 0, 29),
-				}, 2.5) :: GuiObject,
-				amount,
-				tag,
-				Icons.at("sugar", 38, {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -272, 0.5, 0),
-				}),
-				worth,
-			}
-		)
-		local one = Ui.button("Sell", "leaf", {
+			Position = UDim2.new(0.6, 38, 0.5, 0),
+			Size = UDim2.new(0.4, -212, 0, 38),
+		})
+		local root = Ui.frame({
+			LayoutOrder = -def.order,
+			Size = UDim2.fromOffset(ctx.width - 16, rowHeight),
+			Parent = listing,
+		}, {
+			Art.den(
+				Art.muted(def.color),
+				rowHeight + 12,
+				rowHeight - 8,
+				16,
+				{ Position = UDim2.fromOffset(4, 4) }
+			) :: GuiObject,
+			Icons.view("m:" .. def.id, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(rowHeight / 2 + 10, rowHeight / 2),
+				Size = UDim2.fromOffset(size, size),
+				ZIndex = 3,
+			}),
+			Ui.fit(def.name, 29, {
+				Position = UDim2.fromOffset(left, rowHeight / 2 - 32),
+				Size = UDim2.new(0.42, -left, 0, 33),
+				TextColor3 = Theme.light,
+			}),
+			amount,
+			trend,
+			Marks.at(
+				"sugar",
+				28,
+				{ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.6, 0.5) }
+			),
+			worth,
+		})
+		local one = Ui.button("Sell", "dew", {
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -10, 0.5, 0),
+			Position = UDim2.new(1, -4, 0.5, 0),
 			Size = UDim2.fromOffset(150, View.touch),
 			TextSize = 26,
 			Parent = root,
@@ -415,13 +391,15 @@ local function build(ctx: Window.Context)
 				local have = State.me.materials[def.id] or 0
 				local carried = Facts.carried(State.me, def.id)
 				amount.Text = `{carried.text} x {Format.short(def.price * mult)}`
-				amount.TextColor3 = if carried.level == "full" then Theme.level.full else Theme.textDim
+				amount.TextColor3 = if carried.level == "full" then Theme.bad else Theme.textDim
 				trend.Text = `{Format.percent(mult)} {if mult > 1.005
 					then "▲"
 					elseif mult < 0.995 then "▼"
 					else ""}`
-				local tone = priceTone(mult)
-				tint.Color = ColorSequence.new(tone.light, tone.face)
+				trend.TextColor3 = if mult > 1.005
+					then Theme.good
+					elseif mult < 0.995 then Theme.bad
+					else Theme.textDim
 				worth.Text = Format.short(Economy.saleValue(def.id, have, mult, State.me.derived.incomeMult))
 			end,
 		}
@@ -443,6 +421,7 @@ local function build(ctx: Window.Context)
 		end
 		empty.Visible = not any
 		sellAll.setEnabled(any)
+		bright(any)
 		sellAll.setText(
 			if any and not here
 				then "Go to the Market Log to sell"

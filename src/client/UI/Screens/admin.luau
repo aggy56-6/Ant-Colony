@@ -9,6 +9,7 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Events = require(Shared.Config.Events)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Popups = require(UI.Popups)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -96,27 +97,27 @@ local function player(ctx: Window.Context)
 		end)
 	end
 	line(ctx, list, 2, "How much? 500, 20k, 5m", {
-		{ text = "Give Sugar", tone = "honey", what = "sugar" },
-		{ text = "Give Amber", tone = "honey", what = "amber" },
+		{ text = "Give Sugar", tone = "bark", what = "sugar" },
+		{ text = "Give Amber", tone = "bark", what = "amber" },
 	})
-	line(ctx, list, 3, "Building, like Seed Mill", { { text = "Give it", tone = "honey", what = "item" } })
+	line(ctx, list, 3, "Building, like Seed Mill", { { text = "Give it", tone = "bark", what = "item" } })
 	local mine = target() == me()
 	local all: { { text: string, tone: string, what: string, detail: string?, sure: string? } } = {
-		{ text = "All land", tone = "leaf", what = "land" },
-		{ text = "All skills", tone = "leaf", what = "learn" },
-		{ text = "Instant digging", tone = "leaf", what = "rush" },
-		{ text = "Drop Amber", tone = "leaf", what = "drop" },
-		{ text = "Games ready", tone = "leaf", what = "games" },
+		{ text = "All land", tone = "bark", what = "land" },
+		{ text = "All skills", tone = "bark", what = "learn" },
+		{ text = "Instant digging", tone = "bark", what = "rush" },
+		{ text = "Drop Amber", tone = "bark", what = "drop" },
+		{ text = "Games ready", tone = "bark", what = "games" },
 		{
 			text = "Prestige",
 			tone = "berry",
 			what = "prestige",
 			sure = "The plot, the Sugar and the soldiers start over. Rewards for it are kept.",
 		},
-		{ text = "Shield 30 min", tone = "dew", what = "shield", detail = "30" },
-		{ text = "Shield off", tone = "dew", what = "shield", detail = "off" },
-		{ text = "Raid", tone = "plum", what = "bots", detail = "raid" },
-		{ text = "Big raid", tone = "plum", what = "bots", detail = "push" },
+		{ text = "Shield 30 min", tone = "bark", what = "shield", detail = "30" },
+		{ text = "Shield off", tone = "bark", what = "shield", detail = "off" },
+		{ text = "Raid", tone = "bark", what = "bots", detail = "raid" },
+		{ text = "Big raid", tone = "bark", what = "bots", detail = "push" },
 	}
 	if mine then
 		table.insert(all, {
@@ -126,8 +127,8 @@ local function player(ctx: Window.Context)
 			sure = "Your whole colony will be gone when you leave. This can't be undone!",
 		})
 	else
-		table.insert(all, { text = "Go to them", tone = "dew", what = "visit" })
-		table.insert(all, { text = "Bring here", tone = "dew", what = "bring" })
+		table.insert(all, { text = "Go to them", tone = "bark", what = "visit" })
+		table.insert(all, { text = "Bring here", tone = "bark", what = "bring" })
 		table.insert(all, {
 			text = "Kick",
 			tone = "berry",
@@ -165,27 +166,27 @@ end
 
 local function server(ctx: Window.Context)
 	local list = sheet(ctx)
-	Ui.fit("Message", 28, { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 32), Parent = list }, 3)
+	Art.section("Message", nil, { LayoutOrder = 1, Parent = list })
 	line(ctx, list, 2, "What do you want to say?", {
-		{ text = "This server", tone = "leaf", what = "say" },
+		{ text = "This server", tone = "bark", what = "say" },
 		{ text = "All servers", tone = "berry", what = "sayall" },
 	})
-	Ui.fit("Start an event", 28, { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 32), Parent = list }, 3)
+	Art.section("Start an event", nil, { LayoutOrder = 3, Parent = list })
 	local events = buttons(ctx, list, 4, #Events.list + 1, 230)
 	for i, def in Events.list do
-		Ui.button(def.name, "honey", { Name = def.id, LayoutOrder = i, Parent = events }, function(button)
+		Ui.button(def.name, "bark", { Name = def.id, LayoutOrder = i, Parent = events }, function(button)
 			ask(button, "event", def.id)
 		end)
 	end
 	Ui.button("Stop event", "berry", { Name = "stop", LayoutOrder = 99, Parent = events }, function(button)
 		ask(button, "event", "stop")
 	end)
-	Ui.fit("Wild colonies", 28, { LayoutOrder = 5, Size = UDim2.new(1, 0, 0, 32), Parent = list }, 3)
+	Art.section("Wild colonies", nil, { LayoutOrder = 5, Parent = list })
 	local wild = buttons(ctx, list, 6, 5, 150)
 	for i, one in { { "Automatic", "auto" }, { "None", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" } } do
 		Ui.button(
 			one[1],
-			"plum",
+			"bark",
 			{ Name = "wild_" .. one[2], LayoutOrder = i, Parent = wild },
 			function(button)
 				ask(button, "bots", one[2])

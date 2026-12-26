@@ -1,6 +1,6 @@
 --!strict
 -- The colony at work in the tree: a few ants run from the heart to a chamber and carry something home. Each is a row of
--- round pieces that follow each other along the tunnel, so it bends with it without anything being turned.
+-- blocks that follow each other along the tunnel, so it bends with it without anything being turned.
 local Ui = require(script.Parent.Parent.Ui)
 
 local SPEED = 95 -- pixels a second
@@ -44,7 +44,7 @@ function Ants.new(
 			ZIndex = z,
 			Visible = false,
 			Parent = ground,
-		}, { Ui.round() })
+		})
 	end
 	local ants: { Ant } = {}
 	for i = 1, count do
@@ -54,13 +54,6 @@ function Ants.new(
 		end
 		for p, d in PIECES do
 			parts[p] = piece(d, color, 4)
-			Ui.frame({ -- light on its back
-				Position = UDim2.fromScale(0.22, 0.16),
-				Size = UDim2.fromScale(0.34, 0.34),
-				BackgroundColor3 = cargo,
-				BackgroundTransparency = 0.55,
-				Parent = parts[p],
-			}, { Ui.round() })
 		end
 		local load = piece(LOAD, cargo, 4)
 		Ui.stroke(2).Parent = load

@@ -109,7 +109,7 @@ local LETTERS: { [string]: { wide: number, strokes: { Stroke } } } = {
 			{ 82, 10, 82, 82, 36 },
 		},
 	},
-	Q = { wide = 116, strokes = octagon(112) },
+	Q = { wide = 118, strokes = octagon(112) },
 	R = {
 		wide = 106,
 		strokes = {
@@ -157,6 +157,7 @@ local LETTERS: { [string]: { wide: number, strokes: { Stroke } } } = {
 	["'"] = { wide = 32, strokes = { { 16, 0, 16, 42, 30 } } },
 	["&"] = { wide = 96, strokes = { { 48, 30, 48, 104, 34 }, { 12, 67, 86, 67, 34 } } }, -- a plus
 }
+table.insert(LETTERS.Q.strokes, { 66, 84, 112, 134, 30 })
 local TILT = { -2, 1.4, -0.8, 2, -1.5, 0.7, 1.8, -1.1 }
 
 local Letters = {}
@@ -214,6 +215,7 @@ function Letters.row(text: string, height: number, props: Ui.Props?, color: Colo
 		end
 		x += (letter.wide + GAP) * k
 	end
+	root:SetAttribute("Text", text) -- what it says, for the tests
 	return Ui.apply(root, props)
 end
 return Letters

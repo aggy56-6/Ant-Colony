@@ -215,7 +215,7 @@ local function skill(id: string, what: string): (Step, Step, Step)
 		key = "learn_" .. id,
 		icon = "research",
 		text = "Your ants can learn new skills. Open Skills!",
-		inside = `{def.name}: {what} Press the green button!`,
+		inside = `{def.name}: {what} Press Learn!`,
 		open = "research",
 		detail = reads(id),
 		point = "menu:research",
@@ -660,7 +660,7 @@ local land: Walk = {
 		{
 			key = "patch",
 			icon = "shovel",
-			text = "Press the shovel for More Land!",
+			text = "Press More Land!",
 			inside = "Press a green patch next to your base!",
 			point = "land",
 			deed = "BuyLand",
@@ -911,7 +911,7 @@ local craft: Walk = {
 			key = "make",
 			icon = "craft",
 			text = "You have all you need for one! Open Craft!",
-			inside = "You have all you need for one! Press its green button.",
+			inside = "You have all you need for one! Press Make it!",
 			open = "craft",
 			point = "menu:craft",
 			deed = "Craft",
@@ -923,7 +923,7 @@ local craft: Walk = {
 		say("end", "craft", function(l)
 			return if next(l.me.crafting)
 				then "Your ants are making it! Come back to Craft later and press Collect."
-				else "Save up what a card needs. When its button turns green, press it to make the building!"
+				else "Save up what a card needs. Then press Make it!"
 		end, "Got it!"),
 	},
 }
@@ -1044,7 +1044,7 @@ local outpost: Walk = {
 			key = "send",
 			icon = "swarm",
 			text = "Now send your soldiers to the fort. Open Army!",
-			inside = "Here you see if you can win. Press the green button to send your soldiers!",
+			inside = "Here you see if you can win. Press the bright button to send your soldiers!",
 			open = "colony",
 			detail = fort,
 			point = "menu:swarm",
@@ -1119,7 +1119,7 @@ local defend: Walk = {
 			key = "send",
 			icon = "swarm",
 			text = "Your land is under attack! Open Army!",
-			inside = "This place is in danger. Press the green button to send your soldiers!",
+			inside = "This place is in danger. Press the bright button to send your soldiers!",
 			open = "colony",
 			detail = threatened,
 			point = "menu:swarm",

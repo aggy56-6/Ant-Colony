@@ -15,6 +15,7 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Art = require(UI.Art)
 local Curtain = require(UI.Curtain)
 local Icons = require(UI.Icons)
 local Motion = require(UI.Motion)
@@ -137,16 +138,18 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 	end
 
 	-- A round button that empties when used and fills up again.
-	local function round(o: {
-		name: string,
-		icon: string,
-		tone: string,
-		size: number,
-		position: UDim2,
-		text: string,
-		big: boolean,
-		press: () -> (),
-	}): Round
+	local function round(
+		o: {
+			name: string,
+			icon: string,
+			lit: boolean, -- the bright one
+			size: number,
+			position: UDim2,
+			text: string,
+			big: boolean,
+			press: () -> (),
+		}
+	): Round
 		local button, body = Ui.pressable({
 			Name = o.name,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -156,7 +159,6 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			Parent = hud,
 		}, function() end, "")
 		button.MouseButton1Down:Connect(o.press) -- at the touch, not when the finger is lifted
-		local tone = Theme.tones[o.tone]
 		local veil = Ui.frame({
 			Name = "Veil",
 			AnchorPoint = Vector2.new(0, 1),
@@ -169,7 +171,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		local face = Ui.frame({
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = tone.face,
+			BackgroundColor3 = if o.lit then Theme.amber else Theme.soil,
 			ClipsDescendants = true,
 			Parent = body,
 		}, {
@@ -260,11 +262,11 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			Size = UDim2.fromOffset(500, 36),
 			Parent = hud,
 		}, { Ui.list("x", 10, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
-		waveLabel = pill(1, "Wave 1", Theme.tones.plum.lip, row)
+		waveLabel = pill(1, "Wave 1", Theme.soilDark, row)
 		scoreLabel = pill(2, "0", Theme.soilDark, row)
 		scoreLabel.TextColor3 = Theme.spark
 		timeLabel = pill(3, "0:00", Theme.soilDark, row)
-		swarmLabel = pill(4, "", Theme.tones.leaf.lip, row)
+		swarmLabel = pill(4, "", Theme.soilDark, row)
 
 		Ui.button("II", "bark", {
 			Name = "Pause",
@@ -292,7 +294,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		dash = round({
 			name = "Dash",
 			icon = "speed",
-			tone = "dew",
+			lit = true,
 			size = size,
 			position = UDim2.new(1, x, 1, y),
 			text = if touch then "Dash" elseif pad then "Dash (A)" else "Dash [Space]",
@@ -302,7 +304,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		power = round({
 			name = "Ability",
 			icon = ability.icon,
-			tone = "plum",
+			lit = false,
 			size = size * 1.05,
 			position = if touch
 				then UDim2.new(1, x - size * 1.02, 1, y - size * 0.32)
@@ -454,24 +456,24 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		})
 		panel = shade
 		Ui.floor(shade) -- the fight's own buttons lie under it
-		Ui.title("Pick an upgrade!", 56, "gold", {
+		Ui.fit("Pick an upgrade!", 52, {
+			TextColor3 = Theme.light,
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 0.53, -height / 2 - 14),
 			Size = UDim2.fromOffset(700, 62),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = shade,
-		}, 5)
+		})
 		local row = Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.53),
 			Size = UDim2.fromOffset(#offer * (width + 24), height),
 			Parent = shade,
 		}, { Ui.list("x", 24, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
-		local tones = { "honey", "dew", "plum" }
+		local inks = { "Legendary", "Rare", "Epic" }
 		local first: TextButton? = nil
 		for i, id in offer do
 			local upgrade = Config.byUpgrade[id]
-			local tone = Theme.tones[tones[i]]
 			local have = ups[id] or 0
 			local button, body = Ui.pressable({
 				Name = "Card" .. i,
@@ -483,51 +485,48 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 					pressed.choose(i)
 				end
 			end)
-			local face = Ui.frame({
-				Name = "Face",
-				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = tone.face:Lerp(tone.lip, 0.5),
-				Parent = body,
-			}, {
-				Ui.stroke(5),
-				Icons.view(upgrade.icon, {
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(0.5, 0, 0, 16),
-					Size = UDim2.fromOffset(134, 134),
-					ZIndex = 3,
-				}, 0.07),
-				Ui.fit(upgrade.name, 36, {
-					Position = UDim2.fromOffset(12, 154),
-					Size = UDim2.new(1, -24, 0, 42),
-					TextXAlignment = Enum.TextXAlignment.Center,
-					ZIndex = 3,
-				}, 3.5),
-				Ui.label(upgrade.desc, 25, {
-					Position = UDim2.fromOffset(14, 196),
-					Size = UDim2.new(1, -28, 0, 62),
-					TextWrapped = true,
-					TextTruncate = Enum.TextTruncate.None,
-					TextXAlignment = Enum.TextXAlignment.Center,
-					ZIndex = 3,
-				}, 2.5),
+			local EDGE = 17
+			local inner = width - EDGE * 2
+			local label = Art.label(inks[i], { Name = "Face", Size = UDim2.fromScale(1, 1), Parent = body })
+			local tall = height - EDGE * 2 - 134
+			local print = Art.print(inks[i], inner, tall, 36, {
+				Position = UDim2.fromOffset(EDGE, EDGE),
+				ZIndex = 2,
+				Parent = label.root,
 			})
+			Icons.view(upgrade.icon, {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 0, EDGE + tall - 8),
+				Size = UDim2.fromOffset(tall - 16, tall - 16),
+				ZIndex = 3,
+				Parent = label.root,
+			}, 0.05)
+			local function line(text: string, size: number, y: number, h: number, color: Color3)
+				Ui.fit(text, size, {
+					Position = UDim2.fromOffset(EDGE, EDGE + tall + y),
+					Size = UDim2.fromOffset(inner, h),
+					TextColor3 = color,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					ZIndex = 3,
+					Parent = label.root,
+				})
+			end
+			line(upgrade.name, 34, 6, 40, label.ink)
+			line(upgrade.desc, 24, 46, 58, Theme.ink)
 			if upgrade.id ~= "meal" then
-				local tag = Ui.pill(
-					if have == 0 then "New!" else `Level {have + 1}`,
-					22,
-					if have == 0 then Theme.tones.leaf.lip else Theme.soilDark,
-					{ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), ZIndex = 4 }
-				)
-				tag.Parent = face
+				line(if have == 0 then "New!" else `Level {have + 1}`, 23, 104, 28, Theme.labelRed)
 			end
 			if Pointer.kind() == "mouse" then
-				local key = Ui.pill(
-					tostring(i),
-					24,
-					Theme.soilDark,
-					{ Position = UDim2.fromOffset(10, 10), ZIndex = 5 }
-				)
-				key.Parent = face
+				Ui.fit(tostring(i), 24, {
+					Name = "Key",
+					Size = UDim2.fromOffset(32, 32),
+					BackgroundColor3 = label.ink,
+					BackgroundTransparency = 0,
+					TextColor3 = Theme.label,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					ZIndex = 5,
+					Parent = print,
+				})
 			end
 			Motion.arrive(body, Vector2.new(0, 90), i * 0.06)
 			first = first or button
@@ -572,32 +571,34 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 				Parent = body,
 			})
 			line.TextColor3 = Theme.textDim
-			local score = Ui.title("0", 78, if o.record then "gold" else "silver", {
+			local score = Ui.fit("0", 78, {
+				TextColor3 = Theme.light,
 				Position = UDim2.fromOffset(0, 32),
 				Size = UDim2.new(1, 0, 0, 82),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				Parent = body,
-			}, 5)
-			local prize = Ui.frame({
+			})
+			local label = Art.label("Legendary", {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new(0.5, 0, 0, 118),
-				Size = UDim2.fromOffset(380, 70),
-				BackgroundColor3 = Theme.tones.honey.lip,
+				Size = UDim2.fromOffset(340, 70),
 				Parent = body,
-			}, { Ui.stroke(4) })
-			Icons.at("amber", 84, {
+			}, true)
+			local prize = label.root
+			Icons.at("amber", 58, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(0, 48, 0.5, 0),
 				ZIndex = 4,
 				Parent = prize,
 			})
-			local amber = Ui.fit("+0 Amber", 44, {
+			local amber = Ui.fit("+0 Amber", 40, {
+				TextColor3 = label.ink,
 				Position = UDim2.fromOffset(92, 8),
 				Size = UDim2.new(1, -112, 1, -16),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 4,
 				Parent = prize,
-			}, 4)
+			})
 			Ui.fit(Screen.verdict(o), 24, {
 				Position = UDim2.fromOffset(0, 194),
 				Size = UDim2.new(1, 0, 0, 30),

@@ -12,7 +12,6 @@ local Permanent = require(Shared.Logic.Permanent)
 local Cards = require(script.Parent.Cards)
 local Facts = require(script.Parent.Facts)
 local Model3D = require(script.Parent.Model3D)
-local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 
 local Selling = {}
@@ -43,17 +42,19 @@ function Selling.ask(def: Types.BuildingDef, count: number, used: boolean?, sell
 		tone = "berry",
 		picture = function(props: Ui.Props)
 			local color = Cards.tint(def.rarity)
-			local well = Ui.frame({ BackgroundColor3 = Ui.shade(color, -0.35) }, {
-				Ui.stroke(3),
+			local well = Ui.frame({ BackgroundColor3 = color }, {
+				Ui.stroke(3, Ui.shade(color, -0.45)),
 				Model3D.building(def.id, Cards.colonyColor(), {
 					Position = UDim2.fromOffset(4, 4),
 					Size = UDim2.new(1, -8, 1, -8),
-				}, { outline = 0.045 }) :: any,
+				}, { outline = 0.035 }) :: any,
 			})
 			if count > 1 then
-				Ui.pill("x" .. count, 24, Theme.tones.dew.lip, {
+				Ui.label("x" .. count, 24, {
 					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, 6, 0, -6),
+					Position = UDim2.new(1, -8, 0, 4),
+					Size = UDim2.new(1, -16, 0, 28),
+					TextXAlignment = Enum.TextXAlignment.Right,
 					ZIndex = 4,
 					Parent = well,
 				})

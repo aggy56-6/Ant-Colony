@@ -1083,6 +1083,14 @@ local SHOTS = {
 	},
 	{ "queens", screen("queens") },
 	{
+		"queens_rarity",
+		function(w)
+			screen("queens")(w)
+			w.h:advance(0.5)
+			w.h:fire(find(w.player, "Windows", "Uncommon"), "Activated")
+		end,
+	},
+	{
 		"queens_eggs",
 		screen("queens", "eggs"),
 		function(me)
@@ -1446,6 +1454,7 @@ local SHOTS = {
 			me.shop.items = { { id = "crumb_pile", stock = 8 }, { id = "seed_cache", stock = 6 } }
 		end,
 	},
+	{ "prestige_roadmap", screen("prestige", "roadmap"), rising(0.4, 2) },
 	{ "prestige_changes", screen("prestige", "changes"), rising(0.4, 2) },
 	{
 		"prestige_confirm",

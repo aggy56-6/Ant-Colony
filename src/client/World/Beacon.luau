@@ -6,9 +6,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Kit = require(ReplicatedStorage.Shared.Models.Kit)
+local HudParts = require(Client.UI.HudParts)
 local Motion = require(Client.UI.Motion)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
+local View = require(Client.UI.View)
 
 local GOLD = Color3.fromRGB(255, 214, 70)
 local DOTS, SPACING, FLOW = 14, 4.5, 14 -- lights, studs apart, studs a second
@@ -43,14 +45,13 @@ return function(parent: Instance): Beacon
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
-	local arrow = Ui.label("▼", 104, {
+	Ui.label("▼", 104, {
 		Size = UDim2.fromScale(1, 1),
-		TextColor3 = Theme.white,
+		TextColor3 = Theme.light,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.None,
 		Parent = gui,
 	}, 5)
-	Motion.flow(arrow, "gold", 1.4, 90)
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 
 	local target: Target? = nil
@@ -91,7 +92,11 @@ return function(parent: Instance): Beacon
 			local ground = Vector3.new(to.at.X, 0.4, to.at.Z)
 			ring.Transparency = 0.5 + 0.3 * beat
 			frames[DOTS + 1] = CFrame.new(ground) * flat
-			frames[DOTS + 2] = CFrame.new(to.at.X, to.height + 3 + 1.6 * beat, to.at.Z)
+			local over = Vector3.new(to.at.X, to.height + 3 + 1.6 * beat, to.at.Z)
+			frames[DOTS + 2] = CFrame.new(over)
+			-- the strip of the interface would leave only its tip in sight
+			local spot = (Workspace.CurrentCamera :: Camera):WorldToViewportPoint(over)
+			gui.Enabled = spot.Z < 0 or spot.Y > (HudParts.measure().ceiling + 20) * View.scale
 			local character = (Players.LocalPlayer :: Player).Character
 			local feet = if character then character:GetPivot().Position else ground
 			local from = Vector3.new(feet.X, 0.7, feet.Z)

@@ -183,7 +183,7 @@ function TerritoryLabel.new(at: Vector3, onTap: () -> (), id: string?): Label
 		has = text ~= nil
 		if text then
 			title.Text = text.title
-			title.TextColor3 = if text.color then Ui.shade(text.color, 0.35) else Theme.cream
+			title.TextColor3 = if text.color then Ui.shade(text.color, 0.35) else Theme.light
 			holder.Text = text.holder
 			gives.Text = text.gives
 			taking = text.bar ~= nil

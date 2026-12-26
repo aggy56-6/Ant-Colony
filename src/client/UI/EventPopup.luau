@@ -17,7 +17,7 @@ local View = require(script.Parent.View)
 export type Info = {
 	title: string,
 	text: string,
-	band: string, -- the word on the ribbon
+	band: string, -- the word over the name
 	icon: string,
 	unit: string?, -- a boss: its own figure instead of the icon
 	tone: string,
@@ -26,6 +26,15 @@ export type Info = {
 export type Popup = { line: (string) -> (), leave: () -> () }
 
 local LEAVE = 0.18
+local INKS = {
+	leaf = "Uncommon",
+	honey = "Legendary",
+	berry = "Rebirth",
+	dew = "Rare",
+	plum = "Epic",
+	bark = "Common",
+	stone = "Secret",
+} :: { [string]: string }
 local BOSS = Color3.fromRGB(196, 66, 52)
 local EventPopup = {}
 
@@ -42,8 +51,9 @@ end
 function EventPopup.show(layer: Frame, info: Info, done: () -> ()): Popup
 	local compact = View.compact
 	local wide, tall = math.min(700, View.width - 40), if compact then 262 else 250
-	local side = 212 -- the picture's share
-	local tone = Theme.tones[info.tone]
+	local EDGE = 18
+	local side = 206 -- the picture's share
+	local left = EDGE + side + 18
 	local pop = Instance.new("UIScale")
 	local root = Ui.frame({
 		Name = "EventPopup",
@@ -53,63 +63,60 @@ function EventPopup.show(layer: Frame, info: Info, done: () -> ()): Popup
 	}, { pop })
 	local act = info.act
 	local foot = View.touch + 14 -- room for the button and the time
-	local line = Ui.fit("", 26, {
-		Name = "Line",
+	local inks = INKS[info.tone] or "Legendary"
+	local label = Art.label(inks, { Name = "Plate", Size = UDim2.fromScale(1, 1), Parent = root })
+	local plate = label.root
+	plate.Active = true -- a tap on the card is not a tap on the yard
+	local function word(name: string, text: string, size: number, color: Color3, props: Ui.Props): TextLabel
+		props.Name, props.TextColor3, props.ZIndex, props.Parent = name, color, 4, plate
+		return Ui.fit(text, size, props)
+	end
+	local line = word("Line", "", 25, Theme.labelRed, {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, side + 10, 1, -14),
-		Size = UDim2.new(1, -side - 24 - (if act then 224 else 0), 0, View.touch - 8),
-		TextColor3 = Theme.amber,
-		ZIndex = 4,
-	}, 3)
-	local plate = Ui.frame({
-		Name = "Plate",
-		Active = true, -- a tap on the card is not a tap on the yard
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = tone.face,
-		Parent = root,
-	}, {
-		Ui.stroke(5.5),
-		Ui.title(info.title, 46, "silver", {
-			Name = "Title",
-			Position = UDim2.fromOffset(side + 10, 22),
-			Size = UDim2.new(1, -side - 10 - View.touch, 0, 58),
-			ZIndex = 4,
-		}, 4),
-		Ui.fit(info.text, 30, {
-			Name = "Text",
-			Position = UDim2.fromOffset(side + 10, 82),
-			Size = UDim2.new(1, -side - 28, 1, -86 - foot),
-			TextYAlignment = Enum.TextYAlignment.Center,
-			ZIndex = 4,
-		}, 3),
-		line,
+		Position = UDim2.new(0, left, 1, -EDGE),
+		Size = UDim2.new(1, -left - EDGE - (if act then 212 else 0), 0, View.touch - 8),
 	})
-	Motion.halo(plate, side * 1.1, tone.light, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, side / 2 + 4, 0.5, 0),
+	word("Band", info.band, 21, Theme.labelRed, {
+		Position = UDim2.fromOffset(left, EDGE + 1),
+		Size = UDim2.new(1, -left - View.touch, 0, 25),
+	})
+	word("Title", info.title, 42, label.ink, {
+		Position = UDim2.fromOffset(left, EDGE + 26),
+		Size = UDim2.new(1, -left - EDGE - 14, 0, 48),
+	})
+	Art.rule(label.ink, {
+		Position = UDim2.fromOffset(left, EDGE + 78),
+		Size = UDim2.new(1, -left - EDGE, 0, 2),
+		Parent = plate,
+	})
+	word("Text", info.text, 27, Theme.ink, {
+		Position = UDim2.fromOffset(left, EDGE + 82),
+		Size = UDim2.new(1, -left - EDGE, 1, -EDGE - 90 - foot),
+		TextYAlignment = Enum.TextYAlignment.Center,
+	})
+	Art.print(inks, side, tall - EDGE * 2, 44, {
+		Position = UDim2.fromOffset(EDGE, EDGE),
 		ZIndex = 2,
-	})
-	local figure = picture(info, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, side / 2 + 4, 0.5, -4),
-		Size = UDim2.fromOffset(side + 14, side + 14), -- looks out over the edge
-		ZIndex = 3,
 		Parent = plate,
 	})
-	Motion.bob(figure, 5)
-	Art.ribbon(info.band, info.tone, 230, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0),
-		Parent = plate,
-	})
+	Motion.bob(
+		picture(info, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0, EDGE + side / 2, 0.5, -10),
+			Size = UDim2.fromOffset(side, side),
+			ZIndex = 3,
+			Parent = plate,
+		}),
+		4
+	)
 	if act then
 		local go = act
-		Ui.button(go.text, "leaf", {
+		Ui.button(go.text, inks, {
 			Name = "Go",
 			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -16, 1, -16),
-			Size = UDim2.fromOffset(210, View.touch),
-			TextSize = 31,
+			Position = UDim2.new(1, -EDGE, 1, -EDGE),
+			Size = UDim2.fromOffset(200, View.touch),
+			TextSize = 29,
 			ZIndex = 5,
 			Parent = plate,
 		}, function(button)
@@ -128,14 +135,14 @@ function EventPopup.show(layer: Frame, info: Info, done: () -> ()): Popup
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(52, 52),
-		BackgroundColor3 = Theme.tones.berry.face,
 		Parent = mark,
 	}, {
-		Ui.stroke(4),
+		Ui.slab(Theme.buttons.berry.face, 5) :: GuiObject,
 		Ui.label("X", 30, {
 			Size = UDim2.fromScale(1, 1),
+			TextColor3 = Theme.light,
 			TextXAlignment = Enum.TextXAlignment.Center,
-		}, 3),
+		}),
 	})
 	root.Parent = layer
 	local spring = Motion.spring(root, 1, 2.6, 0.42, function(value)
@@ -144,7 +151,7 @@ function EventPopup.show(layer: Frame, info: Info, done: () -> ()): Popup
 	Motion.arrive(root, Vector2.new(0, -90))
 	spring.set(0.4)
 	spring.to(1)
-	Motion.burst(plate, tone.light)
+	Motion.burst(plate, Theme.spark)
 	local gone = false
 	return {
 		line = function(text: string)

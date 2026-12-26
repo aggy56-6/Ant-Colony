@@ -12,6 +12,7 @@ local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Icons = require(UI.Icons)
+local Marks = require(UI.Marks)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local TipCard = require(UI.TipCard)
@@ -29,46 +30,43 @@ end
 
 local function general(ctx: Window.Context)
 	local rowHeight = math.max(View.touch + 20, math.floor((ctx.height - 8) / 5) - 12)
-	local listing = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 12), Ui.pad(4, 6, 6, 4) })
-	local left = rowHeight + 16
+	local listing = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 14), Ui.pad(4, 6, 6, 4) })
+	local left = 20
 	local order = 0
-	local function row(tone: string, icon: string, title: string, hint: string, room: number): Frame
+	local function row(title: string, hint: string, room: number): Frame
 		order += 1
-		return Art.row(
-			Theme.tones[tone].face,
-			ctx.width - 16,
-			rowHeight,
-			Icons.view(icon, { Size = UDim2.fromOffset(rowHeight - 20, rowHeight - 20) }, 0.06),
-			{ LayoutOrder = order, Parent = listing },
-			{
-				Ui.fit(title, 29, {
-					Position = UDim2.new(0, left, 0.5, -31),
-					Size = UDim2.new(1, -left - room, 0, 32),
-				}, 3) :: GuiObject,
-				Ui.fit(hint, 22, {
-					FontFace = Theme.body,
-					TextColor3 = Theme.textDim,
-					Position = UDim2.new(0, left, 0.5, 3),
-					Size = UDim2.new(1, -left - room, 0, 25),
-				}),
-			}
-		)
+		return Ui.card({
+			LayoutOrder = order,
+			Size = UDim2.new(1, -10, 0, rowHeight),
+			BackgroundColor3 = Theme.ink,
+			Parent = listing,
+		}, {
+			Ui.fit(title, 28, {
+				Position = UDim2.new(0, left, 0.5, -31),
+				Size = UDim2.new(1, -left - room, 0, 32),
+			}),
+			Ui.fit(hint, 22, {
+				TextColor3 = Theme.textDim,
+				Position = UDim2.new(0, left, 0.5, 3),
+				Size = UDim2.new(1, -left - room, 0, 25),
+			}),
+		})
 	end
-	local function volume(key: string, tone: string, icon: string, title: string, hint: string)
+	local function volume(key: string, title: string, hint: string)
 		local room = View.touch * 2 + 270
-		local card = row(tone, icon, title, hint, room)
-		local level = Ui.bar(Theme.tones[tone].face, {
+		local card = row(title, hint, room)
+		local level = Art.meter(Theme.light, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(1, -room / 2, 0.5, 0),
-			Size = UDim2.fromOffset(210, 38),
+			Position = UDim2.new(1, -room / 2, 0.5, -4),
+			Size = UDim2.fromOffset(200, 44),
 			Parent = card,
 		}, 24)
 		for _, side in { -1, 1 } do
-			Ui.button(if side < 0 then "-" else "+", "dew", {
+			local button = Ui.button("", "dew", {
+				Name = if side < 0 then "Less" else "More",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(1, -room / 2 + side * (View.touch / 2 + 116), 0.5, 0),
 				Size = UDim2.fromOffset(View.touch, View.touch),
-				TextSize = 34,
 				Parent = card,
 			}, function()
 				Actions.setting(
@@ -76,14 +74,20 @@ local function general(ctx: Window.Context)
 					math.clamp(math.round((current(key) + side * VOLUME_STEP) * 10) / 10, 0, 1)
 				)
 			end)
+			Marks.at(if side < 0 then "minus" else "plus", 30, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				ZIndex = 5,
+				Parent = button.face,
+			})
 		end
 		ctx.observe("me.settings", function()
 			local value = current(key)
 			level.set(value, if value > 0 then string.format("%d%%", math.round(value * 100)) else "Off")
 		end)
 	end
-	local function switch(key: string, tone: string, icon: string, title: string, hint: string)
-		local card = row(tone, icon, title, hint, 160)
+	local function switch(key: string, title: string, hint: string)
+		local card = row(title, hint, 160)
 		local toggle = Ui.toggle(current(key), {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -20, 0.5, 0),
@@ -97,7 +101,7 @@ local function general(ctx: Window.Context)
 	end
 	if State.me.derived.admin then
 		order += 1
-		Ui.button("Owner console", "berry", {
+		Ui.button("Owner console", "bark", {
 			Name = "Owner",
 			LayoutOrder = order,
 			Size = UDim2.new(1, -8, 0, View.touch + 6),
@@ -107,13 +111,13 @@ local function general(ctx: Window.Context)
 			Bridge.open:Fire("admin")
 		end)
 	end
-	volume("music", "plum", "music", "Music", "Cheerful little tunes")
-	volume("sfx", "dew", "sound", "Sounds", "Bites, clicks and birdsong")
-	switch("lowDetail", "honey", "speed", "Low detail", "Smoother on older phones")
-	switch("showHealth", "berry", "heart", "Health bars", "Over soldiers and bosses")
-	switch("notifications", "leaf", "quests", "News", "Small messages on top")
-	switch("tips", "honey", "book", "Show tips", "Handy tricks, one now and then")
-	switch("offers", "leaf", "robux", "Suggest passes", "A small card, now and then")
+	volume("music", "Music", "Cheerful little tunes")
+	volume("sfx", "Sounds", "Bites, clicks and birdsong")
+	switch("lowDetail", "Low detail", "Smoother on older phones")
+	switch("showHealth", "Health bars", "Over soldiers and bosses")
+	switch("notifications", "News", "Small messages on top")
+	switch("tips", "Show tips", "Handy tricks, one now and then")
+	switch("offers", "Suggest passes", "A small card, now and then")
 end
 
 local function identity(ctx: Window.Context)
@@ -122,25 +126,16 @@ local function identity(ctx: Window.Context)
 	local canRename = me.passes.custom_colony == true
 	local flagWidth = 310
 	local clothHeight = math.min(180, ctx.height - View.touch - 110)
-	local preview = Art.banner({
-		width = flagWidth,
-		height = ctx.height - 6,
-		tone = "leaf",
-		place = "meadow",
-		lightAt = Vector2.new(0.5, 0.3),
-		flow = "gold",
-	})
-	preview.Position = UDim2.fromOffset(3, 3)
+	local preview = Art.banner({ width = flagWidth, height = ctx.height - 10 })
+	preview.Position = UDim2.fromOffset(5, 5)
 	preview.Parent = ctx.body
 	Ui.frame({
 		Name = "Pole",
 		Position = UDim2.fromOffset(32, 14),
 		Size = UDim2.new(0, 14, 1, -View.touch - 40),
-		BackgroundColor3 = Theme.tones.honey.light:Lerp(Theme.tones.honey.lip, 0.5),
+		BackgroundColor3 = Theme.tones.bark.face,
 		ZIndex = 3,
 		Parent = preview,
-	}, {
-		Ui.stroke(4),
 	})
 	local cloth = Ui.frame({
 		Position = UDim2.fromOffset(44, 26),
@@ -148,9 +143,7 @@ local function identity(ctx: Window.Context)
 		BackgroundColor3 = Theme.white,
 		ZIndex = 4,
 		Parent = preview,
-	}, { Ui.stroke(4.5) })
-	local dye = Ui.gradient(Theme.white, Theme.white, 60)
-	dye.Parent = cloth
+	})
 	Motion.sway(cloth, 1.6, 3.6)
 	local emblemHolder = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -165,14 +158,14 @@ local function identity(ctx: Window.Context)
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 		Parent = preview,
-	}, 3.5)
+	})
 
 	local area = Ui.scroll({
 		Position = UDim2.fromOffset(flagWidth + 14, 0),
 		Size = UDim2.new(1, -flagWidth - 14, 1, 0),
 		Parent = ctx.body,
 	}, { Ui.list("y", 8), Ui.pad(4, 6, 6, 4) })
-	Art.section("Colony name", Theme.tones.honey.face, { LayoutOrder = 1, Parent = area })
+	Art.section("Colony name", nil, { LayoutOrder = 1, Parent = area })
 	local line = Ui.frame({ LayoutOrder = 2, Size = UDim2.new(1, 0, 0, View.touch), Parent = area })
 	local input = Ui.input("Colony name", {
 		Text = name,
@@ -182,7 +175,7 @@ local function identity(ctx: Window.Context)
 		Parent = line,
 	})
 	if not canRename then
-		Ui.button("Unlock", "honey", {
+		Ui.button("Unlock", "bark", {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
 			Size = UDim2.fromOffset(172, View.touch),
@@ -212,14 +205,14 @@ local function identity(ctx: Window.Context)
 	type Choice = { ring: UIStroke, tick: Frame, plate: Frame, color: Color3? }
 	local choices: { [any]: Choice } = {}
 	local function paint()
-		local chosen = Palette.colony[color] or Palette.neutral
-		dye.Color = ColorSequence.new(Ui.shade(chosen, 0.25), Ui.shade(chosen, -0.25))
+		local chosen = Art.muted(Palette.colony[color] or Palette.neutral)
+		cloth.BackgroundColor3 = chosen
 		Ui.clear(emblemHolder)
-		Icons.emblem(emblem, Theme.cream, { Parent = emblemHolder })
+		Icons.emblem(emblem, Theme.ink, { Parent = emblemHolder })
 		for key, choice in choices do
 			local on = key == color or key == emblem
-			choice.ring.Color = if on then Theme.white else Theme.ink
-			choice.ring.Thickness = if on then 5 else 3
+			choice.ring.Color = if on then Theme.light else Theme.ink
+			choice.ring.Thickness = if on then 5 else 4
 			choice.tick.Visible = on
 			local tint = choice.color or (if on then chosen else Theme.soilLight)
 			choice.plate.BackgroundColor3 = tint
@@ -243,20 +236,20 @@ local function identity(ctx: Window.Context)
 		choices[key] = { ring = ring, tick = tick, plate = plate, color = tint }
 		return plate
 	end
-	Art.section("Colour", Theme.tones.berry.face, { LayoutOrder = 3, Parent = area })
+	Art.section("Colour", nil, { LayoutOrder = 3, Parent = area })
 	local colors = pickGrid(4, #Palette.colony)
 	for i, value in Palette.colony do
-		offer(i, i, colors, value, function()
+		offer(i, i, colors, Art.muted(value), function()
 			color = i
 		end)
 	end
-	Art.section("Emblem", Theme.tones.plum.face, { LayoutOrder = 5, Parent = area })
+	Art.section("Emblem", nil, { LayoutOrder = 5, Parent = area })
 	local emblems = pickGrid(6, #Palette.emblems)
 	for i, id in Palette.emblems do
 		local plate = offer(id, i, emblems, nil, function()
 			emblem = id
 		end)
-		Icons.emblem(id, Theme.cream, {
+		Icons.emblem(id, Theme.ink, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(swatch - 12, swatch - 12),
@@ -289,8 +282,8 @@ local function tips(ctx: Window.Context)
 			table.insert(list, tip)
 		end
 	end
-	local _, _, count = Art.section("", Theme.tones.honey.face, { Parent = ctx.body })
-	local gap, tall = 10, 82
+	local _, _, count = Art.section("", nil, { Parent = ctx.body })
+	local gap, tall = 14, 82
 	local grid = Ui.grid(UDim2.fromOffset(math.floor((ctx.width - 24 - gap) / 2), tall), gap)
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 44),
@@ -317,16 +310,16 @@ local function tips(ctx: Window.Context)
 		})
 		ticks[tip.id] = tick
 		Ui.frame(
-			{ Name = tip.id, LayoutOrder = i, BackgroundColor3 = Theme.paper, Parent = listing },
+			{ Name = tip.id, LayoutOrder = i, BackgroundColor3 = Theme.ink, Parent = listing },
 			{
-				Ui.stroke(3, Theme.paperEdge),
+				Ui.stroke(4),
 				TipCard.picture(tip, kind, 56, false, { Position = UDim2.fromOffset(12, 13) }),
 				Ui.fit((tip.text :: any)[kind], 23, {
 					Name = "Words",
 					Position = UDim2.fromOffset(80, 8),
 					Size = UDim2.new(1, -132, 1, -16),
 					TextWrapped = true,
-				}, 2.5),
+				}),
 				tick,
 			} :: { any }
 		)
@@ -348,8 +341,8 @@ end
 -- "How do I ...?": every walkthrough, to start at any time.
 local function help(ctx: Window.Context)
 	Bridge.did:Fire("help")
-	Ui.fit("What do you want to know?", 28, { Size = UDim2.new(1, 0, 0, 36), Parent = ctx.body }, 3)
-	local gap, tall = 10, View.touch + 16
+	Art.section("What do you want to know?", nil, { Parent = ctx.body })
+	local gap, tall = 14, View.touch + 16
 	local wide = math.floor((ctx.width - 24 - gap) / 2)
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 44),
@@ -361,15 +354,14 @@ local function help(ctx: Window.Context)
 			Bridge.walk:Fire(walk.id)
 		end)
 		Ui.frame(
-			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.paper, Parent = body },
+			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.ink, Parent = body },
 			{
-				Ui.stroke(3.5, Theme.tones.honey.face),
-				Icons.at(walk.icon, tall - 18, { Position = UDim2.fromOffset(10, 9) }),
+				Ui.stroke(4),
 				Ui.fit(walk.ask, 25, {
-					Position = UDim2.fromOffset(tall + 6, 8),
-					Size = UDim2.new(1, -tall - 18, 1, -16),
+					Position = UDim2.fromOffset(18, 8),
+					Size = UDim2.new(1, -36, 1, -16),
 					TextWrapped = true,
-				}, 2.5),
+				}),
 			} :: { any }
 		)
 	end

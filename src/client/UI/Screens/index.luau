@@ -13,219 +13,167 @@ local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
 local Kinds = require(UI.Kinds)
 local Model3D = require(UI.Model3D)
-local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
-local Trove = require(Shared.Util.Trove)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
 
-local GAP = 12
+local GAP = 10
 local PER_ROW = 5
+local HEAD = 40
 
 local function build(ctx: Window.Context)
-	local sideWidth = if View.compact then 300 else 330
-	local listWidth = ctx.width - sideWidth - 16
+	local sideWidth = if View.compact then 340 else 310
+	local listWidth = ctx.width - sideWidth - 14
 	local seen = State.me.index
-	local FOOT = 58
 
+	local total = Ui.fit("", 26, { Size = UDim2.fromOffset(listWidth, 32), Parent = ctx.body })
 	local list = Ui.scroll({
-		Size = UDim2.new(0, listWidth, 1, -FOOT - 10),
+		Position = UDim2.fromOffset(0, HEAD),
+		Size = UDim2.new(0, listWidth, 1, -HEAD),
 		Parent = ctx.body,
-	}, { Ui.list("y", 14), Ui.pad(5, 4, 12, 5) })
+	}, { Ui.list("y", 12), Ui.pad(2, 4, 12, 4) })
 	local side = Ui.frame({
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0, sideWidth, 1, 0),
 		Parent = ctx.body,
 	})
-	local total = Ui.bar(Theme.tones.leaf.face, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 4, 1, -4),
-		Size = UDim2.fromOffset(listWidth - 8, FOOT - 8),
-		Parent = ctx.body,
-	}, 28)
 
-	local shown = ctx.trove:add(Trove.new())
 	local function details(def: Types.BuildingDef, page: Index.Page)
-		shown:clean()
 		Ui.clear(side)
 		local known = State.me.index[def.id] == true
-		local color = Cards.tint(def.rarity)
-		local pageSize = 190
-		local card = Ui.frame({
-			Size = UDim2.new(1, -4, 1, -pageSize - GAP),
-			BackgroundColor3 = Ui.shade(color, 0.35):Lerp(Ui.shade(color, -0.45), 0.5),
-			Parent = side,
-		}, { Ui.stroke(4) })
-		Art.stand(color, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, if View.compact then 0.58 else 0.67),
-			Size = UDim2.new(0.62, 0, 0, if View.compact then 24 else 38),
-			ZIndex = 2,
-			Parent = card,
-		})
-		Kinds.tag(def, sideWidth - 20, {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 9),
-			ZIndex = 4,
-			Parent = card,
-		})
-		Ui.fit(Kinds.of(def).does, 19, {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 14 + math.max(20, View.least + 5)),
-			Size = UDim2.new(1, -20, 0, math.max(22, View.least + 3)),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-			Parent = card,
-		}, 2.5)
-		if known then
-			Motion.twinkle(card, 3)
-		end
-		local art = Ui.frame({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, if View.compact then 0.33 else 0.4),
-			Size = UDim2.new(1, -24, if View.compact then 0.62 else 0.68, 0),
-			ZIndex = 3,
-			Parent = card,
-		}, {
-			Model3D.building(def.id, Cards.colonyColor(), nil, {
-				zoom = 1.12,
-				silhouette = not known,
-				outline = if known then 0.045 else nil,
-			}) :: any,
-			Instance.new("UIAspectRatioConstraint") :: any,
-		})
-		Motion.bob(art, 5)
+		local wide, pageSize, EDGE = sideWidth - 4, 118, 17
+		local tall = ctx.height - pageSize - GAP - 8
+		local label = Art.label(page.id, { Size = UDim2.fromOffset(wide, tall), Parent = side })
+		local ink = label.ink
 		local fact = if known
 			then Facts.headline(def).text
 			elseif def.prestige then `Prestige {def.prestige}`
 			else def.rarity
-		local tall = math.max(26, Ui.room(fact, sideWidth - 24))
-		Ui.fit(if known then def.name else "???", 34, {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 10, 1, -14 - tall),
-			Size = UDim2.new(1, -20, 0, 38),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-			Parent = card,
-		}, 3.5)
-		Ui.fit(fact, 23, {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 10, 1, -12),
-			Size = UDim2.new(1, -20, 0, tall),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 4,
-			Parent = card,
-		}, 2.5)
-
-		local done = Index.found(page, State.me.index) == #page.items
-		local reward = Ui.frame({
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, -4, 0, pageSize),
-			BackgroundColor3 = Ui.shade(color, -0.55):Lerp(Ui.shade(color, -0.8), 0.5),
-			Parent = side,
-		}, { Ui.stroke(4) })
-		Ui.fit(`{page.id} page`, 26, {
-			Position = UDim2.fromOffset(10, 10),
-			Size = UDim2.new(1, -20, 0, 30),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Parent = reward,
-		}, 2.5)
-		Icons.at("sugar", 64, { Position = UDim2.fromOffset(22, 44), Parent = reward })
-		Ui.title(`+{Facts.pct(page.bonus)}`, 48, "leaf", {
-			Position = UDim2.fromOffset(98, 44),
-			Size = UDim2.new(1, -110, 0, 44),
-			Parent = reward,
+		local kind = Kinds.of(def)
+		local inner = wide - EDGE * 2
+		local room = math.max(27, Ui.room(fact, inner))
+		local picture = tall - EDGE * 2 - 76 - room
+		local print = Art.print(page.id, inner, picture, math.floor(picture * 0.24), {
+			Position = UDim2.fromOffset(EDGE, EDGE),
+			ZIndex = 2,
+			Parent = label.root,
 		})
-		Ui.fit("income for good", 21, {
-			Position = UDim2.fromOffset(98, 86),
-			Size = UDim2.new(1, -110, 0, 24),
-			Parent = reward,
-		}, 2)
-		local bar = Ui.bar(if done then Theme.tones.leaf.face else color, {
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 14, 1, -16),
-			Size = UDim2.new(1, -28, 0, 40),
-			Parent = reward,
-		}, 24)
+		if not known then -- only an outline on plain paper
+			for _, d in print:GetChildren() do
+				(d :: GuiObject).Visible = false
+			end
+		end
+		local size = math.min(inner, picture - 6)
+		Model3D.building(def.id, Cards.colonyColor(), {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(EDGE + inner / 2, EDGE + picture - 4),
+			Size = UDim2.fromOffset(size, size),
+			ZIndex = 3,
+			Parent = label.root,
+		}, { zoom = 1.08, silhouette = not known })
+		local function line(text: string, letters: number, y: number, h: number, color: Color3)
+			Ui.fit(text, letters, {
+				Position = UDim2.fromOffset(EDGE, EDGE + picture + y),
+				Size = UDim2.fromOffset(inner, h),
+				TextColor3 = color,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 4,
+				Parent = label.root,
+			})
+		end
+		line(if known then def.name else "Not found yet", 32, 7, 38, ink)
+		line(fact, 23, 45, room, Theme.ink)
+		line(kind.does, 21, 47 + room, 26, Theme.labelRed)
+
 		local found = Index.found(page, State.me.index)
-		bar.set(found / #page.items, if done then "Complete!" else `{found}/{#page.items}`)
+		local reward = Art.label(page.id, {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 0, 1, -8),
+			Size = UDim2.fromOffset(wide, pageSize),
+			Parent = side,
+		}, true)
+		Icons.at("sugar", 62, { Position = UDim2.fromOffset(16, 28), ZIndex = 3, Parent = reward.root })
+		local function word(text: string, letters: number, y: number, h: number, color: Color3)
+			Ui.fit(text, letters, {
+				Position = UDim2.fromOffset(92, y),
+				Size = UDim2.new(1, -106, 0, h),
+				TextColor3 = color,
+				ZIndex = 3,
+				Parent = reward.root,
+			})
+		end
+		word(`{page.id} page`, 22, 10, 26, ink)
+		word(`+{Facts.pct(page.bonus)} income for good`, 27, 38, 34, Theme.ink)
+		word(
+			if found == #page.items then "Complete!" else `{found} of {#page.items} found`,
+			22,
+			77,
+			28,
+			Theme.labelRed
+		)
 	end
 
 	local allFound = 0
 	local filled = 0 -- pixels of the list spoken for so far
 	local first: Types.BuildingDef? = nil
 	for order, page in Index.pages do
-		local color = Cards.tint(page.id)
+		local _, tint = Art.inks(page.id)
 		local found = Index.found(page, seen)
 		allFound += found
-		local cell = math.floor((listWidth - 52 - GAP * (PER_ROW - 1)) / PER_ROW)
+		local cell = math.floor((listWidth - 24 - GAP * (PER_ROW - 1)) / PER_ROW)
+		local tall = cell + 6
 		local rows = math.ceil(#page.items / PER_ROW)
 		local section = Ui.frame({
 			LayoutOrder = order,
-			Size = UDim2.new(1, -4, 0, 58 + rows * (cell + GAP)),
-			BackgroundColor3 = Ui.shade(color, -0.5):Lerp(Ui.shade(color, -0.82), 0.5),
+			Size = UDim2.new(1, -4, 0, 42 + rows * (tall + GAP)),
 			Parent = list,
-		}, {
-			Ui.stroke(3.5, Theme.ink),
 		})
-		Ui.title(page.id, 32, if found == #page.items then "gold" else "silver", {
-			Position = UDim2.fromOffset(16, 8),
-			Size = UDim2.new(0.5, 0, 0, 36),
+		Ui.fit(page.id, 27, {
+			Size = UDim2.new(0.5, 0, 0, 32),
+			TextColor3 = tint,
 			Parent = section,
-		}, 3)
-		local bar = Ui.bar(color, {
+		})
+		Ui.fit(if found == #page.items then "Complete!" else `{found}/{#page.items}`, 24, {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -14, 0, 11),
-			Size = UDim2.new(0.42, 0, 0, 30),
+			Position = UDim2.new(1, -4, 0, 0),
+			Size = UDim2.new(0.4, 0, 0, 32),
+			TextColor3 = tint,
+			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = section,
-		}, 21)
-		bar.set(found / #page.items, `{found}/{#page.items}`)
+		})
 		local grid = Ui.frame({
-			Position = UDim2.fromOffset(12, 52),
-			Size = UDim2.new(1, -24, 1, -52),
+			Position = UDim2.fromOffset(2, 38),
+			Size = UDim2.new(1, -4, 1, -38),
 			Parent = section,
-		}, { Ui.grid(UDim2.fromOffset(cell, cell), GAP) })
+		}, { Ui.grid(UDim2.fromOffset(cell, tall), GAP) })
 		local function put(i: number)
 			local def = page.items[i]
 			local known = seen[def.id] == true
 			local button, body = Ui.pressable({ LayoutOrder = i, Parent = grid }, function()
 				details(def, page)
 			end)
-			Ui.frame({
-				Name = "Face",
-				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = if known then color else Ui.shade(color, -0.5),
-				Parent = body,
-			}, {
-				Ui.stroke(3.5),
-				Model3D.building(def.id, Cards.colonyColor(), {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromScale(0.5, 0.46),
-					Size = UDim2.fromScale(0.86, 0.86),
-				}, { silhouette = not known }),
-				Ui.fit(if known then def.name else "???", 20, {
-					AnchorPoint = Vector2.new(0, 1),
-					Position = UDim2.new(0, 4, 1, -4),
-					Size = UDim2.new(
-						1,
-						-8,
-						0,
-						if known then math.max(22, Ui.room(def.name, cell - 8)) else 22
-					),
-					TextXAlignment = Enum.TextXAlignment.Center,
-					ZIndex = 3,
-				}, 2.5),
-			})
 			button.Name = def.id
+			local picture = Model3D.building(def.id, Cards.colonyColor(), nil, { silhouette = not known })
+			if known then
+				Art.stub(picture, def.name, page.id, cell, tall, { Parent = body }, false)
+				return
+			end
+			local label = Art.label(page.id, { Size = UDim2.fromScale(1, 1), Parent = body }, true)
+			Ui.apply(picture, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(cell * 0.74, cell * 0.74),
+				ZIndex = 3,
+				Parent = label.root,
+			})
 		end
 		for i, def in page.items do
 			if seen[def.id] and not first then
 				first = def
 			end
-			if filled + (i - 1) // PER_ROW * (cell + GAP) < ctx.height then
+			if filled + (i - 1) // PER_ROW * (tall + GAP) < ctx.height then
 				put(i)
 			else -- starts out of sight
 				ctx.later(function()
@@ -233,9 +181,9 @@ local function build(ctx: Window.Context)
 				end)
 			end
 		end
-		filled += 58 + rows * (cell + GAP)
+		filled += 54 + rows * (tall + GAP)
 	end
-	total.set(allFound / Index.total, `Discovered: {allFound}/{Index.total}`)
+	total.Text = `Discovered: {allFound}/{Index.total}`
 	local start = first or Index.pages[1].items[1]
 	for _, page in Index.pages do
 		if page.id == Index.pageOf(start) then

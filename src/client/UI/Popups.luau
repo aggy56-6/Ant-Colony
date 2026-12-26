@@ -12,6 +12,7 @@ local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Chat = require(script.Parent.Chat)
 local Icons = require(script.Parent.Icons)
+local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
@@ -24,13 +25,13 @@ local TOAST_TEXT = 20
 local TOAST_WIDE, TOAST_SLIM = 560, 370 -- beside the open chat of a phone
 local Popups = {}
 
-local toneOf: { [string]: { tone: string, icon: string } } = {
-	info = { tone = "dew", icon = "flag" },
-	good = { tone = "leaf", icon = "yes" },
-	bad = { tone = "berry", icon = "no" },
-	war = { tone = "berry", icon = "swarm" }, -- somebody attacks; not said during a lesson
-	reward = { tone = "honey", icon = "gift" },
-	trophy = { tone = "honey", icon = "trophy" },
+local toneOf: { [string]: { color: Color3, mark: string } } = {
+	info = { color = Theme.light, mark = "army" },
+	good = { color = Theme.good, mark = "yes" },
+	bad = { color = Theme.bad, mark = "close" },
+	war = { color = Theme.bad, mark = "army" }, -- somebody attacks; not said during a lesson
+	reward = { color = Theme.amber, mark = "gift" },
+	trophy = { color = Theme.amber, mark = "trophy" },
 }
 
 -- Worked out beforehand: a frame that sizes itself to its text is drawn far too wide for its first frame. What is too
@@ -51,7 +52,7 @@ function Popups.toasts(layer: Instance): Toasts
 	local holder = Ui.frame({
 		Name = "Toasts",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, if View.compact then 238 else 262),
+		Position = UDim2.new(0.5, 0, 0, if View.compact then 176 else 186),
 		Size = UDim2.fromOffset(620, 0),
 		ZIndex = 20,
 		Parent = layer,
@@ -102,27 +103,26 @@ function Popups.toasts(layer: Instance): Toasts
 				Bridge.sound:Fire("notify")
 			end
 			local style = toneOf[kind] or toneOf.info
-			local tone = Theme.tones[style.tone]
 			order += 1
 			local label = Ui.fit(text, TOAST_TEXT, {
-				Position = UDim2.fromOffset(38, 4),
+				Position = UDim2.fromOffset(40, 4),
 				Size = UDim2.new(1, -52, 1, -8),
-			}, 2)
+				TextColor3 = Theme.light,
+				ZIndex = 2,
+			})
 			local scale = Instance.new("UIScale")
 			local frame = Ui.frame({
 				Name = "Toast",
 				LayoutOrder = order,
 				Size = toastSize(text),
-				BackgroundColor3 = Theme.ink,
-				BackgroundTransparency = 0.45,
 				Parent = holder,
 			}, {
-				Ui.stroke(2, tone.light, 0.25),
-				Icons.view(
-					style.icon,
-					{ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(28, 28) },
-					0.09
-				),
+				Ui.slab(Theme.ink, 5) :: any,
+				Marks.at(style.mark, 18, {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, 12, 0.5, 0),
+					ZIndex = 2,
+				}, { style.color, Theme.ink, style.color:Lerp(Theme.ink, 0.35) }),
 				label,
 				scale,
 			})
@@ -168,8 +168,8 @@ function Popups.dialog(
 	shade.AutoButtonColor = false
 	shade.Selectable = false
 	shade.Modal = true
-	shade.BackgroundColor3 = Color3.fromRGB(24, 14, 8)
-	shade.BackgroundTransparency = 0.4
+	shade.BackgroundColor3 = Theme.ink
+	shade.BackgroundTransparency = 0.35
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.ZIndex = 30
 	shade.Parent = layer
@@ -184,28 +184,22 @@ function Popups.dialog(
 		Size = UDim2.new(1, -48, 0, View.touch),
 	}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 	local pop = Instance.new("UIScale")
-	local tone = Theme.tones[Theme.headers[icon] or "honey"]
 	local width, tall = if options then options.width else 560, height + 62 + View.touch + 34
+	local mark = Marks.of(icon)
 	local head = Ui.frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.fromOffset(420, 64),
-		BackgroundColor3 = tone.face,
+		Name = "Head",
+		Position = UDim2.fromOffset(26, 12),
+		Size = UDim2.new(1, -52, 0, 44),
 		ZIndex = 2,
 	}, {
-		Ui.stroke(4.5),
-		Icons.view(icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, -34, 0.5, -5),
-			Size = UDim2.fromOffset(98, 98),
-			ZIndex = 3,
-		}, 0.08),
-		Ui.title(title, 36, "silver", {
-			Position = UDim2.fromOffset(66, 8),
-			Size = UDim2.new(1, -82, 1, -16),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 3,
-		}, 3.5),
+		(if mark
+			then Marks.at(mark, 34, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5) })
+			else Icons.view(icon, { Size = UDim2.fromOffset(44, 44) }, 0.08)) :: any,
+		Ui.fit(title, 35, {
+			Position = UDim2.fromOffset(50, 0),
+			Size = UDim2.new(1, -54, 1, 0),
+			TextColor3 = Theme.light,
+		}),
 	})
 	local dialog = Ui.frame({
 		Name = "Dialog",
@@ -213,11 +207,15 @@ function Popups.dialog(
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(width, tall),
-		BackgroundColor3 = (Theme.cream:Lerp(tone.lip, 0.75)):Lerp(Theme.cream, 0.5),
 		Parent = shade,
 	}, {
-		Ui.stroke(5.5),
-		pop,
+		pop :: any,
+		Ui.slab(Theme.rim, 12, { -- its lower edge catches the light
+			Name = "Edge",
+			Position = UDim2.fromOffset(12, 20),
+			Size = UDim2.new(1, -24, 1, -25),
+		}),
+		Ui.slab(Theme.ink, 12),
 		head,
 		body,
 		footer,

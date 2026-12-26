@@ -8,7 +8,7 @@ local Game = require(Shared.Config.Game)
 local Grid = require(Shared.Logic.Grid)
 local Kit = require(Shared.Models.Kit)
 local Format = require(Shared.Util.Format)
-local Icons = require(Client.UI.Icons)
+local Marks = require(Client.UI.Marks)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
 
@@ -73,31 +73,32 @@ return function(parent: Instance, onTap: (cx: number, cz: number) -> ()): LandSi
 			end
 		)
 		button.Name = "BuyLand"
-		local tone = if ready then Theme.tones.leaf else Theme.tones.honey
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.22, 0) -- a share of the sign, which shrinks with distance
-		Ui.frame({
-			Size = UDim2.fromScale(0.96, 0.94),
-			Position = UDim2.fromScale(0.02, 0.03),
-			BackgroundColor3 = tone.light:Lerp(tone.face, 0.5),
-			Parent = body,
-		}, {
-			corner :: any,
-			Ui.stroke(4),
+		-- bright once it can be paid
+		local ground, ink = if ready then Theme.light else Theme.ink, if ready then Theme.ink else Theme.light
+		Ui.frame({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = ground, Parent = body }, {
+			Ui.frame({
+				Name = "Lip",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.fromScale(0, 1),
+				Size = UDim2.fromScale(1, 0.09),
+				BackgroundColor3 = if ready then Theme.clay else Theme.rim,
+			}) :: GuiObject,
 			Ui.fit("Buy Land", 80, {
-				Position = UDim2.fromScale(0.06, 0.06),
+				Position = UDim2.fromScale(0.06, 0.05),
 				Size = UDim2.fromScale(0.88, 0.44),
+				TextColor3 = ink,
 				TextXAlignment = Enum.TextXAlignment.Center,
-			}, 3),
-			Icons.view("sugar", {
-				Position = UDim2.fromScale(0.16, 0.52),
-				Size = UDim2.fromScale(0.2, 0.42),
-			}, 0.1),
+			}),
+			Marks.at("sugar", 1, {
+				Position = UDim2.fromScale(0.18, 0.5),
+				Size = UDim2.fromScale(0.16, 0.36),
+			}, { ink, ground, Theme.clay }),
 			Ui.fit(Format.short(price), 80, {
-				Position = UDim2.fromScale(0.38, 0.52),
-				Size = UDim2.fromScale(0.5, 0.42),
+				Position = UDim2.fromScale(0.39, 0.48),
+				Size = UDim2.fromScale(0.5, 0.4),
+				TextColor3 = ink,
 				TextXAlignment = Enum.TextXAlignment.Left,
-			}, 3),
+			}),
 		})
 		tag.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
 		gui = tag

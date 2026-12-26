@@ -58,7 +58,6 @@ local function dress(prizes: { Prestige.Prize }): (Frame, number) -> (number) ->
 				Size = UDim2.fromOffset(size + 46, size + 44),
 				Parent = shelf,
 			})
-			Motion.halo(cell, size * 1.7, GOLD, { Position = UDim2.new(0.5, 0, 0, size / 2), ZIndex = 0 })
 			Ascend.picture(prize, {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.fromScale(0.5, 0),

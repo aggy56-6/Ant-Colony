@@ -237,6 +237,7 @@ local function press(target)
 	h:fire(target, "Activated")
 end
 local last, scene = "", ""
+local spots = { { 28, 2 }, { 28, 12 }, { 40, 2 }, { 40, 14 }, { 16, 2 }, { 16, 14 } }
 local started = h.time
 while h.time - started < 200 do
 	local now = step()
@@ -254,7 +255,7 @@ while h.time - started < 200 do
 		.. (
 			if dialog
 				then "_dialog"
-				elseif aimed == "confirm" then "_place"
+				elseif aimed == "confirm" or now.place and not aimed then "_place"
 				elseif aimed and aimed:find("^buy:") or aimed == "sellAll" then "_window"
 				elseif aimed == "home" then "_home"
 				elseif p.PlayerGui:FindFirstChild("ContextBar") and now.key == "march" then (if now.text:find(
@@ -267,6 +268,9 @@ while h.time - started < 200 do
 		)
 	if name ~= last then
 		last = name
+		if now.point and not aimed then -- it is on its way
+			settle(1)
+		end
 		shot(name)
 	end
 	if dialog then
@@ -296,6 +300,9 @@ while h.time - started < 200 do
 		press(Guide.find(aimed))
 	elseif now.open and not p.PlayerGui.Windows.Root:FindFirstChild("Panel") then
 		stall(h, env, p)
+	elseif now.place then -- a mouse has no button for it, it clicks on the spot
+		local at = table.remove(spots, 1)
+		h:request(p, "Place", now.place, at[1], at[2], 0)
 	elseif now.key == "collect" then
 		h:fire(p.PlayerGui:FindFirstChild("Collect", true), "Activated")
 	end

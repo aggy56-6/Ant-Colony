@@ -8,12 +8,10 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Logic = require(Shared.Logic.Supercolony)
 local Net = require(Shared.Net)
-local Palette = require(Shared.Config.Palette)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
-local Icons = require(UI.Icons)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -22,7 +20,6 @@ local Common = require(script.Parent.Common)
 
 type Rows = { Types.SupercolonySummary }
 type Results = { found: Rows?, yard: Rows?, top: Rows? }
-local MEDALS = { Theme.amber, Color3.fromRGB(214, 220, 236), Color3.fromRGB(222, 146, 92) }
 
 return function(ctx: Window.Context)
 	local results: Results? = nil
@@ -32,11 +29,11 @@ return function(ctx: Window.Context)
 		Position = UDim2.fromOffset(0, View.touch + 12),
 		Size = UDim2.new(1, 0, 1, -View.touch - 12),
 		Parent = ctx.body,
-	}, { Ui.list("y", 9), Ui.pad(4, 8, 8, 4) })
+	}, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
 	local rowHeight = View.touch + 26
 
 	local function note(order: number, text: string)
-		Art.section(text, Theme.tones.honey.face, {
+		Art.section(text, nil, {
 			LayoutOrder = order,
 			Size = UDim2.new(1, -10, 0, 36),
 			Parent = listing,
@@ -70,22 +67,22 @@ return function(ctx: Window.Context)
 		end).setEnabled(not mine.request and not full and not weak)
 	end
 	local function row(order: number, s: Types.SupercolonySummary, place: number?)
-		local textLeft = rowHeight + (if place then 70 else 14)
+		local textLeft = rowHeight + (if place then 62 else 6)
 		local detail = `{s.members} / {s.size} members`
 		if s.minStrength > 0 then
-			detail ..= `  -  strength {Format.short(s.minStrength)}`
+			detail ..= `, strength {Format.short(s.minStrength)}`
 		end
 		local card = Art.row(
-			Palette.colony[s.color] or Palette.neutral,
+			nil,
 			ctx.width - 16,
 			rowHeight,
-			Icons.emblem(s.emblem, Theme.white, { Size = UDim2.fromOffset(rowHeight - 14, rowHeight - 14) }),
+			Common.crest(s.color, s.emblem, rowHeight - 22),
 			{ LayoutOrder = order, Parent = listing },
 			{
 				Ui.fit(`[{s.tag}] {s.name}`, 28, {
 					Position = UDim2.new(0, textLeft, 0.5, -34),
 					Size = UDim2.new(1, -textLeft - 196, 0, 32),
-				}, 3) :: GuiObject,
+				}) :: GuiObject,
 				Common.tally(s.trophies, detail, {
 					Position = UDim2.new(0, textLeft, 0.5, 2),
 					Size = UDim2.new(1, -textLeft - 196, 0, 25),
@@ -93,19 +90,13 @@ return function(ctx: Window.Context)
 			}
 		)
 		if place then
-			local medal = MEDALS[place] or Theme.soil
-			Ui.frame({
+			Ui.fit(tostring(place), 34, {
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, rowHeight + 12, 0.5, 0),
-				Size = UDim2.fromOffset(48, 48),
-				BackgroundColor3 = medal,
+				Position = UDim2.new(0, rowHeight + 2, 0.5, 0),
+				Size = UDim2.fromOffset(48, 40),
+				TextColor3 = if place <= 3 then Theme.amber else Theme.textDim,
+				TextXAlignment = Enum.TextXAlignment.Center,
 				Parent = card,
-			}, {
-				Ui.stroke(3.5),
-				Ui.fit(tostring(place), 30, {
-					Size = UDim2.fromScale(1, 1),
-					TextXAlignment = Enum.TextXAlignment.Center,
-				}, 3.5),
 			})
 		end
 		if State.me.supercolony.id == s.id then
@@ -177,7 +168,7 @@ return function(ctx: Window.Context)
 		end
 	end)
 	for i, text in { "Search", "Show best" } do
-		Ui.button(text, if i == 1 then "dew" else "honey", {
+		Ui.button(text, "bark", {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -(2 - i) * 162, 0, 0),
 			Size = UDim2.fromOffset(154, View.touch),

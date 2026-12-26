@@ -19,6 +19,7 @@ local Ui = require(UI.Ui)
 local View = require(UI.View)
 local WildBadge = require(UI.WildBadge)
 local Window = require(UI.Window)
+local Common = require(UI.Supercolony.Common)
 
 local SHARES = { 0.1, 0.5, 1 }
 
@@ -32,7 +33,7 @@ local function yard(ctx: Window.Context)
 	local tell = true -- and whether they get to know
 	local paint: () -> ()
 	local me = tostring((Players.LocalPlayer :: Player).UserId)
-	local listing = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 10), Ui.pad(4, 6, 8, 4) })
+	local listing = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
 	local rowHeight = View.touch + 34
 	local function addRow(order: number, plot: Types.PublicPlot)
 		local id = plot.owner :: string
@@ -53,23 +54,20 @@ local function yard(ctx: Window.Context)
 			color,
 			ctx.width - 16,
 			rowHeight,
-			Icons.emblem(plot.emblem or "leaf", Theme.cream, {
-				Size = UDim2.fromOffset(rowHeight - 16, rowHeight - 16),
-			}),
+			Common.flag(color, plot.emblem or "leaf", rowHeight - 20),
 			{ LayoutOrder = order, Parent = listing },
 			{
 				Ui.fit(plot.name or "Colony", 28, {
 					Position = UDim2.new(0, left, 0.5, -33),
 					Size = UDim2.new(1, -left - taken, 0, 32),
-				}, 3) :: GuiObject,
+				}) :: GuiObject,
 				Ui.fit(
 					if sure
 						then "End this alliance?"
 						elseif plot.wild then detail
-						else `{plot.ownerName or ""}  -  {detail}`,
+						else `{plot.ownerName or ""}. {detail}`,
 					22,
 					{
-						FontFace = Theme.body,
 						TextColor3 = if sure
 							then Theme.tones.honey.light
 							elseif isAlly then Theme.good
@@ -130,7 +128,7 @@ local function yard(ctx: Window.Context)
 				Actions.send(button, nil, "BreakAlly", id, tell)
 			end)
 		elseif isAlly then
-			Ui.button("Break", "berry", at(1), function()
+			Ui.button("Break", "bark", at(1), function()
 				ending, tell = id, true
 				paint()
 			end)
@@ -141,7 +139,7 @@ local function yard(ctx: Window.Context)
 			action(2, "Accept", "leaf", "RequestAlly")
 			action(1, "Decline", "bark", "BreakAlly")
 		else
-			action(1, "Ask to ally", "dew", "RequestAlly", `Asked {plot.name}. They have a minute to accept`)
+			action(1, "Ask to ally", "bark", "RequestAlly", `Asked {plot.name}. They have a minute to accept`)
 		end
 	end
 	function paint()
@@ -240,7 +238,7 @@ local function send(ctx: Window.Context)
 		Position = UDim2.fromOffset(0, View.touch + 10),
 		Size = UDim2.new(1, 0, 1, -View.touch - 10),
 		Parent = ctx.body,
-	}, { Ui.list("y", 8), Ui.pad(4, 6, 8, 4) })
+	}, { Ui.list("y", 8), Ui.pad(5, 5, 8, 5) })
 	local rowHeight = View.touch + 14
 	type Row = { root: Frame, amount: TextLabel }
 	local rows: { [string]: Row } = {}
@@ -271,27 +269,32 @@ local function send(ctx: Window.Context)
 						Ui.fit(def.name, 26, {
 							Position = UDim2.new(0, rowHeight + 14, 0.5, -15),
 							Size = UDim2.new(0.38, -rowHeight - 20, 0, 30),
-						}, 2.5) :: GuiObject,
+						}) :: GuiObject,
 						amount,
 					}
 				)
 				for i, share in SHARES do
-					Ui.button(if share == 1 then "All" else string.format("%d%%", share * 100), "leaf", {
-						AnchorPoint = Vector2.new(1, 0.5),
-						Position = UDim2.new(1, -8 - (#SHARES - i) * 116, 0.5, 0),
-						Size = UDim2.fromOffset(108, View.touch),
-						Parent = root,
-					}, function(button)
-						local count =
-							math.clamp(math.floor((State.me.materials[def.id] or 0) * share), 1, 1000000)
-						Actions.send(button, function(sent: number)
-							local rest = if sent < count then ". They have no room for more!" else ""
-							Bridge.toast:Fire(
-								"good",
-								`Sent {Format.short(sent)} {def.name} to {target.name}{rest}`
-							)
-						end, "SendMaterials", target.owner, def.id, count)
-					end)
+					Ui.button(
+						if share == 1 then "All" else string.format("%d%%", share * 100),
+						if share == 1 then "leaf" else "bark",
+						{
+							AnchorPoint = Vector2.new(1, 0.5),
+							Position = UDim2.new(1, -8 - (#SHARES - i) * 116, 0.5, 0),
+							Size = UDim2.fromOffset(108, View.touch),
+							Parent = root,
+						},
+						function(button)
+							local count =
+								math.clamp(math.floor((State.me.materials[def.id] or 0) * share), 1, 1000000)
+							Actions.send(button, function(sent: number)
+								local rest = if sent < count then ". They have no room for more!" else ""
+								Bridge.toast:Fire(
+									"good",
+									`Sent {Format.short(sent)} {def.name} to {target.name}{rest}`
+								)
+							end, "SendMaterials", target.owner, def.id, count)
+						end
+					)
 				end
 				row = { root = root, amount = amount }
 				rows[def.id] = row

@@ -95,7 +95,7 @@ return {
 		t.ok(wanted, "the shop does not show the pass")
 		t.eq(steps(h, "PassCard"), { "shown", "tapped" })
 		t.eq(steps(h, "RobuxShop")[1], "opened")
-		h:fire(wanted:FindFirstChild("Glint", true), "Activated")
+		h:fire(wanted:FindFirstChild("Price", true), "Activated")
 		h:advance(1, 0.1)
 		h:serverModule("Bus").purchased:Fire(w.colony, "auto_sell", 49)
 		h:advance(1, 0.1)

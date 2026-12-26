@@ -276,7 +276,8 @@ return {
 
 		a.open("settings")
 		local settings = a.colony.data.settings
-		a.press("-")
+		h:fire(a.player.PlayerGui.Windows:FindFirstChild("Less", true), "Activated")
+		h:advance(0.5)
 		t.near(settings.music, h:shared("Config/Settings").music.default - 0.1, 1e-6) -- the first row
 		for key, title in
 			{

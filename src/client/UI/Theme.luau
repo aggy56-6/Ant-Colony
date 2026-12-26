@@ -11,7 +11,7 @@ local function tone(light: Color3, face: Color3, lip: Color3): Tone
 end
 
 local ink, light, amber = rgb(20, 14, 18), rgb(255, 233, 178), rgb(231, 143, 66)
-return {
+local Theme = {
 	ink = ink, -- the earth: panels, outlines, letters on something bright
 	light = light, -- the brightest thing there is: the one button that matters
 	rim = rgb(118, 50, 32), -- lit edge of the earth
@@ -45,6 +45,19 @@ return {
 	labelDim = rgb(170, 142, 92),
 	labelInk = rgb(20, 66, 60),
 	labelRed = rgb(180, 66, 40),
+	-- The two inks of a label: the dark one for words and floors, the light one for rays. See Art.inks.
+	prints = {
+		Common = { ink, rgb(172, 148, 106) },
+		Uncommon = { rgb(47, 74, 34), rgb(147, 165, 99) },
+		Rare = { rgb(21, 67, 63), rgb(109, 163, 148) },
+		Epic = { rgb(67, 33, 75), rgb(173, 125, 166) },
+		Legendary = { rgb(107, 36, 19), rgb(213, 139, 65) },
+		Mythic = { rgb(116, 32, 58), rgb(207, 128, 144) },
+		Secret = { rgb(38, 50, 79), rgb(135, 149, 181) },
+		Divine = { rgb(106, 74, 12), rgb(211, 172, 69) },
+		Titan = { rgb(15, 58, 54), rgb(194, 104, 60) },
+		Rebirth = { rgb(94, 29, 18), rgb(222, 112, 78) },
+	} :: { [string]: { Color3 } },
 
 	good = rgb(173, 201, 110),
 	bad = rgb(255, 138, 102),
@@ -71,6 +84,10 @@ return {
 		bark = { face = rgb(66, 45, 38), lip = rgb(41, 27, 24), text = light },
 		plum = { face = rgb(118, 40, 30), lip = rgb(66, 22, 18), text = light }, -- Robux
 		stone = { face = rgb(48, 38, 37), lip = rgb(33, 25, 25), text = rgb(143, 122, 102) }, -- unavailable
+		-- on the cream paper of a label; there is also one for each rarity, in its ink
+		print = { face = ink, lip = rgb(170, 142, 92), text = light }, -- what to do
+		paper = { face = rgb(222, 196, 143), lip = rgb(170, 142, 92), text = ink }, -- everything else
+		faded = { face = rgb(222, 199, 152), lip = rgb(222, 199, 152), text = rgb(112, 88, 52) }, -- unavailable
 	} :: { [string]: { face: Color3, lip: Color3, text: Color3 } },
 
 	-- Bars of things with a limit, see Facts.fill
@@ -104,3 +121,7 @@ return {
 	display = Font.fromEnum(Enum.Font.DenkOne :: any) :: Font,
 	body = Font.fromEnum(Enum.Font.DenkOne :: any) :: Font,
 }
+for name, inks in Theme.prints do
+	Theme.buttons[name] = { face = inks[1], lip = inks[2], text = Theme.label }
+end
+return Theme

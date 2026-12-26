@@ -10,7 +10,7 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 Pull requests 1 to 16 are merged into `research/mini-war`. **The game is live, with ads running**; a trailer is under review at Roblox. **The owner has played it for hours nearly every day since the first version**, so it is well tested by hand, although nobody reported each check back.
 
-The pull request after 16 brings the owner's new Robux prices and **drafts for a new interface** (see "Interface redesign" below). Nothing in the game's look has changed yet.
+The pull request after 16 brings the owner's new Robux prices and the **new interface** (see "Interface redesign" below). Not tried in Roblox itself yet.
 
 Pull request 16 answers the first live feedback (details in `ARCHITECTURE.md`):
 - **Goal**: new players said the game was fun but they did not know the goal. The tutorial says it first and last, the goal bar says what and why and pays by itself, Prestige is a main button with its progress, its window has one simple page.
@@ -94,16 +94,14 @@ Not finished:
 - Never tried with a real controller: the tutorial's darkened screen, the field map's "Go there", the challenge notice, the quest bar's buttons, the Trophies tab.
 - Turning a phone while the field map is open forgets the selected place.
 
-## Interface redesign (drafts, nothing built)
+## Interface redesign
 
-The owner finds that the interface looks like every other Roblox game and wants one in the manner of the loading screen: blocky, no ovals, blunt, not crowded on phones, nothing that looks made by AI. Three directions wait for a choice, in `docs/ui-drafts` and on the Miro board, frame 7:
-- **A Tunnel**: dark cut earth, cream letters, one amber light.
-- **B Underground**: menus are rooms in the ground, ants walk on top; green at night.
-- **C Matchbox**: cream printed labels, two inks for each rarity.
+The owner found that the interface looked like every other Roblox game and asked for one in the manner of the loading screen: blocky, no ovals, blunt, not crowded on phones, nothing that looks made by AI. From three drafts (`docs/ui-drafts`, Miro frame 7) a mix was chosen on December 26 and built:
+- **Tunnel** for whatever runs the colony: the main screen, prestige, quests, skills, the yard, settings.
+- **Underground** for whatever sells something: shop, Robux shop, Night Market, selling, crafting.
+- **Matchbox** for what is collected or won: queens, index, daily rewards, games, reveals. It keeps the menus from looking all the same.
 
-Settled: buildings and queens keep their real 3D models (viewports on computers, pictures on phones); flat icons only for menus and currencies. The middle of the screen stays clear: the owner's screenshot of the first view had Attack, an income line, the base sign and a notice stacked over the base.
-
-Drawn with `tools/preview/drafts`: `kit.mjs` has the cut letters, ant, light and icons, each draft is one file, `render.mjs` says how to run it. Cut letters and crooked edges need a picture sheet in Roblox.
+Rules and pieces: `docs/UI_PLAN.md`. Settled: buildings and queens keep their real 3D models (viewports on computers, pictures on phones); flat icons only for menus and currencies; the middle of the main screen stays clear. Nothing of it needs an upload. The drafts themselves: `tools/preview/drafts`.
 
 New thumbnails in the same style: `docs/thumbnails/round-6`.
 

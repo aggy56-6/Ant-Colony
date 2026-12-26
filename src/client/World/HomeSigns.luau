@@ -93,7 +93,7 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			ZIndex = 2,
 			Parent = parent,
 		})
-		line(who.name, 60, 0.62, 0.2, Theme.white)
+		line(who.name, 60, 0.62, 0.2, Theme.light)
 		line(rank.word, 44, 0.81, 0.17, Ui.shade(rank.color, 0.3))
 		return
 	end
@@ -102,7 +102,7 @@ function HomeSigns.draw(parent: Instance, who: Who)
 		AnchorPoint = centre,
 		Position = UDim2.fromScale(0.5, 0.01),
 		Size = UDim2.fromScale(0.58, 0.58),
-		BackgroundColor3 = Ui.shade(who.color, 0.35):Lerp(Ui.shade(who.color, -0.1), 0.5),
+		BackgroundColor3 = who.color,
 		ZIndex = 2,
 		Parent = parent,
 	}, { Ui.stroke(4) })
@@ -127,8 +127,6 @@ function HomeSigns.draw(parent: Instance, who: Who)
 	picture.Size = UDim2.fromScale(1, 1)
 	picture.ZIndex = 2
 	picture.Image = `rbxthumb://type=AvatarHeadShot&id={who.id}&w=150&h=150`
-	local round = Ui.round()
-	round.Parent = picture
 	picture.Parent = plate
 	if who.mine then
 		Ui.frame({
@@ -136,16 +134,17 @@ function HomeSigns.draw(parent: Instance, who: Who)
 			AnchorPoint = centre,
 			Position = UDim2.fromScale(0.5, 0.51),
 			Size = UDim2.fromScale(0.86, 0.17),
-			BackgroundColor3 = Theme.tones.honey.light:Lerp(Theme.tones.honey.face, 0.5),
+			BackgroundColor3 = Theme.light,
 			ZIndex = 5,
 			Parent = parent,
 		}, {
 			Ui.stroke(4),
 			Ui.fit("YOUR BASE", 44, {
+				TextColor3 = Theme.ink,
 				Position = UDim2.fromScale(0.06, 0.08),
 				Size = UDim2.fromScale(0.88, 0.84),
 				TextXAlignment = Enum.TextXAlignment.Center,
-			}, 3),
+			}),
 		})
 	end
 	if who.member then -- subscribes to Roblox Plus or Premium
@@ -174,10 +173,10 @@ function HomeSigns.draw(parent: Instance, who: Who)
 		60,
 		if who.mine then 0.69 else 0.64,
 		0.2,
-		Theme.white
+		Theme.light
 	)
 	if who.username and who.username ~= who.name then
-		line("@" .. who.username, 36, if who.mine then 0.88 else 0.83, 0.12, Color3.fromRGB(216, 228, 242))
+		line("@" .. who.username, 36, if who.mine then 0.88 else 0.83, 0.12, Theme.textDim)
 	end
 end
 

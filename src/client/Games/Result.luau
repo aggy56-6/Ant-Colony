@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local UI = Client.UI
 local Types = require(Shared.Types)
+local Buildings = require(Shared.Config.Buildings)
 local Minigames = require(Shared.Config.Minigames)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
@@ -38,11 +39,11 @@ local function stars(parent: Instance, tier: number, width: number, y: number)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, (i - (STARS + 1) / 2) * (size + 4), 0, y + size / 2),
 			Size = UDim2.fromOffset(size + 8, size + 8),
-			TextColor3 = if i <= tier then Theme.tones.honey.light else Theme.soilLight,
+			TextColor3 = if i <= tier then Theme.amber else Theme.tones.stone.face,
 			TextTruncate = Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = parent,
-		}, 3.5)
+		})
 		if i <= tier then
 			Motion.arrive(star, Vector2.new(0, -60), i * 0.12)
 			task.delay(i * 0.12, function()
@@ -84,15 +85,16 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 			TextTruncate = Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = side,
-		}, 2.5)
+		})
 	end
 	line(game.name, 26, 4, 32, "Game")
-	local score = Ui.title(Format.commas(outcome.score), 64, if outcome.record then "gold" else "silver", {
+	local score = Ui.fit(Format.commas(outcome.score), 64, {
+		TextColor3 = Theme.light,
 		Position = UDim2.fromOffset(0, 34),
 		Size = UDim2.new(1, 0, 0, 66),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = side,
-	}, 5)
+	})
 	Motion.roll(score, 0, outcome.score, 0.9, function(value)
 		score.Text = Format.commas(math.floor(value + 0.5))
 	end)
@@ -142,14 +144,16 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		local placed: string? = nil
 		for i, one in shown do
 			local picture, text, color = Wheel.describe(one)
-			local tile = Art.tile(picture(), text, color, each, tall, {
+			local inks: Art.Inks = if one.kind == "building"
+				then Buildings.get(one.id or "").rarity
+				else color
+			local tile = Art.stub(picture(), text, inks, each, tall, {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new(0.5, (i - (#shown + 1) / 2) * (each + 10), 0, 198),
 				Parent = side,
-			})
+			}, 0.03)
 			Motion.arrive(tile, Vector2.new(0, 60))
 			Motion.burst(tile, Theme.spark)
-			Motion.twinkle(tile, 5)
 			if one.kind == "building" then
 				placed = one.id
 			end

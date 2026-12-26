@@ -3,18 +3,13 @@
 -- opens it with Bridge.open:Fire("shop", { pass = key }).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shop = require(ReplicatedStorage.Shared.Config.Shop)
-local Art = require(script.Parent.Art)
+local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Members = require(script.Parent.Members)
-local Motion = require(script.Parent.Motion)
 local Store = require(script.Parent.Store)
-local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 local Window = require(script.Parent.Window)
-
-local PASS_TONE = { "leaf", "berry", "dew", "plum", "honey" }
-local PRIZED = 100 -- Robux from which a pass gets the golden frame
 
 local Passes = {
 	open = false, -- is the tab on the screen?
@@ -40,66 +35,42 @@ function Passes.build(ctx: Window.Context)
 		Passes.open = false
 	end)
 	local wanted: string? = if type(ctx.detail) == "table" then ctx.detail.pass else nil
-	local list = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 20), Ui.pad(16, 6, 16, 7) })
-	local PASS = if View.compact then 212 else 180
-	local LEFT = if View.compact then 140 else 174 -- where the words begin
-	local width = math.floor((ctx.width - 26 - 14) / 2)
-	Members.build(ctx, list, 0)
-	Art.section("Yours forever", Theme.tones.honey.face, { LayoutOrder = 1, Parent = list })
-	local grid = Ui.frame({
-		LayoutOrder = 2,
-		Size = UDim2.new(1, 0, 0, math.ceil(#Shop.passes / 2) * (PASS + 14)),
-		Parent = list,
-	}, { Ui.grid(UDim2.fromOffset(width, PASS), 14) })
+	local columns = if View.compact then 3 else 4
+	local GAP = Cards.gap
+	local width = ctx.width - 18
+	local cell = math.floor((width - GAP * (columns - 1)) / columns)
+	local height = if View.compact then 430 else 290
+	local list = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 24), Ui.pad(0, 0, 8, 0) })
+	local texts: { string } = {}
 	for i, pass in Shop.passes do
-		local prized = pass.robux >= PRIZED
-		-- Two columns: shifting every other row keeps neighbours in different colours.
-		local card = Art.banner({
-			width = width,
-			height = PASS,
-			tone = PASS_TONE[(i - 1 + (i - 1) // 2) % #PASS_TONE + 1],
-			lightAt = Vector2.new(0.19, 0.5),
-			flow = if prized then "gold" else nil,
+		texts[i] = pass.desc
+	end
+	local lines = Cards.lines(texts, cell)
+	local grid = Ui.frame({
+		LayoutOrder = 1,
+		Size = UDim2.new(1, 0, 0, math.ceil(#Shop.passes / columns) * (height + GAP) - GAP),
+		Parent = list,
+	}, { Ui.grid(UDim2.fromOffset(cell, height), GAP) })
+	Members.build(ctx, list, 2)
+	for i, pass in Shop.passes do
+		local card = Cards.new({
+			picture = Icons.view(Passes.icon[pass.key] or "gift", nil, 0.04),
+			color = Cards.color(i),
+			name = pass.name,
+			line = pass.desc,
+			lines = lines,
+			width = cell,
+			height = height,
 			order = i,
+			size = 0.94,
 		})
-		card.Parent = grid
-		if prized then
-			Motion.twinkle(card, 3)
-		end
-		Motion.bob(
-			Icons.view(Passes.icon[pass.key] or "gift", {
-				Position = UDim2.fromOffset(8, 12),
-				Size = UDim2.fromOffset(LEFT - 18, 156),
-				ZIndex = 4,
-				Parent = card,
-			}, 0.08),
-			4
-		)
 		if pass.key == wanted then
-			card.Name = "Wanted"
-			list.CanvasPosition = Vector2.new(0, Members.height() + 20 + (i - 1) // 2 * (PASS + 14)) -- Roblox stops at the end by itself
+			card.root.Name = "Wanted"
+			card.setFloor("This one")
+			list.CanvasPosition = Vector2.new(0, (i - 1) // columns * (height + GAP)) -- Roblox stops at the end by itself
 		end
-		Ui.fit(pass.name, 37, {
-			Position = UDim2.fromOffset(LEFT, 12),
-			Size = UDim2.new(1, -LEFT - 16, 0, 40),
-			ZIndex = 4,
-			Parent = card,
-		}, 4)
-		Ui.fit(pass.desc, 22, {
-			TextWrapped = true,
-			TextYAlignment = Enum.TextYAlignment.Top,
-			Position = UDim2.fromOffset(LEFT, 54),
-			Size = UDim2.new(1, -LEFT - 16, 0, if View.compact then 62 else 52),
-			ZIndex = 4,
-			Parent = card,
-		}, 2.5)
-		local button = Store.passButton(pass, {
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -14, 1, -12),
-			Size = UDim2.new(1, -LEFT - 14, 0, View.touch),
-			ZIndex = 5,
-			Parent = card,
-		})
+		local button = Store.passButton(pass, { Size = UDim2.fromScale(1, 1), Parent = card.footer })
+		card.root.Parent = grid
 		ctx.observe("me.passes", function(owned: any)
 			if owned[pass.key] then
 				button.setText("Yours!")

@@ -1198,8 +1198,8 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 		local sent = Territories.kinds.TwigCamp.workers
 		local idle = math.max(0, workers - (me.derived.jobs or 0))
 		local text = if idle > 0
-			then `The camp gives you {sent} more workers! {idle} have no job. %s Workers.`
-			else `The camp gives you {sent} more workers! %s Workers.`
+			then `The camp gives you {sent} more workers! {idle} have no job. %s your workers.`
+			else `The camp gives you {sent} more workers! %s your workers.`
 		return {
 			key = "learn_conquered",
 			part = 8,
@@ -1262,7 +1262,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "help",
 			part = 8,
 			icon = "help",
-			text = "Stuck? Open Help here! It shows you how everything works.",
+			text = "Stuck? Open More, then Help! It shows you how everything works.",
 			action = "Got it!",
 			lesson = 45,
 			last = true,

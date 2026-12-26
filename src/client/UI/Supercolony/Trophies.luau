@@ -13,8 +13,6 @@ local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Art = require(UI.Art)
-local Icons = require(UI.Icons)
-local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local TrophyHunt = require(UI.TrophyHunt)
 local Ui = require(UI.Ui)
@@ -22,8 +20,7 @@ local View = require(UI.View)
 local Window = require(UI.Window)
 local Common = require(script.Parent.Common)
 
-local GAP = 12
-local WAY_TONES = { "berry", "leaf", "plum" }
+local GAP = 14
 local SECTION = 40
 local FACT = 34
 local FRESH = 60 -- seconds a place in the rankings is good for
@@ -41,36 +38,22 @@ end
 
 -- The count, the way to the next member limit and the place in the rankings. Returns what keeps the last line current.
 local function head(ctx: Window.Context, doc: Types.Supercolony, page: Frame, height: number): () -> ()
-	local left, right = height + 10, 200
-	local card = Art.banner({
-		width = ctx.width - 6,
-		height = height,
-		tone = "honey",
-		lightAt = Vector2.new(height / 2 / ctx.width, 0.5),
-		flow = "gold",
-	})
-	card.Position = UDim2.fromOffset(3, 3)
+	local left, right = 20, 200
+	local card = Art.banner({ width = ctx.width - 10, height = height })
+	card.Position = UDim2.fromOffset(5, 5)
 	card.Parent = page
-	Motion.bob(
-		Icons.at("trophy", height - 8, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 8, 0.5, 0),
-			ZIndex = 4,
-			Parent = card,
-		}),
-		3
-	)
-	Ui.title(`{Format.commas(doc.trophies)} trophies`, 34, "gold", {
-		Position = UDim2.new(0, left, 0.5, -52),
-		Size = UDim2.new(1, -left - right, 0, 38),
-		TextXAlignment = Enum.TextXAlignment.Left,
+	Ui.fit(`{Format.commas(doc.trophies)} trophies`, 34, {
+		Position = UDim2.fromOffset(left, 8),
+		Size = UDim2.new(0.5, -left, 0, 40),
+		TextColor3 = Theme.amber,
 		ZIndex = 4,
 		Parent = card,
-	}, 3.5)
+	})
 	local nextSize = Config.nextSize(doc.trophies)
-	Ui.bar(Theme.tones.leaf.face, {
-		Position = UDim2.new(0, left, 0.5, -10),
-		Size = UDim2.new(1, -left - right, 0, 28),
+	Art.meter(Theme.light, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, left, 1, -14),
+		Size = UDim2.new(1, -left - right, 0, 36),
 		ZIndex = 4,
 		Parent = card,
 	}, 19).set(
@@ -80,13 +63,13 @@ local function head(ctx: Window.Context, doc: Types.Supercolony, page: Frame, he
 			else `Room for {Config.size(doc.trophies)} members, the most there is`
 	)
 	local note = Ui.fit("", 21, {
-		FontFace = Theme.body,
-		TextColor3 = Theme.white,
-		Position = UDim2.new(0, left, 0.5, 23),
-		Size = UDim2.new(1, -left - right, 0, 27),
+		TextColor3 = Theme.textDim,
+		Position = UDim2.new(0.5, 0, 0, 14),
+		Size = UDim2.new(0.5, -right, 0, 28),
+		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 4,
 		Parent = card,
-	}, 2)
+	})
 	Ui.button("Rankings", "dew", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -14, 0.5, 0),
@@ -107,22 +90,17 @@ end
 
 local function facts(list: { Config.Fact }, y: number, parent: Instance)
 	for i, fact in list do
-		Icons.at(
-			fact.icon,
-			FACT - 2,
-			{ Position = UDim2.fromOffset(12, y + (i - 1) * FACT), Parent = parent }
-		)
 		Ui.fit(fact.text, 22, {
-			FontFace = Theme.body,
-			Position = UDim2.fromOffset(52, y + 2 + (i - 1) * FACT),
-			Size = UDim2.new(1, -64, 0, 28),
+			Position = UDim2.fromOffset(18, y + 2 + (i - 1) * FACT),
+			Size = UDim2.new(1, -36, 0, 28),
+			TextColor3 = Theme.textDim,
 			Parent = parent,
 		})
 	end
 end
 
 local function ways(page: Frame, y: number, width: number)
-	Art.section("How to win them", Theme.tones.honey.face, {
+	Art.section("How to win them", nil, {
 		Position = UDim2.fromOffset(0, y),
 		Size = UDim2.fromOffset(width, 36),
 		Parent = page,
@@ -131,34 +109,32 @@ local function ways(page: Frame, y: number, width: number)
 		Position = UDim2.fromOffset(0, y + SECTION),
 		Size = UDim2.new(0, width, 1, -y - SECTION),
 		Parent = page,
-	}, { Ui.list("y", 10), Ui.pad(4, 14, 8, 4) })
-	local function card(order: number, icon: string, title: string, tone: string, list: { Config.Fact })
+	}, { Ui.list("y", 14), Ui.pad(5, 14, 8, 5) })
+	local function card(order: number, title: string, list: { Config.Fact })
 		local tall = 58 + #list * FACT
 		local plate = Ui.card({
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, tall),
-			BackgroundColor3 = Theme.paper:Lerp(Theme.tones[tone].lip, 0.45),
+			BackgroundColor3 = Theme.ink,
 			Parent = listing,
 		})
-		Icons.at(icon, 42, { Position = UDim2.fromOffset(8, 5), Parent = plate })
 		Ui.fit(title, 27, {
-			Position = UDim2.fromOffset(56, 9),
-			Size = UDim2.new(1, -68, 0, 34),
+			Position = UDim2.fromOffset(18, 9),
+			Size = UDim2.new(1, -36, 0, 34),
 			Parent = plate,
-		}, 3)
+		})
 		facts(list, 50, plate)
 	end
 	for i, way in Config.ways do
-		card(i, way.icon, way.title, WAY_TONES[(i - 1) % #WAY_TONES + 1], way.facts)
+		card(i, way.title, way.facts)
 	end
-	card(100, "gift", "What they are for", "honey", Config.uses)
+	card(100, "What they are for", Config.uses)
 end
 
 -- One thing to win trophies from: a bar for what is left today, or a note why there is nothing right now.
 type Entry = {
 	id: string,
-	tone: string,
-	picture: () -> GuiObject,
+	picture: (() -> GuiObject)?,
 	title: string,
 	left: number,
 	cap: number,
@@ -173,9 +149,8 @@ local function entries(): { Entry }
 		local open = rival.left > 0 and not rival.ally and not rival.parted and not rival.safe
 		table.insert(out, {
 			id = rival.id,
-			tone = if open then "berry" else "stone",
 			picture = function()
-				return Common.crest(rival.color, rival.emblem, View.touch + 6, {})
+				return Common.crest(rival.color, rival.emblem, View.touch + 2)
 			end,
 			title = `[{rival.tag}] {rival.name}`,
 			left = rival.left,
@@ -207,10 +182,6 @@ local function entries(): { Entry }
 		local pay = if live then Logic.bossPay(live.unit) else 0
 		table.insert(out, {
 			id = way.id,
-			tone = if spent or (boss and not live) then "stone" else "leaf",
-			picture = function()
-				return Icons.at(if boss then "event" else way.icon, View.touch + 6)
-			end,
 			title = if live then live.name else way.title,
 			left = left,
 			cap = Config.EXTRA_CAP,
@@ -227,7 +198,7 @@ type Row = { root: Frame, bar: Ui.Bar, key: string }
 
 -- Returns what keeps the list current.
 local function yard(page: Frame, x: number, y: number, width: number): () -> ()
-	Art.section("In this yard now", Theme.tones.berry.face, {
+	Art.section("In this yard now", nil, {
 		Position = UDim2.fromOffset(x, y),
 		Size = UDim2.fromOffset(width, 36),
 		Parent = page,
@@ -236,18 +207,16 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 		Position = UDim2.fromOffset(x, y + SECTION),
 		Size = UDim2.new(0, width, 1, -y - SECTION),
 		Parent = page,
-	}, { Ui.list("y", 9), Ui.pad(4, 14, 8, 4) })
+	}, { Ui.list("y", 14), Ui.pad(5, 14, 8, 5) })
 	local rowWidth, rowHeight = width - 18, View.touch + 26
 	local quiet = Ui.frame({
 		Name = "Quiet",
 		Size = UDim2.new(1, 0, 0, 68),
 		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.35,
 		Parent = listing,
 	})
 	for i, text in { "No rivals in this yard right now. They come and go!", "Until then, win these:" } do
 		Ui.fit(text, 22, {
-			FontFace = Theme.body,
 			TextColor3 = if i == 1 then Theme.text else Theme.textDim,
 			Position = UDim2.fromOffset(12, 6 + (i - 1) * 28),
 			Size = UDim2.new(1, -24, 0, 28),
@@ -258,27 +227,28 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 
 	local rows: { [string]: Row } = {}
 	local function add(entry: Entry, key: string): Row
-		local textLeft, room = rowHeight + 14, if entry.go then rowHeight + 162 else rowHeight + 28
+		local textLeft = if entry.picture then rowHeight + 4 else 18
+		local room = textLeft + (if entry.go then 148 else 18)
 		local tall = math.max(32, Ui.room(entry.title, rowWidth - room)) -- a second line for long names
-		local bar = Ui.bar(Theme.tones.honey.face, {
-			Position = UDim2.new(0, textLeft, 0.5, 5),
-			Size = UDim2.new(1, -room, 0, 26),
+		local bar = Art.meter(Theme.light, {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, textLeft, 1, -12),
+			Size = UDim2.new(1, -room, 0, 36),
 			Visible = entry.note == nil,
 		}, 18)
 		local root = Art.row(
-			Theme.tones[entry.tone].face,
+			nil,
 			rowWidth,
 			rowHeight,
-			entry.picture(),
+			if entry.picture then entry.picture() else Ui.frame(),
 			{ Name = entry.id, Parent = listing },
 			{
 				Ui.fit(entry.title, 26, {
 					Position = UDim2.new(0, textLeft, 0.5, -1 - tall),
 					Size = UDim2.new(1, -room, 0, tall),
-				}, 2.5) :: GuiObject,
+				}) :: GuiObject,
 				bar.root,
 				Ui.fit(entry.note or "", 21, {
-					FontFace = Theme.body,
 					TextColor3 = Theme.textDim,
 					Position = UDim2.new(0, textLeft, 0.5, 4),
 					Size = UDim2.new(1, -room, 0, 27),
@@ -287,7 +257,7 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 		)
 		local go = entry.go
 		if go then
-			Ui.button(entry.verb, if entry.verb == "Map" then "leaf" else "berry", {
+			Ui.button(entry.verb, if entry.verb == "Map" then "bark" else "leaf", {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -10, 0.5, 0),
 				Size = UDim2.fromOffset(126, View.touch),
@@ -357,7 +327,7 @@ return function(ctx: Window.Context)
 			Common.empty(ctx, page, "trophy", "Supercolonies win trophies from rivals, land and bosses.")
 			return
 		end
-		local height = View.touch + 52
+		local height = View.touch + 36
 		local y = height + 14
 		local width = math.floor(ctx.width * 0.44)
 		local note = head(ctx, doc, page, height)

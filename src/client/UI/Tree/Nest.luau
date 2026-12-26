@@ -189,63 +189,37 @@ function Nest.new(o: Options): Nest
 	self.canvas = canvas
 	local view, ground = canvas.view, canvas.ground
 	slide = Worlds.wall(o.branch, view, o.width, o.height)
-	for i = 0, 3 do -- the light does not reach the edges
-		local upright = i < 2
-		local dark = Ui.gradient(Theme.white, Theme.white, if upright then 90 else 0)
-		dark.Transparency = if i % 2 == 0 then NumberSequence.new(0.25, 1) else NumberSequence.new(1, 0.25)
-		local far = if i % 2 == 0 then 0 else 1
-		Ui.frame({
-			Name = "Dusk",
-			AnchorPoint = if upright then Vector2.new(0, far) else Vector2.new(far, 0),
-			Position = if upright then UDim2.fromScale(0, far) else UDim2.fromScale(far, 0),
-			Size = if upright then UDim2.new(1, 0, 0, 90) else UDim2.new(0, 90, 1, 0),
-			BackgroundColor3 = world.deep:Lerp(Theme.ink, 0.5),
-			ZIndex = 3,
-			Parent = view,
-		}, { dark })
-	end
 
 	---------------------------------------------------------------- the heart
 	local heart = Ui.frame({ Name = "Heart", ZIndex = 5, Parent = ground })
 	local r = Layout.HEART
 	local beads: { Frame } = {}
-	for _, d in { 6, 4, 2.9 } do
-		local aura = Shapes.disc(ground, 0, 0, r * d)
-		aura.Name, aura.ZIndex = "Light", 0
-		aura.BackgroundColor3, aura.BackgroundTransparency = world.trail, 0.9
-	end
 	for i = 1, HEART_BEADS do
-		local a = (i - 1) / HEART_BEADS * 2 * math.pi - math.pi / 2
-		local bead = Shapes.disc(heart, math.cos(a) * r * 1.18, math.sin(a) * r * 1.18, 17)
-		bead.ZIndex = 1
-		Ui.stroke(2.5).Parent = bead
+		local at = Shapes.round(i, HEART_BEADS, r * 1.16)
+		local bead = Shapes.block(heart, at.X, at.Y, 15)
+		Ui.stroke(3).Parent = bead
 		beads[i] = bead
 	end
-	local bowl = Shapes.disc(heart, 0, 0, r * 2)
-	bowl.ZIndex = 2
-	Ui.stroke(5).Parent = bowl
-	Ui.gradient(world.tone.light, world.tone.lip).Parent = bowl
-	local inner = Shapes.disc(heart, 0, 0, r * 1.62)
-	inner.ZIndex, inner.BackgroundColor3 = 3, Theme.white
-	Ui.gradient(world.deep, world.floor:Lerp(world.deep, 0.35)).Parent = inner
-	Motion.bob(
-		Icons.at(world.icon, r * 1.36, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(0, -9),
-			ZIndex = 4,
-			Parent = heart,
-		}),
-		3
-	)
+	Shapes.plate(r, 4, { ZIndex = 2, Parent = heart }).paint(Theme.ink, Theme.ink)
+	Shapes.plate(r * 0.96, 0, { ZIndex = 3, Parent = heart }).paint(world.trail, world.tone.lip)
+	local room = Shapes.block(heart, 0, 0, r * 1.5)
+	room.ZIndex, room.BackgroundColor3 = 4, Theme.ink
+	Icons.at(world.icon, r * 1.1, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(0, -10),
+		ZIndex = 5,
+		Parent = heart,
+	})
 	local tally = Ui.fit("", 25, {
 		Name = "Tally",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(0, r - 22),
+		Position = UDim2.fromOffset(0, r * 0.75 - 14),
 		Size = UDim2.fromOffset(96, 26),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 5,
+		TextColor3 = Theme.light,
+		ZIndex = 6,
 		Parent = heart,
-	}, 3)
+	})
 
 	---------------------------------------------------------------- state
 	local function far(def: Types.ResearchDef): number
@@ -270,6 +244,9 @@ function Nest.new(o: Options): Nest
 	end
 	local function kindOf(link: Link): Tunnel.Kind
 		local steps = far(Research.byId[link.to])
+		if State.me.research.done[link.to] then
+			return "lit"
+		end
 		return if steps == 0 or (link.from and State.me.research.done[link.from])
 			then "used"
 			elseif steps == 1 then "dug"
@@ -292,7 +269,7 @@ function Nest.new(o: Options): Nest
 			learned = done
 			tally.Text = `{done}/{all}`
 			for i, bead in beads do
-				bead.BackgroundColor3 = if i <= done / all * HEART_BEADS then world.trail else world.deep
+				bead.BackgroundColor3 = if i <= done / all * HEART_BEADS then world.trail else world.dug
 			end
 		end
 	end
@@ -396,6 +373,8 @@ function Nest.new(o: Options): Nest
 							paint(c)
 							c.pop()
 						end)
+					elseif learnedNow then
+						link.tunnel.wash("lit", function() end)
 					else
 						link.tunnel.paint(kindOf(link))
 					end

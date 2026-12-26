@@ -40,7 +40,7 @@ local NEAR, FAR = 24, 45
 local FINGER, FINGER_FAR = 1.25, 36
 local PANEL_WIDE, PANEL_TALL, GRANARY_TALL = 8, 4, 2.9 -- studs
 local DIG_WIDE, DIG_TALL = 9, 1.9
--- A round picture is the same size from everywhere: pixels on a screen 900 high, and never less than this
+-- A small picture is the same size from everywhere: pixels on a screen 900 high, and never less than this
 local DOT, DOT_LEAST = { ok = 34, near = 44, full = 54 }, 24
 local DOT_FAR, DOT_SHARE = 220, 0.65 -- beyond so many studs it gets a little smaller, down to this share
 -- Move mode's name plates, in the interface's own pixels
@@ -116,7 +116,7 @@ function Labels.size(kind: string, distance: number, camera: Camera, level: Leve
 	return PANEL_WIDE * stud, (if kind == "granary" then GRANARY_TALL else PANEL_TALL) * stud, dot
 end
 
--- A round picture for whatever is too far away or too crowded for more. Nearly full it is warm and hops, full it is
+-- A small picture for whatever is too far away or too crowded for more. Nearly full it is warm and hops, full it is
 -- large and says so. A tap does the same as on the panel.
 function Labels.dot(at: Vector3, onTap: () -> ()): Dot
 	local gui, anchor = billboard(at, UDim2.fromOffset(DOT.ok, DOT.ok))
@@ -145,17 +145,19 @@ function Labels.dot(at: Vector3, onTap: () -> ()): Dot
 				child:Destroy()
 			end
 		end
-		local tone = Theme.tones[if level == "full" then "berry" else "honey"]
 		local disc = Ui.frame({
 			Name = "Disc",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.88, 0.88),
-			BackgroundColor3 = if level == "ok" then Theme.soilDark else tone.face,
-			BackgroundTransparency = if level == "ok" then 0.35 else 0,
+			BackgroundColor3 = if level == "ok"
+				then Theme.ink
+				elseif level == "full" then Theme.rust
+				else Theme.amber,
+			BackgroundTransparency = if level == "ok" then 0.25 else 0,
 			Parent = button,
 		}, {
-			if level == "ok" then Ui.stroke(1.5, Theme.white, 0.5) else Ui.stroke(3, Theme.tones.honey.light),
+			Ui.stroke(3, if level == "ok" then Theme.ink else Theme.light, if level == "ok" then 0.25 else 0),
 			Icons.flat(icon, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, if level == "full" then 0.4 else 0.5),
@@ -187,7 +189,7 @@ end
 -- The work left, and beside it how many diggers are at it.
 function Labels.dig(at: Vector3): Dig
 	local gui, anchor = billboard(at, UDim2.fromScale(DIG_WIDE, DIG_TALL))
-	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.tones.honey.face }, {})
+	local fill = Ui.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.rust })
 	local text = Ui.fit("", 60, {
 		Size = UDim2.fromScale(0.94, 0.86),
 		Position = UDim2.fromScale(0.03, 0.07),
@@ -248,18 +250,26 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 	gui.Active = true
 	local button, whole =
 		Ui.pressable({ Size = UDim2.fromScale(1, 1), Parent = gui, Selectable = false }, onTap, "")
+	-- one dark slab under all of it
+	Ui.frame({
+		Name = "Plate",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Theme.ink,
+		BackgroundTransparency = 0.12,
+		ZIndex = 0,
+		Parent = whole,
+	})
 	local body = Ui.frame({ Name = "Upper", Size = UDim2.fromScale(1, GRANARY_TALL / tall), Parent = whole })
 	-- words only: a 3D ant on every panel would cost as much as the panel itself
 	local staff = Ui.fit("", 60, {
 		Name = "Crew",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.99),
-		Size = UDim2.fromScale(0.8, 0.27),
-		BackgroundColor3 = Theme.soilDark,
+		Size = UDim2.fromScale(0.94, 0.27),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = material ~= nil,
 		Parent = whole,
-	}, 2.5)
+	})
 	button.Name = "Collect"
 	Ui.fit(def.name, 60, {
 		Name = "Title",
@@ -269,30 +279,21 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		TextColor3 = Ui.shade(Cards.tint(def.rarity), 0.25),
 		ZIndex = 4,
 		Parent = body,
-	}, 2.5)
+	})
 	local fill = Ui.frame({
 		Name = "Fill",
 		Size = UDim2.fromScale(0, 1),
 		BackgroundColor3 = color,
 		ZIndex = 2,
 	})
-	local shine = Ui.frame({
-		Position = UDim2.fromScale(0.04, 0.14),
-		Size = UDim2.fromScale(0.92, 0.2),
-		BackgroundColor3 = Theme.white,
-		BackgroundTransparency = 0.6,
-		ZIndex = 3,
-		Parent = fill,
-	})
-	shine.Name = "Shine"
 	local text = Ui.fit("", 60, {
 		Name = "Count",
 		Size = UDim2.fromScale(0.7, 0.84),
 		Position = UDim2.fromScale(0.12, 0.08),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 5,
-	}, 2.5)
-	local rim = Ui.stroke(2.5) :: any
+	})
+	local rim = Ui.stroke(2, Theme.paperEdge) :: any
 	Ui.frame({
 		Name = "Bar",
 		Position = UDim2.fromScale(0.15, 0.44),
@@ -313,17 +314,17 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextColor3 = Theme.ink,
 		ZIndex = 8,
-	}, 0)
+	})
 	local key = Ui.frame({
 		Name = "Key",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(1, 0.67),
 		Size = UDim2.fromScale(0.2, 0.56),
-		BackgroundColor3 = Theme.white,
+		BackgroundColor3 = Theme.light,
 		Visible = false,
 		ZIndex = 7,
 		Parent = body,
-	}, { Ui.stroke(2.5), letter })
+	}, { letter })
 	local warm = false -- worth a trip: its goods hop until they are fetched
 	local up = -1
 	Motion.add(picture, function(t)
@@ -348,7 +349,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 			end
 			fill.Visible = fraction > 0.02
 			fill.BackgroundColor3 = if level == "ok" then color else Theme.level[level]
-			rim.Color = if level == "ok" then Theme.ink else Theme.tones.honey.light
+			rim.Color = if level == "ok" then Theme.paperEdge else Theme.light
 			text.Text = value
 			warm = level ~= "ok"
 		end
@@ -361,18 +362,13 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 	-- Who works here: calm when every job is filled, orange when some are free, red when nobody came.
 	label.crew = function(here: number, wanted: number)
 		staff.Text = if here < wanted then `Needs {wanted - here} more workers` else `{here}/{wanted} workers`
-		staff.TextColor3 = if here >= wanted then Theme.white else Theme.tones.honey.light
-		staff.BackgroundColor3 = if here == 0
-			then Theme.tones.berry.face
-			elseif here < wanted then Theme.tones.honey.lip
-			else Theme.soilDark
-		staff.BackgroundTransparency = if here < wanted then 0 else 0.25
+		staff.TextColor3 = if here >= wanted then Theme.light elseif here == 0 then Theme.bad else Theme.amber
 	end
 	return label
 end
 
--- What a building is, for move mode: name, rarity and kind on a card with a rim in the rarity's colour. `form` is "dot"
--- (the kind's picture in a ring of the rarity), "plate", or "full" with what it does too. Never in the way of a tap.
+-- What a building is, for move mode: name, rarity and kind on a dark slab with a line in the rarity's colour. `form` is "dot"
+-- (the kind's picture in a frame of the rarity), "plate", or "full" with what it does too. Never in the way of a tap.
 function Labels.tagSize(form: string): (number, number)
 	if form == "dot" then
 		local size = 38 * View.scale
@@ -393,10 +389,10 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 	local card = Ui.frame({
 		Position = UDim2.fromOffset(2, 2),
 		Size = UDim2.new(1 / View.scale, -4, 1 / View.scale, -4),
-		BackgroundColor3 = Ui.shade(tint, -0.72),
-		BackgroundTransparency = if form == "full" then 0.05 else 0.2,
+		BackgroundColor3 = Theme.ink,
+		BackgroundTransparency = if form == "full" then 0 else 0.12,
 		Parent = whole,
-	}, { zoom :: any, if form == "dot" then Ui.round() else Ui.stroke(3, tint) })
+	}, { zoom :: any, Ui.stroke(3, if form == "dot" then tint else Theme.ink) })
 	if form == "dot" then
 		Icons.flat(Kinds.of(def).icon, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -414,7 +410,7 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 		Size = UDim2.new(1, -16, 0, if full then 34 else 26),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = card,
-	}, 2.5)
+	})
 	local row = Ui.frame({
 		Position = UDim2.fromOffset(0, if full then 37 else 28),
 		Size = UDim2.new(1, 0, 0, 24),
@@ -424,11 +420,10 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 		Name = "Rarity",
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(if full then 104 else 80, 22),
-		BackgroundColor3 = Ui.shade(tint, -0.4),
-		BackgroundTransparency = 0,
+		TextColor3 = Ui.shade(tint, 0.3),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = row,
-	}, 2)
+	})
 	Kinds.tag(def, if full then 130 else 92, { LayoutOrder = 2, Parent = row }, not full)
 	if full then
 		local fact = Facts.headline(def)
@@ -440,8 +435,16 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 			Size = UDim2.new(1, -16, 0, 41),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = card,
-		}, 2)
+		})
 	end
+	Ui.frame({
+		Name = "Line",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 3),
+		BackgroundColor3 = tint,
+		Parent = card,
+	})
 	return label
 end
 

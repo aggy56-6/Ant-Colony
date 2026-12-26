@@ -20,7 +20,6 @@ local Trove = require(Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
-local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
@@ -174,30 +173,46 @@ function Loot.portrait(
 	return stage
 end
 
--- One lit tile. Buildings wear their rarity and say how many there are.
-function Loot.tile(cell: Cell, width: number, height: number, props: Ui.Props?): Frame
-	local tile = Art.tile(cell.picture(), cell.text, cell.color, width, height, props)
-	if cell.def then
-		Ui.pill(cell.def.rarity, 13, Ui.shade(cell.color, -0.45), {
-			Position = UDim2.fromOffset(-5, -9),
-			ZIndex = 6,
+-- One label. Buildings wear their rarity and say how many there are. `spin` turns its rays: for what was just won.
+function Loot.tile(cell: Cell, width: number, height: number, props: Ui.Props?, spin: number?): Frame
+	local def = cell.def
+	local tile = Art.stub(
+		cell.picture(),
+		cell.text,
+		if def then def.rarity else cell.color,
+		width,
+		height,
+		props,
+		spin
+	)
+	if def then
+		local floor = tile:FindFirstChild("Floor", true) :: Frame
+		local size = math.max(17, View.least)
+		floor.Size = UDim2.new(1, 0, 0, size + 6)
+		Ui.fit(def.rarity, size, {
+			Name = "Rarity",
+			Position = UDim2.fromOffset(11, 6 + (floor.Parent :: Frame).Size.Y.Offset - size - 3),
+			Size = UDim2.fromOffset(width - 22, size + 4),
+			TextColor3 = Theme.label,
+			ZIndex = 5,
 			Parent = tile,
 		})
-		Kinds.tag(
-			cell.def,
-			width * 0.95,
-			{ Position = UDim2.fromOffset(-5, 17), ZIndex = 6, Parent = tile },
-			true
-		)
+		local picture = (tile:FindFirstChild("Picture") :: any) :: GuiObject
+		picture.Position -= UDim2.fromOffset(0, size - 4)
+		picture.Size -= UDim2.fromOffset(size - 4, size - 4)
 		if (cell.count or 1) > 1 then
-			Ui.title(`x{cell.count}`, 27, "gold", {
+			Ui.fit(`x{cell.count}`, 25, {
+				Name = "Count",
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -6, 0, 6),
-				Size = UDim2.fromOffset(44, 28),
-				TextXAlignment = Enum.TextXAlignment.Right,
+				Position = UDim2.new(1, -7, 0, 7),
+				Size = UDim2.fromOffset(38, 30),
+				BackgroundColor3 = Theme.label,
+				BackgroundTransparency = 0,
+				TextColor3 = Art.inks(def.rarity),
+				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 6,
 				Parent = tile,
-			}, 3.5)
+			})
 		end
 	end
 	return tile
@@ -223,52 +238,46 @@ local function teaser(body: Frame, index: number, y: number)
 		local coming = (index - 1 + after) % #Daily.days + 1
 	until Daily.days[coming].star
 	local special = Loot.theDay((index - 1 + after) % #Daily.days + 1)
-	local card = Ui.card({
+	local def = if day.building then Buildings.get(day.building) else nil
+	local inks: Art.Inks = if def then def.rarity elseif day.amber then "Legendary" else "Common"
+	local label = Art.label(inks, {
 		Name = "Tomorrow",
 		Position = UDim2.fromOffset(0, y),
 		Size = UDim2.new(1, 0, 0, TEASER),
-		BackgroundColor3 = Ui.shade(cells[1].color, -0.15):Lerp(Ui.shade(cells[1].color, -0.6), 0.5),
 		Parent = body,
-	}, {
-		Ui.fit(heading, 21, {
-			Position = UDim2.fromOffset(132, 10),
-			Size = UDim2.new(1, -146, 0, 24),
+	}, true)
+	local card = label.root
+	Art.print(inks, 122, TEASER - 14, 24, { Position = UDim2.fromOffset(7, 7), ZIndex = 2, Parent = card })
+	local function line(text: string, size: number, at: number, h: number, color: Color3)
+		Ui.fit(text, size, {
+			Position = UDim2.fromOffset(144, at),
+			Size = UDim2.new(1, -158, 0, h),
+			TextColor3 = color,
 			ZIndex = 3,
-		}, 2.5),
-		Ui.title(Loot.dayName(index), 38, if star then "rainbow" else "gold", {
-			Position = UDim2.fromOffset(132, 34),
-			Size = UDim2.new(1, -146, 0, 40),
-			ZIndex = 3,
-		}, 4),
-		Ui.fit(
-			words or `And {if after == 1 then "the day after" else `{after} days later`}: {special}!`,
-			19,
-			{
-				Position = UDim2.fromOffset(132, 76),
-				Size = UDim2.new(1, -146, 0, 22),
-				ZIndex = 3,
-			},
-			2.2
-		),
-	})
-	if star then
-		Motion.twinkle(card, 4)
+			Parent = card,
+		})
 	end
-	local middle = UDim2.new(0, 66, 0.5, -2)
-	local def = if day.building then Buildings.get(day.building) else nil
-	local picture: GuiObject
+	line(heading, 21, 10, 25, Theme.labelRed)
+	line(Loot.dayName(index), 34, 35, 38, label.ink)
+	line(
+		words or `And {if after == 1 then "the day after" else `{after} days later`}: {special}!`,
+		20,
+		74,
+		24,
+		Theme.ink
+	)
+	local middle = UDim2.new(0, 68, 0.5, -4)
 	if def then
-		picture = Loot.portrait(def, card, middle, 124, 4, instead ~= nil)
+		Loot.portrait(def, card, middle, 96, 4, instead ~= nil)
 	else
-		picture = Ui.apply(cells[1].picture(), {
+		Ui.apply(cells[1].picture(), {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = middle,
-			Size = UDim2.fromOffset(124, 124),
+			Size = UDim2.fromOffset(86, 86),
 			ZIndex = 4,
 			Parent = card,
 		})
 	end
-	Motion.bob(picture, 4)
 end
 
 export type Shown = {
@@ -284,7 +293,7 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 	local wide, tall = 152, 128
 	local perRow = if #cells > 4 then 4 else math.max(1, #cells)
 	if #cells <= 2 then -- one thing alone deserves the room
-		wide, tall = 220, 152
+		wide, tall = 230, 164
 	end
 	local rows = math.ceil(#cells / perRow)
 	local gridAt = 42
@@ -304,15 +313,6 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = body,
 	})
-	Motion.halo(
-		Ui.frame({
-			Position = UDim2.fromOffset(0, gridAt),
-			Size = UDim2.new(1, 0, 0, gridTall),
-			Parent = body,
-		}),
-		480,
-		Color3.fromRGB(255, 236, 140)
-	)
 	local grid = Ui.frame({
 		Position = UDim2.fromOffset(0, gridAt),
 		Size = UDim2.new(1, 0, 0, gridTall),
@@ -326,7 +326,13 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 	local kinds = 0
 	for i, cell in cells do
 		kinds += if cell.def then 1 else 0
-		Loot.tile(cell, wide, tall, { LayoutOrder = i, ZIndex = 2, Parent = grid })
+		Loot.tile(
+			cell,
+			wide,
+			tall,
+			{ LayoutOrder = i, ZIndex = 2, Parent = grid },
+			if i == 1 then 0.03 else nil
+		)
 	end
 	Motion.cascade(grid)
 	if tomorrow then
