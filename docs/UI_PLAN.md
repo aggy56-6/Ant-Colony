@@ -16,7 +16,14 @@ On phones a window fills the screen and the main screen hides behind it.
 - One typeface, Denk One. Cream on dark, ink on cream. Outlined letters only over the 3D world.
 - Buildings and queens are shown as they are. Flat pictures (`UI/Marks`) are for menus and currencies.
 - The middle of the main screen stays free: 20% to 80% of the height.
+- Nothing big and plainly dark: behind things there is light in rings, layers of earth or printed rays (`Art.paper`).
+- Rarity shows wherever a building, soldier or queen shows: its colour (`Cards.tint`, printed `Theme.prints`) and, where it fits, its word (`Cards.word`).
+- Rewards have an order: what somebody comes back for is large (days 2, 4 and 7), the rest is quiet.
 - No boxes in boxes. A name needs no plate and a number no pill.
+
+## Exceptions the owner asked for
+- The skill tree keeps its own worlds, bright colours and moving backgrounds.
+- Places on the map of the yard are circles.
 
 ## Pieces
 - Corners are cut by the outline: `Ui.stroke` joins with a bevel, so an outline `n` thick cuts `n` pixels off. `Ui.slab` is a flat piece with an outline of its own colour.
@@ -25,6 +32,6 @@ On phones a window fills the screen and the main screen hides behind it.
 - Roblox does not clip what is turned (`Rotation`). Earth, letters and most marks are turned: never in a scrolling list (`Marks.straight`).
 
 ## Motion
-Buttons grow a little under the pointer and sink when pressed, cards arrive one after another, money rolls up. Nothing moves for decoration alone; movement is for something won. `UI/Motion` runs all of it, stops for `ReducedMotionEnabled` and rests while something is out of sight.
+Buttons grow a little under the pointer and sink when pressed, cards arrive one after another, money rolls up. The main screen is alive: what can be claimed rattles, ants walk along the ground, and marks move under the pointer. `UI/Motion` runs all of it, stops for `ReducedMotionEnabled` and rests while something is out of sight.
 
 `lune run tools/preview/ui/shots .out/film.json "^film" 1920x1080` exports a short film of the motion, one shot per frame.

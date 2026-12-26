@@ -99,6 +99,15 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - You may bump into the invisible corners of round things: their collision shape is a box.
 - Glowing parts and water: report anything that shines too much or shows through things it should be behind.
 
+
+## The new look
+- Letters are Denk One everywhere in the interface: angular, not Roblox's round default. Prices show the Robux sign, not an empty box.
+- Corners are cut straight, not round, and no outline sticks out at a corner.
+- On a real phone: nothing under the notch, every button easy to hit, all words readable at arm's length, three cards across in the shop.
+- Skills: the background drifts and ants walk, in all three nests, without stutter on a phone.
+- A new save: play the tutorial once on a phone and once on a computer. The light always sits on the button it means. Skip works.
+- Report whatever looks odd with a screenshot.
+
 ## Coming back
 
 - Play until foragers run, leave for two minutes or more, come back. Good: "Welcome back!" opens once the loading screen is gone, also in the middle of the tutorial.

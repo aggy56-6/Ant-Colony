@@ -855,7 +855,7 @@ local function map(ctx: Window.Context, focus: string?)
 		local root = Ui.frame({
 			Name = name,
 			AnchorPoint = Vector2.new(0.5, if down then 1 else 0),
-			Size = UDim2.fromOffset(wide, if down then 34 else 42),
+			Size = UDim2.fromOffset(wide, if down then 28 else 42),
 			ZIndex = 9,
 			Parent = yard,
 		}, {
@@ -883,7 +883,7 @@ local function map(ctx: Window.Context, focus: string?)
 		return root
 	end
 	local you = if homeNode then sign("You", "YOU", Theme.light, 74, false) else nil
-	local try = sign("Try", "NEXT", Theme.amber, 62, true)
+	local try = sign("Try", "NEXT", Theme.amber, 54, true)
 	local advised: string? = nil -- the place that the Attack button would go for
 	local seat: () -> ()
 	local function advise()
@@ -920,9 +920,10 @@ local function map(ctx: Window.Context, focus: string?)
 	seat = function()
 		local node = if advised then nodes[advised] else nil
 		if node and zoomed > 0 then
+			-- on the rim of its own place, not on the neighbour's
 			try.Position = UDim2.fromOffset(
 				size / 2 + node.at.X,
-				size / 2 + node.at.Y - node.size / 2 / math.sqrt(zoomed) - 8 / zoomed
+				size / 2 + node.at.Y - node.size / 2 / math.sqrt(zoomed) + 10 / zoomed
 			)
 		end
 	end

@@ -88,7 +88,6 @@ Waiting for the owner:
 Not finished:
 - The Ant Games, raids and worker numbers were measured with scripted players only. Free Amber was estimated at about 530 a day for an active player before the Seep was doubled, so with two Seeps nearer 690. `tools/amber` was not run on the merged game.
 - Of the 15 walkthroughs only the queen's was played to its end by a test. Where Roblox forbids paid random items she can't be invited, so that lesson isn't offered there.
-- With a window open on a phone, the tops of the toolbar's names are covered.
 - Pace of queens and trophies comes from simulations with assumed play times (the tools print them). A casual player may need 16 months for Primordia.
 - An army of Night Market moths alone takes the Picnic in about 3 minutes.
 - Never tried with a real controller: the tutorial's darkened screen, the field map's "Go there", the challenge notice, the quest bar's buttons, the Trophies tab.
@@ -116,7 +115,7 @@ New thumbnails in the same style: `docs/thumbnails/round-6`.
 
 ## Look and feel
 
-- Menus fill the middle of the screen, never all of it, and are lively: springs, shine, depth, studs here and there but not on everything.
+- Menus fill the middle of the screen on computers and all of it on phones. Lively, never plain dark; rarity is visible everywhere (`docs/UI_PLAN.md`).
 - Nothing may be in the way: small see-through notices, few cards on screen, buttons grouped at the edges.
 - Phone and controller matter as much as the computer.
 - Ants are blocky but finely jointed, with a real walk. All models are built in code. No flickering faces. At most 10,000 parts in the yard.
