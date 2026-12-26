@@ -966,7 +966,7 @@ function PlacementController.Start()
 	end)
 	local sign = LandSign(Workspace, function(cx, cz)
 		Bridge.sound:Fire("click")
-		Bridge.landTapped:Fire(cx, cz, Grid.chunkPrice(State.me.land, State.me.derived.landMult))
+		Bridge.landTapped:Fire(cx, cz, Grid.chunkPrice(State.me.land, State.me.derived.landMult), true)
 	end)
 	local signIn, reachIn = 0, 0
 	RunService.RenderStepped:Connect(function(dt)

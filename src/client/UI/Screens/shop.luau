@@ -20,11 +20,13 @@ local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
+local Kinds = require(UI.Kinds)
 local Marks = require(UI.Marks)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Passes = require(UI.Passes)
 local Store = require(UI.Store)
+local TextFit = require(UI.TextFit)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -283,7 +285,10 @@ local function promises(ctx: Window.Context, row: Frame)
 		if wish then
 			ctx.select(tabOf(wish))
 		else
-			Bridge.toast:Fire("info", "Tap Wish on any building. The shop brings it sooner!")
+			Bridge.toast:Fire(
+				"info",
+				"Tap Wish on any building. The closer you are to its price, the faster it comes!"
+			)
 		end
 	end)
 	ctx.tick(function()
@@ -434,6 +439,12 @@ local function left(s: Status): string?
 		else `{Format.short(s.stock :: number)} left`
 end
 
+-- How long a wish for it would take from now, short enough for a button.
+local function soon(def: Types.BuildingDef): string
+	local wait = Stock.wait(State.me, Stock.wishLength(State.me, def), Clock.now())
+	return if wait >= 3600 then `{math.ceil(wait / 3600)}h` else `{math.ceil(wait / 60)}m`
+end
+
 local pressed = 0 -- when a price was last tapped
 
 -- The price with everything it can say instead, and Robux beside it. `ready` may refuse a press.
@@ -466,7 +477,9 @@ local function prices(
 				Bridge.sound:Fire("place")
 				Bridge.toast:Fire(
 					"good",
-					if s.wished then "No wish any more" else `The shop brings {def.name} sooner!`
+					if s.wished
+						then "No wish any more"
+						else `{def.name} is on its way! The more Sugar you have, the faster it comes.`
 				)
 			end, "WishItem", if s.wished then nil else def.id)
 		else
@@ -503,7 +516,7 @@ local function prices(
 					elseif s.others then "Get more"
 					elseif s.full then "Yours"
 					elseif s.wished then "Wished"
-					elseif s.wishable then "Wish"
+					elseif s.wishable then "Wish: " .. soon(def)
 					else price(def)
 			)
 			button.setEnabled(s.locked or s.others ~= nil or s.wishable or not s.absent and not s.full)
@@ -516,6 +529,39 @@ local function prices(
 				robux.setEnabled(not s.locked and not s.full) -- sold out does not matter to it
 			end
 		end
+end
+
+-- The other facts about the one on top, on one line under what it does: as many as there is room for.
+local function more(def: Types.BuildingDef, line: TextLabel, room: number, height: number): Frame
+	local size = if View.compact then 22 else 17
+	local row = Ui.frame({
+		Name = "More",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = line.Position + UDim2.new(0, 0, line.Size.Y.Scale, line.Size.Y.Offset + 4),
+		Size = UDim2.fromOffset(room, size + 4),
+		ZIndex = 3,
+	}, { Ui.list("x", 5) })
+	local rest = line.Size.Y.Scale * height + line.Size.Y.Offset - size - 4
+	if Ui.room(Cards.line(def), room) > rest then
+		return row -- a whole sentence needs the place
+	end
+	line.Size -= UDim2.fromOffset(0, size + 4)
+	local x = 0
+	for i, fact in Cards.more(def) do
+		local wide = math.ceil(TextFit.width(fact.text, size) / TextFit.WIDE) + 6
+		if x + size + 9 + wide > room then
+			break
+		end
+		x += size + 9 + wide + 15
+		Ui.frame({ LayoutOrder = i, Size = UDim2.fromOffset(size + 9 + wide, size + 4), Parent = row }, {
+			Art.sign(fact.icon, size + 4) :: any,
+			Ui.fit(fact.text, size, {
+				Position = UDim2.fromOffset(size + 9, 0),
+				Size = UDim2.new(1, -size - 9, 1, 0),
+			}),
+		})
+	end
+	return row
 end
 
 type Feature = { show: (Types.BuildingDef?) -> (), paint: () -> (), button: () -> GuiObject? }
@@ -580,17 +626,10 @@ local function feature(width: number, height: number, parent: Instance): Feature
 			Size = UDim2.fromOffset(wide - 8, if View.compact then 27 else 22),
 			ZIndex = 5,
 		}, { Ui.list("x", 5, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
-		local gain = if def.material
-			then `{Format.short(Facts.earns(def))} Sugar/min`
-			elseif def.unit and def.amber then Facts.headline(def).text
-			else nil
-		if gain then
+		local gain, sign = Cards.floor(def)
+		if gain and sign then
 			local size = if View.compact then 23 else 18
-			Art.sign(
-				if def.material then "m:" .. def.material else "soldier",
-				size + 4,
-				{ LayoutOrder = 1, Parent = floor }
-			)
+			Art.sign(sign, size + 4, { LayoutOrder = 1, Parent = floor })
 			Ui.label(gain, size, {
 				LayoutOrder = 2,
 				AutomaticSize = Enum.AutomaticSize.X,
@@ -604,7 +643,7 @@ local function feature(width: number, height: number, parent: Instance): Feature
 			Size = UDim2.fromOffset(width, height),
 			Parent = parent,
 		}, {
-			Ui.slab(Ui.shade(tint, -0.55), 6) :: any,
+			Ui.slab(Ui.shade(tint, -0.62), 6) :: any,
 			den,
 			picture,
 			floor,
@@ -632,6 +671,20 @@ local function feature(width: number, height: number, parent: Instance): Feature
 			}),
 			line,
 			footer,
+		})
+		if def.kind == "special" then
+			Kinds.tag(
+				def,
+				wide - 20,
+				{ Position = UDim2.fromOffset(PAD + 10, PAD + 10), ZIndex = 5, Parent = root }
+			)
+		end
+		more(def, line, width - x - PAD, height).Parent = root
+		Cards.explain(def, {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromOffset(PAD + 12, PAD + inner - (if View.compact then 44 else 36)),
+			ZIndex = 7,
+			Parent = root,
 		})
 		local size = Motion.spring(root, 1, 2.6, 0.4, function(value)
 			grow.Scale = value
@@ -981,7 +1034,7 @@ local function department(ctx: Window.Context)
 				under.Visible = on
 				under.BackgroundColor3 = Cards.on(color)
 				if word then
-					word.TextColor3 = if way.there or on then Cards.on(color) else Theme.textDim
+					word.TextColor3 = if way.there or on then Cards.on(color) else Theme.text
 				end
 			end
 		end
@@ -1027,7 +1080,8 @@ local function department(ctx: Window.Context)
 
 	-- Puts one card up and says how to bring it up to date.
 	local function shelf(def: Types.BuildingDef): Shelf
-		local card = Cards.building(def, 0, cell, { height = height, lines = lines })
+		local card =
+			Cards.building(def, 0, cell, { height = height, lines = lines, kind = kind == "special" })
 		card.root.Name = "Item_" .. def.id
 		local button, bring = prices(def, card.footer, 30, card.cheer)
 		local auto: Ui.Button? = nil
@@ -1133,7 +1187,7 @@ local function build(ctx: Window.Context)
 	if ctx.tab == "codes" then
 		codes(ctx)
 	elseif ctx.tab == "passes" then
-		Passes.build(ctx)
+		Passes.build(ctx, "SHOP")
 	else
 		department(ctx)
 	end

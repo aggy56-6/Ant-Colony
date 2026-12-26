@@ -156,6 +156,7 @@ function Lesson.mount(
 	local measures = HudParts.measure()
 	local width = math.min(if compact then 730 else 800, View.width - 40)
 	local ACT = 220
+	local TAG = math.min(400, width - 92 - parts * 30 - 60) -- it ends before the blocks
 	local FINISH = Vector2.new(430, 100) -- the last button, under the card and all by itself
 	local root = Ui.frame({
 		Name = "Hint",
@@ -202,8 +203,8 @@ function Lesson.mount(
 	local tag = Ui.frame({
 		Name = "Tag",
 		Position = UDim2.fromOffset(92, -22),
-		Size = UDim2.fromOffset(400, 38),
-		BackgroundColor3 = Theme.tones.honey.face,
+		Size = UDim2.fromOffset(TAG, 38),
+		BackgroundColor3 = Theme.tones.honey.lip,
 		ZIndex = 4,
 		Parent = root,
 	}, { tagText })
@@ -212,17 +213,27 @@ function Lesson.mount(
 		Name = "Dots",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -24, if beside then 1 else 0, 0),
-		Size = UDim2.fromOffset(parts * 26, 20),
+		Size = UDim2.fromOffset(parts * 30, 26),
 		ZIndex = 4,
 		Parent = root,
-	}, { Ui.list("x", 7, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
+	}, { Ui.list("x", 10, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
 	for i = 1, parts do
-		dots[i] = Ui.frame({
-			LayoutOrder = i,
-			Size = UDim2.fromOffset(18, 18),
-			BackgroundColor3 = Theme.ink,
-			Parent = dotRow,
+		-- a light outline within a dark one: that shows on the card, on sand and on the night, whatever is inside
+		local fill = Ui.frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, -8, 1, -8),
+			BackgroundColor3 = Theme.soilDark,
+			ZIndex = 2,
 		})
+		Ui.frame({
+			Name = "Block",
+			LayoutOrder = i,
+			Size = UDim2.fromOffset(20, 20),
+			BackgroundColor3 = Theme.light,
+			Parent = dotRow,
+		}, { Ui.stroke(4) :: any, fill })
+		dots[i] = fill
 	end
 	-- In the corner, far from everything there is to press; and it asks once more.
 	local asked = -math.huge
@@ -250,6 +261,7 @@ function Lesson.mount(
 			end
 		end)
 	end)
+	HudParts.rim(skip)
 	local over = if beside then (if compact then View.touch else 48) - 6 else 24 -- how far things reach up over the card
 	local step: Facts.Step? = nil
 	local action: Ui.Button
@@ -376,9 +388,28 @@ function Lesson.mount(
 	local bump = Motion.spring(root, 1, 3, 0.35, function(value)
 		pop.Scale = value
 	end)
-	-- under the strip, and under the goal that hangs from it once the tutorial is over
-	local TOP = measures.ceiling + (if beside then measures.goal + 12 else 14)
+	-- under the cards at the top, and under the goal there once the tutorial is over
+	local TOP = measures.ceiling + (if beside then measures.goal + 20 else 14)
 	local goal = at
+	-- At the very bottom, over a window, nothing sticks up out of the card, where the window has its tabs: what the goal is
+	-- and the way out stand at its sides.
+	local SIDE = 170
+	local leaning = false
+	local function lean(on: boolean)
+		on = on and (View.width - width) / 2 >= SIDE
+		if on == leaning then
+			return
+		end
+		leaning = on
+		tag.AnchorPoint = Vector2.new(if on then 1 else 0, 0)
+		tag.Position = if on then UDim2.fromOffset(-6, HEIGHT - 72) else UDim2.fromOffset(92, -22)
+		tag.Size = if on then UDim2.fromOffset(SIDE - 12, 68) else UDim2.fromOffset(TAG, 38)
+		tagText.TextWrapped = on
+		if beside then
+			skip.root.AnchorPoint = if on then Vector2.new(0, 1) else Vector2.new(1, 1)
+			skip.root.Position = if on then UDim2.new(1, 6, 1, 0) else UDim2.new(1, -8, 0, 6)
+		end
+	end
 	local showing, said = "", ""
 	return {
 		root = root,
@@ -414,11 +445,11 @@ function Lesson.mount(
 			edge.BackgroundColor3 = tone.face
 			tag.Visible = kind ~= nil or new.goal ~= nil
 			if new.goal then
-				tag.BackgroundColor3 = Theme.tones.leaf.face
+				tag.BackgroundColor3 = Theme.tones.leaf.lip
 				tagText.Text = `GOAL: {new.goal}`
 			end
 			if kind then
-				tag.BackgroundColor3 = tone.face
+				tag.BackgroundColor3 = tone.lip
 				tagText.Text = `{string.upper(kind.name)}: {string.lower(kind.makes)}`
 			end
 			Ui.clear(icon)
@@ -454,11 +485,13 @@ function Lesson.mount(
 				else UDim2.fromOffset(ACT, if compact then 80 else 72)
 			words.Size =
 				UDim2.new(1, -116 - 22 - (if new.action and not new.hold then ACT + 14 else 0), 1, -24)
-			for i, dot in dots do
+			for i, dot in dots do -- done, now, to come
 				dot.BackgroundColor3 = if i < new.part
 					then Theme.clay
 					elseif i == new.part then Theme.light
-					else Theme.ink
+					else Theme.soilDark
+				local now = i == new.part;
+				(dot.Parent :: Frame).Size = UDim2.fromOffset(if now then 26 else 20, if now then 26 else 20)
 			end
 			local three = new.answer ~= nil
 			row.Visible = three
@@ -478,7 +511,7 @@ function Lesson.mount(
 			local y = if row.Visible or spot == "top"
 				then TOP + over
 				elseif step and step.hold then View.height * 0.46
-				elseif spot == "bottom" then View.height - HEIGHT - 10
+				elseif spot == "bottom" then View.height - HEIGHT - 18
 				else low
 			if clear and not row.Visible and spot ~= "bottom" then
 				-- beside what it would cover, or over it with room for the arrow; else to the other end
@@ -501,6 +534,7 @@ function Lesson.mount(
 					y = over + 6
 				end
 			end
+			lean(spot == "bottom" and y > View.height / 2)
 			if not beside then -- over a window it leaves the tabs alone
 				local corner = if spot == "bottom" then 8 else measures.ceiling + 14
 				skip.root.Position = UDim2.fromOffset(12, corner)
@@ -515,7 +549,13 @@ function Lesson.mount(
 			end
 		end,
 		box = function(): Guide.Box
-			return { x = (View.width - width) / 2 - aside, y = at - over, w = width, h = HEIGHT + over + 4 }
+			local wing, up = if leaning then SIDE else 0, if leaning then 0 else over
+			return {
+				x = (View.width - width) / 2 - aside - wing,
+				y = at - up,
+				w = width + wing * 2,
+				h = HEIGHT + up + 4,
+			}
 		end,
 		plate = function(): Guide.Box
 			return { x = (View.width - width) / 2 - aside, y = at + 6, w = width, h = HEIGHT - 12 }

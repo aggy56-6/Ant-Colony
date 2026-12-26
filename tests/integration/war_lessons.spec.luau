@@ -163,6 +163,24 @@ return {
 		w.h:assertClean()
 	end,
 
+	["an army that may well win is never told to retreat, only that more soldiers come"] = function(t)
+		local w = boot()
+		w.send(w.place)
+		local State = w.client("State")
+		local Facts = w.client("UI/Facts")
+		local odds = Facts.odds
+		Facts.odds = function(...)
+			local o = table.clone(odds(...))
+			o.level = "even"
+			return o
+		end
+		t.eq(asked(w, 90), nil)
+		t.eq(w.beaten, 1)
+		t.eq(State.me.armies["1"].target, w.place)
+		t.ok(table.find(w.toasts, "New soldiers hatch at home and run back to fight!"))
+		w.h:assertClean()
+	end,
+
 	["a beaten army: keep attacking leaves the orders alone and is not asked again in this attack"] = function(
 		t
 	)

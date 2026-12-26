@@ -289,7 +289,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 	local fill = Ui.frame({
 		Name = "Fill",
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = color,
+		BackgroundColor3 = Ui.under(color),
 		ZIndex = 2,
 	})
 	local text = Ui.fit("", 60, {
@@ -354,7 +354,7 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 				fill.Size = size
 			end
 			fill.Visible = fraction > 0.02
-			fill.BackgroundColor3 = if level == "ok" then color else Theme.level[level]
+			fill.BackgroundColor3 = Ui.under(if level == "ok" then color else Theme.level[level])
 			rim.Color = if level == "ok" then Theme.paperEdge else Theme.light
 			text.Text = value
 			warm = level ~= "ok"

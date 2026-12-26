@@ -158,7 +158,7 @@ local function enemies(at: Vector3, radius: number): number
 	return n
 end
 
-local function news(key: string, g: Group, count: number): string
+local function news(key: string, g: Group): string
 	local me = tostring((Players.LocalPlayer :: Player).UserId)
 	local target = goal(key)
 	local def = if target then Territories.byId[target.id] else nil
@@ -169,9 +169,7 @@ local function news(key: string, g: Group, count: number): string
 		enemies(if there and target then target.position else g.middle, if there then radius else CLOSE)
 	if foes > 0 and g.away then
 		local wild = land ~= nil and land.owner == nil and def ~= nil and def.kind ~= "Home"
-		return `Fighting! {some(count, "soldier", "soldiers")} left, {if wild
-			then some(foes, "bug", "bugs")
-			else some(foes, "enemy", "enemies")}`
+		return `Fighting! {if wild then some(foes, "bug", "bugs") else some(foes, "enemy", "enemies")} left`
 	elseif not target then
 		return if g.away then "Walking home" else "At home, waiting for your orders"
 	elseif not there then
@@ -273,12 +271,13 @@ function WatchController.watch(wanted: string?, zoom: number?)
 			WatchController.watch(other, CameraController.zoom())
 		end
 	end
-	local function bar(text: string)
+	local function bar(text: string, count: string)
 		local plain = over ~= nil or Calm.learning() -- in the tutorial there is only the way back
 		local target, other = goal(key) ~= nil and not plain, nextArmy(key) ~= nil and not plain
 		local kind = `{target}{other}{plain}`
 		if kind == buttons then
 			ContextBar.setTitle("mode", text)
+			ContextBar.setCount("mode", count)
 			return
 		end
 		buttons = kind
@@ -317,7 +316,7 @@ function WatchController.watch(wanted: string?, zoom: number?)
 			mark = "watch:stop",
 			run = leave,
 		})
-		ContextBar.show("mode", text, actions, true)
+		ContextBar.show("mode", text, actions, true, nil, count)
 	end
 
 	local function look()
@@ -340,13 +339,16 @@ function WatchController.watch(wanted: string?, zoom: number?)
 			over = over or os.clock()
 		else
 			over = nil -- new ones hatched in time
-			text = news(key, g, #all)
+			text = news(key, g)
 		end
 		local several = 0
 		for i = 1, MOST_ARMIES do
 			several += if Facts.squad(State.me, tostring(i)) > 0 then 1 else 0
 		end
-		bar(if several > 1 then `{State.me.armies[key].name}: {text}` else text)
+		bar(
+			if several > 1 then `{State.me.armies[key].name}: {text}` else text,
+			`{#all}/{math.max(#all, Facts.squad(State.me, key))}`
+		)
 		if over and os.clock() - over > LAST then
 			leave()
 		end

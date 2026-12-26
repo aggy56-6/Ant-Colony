@@ -29,7 +29,7 @@ function Plus.button(currency: "sugar" | "amber", size: number, hit: Vector2, pr
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Parent = body,
-	}, { Theme.amber })
+	}, { Theme.tones.honey.light })
 	Ui.apply(button, props)
 	return button
 end

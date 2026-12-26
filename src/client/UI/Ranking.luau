@@ -1,6 +1,6 @@
 --!strict
--- The leaderboard at the top right: every colony in the yard with its Sugar and Power, the richest first; on a phone,
--- where it opens from "More", with prestiges and land too. Wild colonies stand at the end with how hard they are:
+-- The leaderboard at the top right: every colony in the yard with its prestiges, Sugar, Power and land, the richest
+-- first. On a phone the button with the own place opens it. Wild colonies stand at the end with how hard they are:
 -- nobody counts what they have.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -92,50 +92,68 @@ function Ranking.rows(me: Types.PlayerState, world: Types.WorldState, localId: s
 	return out
 end
 
+-- The place of a player among the people here.
+function Ranking.place(me: Types.PlayerState, world: Types.WorldState, localId: string): number?
+	for i, row in Ranking.rows(me, world, localId) do
+		if row.mine then
+			return i
+		end
+	end
+	return nil
+end
+
 local HEAD = 50
 local NAME_MOST = 11 -- letters
-local NAME = 48 -- where names begin
-type Column = { key: string, title: string, tone: string, right: number, width: number } -- right edge and width of the numbers in a row
-local SHORT: { Column } = { -- beside the strip of a computer there is little room
-	{ key = "sugar", title = "Sugar", tone = "dew", right = 78, width = 66 },
-	{ key = "power", title = "Power", tone = "berry", right = 10, width = 64 },
+local FACE = 26
+local NAME = 62 -- where names begin
+type Column = { key: string, title: string, right: number, width: number } -- right edge and width of the numbers in a row
+local SHORT: { Column } = { -- a computer's is always there, so it is slim
+	{ key = "prestige", title = "★", right = 186, width = 36 },
+	{ key = "sugar", title = "Sugar", right = 118, width = 66 },
+	{ key = "power", title = "Power", right = 52, width = 64 },
+	{ key = "land", title = "Land", right = 10, width = 42 },
 }
 local LONG: { Column } = {
-	{ key = "prestige", title = "★", tone = "honey", right = 208, width = 44 },
-	{ key = "sugar", title = "Sugar", tone = "dew", right = 130, width = 76 },
-	{ key = "power", title = "Power", tone = "berry", right = 62, width = 66 },
-	{ key = "land", title = "Land", tone = "leaf", right = 10, width = 46 },
+	{ key = "prestige", title = "★", right = 208, width = 44 },
+	{ key = "sugar", title = "Sugar", right = 130, width = 76 },
+	{ key = "power", title = "Power", right = 62, width = 66 },
+	{ key = "land", title = "Land", right = 10, width = 46 },
 }
-Ranking.WIDE = 308 -- on a computer
+Ranking.WIDE = 408 -- on a computer
 
--- `ceiling`: how far down the strip reaches; the board hangs from it as one more piece of the same earth.
+-- `ceiling`: where the cards at the top end; on a phone the board opens under them.
 function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 	local compact = View.compact
 	local WIDTH = if compact then 500 else Ranking.WIDE
 	local COLUMNS: { Column } = if compact then LONG else SHORT
 	local rowHeight = if compact then 42 else 36
 	local localId = tostring((Players.LocalPlayer :: Player).UserId)
-	local top = if compact then ceiling - 6 else 6
 	local root = Ui.frame({
 		Name = "Ranking",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
+		Position = UDim2.new(1, -10, 0, if compact then ceiling + 2 else 6),
 		Size = UDim2.fromOffset(WIDTH, 0),
 	})
 	local isOpen, folded, forced = if chosen == nil then not compact else chosen, false, false
 	local rowsShown = 0
-	local draw = HudParts.earth(root, { left = true, bottom = true }, 5)
 	local panel = Ui.frame({
 		Name = "Panel",
-		Position = UDim2.fromOffset(0, top),
 		Size = UDim2.new(1, 0, 0, HEAD),
 		ZIndex = 2,
 		Parent = root,
 	})
+	HudParts.card(panel, Theme.soil)
+	-- its head is a band in the colour of the cup
+	Ui.slab(Theme.tones.honey.lip, 5, {
+		Name = "Head",
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.new(1, -16, 0, HEAD - 16),
+		Parent = panel,
+	})
 	local list = Ui.frame({
 		Name = "Rows",
-		Position = UDim2.fromOffset(8, HEAD),
-		Size = UDim2.new(1, -14, 1, -HEAD),
+		Position = UDim2.fromOffset(8, HEAD + 1),
+		Size = UDim2.new(1, -16, 1, -HEAD),
 		Parent = panel,
 	})
 	local heads: { TextLabel } = {}
@@ -144,7 +162,7 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -c.right - 6, 0, 17),
 			Size = UDim2.fromOffset(c.width, 24),
-			TextColor3 = Theme.tones[c.tone].light,
+			TextColor3 = Theme.light,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
 			Parent = panel,
@@ -154,17 +172,11 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 		Name = "Title",
 		Position = UDim2.fromOffset(52, 11),
 		Size = UDim2.fromOffset(100, HEAD - 20),
-		TextColor3 = Theme.amber,
+		TextColor3 = Theme.light,
 		ZIndex = 3,
 		Parent = panel,
 	})
 
-	Ui.slab(Theme.tones.honey.lip, 5, { -- a cup in its hole
-		Name = "Den",
-		Position = UDim2.fromOffset(12, 10),
-		Size = UDim2.fromOffset(32, 32),
-		Parent = panel,
-	})
 	Motion.bob(
 		Marks.at(
 			"trophy",
@@ -174,6 +186,16 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 		),
 		1
 	)
+
+	local sign = Ui.label("-", 26, { -- a press on the head folds it
+		Name = "Fold",
+		Position = UDim2.fromOffset(142, 11),
+		Size = UDim2.fromOffset(22, HEAD - 20),
+		TextColor3 = Theme.light,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+		Parent = panel,
+	})
 
 	-- The player's own Power, from the head of its column down to their row
 	local power = Ui.frame({ Name = "OwnPower", Visible = false, Parent = panel })
@@ -186,7 +208,7 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 		Bridge.did:Fire("ranking")
 		lay()
 	end
-	-- Its head folds it. On a phone it opens from "More", see the HUD.
+	-- Its head folds it. On a phone a button of the HUD opens it.
 	local button = Ui.pressable({
 		Name = "RankingButton",
 		Size = UDim2.new(1, 0, 0, if compact then View.touch else HEAD),
@@ -198,24 +220,23 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 
 	lay = function()
 		local open = (isOpen or forced) and not folded
-		local tall = HEAD + (if open then rowsShown * rowHeight + 8 else 0)
+		local tall = HEAD + (if open then rowsShown * rowHeight + 12 else 0)
 		power.Visible = open
 		panel.Visible = open or not compact
 		list.Visible = open
+		sign.Text = if open then "-" else "+"
 		for _, head in heads do
 			head.Visible = open
 		end
 		panel.Size = UDim2.new(1, 0, 0, tall)
-		-- folded it is no lower than the strip beside it
-		root.Size = UDim2.fromOffset(WIDTH, if compact and not open then 0 else math.max(top + tall, ceiling))
-		draw(if compact and not open then Vector2.zero else Vector2.new(WIDTH, root.Size.Y.Offset))
+		root.Size = UDim2.fromOffset(WIDTH, if compact and not open then 0 else tall)
 	end
 
 	type Line = {
 		root: Frame,
 		plate: Frame,
 		place: TextLabel,
-		stripe: Frame,
+		face: ImageLabel,
 		name: TextLabel,
 		numbers: { TextLabel },
 		look: string,
@@ -229,14 +250,13 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 			Size = UDim2.new(0, 18, 1, 0),
 			ZIndex = 2,
 		})
-		local stripe = Ui.frame({ -- in the colony's colour, as on the map
-			Name = "Stripe",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 32, 0.5, 0),
-			Size = UDim2.fromOffset(8, 20),
-			BackgroundColor3 = Theme.light,
-			ZIndex = 2,
-		})
+		local face = Instance.new("ImageLabel") -- whose colony it is, on the colour it has on the map
+		face.Name = "Face"
+		face.AnchorPoint = Vector2.new(0, 0.5)
+		face.Position = UDim2.new(0, 29, 0.5, 0)
+		face.Size = UDim2.fromOffset(FACE, FACE)
+		face.BorderSizePixel = 0
+		face.ZIndex = 2
 		local name = Ui.fit("", 21, {
 			Position = UDim2.fromOffset(NAME, 3),
 			Size = UDim2.new(1, -NAME - COLUMNS[1].right - COLUMNS[1].width - 4, 1, -6),
@@ -248,7 +268,7 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 			Position = UDim2.fromOffset(0, (i - 1) * rowHeight),
 			Size = UDim2.new(1, 0, 0, rowHeight - 2),
 			Parent = list,
-		}, { plate, number, stripe, name } :: { any })
+		}, { plate, number, face, name } :: { any })
 		local numbers: { TextLabel } = {}
 		for j, c in ipairs(COLUMNS) do
 			numbers[j] = Ui.label("", 20, {
@@ -264,7 +284,7 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 			root = row,
 			plate = plate,
 			place = number,
-			stripe = stripe,
+			face = face,
 			name = name,
 			numbers = numbers,
 			look = "",
@@ -324,8 +344,11 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 				line.plate.Visible = row.mine
 				local ink = if row.mine then Theme.ink elseif row.wild then Theme.textDim else Theme.light
 				line.name.TextColor3 = ink
-				line.place.TextColor3 = if row.mine then Theme.rust else Theme.amber
-				line.stripe.BackgroundColor3 = Palette.colony[row.color] or Palette.neutral
+				line.place.TextColor3 = if row.mine then Theme.ink else Theme.amber
+				line.face.BackgroundColor3 = Palette.colony[row.color] or Palette.neutral
+				line.face.Image = if row.wild
+					then ""
+					else `rbxthumb://type=AvatarHeadShot&id={row.id}&w=48&h=48`
 				for _, number in line.numbers do
 					number.TextColor3 = ink
 				end
@@ -351,7 +374,7 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 				line.name.Size = UDim2.new(1, -NAME - shift - COLUMNS[1].right - COLUMNS[1].width - 4, 1, -6)
 			end
 			if row.mine then
-				local c = COLUMNS[if compact then 3 else 2]
+				local c = COLUMNS[3]
 				power.Position = UDim2.new(1, -c.right - c.width, 0, 8) -- the light leaves some room around it
 				power.Size = UDim2.fromOffset(c.width - 6, HEAD - 8 + i * rowHeight - 4)
 			end

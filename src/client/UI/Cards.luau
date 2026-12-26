@@ -8,6 +8,7 @@ local Client = script.Parent.Parent
 local State = require(Client.State)
 local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
+local Units = require(Shared.Config.Units)
 local Types = require(Shared.Types)
 local Well = require(Shared.Logic.Well)
 local Format = require(Shared.Util.Format)
@@ -54,18 +55,19 @@ export type Look = {
 	size: number?, -- of the picture, as a share of what there is room for
 }
 
--- The rarities of Config, as they look on a wall of earth. Rebirth is no rarity but a page of the Index.
+-- The rarities of Config, as they look on a wall of earth. Letters on them are bright, or dark on the pale ones, and
+-- both can be read: see Cards.on. Rebirth is no rarity but a page of the Index.
 local TINT = {
-	Common = Color3.fromRGB(116, 124, 134),
-	Uncommon = Color3.fromRGB(90, 142, 74),
-	Rare = Color3.fromRGB(63, 122, 184),
+	Common = Color3.fromRGB(103, 111, 121),
+	Uncommon = Color3.fromRGB(74, 121, 60),
+	Rare = Color3.fromRGB(55, 109, 168),
 	Epic = Color3.fromRGB(127, 79, 168),
 	Legendary = Color3.fromRGB(205, 128, 36),
 	Mythic = Color3.fromRGB(182, 52, 74),
 	Secret = Color3.fromRGB(80, 86, 150),
 	Divine = Color3.fromRGB(212, 194, 134),
-	Titan = Color3.fromRGB(34, 134, 120),
-	Rebirth = Color3.fromRGB(196, 88, 44),
+	Titan = Color3.fromRGB(29, 119, 106),
+	Rebirth = Color3.fromRGB(178, 76, 36),
 } :: { [string]: Color3 }
 -- For what has no rarity: packs and passes, one after the other.
 local ROW = { "Uncommon", "Mythic", "Rare", "Legendary", "Epic", "Titan" }
@@ -77,9 +79,28 @@ local Cards = { gap = GAP }
 function Cards.tint(rarity: string): Color3
 	return TINT[rarity] or Rarity.color[rarity]
 end
--- Words straight on that colour: dark ones on the pale walls.
+-- Words straight on a flat colour: whichever of the two stands out more.
 function Cards.on(color: Color3): Color3
-	return if color.R * 0.3 + color.G * 0.59 + color.B * 0.11 > 0.66 then Theme.ink else Theme.text
+	return if Ui.contrast(Theme.ink, color) > Ui.contrast(Theme.text, color) then Theme.ink else Theme.text
+end
+-- Words in a den, where the light falls: on a little plate in the dark of the den's own colour. None without words.
+function Cards.tag(text: string, size: number, color: Color3, props: Ui.Props): (TextLabel, (string) -> ())
+	local label = Ui.label(text, size, {
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, size + 4),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = color:Lerp(Theme.ink, 0.68),
+		TextColor3 = Theme.text,
+		TextTruncate = Enum.TextTruncate.None,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	Ui.pad(0, 6).Parent = label
+	local function say(value: string)
+		label.Text = value
+		label.Visible = value ~= ""
+	end
+	say(text)
+	return Ui.apply(label, props), say
 end
 -- For places without a den, on something dark: the rarity as a word in its colour, and as a solid band beside a picture.
 function Cards.word(rarity: string, size: number, props: Ui.Props?): TextLabel
@@ -226,17 +247,21 @@ function Cards.strip(icon: string?, color: Color3, height: number, props: Ui.Pro
 	return strip
 end
 
--- A clock in the sky, between the title and the money. `read` gives its words and how far it is, 0 to 1.
-function Cards.clock(ctx: Window.Context, rail: boolean, title: string, read: () -> (string, number))
+-- One line in the sky, between the title and the money.
+function Cards.sky(ctx: Window.Context, rail: boolean, title: string, icon: string, color: Color3): Strip
 	local left = Cards.beside(ctx, rail, title)
 	local right = ctx.width + 12 - 378
-	local strip = Cards.strip("clock", Theme.tones.dew.lip, 40, {
-		Name = "Clock",
+	return Cards.strip(icon, color, 40, {
+		Name = "Sky",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(right, -81),
 		Size = UDim2.fromOffset(math.min(236, right - left), 40),
 		Parent = ctx.body,
 	})
+end
+-- A clock there. `read` gives its words and how far it is, 0 to 1.
+function Cards.clock(ctx: Window.Context, rail: boolean, title: string, read: () -> (string, number))
+	local strip = Cards.sky(ctx, rail, title, "clock", Theme.tones.dew.lip)
 	ctx.tick(function()
 		local text, share = read()
 		strip.label.Text = text
@@ -310,12 +335,10 @@ function Cards.new(o: Look): Card
 		Visible = false,
 		ZIndex = 4,
 	})
-	local corner = Ui.label("", CORNER, {
+	local corner, setCorner = Cards.tag("", CORNER, o.color, {
 		Name = "Corner",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -WALL - 9, 0, WALL + 6),
-		Size = UDim2.new(0.5, -14, 0, CORNER + 4),
-		TextXAlignment = Enum.TextXAlignment.Right,
+		Position = UDim2.new(1, -WALL - 5, 0, WALL + 5),
 		ZIndex = 5,
 	})
 	local floorText = Ui.label("", CORNER, {
@@ -373,15 +396,10 @@ function Cards.new(o: Look): Card
 		LayoutOrder = o.order or 0,
 		Size = UDim2.fromOffset(o.width, o.height),
 	}, { den :: any, o.picture, dim, corner, floor, name, aside, line, footer })
-	local on = Cards.on(o.color)
-	corner.TextColor3 = on
-	local word: TextLabel? = nil
 	if o.word then
-		word = Ui.label(o.word, CORNER, {
+		Cards.tag(o.word, CORNER, o.color, {
 			Name = "Word",
-			TextColor3 = on,
-			Position = UDim2.fromOffset(WALL + 9, WALL + 6),
-			Size = UDim2.new(1, -WALL * 2 - 18, 0, CORNER + 4),
+			Position = UDim2.fromOffset(WALL + 5, WALL + 5),
 			ZIndex = 5,
 			Parent = root,
 		})
@@ -445,7 +463,7 @@ function Cards.new(o: Look): Card
 		title = name,
 		footer = footer,
 		setCorner = function(text: string?)
-			corner.Text = text or ""
+			setCorner(text or "")
 		end,
 		setLine = function(text: string)
 			line.Text = text
@@ -457,10 +475,6 @@ function Cards.new(o: Look): Card
 		setState = function(text: string?)
 			state = text
 			dim.Visible = text ~= nil
-			corner.TextColor3 = if text then Theme.text else on
-			if word then
-				word.TextColor3 = corner.TextColor3
-			end
 			ground()
 		end,
 		setAside = function(text: string?)
@@ -507,10 +521,51 @@ function Cards.line(def: Types.BuildingDef, brief: boolean?): string
 	return if brief then Kinds.of(def).does else def.desc
 end
 
+-- What stands on the floor of a building's den: the number that counts for its kind, with its picture.
+function Cards.floor(def: Types.BuildingDef, brief: boolean?): (string?, string?)
+	if def.material then
+		return `{Format.short(Facts.earns(def))} Sugar/min`, "m:" .. def.material
+	elseif def.unit then
+		if def.amber then
+			return Facts.headline(def).text, "soldier"
+		end
+		return `{Format.short(Units.byId[def.unit].hp)} health`, "heart"
+	elseif def.tag == "storage" or def.aura then
+		local fact = Facts.headline(def)
+		return fact.text, fact.icon
+	elseif not brief and def.buildTime > 0 then
+		return `{Format.time(def.buildTime)} to dig`, "shovel"
+	end
+	return nil, nil
+end
+-- What else a buyer wants to know, beside the line and the floor.
+function Cards.more(def: Types.BuildingDef): { Facts.Fact }
+	local shown, out, room = { [(Cards.floor(def)) or ""] = true }, {}, nil :: Facts.Fact?
+	for i, fact in Facts.building(def) do
+		if
+			not shown[fact.text]
+			and fact.icon ~= "sugar"
+			and fact.icon ~= "worker"
+			and (i > 1 or def.material ~= nil)
+		then
+			if def.material and fact.icon == "stash" then
+				room = fact
+			else
+				table.insert(out, fact)
+			end
+		end
+	end
+	if room then -- last: a narrow screen can do without it
+		table.insert(out, room)
+	end
+	return out
+end
+
 export type Options = {
 	height: number?,
 	lines: number?, -- see Cards.lines
 	brief: boolean?,
+	kind: boolean?, -- false where the tab says what sort of building all of them are
 }
 function Cards.building(def: Types.BuildingDef, order: number, width: number, options: Options?): Card
 	local o: Options = options or {}
@@ -528,10 +583,13 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, op
 		height = o.height or Cards.height(),
 		order = order,
 	})
-	if def.material then
-		card.setFloor(`{Format.short(Facts.earns(def))} Sugar/min`, "m:" .. def.material)
-	elseif def.unit and def.amber then
-		card.setFloor(Facts.headline(def).text, "soldier")
+	card.setFloor(Cards.floor(def, o.brief))
+	if o.kind ~= false then
+		Kinds.tag(def, width - WALL * 2 - 10, {
+			Position = UDim2.fromOffset(WALL + 5, WALL + (if View.compact then 34 else 30)),
+			ZIndex = 5,
+			Parent = card.root,
+		})
 	end
 	Cards.explain(def, {
 		AnchorPoint = Vector2.new(0, 1),

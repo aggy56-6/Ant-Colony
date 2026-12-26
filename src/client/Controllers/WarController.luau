@@ -1,6 +1,6 @@
 --!strict
 -- The first fights for wild land (Config/WarLessons): one card when the first wave of defenders comes, and a question when
--- the whole army has fallen: keep attacking, or retreat? The server says when, with the effects "reinforcements" and
+-- the whole army has fallen at a place that is too strong for it: keep attacking, or retreat? The server says when, with the effects "reinforcements" and
 -- "beaten"; Escort shows the cards of the tutorial.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -172,7 +172,17 @@ function WarController.Init()
 		if name == "reinforcements" then
 			wave = { place = data.territory, at = os.clock() }
 		elseif name == "beaten" then
-			beaten = { place = data.territory, at = os.clock() }
+			-- With a fair chance it is worth going on, and new soldiers are on their way: no doubts then.
+			local def, land = Territories.byId[data.territory], State.world.territories[data.territory]
+			if
+				def
+				and land
+				and Facts.odds(State.me, Territories.kinds[def.kind], land.guards).level == "bad"
+			then
+				beaten = { place = data.territory, at = os.clock() }
+			elseif WarLessons.early(State.me) and not Calm.learning() then
+				Bridge.toast:Fire("good", "New soldiers hatch at home and run back to fight!")
+			end
 		end
 	end)
 end

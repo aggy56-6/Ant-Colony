@@ -373,7 +373,7 @@ return {
 		h:advance(0.5)
 		t.eq(other.State.world.plots[w.colony.slot].prestige, 1)
 		t.eq(other.State.world.plots[w.colony.slot].buildings[old], nil)
-		t.eq(w.player.PlayerGui.Hud:FindFirstChild("Way", true).Text, "Prestige", "from the start again")
+		t.eq(w.player.PlayerGui.Hud:FindFirstChild("Way", true).Text, "0%", "from the start again")
 		local ok, why = h:request(w.player, "Place", "crumb_pile", 34, 14, 0)
 		t.ok(ok, why)
 		h:advance(10)

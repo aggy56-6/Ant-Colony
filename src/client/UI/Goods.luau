@@ -1,28 +1,47 @@
 --!strict
--- How full the colony's hands are, at the right end of the strip: what they are worth, and a flat bar with the numbers. Goods at their
--- limit say so in its place. It only shows: a tap tells what they are worth, selling happens at the Market Log.
+-- What the player carries: a tile for each of the best goods, what all of it is worth, and a bar with how full the stash
+-- is. Nearly full it stirs, full it is red and beats; a tap then leads to the stall that buys, before that it says so.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Facts = require(script.Parent.Facts)
-local Marks = require(script.Parent.Marks)
+local HudParts = require(script.Parent.HudParts)
+local Icons = require(script.Parent.Icons)
+local Market = require(script.Parent.Market)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
+local View = require(script.Parent.View)
 
 export type Goods = { root: TextButton, show: (boolean) -> () }
+type Slot = {
+	root: Frame,
+	plate: Frame,
+	count: TextLabel,
+	have: number,
+	full: boolean,
+	pop: Motion.Spring,
+}
 
-local WORDS, BAR, GAP = 25, 25, 3
+local TILE, GAP, EDGE = 52, 4, 13
+local MORE = 34
 local Goods = {}
+Goods.TALL = 84
+Goods.WIDE = EDGE * 2 + 2 * (TILE + GAP) + 116 -- on a phone, which shows two and says less
 
-function Goods.mount(trove: Trove.Trove, wide: number, tall: number): Goods
+function Goods.mount(trove: Trove.Trove): Goods
+	local compact = View.compact
+	local shownMost = if compact then 2 else 4
+	local TELLS = if compact then 116 else 178
+	local level = "ok"
 	local root, body = Ui.pressable({
 		Name = "Goods",
-		Size = UDim2.fromOffset(wide, tall),
+		Size = UDim2.fromOffset(Goods.WIDE, Goods.TALL),
 		Visible = false,
 	}, function()
 		local stash = Facts.stash(State.me)
@@ -31,22 +50,34 @@ function Goods.mount(trove: Trove.Trove, wide: number, tall: number): Goods
 			Bridge.toast:Fire("info", `Your goods are worth {worth} Sugar. Tap Sell to go to the Market Log!`)
 			return
 		end
-		local more = Facts.raises(State.me, "goods.carry")
-		Bridge.toast:Fire(
-			"info",
-			`Tap Sell to go to the Market Log. {if more then `Learn {more.name}` else "Dig more foragers"} to have room for more!`
-		)
+		Market.go("sell") -- no room for more: straight to where they are sold
 	end)
-	local top = (tall - WORDS - GAP - BAR) / 2 - 2
-	Marks.at("sugar", 20, { Position = UDim2.fromOffset(0, top + 2), Parent = body })
-	local worth = Ui.fit("", 20, {
-		Name = "Worth",
-		Position = UDim2.fromOffset(26, top),
-		Size = UDim2.new(1, -26, 0, WORDS),
-		TextColor3 = Theme.light,
+	-- the brightest card there is: this is what all the digging is for
+	local TONE = Theme.tones.honey
+	local ground = HudParts.card(body, TONE.face)
+	local shelf = Ui.frame({
+		Name = "Shelf",
+		Position = UDim2.fromOffset(EDGE, 12),
+		Size = UDim2.new(1, -EDGE * 2, 0, TILE),
+		ZIndex = 2,
 		Parent = body,
+	}, { Ui.list("x", GAP) })
+	local more = Ui.label("", 22, { -- "+3" kinds that found no place
+		Name = "More",
+		LayoutOrder = 99,
+		Size = UDim2.fromOffset(MORE - GAP, TILE),
+		TextColor3 = Theme.ink,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextTruncate = Enum.TextTruncate.None,
+		Visible = false,
+		Parent = shelf,
 	})
-	local held = Ui.fit("", 19, {
+	local worth = Ui.fit("", 23, {
+		Name = "Worth",
+		Size = UDim2.new(1, 0, 0, 25),
+		TextColor3 = Theme.ink,
+	})
+	local held = Ui.fit("", 20, {
 		Name = "Held",
 		Position = UDim2.fromOffset(4, 0),
 		Size = UDim2.new(1, -8, 1, 0),
@@ -54,30 +85,129 @@ function Goods.mount(trove: Trove.Trove, wide: number, tall: number): Goods
 		ZIndex = 3,
 	}, 2)
 	local fill = Ui.frame({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.clay })
+	Motion.stripes(fill, Theme.amber)
 	local size = Instance.new("UIScale")
 	Ui.frame({
-		Name = "Stores",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, top + WORDS + GAP + BAR / 2),
-		Size = UDim2.new(1, 0, 0, BAR),
-		BackgroundColor3 = Theme.paperEdge,
-		Parent = body,
-	}, { fill :: any, held, size })
+		Name = "Tells",
+		LayoutOrder = 100,
+		Size = UDim2.fromOffset(TELLS, TILE),
+		Parent = shelf,
+	}, {
+		worth :: GuiObject,
+		Ui.frame({
+			Name = "Stores",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 1),
+			Size = UDim2.new(1, 0, 0, 25),
+			BackgroundColor3 = Theme.ink,
+		}, { fill :: any, held, size }),
+	})
+	-- Full: the whole card turns red and beats until something is sold.
+	local beat = Instance.new("UIScale")
+	beat.Parent = body
+	Motion.add(ground, function(t)
+		beat.Scale = if level == "ok"
+			then 1
+			else 1 + (if level == "full" then 0.045 else 0.02) * math.max(0, math.sin(t * 5))
+	end)
 	local pop = Motion.spring(fill, 1, 3, 0.35, function(value)
 		size.Scale = math.max(0.6, value)
 	end)
 
+	local slots: { [string]: Slot } = {}
+	local function newSlot(def: Types.MaterialDef): Slot
+		local plate = Ui.slab(TONE.lip, 5)
+		local count = Ui.fit("", 19, {
+			Name = "Count",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, 1),
+			Size = UDim2.new(1, -2, 0, 21),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 5,
+		}, 2.5)
+		local scale = Instance.new("UIScale")
+		local tile = Ui.frame({
+			Name = def.id,
+			LayoutOrder = -def.order,
+			Size = UDim2.fromOffset(TILE, TILE),
+			Parent = shelf,
+		}, {
+			scale :: any,
+			plate,
+			Icons.view("m:" .. def.id, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.4),
+				Size = UDim2.fromScale(0.82, 0.82),
+				ZIndex = 3,
+			}),
+			count,
+		})
+		return {
+			root = tile,
+			plate = plate,
+			count = count,
+			have = 0,
+			full = false,
+			pop = Motion.spring(tile, 1, 3, 0.35, function(value)
+				scale.Scale = math.max(0.6, value)
+			end),
+		}
+	end
+
 	local wanted, any = false, false
-	local level = "ok"
 	local dirty = true
 	local function paint()
 		dirty = false
-		any = #Facts.goods(State.me) > 0
+		local list = Facts.goods(State.me)
+		any = #list > 0
+		local shown: { [string]: boolean } = {}
+		for i, def in list do
+			if i > shownMost then
+				break
+			end
+			shown[def.id] = true
+			local slot = slots[def.id] or newSlot(def)
+			slots[def.id] = slot
+			local have = State.me.materials[def.id]
+			local full = Facts.carried(State.me, def.id).level == "full"
+			if have ~= slot.have or full ~= slot.full then
+				slot.count.Text = if full then "FULL" else Format.short(have)
+				slot.plate.BackgroundColor3 = if full then Theme.rust else TONE.lip
+				if have > slot.have or full and not slot.full then
+					slot.pop.kick(4)
+				end
+				slot.have, slot.full = have, full
+			end
+		end
+		for id, slot in slots do
+			if not shown[id] then
+				slot.root:Destroy()
+				slots[id] = nil
+			end
+		end
+		local extra = #list - shownMost
+		more.Visible = extra > 0 and not compact
+		more.Text = `+{extra}`
+		root.Size = UDim2.fromOffset(
+			EDGE * 2 + math.min(#list, shownMost) * (TILE + GAP) + (if more.Visible then MORE else 0) + TELLS,
+			Goods.TALL
+		)
+
 		local stash = Facts.stash(State.me)
 		held.Text = stash.text
-		worth.Text = `Goods worth {Format.short(Facts.stockValue(State.me, State.world.market.prices))}`
+		worth.Text = `{if compact then "Worth" else "Goods worth"} {Format.short(
+			Facts.stockValue(State.me, State.world.market.prices)
+		)}`
 		fill.Size = UDim2.fromScale(math.clamp(stash.share, 0, 1), 1)
-		fill.BackgroundColor3 = if stash.level == "ok" then Theme.clay else Theme.level[stash.level]
+		local full = stash.level == "full"
+		local tone = if full then Theme.tones.berry else TONE
+		ground.BackgroundColor3 = tone.face
+		fill.BackgroundColor3 = if full
+			then tone.lip
+			elseif stash.level == "near" then Theme.rust
+			else Theme.clay
+		local ink = if full then Theme.light else Theme.ink
+		worth.TextColor3, more.TextColor3 = ink, ink
 		if stash.level ~= level then
 			if stash.level ~= "ok" then
 				pop.kick(4)

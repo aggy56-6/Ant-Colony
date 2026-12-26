@@ -408,9 +408,9 @@ function Motion.flame(target: GuiObject, tall: number, color: Color3): Frame
 end
 
 -- A sweep every few seconds, for the button we want pressed.
-function Motion.glint(target: GuiObject, every: number?)
+function Motion.glint(target: GuiObject, every: number?, strength: number?)
 	local period = every or 3.4
-	local f, g = overlay(target, 0.4)
+	local f, g = overlay(target, strength or 0.4)
 	local late = math.random() * period
 	f.Visible = false
 	Motion.add(f, function(t)
@@ -568,6 +568,12 @@ function Motion.burst(target: GuiObject, color: Color3)
 	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	ring.LineJoinMode = Enum.LineJoinMode.Bevel
 	ring.Parent = holder
+	if target:GetAttribute("Round") then
+		ring.LineJoinMode = Enum.LineJoinMode.Round
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = holder
+	end
 	local sparks: { Frame } = {}
 	for i = 1, 8 do
 		local f = Instance.new("Frame")

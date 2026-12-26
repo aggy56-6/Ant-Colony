@@ -11,6 +11,7 @@ local Sky = require(Shared.Models.World.Sky)
 local Kit = require(Shared.Models.Kit)
 
 local BLEND = 5 -- seconds
+local INSTANT = 0.03 -- still a tween, so that it ends one that is running
 local NIGHTFALL = 9 -- the same between day and night, slow enough to watch
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
@@ -287,7 +288,11 @@ end
 
 local offset = CFrame.new()
 local emitters: { ParticleEmitter } = {}
+local lent = false -- somewhere without weather
 local function dress(kind: Sky.Particles)
+	if lent then
+		return
+	end
 	for _, old in emitters do
 		old.Enabled = false -- let what is in the air land
 		task.delay(old.Lifetime.Max, function()
@@ -318,7 +323,10 @@ local function glide(inst: Instance, seconds: number, goal: { [string]: any })
 	end
 end
 
-local function apply(sky: Sky.Sky, seconds: number)
+local function apply(sky: Sky.Sky, seconds: number, borrowed: boolean?)
+	if lent and not borrowed then
+		return
+	end
 	glide(Lighting, seconds, {
 		ClockTime = sky.clock,
 		Brightness = sky.brightness,
@@ -379,6 +387,34 @@ function Weather.current(): Sky.Sky
 	return current
 end
 
+-- For a place of its own, like the burrow of a game: its light at once, no weather, and darkness from `near` to `far`
+-- studs. The yard's weather goes on unseen; nil brings it back as it is by then.
+local clear = { color = Color3.new(), near = 0, far = 100000 }
+function Weather.lend(sky: Sky.Sky?, dark: Color3?, near: number?, far: number?)
+	if not air then
+		return
+	elseif sky then
+		if not lent then
+			clear = { color = Lighting.FogColor, near = Lighting.FogStart, far = Lighting.FogEnd }
+			for _, e in emitters do
+				e.Enabled = false
+				e:Clear()
+			end
+			lent = true
+			(air :: any).Parent = nil -- while there is an Atmosphere, Roblox leaves out the fog
+			apply(sky, INSTANT, true)
+		end
+		Lighting.FogColor = dark or Color3.new()
+		Lighting.FogStart, Lighting.FogEnd = near or 60, far or 100
+	elseif lent then
+		lent = false
+		Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = clear.color, clear.near, clear.far
+		air.Parent = Lighting
+		apply(current, INSTANT)
+		dress(current.particles)
+	end
+end
+
 -- Clouds are ordinary parts of the yard, so they arrive with it.
 function Weather.addClouds(model: Instance)
 	local function add(child: Instance)
@@ -431,7 +467,7 @@ function Weather.Start(parent: Instance)
 		while true do
 			task.wait(rng:NextNumber(9, 22))
 			-- one soft swell, never a strobe
-			if current.lightning and not GuiService.ReducedMotionEnabled then
+			if current.lightning and not lent and not GuiService.ReducedMotionEnabled then
 				glide(grade, 0.12, { Brightness = 0.16 })
 				task.wait(0.14)
 				glide(grade, 0.7, { Brightness = 0 })

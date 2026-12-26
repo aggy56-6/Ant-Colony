@@ -1,4 +1,4 @@
-// node tools/preview/render.mjs in.json out.png [--cols N] [--cell 420] [--view iso|front|top|side|x,y,z] [--single] [--sky #hex] [--look x,y,z] [--fov 35] [--ground 0] [--w 1280 --h 800] [--fog #hex,density] [--sun #hex,strength] [--tint #hex]
+// node tools/preview/render.mjs in.json out.png [--cols N] [--cell 420] [--view iso|front|top|side|x,y,z] [--single] [--sky #hex] [--look x,y,z] [--fov 35] [--ground 0] [--w 1280 --h 800] [--fog #hex,density] [--haze #hex,start,end] [--sun #hex,strength] [--tint #hex]
 // Contact sheet of every model in the export (or one big shot with --single). Approximates Roblox's look; not exact lighting.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -63,6 +63,7 @@ for (const [n, model] of list.entries()) {
   const [ray, force] = (opt.sun ?? "#fff1d6,1").split(",");
   scene.add(opt.sun ? new T.HemisphereLight(ray, 0x6b4a25, 1.5 * force) : new T.HemisphereLight(0xdfefff, 0x6b5a45, 1.5));
   if (opt.fog) scene.fog = new T.FogExp2(opt.fog.split(",")[0], +opt.fog.split(",")[1]);
+  if (opt.haze) scene.fog = new T.Fog(opt.haze.split(",")[0], +opt.haze.split(",")[1], +opt.haze.split(",")[2]);
   const box = build(model, scene); if (box.isEmpty()) box.set(new T.Vector3(-1,0,-1), new T.Vector3(1,1,1));
   const center = box.getCenter(new T.Vector3()), r = box.getBoundingSphere(new T.Sphere()).radius;
   const sun = new T.DirectionalLight(ray, 2.6 * force); sun.position.copy(center).add(new T.Vector3(-.6,1.2,-.5).multiplyScalar(r*3)); sun.target.position.copy(center);

@@ -81,11 +81,11 @@ special({ id = "rainbow_falls", name = "Rainbow Falls", rarity = "Mythic", cost 
 	desc = "All your foragers, everywhere, work 20% faster.", modifiers = { { stat = "forage.rate", op = "pct", value = 0.2 } } })
 -- upgraded foragers, made in the Tinker Burrow. They keep the crew of what they are made of
 special({ id = "golden_vault", name = "Golden Honeypot Vault", rarity = "Legendary", cost = 0, buildTime = 3600, size = { 8, 8 }, shop = false,
-	desc = "Triple the honey.", material = "honey", rate = 18, jobs = 33 })
+	desc = "Triple the honey.", material = "honey", rate = 18, jobs = 40 })
 special({ id = "royal_vat", name = "Imperial Jelly Vat", rarity = "Mythic", cost = 0, buildTime = 7200, size = { 9, 8 }, shop = false,
-	desc = "Twice the jelly.", material = "jelly", rate = 24, jobs = 81 })
+	desc = "Twice the jelly.", material = "jelly", rate = 24, jobs = 120 })
 special({ id = "grand_archive", name = "Grand Spore Archive", rarity = "Mythic", cost = 0, buildTime = 9000, size = { 9, 9 }, shop = false,
-	desc = "Twice the spores.", material = "spores", rate = 32, jobs = 101 })
+	desc = "Twice the spores.", material = "spores", rate = 32, jobs = 160 })
 
 decor("clover", "Clover Patch", 200, 2, 2, "Might have four leaves.")
 decor("dirt_path", "Dirt Path", 200, 2, 2, "Pressed flat by many small feet.")

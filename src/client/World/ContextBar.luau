@@ -5,6 +5,7 @@ local Client = script.Parent.Parent
 local Ui = require(Client.UI.Ui)
 local Cards = require(Client.UI.Cards)
 local Guide = require(Client.UI.Guide)
+local Marks = require(Client.UI.Marks)
 local Theme = require(Client.UI.Theme)
 local View = require(Client.UI.View)
 local Pointer = require(script.Parent.Pointer)
@@ -22,10 +23,17 @@ export type Action = {
 
 local ABOVE_HOTBAR, LOW = 132, 26
 local ContextBar = {}
-type Entry = { owner: string, text: string, actions: { Action }, low: boolean?, rarity: string? }
+type Entry = {
+	owner: string,
+	text: string,
+	actions: { Action },
+	low: boolean?,
+	rarity: string?,
+	count: string?,
+}
 local stack: { Entry } = {} -- a mode entered from the overhead view covers its bar, then gives it back
 local gui: ScreenGui? = nil
-local title: TextLabel? = nil
+local title: TextLabel?, tally: TextLabel? = nil, nil
 local kind = ""
 
 function ContextBar.setTitle(owner: string, text: string)
@@ -36,11 +44,20 @@ function ContextBar.setTitle(owner: string, text: string)
 	end
 end
 
+-- How many soldiers are left, on a card of its own before the words.
+function ContextBar.setCount(owner: string, count: string)
+	local top = stack[#stack]
+	if top and top.owner == owner and top.count and tally then
+		top.count = count
+		tally.Text = count
+	end
+end
+
 local function render()
 	if gui then
 		gui:Destroy()
 	end
-	gui, title = nil, nil
+	gui, title, tally = nil, nil, nil
 	local top = stack[#stack]
 	if not top then
 		return
@@ -95,6 +112,23 @@ local function render()
 			Size = UDim2.new(),
 		}, { Ui.list("x", 0), pill :: any, word })
 	end
+	if top.count then
+		local card, number = Ui.pill(top.count, 24, Theme.clay, { LayoutOrder = 1 })
+		local pad = card:FindFirstChildWhichIsA("UIPadding") :: UIPadding
+		pad.PaddingLeft = UDim.new(0, 40)
+		Marks.at("soldier", 24, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, -31, 0.5, 0),
+			Parent = card,
+		})
+		tally = number
+		pill.LayoutOrder = 2
+		pill = Ui.frame({
+			LayoutOrder = 1,
+			AutomaticSize = Enum.AutomaticSize.XY,
+			Size = UDim2.new(),
+		}, { Ui.list("x", 6, { VerticalAlignment = Enum.VerticalAlignment.Center }), card, pill :: any })
+	end
 	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, if top.low then -LOW else -ABOVE_HOTBAR),
@@ -134,14 +168,24 @@ function ContextBar.hide(owner: string)
 end
 
 -- `low`: the hotbar is hidden meanwhile, so its place is free. `rarity`: of the building it is about.
-function ContextBar.show(owner: string, text: string, actions: { Action }, low: boolean?, rarity: string?)
+function ContextBar.show(
+	owner: string,
+	text: string,
+	actions: { Action },
+	low: boolean?,
+	rarity: string?,
+	count: string?
+)
 	for i, entry in stack do
 		if entry.owner == owner then
 			table.remove(stack, i)
 			break
 		end
 	end
-	table.insert(stack, { owner = owner, text = text, actions = actions, low = low, rarity = rarity })
+	table.insert(
+		stack,
+		{ owner = owner, text = text, actions = actions, low = low, rarity = rarity, count = count }
+	)
 	render()
 end
 return ContextBar

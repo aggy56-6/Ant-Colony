@@ -20,9 +20,11 @@ local Trove = require(Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
+local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
+local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -194,6 +196,8 @@ function Loot.tile(
 	if def then
 		local floor = tile:FindFirstChild("Floor", true) :: Frame
 		local size = math.max(17, View.least)
+		local kind = Kinds.of(def).name
+		local both = (TextFit.width(def.rarity, size) + TextFit.width(kind, size)) / TextFit.WIDE + 10
 		floor.Size = UDim2.new(1, 0, 0, size + 6)
 		Ui.fit(def.rarity, size, {
 			Name = "Rarity",
@@ -203,6 +207,17 @@ function Loot.tile(
 			ZIndex = 5,
 			Parent = tile,
 		})
+		if both <= width - 22 then -- the kind across from it, on tiles wide enough for two words
+			Ui.fit(kind, size, {
+				Name = "Kind",
+				Position = UDim2.fromOffset(11, 6 + (floor.Parent :: Frame).Size.Y.Offset - size - 3),
+				Size = UDim2.fromOffset(width - 22, size + 4),
+				TextColor3 = Theme.label,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				ZIndex = 5,
+				Parent = tile,
+			})
+		end
 		local picture = (tile:FindFirstChild("Picture") :: any) :: GuiObject
 		picture.Position -= UDim2.fromOffset(0, size - 4)
 		picture.Size -= UDim2.fromOffset(size - 4, size - 4)
@@ -320,17 +335,16 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 	local gridTall = rows * (tall + GAP)
 	local tomorrow = what.tomorrow
 	local trove = Trove.new()
-	local body, footer, close = Popups.dialog(
+	local best = cells[1]
+	local inks: Art.Inks = if best.def then best.def.rarity else "Legendary"
+	local body, footer, close, ink = Popups.dialog(
 		layer,
 		what.title,
 		what.icon,
 		gridAt + gridTall + (if tomorrow then TEASER + 14 else 0),
 		nil,
-		{ width = 720 }
+		{ width = 720, print = inks, at = Vector2.new(0.5, 0.3), spin = 0.012 }
 	)
-	local best = cells[1]
-	local inks: Art.Inks = if best.def then best.def.rarity else "Legendary"
-	local ink = Art.paper(body, inks, Vector2.new(0.5, 0.3), 0.012)
 	Ui.fit(what.intro, 23, {
 		TextColor3 = ink,
 		Size = UDim2.new(1, 0, 0, 27),

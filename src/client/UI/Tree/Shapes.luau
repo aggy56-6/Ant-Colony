@@ -45,17 +45,6 @@ local function disc(parent: Instance, x: number, y: number, d: number): Frame
 	}, { Ui.round() })
 end
 
--- A square with its corners cut off, `d` across.
-local function cut(parent: Instance, x: number, y: number, d: number): (Frame, Frame)
-	local slab = Ui.slab(Theme.white, math.floor(d * 0.17))
-	local holder = Ui.frame({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, x, 0.5, y),
-		Size = UDim2.fromOffset(d, d),
-		Parent = parent,
-	}, { slab })
-	return holder, slab
-end
 local function block(parent: Instance, x: number, y: number, d: number): Frame
 	return Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -163,6 +152,5 @@ function Shapes.plate(kind: string, radius: number, big: boolean, grow: number, 
 	}
 end
 Shapes.disc = disc -- for light only
-Shapes.cut = cut
 Shapes.block = block
 return Shapes

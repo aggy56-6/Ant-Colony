@@ -14,6 +14,7 @@ local Format = require(Shared.Util.Format)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
 local Icons = require(UI.Icons)
+local Kinds = require(UI.Kinds)
 local Loot = require(UI.Loot)
 local Passes = require(UI.Passes)
 local Store = require(UI.Store)
@@ -66,13 +67,16 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		ZIndex = 4,
 		Parent = card,
 	})
-	Ui.label(def.rarity, if compact then 21 else 17, {
-		TextColor3 = Cards.on(Cards.tint(def.rarity)),
-		Position = UDim2.fromOffset(14, 11),
-		Size = UDim2.fromOffset(LEFT / 2, 24),
+	Cards.tag(def.rarity, if compact then 21 else 17, Cards.tint(def.rarity), {
+		Position = UDim2.fromOffset(10, 9),
 		ZIndex = 5,
 		Parent = card,
 	})
+	Kinds.tag(
+		def,
+		LEFT - 20,
+		{ Position = UDim2.fromOffset(10, if compact then 38 else 34), ZIndex = 5, Parent = card }
+	)
 	Ui.fit(star.text, 26, {
 		Position = UDim2.fromOffset(12, HEIGHT - LOW + 2),
 		Size = UDim2.fromOffset(LEFT - 24, 32),
@@ -81,11 +85,9 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		Parent = card,
 	})
 	if (star.count or 1) > 1 then
-		Ui.label(`x{star.count}`, 24, {
+		Cards.tag(`x{star.count}`, 24, Cards.tint(def.rarity), {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromOffset(LEFT - 16, 11),
-			Size = UDim2.fromOffset(60, 28),
-			TextXAlignment = Enum.TextXAlignment.Right,
+			Position = UDim2.fromOffset(LEFT - 10, 9),
 			ZIndex = 5,
 			Parent = card,
 		})
@@ -135,18 +137,23 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 			{ Position = UDim2.fromOffset(X + (i - 1) * (cellWidth + GAP), 54), Parent = card }
 		)
 		local function corner(text: string, right: boolean)
-			Ui.label(text, 16, {
+			Cards.tag(text, 16, cell.color, {
 				AnchorPoint = Vector2.new(if right then 1 else 0, 0),
-				Position = UDim2.new(if right then 1 else 0, if right then -9 else 9, 0, 6),
-				Size = UDim2.new(1, -18, 0, 20),
-				TextColor3 = Cards.on(cell.color),
-				TextXAlignment = if right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
+				Position = UDim2.new(if right then 1 else 0, if right then -6 else 6, 0, 6),
 				ZIndex = 5,
 				Parent = tile,
 			})
 		end
 		if cell.def then
 			corner(cell.def.rarity, false)
+			if cellWidth >= 96 then
+				Kinds.tag(
+					cell.def,
+					cellWidth - 12,
+					{ Position = UDim2.fromOffset(6, 28), ZIndex = 5, Parent = tile },
+					true
+				)
+			end
 		end
 		if (cell.count or 1) > 1 then
 			corner(`x{cell.count}`, true)
@@ -377,7 +384,7 @@ end
 
 local function build(ctx: Window.Context)
 	if ctx.tab == "passes" then
-		Passes.build(ctx)
+		Passes.build(ctx, "HONEY POT")
 		return
 	elseif ctx.tab == "sugar" or ctx.tab == "amber" then
 		packs(ctx, ctx.tab)

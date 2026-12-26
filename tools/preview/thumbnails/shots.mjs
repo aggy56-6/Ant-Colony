@@ -3,6 +3,15 @@
 // shift: moves the picture without turning the camera, in frames (0.3 = the middle lands 30 % further left).
 const BLUE = ["#1f8dff", "#7fd0ff", "#d8f3ff"], INK = "#160d12";
 export const shots = {
+  // icons, round 1: put together by icons.mjs
+  facepoor: { set: "facepoor", shift: [0, .045], eye: [0, 2, -9.2], look: [0, 2.35, -1], fov: 27, span: 8, sun: [.5, 1, -.9], sky: BLUE, sat: 1.1, rim: { "*": ["#cfe4ff", .6] }, outline: { hero: [.05, INK] }, cut: ["hero"], size: [1024, 1024] },
+  facerich: { set: "facerich", shift: [0, .045], eye: [0, 2, -9.2], look: [0, 2.35, -1], fov: 27, span: 8, sun: [.5, 1, -.9], sky: BLUE, sat: 1.3, exposure: 1.08, rim: { "*": ["#fff0a0", 1] }, outline: { hero: [.05, INK] }, cut: ["hero"], size: [1024, 1024] },
+  lunch: { set: "lunch", eye: [0, 3, -12], look: [0, 3.5, -1], fov: 25.5, front: 1.2, span: 10, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#fff0b0", .6] }, outline: { hero: [.05, INK], food: [.05, INK] }, cut: ["hero", "food"], size: [1024, 1024] },
+  burst: { set: "burst", eye: [0, 48, -170], look: [0, 50, 0], fov: 33, span: 80, sun: [.7, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.08, rim: { "*": ["#ffe9b2", .5] }, outline: { hero: [.6, INK], mound: [.5, INK], clods: [.6, INK] }, cut: ["hero", "mound", "clods"], size: [1024, 1024] },
+  // icons, round 2
+  haul: { set: "haul", eye: [0, 4.6, -18], look: [0, 4.4, 0], fov: 32, span: 12, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#fff0b0", .7] }, outline: { hero: [.06, INK] }, cut: ["hero"], size: [1024, 1024] },
+  column: { set: "column", eye: [0, 5, -16], look: [0, 3.2, 0], fov: 33, span: 16, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#ffe9b2", .8] }, outline: { hero: [.06, INK], army: [.05, INK] }, cut: ["hero", "army"], size: [1024, 1024] },
+  giant: { set: "giant", eye: [0, 4.2, -18], look: [0, 3.4, 0], fov: 33, span: 14, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#fff0b0", .7] }, outline: { giant: [.07, INK], tiny: [.04, INK] }, cut: ["giant", "tiny"], size: [1024, 1024] },
   // round 7. climb, poor and hive show sets of round 2 again, with the ground as a cut-out
   climb: { set: "rarity", eye: [0, 14, -68], look: [-7, 20, 0], fov: 41, span: 60, sun: [.6, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.06,
     outline: { titan: [.14, INK], cast: [.09, INK], steps: [.14, INK] }, rim: { titan: ["#ffe9b2", .8], "*": ["#ffe9b2", .5] }, omit: ["ground", "grass", "sky"], cut: ["titan", "cast", "steps"] },

@@ -17,8 +17,8 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
-local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
+local Kinds = require(UI.Kinds)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
@@ -74,6 +74,8 @@ local function build(ctx: Window.Context)
 			Position = UDim2.new(0, left, 1, -8),
 			Size = UDim2.new(1, -left - 164, 0, 34),
 		}, 20)
+		local count = bar.root:FindFirstChildWhichIsA("TextLabel") :: TextLabel
+		count.TextColor3 = Theme.light
 		local open = i <= State.me.derived.craftSlots
 		local card = Ui.frame({
 			LayoutOrder = i,
@@ -154,6 +156,7 @@ local function build(ctx: Window.Context)
 		end
 		most = math.max(most, n)
 	end
+	local DOES = if View.compact then 27 else 23 -- what it is good for
 	local list = Ui.scroll({
 		Position = UDim2.fromOffset(0, benchHeight + 14),
 		Size = UDim2.new(1, 0, 1, -benchHeight - 14),
@@ -172,24 +175,30 @@ local function build(ctx: Window.Context)
 			word = def.rarity,
 			name = recipe.name,
 			line = "", -- what it takes stands there
-			lines = most * LINE + 4,
+			lines = DOES + most * LINE + 4,
 			width = cell,
 			height = height,
 			order = i,
 		})
 		card.setCorner(Format.time(recipe.time))
-		card.setFloor(
-			if def.material then `{Format.short(Facts.earns(def))} Sugar/min` else Cards.line(def, true)
-		)
+		card.setFloor(if def.material then Cards.floor(def) else Kinds.of(def).name)
 		card.root.Parent = list
 		local needs = Ui.frame({
 			Name = "Needs",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 0, 1, -View.touch - 7),
-			Size = UDim2.new(1, 0, 0, most * LINE + 4),
+			Size = UDim2.new(1, 0, 0, DOES + most * LINE + 4),
 			ZIndex = 3,
 			Parent = card.root,
-		}, { Ui.list("y", 0) })
+		}, {
+			Ui.list("y", 0),
+			Ui.fit(def.desc, if View.compact then 23 else 18, {
+				Name = "Does",
+				LayoutOrder = -1,
+				Size = UDim2.new(1, -4, 0, DOES),
+				TextColor3 = Theme.tones.honey.light,
+			}),
+		})
 		local function need(
 			id: string,
 			amount: number,

@@ -49,7 +49,7 @@ In `docs/thumbnails/round-6/`: cut block letters, the banded sun and dark ground
 
 ## Round 7: the first four again, in the new style
 
-In `docs/thumbnails/round-7/`: Common to Titan and +2/s to +4.16B/s keep their old scenes with the new background, letters and arrow. "Grow your colony!" is rebuilt. "Attack!" is new: the game's own Acorn Camp from above, with the ants larger and more strongly tinted than in the game so that the two sides read at a small size. The bar on top and the splinters are drawn on.
+In `docs/thumbnails/round-7/`: Common to Titan and +2/s to +4.16B/s keep their old scenes with the new background, letters and arrow. "Grow your colony!" is rebuilt, by day (`r7-2-grow`) and all in earth colours (`r7-2-grow-earth`): sky, hills and ground of one picture must belong together, an orange sky over a green lawn did not. "Attack!" is new: the game's own Acorn Camp from above, with the ants larger and more strongly tinted than in the game so that the two sides read at a small size. The bar on top and the splinters are drawn on.
 
 ## What they are built on
 

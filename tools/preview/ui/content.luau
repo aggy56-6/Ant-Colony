@@ -131,7 +131,8 @@ local function flat(w, boxes)
 			x, y, tall = 10, y + tall + 10, 0
 		end
 		local box = new("Frame")
-		box.BackgroundTransparency = 1
+		box.BackgroundTransparency = if b[4] then 0 else 1
+		box.BackgroundColor3 = b[4] or roblox.Color3.new()
 		box.Size = roblox.UDim2.fromOffset(b[1], b[2])
 		box.Position = roblox.UDim2.fromOffset(x, y)
 		b[3](box)
@@ -647,7 +648,12 @@ return {
 				local part = new("Part")
 				part.Parent = w.h:service("Workspace")
 				Boards[name](part)
-				table.insert(boxes, { size[1], size[2], contents(part:FindFirstChild("Face")) })
+				table.insert(boxes, {
+					size[1],
+					size[2],
+					contents(part:FindFirstChild("Face")),
+					roblox.Color3.fromRGB(70, 52, 44), -- as in Models/World/Market
+				})
 			end
 			flat(w, boxes)
 		end,

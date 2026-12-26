@@ -104,7 +104,9 @@ local function walk(page: Frame, width: number, ground: number): () -> ()
 		small.Position = UDim2.fromOffset(words + 2, ground * 0.28 + 74)
 		local ready = Prestige.ready(me)
 		big.Text = if ready then "It's time!" else Format.short(math.min(earned, need))
-		small.Text = if ready then `{Format.short(need)} Sugar earned` else `of {Format.short(need)} Sugar`
+		small.Text = if ready
+			then `You sold goods for {Format.short(need)} Sugar`
+			else `of {Format.short(need)} Sugar from goods sold ({math.floor(share * 100)}%)`
 		crew.Visible = late
 		for i, one in crew:GetChildren() do
 			(one :: GuiObject).Visible = ready or i <= 2
@@ -320,10 +322,10 @@ local function roadmap(page: Frame, width: number, height: number)
 				BackgroundColor3 = Theme.ink,
 				Parent = card,
 			}, {
-				Ui.frame({ Size = UDim2.fromScale(share, 1), BackgroundColor3 = Theme.clay }),
+				Ui.frame({ Size = UDim2.fromScale(share, 1), BackgroundColor3 = Theme.rust }),
 			})
 			Ui.fit(
-				`{Format.short(math.min(Prestige.earned(State.me), need))} of {Format.short(need)} Sugar`,
+				`{Format.short(math.min(Prestige.earned(State.me), need))} of {Format.short(need)} from goods sold`,
 				24,
 				{
 					Position = UDim2.fromOffset(8, 2),
@@ -336,7 +338,7 @@ local function roadmap(page: Frame, width: number, height: number)
 			)
 		else
 			foot.TextColor3 = if done then Theme.good else Theme.textDim
-			Ui.fit(if done then "Yours" else `{Format.short(need)} Sugar`, 24, foot)
+			Ui.fit(if done then "Yours" else `Sell goods for {Format.short(need)}`, 24, foot)
 		end
 	end
 	Ui.fit("Keep going! Every prestige after 10 makes your boosts better.", 26, {
@@ -395,7 +397,7 @@ local function changes(page: Frame, y: number, width: number, height: number, pi
 		Ui.fit(name, 31, {
 			Position = UDim2.fromOffset(12, 4),
 			Size = UDim2.new(1, -24, 0, HEAD - 16),
-			TextColor3 = Theme.tones[tone].light,
+			TextColor3 = Theme.light,
 			ZIndex = 2,
 			Parent = card,
 		})

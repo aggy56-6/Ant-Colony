@@ -28,7 +28,8 @@ function MutationTable.height(): number
 	return (#Mutations.list + 1) * (rowHeight() + GAP) - GAP
 end
 
-function MutationTable.new(props: Ui.Props): Frame
+-- `heads` is the colour of its heading, which stands straight on what is behind the table.
+function MutationTable.new(props: Ui.Props, heads: Color3?): Frame
 	local tall = rowHeight()
 	local root = Ui.frame({ Name = "Mutations", Size = UDim2.new(1, 0, 0, MutationTable.height()) })
 	local function row(n: number, texts: { string }, color: Color3?)
@@ -47,7 +48,7 @@ function MutationTable.new(props: Ui.Props): Frame
 			Ui.fit(text, if color then 22 else 19, {
 				Position = UDim2.new(x, if i == 1 then 20 else 8, 0, 3),
 				Size = UDim2.new(COLUMNS[i], if i == 1 then -22 else -10, 1, -6),
-				TextColor3 = if color then Theme.light else Theme.textDim,
+				TextColor3 = if color then Theme.light else heads or Theme.textDim,
 				TextXAlignment = if i == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
 				Parent = holder,
 			})
@@ -76,20 +77,22 @@ function MutationTable.explain(layer: Instance): () -> ()
 	local width = if View.compact then 720 else 640
 	local top = 12
 	local height = top + #lines * (tall + 6) + MutationTable.height() + 8
-	local body, footer, close = Popups.dialog(layer, "Mutations", "craft", height, nil, { width = width })
+	local body, footer, close, ink =
+		Popups.dialog(layer, "Mutations", "craft", height, nil, { width = width })
 	for i, line in lines do
 		local y = top + (i - 1) * (tall + 6) + (if i > 1 then MutationTable.height() + 8 else 0)
 		Icons.at(line[1], 34, { Position = UDim2.fromOffset(0, y + tall / 2 - 17), Parent = body })
 		Ui.fit(line[2], 23, {
 			FontFace = Theme.body,
+			TextColor3 = ink,
 			Position = UDim2.fromOffset(44, y),
 			Size = UDim2.new(1, -44, 0, tall),
 			Parent = body,
 		})
 	end
-	MutationTable.new({ Position = UDim2.fromOffset(0, top + tall + 6), Parent = body })
+	MutationTable.new({ Position = UDim2.fromOffset(0, top + tall + 6), Parent = body }, ink)
 	Popups.selectOnGamepad(
-		Ui.button("Got it!", "leaf", { Size = UDim2.fromOffset(240, View.touch), Parent = footer }, close)
+		Ui.button("Got it!", "print", { Size = UDim2.fromOffset(240, View.touch), Parent = footer }, close)
 	)
 	return close
 end

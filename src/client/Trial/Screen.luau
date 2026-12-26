@@ -542,9 +542,8 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 	local function paused()
 		clear()
 		again = paused
-		local body, footer, close = Popups.dialog(root, "Taking a breath", "clock", 74)
+		local body, footer, close, ink = Popups.dialog(root, "Taking a breath", "clock", 74)
 		closePanel = close
-		local ink = Art.paper(body, "Legendary")
 		Ui.body("If you leave now, you still get the Amber for your wave.", 26, {
 			Size = UDim2.fromScale(1, 1),
 			TextColor3 = ink,
@@ -569,9 +568,12 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		local counted = false
 		local function show()
 			local title = if o.record and o.score > 0 then "New record!" else "Well fought!"
-			local body, footer, close = Popups.dialog(root, title, "mandibles", 262, nil, { width = 640 })
+			local body, footer, close, ink = Popups.dialog(root, title, "mandibles", 262, nil, {
+				width = 640,
+				at = Vector2.new(0.5, 0.35),
+				spin = 0.012,
+			})
 			closePanel = close
-			local ink = Art.paper(body, "Legendary", Vector2.new(0.5, 0.35), 0.012)
 			local line = Ui.fit(`Wave {o.wave}   ·   {o.kills} beaten   ·   {Format.time(o.seconds)}`, 26, {
 				Position = UDim2.fromOffset(0, 0),
 				Size = UDim2.new(1, 0, 0, 32),
@@ -622,7 +624,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 				TextXAlignment = Enum.TextXAlignment.Center,
 				Parent = body,
 			})
-			dim.TextColor3 = Theme.labelRed
+			dim.TextColor3 = ink
 			if counted then
 				score.Text, amber.Text = Format.commas(o.score), `+{o.amber} Amber`
 			else

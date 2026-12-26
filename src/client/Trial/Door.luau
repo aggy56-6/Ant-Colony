@@ -161,9 +161,11 @@ function Door.open(enter: (string) -> ())
 		gui:Destroy()
 	end
 	close = shut
-	local body, footer, fold = Popups.dialog(root, Config.NAME, "trial", 316, nil, { width = 680 })
+	local body, footer, fold = Popups.dialog(root, Config.NAME, "trial", 316, nil, {
+		width = 680,
+		at = Vector2.new(0.2, 0.35),
+	})
 	drop = fold
-	Art.paper(body, "Legendary", Vector2.new(0.2, 0.35))
 	local size = UDim2.fromOffset(220, View.touch)
 	Ui.button("Not now", "paper", { Name = "Back", LayoutOrder = 1, Size = size, Parent = footer }, shut)
 	local function refresh()

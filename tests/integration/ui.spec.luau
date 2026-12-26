@@ -3,6 +3,7 @@ local roblox = require("@lune/roblox")
 local Harness = require("../harness")
 local stall = require("../support/stall")
 
+local arrange = require("../support/layout")
 local PHONE = roblox.Vector2.new(812, 375)
 
 local function boot(options)
@@ -1149,7 +1150,12 @@ return {
 		w.h:advance(0.5)
 		local worth = w.client("UI/Facts").stockValue(w.State.me, w.State.world.market.prices)
 		local Format = w.h:shared("Util/Format", w.env)
-		t.eq(bar():FindFirstChild("Worth", true).Text, `Goods worth {Format.short(worth)}`)
+		t.eq(
+			bar():FindFirstChild("Worth", true).Text,
+			`{if w.client("UI/View").compact then "Worth" else "Goods worth"} {Format.short(worth)}`
+		)
+		t.eq(bar():FindFirstChild("crumbs", true).Count.Text, "40", "a tile for each")
+		t.eq(bar():FindFirstChild("honey", true).Count.Text, "2")
 		local held = bar():FindFirstChild("Held", true)
 		t.eq(held.Text, "42/200")
 		-- a tap on a forager says why nothing comes
@@ -1185,6 +1191,38 @@ return {
 		w.h:advance(1)
 		w.h:assertClean()
 	end,
+	["nothing lies under Roblox's own buttons, whenever it says how wide they are"] = function(t)
+		for _, size in { PHONE, roblox.Vector2.new(844, 390), roblox.Vector2.new(1920, 1080) } do
+			local w = boot({ viewport = size }) -- the harness says 0, as Roblox does at the start
+			w.colony:set({ "stats", "play" }, 2000)
+			local function clear(bar)
+				w.h:advance(2)
+				local View = w.client("UI/View")
+				for _, name in { "Wallet", "Travel", "Goal", "Chips" } do
+					local part = w.gui.Hud.Root.Hud:FindFirstChild(name)
+					local x = (part.Position.X.Offset - part.AnchorPoint.X * part.Size.X.Offset) * View.scale
+					local y = part.Position.Y.Offset * View.scale
+					t.ok(x >= bar or y >= 48, `{name} at {x}, {y} on {size}, the buttons end at {bar}`)
+				end
+			end
+			clear(160)
+			w.h:service("GuiService").TopbarInset = roblox.Rect.new(212, 0, size.X, 58)
+			clear(212)
+			w.h:assertClean()
+		end
+	end,
+	["the hotbar says what kind of building each one is"] = function(t)
+		local w = boot({ viewport = roblox.Vector2.new(1920, 1080) })
+		w.colony:set({ "inventory" }, { crumb_pile = 1, egg_chamber = 1, soldier_den = 1 })
+		w.h:advance(1)
+		local Buildings = w.h:shared("Config/Buildings", w.env)
+		for id, kind in { crumb_pile = "Forager", egg_chamber = "Chamber", soldier_den = "Barracks" } do
+			local slot = t.ok(w.gui.Hud.Root.Hud.Hotbar:FindFirstChild(Buildings.byId[id].name), id)
+			local tag = t.ok(slot:FindFirstChild("Kind", true), id)
+			t.eq(tag:FindFirstChildWhichIsA("TextLabel", true).Text, kind)
+		end
+		w.h:assertClean()
+	end,
 	["the leaderboard ranks people by Sugar, marks wild colonies and folds away"] = function(t)
 		for _, size in { PHONE, roblox.Vector2.new(1920, 1080) } do
 			local w = boot({ viewport = size })
@@ -1200,7 +1238,14 @@ return {
 				h:fire(board:FindFirstChild("RankingButton", true), "Activated")
 				h:advance(0.5)
 				t.ok(board.Panel.Visible and board.Panel.Rows.Visible)
-				t.eq(w.gui.Hud.Root.Hud.Wall.Visible, false, "the menus make room")
+				local hud = w.gui.Hud.Root.Hud
+				t.ok(not hud.Helpers.Visible and not hud.Gifts.Visible, "what is at the right makes room")
+				arrange(h, w.player)
+				local menus, panel = hud.Wall, board.Panel
+				t.ok(
+					menus.AbsolutePosition.X + menus.AbsoluteSize.X <= panel.AbsolutePosition.X,
+					"the menus lie clear of it"
+				)
 			end
 			local function text(row)
 				local out = ""

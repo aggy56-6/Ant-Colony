@@ -182,9 +182,23 @@ end
 
 ---------------------------------------------------------------- map
 
+-- The place a lesson is about, if it is one of the map, and whether the player is to choose it there.
+local function lessonPlace(detail: string?): (string?, boolean)
+	local id = if detail then detail:match("^%??(.+)$") else nil
+	local there = id ~= nil and Facts.target(State.world, id) ~= nil
+	return if there then id else nil, detail ~= nil and detail:sub(1, 1) == "?"
+end
+local LESSON_ZOOM = if View.compact then 1.6 else 2.3
+local LESSON_GROWS = 1.25 -- the place itself, over its neighbours
+local PULL = 1 -- seconds another place may stay selected, or its own out of sight, while a lesson needs it
+
 local left = { id = "", at = -100 } -- what was selected when the map was last closed, and when
 local function map(ctx: Window.Context, focus: string?)
 	-- "?pebble_1" only looks at that place: a lesson wants the player to choose it
+	focus = focus or Guide.wanted("colony") -- however the window was opened
+	if focus and not lessonPlace(focus) then
+		focus = nil
+	end
 	local sight = if focus then focus:match("^%?(.+)$") else nil
 	focus = if sight then nil else focus
 	local mine = Facts.slotOf(State.world, localId())
@@ -371,6 +385,7 @@ local function map(ctx: Window.Context, focus: string?)
 			button.setTint(ARMY_TONES[i])
 			button.setEnabled(open)
 			Guide.mark("send:" .. key, button.root)
+			Guide.mark(`send:{key}:{target.id}`, button.root) -- a lesson is about this army at this place
 		end
 	end
 
@@ -752,7 +767,6 @@ local function map(ctx: Window.Context, focus: string?)
 				choose(id)
 			end
 		end)
-		Guide.mark("place:" .. id, button)
 		local scale = Instance.new("UIScale")
 		scale.Parent = button
 		button.SelectionGained:Connect(function() -- a controller leads the view along
@@ -797,6 +811,9 @@ local function map(ctx: Window.Context, focus: string?)
 				Size = UDim2.fromScale(0.8, 0.8),
 			}),
 		})
+		disc:SetAttribute("Round", true)
+		button:SetAttribute("Round", true)
+		Guide.mark("place:" .. id, button, disc)
 		local def = Territories.byId[id]
 		-- shown while its colony is worth trophies
 		local prize = if def and def.kind == "Home"
@@ -888,6 +905,7 @@ local function map(ctx: Window.Context, focus: string?)
 	end
 	local you = if homeNode then sign("You", "YOU", Theme.light, 74, false) else nil
 	local try = sign("Try", "NEXT", Theme.amber, 54, true)
+	local lesson: string?, choosing = lessonPlace(Guide.wanted("colony"))
 	local advised: string? = nil -- the place that the Attack button would go for
 	local seat: () -> ()
 	local function advise()
@@ -899,7 +917,7 @@ local function map(ctx: Window.Context, focus: string?)
 				else Vector3.zero)
 		local plan = March.plan(me(), State.world, localId(), Clock.now(), from)
 		advised = if plan.act == "attack" and plan.place and nodes[plan.place] then plan.place else nil
-		try.Visible = advised ~= nil
+		try.Visible = advised ~= nil and lesson == nil -- a lesson has a place of its own
 		seat()
 	end
 	local dot = Ui.frame({ -- where the avatar stands
@@ -927,7 +945,7 @@ local function map(ctx: Window.Context, focus: string?)
 			-- on the rim of its own place, not on the neighbour's
 			try.Position = UDim2.fromOffset(
 				size / 2 + node.at.X,
-				size / 2 + node.at.Y - node.size / 2 / math.sqrt(zoomed) + 10 / zoomed
+				size / 2 + node.at.Y - node.size / 2 / math.sqrt(zoomed) - 2 / zoomed
 			)
 		end
 	end
@@ -938,8 +956,8 @@ local function map(ctx: Window.Context, focus: string?)
 		end
 		zoomed = zoom
 		local bigger = 1 / math.sqrt(zoom) -- places grow and shrink half as much as the ground
-		for _, node in nodes do
-			node.scale.Scale = bigger
+		for id, node in nodes do
+			node.scale.Scale = bigger * (if id == lesson then LESSON_GROWS else 1)
 		end
 		for _, scale in steady do
 			scale.Scale = 1 / zoom
@@ -972,7 +990,16 @@ local function map(ctx: Window.Context, focus: string?)
 	local function all(): (number, number, number)
 		return 0, 14 / whole, whole -- a little lower, for the sign under the player's own base
 	end
-	if View.compact then -- at the place asked for, or at the player's own mound
+	local function toLesson(at: string, jump: boolean?)
+		local node = nodes[at]
+		if node then
+			(if jump then canvas.place else canvas.glide :: any)(node.at.X, node.at.Y, LESSON_ZOOM)
+		end
+	end
+	if lesson and nodes[lesson] then
+		advise()
+		toLesson(lesson, true)
+	elseif View.compact then -- at the place asked for, or at the player's own mound
 		local asked = if sight
 			then Facts.target(State.world, sight)
 			elseif focus or again then Facts.target(State.world, selected)
@@ -1036,13 +1063,15 @@ local function map(ctx: Window.Context, focus: string?)
 						Size = UDim2.fromScale(0.8, 0.8),
 						ZIndex = 7,
 						Parent = node.disc.Parent,
-					})
+					}, true)
 					else nil
 			end
 			if node.prize then
-				node.prize.Visible = worth[residentOf(id) or ""] ~= nil
+				node.prize.Visible = worth[residentOf(id) or ""] ~= nil and id ~= lesson
 			end
-			local safe = territory ~= nil and territory.protectedUntil ~= nil
+			local safe = territory ~= nil and territory.protectedUntil ~= nil and id ~= lesson
+			local button = node.disc:FindFirstAncestorWhichIsA("TextButton") :: TextButton
+			button.ZIndex = if id == lesson then 10 elseif id == selected then 6 else 5 -- nothing lies over what the light is on
 			if safe and not node.safe then
 				node.safe = Icons.at("shield", 30, {
 					Name = "Safe",
@@ -1144,6 +1173,48 @@ local function map(ctx: Window.Context, focus: string?)
 		if now ~= detailed then
 			detailed = now
 			details()
+		end
+	end)
+
+	-- The window may be open already when a lesson comes to its place, and the player may wander off from it.
+	local strayed = 0
+	ctx.tick(function()
+		local now, choose_ = lessonPlace(Guide.wanted("colony"))
+		if now ~= lesson or choose_ ~= choosing then
+			lesson, choosing, strayed = now, choose_, 0
+			zoomed = 0 -- sizes anew
+			moved()
+			if now then
+				if not choose_ then
+					selected = now
+				end
+				toLesson(now)
+			end
+			details()
+			paintNodes()
+			return
+		end
+		local node = if now then nodes[now] else nil
+		if not now or not node then
+			return
+		end
+		local x, y, zoom = canvas.at()
+		local off = (node.at - Vector2.new(x, y)):Abs() * zoom
+		local away = off.X > mapWidth / 2 - 40 or off.Y > ctx.height / 2 - 40 or zoom < LESSON_ZOOM * 0.6
+		local wrong = not choose_ and selected ~= now
+		if canvas.dragged() or not (away or wrong) then
+			strayed = 0
+			return
+		end
+		strayed += 0.25
+		if strayed >= PULL then
+			strayed = 0
+			if wrong then
+				selected = now
+				details()
+				paintNodes()
+			end
+			toLesson(now)
 		end
 	end)
 
@@ -1308,7 +1379,7 @@ local function armies(ctx: Window.Context)
 		Ui.frame({
 			Name = "Army",
 			Size = UDim2.new(1, 0, 0, 46),
-			BackgroundColor3 = color,
+			BackgroundColor3 = color:Lerp(Theme.ink, 0.25), -- dark enough for its light name
 			Parent = card,
 		})
 		Art.hole("soldier", 46, 46, if open then ARMY_TONES[i] else "stone", { ZIndex = 2, Parent = card })

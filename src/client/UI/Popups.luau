@@ -16,6 +16,7 @@ local Icons = require(script.Parent.Icons)
 local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local TextFit = require(script.Parent.TextFit)
+local Scenery = require(script.Parent.Scenery)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -35,14 +36,9 @@ local toneOf: { [string]: { color: Color3, mark: string } } = {
 	trophy = { color = Theme.amber, mark = "trophy" },
 }
 
--- The light in a question: dark enough for the words over it.
-local GLOOM = {
-	Color3.fromRGB(62, 40, 32),
-	Theme.paperEdge,
-	Color3.fromRGB(88, 48, 33),
-	Color3.fromRGB(104, 54, 34),
-	Theme.clay,
-}
+-- The light behind the title of a dialog. All of them are dark enough for bright letters.
+local HEAD_LIGHT =
+	{ Theme.bands[1], Color3.fromRGB(160, 74, 36), Theme.bands[2], Color3.fromRGB(180, 92, 44) }
 -- Worked out beforehand: a frame that sizes itself to its text is drawn far too wide for its first frame. What is too
 -- long for one line gets a second one.
 local function toastSize(text: string): UDim2
@@ -162,15 +158,23 @@ function Popups.toasts(layer: Instance): Toasts
 	}
 end
 
--- A small framed dialog over everything. Returns its body, a footer for buttons, and a close function.
+export type Dialog = {
+	width: number?,
+	print: Art.Inks?, -- the two inks of the sheet, honey-coloured if not given
+	at: Vector2?, -- where its rays come from
+	spin: number?, -- turns them: for something that was won
+}
+-- A small dialog over everything: one large printed label under a lit head. Returns its body, a footer for buttons, a
+-- close function and the ink. Everything in it is written on paper: letters in the returned ink (or
+-- Theme.ink), marks in dark inks, buttons "print", "paper", "berry" or a rarity.
 function Popups.dialog(
 	layer: Instance,
 	title: string,
 	icon: string,
 	height: number,
 	onClosed: (() -> ())?,
-	options: { width: number }?
-): (Frame, Frame, () -> ())
+	options: Dialog?
+): (Frame, Frame, () -> (), Color3)
 	local trove = Trove.new()
 	local shade = trove:add(Instance.new("TextButton"))
 	shade.Text = ""
@@ -184,18 +188,19 @@ function Popups.dialog(
 	shade.Parent = layer
 
 	local body = Ui.frame({
-		Position = UDim2.fromOffset(24, 62),
-		Size = UDim2.new(1, -48, 1, -62 - View.touch - 34),
+		Position = UDim2.fromOffset(24, 74),
+		Size = UDim2.new(1, -48, 1, -74 - View.touch - 42),
 		ZIndex = 2,
 	})
 	local footer = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 24, 1, -18),
+		Position = UDim2.new(0, 24, 1, -26),
 		Size = UDim2.new(1, -48, 0, View.touch),
 		ZIndex = 2,
 	}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 	local pop = Instance.new("UIScale")
-	local width, tall = if options then options.width else 560, height + 62 + View.touch + 34
+	local own: Dialog = options or {}
+	local width, tall = own.width or 560, height + 74 + View.touch + 42
 	local mark = Marks.of(icon)
 	local head = Ui.frame({
 		Name = "Head",
@@ -212,14 +217,34 @@ function Popups.dialog(
 			TextColor3 = Theme.light,
 		}),
 	})
-	-- light falls in from the top right, behind the title
 	local lit = Earth.light(
-		{ Position = UDim2.fromOffset(9, 9), Size = UDim2.new(1, -18, 1, -18), ZIndex = 1 },
-		Vector2.new(0.94, 0),
-		70,
-		GLOOM
+		{ Position = UDim2.fromOffset(9, 9), Size = UDim2.new(1, -18, 0, 54), ZIndex = 1 },
+		Vector2.new(0.92, 0.2),
+		60,
+		HEAD_LIGHT
 	)
-	Motion.motes(lit, { Theme.clay }, 5, 9)
+	Motion.motes(lit, { Theme.bands[5] }, 4, 9)
+	local wide, deep = width - 24, tall - 72
+	local sheet = Art.label(own.print or "Legendary", {
+		Name = "Sheet",
+		Position = UDim2.fromOffset(12, 58),
+		Size = UDim2.fromOffset(wide, deep),
+		ZIndex = 1,
+	})
+	if not Motion.plain then
+		Scenery.rays(
+			sheet.tint:Lerp(Theme.label, 0.45),
+			(wide - 28) / (deep - 28),
+			own.at or Vector2.new(0.5, 0.4),
+			own.spin,
+			{
+				Name = "Rays",
+				Position = UDim2.fromOffset(14, 14),
+				Size = UDim2.new(1, -28, 1, -28),
+				Parent = sheet.root,
+			}
+		)
+	end
 	local dialog = Ui.frame({
 		Name = "Dialog",
 		Active = true,
@@ -236,6 +261,7 @@ function Popups.dialog(
 		}),
 		Ui.slab(Theme.ink, 12),
 		lit,
+		sheet.root,
 		head,
 		body,
 		footer,
@@ -258,7 +284,7 @@ function Popups.dialog(
 			end
 		end
 	end
-	return body, footer, close
+	return body, footer, close, sheet.ink
 end
 
 function Popups.selectOnGamepad(button: Ui.Button)
@@ -287,7 +313,7 @@ function Popups.confirm(layer: Instance, q: Question): () -> ()
 	if asking then
 		asking()
 	end
-	local body, footer, close =
+	local body, footer, close, ink =
 		Popups.dialog(layer, q.title, q.icon, (if q.picture then PICTURE else 110) + below)
 	asking = close
 	if q.picture then
@@ -302,9 +328,10 @@ function Popups.confirm(layer: Instance, q: Question): () -> ()
 			Parent = body,
 		}, function(on)
 			ticked = on
-		end)
+		end, Theme.ink)
 	end
 	Ui.body(q.text, 25, {
+		TextColor3 = ink,
 		Position = UDim2.fromOffset(beside, 0),
 		Size = UDim2.new(1, -beside, 1, -below),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -312,10 +339,10 @@ function Popups.confirm(layer: Instance, q: Question): () -> ()
 		Parent = body,
 	})
 	local size = UDim2.fromOffset(220, View.touch)
-	local no = Ui.button(q.no or "Cancel", "bark", { LayoutOrder = 1, Size = size, Parent = footer }, close)
+	local no = Ui.button(q.no or "Cancel", "paper", { LayoutOrder = 1, Size = size, Parent = footer }, close)
 	local yes = Ui.button(
 		q.yes,
-		q.tone or "leaf",
+		if q.tone and q.tone ~= "leaf" then q.tone else "print",
 		{ LayoutOrder = 2, Size = size, Parent = footer },
 		function()
 			close()
@@ -358,8 +385,9 @@ function Popups.rewards(
 ): () -> ()
 	local perRow = 4
 	local rows = math.clamp(math.ceil(#items / perRow), 1, 2)
-	local body, footer, close = Popups.dialog(layer, title, icon, 44 + rows * 100)
+	local body, footer, close, ink = Popups.dialog(layer, title, icon, 44 + rows * 100)
 	Ui.body(intro, 24, {
+		TextColor3 = ink,
 		Size = UDim2.new(1, 0, 0, 32),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = body,
@@ -376,7 +404,7 @@ function Popups.rewards(
 	Popups.selectOnGamepad(
 		Ui.button(
 			"Great!",
-			"leaf",
+			"print",
 			{ Name = "Glint", Size = UDim2.fromOffset(240, View.touch), Parent = footer },
 			close
 		)

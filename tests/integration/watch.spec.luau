@@ -65,7 +65,20 @@ local function boot(options)
 	function w.says()
 		local bar = p.PlayerGui:FindFirstChild("ContextBar")
 		for _, d in if bar then bar:GetDescendants() else {} do
-			if d:IsA("TextLabel") and not d:FindFirstAncestorWhichIsA("TextButton") and d.Text ~= "" then
+			if
+				d:IsA("TextLabel")
+				and not d:FindFirstAncestorWhichIsA("TextButton")
+				and d.Text ~= ""
+				and not d.Text:find("^%d+/%d+$")
+			then
+				return d.Text
+			end
+		end
+		return nil
+	end
+	function w.count() -- of the army that is watched
+		for _, d in p.PlayerGui.ContextBar:GetDescendants() do
+			if d:IsA("TextLabel") and d.Text:find("^%d+/%d+$") then
 				return d.Text
 			end
 		end
@@ -103,6 +116,7 @@ return {
 		t.eq(w.player.PlayerGui.Hud.Enabled, false)
 		t.ok(w.camera.CFrame.LookVector.Y < -0.95, "from above")
 		t.ok(w.says():find("Marching to", 1, true), w.says())
+		t.eq(w.count(), "2/2", "how many they are")
 		local from = w.middle()
 		for _ = 1, 4 do
 			w.h:advance(1.5)
@@ -125,7 +139,7 @@ return {
 		local fought = false
 		for _ = 1, 60 do
 			w.h:advance(0.5)
-			fought = fought or (w.says() or ""):find("Fighting! %d+ soldiers? left, %d+ bugs?") ~= nil
+			fought = fought or (w.says() or ""):find("Fighting! %d+ bugs? left") ~= nil
 			if fought then
 				break
 			end

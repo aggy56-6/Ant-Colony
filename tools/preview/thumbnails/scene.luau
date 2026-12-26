@@ -115,7 +115,7 @@ return function(h, env, set)
 		-- a head `big` times its size, grown from the neck: everything below works in the head's rest space
 		local big, neck = o.big or 1, rig.groups[rig.owner[head]].pivot
 		local H = cf[head] * rig.rest[head]:Inverse() -- rest space of the head -> world
-		local Hinv = H:Inverse()
+		local H0, Hinv = H, H:Inverse()
 		if o.turn then -- the head turns towards what it looks at
 			local at = H * neck
 			H = H:Lerp(g.CFrame.lookAt(at, o.aim) * A(0, 0, o.tilt or 0) * C(-neck), o.turn)
@@ -162,6 +162,18 @@ return function(h, env, set)
 					move *= pivot * A(o.arms[3], 0, 0) * pivot:Inverse()
 				end
 				part.CFrame = B * move * rig.rest[i]
+			end
+			local tail: any = joint -- `tail`: how much larger the abdomen is, grown from the waist
+			while o.tail and tail and tail.kind ~= 8 do
+				tail = if tail.parent > 2 then rig.groups[tail.parent] else nil
+			end
+			if o.tail and tail then
+				local waist = tail.pivot
+				part.CFrame = H0
+					* C(waist)
+					* A(o.lifted or 0, 0, 0)
+					* (at.Rotation + (at.Position - waist) * o.tail)
+				part.Size *= o.tail
 			end
 			if onHead(joint) then
 				part.CFrame = H * grown(at)
@@ -240,6 +252,12 @@ return function(h, env, set)
 				bit(0, 0, 0, 0.62, 0.8, dark)
 				bit(0, 0, -0.01, 0.82, 0.54, dark)
 				bit(0, -0.24, 0.03, 0.42, 0.2, pink)
+			elseif o.mouth == "roar" then
+				bit(0, 0, 0, 0.96, 0.8, dark)
+				bit(0, -0.27, 0.03, 0.4, 0.14, pink)
+				for side = -1, 1, 2 do
+					bit(side * 0.35, -0.28, 0.03, 0.18, 0.24, white)
+				end
 			elseif o.mouth == "grit" then
 				bit(0, 0, 0, 1.1, 0.56, dark)
 				for i = -1.5, 1.5 do
@@ -1377,6 +1395,215 @@ return function(h, env, set)
 			turn = 0.9,
 			aim = V(0, 2, -14),
 		})
+	elseif set == "facepoor" or set == "facerich" then
+		-- icons, round 1: the split face again, further apart. icons.mjs puts the halves together
+		local rich = set == "facerich"
+		ant(
+			"hero",
+			"worker",
+			RED,
+			1,
+			C(),
+			mood(if rich then GLAD else SAD, {
+				state = {},
+				gild = if rich then 0.85 else nil,
+				dull = if rich then nil else 0.55,
+				crown = if rich then 1.02 else nil,
+				brow = if rich then -0.22 else -0.55,
+				browUp = if rich then 0.86 else 0.8,
+				wide = if rich then 0.62 else 0.5,
+				eye = 1.8,
+				pupil = if rich then 1.02 else 1.12,
+				big = 1.35,
+				turn = 1,
+				feel = if rich then 0.3 else 0.62,
+				cross = if rich then 0 else 0.3,
+				aim = if rich then V(0, 2.6, -14) else V(0, 2.6, -14),
+			})
+		)
+	elseif set == "lunch" then
+		-- icons, round 1: one worker, one stolen sandwich many times its size
+		ant(
+			"hero",
+			"worker",
+			RED,
+			1,
+			C() * A(0, 0.12, 0),
+			mood(GLAD, {
+				state = { cheer = 0.17 },
+				t = 0.1,
+				brow = -0.3,
+				browUp = 0.76,
+				eye = 1.8,
+				wide = 0.6,
+				pupil = 0.95,
+				big = 1.35,
+				turn = 0.95,
+				feel = 0.9,
+				aim = V(0, 3.4, -14),
+			})
+		)
+		local food = Kit.model("lunch")
+		sandwich(food, C())
+		local layers = {}
+		for _, part in food:GetDescendants() do
+			if part:IsA("BasePart") then
+				table.insert(layers, part)
+			end
+		end
+		table.sort(layers, function(p, q)
+			return p.Position.Y < q.Position.Y
+		end)
+		for i, part in layers do -- the upper half only, fewer and thicker layers; the slices of tomato cut square
+			if i <= 10 then
+				part.Parent = nil
+			elseif part.Shape == g.Enum.PartType.Cylinder then
+				part.Shape = g.Enum.PartType.Block
+			end
+		end
+		food:ScaleTo(0.083)
+		food:PivotTo(C(0, 1.78, 0.2) * A(-0.02, 0.35, 0.05))
+		food.Parent = group("food")
+	elseif set == "burst" then
+		-- icons, round 1: a guard far too big for the mound breaks out of its top
+		local m = Kit.model("m")
+		find("Models/World/Ground").mound(m, m, C(), g.Random.new(3))
+		for _, part in m:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Parent = group("mound")
+			end
+		end
+		ant("hero", "soldier", rgb(255, 40, 24), 16.5, C(0, 18, 14) * A(0, 0.1, 0), {
+			state = { attack = 0.2, alert = 1 },
+			team = 0.72,
+			brow = 0.45,
+			browUp = 0.66,
+			mouth = "roar",
+			drop = 0.34,
+			wide = 0.66,
+			eye = 1.7,
+			pupil = 0.8,
+			big = 1.35,
+			part = 0.24,
+			jaw = 0.5,
+			chin = 0.15,
+			turn = 0.95,
+			tilt = 0.06,
+			feel = 0.3,
+			aim = V(0, 46, -170),
+		})
+		for i, at in { V(42, 62, 0), V(-42, 64, 0), V(14, 90, 0), V(-15, 86, 0) } do
+			local size = 7.5 + i % 2 * 2
+			Kit.block(group("clods"), C(at) * A(i, i * 2, 0.6), V(size, size, size), flat(rgb(176, 116, 70)))
+		end
+	elseif set == "haul" then
+		-- icons, round 2: the whole ant from the side, so that nobody takes it for anything else, under a huge Amber (drawn by icons.mjs)
+		ant(
+			"hero",
+			"worker",
+			RED,
+			1.4,
+			C(0.9, 0, 0) * A(0, -1.05, 0),
+			mood(GLAD, {
+				state = {},
+				team = 0.45,
+				brow = -0.3,
+				browUp = 0.78,
+				wide = 0.6,
+				eye = 1.75,
+				big = 1.3,
+				tail = 1.45,
+				lifted = 0.12,
+				turn = 0.85,
+				feel = 0.5,
+				nod = 0.7,
+				aim = V(0.6, 4.6, -16),
+			})
+		)
+	elseif set == "column" then
+		-- icons, round 2: a leader and the colony behind it
+		for i, at in { { 3.7, 5 }, { -3.5, 5 }, { 0.2, 9 } } do
+			ant(
+				"army",
+				"worker",
+				RED,
+				1,
+				C(at[1], at[2] * 0.34, at[2]) * A(0, if i % 2 == 0 then 0.5 else -0.5, 0),
+				{
+					state = { moving = 1, gait = i * 0.3, alert = 1 },
+					team = 0.6,
+					brow = 0.3,
+					eye = 1.7,
+					big = 1.3,
+					turn = 0.8,
+					feel = 0.2,
+					aim = V(at[1] * 0.5, 3, -30),
+				}
+			)
+		end
+		ant(
+			"hero",
+			"worker",
+			RED,
+			1.3,
+			C(0.75, -0.3, -1) * A(0, -0.8, 0),
+			mood(GLAD, {
+				state = { moving = 1, gait = 0.2 },
+				team = 0.6,
+				brow = 0.28,
+				browUp = 0.7,
+				wide = 0.6,
+				eye = 1.7,
+				big = 1.2,
+				tail = 1.35,
+				lifted = 0.2,
+				turn = 0.85,
+				feel = 0.3,
+				nod = 0.45,
+				aim = V(0, 3, -16),
+			})
+		)
+	elseif set == "giant" then
+		-- icons, round 2: tiny next to huge
+		ant(
+			"giant",
+			"worker",
+			RED,
+			2,
+			C(-0.4, 1.35, 3) * A(0, -0.95, 0),
+			mood(GLAD, {
+				state = {},
+				team = 0.6,
+				brow = 0.2,
+				browUp = 0.72,
+				wide = 0.6,
+				eye = 1.7,
+				big = 1.15,
+				tail = 1.4,
+				lifted = 0.15,
+				turn = 0.8,
+				feel = 0.3,
+				nod = 0.6,
+				aim = V(2.6, 1.5, -9),
+			})
+		)
+		ant(
+			"tiny",
+			"worker",
+			RED,
+			0.62,
+			C(1.9, -0.55, -3) * A(0, 1.1, 0),
+			mood(SAD, {
+				state = {},
+				eye = 1.9,
+				big = 1.4,
+				tail = 1.3,
+				mouth = "gasp",
+				turn = 0.75,
+				feel = 0.3,
+				aim = V(0.5, 4, -9),
+			})
+		)
 	elseif set == "city" then
 		-- round 7: the whole plot from above its front edge, and the worker who shows it to you
 		lawn(rgb(104, 168, 62))
