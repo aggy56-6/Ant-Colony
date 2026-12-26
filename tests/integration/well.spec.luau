@@ -83,19 +83,20 @@ return {
 		end
 		c:set({ "sugar" }, 1e12)
 		t.ok(throw(h, p))
-		t.eq(c.data.well.base, 5e10)
+		t.eq(c.data.well.base, 1e12 * h:shared("Config/Well").SUGAR.purse[2])
 		local fresh = h:serverModule("Data/Rebirth").changes(c.data, h.epoch + h.time, nil).well
 		t.eq(fresh, { round = 0, thrown = 0, base = 0 })
 		c:set({ "well" }, fresh)
+		local rule = h:shared("Config/Well").SUGAR
 		for _, purse in { 1e5, 3e8, 1e12 } do
 			for _, income in { 0, 1e6, 1e9, purse * 4 } do
 				hourly = income
 				c:set({ "sugar" }, purse)
 				local price = Well.price(c.data, h.epoch + h.time)
 				if income <= purse * 5 then
-					t.ok(price <= purse * 0.05 + 1, `{price} of {purse}`)
+					t.ok(price <= purse * rule.purse[2] + 1, `{price} of {purse}`)
 				end
-				t.ok(price >= purse * 0.015 and price >= income * 0.01)
+				t.ok(price >= purse * rule.purse[1] and price >= income * rule.floor)
 			end
 		end
 		Economy.hourly = real

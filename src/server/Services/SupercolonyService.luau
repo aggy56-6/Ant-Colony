@@ -626,6 +626,13 @@ local function leave(colony: Colony): (boolean, any?)
 	end)
 end
 
+-- Yields. Takes somebody whose save is thrown away off the group's list.
+function SupercolonyService.drop(group: string, uid: string)
+	change(group, function(doc)
+		return Logic.leave(doc, uid, Clock.now())
+	end)
+end
+
 local function cancelRequest(colony: Colony): (boolean, any?)
 	local id = mineOf(colony).request
 	if not id then

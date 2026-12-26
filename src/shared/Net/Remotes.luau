@@ -17,6 +17,7 @@ return {
 	requests = {
 		Ready = { args = {}, rate = 1 },
 		Admin = { args = { T.str(12), T.str(24), T.optional(T.str(200)) }, rate = 4 }, -- what to do, user id, with what. Owner only, see AdminService
+		ShareScreen = { args = { T.bytes(400000) }, rate = 16 }, -- the sender's screen, while the owner watches; see SpectateService
 		-- building
 		Place = { args = { id, tile, tile, T.int(0, 3) }, rate = 12 },
 		Move = { args = { uid, tile, tile, T.int(0, 3) }, rate = 12 },
@@ -144,6 +145,9 @@ return {
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
 		Units = {}, -- (spawns: buffer?, deaths: buffer?, marks: buffer?) see Net/UnitCodec
 		Rain = {}, -- (new tokens: buffer?, numbers of those taken: buffer?) see Logic/Rain
+		-- Spectating, see SpectateService: "share" with whether to send one's screen; to who watches "watch" with a name,
+		-- "frame" with a buffer of client/Spectate/Codec, "over" with the reason
+		Mirror = {},
 		UnitMoves = { unreliable = true }, -- buffer
 		UnitShots = { unreliable = true }, -- buffer
 	} :: { [string]: { unreliable: boolean? } },

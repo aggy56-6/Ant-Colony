@@ -456,7 +456,7 @@ local SHOTS = {
 			local wide = math.min(size.X * 0.4, 475) * config.WidthScale
 			for _, b in
 				{
-					{ 8, 58, wide, math.min(size.Y * 0.25, 275) + 44 },
+					{ 8, 62, wide, math.min(size.Y * 0.25, 275) + 102 },
 					{ 12, 7, 44, 44 },
 					{ 64, 7, 96, 44 },
 				}

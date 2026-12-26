@@ -49,8 +49,8 @@ local Rarity = {
 		Divine = { 120, 90 },
 		Titan = { 240, 180 },
 	} :: { [string]: { number } },
-	-- A colony lives on its foragers. When no better one than its best was in the shop for so many restocks, and the player
-	-- can pay for one, it is sure to come: { before the first prestige, after it }.
+	-- When no better forager than the best of a colony was in the shop for so many restocks, and the player can pay for one,
+	-- it is sure to come: { before the first prestige, after it }. The same for chambers and for barracks.
 	better = { 4, 8 },
 	wish = 4, -- times likelier than its neighbours, whenever one of its rarity comes
 	-- A wish comes faster the closer the player is to paying for it: `most` times as fast with the whole price in the

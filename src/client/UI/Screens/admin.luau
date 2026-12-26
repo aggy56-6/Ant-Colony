@@ -46,6 +46,8 @@ local PICTURES: { [string]: string } = {
 	shield = "shield",
 	bots = "swarm",
 	fresh = "no",
+	reset = "no",
+	spectate = "night",
 	visit = "speed",
 	bring = "worker",
 	kick = "no",
@@ -92,13 +94,25 @@ local function buttons(
 	}, { Ui.grid(UDim2.fromOffset(math.floor((room + GAP) / across) - GAP, View.touch), GAP) })
 end
 
+local function confirm(text: string, yes: string, go: () -> ())
+	local overlay = me():FindFirstChild("PlayerGui") :: any
+	Popups.confirm(overlay.Overlay.Root, {
+		title = "Are you sure?",
+		text = text,
+		icon = "settings",
+		yes = yes,
+		tone = "berry",
+		onYes = go,
+	})
+end
+
 -- A box to type in, with buttons that send what it says.
 local function line(
 	ctx: Window.Context,
 	parent: Instance,
 	order: number,
 	hint: string,
-	sends: { { text: string, tone: string, what: string } }
+	sends: { { text: string, tone: string, what: string, sure: ((string) -> string)? } }
 )
 	local wide = 190
 	local row = Ui.frame({ LayoutOrder = order, Size = UDim2.new(1, -4, 0, View.touch), Parent = parent })
@@ -114,10 +128,31 @@ local function line(
 				button.shake()
 				return
 			end
-			ask(button, send.what, box.Text)
+			local typed = box.Text
+			if send.sure then
+				confirm(send.sure(typed), send.text, function()
+					ask(button, send.what, typed)
+				end)
+			else
+				ask(button, send.what, typed)
+			end
 		end)
 		pictured(button, PICTURES[send.what])
 	end
+end
+
+local function reset(ctx: Window.Context, list: Instance, order: number)
+	Art.section("Make somebody a new player", nil, { LayoutOrder = order, Parent = list })
+	line(ctx, list, order + 1, "Their username, here or not", {
+		{
+			text = "Reset",
+			tone = "berry",
+			what = "reset",
+			sure = function(name)
+				return `Everything {name} has will be gone, things bought with Robux too. This can't be undone!`
+			end,
+		},
+	})
 end
 
 local function player(ctx: Window.Context)
@@ -172,6 +207,7 @@ local function player(ctx: Window.Context)
 			sure = "Your whole colony will be gone when you leave. This can't be undone!",
 		})
 	else
+		table.insert(all, 1, { text = "Watch screen", tone = "leaf", what = "spectate" })
 		table.insert(all, { text = "Go to them", tone = "bark", what = "visit" })
 		table.insert(all, { text = "Bring here", tone = "bark", what = "bring" })
 		table.insert(all, {
@@ -195,20 +231,13 @@ local function player(ctx: Window.Context)
 				ask(button, one.what, one.detail)
 				return
 			end
-			local overlay = me():FindFirstChild("PlayerGui") :: any
-			Popups.confirm(overlay.Overlay.Root, {
-				title = "Are you sure?",
-				text = one.sure,
-				icon = "settings",
-				yes = one.text,
-				tone = "berry",
-				onYes = function()
-					ask(nil, one.what, one.detail)
-				end,
-			})
+			confirm(one.sure, one.text, function()
+				ask(nil, one.what, one.detail)
+			end)
 		end)
 		pictured(wish, PICTURES[one.what])
 	end
+	reset(ctx, list, 5)
 end
 
 local function server(ctx: Window.Context)

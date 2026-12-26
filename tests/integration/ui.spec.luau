@@ -1211,6 +1211,41 @@ return {
 			w.h:assertClean()
 		end
 	end,
+	["what stands at the top left makes room for Roblox's chat and comes back"] = function(t)
+		for _, size in { PHONE, roblox.Vector2.new(1366, 768), roblox.Vector2.new(1920, 1080) } do
+			local w = boot({ viewport = size })
+			w.colony:set({ "stats", "play" }, 2000)
+			w.h:advance(2)
+			local View, Chat, hud = w.client("UI/View"), w.client("UI/Chat"), w.gui.Hud.Root.Hud
+			local function stands()
+				local out = {}
+				for _, name in { "Wallet", "Wall", "Chips" } do
+					local at = hud[name].Position
+					out[name] = { at.X.Offset, at.Y.Offset, hud[name].Visible }
+				end
+				return out
+			end
+			local before = stands()
+			w.h:service("StarterGui"):SetCore("ChatActive", true)
+			w.h:advance(1)
+			local bottom = t.ok(Chat.bottom())
+			local purse = hud.Wallet
+			local foot = purse.Position.Y.Offset
+				+ purse.Size.Y.Offset * purse:FindFirstChildOfClass("UIScale").Scale
+			t.ok(foot * View.scale <= 62, `the wallet ends at {foot * View.scale} on {size}`)
+			t.ok(purse.Position.X.Offset >= View.bar, "right of Roblox's buttons")
+			for _, name in { "Wall", "Chips" } do
+				t.ok(not hud[name].Visible or hud[name].Position.Y.Offset >= bottom, `{name} on {size}`)
+			end
+			if size ~= PHONE then
+				t.ok(hud.Wall.Visible, "there is room for the menus under it")
+			end
+			w.h:service("StarterGui"):SetCore("ChatActive", false)
+			w.h:advance(1)
+			t.eq(stands(), before)
+			w.h:assertClean()
+		end
+	end,
 	["the hotbar says what kind of building each one is"] = function(t)
 		local w = boot({ viewport = roblox.Vector2.new(1920, 1080) })
 		w.colony:set({ "inventory" }, { crumb_pile = 1, egg_chamber = 1, soldier_den = 1 })

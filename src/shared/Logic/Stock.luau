@@ -24,7 +24,10 @@ for i, rarity in Rarity.order do
 	RANK[rarity] = i
 end
 local TREASURE = RANK.Legendary -- this and better come one at a time
-local BETTER = "better" -- its count stands in shop.since beside the rarities
+-- Kinds of which a better one is promised, and where the count of each stands in shop.since, beside the rarities
+Stock.kinds = { "forager", "chamber", "barracks" }
+local BETTER: { [string]: string } =
+	{ forager = "better", chamber = "betterChamber", barracks = "betterBarracks" }
 local cheapest: { [string]: number } = {} -- Sugar for the cheapest forager of a rarity
 for _, def in Buildings.list do
 	if def.kind == "forager" and def.shop then
@@ -136,12 +139,13 @@ function Stock.due(data: Types.Profile, rarity: string): number?
 	return nil
 end
 
--- Better foragers than the best of this colony that it can pay for, now or after a few minutes of income.
-function Stock.better(data: Types.PlayerState): { Types.BuildingDef }
+-- Better foragers, chambers or barracks (`kind`) than the best of this colony that it can pay for, now or after a few
+-- minutes of income.
+function Stock.better(data: Types.PlayerState, kind: string): { Types.BuildingDef }
 	local best = 0
 	local function own(id: string)
 		local def = Buildings.byId[id]
-		best = if def and def.kind == "forager" then math.max(best, def.cost) else best
+		best = if def and def.kind == kind then math.max(best, def.cost) else best
 	end
 	for _, b in data.buildings do
 		own(b.id)
@@ -155,7 +159,7 @@ function Stock.better(data: Types.PlayerState): { Types.BuildingDef }
 	local out: { Types.BuildingDef } = {}
 	for _, def in Buildings.list do
 		if
-			def.kind == "forager"
+			def.kind == kind
 			and def.rarity ~= "Common"
 			and def.cost > best
 			and def.cost <= means
@@ -168,8 +172,8 @@ function Stock.better(data: Types.PlayerState): { Types.BuildingDef }
 end
 
 -- Restocks until one of those is sure to come: 1 = with the next. nil while there is none, or one is in the shop.
-function Stock.betterDue(data: Types.PlayerState): number?
-	local list = Stock.better(data)
+function Stock.betterDue(data: Types.PlayerState, kind: string): number?
+	local list = Stock.better(data, kind)
 	for _, item in data.shop.items do
 		if item.stock > 0 and table.find(list, Buildings.byId[item.id]) then
 			return nil
@@ -179,7 +183,7 @@ function Stock.betterDue(data: Types.PlayerState): number?
 		then nil
 		else math.max(
 			1,
-			Rarity.better[if data.prestige.level == 0 then 1 else 2] - (data.shop.since[BETTER] or 0)
+			Rarity.better[if data.prestige.level == 0 then 1 else 2] - (data.shop.since[BETTER[kind]] or 0)
 		)
 end
 
@@ -277,22 +281,26 @@ function Stock.restock(
 		end
 	end
 
-	-- Then a better forager, if there was none for too long.
-	local better, waited = Stock.better(data), 0
-	local function met(): boolean
+	-- Then a better one of a kind, if there was none for too long.
+	local waited: { [string]: number } = {}
+	local function improve(kind: string)
+		local better = Stock.better(data, kind)
 		for _, def in better do
 			if here[def.id] then
-				return true
+				return
 			end
 		end
-		return false
-	end
-	if #better > 0 and not met() then
-		waited = (shop.since[BETTER] or 0) + steps
-		if waited >= Rarity.better[if data.prestige.level == 0 then 1 else 2] then
+		if #better == 0 then
+			return
+		end
+		local count = (shop.since[BETTER[kind]] or 0) + steps
+		if count >= Rarity.better[if data.prestige.level == 0 then 1 else 2] then
 			add(better[1 + math.floor(random() * #better)] or better[#better])
+		else
+			waited[kind] = count
 		end
 	end
+	improve("forager")
 
 	-- What the dice bring, or what was promised if that is better.
 	local find = 0
@@ -329,12 +337,25 @@ function Stock.restock(
 		end
 	end
 
+	-- Chambers and barracks last, and beside what the rarities promise: they take no treasure's place.
+	local top = best
+	improve("chamber")
+	improve("barracks")
+	-- a treasure may have been the better forager
+	for _, def in Stock.better(data, "forager") do
+		if here[def.id] then
+			waited.forager = nil :: any
+		end
+	end
+
 	if wish and here[wish.id] then
 		wishSince = 0
 	end
 	local since: { [string]: number } = {}
-	since[BETTER] = (if waited > 0 and not met() then waited else nil) :: any
-	for rank = best + 1, #Rarity.order do
+	for kind, count in waited do
+		since[BETTER[kind]] = count
+	end
+	for rank = top + 1, #Rarity.order do
 		local rarity = Rarity.order[rank]
 		if Stock.due(data, rarity) then
 			since[rarity] = (shop.since[rarity] or 0) + steps

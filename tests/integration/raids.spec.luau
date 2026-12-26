@@ -171,7 +171,60 @@ return {
 		g.h:assertClean()
 	end,
 
-	["a player's own mound is never attacked"] = function(t)
+	["after a prestige wild colonies come sooner, stronger and for the mound, and leave it again"] = function(
+		t
+	)
+		local g = boot()
+		local Raids = g.Config
+		local me = g.join(1, STRONG)
+		g.Bots.set(2)
+		me.joinedAt -= 1000
+		me.data.prestige.level = 1
+		me:setSource("test", { -- too weak to win it back
+			{ stat = "unit.damage", op = "mult", value = 0.001 },
+			{ stat = "unit.hp", op = "mult", value = 0.001 },
+		})
+		g.h:advance(40)
+		t.ok(g.raid() or g.Raids.now(me, true), "somebody comes, although there is no land")
+		t.eq(g.raid().place, "home_1")
+		local taken, back = nil, nil
+		for _ = 1, 700 do
+			g.h:advance(1)
+			local owner = g.land("home_1").owner
+			if owner and not taken then
+				taken = g.h.time
+			elseif taken and not owner then
+				back = g.h.time
+				break
+			end
+		end
+		t.ok(taken, "it was taken")
+		t.ok(g.heard(me, "has taken over your mound"))
+		t.ok(back and back - taken <= Raids.bold.keep + 10, "and they left by themselves")
+		t.ok(g.heard(me, "left your mound"))
+		t.ok(Raids.share(Raids.small, 1000, 0, 1, 1) > Raids.share(Raids.small, 1000, 0, 1, 0))
+		g.h:assertClean()
+	end,
+
+	["a mound that is defended stays its owner's, and that pays"] = function(t)
+		local g = boot()
+		local me = g.join(1, STRONG)
+		g.Bots.set(2)
+		me.joinedAt -= 1000
+		me.data.prestige.level = 1
+		me:setSource("test", {
+			{ stat = "unit.damage", op = "mult", value = 20 },
+			{ stat = "unit.hp", op = "mult", value = 20 },
+		})
+		for _ = 1, 700 do
+			g.h:advance(1)
+			t.eq(g.land("home_1").owner, nil)
+		end
+		t.ok(g.heard(me, "^You beat .+ Sugar$"))
+		g.h:assertClean()
+	end,
+
+	["before the first prestige a player's own mound is never attacked"] = function(t)
 		local g = boot()
 		local me = g.join(1, STRONG)
 		g.Bots.set(3)

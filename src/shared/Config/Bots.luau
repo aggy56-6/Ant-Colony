@@ -24,7 +24,7 @@ local Bots = {
 	ARRIVAL_GAP = { 70, 130 },
 	MOVED_ON = 300, -- a colony whose mound stays occupied this long gives up and leaves
 
-	CAPTURE_HOMES = false, -- true lets them occupy home mounds, with everything that costs
+	CAPTURE_HOMES = false, -- true lets their own armies occupy anybody's mound; war parties: `bold` in Config/Raids
 
 	-- Peace. New colonies (Game.PROTECTION) and anyone still in the tutorial are left alone altogether.
 	PEACE_AFTER_JOINING = 180,

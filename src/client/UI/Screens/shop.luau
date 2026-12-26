@@ -267,12 +267,17 @@ local function promises(ctx: Window.Context, row: Frame)
 	end
 	local here: Types.BuildingDef? = nil
 	local rarity: string? = nil
-	local forager = false -- it tells of the better forager
+	local coming: string? = nil -- the kind of building of which a better one is told
 	local promise = half(0, "gift", function()
 		if here then
 			ctx.select(tabOf(here))
-		elseif forager then
-			Bridge.toast:Fire("info", "A forager better than yours is sure to come. Keep your Sugar for it!")
+		elseif coming then
+			Bridge.toast:Fire(
+				"info",
+				if coming == "barracks"
+					then "Barracks better than yours are sure to come. Keep your Sugar for them!"
+					else `A {coming} better than yours is sure to come. Keep your Sugar for it!`
+			)
 		elseif rarity then
 			Bridge.toast:Fire(
 				"info",
@@ -301,12 +306,19 @@ local function promises(ctx: Window.Context, row: Frame)
 		end
 		rarity = if due then Rarity.order[rank] else nil
 		here = if rarity then onShelf(rank) else nil
-		local better = if here then nil else Stock.betterDue(me)
-		forager = better ~= nil and (due == nil or better <= due)
-		promise.root.Visible = rarity ~= nil or forager
-		if forager and better then
+		-- the better one that comes first
+		local better: number?, kind = nil, "forager"
+		for _, one in Stock.kinds do
+			local wait = if here then nil else Stock.betterDue(me, one)
+			if wait and (not better or wait < better) then
+				better, kind = wait, one
+			end
+		end
+		coming = if better and (due == nil or better <= due) then kind else nil
+		promise.root.Visible = rarity ~= nil or coming ~= nil
+		if coming and better then
 			light(promise, nil, nil, false, "gift")
-			promise.label.Text = `Better forager in {Format.time(Stock.wait(me, better, now))}`
+			promise.label.Text = `Better {kind} in {Format.time(Stock.wait(me, better, now))}`
 		elseif rarity and due then
 			light(promise, if here then here.rarity else rarity, here, here ~= nil, "gift")
 			promise.label.Text = if here
