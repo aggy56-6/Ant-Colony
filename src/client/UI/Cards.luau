@@ -9,6 +9,7 @@ local State = require(Client.State)
 local Palette = require(Shared.Config.Palette)
 local Rarity = require(Shared.Config.Rarity)
 local Types = require(Shared.Types)
+local Well = require(Shared.Logic.Well)
 local Format = require(Shared.Util.Format)
 local Bridge = require(script.Parent.Parent.Bridge)
 local Art = require(script.Parent.Art)
@@ -540,4 +541,45 @@ function Cards.building(def: Types.BuildingDef, order: number, width: number, op
 	})
 	return card
 end
+-- How lucky the player is right now, in the shop (the wishing well included; a tap says how much is whose) or with queens.
+function Cards.luck(ctx: Window.Context, kind: "shop" | "queen", height: number, props: Ui.Props): GuiObject
+	local function parts(): (number, number)
+		local own = if kind == "shop" then State.me.derived.shopLuck else State.me.derived.queenLuck
+		return own - 1, if kind == "shop" then Well.luck(State.world.well.coins) else 0
+	end
+	local function percent(x: number): string
+		return `+{math.floor(x * 100 + 0.5)}%`
+	end
+	local root: GuiObject, body: GuiObject
+	if kind == "shop" then
+		local button, inside = Ui.pressable(props, function()
+			local own, well = parts()
+			Bridge.toast:Fire(
+				"info",
+				`You {percent(own)}, Wishing Well {percent(well)}. More luck brings rarer buildings. Prestige for more!`
+			)
+		end)
+		root, body = button, inside
+	else -- the chances stand beside it
+		local plain = Ui.frame(props)
+		root, body = plain, plain
+	end
+	root.Name = "Luck"
+	local strip = Cards.strip(nil, Theme.tones.leaf.lip, height, { Parent = body }, 22)
+	strip.picture("luck", function()
+		return Marks.at(
+			"luck",
+			height - 8,
+			nil,
+			{ Theme.tones.leaf.light, Theme.light, Theme.tones.leaf.face }
+		)
+	end)
+	ctx.tick(function()
+		local own, well = parts()
+		local all = (1 + own) * (1 + well) - 1
+		strip.label.Text = if kind == "shop" then `Shop luck {percent(all)}` else `Queen luck {percent(all)}`
+	end)
+	return root
+end
+
 return Cards

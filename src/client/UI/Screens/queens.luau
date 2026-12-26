@@ -15,6 +15,7 @@ local Court = require(Shared.Logic.Court)
 local Types = require(Shared.Types)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
+local Cards = require(UI.Cards)
 local EggView = require(UI.EggView)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
@@ -64,10 +65,18 @@ local FACES = {
 -- The chances: a small label for each rarity, and behind each of them its queens. Every chance the server draws from can
 -- be read here. Returns what writes them down again.
 local function chances(ctx: Window.Context, width: number, height: number, choose: (string) -> ()): () -> ()
+	local LUCK = if View.compact then 42 else 38
+	Cards.luck(ctx, "queen", LUCK, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -2, 0, 0),
+		Size = UDim2.fromOffset(width, LUCK),
+		Parent = ctx.body,
+	})
+	height -= LUCK + GAP
 	local board = Ui.frame({
 		Name = "Ground", -- keeps the labels from tilting: turned pictures would not be cut at their edge
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -2, 0, 0),
+		Position = UDim2.new(1, -2, 0, LUCK + GAP),
 		Size = UDim2.fromOffset(width, height),
 		Parent = ctx.body,
 	})
@@ -680,7 +689,13 @@ end
 -- Eggs from prestige. Always shown, so that everybody sees what there is to earn.
 local function eggs(ctx: Window.Context)
 	local note = Ui.fit("", 24, {
-		Size = UDim2.new(1, 0, 0, 32),
+		Size = UDim2.new(1, -300, 0, 32),
+		Parent = ctx.body,
+	})
+	Cards.luck(ctx, "queen", 34, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -2, 0, -2),
+		Size = UDim2.fromOffset(280, 34),
 		Parent = ctx.body,
 	})
 	local share = math.floor((ctx.width - 26) / 3.3) -- the best egg has the largest label

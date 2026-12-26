@@ -477,13 +477,8 @@ function Scenes.new()
 			end
 		end
 	end
-	for kind in fs.readFile("src/client/UI/Scenery.luau"):gmatch("\n\t([%w_]+) = function%(m, c, reach") do
-		picture("scenery/" .. kind, function()
-			Scenery.view(kind, "honey", 2, 8)
-		end)
-	end
 	picture("scenery/rays", function()
-		Scenery.rays(COLONY, 2, 8, g.Vector2.new(0.5, 0.4))
+		Scenery.rays(COLONY, 2, g.Vector2.new(0.5, 0.4))
 	end)
 	return list, made, { h = h, env = env, shared = shared, client = client, pack = pack, A = A }
 end

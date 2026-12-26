@@ -223,16 +223,23 @@ local function onShelf(rank: number): Types.BuildingDef?
 	return best
 end
 
--- One line above the shelves: when the next great find is sure to come, and the wish.
+-- One line above the shelves: when the next great find is sure to come, the wish, and the luck.
 local function promises(ctx: Window.Context, row: Frame)
+	local LUCK = 0.27 -- of the row
+	local PART = (1 - LUCK) / 2
+	Cards.luck(ctx, "shop", NEWS - 6, {
+		Position = UDim2.fromScale(1 - LUCK, 0),
+		Size = UDim2.new(LUCK, 0, 0, NEWS - 6),
+		Parent = row,
+	})
 	local function half(x: number, icon: string, onPress: () -> ()): Cards.Strip
 		local _, body = Ui.pressable({
 			Position = UDim2.fromScale(x, 0),
-			Size = UDim2.fromScale(0.5, 1),
+			Size = UDim2.fromScale(PART, 1),
 			Parent = row,
 		}, onPress)
 		return Cards.strip(icon, Theme.tones.bark.lip, NEWS - 6, {
-			Size = UDim2.new(1, if x > 0 then 0 else -Cards.gap, 0, NEWS - 6),
+			Size = UDim2.new(1, -Cards.gap, 0, NEWS - 6),
 			Parent = body,
 		}, 22)
 	end
@@ -270,7 +277,7 @@ local function promises(ctx: Window.Context, row: Frame)
 			)
 		end
 	end)
-	local wished = half(0.5, "queens", function()
+	local wished = half(PART, "queens", function()
 		local wish = if State.me.shop.wish then Buildings.byId[State.me.shop.wish] else nil
 		if wish then
 			ctx.select(tabOf(wish))

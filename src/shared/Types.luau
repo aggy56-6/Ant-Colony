@@ -447,6 +447,7 @@ export type Derived = {
 	queenSlots: number,
 	craftSlots: number,
 	queenLuck: number,
+	shopLuck: number, -- 1 = none; what the wishing well adds is not in it
 	landMult: number, -- for Grid.chunkPrice
 	carry: { [string]: number }, -- most the colony has of each material the foragers make, wherever it lies; see Economy.limit
 	storageCap: number, -- goods one granary makes room for

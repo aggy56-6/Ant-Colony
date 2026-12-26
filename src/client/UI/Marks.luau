@@ -251,6 +251,14 @@ local PICTURES: { [string]: { Block } } = {
 		{ c, 18, 22, 18, 12 },
 	},
 	robux = { { a, 26, 6, 48, 88 }, { a, 8, 22, 84, 56 }, { a, 16, 14, 68, 72 }, { b, 38, 38, 24, 24 } }, -- a premium token
+	luck = { -- a clover of four leaves
+		{ c, 46, 60, 9, 36 },
+		{ a, 10, 6, 36, 34 },
+		{ a, 54, 6, 36, 34 },
+		{ a, 10, 46, 36, 34 },
+		{ a, 54, 46, 36, 34 },
+		{ b, 38, 32, 24, 22 },
+	},
 	lock = {
 		{ a, 24, 12, 12, 38 },
 		{ a, 64, 12, 12, 38 },
@@ -286,6 +294,7 @@ local STRAIGHT = {
 	amber = true,
 	robux = true,
 	lock = true,
+	luck = true,
 }
 -- Colours unless the caller has others: on something dark.
 local INKS: { [string]: { Color3 } } = {

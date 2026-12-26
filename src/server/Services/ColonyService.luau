@@ -197,6 +197,7 @@ local function noDerived(): Types.Derived
 		queenSlots = 1,
 		craftSlots = 1,
 		queenLuck = 1,
+		shopLuck = 1,
 		landMult = 1,
 		carry = {},
 		storageCap = Game.BASE["storage.cap"],

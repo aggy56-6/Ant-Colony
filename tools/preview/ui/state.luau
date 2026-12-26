@@ -220,7 +220,8 @@ return function(h, shared)
 			researchSlots = 1,
 			queenSlots = 1,
 			craftSlots = 1,
-			queenLuck = 1,
+			queenLuck = 1.56,
+			shopLuck = 1.5,
 			landMult = 1,
 			carry = {
 				crumbs = 1800,

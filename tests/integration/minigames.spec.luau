@@ -349,7 +349,10 @@ return {
 		end
 		Bridge.open:Fire("games")
 		w.h:advance(1, 1 / 30)
-		t.ok(gui.Windows:FindFirstChild("last_ant", true):FindFirstChild("Lock"), "that one wants a queen")
+		t.ok(
+			gui.Windows:FindFirstChild("last_ant", true):FindFirstChild("Lock", true),
+			"that one wants a queen"
+		)
 		press(gui.Windows:FindFirstChild("ant_race", true), "Glint")
 		w.h:advance(1, 1 / 30)
 		t.ok(host, "started")
