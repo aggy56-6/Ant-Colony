@@ -115,7 +115,7 @@ local function ways(page: Frame, y: number, width: number)
 		local plate = Ui.card({
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, tall),
-			BackgroundColor3 = Theme.ink,
+			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		})
 		Ui.fit(title, 27, {
@@ -212,7 +212,7 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 	local quiet = Ui.frame({
 		Name = "Quiet",
 		Size = UDim2.new(1, 0, 0, 68),
-		BackgroundColor3 = Theme.ink,
+		BackgroundColor3 = Art.earth,
 		Parent = listing,
 	})
 	for i, text in { "No rivals in this yard right now. They come and go!", "Until then, win these:" } do

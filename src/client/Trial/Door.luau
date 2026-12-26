@@ -107,7 +107,7 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 			Name = "Face",
 			Size = UDim2.fromScale(1, 1),
 			Parent = tile,
-		}, { if id == chosen then Ui.stroke(6, Theme.amber) else Ui.stroke(4, Theme.label) })
+		}, { if id == chosen then Ui.stroke(7, Theme.labelRed) else Ui.stroke(3, Theme.ink) })
 		Icons.queen(id, {
 			Size = UDim2.fromScale(1, 1),
 			ZIndex = 3,
@@ -123,6 +123,7 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 		22,
 		{
 			Name = "Army",
+			TextColor3 = Theme.ink,
 			Position = UDim2.fromOffset(0, side + 108),
 			Size = UDim2.new(1, 0, 0, 28),
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -162,8 +163,9 @@ function Door.open(enter: (string) -> ())
 	close = shut
 	local body, footer, fold = Popups.dialog(root, Config.NAME, "trial", 316, nil, { width = 680 })
 	drop = fold
+	Art.paper(body, "Legendary", Vector2.new(0.2, 0.35))
 	local size = UDim2.fromOffset(220, View.touch)
-	Ui.button("Not now", "bark", { Name = "Back", LayoutOrder = 1, Size = size, Parent = footer }, shut)
+	Ui.button("Not now", "paper", { Name = "Back", LayoutOrder = 1, Size = size, Parent = footer }, shut)
 	local function refresh()
 		local row = body:FindFirstChild("Court") :: any
 		local at = if row then row.CanvasPosition else nil
@@ -180,7 +182,7 @@ function Door.open(enter: (string) -> ())
 	Popups.selectOnGamepad(
 		Ui.button(
 			"Fight!",
-			"leaf",
+			"print",
 			{ Name = "Glint", LayoutOrder = 2, Size = size, Parent = footer },
 			function()
 				shut()

@@ -10,6 +10,7 @@ local Logic = require(Shared.Logic.Supercolony)
 local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
+local Art = require(UI.Art)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -38,7 +39,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 		return Ui.card({
 			LayoutOrder = order,
 			Size = UDim2.fromOffset(width - 16, rowHeight),
-			BackgroundColor3 = Theme.ink,
+			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		}, {
 			Ui.fit(name, 27, {

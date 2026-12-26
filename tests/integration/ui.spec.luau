@@ -175,12 +175,12 @@ return {
 		local Motion = w.client("UI/Motion")
 		w.h:advance(1)
 		local before = Motion.count()
-		t.ok(before > 0, `the HUD moves: {before}`)
+		t.ok(before > 10, `the HUD moves: {before}`)
 		for _ = 1, 3 do
 			w.open("shop")
 			w.h:input(roblox.Enum.KeyCode.ButtonR1, "Begin")
 			w.h:advance(0.2)
-			t.ok(Motion.count() >= before, "nothing of the HUD has gone")
+			t.ok(Motion.count() > before, "nothing of the HUD has gone")
 			w.press("Windows", "Close")
 		end
 		w.h:advance(0.5)
@@ -1147,7 +1147,7 @@ return {
 		w.h:advance(0.5)
 		local worth = w.client("UI/Facts").stockValue(w.State.me, w.State.world.market.prices)
 		local Format = w.h:shared("Util/Format", w.env)
-		t.eq(bar():FindFirstChild("Worth", true).Text, `Worth {Format.short(worth)}`)
+		t.eq(bar():FindFirstChild("Worth", true).Text, `Goods worth {Format.short(worth)}`)
 		local held = bar():FindFirstChild("Held", true)
 		t.eq(held.Text, "42/200")
 		-- a tap on a forager says why nothing comes
@@ -1317,6 +1317,28 @@ return {
 		w.h:assertClean()
 	end,
 
+	["the light under the pointer never pushes a button's contents aside"] = function(t)
+		local w = boot({ motion = true })
+		w.colony:set({ "materials" }, { crumbs = 900, berry = 40 })
+		w.h:advance(1)
+		local hovered, lit, goods = 0, 0, false
+		for _, d in w.gui:GetDescendants() do
+			if d:IsA("TextButton") then
+				w.h:fire(d, "MouseEnter")
+				hovered += 1
+				goods = goods or d.Name == "Goods"
+			end
+		end
+		for _, d in w.gui:GetDescendants() do
+			if d.Name == "Sheen" or d.Name == "Spotlight" then
+				lit += 1
+				for _, sibling in d.Parent:GetChildren() do
+					t.ok(not sibling:IsA("UIListLayout") and not sibling:IsA("UIGridLayout"), d:GetFullName())
+				end
+			end
+		end
+		t.ok(goods and hovered > 15 and lit > 15, `{hovered} hovered, {lit} lit`)
+	end,
 	["a granary lists what waits in it and is emptied by hand"] = function(t)
 		local w = boot()
 		w.colony:set({ "inventory", "granary" }, 1)

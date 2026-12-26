@@ -328,7 +328,11 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 		nil,
 		{ width = 720 }
 	)
+	local best = cells[1]
+	local inks: Art.Inks = if best.def then best.def.rarity else "Legendary"
+	local ink = Art.paper(body, inks, Vector2.new(0.5, 0.3), 0.012)
 	Ui.fit(what.intro, 23, {
+		TextColor3 = ink,
 		Size = UDim2.new(1, 0, 0, 27),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = body,
@@ -360,7 +364,7 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 	end
 	local function button(text: string, tone: string, order: number, run: () -> ()): Ui.Button
 		return Ui.button(text, tone, {
-			Name = if tone == "leaf" then "Glint" else "Button",
+			Name = if tone == "print" then "Glint" else "Button",
 			LayoutOrder = order,
 			Size = UDim2.fromOffset(230, View.touch),
 			Parent = footer,
@@ -368,12 +372,12 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 	end
 	local first = cells[1].def
 	if first then
-		button("Later", "bark", 1, close)
+		button("Later", "paper", 1, close)
 	end
 	Popups.selectOnGamepad(
 		button(
 			if not first then "Great!" elseif kinds == 1 then "Place it!" else "Open Stash",
-			"leaf",
+			"print",
 			2,
 			function()
 				close()

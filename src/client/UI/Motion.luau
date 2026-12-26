@@ -281,13 +281,16 @@ local function band(strength: number): NumberSequence
 	})
 end
 
--- An overlay carrying two diagonal stripes of light.
+-- An overlay carrying two diagonal stripes of light. It keeps clear of cut corners.
+local INSET = 5
 local function overlay(target: GuiObject, strength: number): (Frame, UIGradient)
+	local free = if target.Name == "Slab" then 0 else INSET -- a slab is smaller than what one sees of it
 	local f = Instance.new("Frame")
 	f.Name = "Sheen"
 	f.BorderSizePixel = 0
 	f.BackgroundColor3 = Color3.new(1, 1, 1)
-	f.Size = UDim2.fromScale(1, 1)
+	f.Position = UDim2.fromOffset(free, free)
+	f.Size = UDim2.new(1, -free * 2, 1, -free * 2)
 	f.ZIndex = 2
 	local g = Instance.new("UIGradient")
 	g.Rotation = 20
@@ -295,6 +298,113 @@ local function overlay(target: GuiObject, strength: number): (Frame, UIGradient)
 	g.Parent = f
 	f.Parent = target
 	return f, g
+end
+
+-- One quick sweep, now. `z`: over what of the target it goes.
+function Motion.sweep(target: GuiObject, z: number?)
+	if Motion.still() or Motion.plain or target:FindFirstChild("Sheen") then
+		return
+	end
+	local f, g = overlay(target, 0.4)
+	f.ZIndex = z or 2
+	g.Offset = Vector2.new(-1, 0)
+	local tween =
+		TweenService:Create(g, TweenInfo.new(0.55, Enum.EasingStyle.Quad), { Offset = Vector2.new(1, 0) })
+	tween.Completed:Connect(function()
+		f:Destroy()
+	end)
+	tween:Play()
+end
+
+-- Two wide stripes of light that go across for ever, for banners.
+function Motion.drift(target: GuiObject, seconds: number?, strength: number?)
+	local f, g = overlay(target, strength or 0.14)
+	local period = seconds or 7
+	Motion.add(f, function(t)
+		g.Offset = Vector2.new((t / period + 0.62) % 1 * 2.2 - 1.1, 0)
+	end)
+end
+
+-- Blocks that march along a bar for ever. Every phase is made once and shared.
+local STRIPES, STRIPE_FRAMES = 4, 16
+local marching: { NumberSequence } = {}
+for f = 0, STRIPE_FRAMES - 1 do
+	local shift = f / STRIPE_FRAMES
+	local function at(u: number): number
+		return if (u * STRIPES - shift) % 1 < 0.5 then 0.72 else 1
+	end
+	local keys = { NumberSequenceKeypoint.new(0, at(0.0001)) }
+	for i = 0, STRIPES * 2 do
+		local edge = (i / 2 + shift % 0.5) / STRIPES
+		if edge > 0.006 and edge < 0.994 then
+			table.insert(keys, NumberSequenceKeypoint.new(edge - 0.003, at(edge - 0.004)))
+			table.insert(keys, NumberSequenceKeypoint.new(edge + 0.003, at(edge + 0.004)))
+		end
+	end
+	table.insert(keys, NumberSequenceKeypoint.new(1, at(0.9999)))
+	marching[f + 1] = NumberSequence.new(keys)
+end
+function Motion.stripes(target: GuiObject, color: Color3)
+	local f, g = overlay(target, 0)
+	f.Name = "Stripes"
+	f.BackgroundColor3 = color
+	f.Position, f.Size = UDim2.new(), UDim2.fromScale(1, 1)
+	f.ZIndex = 0 -- behind the words on the bar
+	Motion.add(f, function(t)
+		g.Transparency = marching[math.floor(t * 10) % STRIPE_FRAMES + 1]
+	end)
+end
+
+-- A block of light under the pointer. Returns how to move it (0..1 across) and how to put it out.
+local LAMP = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.22, 1),
+	NumberSequenceKeypoint.new(0.225, 0.88),
+	NumberSequenceKeypoint.new(0.775, 0.88),
+	NumberSequenceKeypoint.new(0.78, 1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+function Motion.spotlight(target: GuiObject): ((number) -> (), () -> ())
+	local f, g = overlay(target, 0)
+	f.Name = "Spotlight"
+	f.ZIndex = 0 -- behind the words
+	g.Transparency = LAMP
+	return function(across: number)
+		g.Offset = Vector2.new(across - 0.5, 0)
+	end, function()
+		f:Destroy()
+	end
+end
+
+-- The end of a bar of light, burning: blocks of uneven length that jump. Put it where the light ends; `tall` is its height.
+function Motion.flame(target: GuiObject, tall: number, color: Color3): Frame
+	local ROWS = 5
+	local root = Instance.new("Frame")
+	root.Name = "Flame"
+	root.BackgroundTransparency = 1
+	root.Size = UDim2.fromOffset(0, tall)
+	local rows: { Frame } = {}
+	for i = 1, ROWS do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = color
+		f.Position = UDim2.fromOffset(-1, math.floor((i - 1) * tall / ROWS))
+		f.Parent = root
+		rows[i] = f
+	end
+	root.Parent = target
+	local last = -1
+	Motion.add(root, function(t)
+		local beat = math.floor(t * 7)
+		if beat ~= last then
+			last = beat
+			for i, f in rows do
+				local long = 2 + math.floor(math.abs(math.sin(beat * 1.7 + i * 2.3)) * 4) * 3
+				f.Size = UDim2.fromOffset(long, math.ceil(tall / ROWS))
+			end
+		end
+	end)
+	return root
 end
 
 -- A sweep every few seconds, for the button we want pressed.

@@ -96,6 +96,7 @@ end
 
 -- The spinning strip. Returns the seconds until it has stopped at her.
 local function roulette(show: Frame, queen: Types.QueenDef): number
+	beams(show, "Legendary")
 	local rng = Random.new()
 	local width = math.min(View.width - 60, CELL * 6)
 	local strip = Ui.frame({ Size = UDim2.fromOffset(CELL * STRIP, CELL + 50) })

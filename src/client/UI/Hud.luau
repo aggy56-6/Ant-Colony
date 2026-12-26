@@ -119,7 +119,7 @@ function Hud.mount(layer: Instance): Hud
 
 	local strip = root:FindFirstChild("Strip") :: Frame
 	for i, x in ipairs({ 0.29, 0.31, 0.71 }) do
-		Earth.root(
+		Earth.hang(
 			strip,
 			View.width * x,
 			CEILING + 2,
@@ -627,11 +627,11 @@ function Hud.mount(layer: Instance): Hud
 
 	---------------------------------------------------------------- the colony in numbers, and what works by itself
 	-- the part of the tutorial in which each number first matters
-	local COUNTS = {
-		{ text = "Workers", part = 2 },
-		{ text = "Soldiers", part = 6 },
-		{ text = "Diggers", part = 8 },
-		{ text = "Conquered", part = 7 },
+	local COUNTS = { -- each in a colour of its own, wherever it is told
+		{ text = "Workers", part = 2, mark = "worker", color = Color3.fromRGB(242, 156, 86) },
+		{ text = "Soldiers", part = 6, mark = "soldier", color = Color3.fromRGB(160, 200, 106) },
+		{ text = "Diggers", part = 8, mark = "shovel", color = Color3.fromRGB(244, 214, 112) },
+		{ text = "Conquered", part = 7, mark = "army", color = Color3.fromRGB(240, 112, 90) },
 	}
 	local function aboutWorkers()
 		local _, short, words = Facts.workforce(me())
@@ -641,15 +641,25 @@ function Hud.mount(layer: Instance): Hud
 	-- One line for each: on the left of the ground, or in the panel behind "More".
 	local function counts(parent: Instance, wide: number, high: number): () -> ()
 		local labels: { TextLabel } = {}
+		local alarm: Frame
 		for i, c in COUNTS do
 			local value = Ui.fit("", 20, {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.fromScale(1, 0),
-				Size = UDim2.new(1, -92, 1, 0),
-				TextColor3 = Theme.light,
+				Position = UDim2.new(1, -4, 0, 0),
+				Size = UDim2.new(1, -122, 1, 0),
+				TextColor3 = c.color,
 				TextXAlignment = Enum.TextXAlignment.Right,
+				ZIndex = 2,
 			})
-			local name = Ui.label(c.text, 20, { Size = UDim2.new(0, 96, 1, 0), TextColor3 = Theme.textDim })
+			local name = Ui.label(c.text, 20, {
+				Position = UDim2.fromOffset(26, 0),
+				Size = UDim2.new(0, 92, 1, 0),
+				TextColor3 = c.color,
+			})
+			local sign = Marks.at(c.mark, 19, {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.fromScale(0, 0.5),
+			}, { c.color, Theme.ink, Theme.light })
 			local props = {
 				Name = c.text,
 				LayoutOrder = i,
@@ -659,9 +669,13 @@ function Hud.mount(layer: Instance): Hud
 			if i == 1 and not compact then -- a phone has a slab for that, see below
 				local button, body = Ui.pressable(props, aboutWorkers)
 				button.Name = "WorkersInfo"
-				name.Parent, value.Parent = body, body
+				name.Parent, value.Parent, sign.Parent = body, body, body
+				alarm = HudParts.alarm(body, 120)
 			else
-				Ui.frame(props, { name, value })
+				local row = Ui.frame(props, { name :: GuiObject, value, sign })
+				if i == 1 then
+					alarm = HudParts.alarm(row, 120)
+				end
 			end
 			labels[i] = value
 		end
@@ -669,7 +683,8 @@ function Hud.mount(layer: Instance): Hud
 			local derived = me().derived
 			local text, short = Facts.workforce(me())
 			labels[1].Text = text:gsub("^Workers: ", "")
-			labels[1].TextColor3 = if short then Theme.amber else Theme.light
+			labels[1].TextColor3 = if short then Theme.light else COUNTS[1].color
+			alarm.Visible = short
 			labels[2].Text = `{derived.soldiers}/{derived.soldierCap}`
 			labels[3].Text = Facts.diggers(derived):gsub("^Diggers: ", "")
 			labels[4].Text = `{derived.conquered}/{derived.conquerCap}`
@@ -897,8 +912,13 @@ function Hud.mount(layer: Instance): Hud
 		Size = UDim2.fromOffset(420, chipHit),
 		Parent = root,
 	}, { Ui.list("x", 8) })
-	local function chip(order: number, mark: string, onPress: () -> ()): (TextButton, TextLabel)
-		local button, label = HudParts.chip(mark, CHIP, chipHit, onPress)
+	local function chip(
+		order: number,
+		mark: string,
+		onPress: () -> (),
+		color: Color3?
+	): (TextButton, TextLabel)
+		local button, label = HudParts.chip(mark, CHIP, chipHit, onPress, color)
 		button.LayoutOrder = order
 		button.Parent = chips
 		return button, label
@@ -906,7 +926,8 @@ function Hud.mount(layer: Instance): Hud
 	-- A phone has the numbers behind "More", so it says here when hands are missing, and while a lesson is about them.
 	local handsChip: TextButton? = nil
 	if compact then
-		local button, label = chip(-1, "worker", aboutWorkers)
+		local button, label = chip(-1, "worker", aboutWorkers, COUNTS[1].color)
+		local alarm = HudParts.alarm(button:FindFirstChild("Plate", true) :: GuiObject, CHIP)
 		button.Name = "WorkersInfo"
 		button.Size = UDim2.fromOffset(134, chipHit)
 		Guide.mark("count:workers", button, button:FindFirstChild("Plate", true) :: GuiObject)
@@ -917,7 +938,8 @@ function Hud.mount(layer: Instance): Hud
 			label.Text = if short
 				then `{Format.short(wanted - have)} needed`
 				else `{Format.short(have - wanted)} free`
-			label.TextColor3 = if short then Theme.amber else Theme.light
+			label.TextColor3 = if short then Theme.light else COUNTS[1].color
+			alarm.Visible = short
 			local learning = Guide.about == "count:workers" and mode == nil
 			button.Visible = learning or short and lesson == nil and stage() >= 9
 		end)
@@ -1080,12 +1102,16 @@ function Hud.mount(layer: Instance): Hud
 		Parent = root,
 	}, { Ui.list("x", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
 	local function gift(order: number, mark: string, text: string, onPress: () -> ()): TextButton
-		local button = HudParts.button({ mark = mark, text = text, picture = 38, letters = 19 }, {
-			LayoutOrder = order,
-			Size = UDim2.fromOffset(GIFT.X, GIFT.Y),
-			Parent = gifts,
-		}, onPress)
-		Ui.slab(Theme.ink, 5, { Parent = button:FindFirstChild("Body") })
+		local button = HudParts.button(
+			{ mark = mark, text = text, picture = 38, letters = 19, rattles = true },
+			{
+				LayoutOrder = order,
+				Size = UDim2.fromOffset(GIFT.X, GIFT.Y),
+				Parent = gifts,
+			},
+			onPress
+		)
+		Motion.glint(Ui.slab(Theme.ink, 5, { Parent = button:FindFirstChild("Body") }), 4)
 		return button
 	end
 	local welcome = gift(4, "gift", "Claim!", function()
@@ -1132,12 +1158,12 @@ function Hud.mount(layer: Instance): Hud
 			Name = "Counts",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, MARGIN + 6, 1, -8),
-			Size = UDim2.fromOffset(212, 100),
+			Size = UDim2.fromOffset(238, 100),
 			ZIndex = 2,
 			Parent = root,
 		}, { Ui.list("y", 0) })
 		numbers = column
-		tick(counts(column, 212, 25))
+		tick(counts(column, 238, 25))
 		Guide.mark("count:workers", column:FindFirstChild("WorkersInfo") :: GuiObject)
 		-- standing on the ground at the left, out of the way
 		local row = Ui.frame({
@@ -1322,9 +1348,22 @@ function Hud.mount(layer: Instance): Hud
 	-- Who stands where on the ground: the tools and buildings, Attack, and Run at the right. As many buildings as fit.
 	local right = View.width
 		- (if View.jump > 0 then math.ceil(View.jumpSize * JUMP / View.scale) + 14 else MARGIN + 6)
-	local leftMost = if compact then (if View.jump > 0 then STICK / View.scale else MARGIN) else 246
+	local leftMost = if compact then (if View.jump > 0 then STICK / View.scale else MARGIN) else 270
 	local arranged = ""
 	local ants: Frame? = nil
+	-- All of it rises from below once, so where things stand is written down and the rise added.
+	local rise = 0
+	local stands: { [GuiObject]: UDim2 } = {}
+	local function stand(inst: GuiObject, at: UDim2)
+		stands[inst] = at
+		inst.Position = at + UDim2.fromOffset(0, rise)
+	end
+	local rising = Motion.spring(ground, 0, 2.6, 0.62, function(value)
+		rise = value
+		for inst, at in stands do
+			inst.Position = at + UDim2.fromOffset(0, value)
+		end
+	end)
 	local function arrange()
 		local fighting = fight.root.Visible
 		local two = watch.root.Visible
@@ -1360,34 +1399,33 @@ function Hud.mount(layer: Instance): Hud
 			then math.clamp((View.width - whole) / 2, leftMost, math.max(leftMost, right - whole))
 			elseif tools == 0 then (View.width - bar) / 2 -- a beginner's few stand in the middle
 			else leftMost
-		hotbar.Position = UDim2.new(0, x, 1, -6)
+		stand(hotbar, UDim2.new(0, x, 1, -6))
 		hotbar.Size = UDim2.fromOffset(math.max(10, bar), GROUND - 14)
 		local last = if compact then x + whole else right
 		if run then
-			run.Position = UDim2.new(0, last - 78, 1, -6)
+			stand(run, UDim2.new(0, last - 78, 1, -6))
 		end
 		local fx = last - running - fightWide
 		local low = if compact then -14 else -16
 		local watchWide = if two then watch.root.Size.X.Offset + 8 else 0
-		fight.root.Position = UDim2.new(0, fx, 1, low)
+		stand(fight.root, UDim2.new(0, fx, 1, low))
 		fight.root.Size = UDim2.fromOffset(fightWide - watchWide, fightTall)
-		watch.root.Position = UDim2.new(0, last - running - watchWide + 8, 1, low)
+		stand(watch.root, UDim2.new(0, last - running - watchWide + 8, 1, low))
 		if compact then
-			ground.Position = UDim2.new(0, x - 16, 1, 0)
+			stand(ground, UDim2.new(0, x - 16, 1, 0))
 			drawGround(Vector2.new(whole + 32, GROUND))
 		else
+			stand(ground, UDim2.fromScale(0, 1))
 			drawGround(Vector2.new(View.width, GROUND))
 		end
 		-- ants on their way over it, one with a leaf
 		if ants then
 			ants:Destroy()
 		end
-		local trail = Ui.frame({ Name = "Ants", Size = UDim2.fromScale(1, 1), Parent = ground })
+		local trail = Ui.frame({ Name = "Ants", Size = UDim2.fromScale(1, 1), ZIndex = -1, Parent = ground })
 		ants = trail
-		local from = if compact then 0.3 * (whole + 32) else View.width * 0.55
-		for i, size in ipairs(if compact then { 9, 9, 12 } else { 15, 15, 21 }) do
-			Earth.ant(trail, from + i * size * 4, -3, size, if i == 3 then Theme.rust else nil)
-		end
+		local far = if compact then whole + 32 else View.width
+		Earth.march(trail, 30, far - 30, -4, if compact then { 9, 9, 12 } else { 15, 15, 21 })
 	end
 	observe("me.inventory", paintItems)
 	observe("me.settings", paintItems)
@@ -1616,6 +1654,22 @@ function Hud.mount(layer: Instance): Hud
 			minus.Visible, plus.Visible = now ~= "pill", now == "pill"
 		end
 	end
+	Motion.stripes(goalFill, Theme.amber)
+	local flame = Motion.flame(goalPlate, goalTall - 6, Theme.light)
+	flame.ZIndex = 4
+	local glowing: Frame? = nil -- light that runs over it, only while something waits to be claimed
+	local function glow(on: boolean)
+		if glowing then
+			glowing:Destroy()
+			glowing = nil
+		end
+		if on then
+			local new =
+				Ui.frame({ Name = "Glow", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = goalPlate })
+			Motion.glint(new, 1.2)
+			glowing = new
+		end
+	end
 	local goalId, most = "", 0
 	local CHEER, doneAt = 1.5, 0 -- so long it says that it is done, then the Amber comes by itself
 	local windowed = false -- a window covers the goal's place, and on a phone the whole screen
@@ -1631,6 +1685,7 @@ function Hud.mount(layer: Instance): Hud
 			goalId = goal.id
 			most = have
 			reached = false
+			glow(false)
 			wider = if goal.need >= 100 then 40 else 0
 			form = "" -- shaped anew
 		end
@@ -1643,6 +1698,10 @@ function Hud.mount(layer: Instance): Hud
 		if have > most then -- only a new best stirs it, not every soldier lost and raised again
 			most = have
 			goalPop.kick(2)
+			Motion.sweep(goalPlate, 6)
+		end
+		if done ~= reached then
+			glow(done)
 		end
 		reached = done
 		if done and os.clock() - doneAt > CHEER and not Motion.menu then
@@ -1653,7 +1712,12 @@ function Hud.mount(layer: Instance): Hud
 			w.prize.Text = if goal.amber > 0 then `+{goal.amber}` else ""
 			w.count.Text = if goal.amber == 0 then `{have}%` else `{Format.short(have)}/{goal.need}`
 		end
-		goalFill.Size = UDim2.fromScale(have / goal.need, 1)
+		local share = have / goal.need
+		if share ~= goalFill.Size.X.Scale then
+			goalFill.Size = UDim2.fromScale(share, 1)
+			flame.Position = UDim2.fromScale(share, 0)
+		end
+		flame.Visible = share > 0 and share < 1
 		goalFill.Visible = have > 0
 		shape()
 	end)
@@ -1752,6 +1816,16 @@ function Hud.mount(layer: Instance): Hud
 	Motion.arrive(wall, Vector2.new(200, 0), 0.06)
 	Motion.arrive(ranking.root, Vector2.new(0, -160), 0.1)
 	Motion.arrive(gifts, Vector2.new(0, -200), 0.16)
+	Motion.arrive(strip, Vector2.new(0, -160))
+	Motion.arrive(purse, Vector2.new(-420, 0), 0.12)
+	Motion.arrive(goods.root, Vector2.new(0, -160), 0.12)
+	if numbers then
+		Motion.arrive(numbers, Vector2.new(-300, 0), 0.18)
+	end
+	if not Motion.still() then
+		rising.set(GROUND + 40)
+		rising.to(0)
+	end
 	return {
 		-- Sugar cubes pour from the middle of the screen into the wallet.
 		collect = function()

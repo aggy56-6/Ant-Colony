@@ -349,6 +349,7 @@ function Guide.cheer(layer: Frame, text: string, big: boolean?, height: number?)
 	end)
 	pop.set(0.2)
 	pop.to(1)
+	Motion.burst(holder, if big then Theme.amber else Theme.light)
 	task.delay(if big then 2 else 1, function()
 		if holder.Parent then
 			pop.to(0)

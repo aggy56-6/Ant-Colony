@@ -10,6 +10,7 @@ local Minigames = require(Shared.Config.Minigames)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
+local Art = require(UI.Art)
 local Loot = require(UI.Loot)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
@@ -39,7 +40,7 @@ local function stars(parent: Instance, tier: number, width: number, y: number)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, (i - (STARS + 1) / 2) * (size + 4), 0, y + size / 2),
 			Size = UDim2.fromOffset(size + 8, size + 8),
-			TextColor3 = if i <= tier then Theme.amber else Theme.tones.stone.face,
+			TextColor3 = if i <= tier then Theme.clay else Theme.label:Lerp(Theme.labelDim, 0.7),
 			TextTruncate = Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = parent,
@@ -58,7 +59,7 @@ end
 -- `leave` is called when the player has seen enough, with a building to put down at once if they want to.
 function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()): () -> ()
 	local game, spin = Minigames.byId[outcome.game], outcome.spin
-	local size = math.min(392, View.height - View.touch - 62 - 34 - 56)
+	local size = math.min(392, View.height - View.touch - 62 - 34 - 76)
 	local wide = 330 -- of the words beside the wheel
 	local body, footer, close = Popups.dialog(
 		layer,
@@ -69,6 +70,13 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		if spin then size + 6 else 200,
 		nil,
 		{ width = if spin then size + wide + 96 else 560 }
+	)
+	-- the light of the wheel falls over the whole sheet
+	local ink = Art.paper(
+		body,
+		"Legendary",
+		if spin then Vector2.new((size / 2 + 18) / (size + wide + 72), 0.42) else nil,
+		0.012
 	)
 	local side = Ui.frame({
 		Name = "Side",
@@ -81,6 +89,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 			Name = name,
 			Position = UDim2.fromOffset(0, y),
 			Size = UDim2.new(1, 0, 0, tall),
+			TextColor3 = ink,
 			TextWrapped = true,
 			TextTruncate = Enum.TextTruncate.None,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -89,7 +98,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	end
 	line(game.name, 26, 4, 32, "Game")
 	local score = Ui.fit(Format.commas(outcome.score), 64, {
-		TextColor3 = Theme.light,
+		TextColor3 = ink,
 		Position = UDim2.fromOffset(0, 34),
 		Size = UDim2.new(1, 0, 0, 66),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -103,7 +112,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	local buttonSize = UDim2.fromOffset(230, View.touch)
 	local function button(text: string, tone: string, order: number, run: (Ui.Button) -> ()): Ui.Button
 		return Ui.button(text, tone, {
-			Name = if tone == "leaf" then "Glint" else "Button",
+			Name = if tone == "Legendary" then "Glint" else "Button",
 			LayoutOrder = order,
 			Size = buttonSize,
 			Parent = footer,
@@ -111,7 +120,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	end
 	if not spin then
 		line("Collect some points to earn a spin!", 24, 164, 32, "Hint")
-		Popups.selectOnGamepad(button("Okay", "leaf", 1, function()
+		Popups.selectOnGamepad(button("Okay", "Legendary", 1, function()
 			leave()
 		end))
 		return close
@@ -161,21 +170,21 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		end
 		Bridge.sound:Fire(if slice.kind == "building" and slice.chance <= 10 then "jackpot" else "prize")
 		if placed then
-			button("Keep in Stash", "bark", 1, function()
+			button("Keep in Stash", "paper", 1, function()
 				leave()
 			end)
-			Popups.selectOnGamepad(button("Place it!", "leaf", 2, function()
+			Popups.selectOnGamepad(button("Place it!", "Legendary", 2, function()
 				leave(placed)
 			end))
 		else
-			Popups.selectOnGamepad(button("Yay!", "leaf", 1, function()
+			Popups.selectOnGamepad(button("Yay!", "Legendary", 1, function()
 				leave()
 			end))
 		end
 	end
 
 	local go: Ui.Button
-	go = button("SPIN!", "leaf", 1, function()
+	go = button("SPIN!", "Legendary", 1, function()
 		go.setEnabled(false)
 		local given: { Types.WheelSlice }? = nil
 		local refused = false

@@ -11,6 +11,7 @@ local Materials = require(Shared.Config.Materials)
 local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Chat = require(script.Parent.Chat)
+local Earth = require(script.Parent.Earth)
 local Icons = require(script.Parent.Icons)
 local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
@@ -34,6 +35,14 @@ local toneOf: { [string]: { color: Color3, mark: string } } = {
 	trophy = { color = Theme.amber, mark = "trophy" },
 }
 
+-- The light in a question: dark enough for the words over it.
+local GLOOM = {
+	Color3.fromRGB(62, 40, 32),
+	Theme.paperEdge,
+	Color3.fromRGB(88, 48, 33),
+	Color3.fromRGB(104, 54, 34),
+	Theme.clay,
+}
 -- Worked out beforehand: a frame that sizes itself to its text is drawn far too wide for its first frame. What is too
 -- long for one line gets a second one.
 local function toastSize(text: string): UDim2
@@ -177,11 +186,13 @@ function Popups.dialog(
 	local body = Ui.frame({
 		Position = UDim2.fromOffset(24, 62),
 		Size = UDim2.new(1, -48, 1, -62 - View.touch - 34),
+		ZIndex = 2,
 	})
 	local footer = Ui.frame({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 24, 1, -18),
 		Size = UDim2.new(1, -48, 0, View.touch),
+		ZIndex = 2,
 	}, { Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 	local pop = Instance.new("UIScale")
 	local width, tall = if options then options.width else 560, height + 62 + View.touch + 34
@@ -201,6 +212,14 @@ function Popups.dialog(
 			TextColor3 = Theme.light,
 		}),
 	})
+	-- light falls in from the top right, behind the title
+	local lit = Earth.light(
+		{ Position = UDim2.fromOffset(9, 9), Size = UDim2.new(1, -18, 1, -18), ZIndex = 1 },
+		Vector2.new(0.94, 0),
+		70,
+		GLOOM
+	)
+	Motion.motes(lit, { Theme.clay }, 5, 9)
 	local dialog = Ui.frame({
 		Name = "Dialog",
 		Active = true,
@@ -216,11 +235,13 @@ function Popups.dialog(
 			Size = UDim2.new(1, -24, 1, -25),
 		}),
 		Ui.slab(Theme.ink, 12),
+		lit,
 		head,
 		body,
 		footer,
 	})
 	Ui.floor(dialog)
+	Motion.bob(head:FindFirstChildWhichIsA("GuiObject") :: GuiObject, 2)
 	Motion.arrive(dialog, Vector2.new(0, -70))
 	local open = Motion.spring(dialog, 0.7, 2.8, 0.45, function(value)
 		pop.Scale = value

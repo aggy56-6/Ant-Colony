@@ -260,6 +260,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	local trove = Trove.new()
 	local body, footer, close =
 		Popups.dialog(layer, "Welcome back!", "gift", tall, onClosed, { width = width })
+	local ink = Art.paper(body, "Legendary", Vector2.new(0.5, 0.22), 0.012)
 	local name = (Players.LocalPlayer :: Player).DisplayName
 	Ui.fit(
 		if summary.seconds < 60
@@ -268,6 +269,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		23,
 		{
 			Size = UDim2.new(1, 0, 0, 28),
+			TextColor3 = ink,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
 		}
@@ -278,7 +280,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		Parent = body,
 	})
 	local total = Ui.fit(big, if sugar > 0 then 74 else 58, {
-		TextColor3 = Theme.light,
+		TextColor3 = ink,
 		Position = UDim2.fromOffset(20, 0),
 		Size = UDim2.new(1, -40, 0, 76),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -291,6 +293,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		end)
 	end
 	Ui.fit(small, 23, {
+		TextColor3 = ink,
 		Position = UDim2.fromOffset(0, 76),
 		Size = UDim2.new(1, 0, 0, 26),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -315,10 +318,13 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		Motion.cascade(grid)
 	end
 	for i, note in notes do
-		Art.chip(note.icon, note.text, {
+		local y = notesAt + (i - 1) * (NOTE + 6)
+		Icons.at(note.icon, 30, { Position = UDim2.fromOffset(4, y), Parent = body })
+		Ui.fit(note.text, 21, {
 			Name = "Note",
-			Position = UDim2.fromOffset(0, notesAt + (i - 1) * (NOTE + 6)),
-			Size = UDim2.new(1, 0, 0, NOTE),
+			Position = UDim2.fromOffset(42, y + 2),
+			Size = UDim2.new(1, -46, 0, NOTE - 4),
+			TextColor3 = Theme.ink,
 			Parent = body,
 		})
 	end
@@ -326,7 +332,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	local main: Ui.Button
 	local function button(order: number, text: string, tone: string, long: number, run: (Ui.Button) -> ())
 		main = Ui.button(text, tone, {
-			Name = if tone == "leaf" then "Glint" else "Button",
+			Name = if tone == "print" then "Glint" else "Button",
 			LayoutOrder = order,
 			Size = UDim2.fromOffset(long, View.touch),
 			Parent = footer,
@@ -349,14 +355,14 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		end
 		local present = Daily.ready(me, Clock.now())
 		if carries or present then
-			button(1, "Later", "bark", 160, leave())
+			button(1, "Later", "paper", 160, leave())
 		end
 		if present then
 			local star, days = Daily.nextStar(me, Clock.now())
 			button(
 				2,
 				if days == 0 then `Get {(Loot.dayName(star):gsub("^%+", ""))}!` else "Daily reward",
-				"honey",
+				"Legendary",
 				250,
 				leave(function()
 					Bridge.open:Fire("daily")
@@ -367,19 +373,19 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 			button(
 				3,
 				"Go and sell!",
-				"leaf",
+				"print",
 				230,
 				leave(function()
 					Market.go("sell", "sell")
 				end)
 			)
 		elseif not present then
-			button(3, "Great!", "leaf", 250, leave())
+			button(3, "Great!", "print", 250, leave())
 		end
 		Popups.selectOnGamepad(main)
 	end
 	if next(goods) then
-		button(1, "Claim!", "leaf", 300, function(self)
+		button(1, "Claim!", "print", 300, function(self)
 			Actions.send(self, function()
 				Bridge.sound:Fire("collect")
 				if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then

@@ -281,7 +281,17 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 		end
 	end)
 	local over = false
+	local light: ((number) -> ())? = nil
+	local lightsOut: (() -> ())? = nil
 	local loose: boolean? = nil -- what clips can't cut turned children, so only free-standing buttons tilt
+	-- What the light falls on: the slab one sees. A flat mark has none.
+	local function plate(): GuiObject?
+		local face = body:FindFirstChild("Face", true) or body:FindFirstChild("Plate", true)
+		if face and face:FindFirstChildWhichIsA("UILayout") then
+			return body -- a layout would line the light up with the contents and push them aside
+		end
+		return (face or body:FindFirstChild("Slab")) :: any
+	end
 	local function focus()
 		over = true
 		if loose == nil then
@@ -293,6 +303,13 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 		end
 		if Motion.still() then
 			return
+		end
+		local face = plate()
+		if face and not Motion.plain then
+			Motion.sweep(face)
+			if not lightsOut then
+				light, lightsOut = Motion.spotlight(face)
+			end
 		end
 		if not picture then
 			for _, d in body:GetDescendants() do
@@ -313,6 +330,10 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 		alongX.to(0)
 		alongY.to(0)
 		turn.to(0)
+		if lightsOut then
+			lightsOut()
+			light, lightsOut = nil, nil
+		end
 	end
 	b.MouseEnter:Connect(focus)
 	b.MouseLeave:Connect(blur)
@@ -326,6 +347,9 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 		end
 		local across = math.clamp((x - corner.X) / room.X, 0, 1)
 		local down = math.clamp((y - corner.Y) / room.Y, 0, 1)
+		if light then
+			light(across)
+		end
 		alongX.to((across - 0.5) * 9)
 		alongY.to((down - 0.5) * 6)
 		turn.to((across - 0.5) * 70)

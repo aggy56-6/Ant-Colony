@@ -10,6 +10,7 @@ local Format = require(Shared.Util.Format)
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
+local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Popups = require(script.Parent.Popups)
 local Ui = require(script.Parent.Ui)
@@ -47,6 +48,7 @@ function GroupCard.ask(layer: Instance, open: () -> ())
 		close = nil
 	end)
 	close = done
+	local ink = Art.paper(body, "Legendary", Vector2.new(0.1, 0.5))
 	for i, row in
 		{
 			{ icon = "allies", text = "Join our Roblox group" },
@@ -63,13 +65,14 @@ function GroupCard.ask(layer: Instance, open: () -> ())
 		Ui.body(row.text, 27, {
 			Position = UDim2.fromOffset(ROW + 20, y),
 			Size = UDim2.new(1, -ROW - 24, 0, ROW),
+			TextColor3 = ink,
 			TextYAlignment = Enum.TextYAlignment.Center,
 			Parent = body,
 		})
 	end
 	local size = UDim2.fromOffset(230, View.touch)
 	if group ~= 0 then
-		Ui.button("Join group", "dew", { LayoutOrder = 1, Size = size, Parent = footer }, function(self)
+		Ui.button("Join group", "paper", { LayoutOrder = 1, Size = size, Parent = footer }, function(self)
 			task.spawn(function()
 				self.setBusy(true)
 				local joined = join(group)
@@ -82,7 +85,7 @@ function GroupCard.ask(layer: Instance, open: () -> ())
 		end)
 	end
 	Popups.selectOnGamepad(
-		Ui.button("Open gift", "leaf", { LayoutOrder = 2, Size = size, Parent = footer }, function()
+		Ui.button("Open gift", "print", { LayoutOrder = 2, Size = size, Parent = footer }, function()
 			shut()
 			open()
 		end)

@@ -21,6 +21,7 @@ local Letters = require(script.Parent.Letters)
 local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local Plus = require(script.Parent.Plus)
+local Scenery = require(script.Parent.Scenery)
 local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -128,6 +129,9 @@ local function mark(plate: Frame, words: TextLabel, picture: boolean, waiting: (
 		ZIndex = 4,
 		Parent = plate,
 	}, { label })
+	local throb = Instance.new("UIScale")
+	throb.Parent = dot
+	Motion.pulse(throb, 0.12)
 	return task.spawn(function()
 		while true do
 			local n = waiting()
@@ -137,6 +141,59 @@ local function mark(plate: Frame, words: TextLabel, picture: boolean, waiting: (
 			task.wait(TICK)
 		end
 	end)
+end
+
+-- The ground of a shop, from the grass down: layers of earth with stones in them, so that it is no black hole.
+local STRATA = {
+	Color3.fromRGB(116, 63, 40),
+	Color3.fromRGB(104, 57, 38),
+	Color3.fromRGB(92, 50, 35),
+	Color3.fromRGB(80, 44, 32),
+}
+local STONES =
+	{ { 0.05, 0.1, 30 }, { 0.44, 0.05, 20 }, { 0.93, 0.17, 34 }, { 0.68, 0.36, 24 }, { 0.3, 0.45, 32 } }
+local MORE_STONES =
+	{ { 0.985, 0.6, 26 }, { 0.1, 0.72, 24 }, { 0.55, 0.8, 34 }, { 0.8, 0.94, 28 }, { 0.25, 0.95, 22 } }
+local function strata(panel: Frame, width: number, height: number)
+	local x, wide, tall = 12, width - 24, height - HEADER - 14
+	local each = tall / #STRATA
+	local ground = Ui.frame({
+		Name = "Ground",
+		Position = UDim2.fromOffset(x, HEADER),
+		Size = UDim2.fromOffset(wide, tall),
+		Parent = panel,
+	})
+	for i, color in STRATA do
+		Ui.frame({
+			Position = UDim2.fromOffset(0, (i - 1) * each),
+			Size = UDim2.new(1, 0, 0, each + 1),
+			BackgroundColor3 = color,
+			Parent = ground,
+		})
+		if i > 1 then
+			Earth.edge(
+				ground,
+				4,
+				(i - 1) * each,
+				wide - 8,
+				-1,
+				{ rough = 6, z = 1, color = color, rim = color }
+			)
+		end
+	end
+	for _, list in { STONES, MORE_STONES } do
+		for _, at in list do
+			local size = at[3]
+			local layer = math.min(#STRATA, math.floor(at[2] * #STRATA) + 1)
+			Ui.slab(Ui.shade(STRATA[layer], 0.05), 5, {
+				Name = "Stone",
+				Position = UDim2.new(at[1], -size / 2, at[2], 0),
+				Size = UDim2.fromOffset(size, size * 0.4),
+				ZIndex = 3,
+				Parent = ground,
+			})
+		end
+	end
 end
 
 local SKY = Color3.fromRGB(109, 125, 134)
@@ -197,6 +254,18 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			Size = UDim2.new(1, -16, 1, -top - 16),
 			Parent = panel,
 		})
+		-- its bottom is printed too, or the labels would lie in a dark hole
+		local wide, tall = width - 24, height - top - 24
+		local floor = Ui.frame({
+			Name = "Print",
+			Position = UDim2.fromOffset(12, top + 12),
+			Size = UDim2.fromOffset(wide, tall),
+			BackgroundColor3 = Theme.bands[1],
+			Parent = panel,
+		})
+		if not Motion.plain then
+			Scenery.rays(Theme.bands[2], wide / tall, Vector2.new(0.5, 0.5), nil, { Parent = floor })
+		end
 		Ui.frame({ -- the tabs stand on it
 			Position = UDim2.fromOffset(4, top - 2),
 			Size = UDim2.new(1, -8, 0, 5),
@@ -214,6 +283,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		Ui.slab(Theme.ink, 16, { Name = "Earth", Parent = panel })
 	end
 	if style == "shop" then
+		strata(panel, width, height)
 		local sky = Ui.frame({
 			Name = "Sky",
 			Position = UDim2.fromOffset(0, 16),
@@ -229,9 +299,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		})
 		Earth.edge(sky, 0, HEADER - 14, width, -1, { rough = 4 })
 		if not View.compact then
-			for i = 0, 2 do
-				Earth.ant(sky, width * 0.5 + i * 62, HEADER - 18, 17, if i == 2 then Theme.rust else nil)
-			end
+			Earth.march(sky, 20, width - 90, HEADER - 18, { 15, 15, 17 })
 		end
 		if #tabs > 0 then
 			Ui.frame({

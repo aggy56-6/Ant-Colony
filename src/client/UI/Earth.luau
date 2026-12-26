@@ -151,4 +151,44 @@ function Earth.ant(parent: Instance, x: number, y: number, size: number, load: C
 	end
 	lay(ANT, Theme.ink)
 end
+
+-- Ants that walk for ever along a line at `y`: out of the earth at `from`, into it again at `to`. The last one carries a
+-- leaf. `parent` lies behind the earth that hides them. They stand still where movement is switched off.
+local STRIDE = 0.12
+function Earth.march(parent: Instance, from: number, to: number, y: number, sizes: { number })
+	local long = to - from
+	for i, size in sizes do
+		local walker = Ui.frame({ Name = "Ant", Size = UDim2.new(), Parent = parent })
+		Earth.ant(walker, 0, 0, size, if i == #sizes then Theme.rust else nil)
+		local start = long * 0.4 + i * size * 4
+		walker.Position = UDim2.fromOffset(from + start, y)
+		if Motion.plain then
+			continue
+		end
+		local speed, deep = 20, size * 2.4
+		Motion.add(walker, function(t)
+			local at = (start + t * speed) % long
+			local sunk = math.clamp(1 - math.min(at, long - at) / (size * 2), 0, 1) * deep
+			local step = math.floor(t / STRIDE + i) % 2
+			walker.Position = UDim2.fromOffset(from + at, y + sunk - step * size * 0.08)
+			walker.Rotation = if step == 0 then -3 else 3
+		end)
+	end
+end
+
+-- A root that hangs from (x, y) and sways a little.
+function Earth.hang(parent: Instance, x: number, y: number, long: number, lean: number?, z: number?)
+	local pin = Ui.frame({
+		Name = "Root",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.new(),
+		ZIndex = z or 5,
+		Parent = parent,
+	})
+	Earth.root(pin, 0, 0, long, lean, z)
+	if not Motion.plain then
+		Motion.sway(pin, 4, 5 + long % 3)
+	end
+end
 return Earth

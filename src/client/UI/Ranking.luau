@@ -340,6 +340,7 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 			end
 			if row.mine then
 				if mine and i < mine then -- overtook somebody
+					Motion.sweep(line.root)
 					Motion.burst(line.root, Theme.spark)
 				end
 				mine = i

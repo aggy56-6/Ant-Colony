@@ -143,14 +143,14 @@ local function build(ctx: Window.Context)
 		})
 		Ui.fit(page.id, 27, {
 			Size = UDim2.new(0.5, 0, 0, 32),
-			TextColor3 = tint,
+			TextColor3 = Theme.light,
 			Parent = section,
 		})
 		Ui.fit(if found == #page.items then "Complete!" else `{found}/{#page.items}`, 24, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -4, 0, 0),
 			Size = UDim2.fromOffset(110, 32),
-			TextColor3 = tint,
+			TextColor3 = Theme.light,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = section,
 		})

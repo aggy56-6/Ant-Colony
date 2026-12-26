@@ -61,7 +61,7 @@ local function autoTab(ctx: Window.Context)
 		Ui.fit("Sells your goods for you when their price reaches the level you pick.", 24, {
 			Position = UDim2.fromOffset(LEFT, 58),
 			Size = UDim2.new(1, -LEFT, 0, 62),
-			TextColor3 = Theme.amber,
+			TextColor3 = Theme.tones.honey.light,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		}),
 	})

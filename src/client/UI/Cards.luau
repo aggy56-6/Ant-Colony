@@ -285,7 +285,7 @@ function Cards.new(o: Look): Card
 		Name = "Line",
 		Position = UDim2.fromOffset(2, top + NAME),
 		Size = UDim2.new(1, -4, 0, lines),
-		TextColor3 = Theme.amber,
+		TextColor3 = Theme.tones.honey.light,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Visible = o.line ~= nil,
 		ZIndex = 3,

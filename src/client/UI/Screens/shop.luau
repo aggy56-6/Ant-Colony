@@ -66,7 +66,7 @@ local function codes(ctx: Window.Context)
 		Ui.fit("Codes give free Sugar and Amber. New ones come with updates.", 24, {
 			Position = UDim2.fromOffset(LEFT, 72),
 			Size = UDim2.new(1, -LEFT, 0, 60),
-			TextColor3 = Theme.amber,
+			TextColor3 = Theme.tones.honey.light,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		}),
 	})

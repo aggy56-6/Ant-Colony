@@ -102,7 +102,7 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -4, 0, 4),
 		Size = UDim2.fromOffset(230, 40),
-		TextColor3 = Theme.amber,
+		TextColor3 = Theme.tones.honey.light,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = card,
 	})
@@ -171,7 +171,7 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 	Ui.fit(product.desc, if compact then 23 else 20, {
 		Position = UDim2.fromOffset(X, base),
 		Size = UDim2.new(1, -X - BUTTON - 146, 0, View.touch),
-		TextColor3 = Theme.amber,
+		TextColor3 = Theme.tones.honey.light,
 		Parent = card,
 	})
 	if product.id ~= 0 then
@@ -302,7 +302,7 @@ local function earn(ctx: Window.Context, height: number)
 		Ui.fit("Free Amber: quests, challenges and the ant mound!", 24, {
 			Position = UDim2.fromOffset(4, 0),
 			Size = UDim2.new(1, -190, 1, 0),
-			TextColor3 = Theme.amber,
+			TextColor3 = Theme.tones.honey.light,
 		}),
 	})
 	Ui.button("Quests", "dew", {

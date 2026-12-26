@@ -108,7 +108,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		Ui.fit(`{def.rarity} {Kinds.of(def).name:lower()}`, 22, {
 			Position = UDim2.fromOffset(WIDE + 14, 72),
 			Size = UDim2.new(1, -WIDE - 14 - (if View.compact then exit + 6 else 0), 0, 28),
-			TextColor3 = Ui.shade(color, 0.35),
+			TextColor3 = Ui.shade(color, 0.55),
 			ZIndex = 3,
 		}),
 		closing.root,
@@ -120,7 +120,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		Position = UDim2.new(1, -14, 0.5, if View.compact then 24 else 0),
 		Size = UDim2.fromOffset(width, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = Theme.ink,
+		BackgroundColor3 = Art.earth,
 		ZIndex = 10,
 	}, {
 		Ui.pad(12),

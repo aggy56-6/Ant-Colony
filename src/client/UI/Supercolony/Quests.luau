@@ -93,7 +93,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number, top: num
 		Ui.card({
 			LayoutOrder = if done then 100 + i else i,
 			Size = UDim2.fromOffset(width - 16, rowHeight),
-			BackgroundColor3 = Theme.ink,
+			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		}, {
 			Ui.fit(string.format(quest.text, target), 26, {

@@ -3,6 +3,7 @@
 local GuiService = game:GetService("GuiService")
 local Earth = require(script.Parent.Earth)
 local Marks = require(script.Parent.Marks)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
@@ -105,6 +106,9 @@ function HudParts.badge(body: Instance, at: UDim2): Badge
 		ZIndex = 6,
 		Parent = body,
 	}, { words })
+	local throb = Instance.new("UIScale")
+	throb.Parent = badge
+	Motion.pulse(throb, 0.12)
 	return function(value: string?)
 		badge.Visible = value ~= nil
 		words.Text = value or ""
@@ -112,19 +116,39 @@ function HudParts.badge(body: Instance, at: UDim2): Badge
 	end
 end
 
-export type Look = { mark: string, text: string, picture: number, letters: number }
+-- `rattles`: something to claim, which shakes now and then.
+export type Look = { mark: string, text: string, picture: number, letters: number, rattles: boolean? }
 -- A flat mark with a word under it, and nothing around it. Returns the button, its badge and the word.
 function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextButton, Badge, TextLabel)
 	local own = table.clone(props)
 	own.Name = own.Name or look.text
 	local button, body = Ui.pressable(own, onPress)
 	local tall = look.picture + 3 + look.letters
-	Marks.at(look.mark, look.picture, {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.5, -tall / 2),
+	local home = -tall / 2 + look.picture / 2
+	local hopper = Ui.frame({
+		Name = "Mark",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, home),
+		Size = UDim2.fromOffset(look.picture, look.picture),
 		ZIndex = 2,
 		Parent = body,
 	})
+	local picture = Marks.at(look.mark, look.picture, { Parent = hopper })
+	if look.rattles then
+		picture.AnchorPoint, picture.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		Motion.rattle(picture)
+	else
+		Motion.bob(picture, 2)
+	end
+	-- there is no slab for the light to fall on, so the mark itself hops
+	local hop = Motion.spring(hopper, 0, 2.6, 0.3, function(value)
+		hopper.Position = UDim2.new(0.5, 0, 0.5, home - value)
+	end)
+	local function jump()
+		hop.kick(130)
+	end
+	button.MouseEnter:Connect(jump)
+	button.SelectionGained:Connect(jump)
 	local word = Ui.label(look.text, look.letters, {
 		Name = "Word",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -140,7 +164,13 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 end
 
 -- A small dark slab with a mark and a few words. `hit` is the height one can press, `tall` what one sees.
-function HudParts.chip(mark: string, tall: number, hit: number, onPress: () -> ()): (TextButton, TextLabel)
+function HudParts.chip(
+	mark: string,
+	tall: number,
+	hit: number,
+	onPress: () -> (),
+	color: Color3?
+): (TextButton, TextLabel)
 	local button, body = Ui.pressable({ Size = UDim2.fromOffset(120, hit) }, onPress)
 	local words = Ui.label("", 21, {
 		Position = UDim2.fromOffset(tall + 1, 0),
@@ -155,9 +185,30 @@ function HudParts.chip(mark: string, tall: number, hit: number, onPress: () -> (
 		Parent = body,
 	}, {
 		Ui.slab(Theme.ink, 5) :: GuiObject,
-		Marks.at(mark, tall - 14, { Position = UDim2.fromOffset(8, 7), ZIndex = 2 }),
+		Marks.at(
+			mark,
+			tall - 14,
+			{ Position = UDim2.fromOffset(8, 7), ZIndex = 2 },
+			if color then { color, Theme.ink, Theme.light } else nil
+		),
 		words,
 	})
 	return button, words
+end
+
+-- A red block that blinks behind a number that wants something done. `left`: where it begins.
+function HudParts.alarm(parent: GuiObject, left: number): Frame
+	local block = Ui.frame({
+		Name = "Alarm",
+		Position = UDim2.new(0, left - 2, 0, 2),
+		Size = UDim2.new(1, -left + 2, 1, -4),
+		BackgroundColor3 = Theme.rust,
+		Visible = false,
+		Parent = parent,
+	})
+	Motion.add(block, function(t)
+		block.BackgroundColor3 = if t % 1 < 0.6 then Theme.rust else Theme.rim
+	end)
+	return block
 end
 return HudParts

@@ -38,7 +38,7 @@ local function general(ctx: Window.Context)
 		return Ui.card({
 			LayoutOrder = order,
 			Size = UDim2.new(1, -10, 0, rowHeight),
-			BackgroundColor3 = Theme.ink,
+			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		}, {
 			Ui.fit(title, 28, {
@@ -310,7 +310,7 @@ local function tips(ctx: Window.Context)
 		})
 		ticks[tip.id] = tick
 		Ui.frame(
-			{ Name = tip.id, LayoutOrder = i, BackgroundColor3 = Theme.ink, Parent = listing },
+			{ Name = tip.id, LayoutOrder = i, BackgroundColor3 = Art.earth, Parent = listing },
 			{
 				Ui.stroke(4),
 				TipCard.picture(tip, kind, 56, false, { Position = UDim2.fromOffset(12, 13) }),
@@ -354,7 +354,7 @@ local function help(ctx: Window.Context)
 			Bridge.walk:Fire(walk.id)
 		end)
 		Ui.frame(
-			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.ink, Parent = body },
+			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Art.earth, Parent = body },
 			{
 				Ui.stroke(4),
 				Ui.fit(walk.ask, 25, {

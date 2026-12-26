@@ -65,7 +65,7 @@ function Card.build(ctx: Window.Context, list: Instance, order: number)
 		Ui.fit(perk, 23, {
 			Position = UDim2.fromOffset(LEFT + 16 + (i - 1) % 2 * half, 46 + (i - 1) // 2 * row),
 			Size = UDim2.fromOffset(half - 12, row),
-			TextColor3 = Theme.amber,
+			TextColor3 = Theme.tones.honey.light,
 			Parent = card,
 		})
 	end

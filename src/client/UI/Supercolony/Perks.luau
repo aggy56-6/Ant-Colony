@@ -39,7 +39,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 		local card = Ui.card({
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(width - 16, rowHeight),
-			BackgroundColor3 = Theme.ink,
+			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		}, {
 			Ui.fit(perk.name, 28, {

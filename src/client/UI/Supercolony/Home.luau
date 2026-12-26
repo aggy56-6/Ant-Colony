@@ -13,6 +13,7 @@ local Types = require(Shared.Types)
 local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
+local Earth = require(UI.Earth)
 local Icons = require(UI.Icons)
 local Invites = require(UI.SupercolonyInvites)
 local Marks = require(UI.Marks)
@@ -398,14 +399,24 @@ return function(ctx: Window.Context)
 			local welcome = Ui.card({
 				Position = UDim2.fromOffset(5, 5),
 				Size = UDim2.new(0, left, 1, -10),
-				BackgroundColor3 = Theme.ink,
+				BackgroundColor3 = Art.earth,
 				Parent = page,
 			})
 			answers(ctx, welcome)
+			local floor = ctx.height - 40 -- a clan on its way
+			Ui.frame({
+				Position = UDim2.fromOffset(0, floor),
+				Size = UDim2.new(1, 0, 1, -floor),
+				BackgroundColor3 = Theme.ink,
+				Parent = welcome,
+			})
+			for i = 0, 2 do
+				Earth.ant(welcome, left * (0.2 + i * 0.27), floor, if i == 2 then 46 else 34, nil, 2)
+			end
 			local form = Ui.card({
 				Position = UDim2.fromOffset(left + GAP + 5, 5),
 				Size = UDim2.new(1, -left - GAP - 10, 1, -10),
-				BackgroundColor3 = Theme.ink,
+				BackgroundColor3 = Art.earth,
 				Parent = page,
 			})
 			founding(form, ctx.width - left - GAP - 10)

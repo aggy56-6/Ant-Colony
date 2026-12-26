@@ -544,8 +544,10 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		again = paused
 		local body, footer, close = Popups.dialog(root, "Taking a breath", "clock", 74)
 		closePanel = close
+		local ink = Art.paper(body, "Legendary")
 		Ui.body("If you leave now, you still get the Amber for your wave.", 26, {
 			Size = UDim2.fromScale(1, 1),
+			TextColor3 = ink,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Center,
 			Parent = body,
@@ -553,7 +555,12 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		local size = UDim2.fromOffset(220, View.touch)
 		Ui.button("Leave", "berry", { LayoutOrder = 1, Size = size, Parent = footer }, pressed.leave)
 		Popups.selectOnGamepad(
-			Ui.button("Keep going", "leaf", { LayoutOrder = 2, Size = size, Parent = footer }, pressed.resume)
+			Ui.button(
+				"Keep going",
+				"print",
+				{ LayoutOrder = 2, Size = size, Parent = footer },
+				pressed.resume
+			)
 		)
 	end
 
@@ -564,15 +571,16 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			local title = if o.record and o.score > 0 then "New record!" else "Well fought!"
 			local body, footer, close = Popups.dialog(root, title, "mandibles", 262, nil, { width = 640 })
 			closePanel = close
+			local ink = Art.paper(body, "Legendary", Vector2.new(0.5, 0.35), 0.012)
 			local line = Ui.fit(`Wave {o.wave}   ·   {o.kills} beaten   ·   {Format.time(o.seconds)}`, 26, {
 				Position = UDim2.fromOffset(0, 0),
 				Size = UDim2.new(1, 0, 0, 32),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				Parent = body,
 			})
-			line.TextColor3 = Theme.textDim
+			line.TextColor3 = ink
 			local score = Ui.fit("0", 78, {
-				TextColor3 = Theme.light,
+				TextColor3 = ink,
 				Position = UDim2.fromOffset(0, 32),
 				Size = UDim2.new(1, 0, 0, 82),
 				TextXAlignment = Enum.TextXAlignment.Center,
@@ -600,11 +608,12 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 				Parent = prize,
 			})
 			Ui.fit(Screen.verdict(o), 24, {
+				TextColor3 = Theme.ink,
 				Position = UDim2.fromOffset(0, 194),
 				Size = UDim2.new(1, 0, 0, 30),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				Parent = body,
-			}, 2)
+			})
 			local records = `Your best: {Format.commas(math.max(o.score, State.me.trial.score))}`
 			local dim = Ui.fit(records, 22, {
 				Name = "Records",
@@ -613,7 +622,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 				TextXAlignment = Enum.TextXAlignment.Center,
 				Parent = body,
 			})
-			dim.TextColor3 = Theme.textDim
+			dim.TextColor3 = Theme.labelRed
 			if counted then
 				score.Text, amber.Text = Format.commas(o.score), `+{o.amber} Amber`
 			else
@@ -635,11 +644,12 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			local wait = math.max(0, ready - Clock.now())
 			Ui.fit(`Ready again in {Format.time(math.ceil(wait / 60) * 60)}`, 24, {
 				Name = "Again",
+				TextColor3 = Theme.ink,
 				LayoutOrder = 1,
 				Size = UDim2.fromOffset(330, View.touch),
 				Parent = footer,
-			}, 2)
-			Popups.selectOnGamepad(Ui.button("Leave", "leaf", {
+			})
+			Popups.selectOnGamepad(Ui.button("Leave", "print", {
 				Name = "Leave",
 				LayoutOrder = 2,
 				Size = UDim2.fromOffset(220, View.touch),

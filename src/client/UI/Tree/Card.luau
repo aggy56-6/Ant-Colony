@@ -47,7 +47,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		Active = true,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 12),
-		BackgroundColor3 = Theme.ink,
+		BackgroundColor3 = world.tone.lip:Lerp(world.deep, 0.5),
 		Visible = false,
 		ZIndex = 6,
 		Parent = parent,

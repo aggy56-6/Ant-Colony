@@ -115,7 +115,7 @@ local function chances(ctx: Window.Context, width: number, height: number, choos
 		local when = Ui.fit("", 21, {
 			Position = UDim2.fromOffset(136, View.touch * 0.55),
 			Size = UDim2.new(1, -140, 0, View.touch * 0.45),
-			TextColor3 = Theme.amber,
+			TextColor3 = Theme.light,
 			Parent = board,
 		})
 		local list = Queens.byRarity[rarity]

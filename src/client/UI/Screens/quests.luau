@@ -159,7 +159,7 @@ local function row(parent: Instance, r: Row): Ui.Bar
 	local card = Ui.card({
 		LayoutOrder = r.order,
 		Size = UDim2.new(1, -10, 0, r.height),
-		BackgroundColor3 = Theme.ink,
+		BackgroundColor3 = Art.earth,
 		Parent = parent,
 	}, {
 		Ui.fit(r.text, 26, {
@@ -475,7 +475,7 @@ local function challenge(
 		local PIP, foot = 12, if ready then 178 else 112
 		local card = Ui.card({
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Theme.ink,
+			BackgroundColor3 = Art.earth,
 			Parent = holder,
 		}, {
 			Ui.fit(c.name, 27, {

@@ -57,6 +57,7 @@ function Art.section(
 end
 
 -- A colour from the yard, where it is as bright as paint, as it looks down here.
+Art.earth = Color3.fromRGB(104, 52, 32) -- of large slabs: warm, so that a list is no dark hole in the light
 function Art.muted(color: Color3): Color3
 	local h, s, v = color:ToHSV()
 	return Color3.fromHSV(h, math.min(s, 0.62), math.clamp(v * 0.8, 0.24, 0.76)):Lerp(Theme.rim, 0.12)
@@ -302,6 +303,47 @@ function Art.print(
 	end
 	return Ui.apply(root, props)
 end
+-- Turns a dialog of Popups into one large printed label under its title: paper, a double line and pale rays from `at`.
+-- Its `body` and footer lie on it, so what is written there is in ink and its buttons are "print" and "paper".
+function Art.paper(body: GuiObject, color: Inks, at: Vector2?, spin: number?): (Color3, Color3)
+	local dialog = body.Parent :: Frame
+	local over, under = 12, 8 -- so that neither words nor buttons touch the printed line
+	dialog.Size += UDim2.fromOffset(0, over + under)
+	body.Position += UDim2.fromOffset(0, over)
+	body.Size -= UDim2.fromOffset(0, over + under)
+	for _, child in dialog:GetChildren() do
+		local part = child :: any
+		if child:IsA("Frame") and part ~= body and part.AnchorPoint.Y == 1 then -- the footer
+			part.Position -= UDim2.fromOffset(0, under)
+		end
+	end
+	local width, height = dialog.Size.X.Offset, dialog.Size.Y.Offset
+	local TOP, SIDE = 58, 12
+	local wide, tall = width - SIDE * 2, height - TOP - SIDE - 2
+	local label = Art.label(color, {
+		Name = "Sheet",
+		Position = UDim2.fromOffset(SIDE, TOP),
+		Size = UDim2.fromOffset(wide, tall),
+		ZIndex = 0,
+		Parent = dialog,
+	})
+	if not Motion.plain then
+		Scenery.rays(
+			label.tint:Lerp(Theme.label, 0.45),
+			(wide - 28) / (tall - 28),
+			at or Vector2.new(0.5, 0.4),
+			spin,
+			{
+				Name = "Rays",
+				Position = UDim2.fromOffset(14, 14),
+				Size = UDim2.new(1, -28, 1, -28),
+				ZIndex = 1,
+				Parent = label.root,
+			}
+		)
+	end
+	return label.ink, label.tint
+end
 -- A thin line between two facts on a label.
 function Art.rule(color: Color3, props: Ui.Props): Frame
 	return Ui.apply(
@@ -477,7 +519,7 @@ function Art.row(
 	picture.ZIndex = 3
 	local card = Ui.card({
 		Size = UDim2.fromOffset(width, height),
-		BackgroundColor3 = Theme.ink,
+		BackgroundColor3 = Art.earth,
 	}, {
 		Ui.frame({ Name = "Plate", Size = UDim2.fromOffset(height, height) }, { picture }),
 	})
@@ -501,7 +543,7 @@ function Art.banner(b: Banner): Frame
 		Name = "Banner",
 		LayoutOrder = b.order or 0,
 		Size = UDim2.fromOffset(b.width, b.height),
-		BackgroundColor3 = Theme.ink,
+		BackgroundColor3 = Art.earth,
 	})
 end
 

@@ -44,7 +44,7 @@ local function buttons(
 	count: number,
 	least: number
 ): Frame
-	local room = ctx.width - 24
+	local room = ctx.width - 44
 	local across = math.max(2, math.floor((room + GAP) / (least + GAP)))
 	local rows = math.ceil(count / across)
 	return Ui.frame({

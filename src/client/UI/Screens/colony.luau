@@ -303,7 +303,7 @@ local function map(ctx: Window.Context, focus: string?)
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0, sideWidth, 1, 0),
-		BackgroundColor3 = Theme.ink,
+		BackgroundColor3 = Art.earth,
 		Parent = ctx.body,
 	})
 	local content = Ui.frame({ Size = UDim2.fromScale(1, 1), Parent = side })
@@ -586,7 +586,7 @@ local function map(ctx: Window.Context, focus: string?)
 						elseif guard.unit.splash then ", hits groups"
 						else ""
 					local rarity = UNIT_RARITY[guard.unit.id]
-					local tint = if rarity then Ui.shade(Cards.tint(rarity), 0.35) else nil
+					local tint = if rarity then Ui.shade(Cards.tint(rarity), 0.55) else nil
 					local words = line("soldier", `{guard.count}x {guard.unit.name}{note}`)
 					if rarity and tint then
 						words.TextColor3 = tint
@@ -598,6 +598,7 @@ local function map(ctx: Window.Context, focus: string?)
 							Parent = row,
 						})
 						Cards.word(rarity, 21, {
+							TextColor3 = Ui.shade(Cards.tint(rarity), 0.55),
 							AnchorPoint = Vector2.new(1, 0),
 							Position = UDim2.new(1, -4, 0, 3),
 							Size = UDim2.fromOffset(84, 26),
@@ -1296,7 +1297,7 @@ local function armies(ctx: Window.Context)
 		local card = Ui.card({
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(width, cardHeight),
-			BackgroundColor3 = Theme.ink,
+			BackgroundColor3 = Art.earth,
 			Parent = top,
 		})
 		Ui.frame({
@@ -1469,14 +1470,18 @@ local function armies(ctx: Window.Context)
 			{ LayoutOrder = def.order * 10000 + (tonumber(uid) or 0), Parent = listing },
 			{
 				Ui.fit(def.name, 25, {
-					Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 - 28),
+					Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 - 36),
 					Size = UDim2.new(1, -room, 0, 28),
 				}) :: GuiObject,
-				Ui.fit(`{def.rarity}, {Facts.headline(def).text}`, 21, {
-					Name = "Rarity",
-					TextColor3 = Ui.shade(Cards.tint(def.rarity), 0.35),
-					Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 + 2),
-					Size = UDim2.new(1, -room, 0, 24),
+				Ui.fit(Facts.headline(def).text, 21, {
+					TextColor3 = Theme.textDim,
+					Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 - 9),
+					Size = UDim2.new(1, -room, 0, 23),
+				}),
+				Cards.word(def.rarity, 21, {
+					TextColor3 = Ui.shade(Cards.tint(def.rarity), 0.55),
+					Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 + 13),
+					Size = UDim2.new(1, -room, 0, 23),
 				}),
 			}
 		)
@@ -1582,7 +1587,7 @@ local function spells(ctx: Window.Context)
 		local card = Ui.card({
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(width, height),
-			BackgroundColor3 = Theme.ink,
+			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		})
 		Art.den(Cards.tint(queen.rarity), wing - 14, height - 16, 18, {
@@ -1607,7 +1612,7 @@ local function spells(ctx: Window.Context)
 			Name = "Rarity",
 			Position = UDim2.fromOffset(left, 50),
 			Size = UDim2.fromOffset(room, 26),
-			TextColor3 = Ui.shade(Cards.tint(queen.rarity), 0.35),
+			TextColor3 = Ui.shade(Cards.tint(queen.rarity), 0.55),
 			Parent = card,
 		})
 		Ui.body(spell.text, 24, {
@@ -1735,6 +1740,7 @@ local function digs(ctx: Window.Context)
 							Size = UDim2.new(1, -rowHeight - 280, 0, 30),
 						}) :: GuiObject,
 						Cards.word(def.rarity, 23, {
+							TextColor3 = Ui.shade(Cards.tint(def.rarity), 0.55),
 							Position = UDim2.fromOffset(
 								rowHeight + 30 + TextFit.width(def.name, 27) / TextFit.WIDE,
 								11

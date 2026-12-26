@@ -28,6 +28,13 @@ local Window = require(UI.Window)
 
 local GAP = 12
 local CREW = 5
+local STONES = { -- in the earth: across, down, size
+	{ 0.29, 0.1, 110, 22 },
+	{ 0.66, 0.46, 120, 24 },
+	{ 0.6, 0.14, 70, 18 },
+	{ 0.78, 0.72, 170, 26 },
+	{ 0.95, 0.56, 90, 20 },
+}
 local HEAD = 52 -- the title of a column
 local LAST = #Config.ROADMAP
 local MAIN = 3 -- so many of what a level gives stand on the first page; all of it under Changes
@@ -167,6 +174,7 @@ local function facts(page: Frame, y: number, width: number)
 		})
 		if rarity then
 			Cards.word(rarity, 25, {
+				TextColor3 = Ui.shade(Cards.tint(rarity), 0.55),
 				Position = UDim2.fromOffset(
 					180,
 					if TextFit.width(names[1], 30) / TextFit.WIDE < 194 and #names == 1 then 66 else 94
@@ -239,7 +247,7 @@ local function roadmap(page: Frame, width: number, height: number)
 			Name = "Station" .. i,
 			Position = UDim2.fromOffset(5 + (i - 1) * (CARD + GAP) + (if i > level + 1 then wider else 0), 6),
 			Size = UDim2.fromOffset(wide, tall),
-			BackgroundColor3 = if next then Theme.amber else Theme.ink,
+			BackgroundColor3 = if next then Theme.amber else Art.earth,
 			Parent = list,
 		}, {
 			Ui.fit(if next then `Next: Prestige {i}` else `Prestige {i}`, if next then 33 else 27, {
@@ -276,6 +284,7 @@ local function roadmap(page: Frame, width: number, height: number)
 		})
 		if rarity then
 			local word = Cards.word(rarity, 22, {
+				TextColor3 = Ui.shade(Cards.tint(rarity), 0.55),
 				Position = UDim2.fromOffset(12, y + 32),
 				Size = UDim2.new(1, -24, 0, 26),
 				Parent = card,
@@ -480,14 +489,24 @@ local function build(ctx: Window.Context)
 			return
 		end
 		local ground = math.floor(ctx.height * 0.6)
-		Ui.frame({ -- the earth she walks on, down to the tabs
+		local deep = ctx.height - ground + 18
+		local earth = Ui.frame({ -- the earth she walks on, down to the tabs
 			Name = "Ground",
 			Position = UDim2.fromOffset(-BLEED, ground),
-			Size = UDim2.new(1, BLEED * 2, 1, -ground + BLEED * 2),
-			BackgroundColor3 = Theme.ink,
+			Size = UDim2.new(1, BLEED * 2, 0, deep),
+			BackgroundColor3 = Art.earth,
+			ClipsDescendants = true,
 			ZIndex = 2,
 			Parent = page,
-		})
+		}, { Ui.frame({ Size = UDim2.new(1, 0, 0, 9), BackgroundColor3 = Theme.ink }) })
+		for i, stone in STONES do
+			Ui.frame({
+				Position = UDim2.new(stone[1], 0, 0, deep * stone[2]),
+				Size = UDim2.fromOffset(stone[3], stone[4]),
+				BackgroundColor3 = Art.earth:Lerp(if i % 2 == 0 then Theme.clay else Theme.ink, 0.22),
+				Parent = earth,
+			})
+		end
 		Earth.edge(page, -BLEED, ground, ctx.width + BLEED * 2, -1, { rough = 4, z = 1 })
 		local sky = Ui.frame({ -- where sparks rise once it is time
 			Name = "Sky",
