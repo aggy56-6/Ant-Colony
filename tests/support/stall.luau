@@ -11,8 +11,10 @@ return function(h, env, player)
 			nearest, gap = kiosk.id, far
 		end
 	end
+	local market = h:find("StarterPlayer/StarterPlayerScripts/Client/UI/Market", env)
+	nearest = nearest or market.called()
 	if nearest then
-		h:find("StarterPlayer/StarterPlayerScripts/Client/UI/Market", env).visit(nearest)
+		market.visit(nearest)
 	end
 	return nearest
 end

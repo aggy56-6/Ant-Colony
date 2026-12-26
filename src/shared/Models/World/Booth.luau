@@ -10,7 +10,7 @@ local rgb = Kit.rgb
 local M = Enum.Material
 local pi = math.pi
 local ROOF = 22.3 -- height of its underside's middle, clear of the keeper's feelers
-local PRIZE = ROOF + 13.8
+local PRIZE = ROOF + 13.4
 
 local BLUE, NAVY, CREAM = rgb(62, 108, 226), rgb(40, 54, 140), rgb(255, 246, 224)
 local GOLD, AMBER, RED = rgb(255, 204, 70), rgb(226, 150, 38), rgb(222, 58, 74)
@@ -26,14 +26,14 @@ local function ticket(m: Instance, cf: CFrame, w: number, color: Color3, rich: b
 		return
 	end
 	local dark = { color = AMBER, shadow = false }
-	Kit.block(m, cf, V(w * 0.76, h * 0.78, d + 0.24), dark)
-	Kit.block(m, cf, V(w * 0.7, h * 0.67, d + 0.44), { color = rgb(255, 222, 112), shadow = false })
+	Kit.block(m, cf, V(w * 0.76, h * 0.78, d + 0.34), dark)
+	Kit.block(m, cf, V(w * 0.7, h * 0.67, d + 0.7), { color = rgb(255, 222, 112), shadow = false })
 	for _, turn in { 0, pi / 4 } do -- the star
-		Kit.block(m, cf * A(0, 0, turn), V(h * 0.4, h * 0.4, d + 0.9), { color = CREAM, shadow = false })
+		Kit.block(m, cf * A(0, 0, turn), V(h * 0.4, h * 0.4, d + 1.1), { color = CREAM, shadow = false })
 	end
-	Kit.block(m, cf * A(0, 0, pi / 4), V(h * 0.2, h * 0.2, d + 1.2), { color = PINK, shadow = false })
+	Kit.block(m, cf * A(0, 0, pi / 4), V(h * 0.2, h * 0.2, d + 1.4), { color = PINK, shadow = false })
 	for _, x in { -1, 1 } do -- where it is torn off
-		Kit.block(m, cf * C(x * w * 0.28, 0, 0), V(w * 0.03, h * 0.5, d + 0.7), dark)
+		Kit.block(m, cf * C(x * w * 0.28, 0, 0), V(w * 0.03, h * 0.5, d + 0.95), dark)
 	end
 end
 
@@ -46,7 +46,7 @@ local function mantis(parent: Model, cf: CFrame)
 	local tail = Keeper.joint(m, "Tail", cf * C(0, 4.6, 1))
 	local back = cf * C(0, 4.8, 1) * A(-0.42, 0, 0)
 	Kit.block(tail, back * C(0, 0, 2.2), V(3, 2.8, 5), { color = GREEN })
-	Kit.block(tail, back * C(0, 1.5, 3), V(3, 0.5, 6), { color = LIME, shadow = false }) -- wing cases
+	Kit.block(tail, back * C(0, 1.5, 3), V(3.8, 0.5, 6), { color = LIME, shadow = false }) -- wing cases
 	-- a tall narrow chest in a red waistcoat
 	Kit.block(m, cf * C(0, 6.9, 0.2), V(2.9, 6.4, 2.7), { color = GREEN })
 	Kit.block(m, cf * C(0, 6.6, 0.1), V(3.4, 4.2, 3.1), { color = RED, material = M.Fabric })
@@ -55,7 +55,7 @@ local function mantis(parent: Model, cf: CFrame)
 	Kit.block(m, cf * C(0, 9.5, -1.6), V(0.9, 0.8, 0.9), { color = AMBER, shadow = false })
 	-- a mantis' head: very wide on top, hardly any chin
 	local top = Keeper.joint(m, "Head", cf * C(0, 10.3, 0))
-	local head, middle = V(8.4, 3, 4.6), cf * C(0, 14.3, -0.4)
+	local head, middle = V(8.4, 2.8, 4.6), cf * C(0, 14.3, -0.4)
 	Kit.block(top, middle, head, { color = GREEN })
 	Kit.block(top, middle * C(0, 1.8, 0.1), V(4.6, 0.8, 3.8), { color = Kit.shade(GREEN, 0.12) })
 	Kit.block(top, middle * C(0, -2.2, 0), V(5.4, 1.6, 4), { color = Kit.shade(GREEN, 0.06) })
@@ -94,7 +94,7 @@ local function mantis(parent: Model, cf: CFrame)
 		end
 		local grip = cf * C(tip) * C(0, 0.6, -0.4)
 		if x > 0 then
-			ticket(hand, grip * C(0, 1.2, 0), 3.4, GOLD)
+			ticket(hand, grip * C(0, 1, 0), 3.4, GOLD)
 		else
 			for i, color in { BLUE, PINK, rgb(90, 200, 190) } do
 				ticket(
@@ -107,35 +107,28 @@ local function mantis(parent: Model, cf: CFrame)
 		end
 	end
 	-- the ticket over the roof, which turns
-	ticket(Keeper.joint(m, "Prize", cf * C(0, PRIZE - 1.1, -2)), cf * C(0, PRIZE - 1.1, -2), 15, GOLD, true)
+	ticket(Keeper.joint(m, "Prize", cf * C(0, PRIZE - 1.1, -2)), cf * C(0, PRIZE - 1.1, -2), 12, GOLD, true)
 end
 
 local function sign(m: Model, cf: CFrame, w: number, h: number)
 	Kit.block(m, cf * C(0, 0, 0.8), V(w + 3, h + 3, 1.4), { color = RED })
-	Kit.block(m, cf * C(0, 0, 0.5), V(w + 1, h + 1, 1.4), { color = GOLD, shadow = false })
-	for side, turn in { 0, pi } do -- it can be read from behind too
-		local face = Kit.block(
-			m,
-			cf * C(0, 0, if side == 1 then 0 else 1.7) * A(0, turn, 0),
-			V(w, h, 0.6),
-			{ color = CREAM, name = "Sign" }
-		)
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = Enum.NormalId.Front
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 24
-		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		local label = Instance.new("TextLabel")
-		label.Size = UDim2.fromScale(0.94, 1)
-		label.Position = UDim2.fromScale(0.03, 0)
-		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
-		label.TextScaled = true
-		label.TextColor3 = NAVY
-		label.Text = "PASSES"
-		label.Parent = gui
-		gui.Parent = face
-	end
+	Kit.block(m, cf * C(0, 0, 0.65), V(w + 1, h + 1, 1.4), { color = GOLD, shadow = false })
+	local face = Kit.block(m, cf, V(w, h, 0.6), { color = CREAM, name = "Sign" })
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 24
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(0.94, 1)
+	label.Position = UDim2.fromScale(0.03, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = NAVY
+	label.Text = "PASSES"
+	label.Parent = gui
+	gui.Parent = face
 	-- bulbs all the way round, in the order the light runs
 	local across, up = 6, 1
 	local x, y = w / 2 + 1, h / 2 + 1
@@ -165,10 +158,10 @@ local Booth = {}
 function Booth.build(): Model
 	local m = Kit.model("Passes")
 	Kit.block(m, C(0, 0.2, 0.5), V(23, 1.4, 14), { color = NAVY, collide = true })
-	Kit.block(m, C(0, 0.75, 0.5), V(21.6, 0.7, 12.6), { color = CREAM, studs = "top" })
+	Kit.block(m, C(0, 0.75, 0.5), V(21.6, 0.7, 12.4), { color = CREAM, studs = "top" })
 	-- a red carpet with a golden hem for whoever comes
 	Kit.block(m, C(0, 0.05, -12.2), V(13, 0.6, 11.8), { color = GOLD, shadow = false })
-	Kit.block(m, C(0, 0.1, -11.8), V(11.4, 0.7, 11), { color = RED, material = M.Fabric, shadow = false })
+	Kit.block(m, C(0, 0.2, -11.8), V(11.4, 0.7, 11), { color = RED, material = M.Fabric, shadow = false })
 	-- the counter
 	Kit.block(m, C(0, 3, -3), V(18, 4.6, 4), { color = BLUE, collide = true })
 	for i = -1, 1 do
@@ -178,9 +171,9 @@ function Booth.build(): Model
 	Kit.block(m, C(0, 3, -5.2) * A(0, 0, pi / 4), V(1.9, 1.9, 1.1), { color = CREAM, shadow = false })
 	Kit.block(m, C(0, 5.6, -3.2), V(20, 0.8, 5.6), { color = GOLD, studs = "top" })
 	-- a dark back wall, so that the keeper stands out
-	Kit.block(m, C(0, ROOF / 2, 6.2), V(18.6, ROOF - 1, 1.2), { color = rgb(70, 78, 190), collide = true })
+	Kit.block(m, C(0, ROOF / 2, 5.9), V(18.6, ROOF - 1, 1.2), { color = rgb(70, 78, 190), collide = true })
 	for i, p in { V(-6.4, 14, 0), V(6.4, 11.6, 0) } do
-		Kit.block(m, C(p.X, p.Y, 5.5) * A(0, 0, pi / 4), V(1, 1, 0.6) * (0.8 + i % 2 * 0.5), {
+		Kit.block(m, C(p.X, p.Y, 5.2) * A(0, 0, pi / 4), V(1, 1, 0.6) * (0.8 + i % 2 * 0.5), {
 			color = GOLD,
 			shadow = false,
 		})
@@ -202,8 +195,8 @@ function Booth.build(): Model
 		Kit.block(m, C(x * 8, 3.3, -12.9), V(0.7, 0.8, 6.2), { color = RED })
 	end
 	-- a striped awning in steps under a flat roof
-	Kit.block(m, C(0, ROOF - 0.4, -6.3), V(22.4, 1.5, 3.4), { color = CREAM })
-	Kit.block(m, C(0, ROOF - 1.4, -7.4), V(22.4, 1.4, 1), { color = CREAM })
+	Kit.block(m, C(0, ROOF - 0.4, -6.3), V(21.9, 1.5, 3.4), { color = CREAM })
+	Kit.block(m, C(0, ROOF - 1.4, -7.4), V(21.9, 1.4, 1), { color = CREAM })
 	for i = 0, 3 do
 		Kit.block(m, C(-9.8 + i * 5.6, ROOF - 0.9, -6.5), V(2.8, 2.8, 3.4), { color = BLUE })
 	end
@@ -218,7 +211,7 @@ function Booth.build(): Model
 	Kit.block(m, C(6.6, 6.3, -3.6), V(2.4, 0.6, 2.4), { color = NAVY, shadow = false })
 	Kit.block(m, C(6.6, 7, -3.6), V(1.9, 0.9, 1.9), { color = GOLD, material = M.Metal, shadow = false })
 	mantis(m, C(0, 1.1, 2.4))
-	local lamp = Kit.block(m, C(0, ROOF - 1.2, -1), V(4, 0.5, 2), {
+	local lamp = Kit.block(m, C(0, ROOF - 1.1, -1), V(4, 0.5, 2), {
 		color = rgb(255, 232, 170),
 		material = M.Neon,
 		shadow = false,

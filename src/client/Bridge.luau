@@ -13,7 +13,7 @@ return {
 	warCamera = Signal.new() :: Signal.Signal<boolean>, -- overhead view (War Table)
 	aim = Signal.new() :: Signal.Signal<string>, -- aim the spell of this crowned queen, from above
 	stall = Signal.new() :: Signal.Signal<string>, -- somebody was sent to this stall and stands there: its prompt hops
-	arrived = Signal.new() :: Signal.Signal<>, -- the avatar was put somewhere: look where it looks
+	arrived = Signal.new() :: Signal.Signal<Vector3?>, -- the avatar was put somewhere: look where it looks, or this way
 	sprint = Signal.new() :: Signal.Signal<>, -- run button: start or stop running
 
 	-- World tells the UI

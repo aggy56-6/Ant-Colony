@@ -23,6 +23,8 @@ local TONES = { shop = "dew", sell = "berry", nightMarket = "plum", queens = "pl
 local BODY = Vector3.new(19, 17, 15) -- of a stall, for presses on it
 
 local Stalls = {}
+local prompts: { [string]: ProximityPrompt } = {}
+local far: string? = nil -- the stall whose prompt reaches through the whole market
 type Plate = { id: string, gui: BillboardGui, nudge: () -> () }
 local plate: Plate? = nil
 
@@ -151,7 +153,8 @@ local function dress(prompt: ProximityPrompt)
 	end
 	local kiosk = Kiosks.byId[id]
 	prompt.ObjectText, prompt.ActionText = kiosk.keeper, kiosk.act
-	prompt.MaxActivationDistance = Kiosks.REACH
+	prompts[id] = prompt
+	prompt.MaxActivationDistance = if far == id then Kiosks.CALL else Kiosks.REACH
 	prompt.Style = Enum.ProximityPromptStyle.Custom
 	local body = Kit.block(
 		Workspace.CurrentCamera :: any, -- local, and never streamed
@@ -176,7 +179,29 @@ function Stalls.open(piece: Instance)
 	end
 end
 
+-- The stall a button led to answers from the middle of the market, until the player goes elsewhere.
+local function stretch()
+	local id = Market.called()
+	if id == far then
+		return
+	end
+	local old, new = if far then prompts[far] else nil, if id then prompts[id] else nil
+	far = id
+	if old then
+		old.MaxActivationDistance = Kiosks.REACH
+	end
+	if new then
+		new.MaxActivationDistance = Kiosks.CALL
+	end
+end
+
 function Stalls.Start()
+	task.spawn(function()
+		while true do
+			stretch()
+			task.wait(0.25)
+		end
+	end)
 	ProximityPromptService.PromptShown:Connect(show)
 	ProximityPromptService.PromptHidden:Connect(function(prompt: ProximityPrompt)
 		if plate and idOf(prompt) == plate.id then
@@ -190,6 +215,7 @@ function Stalls.Start()
 		end
 	end)
 	Bridge.stall:Connect(function(id: string)
+		stretch()
 		if plate and plate.id == id then
 			plate.nudge()
 		end
