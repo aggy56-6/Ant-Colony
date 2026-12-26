@@ -54,7 +54,15 @@ local store: any = nil
 local colonies: { [Player]: Colony } = {}
 local residents: { [string]: Colony } = {} -- by id, wild ones included
 local slots: { [string]: Colony } = {}
-local internals: { [Colony]: { session: any, writer: Patch.Writer, sources: Modifiers.Sources, resolved: Modifiers.Resolved } } =
+local internals: {
+	[Colony]: {
+		session: any,
+		writer: Patch.Writer,
+		sources: Modifiers.Sources,
+		resolved: Modifiers.Resolved,
+		wiped: boolean?,
+	},
+} =
 	{}
 local loading: { [Player]: boolean } = {}
 local pending = 0 -- loads and last saves still running; shutdown waits for them
@@ -226,6 +234,34 @@ function ColonyService.save(colony: Colony): boolean
 	return saved
 end
 
+local function keyOf(userId: number | string): string
+	return "p_" .. userId
+end
+
+-- Nothing of this visit is kept: the next one is the player's very first.
+function ColonyService.forget(colony: Colony)
+	local inner = internals[colony]
+	if inner then
+		inner.wiped = true
+	end
+end
+
+-- Yields, for up to half a minute. Throws away the save of somebody who is in no yard. `first` sees what was in it. Returns
+-- false while another server has it open, when `cancelled` says so, or when Roblox can't be reached.
+function ColonyService.wipe(userId: number, cancelled: () -> boolean, first: (any) -> ()): boolean
+	local session = store:load(keyOf(userId), function()
+		return closing or cancelled()
+	end)
+	if not session then
+		return false
+	end
+	pending += 1
+	pcall(first, session.data)
+	local saved = store:save(session, nil, true)
+	pending -= 1
+	return saved
+end
+
 -- Field by field: the whole plot, buildings included, is far too big to resend for a new colour.
 local function publishIdentity(colony: Colony)
 	local identity = colony.data.identity
@@ -339,7 +375,7 @@ local function onJoin(player: Player)
 	local function gone(): boolean
 		return closing or not player.Parent
 	end
-	local session = store:load("p_" .. player.UserId, gone)
+	local session = store:load(keyOf(player.UserId), gone)
 	-- Gives the profile back exactly as it was found.
 	local function refuse(reason: string?)
 		if session then
@@ -410,7 +446,7 @@ local function onLeave(player: Player)
 	Bus.vacating:Fire(colony)
 	Bus.leaving:Fire(colony)
 	local inner = internals[colony]
-	local data = saveData(colony)
+	local data = if inner.wiped then nil else saveData(colony)
 	colonies[player] = nil
 	internals[colony] = nil
 	vacate(colony)

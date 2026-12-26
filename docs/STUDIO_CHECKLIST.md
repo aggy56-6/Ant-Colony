@@ -150,6 +150,8 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 ## Owner console and new sounds
 
 - The red Owner button beside the menus (or Settings > Owner console): give yourself Sugar, start an Amber Rain, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
+- With a second account in the same published server: Owner console, pick them, "Watch screen". Good: you see their view, their buttons, windows and pointer, and Stop (or Q) brings yours back. Let them open the shop, place something, open the War Table and play an Ant Game. Report: anything that is on their screen and not on yours, a camera that jerks, and anything of your own that stays hidden afterwards.
+- Owner console, "Make somebody a new player", with the second account's username: once while it is in your server, once in another, once offline. Good: at its next visit it gets the opening film and the tutorial.
 - After uploading (`AUDIO.md`): each Ant Game, the events and a boss have their own tune, which starts and stops with them. Report a tune that jumps where it loops, or is too loud: the volumes are in `SoundController`.
 
 ## Walkthroughs

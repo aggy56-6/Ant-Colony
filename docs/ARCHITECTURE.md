@@ -258,6 +258,10 @@ One of the Ant Games: a single-player survival fight. The player steers one of t
 
 `Screens/admin` sends `Admin(what, user id, with what)`; `AdminService` checks the sender against `game.CreatorId` (or rank 255 of the group) at every request and prints it to the server's log. `derived.admin` only decides whether the buttons show, in the HUD and in Settings. Most actions are `DevService` commands run on the chosen player's colony. A new one needs a line in its `COMMANDS` or `ACTIONS`. `TRUSTED` holds the user ids of others who may use it. Messages go through Roblox's text filter.
 
+**Reset by username** (`reset`): `ColonyService.forget` for somebody here (kicked, and nothing of the visit is saved), a message to the other servers (`OwnerWipes`) for somebody there, `ColonyService.wipe` on the save itself for anybody else. The next visit is a first one in every way, loading screen included.
+
+**Watching a player's screen** (`spectate`, `SpectateService`, `client/Spectate`): the watched client's `Sender` reads its whole `PlayerGui`, its camera, its pointer and the parts only it has in the yard (`Codec.personal`), and sends them 12 times a second, only what changed; the server passes them on; `Screen` builds them again for the owner, at the player's proportions. The yard itself is the owner's own. About 50 KB at first, then 4 KB a second, and nothing at all while nobody watches. A new kind of interface object or property has to be added to `Codec.classes`; a new folder of parts that only the player's client makes, to `Codec.personal`. Typed text goes out as dots. Not shown: Roblox's own menus and chat, sound, particles, and the colours by which units are friend or foe, which are the owner's.
+
 ## Sound
 
 Avatars appear on an invisible pad at their gate (`CharacterService`); the engine places a new character only after `CharacterAdded`, so never move one in that event. The server owns the walking speed (`walk.speed`, sent as the `Walk` attribute); `SprintController` multiplies it by `Game.SPRINT` on the player's own device.

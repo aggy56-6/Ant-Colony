@@ -31,6 +31,7 @@ local ORDER = {
 	"TrialController",
 	"GameController",
 	"OfflineController",
+	"SpectateController",
 }
 
 local loaded: { any } = {}

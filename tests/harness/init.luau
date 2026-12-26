@@ -270,6 +270,7 @@ local INSTANCE_PROPS = {
 	CurrentPage = true,
 	WalkToPart = true,
 	RespawnLocation = true,
+	ReplicationFocus = true,
 }
 
 local function setParent(inst, parent)
@@ -292,6 +293,16 @@ local function setParent(inst, parent)
 		p = p._props.Parent
 	end
 	if old then
+		local a = old
+		while a do
+			if rawget(a, "_signals").DescendantRemoving then
+				h:_fire(a, "DescendantRemoving", inst)
+				for _, d in inst:GetDescendants() do
+					h:_fire(a, "DescendantRemoving", d)
+				end
+			end
+			a = a._props.Parent
+		end
 		local i = table.find(old._children, inst)
 		if i then
 			table.remove(old._children, i)
@@ -304,7 +315,12 @@ local function setParent(inst, parent)
 		h:_fire(parent, "ChildAdded", inst)
 		local a = parent
 		while a do
-			h:_fire(a, "DescendantAdded", inst)
+			if rawget(a, "_signals").DescendantAdded then
+				h:_fire(a, "DescendantAdded", inst)
+				for _, d in inst:GetDescendants() do
+					h:_fire(a, "DescendantAdded", d)
+				end
+			end
 			a = a._props.Parent
 		end
 	end
@@ -1007,6 +1023,19 @@ ClassMethods.Players = {
 	end,
 	GetUserThumbnailAsync = function()
 		return "rbxasset://thumb", true
+	end,
+	-- h.usernames: lower-case name -> user id, for people who are not here
+	GetUserIdFromNameAsync = function(self, name)
+		for _, p in self:GetPlayers() do
+			if p.Name:lower() == name:lower() then
+				return p.UserId
+			end
+		end
+		local id = self._h.usernames[name:lower()]
+		if not id then
+			error("Players:GetUserIdFromNameAsync() failed: Unknown user", 0)
+		end
+		return id
 	end,
 	GetNameFromUserIdAsync = function(_, id)
 		return "User" .. id
@@ -2118,6 +2147,7 @@ function Harness.new(options)
 		badges = {}, -- "userId:badgeId"
 		badgeCalls = 0,
 		kicked = {},
+		usernames = {},
 		keys = {},
 		closers = {},
 		traffic = {}, -- remote name -> packets sent
