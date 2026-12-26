@@ -1,5 +1,6 @@
 #!/bin/bash
 # all.sh <samples> <scale> [shots...]   Export the sets and render them to .out/thumbs/. For the final pictures:
+#   all.sh 24 1 climb city poor hive siege && ROUND=7 node compose.mjs && python3 compress.py 7   -> docs/thumbnails/round-7/
 #   all.sh 24 1 legion tiny towers ladder first && ROUND=6 node compose.mjs && python3 compress.py 6   -> docs/thumbnails/round-6/
 #   all.sh 32 1 fall noob pov iconbroke iconking iconscream iconqueen iconvenom && ROUND=5 node compose.mjs && python3 compress.py 5   -> docs/thumbnails/round-5/
 #   all.sh 32 1 future grow storm rivals && ROUND=4 node compose.mjs && python3 compress.py 4   -> docs/thumbnails/round-4/
@@ -10,6 +11,7 @@ cd "$(dirname "$0")/../../.." || exit 1
 mkdir -p .out/thumbs
 n=${1:-32} k=${2:-1}; shift 2
 for s in ${@:-start empire boss versus rarity iconjoy iconrage}; do
-	lune run tools/preview/export ".out/thumbs/$s.json" ../thumbnails/scene "$s" >/dev/null || exit 1
+	set=$(sed -n "s/^  $s: { set: \"\([a-z]*\)\".*/\1/p" tools/preview/thumbnails/shots.mjs) # some shots share a set
+	lune run tools/preview/export ".out/thumbs/$set.json" ../thumbnails/scene "$set" >/dev/null || exit 1
 	node tools/preview/thumbnails/render.mjs "$s" "$n" "$k" 2>&1 | tail -4
 done

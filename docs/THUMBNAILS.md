@@ -47,6 +47,10 @@ In `docs/thumbnails/round-6/`: cut block letters, the banded sun and dark ground
 | `r6-3-three-steps` | What the money buys | 750, 1.2M, 5T | Sugar prices of Soldier Den, Wasp Nest and Centipede Vault (`Config/Barracks`) |
 | `r6-4-one-in-5000` | Rare | 1 IN 5,000 | Primordia, 0.02% of guests at the Queen's Court before luck (`Config/Queens`). Royal Favour brings her after 720 invites at the latest. Change the picture if the chance changes |
 
+## Round 7: the first four again, in the new style
+
+In `docs/thumbnails/round-7/`: Common to Titan and +2/s to +4.16B/s keep their old scenes with the new background, letters and arrow. "Grow your colony!" is rebuilt. "Attack!" is new: the game's own Acorn Camp from above, with the ants larger and more strongly tinted than in the game so that the two sides read at a small size. The bar on top and the splinters are drawn on.
+
 ## What they are built on
 
 - **One big thing and one face.** 83% of the 1,000 most played games build the main picture around one large object; 46% of 905 charted games show a clear expression, 72% a character.

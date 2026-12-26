@@ -12,7 +12,7 @@ for (const p of ["playwright", "/opt/node22/lib/node_modules/playwright"]) try {
 const [, , name, samples = "10", scale = ".5"] = process.argv;
 const shot = { size: [1920, 1080], ...shots[name] };
 const W = Math.round(shot.size[0] * scale), H = Math.round(shot.size[1] * scale);
-const data = JSON.parse(readFileSync(join(root, `.out/thumbs/${shot.set}.json`), "utf8")).map(d => ({ ...d, parts: Object.values(d.parts), lights: Object.values(d.lights) }));
+const data = JSON.parse(readFileSync(join(root, `.out/thumbs/${shot.set}.json`), "utf8")).filter(d => !shot.omit?.includes(d.name)).map(d => ({ ...d, parts: Object.values(d.parts), lights: Object.values(d.lights) }));
 const lib = f => readFileSync(join(here, "../node_modules/three/build", f), "utf8");
 
 async function main() {
