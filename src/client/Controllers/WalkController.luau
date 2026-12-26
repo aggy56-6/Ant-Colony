@@ -130,7 +130,7 @@ local function draw(walk: Walk, i: number, l: Walkthroughs.Look): Facts.Step
 		building = if s.building then s.building(l) else nil,
 		lead = if s.lead then s.lead(l) else nil,
 		radius = s.radius,
-		deed = s.deed,
+		deed = if s.deed then Walkthroughs.read(s.deed, l) else nil,
 		soft = s.wait ~= nil,
 		goal = walk.goal,
 	}
@@ -346,20 +346,24 @@ local function think()
 		return
 	end
 	local walk = asleep
-	if walk and now - sleptAt > WAKE and Calm.quiet(walk.fight) and awake(walk, l) then
+	local new = if State.me.settings.tips ~= false then pick(l) else nil
+	if
+		walk
+		and not (new and new.urgent)
+		and now - sleptAt > WAKE
+		and Calm.quiet(walk.fight)
+		and awake(walk, l)
+	then
 		if Walkthroughs.at(walk, l, sleptLast) then
 			Bridge.sound:Fire("invite")
 			run(walk, "resume")
 		else
 			finish(walk) -- the player has done the rest alone
 		end
-	elseif State.me.settings.tips ~= false then
-		local new = pick(l)
-		if new then
-			Bridge.sound:Fire("invite")
-			Bridge.track:Fire("walk", `{new.id} offered 0`)
-			run(new, "invite")
-		end
+	elseif new then
+		Bridge.sound:Fire("invite")
+		Bridge.track:Fire("walk", `{new.id} offered 0`)
+		run(new, "invite")
 	end
 end
 

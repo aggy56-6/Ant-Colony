@@ -139,10 +139,12 @@ return {
 		t.eq(Facts.tutorial(me, world, "1").buy, "seed_cache")
 		me.sugar = 0
 		t.eq(step(), "power", "no Sugar, no shopping")
+		t.ok(Facts.tutorial(me, world, "1").text:find(`Reach {h:shared("Config/Minigames").POWER}`, 1, true))
 		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
-		local aim = h:shared("Config/Minigames").POWER
+		t.eq(step(), "help", "and where Help is")
+		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
 		t.eq(step(), "done")
-		t.ok(Facts.tutorial(me, world, "1").text:find(`Reach {aim} Power`, 1, true), "the aim")
+		t.ok(Facts.tutorial(me, world, "1").text:find("Prestige!", 1, true), "what the game is about")
 		me.stats.power = aim
 		t.eq(Facts.tutorial(me, world, "1").text:find("Power", 1, true), nil, "reached already")
 		me.sugar, me.inventory.seed_cache = 500, 1

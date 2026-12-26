@@ -966,10 +966,15 @@ return {
 			for i = 2, 4 do
 				pile(i)
 			end
-			t.ok(w.has("Hud", `Claim {first.amber} Amber!`), "says so without being opened")
+			t.ok(w.has("Hud", `Done! +{first.amber} Amber`), "says so without being opened")
 			local before = w.colony.data.amber
-			w.press("Hud", "Goal")
-			t.eq(w.colony.data.amber, before + first.amber, "one tap claims")
+			if size.X > 1000 then
+				w.press("Hud", "Goal")
+				t.eq(w.colony.data.amber, before + first.amber, "one tap claims")
+			else
+				h:advance(2)
+				t.eq(w.colony.data.amber, before + first.amber, "it comes by itself, once")
+			end
 			h:advance(0.5)
 			t.ok(w.has("Hud", h:shared("Config/Goals").list[2].text), "a look at the next one")
 			h:advance(5)

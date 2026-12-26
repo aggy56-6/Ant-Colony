@@ -176,6 +176,15 @@ local function dismiss(dialog)
 end
 if lesson then
 	h:advance(6, 1 / 30)
+	if lesson == "outpost" then -- an army that can win
+		local own = h:serverModule("Services/ColonyService").get(p)
+		for i = 0, 1 do
+			own:set({ "inventory", "bullet_den" }, 1)
+			h:serverModule("Services/BuildingService").digWild(own, "bullet_den", 26 + i * 24, 20, 0, 1)
+		end
+		h:serverModule("Services/BuildingService").finishDigging(own)
+		h:advance(30, 1 / 10)
+	end
 	client("Bridge").walk:Fire(lesson)
 	local said, waited = "", 0
 	while waited < 120 do

@@ -106,16 +106,22 @@ return {
 			h:runScripts("client", p)
 		end
 		h:advance(0.5)
-		local function button(p)
-			return p.PlayerGui.Hud:FindFirstChild("Owner", true)
+		local function button(p) -- behind "Help & More"
+			local hud = p.PlayerGui.Hud
+			local open = hud:FindFirstChild("Beside", true)
+			if open then
+				h:fire(open, "Activated")
+			end
+			h:fire(hud:FindFirstChild("MoreButton", true), "Activated")
+			return hud:FindFirstChild("Owner", true)
 		end
-		t.eq(button(owner).Visible, false, "not known yet")
+		t.eq(button(owner), nil, "not known yet")
 		h.groupsDown = false
 		h:advance(15)
 		t.eq(own.data.derived.admin, true)
 		t.eq(theirs.data.derived.admin, nil, "a high rank is not the owner")
-		t.eq(button(owner).Visible, true)
-		t.eq(button(guest).Visible, false)
+		t.ok(button(owner))
+		t.eq(button(guest), nil)
 		h:fire(button(owner), "Activated")
 		h:advance(1)
 		t.ok(owner.PlayerGui.Windows:FindFirstChild("land", true), "the console is open")

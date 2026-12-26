@@ -51,7 +51,7 @@ function Popups.toasts(layer: Instance): Toasts
 	local holder = Ui.frame({
 		Name = "Toasts",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, if View.compact then 200 else 214),
+		Position = UDim2.new(0.5, 0, 0, if View.compact then 238 else 262),
 		Size = UDim2.fromOffset(620, 0),
 		ZIndex = 20,
 		Parent = layer,
@@ -72,6 +72,14 @@ function Popups.toasts(layer: Instance): Toasts
 			end
 		end
 	end
+	-- over an open window they would cover its head, so they stand above it
+	local usual = holder.Position
+	local moves = Bridge.open:Connect(function(name: string?)
+		holder.Position = if name then UDim2.new(0.5, 0, 0, 12) else usual
+	end)
+	holder.Destroying:Connect(function()
+		moves:Disconnect()
+	end)
 	return {
 		show = function(kind: string, text: string)
 			if (kind == "info" or kind == "quiet") and State.get("me.settings.notifications") == false then

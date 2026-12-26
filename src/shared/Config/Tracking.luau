@@ -94,6 +94,7 @@ local Tracking = {
 		"buyNext",
 		"placeNext",
 		"power", -- what the leaderboard says about the army
+		"help", -- where Help is
 		"done", -- the last card
 		"finished",
 	},

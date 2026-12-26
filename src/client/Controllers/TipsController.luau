@@ -34,6 +34,7 @@ type Showing = {
 	scale: number,
 	since: number,
 	card: TipCard.Card,
+	told: boolean?, -- it counts as shown
 	ending: number?, -- when it goes after being done
 	stop: () -> (),
 }
@@ -61,10 +62,22 @@ local function add(name: string, amount: number)
 end
 
 local function note(setting: string, tip: Tips.Tip)
-	if not marks[setting]:find(tip.code, 1, true) then
-		marks[setting] ..= tip.code
+	local code = tip.code
+	if setting == Tips.SHOWN and tip.again and marks[setting]:find(code, 1, true) then
+		code = tip.again -- the second time
+	end
+	if not marks[setting]:find(code, 1, true) then
+		marks[setting] ..= code
 		unsaved[setting] = true
 		saveAt = math.min(saveAt, os.clock() + Tips.SAVE) -- things learned together go together
+	end
+end
+
+local function told(s: Showing)
+	if not s.told then
+		s.told = true
+		note(Tips.SHOWN, s.tip)
+		seen.stuck = 0
 	end
 end
 
@@ -161,7 +174,7 @@ local function show(tip: Tips.Tip, kind: Tips.Kind)
 
 	local mine: Showing
 	local card = TipCard.show(layer, tip, kind, function()
-		note(Tips.SHOWN, tip)
+		told(mine)
 		if showing == mine then
 			put(mine)
 		end
@@ -175,6 +188,7 @@ local function show(tip: Tips.Tip, kind: Tips.Kind)
 	pointer.aim(tip.mark)
 	local step = RunService.RenderStepped:Connect(function()
 		local t = os.clock()
+		pointer.aim(tip.mark) -- what it is about may be behind a button, and come out
 		pointer.step(t)
 		if beacon then
 			beacon.step(t)
@@ -204,7 +218,7 @@ end
 local function watch(s: Showing, now: number, kind: Tips.Kind, quiet: boolean)
 	local up = now - s.since
 	if up >= Tips.READ then
-		note(Tips.SHOWN, s.tip)
+		told(s)
 	end
 	if s.ending then
 		if now >= s.ending then
@@ -218,12 +232,30 @@ local function watch(s: Showing, now: number, kind: Tips.Kind, quiet: boolean)
 	end
 end
 
+-- What changes whenever a player gets anywhere.
+local function progress(): number
+	local me, n = State.me, 0
+	for uid, b in me.buildings do
+		n += (tonumber(uid) or 0) + (if b.built then 1 else 0)
+	end
+	for _ in me.research.done do
+		n += 1
+	end
+	return n + (me.stats.earn or 0) + (me.stats.capture or 0)
+end
+local reached = 0
+
 -- Seconds spent on things that a tip would help with.
 local function measure(dt: number)
 	if Calm.learning() then
 		return
 	end
 	add("played", dt)
+	local now = progress()
+	if now ~= reached then
+		reached, seen.stuck = now, 0
+	end
+	add("stuck", dt)
 	if Pace.level > 1 then
 		add("slow", dt)
 	end

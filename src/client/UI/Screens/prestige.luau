@@ -388,6 +388,47 @@ local function changes(page: Frame, y: number, width: number, height: number, pi
 	end
 end
 
+---------------------------------------------------------------- the first page: what for, at a glance
+
+local MAIN = 3 -- so many of what a level gives; all of it stands under Changes
+local function glance(page: Frame, y: number, width: number, height: number)
+	local level = State.me.prestige.level
+	local now, next = Prestige.perks(level), Prestige.perks(level + 1)
+	local step = math.floor((height + GAP) / MAIN)
+	for i = 1, MAIN do
+		local card = Art.banner({
+			width = width,
+			height = step - GAP,
+			tone = "plum",
+			lightAt = Vector2.new(0.8, 0.5),
+		})
+		card.Name = "Perk" .. i
+		card.Position = UDim2.fromOffset(0, y + (i - 1) * step)
+		card.Parent = page
+		local size = math.min(step - GAP - 8, 90)
+		Icons.at(now[i].icon, size, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 18, 0.5, 0),
+			ZIndex = 4,
+			Parent = card,
+		})
+		local function cell(text: string, x: number, across: number, letters: number, color: Color3)
+			Ui.fit(text, letters, {
+				Position = UDim2.new(x, 0, 0, 0),
+				Size = UDim2.fromScale(across, 1),
+				TextColor3 = color,
+				TextXAlignment = if x < 0.4 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
+				ZIndex = 4,
+				Parent = card,
+			}, 4)
+		end
+		cell(now[i].name, 0.15, 0.3, 36, Theme.white)
+		cell(now[i].value, 0.47, 0.18, 40, Theme.white)
+		cell("→", 0.65, 0.08, 40, Theme.tones.honey.light)
+		cell(next[i].value, 0.73, 0.24, 50, Theme.good)
+	end
+end
+
 ---------------------------------------------------------------- the window
 
 local function build(ctx: Window.Context)
@@ -456,7 +497,9 @@ local function build(ctx: Window.Context)
 			Size = UDim2.new(1, -12, 0, top - 40 - GAP),
 			Parent = page,
 		}, 24)
-		if ctx.tab == "changes" then
+		if ctx.tab == "now" then
+			glance(page, top, ctx.width, height)
+		elseif ctx.tab == "changes" then
 			changes(page, top, ctx.width, height)
 		else
 			roadmap(page, top, ctx.width, height)
@@ -472,8 +515,14 @@ local function build(ctx: Window.Context)
 			local ready = Prestige.ready(me)
 			title.Text = if ready
 				then "Your colony is ready to prestige!"
-				else `Sell goods for {Format.short(need)} Sugar`
-			bar.set(earned / need, `{Format.short(math.min(earned, need))} / {Format.short(need)}`)
+				elseif ctx.tab == "now" then "You start over, but stronger."
+				else `Sell goods for {Format.short(need)} Sugar in all, then start over stronger!`
+			bar.set(
+				earned / need,
+				`{Format.short(math.min(earned, need))} / {Format.short(need)} Sugar ({math.floor(
+					math.min(1, earned / need) * 100
+				)}%)`
+			)
 			if ready == shown then
 				return
 			end
@@ -500,7 +549,8 @@ return {
 	width = 1100,
 	height = 660,
 	tabs = {
-		{ id = "roadmap", label = "Roadmap", icon = "gift", tone = "honey", sign = "*" },
+		{ id = "now", label = "Prestige", icon = "prestige", tone = "honey", sign = "!" },
+		{ id = "roadmap", label = "Roadmap", icon = "gift", tone = "leaf", sign = "*" },
 		{ id = "changes", label = "Changes", icon = "prestige", tone = "plum", sign = "+" },
 	},
 	build = build,

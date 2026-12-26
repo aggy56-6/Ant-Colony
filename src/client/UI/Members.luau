@@ -19,11 +19,11 @@ local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 local Window = require(script.Parent.Window)
 
-local PERKS = {
+local PERKS: { { icon: string?, text: string } } = {
 	{ icon = "sugar", text = `+{Members.INCOME * 100}% Sugar from every sale` },
 	{ icon = "amber", text = `{Members.AMBER} Amber every day` },
 	{ icon = "night", text = `+{Members.OFFLINE * 100}% offline storage` },
-	{ icon = "queens", text = "A gold crown by your name" },
+	{ text = "Premium sign by your name" },
 }
 
 local Card = {}
@@ -56,12 +56,14 @@ function Card.build(ctx: Window.Context, list: Instance, order: number)
 	card.Name = "Members"
 	card.Parent = list
 	Motion.bob(
-		Icons.view("queens", {
+		Ui.label(Members.SIGN, 150, {
+			Name = "Premium",
 			Position = UDim2.fromOffset(14, 14),
 			Size = UDim2.fromOffset(LEFT - 26, tall - 28),
+			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 4,
 			Parent = card,
-		}, 0.08),
+		}, 6),
 		4
 	)
 	Ui.fit("Roblox Plus or Premium", 36, {
@@ -75,12 +77,20 @@ function Card.build(ctx: Window.Context, list: Instance, order: number)
 	local row = math.floor((tall - 54 - FOOT) / 2)
 	for i, perk in PERKS do
 		local x, y = LEFT + (i - 1) % 2 * half, 54 + (i - 1) // 2 * row
-		Icons.view(perk.icon, {
+		local picture = {
 			Position = UDim2.fromOffset(x, y + (row - 34) / 2),
 			Size = UDim2.fromOffset(34, 34),
 			ZIndex = 4,
 			Parent = card,
-		})
+		}
+		if perk.icon then
+			Icons.view(perk.icon, picture)
+		else
+			Ui.apply(
+				Ui.label(Members.SIGN, 32, { TextXAlignment = Enum.TextXAlignment.Center }, 2.5),
+				picture
+			)
+		end
 		Ui.fit(perk.text, 23, {
 			Position = UDim2.fromOffset(x + 40, y),
 			Size = UDim2.fromOffset(half - 46, row),
