@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Kiosks = require(ReplicatedStorage.Shared.Config.Kiosks)
@@ -20,12 +21,13 @@ local WIDE, HIGH = 380, 92 -- virtual pixels
 local LOW = 3.4 -- studs over the ground: over the counter's front, under the keeper's face
 -- the first two as their buttons at the top of the screen
 local TONES = { shop = "dew", sell = "berry", nightMarket = "plum", queens = "plum", passes = "honey" }
+local NEAR, LEAST = 34, 0.45 -- studs from the camera from which a plate shrinks like the stall, and how small it gets
 local BODY = Vector3.new(19, 17, 15) -- of a stall, for presses on it
 
 local Stalls = {}
 local prompts: { [string]: ProximityPrompt } = {}
 local far: string? = nil -- the stall whose prompt reaches through the whole market
-type Plate = { id: string, gui: BillboardGui, nudge: () -> () }
+type Plate = { id: string, gui: BillboardGui, scale: UIScale, at: BasePart, nudge: () -> () }
 local plate: Plate? = nil
 
 local function idOf(prompt: Instance): string?
@@ -42,6 +44,15 @@ local function hide()
 	if plate then
 		plate.gui:Destroy()
 		plate = nil
+	end
+end
+
+-- A billboard is as big on the screen from any distance: seen from far away it would hide the market.
+local function fit()
+	local camera = Workspace.CurrentCamera
+	if plate and camera then
+		local away = (camera.CFrame.Position - plate.at.Position).Magnitude
+		plate.scale.Scale = View.scale * math.clamp(NEAR / math.max(away, 1), LEAST, 1)
 	end
 end
 
@@ -141,7 +152,8 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		else "E"
 	local nudge = Stalls.draw(layer, id, key)
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
-	plate = { id = id, gui = gui, nudge = nudge }
+	plate = { id = id, gui = gui, scale = scale, at = prompt.Parent :: any, nudge = nudge }
+	fit()
 end
 
 -- A stall has arrived: its prompt gets our words, and the whole of it can be pressed.
@@ -201,6 +213,7 @@ function Stalls.Start()
 			task.wait(0.25)
 		end
 	end)
+	RunService.Heartbeat:Connect(fit)
 	ProximityPromptService.PromptShown:Connect(show)
 	ProximityPromptService.PromptHidden:Connect(function(prompt: ProximityPrompt)
 		if plate and idOf(prompt) == plate.id then

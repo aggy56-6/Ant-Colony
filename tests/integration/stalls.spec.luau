@@ -180,6 +180,23 @@ return {
 		w.h:assertClean()
 	end,
 
+	["the plate over a stall shrinks as the camera moves away, but can still be read"] = function(t)
+		local w = boot()
+		local prompt = w.prompt("shop")
+		local camera = w.h:service("Workspace").CurrentCamera
+		local function from(studs)
+			camera.CFrame = roblox.CFrame.new(prompt.Parent.Position + roblox.Vector3.new(0, 0, studs))
+			w.h:advance(0.1)
+			return w.gui.StallPrompt.Root:FindFirstChildWhichIsA("UIScale").Scale
+		end
+		w.h:fire(w.prompts, "PromptShown", prompt, Enum.ProximityPromptInputType.Keyboard)
+		local near = from(15)
+		t.eq(from(30), near, "full size around the usual distance")
+		t.eq(from(68), near / 2)
+		t.eq(from(400), near * 0.45, "never smaller")
+		w.h:assertClean()
+	end,
+
 	["a stall opens at what the button was about, once"] = function(t)
 		local w = boot()
 		local function visit(id)
