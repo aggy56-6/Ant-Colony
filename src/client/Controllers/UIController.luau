@@ -236,6 +236,9 @@ local handlers: { [string]: (any) -> () } = {
 		if def then
 			Bridge.sound:Fire("alarm")
 			Bridge.sound:Fire("horn", 0.7)
+			if Calm.learning() then
+				return -- the card of the tutorial says it
+			end
 			local lead = if data.elite then `, led by an elite {Units.byId[data.unit].name}` else ""
 			local waves = if data.left == 1 then "wave" else "waves"
 			toast(
