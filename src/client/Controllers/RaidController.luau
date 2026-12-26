@@ -159,11 +159,16 @@ local function show(id: string, info: RaidCard.Info, line: () -> string?, ends: 
 	showing = { id = id, gui = gui, card = card, scale = View.scale, line = line, ends = ends }
 end
 
+local function isMound(place: string): boolean
+	return Territories.byId[place].kind == "Home"
+end
+
 -- Is there an army with soldiers that isn't there already?
 local function canHelp(place: string): boolean
+	local mound = isMound(place) -- whoever has no orders is there
 	for key, army in State.me.armies do
 		if
-			army.target ~= place
+			army.target ~= (if mound then nil else place)
 			and (tonumber(key) :: number) <= State.me.derived.armySlots
 			and Facts.squad(State.me, key) > 0
 		then
@@ -175,11 +180,12 @@ end
 
 local function announce(id: string, raid: Types.PublicRaid)
 	local def = Territories.byId[raid.place]
+	local name = if isMound(raid.place) then "your mound" else def.name
 	local acts: { RaidCard.Act } = {}
 	local function done(armies: number)
 		Bridge.sound:Fire("horn")
 		local who = if armies > 1 then `All {armies} armies march` else "Your army marches"
-		Bridge.toast:Fire("good", `{who} to {def.name}!`)
+		Bridge.toast:Fire("good", `{who} to {name}!`)
 		put()
 	end
 	if canHelp(raid.place) then
@@ -204,7 +210,7 @@ local function announce(id: string, raid: Types.PublicRaid)
 	show(id, {
 		icon = "swarm",
 		level = raid.level,
-		title = `{raid.by} {if raid.by == "Wild ants" then "are" else "is"} coming for {def.name}!`,
+		title = `{raid.by} {if raid.by == "Wild ants" then "are" else "is"} coming for {name}!`,
 		tone = "berry",
 		acts = acts,
 	}, function()

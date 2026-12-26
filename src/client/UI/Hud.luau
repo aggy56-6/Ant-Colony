@@ -138,6 +138,8 @@ function Hud.mount(layer: Instance): Hud
 		Parent = purse,
 	})
 	HudParts.card(purseCard, Theme.soil)
+	local slim = Instance.new("UIScale") -- smaller while the chat is open
+	slim.Parent = purse
 	local function purseRow(
 		currency: string,
 		x: number,
@@ -194,8 +196,10 @@ function Hud.mount(layer: Instance): Hud
 					Parent = row,
 				})
 			local function follow()
-				local wide =
-					math.min(TextFit.width(label.Text, label.TextSize), label.AbsoluteSize.X / View.scale)
+				local wide = math.min(
+					TextFit.width(label.Text, label.TextSize),
+					label.AbsoluteSize.X / View.scale / slim.Scale
+				)
 				plus.Position = UDim2.new(0, label.Position.X.Offset + math.ceil(wide / 12) * 12 + 14, 0.5, 0)
 			end
 			label:GetPropertyChangedSignal("Text"):Connect(follow)
@@ -1011,12 +1015,13 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- what runs out, under the wallet
 	local chipHit = if compact then View.touch else 44 -- the slab stays slim, the area to tap does not
 	local CHIP = if compact then 42 else 38
+	local chipList = Ui.list("x", 8) :: UIListLayout
 	local chips = Ui.frame({
 		Name = "Chips",
 		Position = UDim2.fromOffset(CHIPS.X, CHIPS.Y),
 		Size = UDim2.fromOffset(420, chipHit),
 		Parent = root,
-	}, { Ui.list("x", 8) })
+	}, { chipList })
 	local function chip(
 		order: number,
 		mark: string,
@@ -1088,10 +1093,20 @@ function Hud.mount(layer: Instance): Hud
 		})
 	end
 	tick(function()
-		-- under Roblox's chat while that is open
-		local chat = Chat.bottom()
 		local aside = if lesson and lesson.part < 9 and CHIPS.Y > CEILING then 262 else 0 -- the way out of the tutorial is in the corner
-		chips.Position = UDim2.fromOffset(CHIPS.X + aside, math.max(CHIPS.Y, (chat or 0) + 8))
+		local chat = Chat.bottom()
+		if chat and not compact then -- under Roblox's chat, beside the menus there
+			local x = if wall.Visible then MARGIN + (MENU.X + GAP) * 2 + 8 else CHIPS.X + aside
+			chips.Position = UDim2.fromOffset(x, math.max(CHIPS.Y, chat + 10))
+		else
+			chips.Position = UDim2.fromOffset(CHIPS.X + aside, math.max(CHIPS.Y, (chat or 0) + 8))
+		end
+		chipList.FillDirection = if chat and not compact
+			then Enum.FillDirection.Vertical
+			else Enum.FillDirection.Horizontal
+		chipList.VerticalAlignment = if chat and not compact
+			then Enum.VerticalAlignment.Top
+			else Enum.VerticalAlignment.Center
 		if stage() < 9 then
 			eventChip.Visible, nightChip.Visible = false, false
 			return
@@ -1191,8 +1206,36 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end)
 
+	-- Roblox's chat opens over the corner at the top left. While it does, the wallet stands in the bar over it, right of
+	-- Roblox's buttons, and the menus under it in two columns, down to the goods.
+	local wallFit = Instance.new("UIScale")
+	wallFit.Parent = wall
+	local dodged: number? = nil
 	tick(function()
-		Chat.look(Motion.menu)
+		Chat.look(Motion.menu or more.panel() ~= nil)
+		local chat = Chat.bottom()
+		local floor = View.height + goods.root.Position.Y.Offset - Goods.TALL - 16 -- ants walk on the goods
+		local now = if chat then chat * 4096 + floor else nil
+		if now == dodged then
+			return
+		end
+		dodged = now
+		local tall = CEILING - drop
+		slim.Scale = if chat then math.min(1, View.top / tall) else 1
+		purse.Position = if chat
+			then UDim2.fromOffset(View.bar + 12, (View.top - tall * slim.Scale) / 2)
+			else UDim2.fromOffset(start, drop)
+		if compact then
+			return -- a phone has no room under it, so its menus leave (makeRoom)
+		end
+		local columns, count = if chat then 2 else 1, 0
+		for _, button in wall:GetChildren() do
+			count += if button:IsA("GuiObject") then 1 else 0
+		end
+		local need = math.ceil(count / columns) * (MENU.Y + GAP)
+		wallFit.Scale = if chat then math.clamp((floor - chat - 10) / need, 0.6, 1) else 1
+		wall.Size = UDim2.fromOffset((MENU.X + GAP) * columns, 0)
+		wall.Position = UDim2.fromOffset(MARGIN - 4, if chat then chat + 10 else MENU_TOP)
 	end)
 
 	---------------------------------------------------------------- gifts, at the right under the goods
@@ -1893,7 +1936,7 @@ function Hud.mount(layer: Instance): Hud
 		root.Visible = not (compact and windowed)
 		ranking.fold(selected or Motion.menu)
 		crowded = selected or (compact and ranking.open())
-		wall.Visible = stage() >= MENUS and not (compact and selected)
+		wall.Visible = stage() >= MENUS and not (compact and (selected or Chat.bottom() ~= nil))
 		-- on the smallest phones it stands under Roblox's buttons, where the building card reaches
 		travel.Visible = stage() >= 4 and not (drop > 0 and selected)
 		works.Visible = not crowded and lesson == nil

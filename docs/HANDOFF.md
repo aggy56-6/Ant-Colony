@@ -8,7 +8,7 @@ A Roblox game where every player runs an ant colony in a shared yard for six. In
 
 ## Where it stands (December 26, 2026)
 
-Pull requests 1 to 17 are merged into `research/mini-war`. **The game is live, with ads running**; a trailer is under review at Roblox. **The owner has played it for hours nearly every day since the first version**, so it is well tested by hand, although nobody reported each check back.
+Pull requests 1 to 18 are merged into `research/mini-war`. **The game is live, with ads running**; a trailer is under review at Roblox. **The owner has played it for hours nearly every day since the first version**, so it is well tested by hand, although nobody reported each check back.
 
 Pull request 17 brought the owner's new Robux prices and the **new interface** (see "Interface redesign" below). Not tried in Roblox itself yet.
 
@@ -27,6 +27,8 @@ Pull request 16 answers the first live feedback (details in `ARCHITECTURE.md`):
 **Changed because of these numbers** (pull request 17; compare after about 100 new players on it): "Learn a skill" is the first goal after the tutorial and pays 10 Amber, its skill Brisk Foragers costs 400 Sugar and 10 s instead of 5,000 and 30 s, and Skills is on the screen from then on (`Goals`, `Facts.MEET`). The first camp sends no second wave and its flag goes up three times as fast, so the watched fight takes about 18 s instead of 32 (`TerritoryService`, `FIRST_FLAG`). The same pull request brings the new interface, so a change in the numbers can come from either.
 
 **Pull request 18** answers what the owner found when playing 17, and can move the same numbers: the main screen is cards instead of bars (menus left, land and auto buttons stacked right, an amber goods card); the Attack button leads a new colony to its own camp, then its own garrison, and stays within `NEARBY` for its first `NEW` places (`UI/March`); after a lost attack "Keep attacking or retreat?" only comes where the place is "Too strong for you"; the garrison lesson has a Watch button, and watching shows the army's count; waves about 15% weaker; wishes are shorter the closer one is to the price (`Stock.wishLength`); land in More Land is bought with one tap. **Workers**: foragers from Uncommon on want more (up to 1,900), larger chambers cost about twice as much, the Crowd skills raise the cap further, and colonies from before get the chambers they lack once (`claims.housing2`). `tests/support/contrast.luau` finds dark text on dark ground.
+
+**The pull request after 18**: Attack sends every army that is not fighting, guards too (`March.free`); better chambers and barracks are promised like better foragers (`Stock.kinds`); coins of the wishing well cost about 30% less Sugar and 4 Amber; the main screen makes room for Roblox's taller chat; from the first prestige on wild colonies raid more often, harder, and the player's own mound too (`Raids.bold`). Icon 4 of `docs/icons/round-2` is the owner's choice.
 
 **Open with the owner**: whether later prestiges should cost more (ten take about 100 h by simulation; eight took 112 h before); black shapes of prestige buildings in each base as an idea; whether the repeatable packs should cost more, now that single buildings do (Forager and Digger Pack 19 with a Rare worth 49 inside, Mega Pack 79 with a Legendary worth 199). Not tried in Roblox itself yet: the bowl, solid mounds, pinch and gamepad while watching, the loading screen on a weak phone.
 
@@ -51,7 +53,7 @@ Pull request 10 brought (details in `ARCHITECTURE.md`):
 - **Spells** (`Config/Spells`, `SpellService`, `SpellController`): one for each queen, 4 minutes of rest for all together.
 - **Amber Rain** (`Config/Rain`, `RainService`, `World/AmberRain`): tokens for the whole yard, at most 28 Amber for a player, 12 to 19 for most.
 - Events, bosses and the Night Market have a big popup (`EventController`). Raids and their notices wait for lessons; every lesson has a `goal`, and a spec plays all of them on a poor and a rich save.
-- Wild colonies and wild ants never attack a home. One raid every 4 to 8 minutes, on land only. A level V colony that is beaten is gone from that server; its plot stays empty for 30 minutes.
+- Wild colonies and wild ants never attack a home (since changed: from the first prestige on they do). One raid every 4 to 8 minutes, on land only. A level V colony that is beaten is gone from that server; its plot stays empty for 30 minutes.
 - N diggers on one site work N times as fast, without a limit.
 - The yard map drags and zooms like Skills. Move mode shows names, rarities and types.
 - A Passes tab in the shop, cards that suggest a fitting pass now and then, + buttons beside Sugar and Amber, Night Shift doubles offline storage. All passes and five badges have their ids.

@@ -199,23 +199,47 @@ return {
 		local data = colony("Epic")
 		data.inventory.pollen_hive = 1 -- the best Rare
 		data.sugar = 1000
-		t.eq(Stock.betterDue(data), nil, "can't pay for one")
+		t.eq(Stock.betterDue(data, "forager"), nil, "can't pay for one")
 		data.sugar = Buildings.get("honeypot_vault").cost
-		t.eq(#Stock.better(data), 1)
+		t.eq(#Stock.better(data, "forager"), 1)
 		for due = Rarity.better[1], 2, -1 do
-			t.eq(Stock.betterDue(data), due)
+			t.eq(Stock.betterDue(data, "forager"), due)
 			keep(data, Stock.restock(data, 1, 0, 1, unlucky))
 			t.eq(has(data.shop.items, "honeypot_vault"), nil)
 		end
-		t.eq(Stock.betterDue(data), 1)
+		t.eq(Stock.betterDue(data, "forager"), 1)
 		keep(data, Stock.restock(data, 1, 0, 1, unlucky))
 		t.ok(has(data.shop.items, "honeypot_vault"))
-		t.eq(Stock.betterDue(data), nil, "it is here")
+		t.eq(Stock.betterDue(data, "forager"), nil, "it is here")
 		t.eq(data.shop.since.better, nil)
 		data.shop.items, data.prestige.level = {}, 1
-		t.eq(Stock.betterDue(data), Rarity.better[2], "later the wait is longer")
+		t.eq(Stock.betterDue(data, "forager"), Rarity.better[2], "later the wait is longer")
 		data.inventory.honeypot_vault = 1
-		t.eq(Stock.betterDue(data), nil, "has it now")
+		t.eq(Stock.betterDue(data, "forager"), nil, "has it now")
+	end,
+	["better chambers and barracks are promised too, each by itself, and cost no rarity its turn"] = function(
+		t
+	)
+		for _, kind in { "chamber", "barracks" } do
+			local data = colony("Legendary")
+			data.sugar = 1000
+			t.eq(Stock.betterDue(data, kind), nil, kind .. ": can't pay for one")
+			data.sugar = 1e9
+			data.inventory.jelly_vat, data.shop.since = 1, { Mythic = 1 }
+			local list = Stock.better(data, kind)
+			t.ok(#list > 0, kind)
+			for due = Rarity.better[1], 1, -1 do
+				t.eq(Stock.betterDue(data, kind), due, kind)
+				keep(data, Stock.restock(data, 1, 0, 1, unlucky))
+			end
+			local found = false
+			for _, def in list do
+				found = found or has(data.shop.items, def.id) ~= nil
+			end
+			t.ok(found, kind .. " came")
+			t.eq(Stock.betterDue(data, kind), nil, "it is here")
+			t.eq(data.shop.since.Mythic, 1 + Rarity.better[1], "treasures count on")
+		end
 	end,
 	["a beginner soon finds something better than Common"] = function(t)
 		local found, rare = 0, 0
