@@ -15,10 +15,12 @@ local Guide = require(script.Parent.Guide)
 local Ui = require(script.Parent.Ui)
 
 local REACH = 125 -- studs from the middle of the clearing that still count as being there
-local AT = 15 -- studs from the front of a stall: within reach of its prompt
+local AT = 15 -- studs from the front of a stall, and from the middle of the bowl, that count as standing there
+local ELSEWHERE = 24 -- so near to another thing with a prompt, the stall that was called is no longer meant
 local PATIENCE = 1.5 -- seconds to wait until the device sees its avatar there; the answer can be faster than the move
 
 local Market = {}
+local called: string? = nil -- the stall a button led to last: it can be opened from all over the market
 local wish: { id: string, detail: any, untilAt: number }? = nil
 
 local function feet(): Vector3?
@@ -35,9 +37,29 @@ function Market.here(): boolean
 	return within(Territories.MARKET.Position, REACH)
 end
 
--- In front of this stall.
+local MIDDLE = (Territories.MARKET * Kiosks.MIDDLE).Position
+local OTHERS = { (Territories.MARKET * Kiosks.SPOTS.well).Position, Territories.MOUND.Position }
+
+-- The stall a button led to, until the player goes to another one or leaves the market.
+function Market.called(): string?
+	if called then
+		local gone = not Market.here()
+		for _, at in OTHERS do
+			gone = gone or within(at, ELSEWHERE)
+		end
+		for _, kiosk in Kiosks.list do
+			gone = gone or kiosk.id ~= called and within(Kiosks.place(kiosk), ELSEWHERE)
+		end
+		if gone then
+			called = nil
+		end
+	end
+	return called
+end
+
+-- Where this stall can be opened: in front of it, or in the market after its button.
 function Market.at(id: string): boolean
-	return within(Kiosks.place(Kiosks.byId[id]), AT)
+	return within(Kiosks.place(Kiosks.byId[id]), AT) or Market.called() == id
 end
 
 -- The stall a window belongs to, if buttons lead there: the queens and the passes also open from anywhere.
@@ -66,7 +88,7 @@ function Market.go(id: string, detail: any?, button: Ui.Button?)
 		tellAway()
 	end
 	Bridge.cancel:Fire() -- a building in hand stays in the Stash
-	if Market.at(id) then
+	if within(Kiosks.place(Kiosks.byId[id]), AT) or Market.called() == id and within(MIDDLE, AT) then
 		Bridge.open:Fire(nil)
 		Bridge.sound:Fire("hover")
 		Bridge.stall:Fire(id)
@@ -78,10 +100,11 @@ function Market.go(id: string, detail: any?, button: Ui.Button?)
 		Bridge.sound:Fire("travel")
 		Bridge.open:Fire(nil)
 		local since = os.clock()
-		while not Market.at(id) and os.clock() - since < PATIENCE do
+		while not within(MIDDLE, AT) and os.clock() - since < PATIENCE do
 			task.wait()
 		end
-		Bridge.arrived:Fire()
+		called = id
+		Bridge.arrived:Fire(Kiosks.view(Kiosks.byId[id]))
 		Bridge.stall:Fire(id)
 	end, "Teleport", id)
 end

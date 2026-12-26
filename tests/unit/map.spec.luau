@@ -1,8 +1,8 @@
 -- The yard saved into the place: `Map.save()` from Studio's command bar, and what boot does with the result.
 local Harness = require("../harness")
 
-local VERSION = 7
-local FINGERPRINT = "9982:424310179"
+local VERSION = 8
+local FINGERPRINT = "9959:756827292"
 
 local function setup()
 	local h = Harness.new({ world = true })
@@ -90,6 +90,47 @@ return {
 		local Territories = h:shared("Config/Territories")
 		t.near((saved.Mound:GetPivot().Position - Territories.MOUND.Position).Magnitude, 0, 1e-3)
 	end,
+	["a yard saved with the old market gets the bowl, and keeps what was added by hand"] = function(t)
+		local h, Map, workspace = setup()
+		h.editing = true
+		Map.save()
+		h.editing = false
+		local saved = yards(workspace)[1]
+		saved:SetAttribute("Version", 7)
+		local old = { saved.Market, saved.Well, saved.Passes }
+		local mound, lawn = saved.Mound, saved.Lawn
+		-- how it stood then, with a statue put into the market and one beside it
+		old[3]:PivotTo(old[3]:GetPivot() + h:env("server").genv.Vector3.new(40, 0, 0))
+		h:instance("Model", saved.Market, "Statue")
+		h:instance("Model", saved, "Banner")
+		local count = #saved:GetChildren()
+		h:find("ServerScriptService/Server/Services/WorldService", h:env("server")).Init()
+		for _, model in old do
+			t.eq(model.Parent, nil, model.Name .. " is built anew")
+		end
+		t.eq(#saved:GetChildren(), count + 1, "one of each, and the statue")
+		t.ok(saved:FindFirstChild("Statue") and saved:FindFirstChild("Banner"))
+		t.ok(saved.Mound == mound and saved.Lawn == lawn, "nothing else is touched")
+		local Kiosks, Territories = h:shared("Config/Kiosks"), h:shared("Config/Territories")
+		for name, spot in { Passes = Kiosks.SPOTS.booth, Well = Kiosks.SPOTS.well } do
+			t.near(
+				(saved[name]:GetPivot().Position - (Territories.MARKET * spot).Position).Magnitude,
+				0,
+				1e-3
+			)
+		end
+		t.near(
+			(saved.Market.Stall_shop.Position - Kiosks.place(Kiosks.byId.shop)).Magnitude,
+			6.4,
+			0.1,
+			"the prompt is where the config says"
+		)
+		-- one that is up to date is left as it is, whatever was moved in it
+		saved:SetAttribute("Version", h:shared("Models/World").VERSION)
+		local market = saved.Market
+		h:find("ServerScriptService/Server/Services/WorldService", h:env("server")).Init()
+		t.ok(saved.Market == market)
+	end,
 	["tall grass goes from around the well in a saved yard, and only that"] = function(t)
 		local h, _, workspace = setup()
 		local saved = h:instance("Folder", workspace, "World")
@@ -106,8 +147,8 @@ return {
 			)
 			part.Name = name
 		end
-		blade("Near", -62, -52, 24)
-		blade("Low", -62, -52, 2)
+		blade("Near", -66, -118, 24)
+		blade("Low", -66, -118, 2)
 		blade("Far", 126, -20, 24)
 		h:runScripts("server")
 		t.eq(market:FindFirstChild("Near"), nil)

@@ -27,7 +27,7 @@ local sites: { [string]: Site } = {
 }
 
 -- Raise it with every change to the yard: places keep a saved copy, and this tells them theirs is old.
-local VERSION = 7
+local VERSION = 8
 
 local World = { Layout = Layout, VERSION = VERSION }
 
@@ -46,6 +46,47 @@ function World.market(): Model
 	local model = Kit.model("Market")
 	Market(model, Kit.random("market"))
 	return model
+end
+
+local function placeMarket(parent: Instance)
+	local market = World.market()
+	market.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	market:PivotTo(Territories.MARKET)
+	market.Parent = parent
+end
+
+-- A yard saved by an older version has its market standing the old way, which the prompts and teleports no longer fit:
+-- what the game itself put there is built anew. Things somebody added to it by hand, under names of their own, stay.
+local MOVED: { [string]: string } = { Market = "Stall_shop", Well = "Stall_well", Passes = "Stall_passes" }
+local OLD_NAMES: { string } = { "Part", "Wedge", "WedgePart", "Fine", "Model", "Folder" }
+function World.renew(saved: Instance)
+	local version = saved:GetAttribute("Version")
+	if type(version) ~= "number" or version >= VERSION then
+		return
+	end
+	for name, proof in MOVED do
+		local old = saved:FindFirstChild(name)
+		if not old or not old:FindFirstChild(proof) then
+			continue
+		end
+		if name == "Market" then
+			local ours: { [string]: boolean } = {}
+			for _, known in OLD_NAMES do
+				ours[known] = true
+			end
+			placeMarket(saved)
+			local new = saved:GetChildren()
+			for _, child in new[#new]:GetChildren() do
+				ours[child.Name] = true
+			end
+			for _, child in old:GetChildren() do
+				if not ours[child.Name] then
+					child.Parent = saved
+				end
+			end
+		end
+		old:Destroy() -- the well and the booth are added again like in a yard that never had them
+	end
 end
 
 -- The way down to the challenge. Yards saved before there was one get it at boot, so nothing in it may need the rest.
@@ -72,11 +113,11 @@ function World.solid(parent: Instance)
 	model.Parent = parent
 end
 
--- The pass booth between the queens and the moth. And for it.
+-- The pass booth. And for it.
 function World.booth(parent: Instance)
 	local booth = Booth.build()
 	booth.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	booth:PivotTo(Territories.MARKET * Kiosks.BOOTH)
+	booth:PivotTo(Territories.MARKET * Kiosks.SPOTS.booth)
 	booth.Parent = parent
 end
 
@@ -128,10 +169,7 @@ function World.build(parent: Instance)
 			model.Parent = parent
 		end
 	end
-	local market = World.market()
-	market.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	market:PivotTo(Territories.MARKET)
-	market.Parent = parent
+	placeMarket(parent)
 	World.mound(parent)
 	World.well(parent)
 	World.solid(parent)

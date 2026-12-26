@@ -668,6 +668,12 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 		crew += count
 	end
 	local step = dt / state.kind.captureTime * flagSpeed(leader, crew)
+	local newcomer = if state.wild and state.def.kind == "TwigCamp"
+		then ColonyService.resident(leader)
+		else nil
+	if newcomer and not newcomer.wild and (newcomer.data.stats.capture or 0) == 0 then
+		step *= Territories.FIRST_FLAG
+	end
 	local pub = state.pub
 	if pub.owner then
 		if pub.capturer ~= leader then

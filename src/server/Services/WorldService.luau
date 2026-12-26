@@ -1,6 +1,7 @@
 --!strict
 -- Lights the yard and makes sure there is one. A yard saved into the place wins, so it can be edited by hand; one from
--- before the challenge, the wishing well, solid mounds or the pass booth gets them added.
+-- before the challenge, the wishing well, solid mounds or the pass booth gets them added, and one from
+-- before the market's bowl gets a new market.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -16,6 +17,7 @@ function WorldService.Init()
 		Map.build()
 		return
 	end
+	WorldModel.renew(saved)
 	if not saved:FindFirstChild("Mound") then
 		WorldModel.mound(saved)
 	end

@@ -1,4 +1,5 @@
 --!strict
+-- The market is a bowl: every stall stands on an arc and faces one spot, where all its buttons set players down.
 -- The stalls of the Market Log a player is taken to by a button, and what their prompts say. Nobody is shown a window
 -- they did not ask for: a button brings them to the stall, and there they open it. Everything is in the market's frame,
 -- visitors at -Z; places may hold a yard saved long ago, so the words and spots here win over what is in it.
@@ -15,12 +16,30 @@ export type Kiosk = {
 }
 
 local C, A = CFrame.new, CFrame.Angles
+local MIDDLE = C(0, 0, -66) -- of the bowl
+
+-- On the arc: `turn` degrees from straight ahead and `far` studs from the middle, facing it.
+local function arc(turn: number, far: number): CFrame
+	return MIDDLE * A(0, math.rad(turn), 0) * C(0, 0, far)
+end
+local SPOTS = {
+	shop = arc(-43, 65),
+	sell = arc(-13, 64),
+	board = arc(13, 73),
+	booth = arc(40, 64),
+	queens = arc(68, 70),
+	moth = arc(-72, 80),
+	leaders = arc(-85, 118),
+	well = arc(-115, 80), -- beside the lane that comes in at the left,
+}
 local Kiosks = {
+	MIDDLE = MIDDLE,
+	SPOTS = SPOTS,
 	REACH = 20, -- studs from the prompt within which it works
-	TAP = 40, -- the same for a press on the stall itself
+	CALL = 140, -- the same for the stall a button has just led to: it can be opened from the middle
+	TAP = 90, -- the same for a press on the stall itself
+	GLANCE = 0.22, -- how far the camera turns to that stall, so that the whole bowl stays in view
 	WISH = 180, -- seconds for which a stall remembers the page a button asked for
-	-- the pass booth, a model of its own
-	BOOTH = C(69, 0, -35) * A(0, 0.72, 0),
 }
 
 Kiosks.list = {
@@ -29,7 +48,7 @@ Kiosks.list = {
 		screen = "shop",
 		act = "Buy buildings",
 		keeper = "Snail's Stall",
-		front = C(-46, 0, -9),
+		front = SPOTS.shop * C(0, 0, -5),
 		guide = "buy",
 	},
 	{
@@ -37,7 +56,7 @@ Kiosks.list = {
 		screen = "sell",
 		act = "Sell goods",
 		keeper = "Beetle Merchant",
-		front = C(-14, 0, -9),
+		front = SPOTS.sell * C(0, 0, -5),
 		guide = "sell",
 	},
 	{
@@ -45,7 +64,7 @@ Kiosks.list = {
 		screen = "nightMarket",
 		act = "Magic soldiers",
 		keeper = "Moth Trader",
-		front = C(102, 0, -30),
+		front = SPOTS.moth * C(0, 0, -16),
 		guide = "night",
 	},
 	{
@@ -53,7 +72,7 @@ Kiosks.list = {
 		screen = "queens",
 		act = "Meet the queens",
 		keeper = "Royal Nursery",
-		front = C(52, 0, -9),
+		front = SPOTS.queens * C(0, 0, -9),
 	},
 	{
 		id = "passes",
@@ -61,7 +80,7 @@ Kiosks.list = {
 		tab = "passes",
 		act = "See passes",
 		keeper = "Mantis Tickets",
-		front = Kiosks.BOOTH * C(0, 0, -5),
+		front = SPOTS.booth * C(0, 0, -5),
 	},
 } :: { Kiosk }
 
@@ -70,12 +89,18 @@ for _, kiosk in Kiosks.list do
 	Kiosks.byId[kiosk.id] = kiosk
 end
 
--- Where the avatar of `slot` is put, facing the stall: three beside each other in two rows, so that six players who
--- come at once do not land in one another.
+-- Where the avatar of `slot` is put: in the middle, facing the stall. Three beside each other in two rows, so that six
+-- players who come at once do not land in one another.
 function Kiosks.stand(kiosk: Kiosk, slot: number): CFrame
 	local i = (slot - 1) % 6
-	local across = (i % 3 - 1) * 5
-	return Territories.MARKET * kiosk.front * C(across, 0, -8 - i // 3 * 4.5) * A(0, math.pi, 0)
+	local at = Territories.MARKET * MIDDLE * C((i % 3 - 1) * 5, 0, 2.5 - i // 3 * 5)
+	return CFrame.lookAt(at.Position, Kiosks.place(kiosk))
+end
+
+-- Where the camera looks then: a little to that stall, with the others still in view.
+function Kiosks.view(kiosk: Kiosk): Vector3
+	local to = (MIDDLE:Inverse() * kiosk.front).Position
+	return (Territories.MARKET * A(0, math.atan2(to.X, to.Z) * Kiosks.GLANCE, 0)).LookVector * -1
 end
 
 function Kiosks.place(kiosk: Kiosk): Vector3

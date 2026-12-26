@@ -213,8 +213,9 @@ return {
 		for _, name in { "PriceBoard", "LeaderBoard" } do
 			local board = t.ok(market:FindFirstChild(name), name)
 			-- the written face looks out at the visitors
-			local out = Territories.MARKET:VectorToObjectSpace(board.CFrame.LookVector)
-			t.ok(out.Z < -0.7, name .. " faces the clearing")
+			local middle = (Territories.MARKET * h:shared("Config/Kiosks").MIDDLE).Position
+			local to = (middle - board.Position) * V.new(1, 0, 1)
+			t.ok(board.CFrame.LookVector:Dot(to.Unit) > 0.9, name .. " faces the clearing")
 		end
 	end,
 	["the yard grows the same everywhere"] = function(t)
