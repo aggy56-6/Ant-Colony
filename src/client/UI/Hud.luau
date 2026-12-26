@@ -138,7 +138,7 @@ function Hud.mount(layer: Instance): Hud
 		Parent = purse,
 	})
 	HudParts.card(purseCard, Theme.soil)
-	local slim = Instance.new("UIScale") -- smaller while the chat is open
+	local slim = Instance.new("UIScale") -- smaller while the chat is open, or when the three places leave less room
 	slim.Parent = purse
 	local function purseRow(
 		currency: string,
@@ -202,6 +202,12 @@ function Hud.mount(layer: Instance): Hud
 				)
 				plus.Position = UDim2.new(0, label.Position.X.Offset + math.ceil(wide / 12) * 12 + 14, 0.5, 0)
 			end
+			local area = Vector2.one * (if compact then View.touch else 48)
+			local function grow() -- a finger needs as much room on a smaller wallet
+				plus.Size = UDim2.fromOffset(area.X / slim.Scale, area.Y / slim.Scale)
+			end
+			slim:GetPropertyChangedSignal("Scale"):Connect(grow)
+			grow()
 			label:GetPropertyChangedSignal("Text"):Connect(follow)
 			follow()
 		end
@@ -1215,16 +1221,22 @@ function Hud.mount(layer: Instance): Hud
 		Chat.look(Motion.menu or more.panel() ~= nil)
 		local chat = Chat.bottom()
 		local floor = View.height + goods.root.Position.Y.Offset - Goods.TALL - 16 -- ants walk on the goods
+		local tall = CEILING - drop
+		local left = if chat then View.bar + 12 else start
+		-- In one bar with the three places it ends before them; on the smallest phones it stands over them meanwhile.
+		local room = if chat and drop > 0
+			then View.width - left - MARGIN
+			else travelX - travelWide / 2 - 10 - left
+		local size = math.min(1, room / purseCard.Size.X.Offset, if chat then View.top / tall else 1)
+		slim.Scale = size
+		purse.Position = if chat
+			then UDim2.fromOffset(left, (View.top - tall * size) / 2)
+			else UDim2.fromOffset(left, drop + tall * (1 - size) / 2)
 		local now = if chat then chat * 4096 + floor else nil
 		if now == dodged then
 			return
 		end
 		dodged = now
-		local tall = CEILING - drop
-		slim.Scale = if chat then math.min(1, View.top / tall) else 1
-		purse.Position = if chat
-			then UDim2.fromOffset(View.bar + 12, (View.top - tall * slim.Scale) / 2)
-			else UDim2.fromOffset(start, drop)
 		if compact then
 			return -- a phone has no room under it, so its menus leave (makeRoom)
 		end

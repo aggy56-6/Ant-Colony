@@ -1211,6 +1211,37 @@ return {
 			w.h:assertClean()
 		end
 	end,
+	["the wallet and the chat end where the three places begin, on every screen"] = function(t)
+		for _, size in
+			{
+				PHONE,
+				roblox.Vector2.new(667, 375),
+				roblox.Vector2.new(1180, 820),
+				roblox.Vector2.new(1366, 1024),
+			}
+		do
+			local w = boot({ viewport = size })
+			w.colony:set({ "stats", "play" }, 2000)
+			w.colony:set({ "sugar" }, 999e15)
+			w.colony:set({ "amber" }, 99999)
+			w.h:advance(3)
+			local hud, View = w.gui.Hud.Root.Hud, w.client("UI/View")
+			local purse, travel = hud.Wallet, hud.Travel
+			local begins = travel.Position.X.Offset - travel.Size.X.Offset / 2 - 6
+			local scale = purse:FindFirstChildOfClass("UIScale").Scale
+			local ends = purse.Position.X.Offset + purse.Card.Size.X.Offset * scale
+			t.ok(ends <= begins, `the wallet ends at {ends}, they begin at {begins} on {size}`)
+			t.ok(scale > 0.7, `still easy to read, {scale} on {size}`)
+			local config = w.h:instance("ChatWindowConfiguration", w.h:service("TextChatService"))
+			w.h:service("StarterGui"):SetCore("ChatActive", true)
+			w.h:advance(1)
+			local chat = 8 + math.min(size.X * 0.4, 475) * config.WidthScale
+			if travel.Position.Y.Offset > 10 then -- under Roblox's bar, so beside the chat
+				t.ok(chat <= begins * View.scale, `the chat ends at {chat} on {size}`)
+			end
+			w.h:assertClean()
+		end
+	end,
 	["what stands at the top left makes room for Roblox's chat and comes back"] = function(t)
 		for _, size in { PHONE, roblox.Vector2.new(1366, 768), roblox.Vector2.new(1920, 1080) } do
 			local w = boot({ viewport = size })
@@ -1270,9 +1301,13 @@ return {
 			local board = w.gui.Hud.Root.Hud.Ranking
 			t.eq(board.Panel.Rows.Visible and board.Panel.Visible, not phone, "a phone starts with it closed")
 			if phone then
-				h:fire(board:FindFirstChild("RankingButton", true), "Activated")
-				h:advance(0.5)
-				t.ok(board.Panel.Visible and board.Panel.Rows.Visible)
+				local rank = w.gui.Hud.Root.Hud.Wall:FindFirstChild("Rank")
+				t.ok(rank and rank.Visible, "the button with the own place")
+				for _, open in { true, false, true } do
+					h:fire(rank, "Activated")
+					h:advance(0.5)
+					t.eq(board.Panel.Visible and board.Panel.Rows.Visible, open)
+				end
 				local hud = w.gui.Hud.Root.Hud
 				t.ok(not hud.Helpers.Visible and not hud.Gifts.Visible, "what is at the right makes room")
 				arrange(h, w.player)

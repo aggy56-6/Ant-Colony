@@ -4,6 +4,7 @@
 -- the HUD keeps out of its corner (Chat.bottom): the wallet beside Roblox's buttons, the menus under it.
 local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
+local HudParts = require(script.Parent.HudParts)
 local View = require(script.Parent.View)
 
 -- What Roblox gives it by default, in real pixels, until it can be measured
@@ -11,6 +12,7 @@ local SHARE, WIDEST = 0.4, 475
 local TALL_SHARE, TALLEST = 0.25, 275
 local LEFT, BAR = 8, 62 -- from the edge, and under the top bar
 local TABS, TYPING = 40, 62 -- the row "Here, Global, Friends" over the messages, and the line one types into with its rim
+local PLACES = 344 -- where they begin there, from the left
 local LEAST = 0.45 -- of its usual width; narrower nobody could read it
 
 local Chat = {}
@@ -37,6 +39,9 @@ end
 -- How wide it may be: up to the top buttons on a computer, up to the goal under them on a phone, where the buttons
 -- are no lower than Roblox's own bar.
 local function room(): number
+	if HudParts.measure().drop > 0 then
+		return PLACES * View.scale - LEFT * 2 -- the smallest phones have the three places under the bar, beside the chat
+	end
 	local half = if View.compact then 188 else 374
 	return (View.width / 2 - half) * View.scale - LEFT * 2
 end
