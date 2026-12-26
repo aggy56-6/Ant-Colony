@@ -6,7 +6,7 @@ local PHONE = roblox.Vector2.new(812, 375)
 
 local function boot(options)
 	options = options or {}
-	local h = Harness.new({ viewport = PHONE, bots = false })
+	local h = Harness.new({ viewport = options.viewport or PHONE, bots = false })
 	local input = h:service("UserInputService")._props
 	input.TouchEnabled, input.MouseEnabled, input.KeyboardEnabled = true, false, false
 	h:runScripts("server")
@@ -102,6 +102,25 @@ local function rich(colony)
 	colony.data.stats.hourly = 1
 	colony.data.stats.trial = 1
 	colony.data.research.done.forage_1 = true
+end
+-- An army that can win a fort.
+local function strong(colony, h)
+	rich(colony)
+	colony.data.stats.capture, colony.data.stats["capture:TwigCamp"] = 1, 1
+	for i = 1, 3 do
+		colony:set({ "buildings", "70" .. i }, {
+			id = "bullet_den",
+			x = 16 + i * 8,
+			z = 2,
+			rot = 0,
+			built = true,
+			stored = 0,
+			lastTick = 0,
+			worker = false,
+		})
+	end
+	h:serverModule("Bus").buildingsChanged:Fire(colony)
+	h:advance(30)
 end
 
 return {
@@ -217,6 +236,125 @@ return {
 		t.eq(data.spells.cast, 1)
 		t.ok(data.settings.walksDone:find("s"))
 		h:assertClean()
+	end,
+
+	["a fort: the map is on it and stays on it, whatever was chosen before, up to its own Recall button"] = function(
+		t
+	)
+		for _, screen in { PHONE, roblox.Vector2.new(1280, 720) } do
+			local w = boot({ viewport = screen, before = strong })
+			local h, data = w.h, w.data
+			local fort = "pebble_" .. w.colony.slot
+			local other = "pebble_" .. w.colony.slot % 6 + 1
+			local at = h:shared("Config/Territories").byId[fort].position
+			local named_ = h:shared("Config/Territories").byId[fort].name
+			local function map()
+				return w.gui.Windows.Root:FindFirstChild("Map", true)
+			end
+			-- how far a place is from the middle of the map, and how big it is there
+			local function off(id)
+				local ground = map().Ground
+				local node = ground:FindFirstChild(id, true)
+				local zoom = ground:FindFirstChildWhichIsA("UIScale").Scale
+				local yard = node.Parent.Size.X.Offset / 2
+				local x = ground.Position.X.Offset + (node.Position.X.Offset - yard) * zoom
+				local y = ground.Position.Y.Offset + (node.Position.Y.Offset - yard) * zoom
+				local size = map().Size
+				return math.abs(x - size.X.Offset / 2) + math.abs(y - size.Y.Offset / 2), zoom
+			end
+			local function shown() -- the place the panel is about
+				for _, d in w.gui.Windows.Root:GetDescendants() do
+					if d.Name == "Owner" and d.Parent and map() and not d:IsDescendantOf(map()) then
+						for _, label in d.Parent:GetChildren() do
+							if label:IsA("TextLabel") then
+								return label.Text
+							end
+						end
+					end
+				end
+				return nil
+			end
+			local function stage(words)
+				t.ok(
+					until_(w, 60, function()
+						local text = card(w) or ""
+						if text:find(words, 1, true) then
+							return true
+						elseif text:find("Go on", 1, true) or text:find("Next", 1, true) then
+							obey(w)
+						end
+						return false
+					end),
+					`{words}: {card(w)}`
+				)
+			end
+			-- Acorn Camp, all of the yard in sight
+			w.Bridge.open:Fire("colony", "twig_" .. w.colony.slot)
+			h:advance(1)
+			w.Bridge.open:Fire(nil)
+			h:advance(1)
+			w.Bridge.walk:Fire("outpost")
+			stage("Open Army!")
+			w.Bridge.open:Fire("colony", "map") -- as the key 3 does
+			stage("Tap the fort in the light")
+			h:advance(2)
+			local far, zoom = off(fort)
+			t.ok(far < 4, `centred, {far} away`)
+			t.ok(zoom >= 1.5, "zoomed in: " .. zoom)
+			t.eq(w.Guide.aimed, "place:" .. fort)
+			t.eq(map():FindFirstChild("Try", true).Visible, false, "no other advice")
+			for _, node in map():GetDescendants() do -- a place is a circle and nothing else
+				if node:IsA("TextButton") and node:GetAttribute("Round") then
+					for _, d in node:GetDescendants() do
+						local plain = d:IsA("Frame") and d.BackgroundTransparency < 1 and d.Name ~= "Serif"
+						local line = d:FindFirstChildWhichIsA("UIStroke")
+						if (plain or d:IsA("Frame") and line) and d.Name ~= "Serif" then
+							t.ok(d:FindFirstChildWhichIsA("UICorner"), `{node.Name}: {d.Name} is not round`)
+							t.ok(
+								not line or line.LineJoinMode.Name == "Round",
+								`{node.Name}: a square outline round {d.Name}`
+							)
+						end
+					end
+				end
+			end
+			press(w, w.Guide.find("place:" .. fort))
+			stage("Press the bright button")
+			t.eq(shown(), named_)
+			press(w, w.Guide.find("place:twig_" .. w.colony.slot))
+			h:advance(0.1)
+			t.ok(shown() ~= named_, "somewhere else")
+			h:advance(4)
+			t.eq(shown(), named_, "brought back")
+			press(w, w.Guide.find(w.Guide.aimed))
+			h:advance(2)
+			t.eq(data.armies["1"].target, fort)
+			w.h:serverModule("World").set({ "territories", other, "owner" }, w.colony.id) -- another one is theirs too
+			w.player.Character:PivotTo(roblox.CFrame.new(at.X, 4, at.Z))
+			w.h:serverModule("World").set({ "territories", fort, "owner" }, w.colony.id)
+			w.Bridge.open:Fire("colony", "twig_" .. w.colony.slot) -- a look at the camp meanwhile
+			h:advance(2)
+			w.Bridge.open:Fire(nil)
+			stage("The fort is yours!")
+			obey(w)
+			stage("call your soldiers back")
+			w.Bridge.open:Fire("colony", "map")
+			stage("red Recall button")
+			h:advance(2)
+			t.eq(shown(), named_)
+			t.eq(w.Guide.aimed, `send:1:{fort}`)
+			t.ok(off(fort) < 4)
+			local found = nil
+			for _, d in w.Guide.find(w.Guide.aimed):GetDescendants() do
+				found = found or d:IsA("TextLabel") and d.Text:find("^Recall")
+			end
+			t.ok(found, "it says Recall")
+			press(w, w.Guide.find(w.Guide.aimed))
+			h:advance(2)
+			t.eq(data.armies["1"].target, nil)
+			t.ok(not (card(w) or ""):find("Recall"), card(w))
+			h:assertClean()
+		end
 	end,
 
 	["every lesson can be asked for at any time and never locks anybody in"] = function(t)

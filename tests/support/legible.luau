@@ -1,6 +1,7 @@
 -- What a player could not read on the headless client's screen: words that are cut off, too small, hidden or lie under
--- something. The same rules as `audit` in tools/preview/ui/page.js, measured with the game's own letter widths.
+-- something. The same rules as `audit` in tools/preview/ui/page.js (which does not know "faint"), measured with the game's own letter widths.
 --   legible(h, player, touch) -> { { kind, much, text, path } }
+local contrast = require("./contrast")
 local layout = require("./layout")
 local TextFit, get = layout.TextFit, layout.get
 
@@ -26,7 +27,7 @@ local function area(r)
 end
 
 return function(h, player, touch)
-	local found = {}
+	local found, painted = {}, {}
 	local least = if touch then LEGIBLE.touch else math.max(LEGIBLE.mouse, h.viewport.Y * LARGE)
 	local screen = { 0, 0, h.viewport.X, h.viewport.Y }
 	for _, gui in layout(h, player) do
@@ -60,6 +61,13 @@ return function(h, player, touch)
 				turned = get(inst, "Rotation") ~= 0,
 				say = say,
 			}
+			local alpha = 1 - get(inst, "BackgroundTransparency")
+			if node.name == "Sheen" then
+				alpha = 0 -- a glint is over at once
+			end
+			if alpha > 0.02 or node.UIStroke and not node.text or inst:GetAttribute("Color") then
+				thing.surface = contrast.surface(thing, seen)
+			end
 			local text = node.text
 			if text and text:find("[%w\195-\223]") and seen * (1 - get(inst, "TextTransparency")) > 0.1 then
 				local pad, size = node.pad, node.size
@@ -115,6 +123,7 @@ return function(h, player, touch)
 				thing.text, thing.at = text, cut(at, clip)
 			end
 			table.insert(things, thing)
+			table.insert(painted, thing)
 			local within, far = clip, reach
 			if node.canvas then
 				local sx, sy = node.canvas[1] > w + 1, node.canvas[2] > h_ + 1
@@ -190,5 +199,6 @@ return function(h, player, touch)
 			end
 		end
 	end
+	contrast.check(painted)
 	return found
 end

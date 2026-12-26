@@ -223,13 +223,6 @@ function Nest.new(o: Options): Nest
 	Shapes.plate(world.shape, r * 1.08, true, 7, { ZIndex = 2, Parent = heart }).paint(Theme.ink, Theme.ink)
 	Shapes.plate(world.shape, r * 1.08, true, 0, { ZIndex = 3, Parent = heart })
 		.paint(world.tone.light, world.tone.face)
-	local room, floor = Shapes.cut(heart, 0, 0, r * 1.56)
-	room.ZIndex = 4
-	for _, f in { floor, floor:FindFirstChild("Seam") } :: { any } do
-		f.BackgroundColor3 = world.tone.lip
-	end
-	local edge = floor:FindFirstChildWhichIsA("UIStroke") :: UIStroke
-	edge.Color = world.tone.lip
 	Motion.bob(
 		Icons.at(world.icon, r * 1.2, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -243,7 +236,9 @@ function Nest.new(o: Options): Nest
 		Name = "Tally",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(0, r * 0.78 - 16),
-		Size = UDim2.fromOffset(96, 26),
+		Size = UDim2.fromOffset(84, 28),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Theme.ink,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextColor3 = Theme.light,
 		ZIndex = 6,

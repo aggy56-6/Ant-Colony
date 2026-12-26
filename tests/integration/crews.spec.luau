@@ -112,7 +112,7 @@ return {
 		})
 		w.World.set({ "plots", "2", "owner" }, "wild_1")
 		w.h:advance(0.5)
-		t.eq(#w.crew(), 6, "neighbours too")
+		t.eq(#w.crew(), 7, "neighbours too")
 		local function places()
 			local out = {}
 			for _, d in w.world.Crews:GetDescendants() do
@@ -132,7 +132,7 @@ return {
 		for _ in moved do
 			all += 1
 		end
-		t.eq(all, 6, "all of them are busy")
+		t.eq(all, 7, "all of them are busy")
 		local kiln = w.world.Plots.Plot2:FindFirstChild("mud_kiln")
 		local puff = kiln:FindFirstChild("Bob", true)
 		local light = kiln:FindFirstChildWhichIsA("PointLight", true)

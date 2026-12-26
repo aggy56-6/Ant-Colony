@@ -49,6 +49,7 @@ export type Scene<S> = {
 	draw: (S, alpha: number, dt: number) -> (), -- how far into the next tick (0..1)
 	camera: (wide: number) -> (CFrame, Vector3), -- `wide` > 1 on a screen that shows less to the sides; what it looks at
 	fov: () -> number,
+	dim: boolean?, -- brings its own light
 	-- for "aim": how far to the right of her a point of the screen is, in studs
 	aim: ((Vector2) -> number)?,
 }
@@ -620,7 +621,9 @@ function Stage.run<S>(
 		local camera = Workspace.CurrentCamera :: Camera
 		local size = camera.ViewportSize
 		local cf, focus = scene.camera(math.clamp(1.6 / (size.X / math.max(1, size.Y)), 1, 2.4))
-		light(focus)
+		if not scene.dim then
+			light(focus)
+		end
 		shake *= math.exp(-SHAKE_FADE * dt)
 		if shake > 0.02 then
 			local t = stage.time * 26

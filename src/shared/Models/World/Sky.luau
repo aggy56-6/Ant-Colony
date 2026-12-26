@@ -228,6 +228,19 @@ return {
 		cloud = rgb(74, 86, 134),
 		particles = "fireflies",
 	}),
+	-- Under the ground, for a game that is played there: no weather, and no more sun than it takes to see shapes.
+	burrow = sky({
+		clock = 12.4,
+		brightness = 1.4,
+		ambient = rgb(146, 130, 128),
+		outdoor = rgb(146, 130, 128),
+		density = 0,
+		haze = 0,
+		glare = 0,
+		tint = rgb(255, 240, 224),
+		saturation = 0.12,
+		contrast = 0.1,
+	}),
 	haze = sky({
 		clock = 15.6,
 		brightness = 2.7,

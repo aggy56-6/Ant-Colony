@@ -31,13 +31,13 @@ local function serif(y: number, level: number, layer: number): Frame
 	}, { Ui.stroke(1.5) })
 end
 
--- Fills a square of any size; `props` place it.
-function WildBadge.build(level: number, props: Ui.Props): Frame
+-- Fills a square of any size; `props` place it. `plain`: only the disc, where nothing may be turned.
+function WildBadge.build(level: number, props: Ui.Props, plain: boolean?): Frame
 	local color = Raids.rank(level).color
 	local layer = (props :: any).ZIndex or 1
 	props.Name = props.Name or "WildLevel"
 	local root = Ui.frame(props)
-	local squares = level - 1
+	local squares = if plain then 0 else level - 1
 	for i = 1, squares do
 		Ui.frame({
 			Name = "Spikes",
@@ -59,6 +59,7 @@ function WildBadge.build(level: number, props: Ui.Props): Frame
 		ZIndex = layer + 1,
 		Parent = root,
 	}, {
+		Ui.round() :: any,
 		Ui.stroke(2.5),
 		Ui.fit(Raids.numerals[level], 60, {
 			Position = UDim2.fromScale(0.1, 0.16),
@@ -66,8 +67,8 @@ function WildBadge.build(level: number, props: Ui.Props): Frame
 			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = layer + 3,
 		}, 2.5),
-		serif(0.2, level, layer + 2) :: any,
-		serif(0.8, level, layer + 2) :: any,
+		serif(0.2, level, layer + 2),
+		serif(0.8, level, layer + 2),
 	})
 	return root
 end

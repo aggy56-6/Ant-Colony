@@ -263,7 +263,7 @@ end
 -- The tokens run down while the Amber runs up.
 function RainCard.result(layer: Instance, over: Over)
 	local reached = over.total >= over.goal
-	local body, footer, close = Popups.dialog(layer, "Amber Rain", "amber", 238)
+	local body, footer, close, ink = Popups.dialog(layer, "Amber Rain", "amber", 238)
 	local function big(icon: string?, name: string, x: number, color: Color3): TextLabel
 		if icon then
 			Icons.view(icon, {
@@ -274,6 +274,7 @@ function RainCard.result(layer: Instance, over: Over)
 			}, 0.08)
 		end
 		Ui.label(name, 21, {
+			TextColor3 = ink,
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(x, 0, 0, 70),
 			Size = UDim2.new(0.5, -20, 0, 28),
@@ -289,11 +290,12 @@ function RainCard.result(layer: Instance, over: Over)
 			Parent = body,
 		})
 	end
-	local coins = big("token", "Tokens", 0.25, Theme.light)
+	local coins = big("token", "Tokens", 0.25, ink)
 	coins.Name = "Tokens"
-	local gems = big("amber", "Amber", 0.75, Theme.amber)
+	local gems = big("amber", "Amber", 0.75, Theme.rust)
 	gems.Name = "Gems"
 	Ui.label("=", 44, {
+		TextColor3 = ink,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, -16, 0, 18),
 		Size = UDim2.fromOffset(40, 50),
@@ -309,11 +311,10 @@ function RainCard.result(layer: Instance, over: Over)
 			Name = "Yard",
 			Position = UDim2.fromOffset(0, 110),
 			Size = UDim2.new(1, 0, 0, 32),
-			TextColor3 = if reached then Theme.spark else Theme.white,
+			TextColor3 = if reached then ink else Theme.ink,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
-		},
-		2.5
+		}
 	)
 	local me = tostring((Players.LocalPlayer :: Player).UserId)
 	for i, row in over.top do
@@ -321,7 +322,7 @@ function RainCard.result(layer: Instance, over: Over)
 			Name = "Row" .. i,
 			Position = UDim2.fromOffset(0, 116 + i * 30),
 			Size = UDim2.new(1, 0, 0, 30),
-			TextColor3 = if row.id == me then Theme.spark else Theme.white,
+			TextColor3 = if row.id == me then ink else Theme.ink,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
 		})
@@ -344,7 +345,7 @@ function RainCard.result(layer: Instance, over: Over)
 			end
 		end)
 	end)
-	Popups.selectOnGamepad(Ui.button("Yay!", "leaf", {
+	Popups.selectOnGamepad(Ui.button("Yay!", "print", {
 		Name = "Glint",
 		Size = UDim2.fromOffset(230, View.touch),
 		Parent = footer,

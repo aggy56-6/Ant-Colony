@@ -91,9 +91,10 @@ local function pause(s: Session)
 	end
 	s.paused = true
 	local function show()
-		local body, footer, close = Popups.dialog(s.layer, "Taking a breath", "clock", 74)
+		local body, footer, close, ink = Popups.dialog(s.layer, "Taking a breath", "clock", 74)
 		s.panel = close
 		Ui.body("If you leave now, your score so far still counts.", 26, {
+			TextColor3 = ink,
 			Size = UDim2.fromScale(1, 1),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Center,
@@ -105,7 +106,7 @@ local function pause(s: Session)
 			s.over = true
 		end)
 		Popups.selectOnGamepad(
-			Ui.button("Keep going", "leaf", { LayoutOrder = 2, Size = size, Parent = footer }, function()
+			Ui.button("Keep going", "print", { LayoutOrder = 2, Size = size, Parent = footer }, function()
 				resume(s)
 			end)
 		)

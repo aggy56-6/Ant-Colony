@@ -1,4 +1,5 @@
--- Every sentence, name and number of the game can be read on the smallest phone: nothing cut off, nothing hidden, no
+-- Nothing on any screen may be too close in colour to what is behind it (tests/support/contrast), and
+-- every sentence, name and number of the game can be read on the smallest phone: nothing cut off, nothing hidden, no
 -- letters below nine pixels. It goes through the real screens with everything at its longest (the "all_" shots of
 -- tools/preview/ui/content), so new texts are judged without being listed here. `lune run tools/readable` says the same
 -- for more screens and sizes; tests/support/legible has the rules.
@@ -28,8 +29,12 @@ local OFTEN = { -- shown to everybody, or full of their own words
 
 local LARGE = { 1920, 1080, false } -- a computer: letters may not shrink below 14 pixels there
 
+local judged = {} -- every pattern below
 local function check(patterns, size)
 	size = size or PHONE
+	for _, pattern in patterns do
+		table.insert(judged, pattern)
+	end
 	return function(t)
 		local wrong, n = {}, 0
 		for _, shot in shots.list do
@@ -61,7 +66,25 @@ local function check(patterns, size)
 	end
 end
 
+-- What the others leave out: dialogs, results, boards and signs. Only colours are judged there.
+local function rest(t)
+	local wrong = {}
+	for _, shot in shots.list do
+		local seen = shot[1]:find("film") ~= nil
+		for _, pattern in judged do
+			seen = seen or shot[1]:find(pattern) ~= nil
+		end
+		for _, f in if seen then {} else readings(shot, PHONE) do
+			if f.kind == "faint" then
+				table.insert(wrong, `"{f.text}" ({f.much}) at {f.path} on the screen "{shot[1]}"`)
+			end
+		end
+	end
+	t.eq(table.concat(wrong, "\n  "), "", "too close in colour to what is behind it")
+end
+
 return {
+	["no words or marks fade into what is behind them on any other screen"] = rest,
 	["the tutorial, tips, goals, events and notices"] = check({
 		"^all_steps",
 		"^all_tips",

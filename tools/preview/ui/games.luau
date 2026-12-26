@@ -33,6 +33,7 @@ fx.Parent = env.genv.workspace
 local Movers = client("Effects/Movers")
 Movers.Init(fx)
 client("Effects/Particles").Init(fx)
+client("World/Weather").Start(fx)
 local take = require("./live")(visit, h, p, env, out, wide, high, touch, { "MiniGame" })
 
 local Logic = h:shared("Logic/Games/" .. id, env)

@@ -53,21 +53,48 @@ local SCENES: { [string]: Draw } = {
 		leaf(m, C(-3.2, 7, 0.6) * A(1.1, -0.4, 0.5), 3.8, GOLD)
 		leaf(m, C(3, 7.6, 0.4) * A(1, 0.6, -0.5), 4, rgb(255, 130, 50))
 	end,
-	tunnel_dash = function(m, mine)
-		for i = 0, 11 do -- the mouth of the tunnel
-			local a = math.pi * 2 * i / 12
+	tunnel_dash = function(m, mine) -- a block of ground cut open: the ant bites her way through, her tunnel behind her
+		local function earth(
+			x: number,
+			y: number,
+			z: number,
+			wide: number,
+			tall: number,
+			deep: number,
+			shade: number
+		)
+			Kit.block(m, C(x, y, z), V(wide, tall, deep), { color = Kit.shade(SOIL, shade) })
+		end
+		earth(0, 3.4, 3.2, 14, 9.6, 1, -0.45) -- the back of the tunnel
+		earth(0, -0.6, 0, 14, 1.6, 5.4, -0.2)
+		earth(0, 7.2, 0, 14, 2, 5.4, 0.04)
+		earth(-5.4, 3.2, 0, 3.2, 6, 5.4, 0.12) -- still solid, with a rough face
+		Kit.block(m, C(0, 8.5, 0), V(14.2, 0.7, 5.6), { color = GREEN })
+		for i, p in
+			{ V(-3.4, 1.2, -1.4), V(-3.6, 3.2, -0.2), V(-3.3, 5, -1.3), V(-3.5, 4.3, 1.4), V(-3.4, 2, 1.3) }
+		do
+			Kit.block(m, C(p) * A(i, i * 0.7, 0.3), V(1.7, 1.7, 1.7), {
+				color = Kit.shade(SOIL, if i % 2 == 0 then 0.24 else -0.1),
+			})
+		end
+		for i, p in
+			{ V(-1.4, 5.4, -2.4), V(0.6, 6, -2.9), V(2.6, 4.9, -2.6), V(4.8, 0.7, -1.9), V(5.8, 0.6, 0.4) }
+		do
+			Kit.block(m, C(p) * A(i, i, 0.4), V(1, 0.9, 0.9), { color = Kit.shade(SOIL, 0.1 + i % 2 * 0.16) })
+		end
+		for i, x in { -1.6, 2.2, 5 } do -- roots
 			Kit.block(
 				m,
-				C(math.sin(a) * 4, 3 + math.cos(a) * 4, 1) * A(0, 0, -a),
-				V(2.5, 2, 3.4),
-				{ color = Kit.shade(SOIL, if i % 2 == 0 then 0.12 else -0.08) }
+				C(x, 5.6, -1.6) * A(0, 0, 0.25 - i % 2 * 0.5),
+				V(0.5, 2.6, 0.5),
+				{ color = rgb(214, 172, 122) }
 			)
 		end
-		Kit.cylinder(m, C(0, 3, 2.9) * A(math.pi / 2, 0, 0), 0.4, 7.6, { color = INK })
-		for side = -1, 1, 2 do
-			Kit.egg(m, C(side * 2.4, 0.5, -1.6), V(1.5, 1.2, 1.4), { color = rgb(150, 146, 156) })
-		end
-		ant(m, mine, C(0, 1.4, -1) * A(0, 0.25, 0), 1.35)
+		Kit.block(m, C(-5.6, 3.6, -2.8) * A(0, 0, math.pi / 4), V(1.9, 1.9, 0.9), {
+			color = rgb(80, 230, 255),
+			material = Enum.Material.Neon,
+		})
+		ant(m, mine, C(0.7, 0.2, -0.6) * A(0, math.pi / 2, 0), 1.6)
 	end,
 }
 

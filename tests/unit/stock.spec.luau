@@ -106,6 +106,30 @@ return {
 			t.eq(has(new.items, "mutation_pool"), nil)
 		end
 	end,
+	["a wish comes faster the closer its price is, and never loses what it has come"] = function(t)
+		local data = colony("Mythic")
+		local def = Buildings.get("twin_termitary")
+		data.shop.wish = "twin_termitary"
+		local last = 0
+		for _, share in { 1, 0.1, 0.01, 0.001, 0 } do
+			data.sugar = def.cost * share
+			local length = Stock.wishLength(data, def)
+			t.ok(length >= last, `{share}: {length} after {last}`)
+			last = length
+		end
+		t.eq(last, Rarity.sure.Secret[1], "far away it takes as long as ever")
+		data.sugar = def.cost
+		local due = Stock.wishDue(data)
+		t.eq(due, math.ceil(Rarity.sure.Secret[1] / Rarity.wishPace.most))
+		for _ = 1, 5 do
+			keep(data, Stock.restock(data, 1, 0, 1, unlucky))
+		end
+		t.eq(Stock.wishDue(data), due - 5, "as the clock said")
+		local come = data.shop.wishSince
+		data.sugar = 0
+		keep(data, Stock.restock(data, 1, 0, 1, unlucky))
+		t.eq(data.shop.wishSince, come + 1)
+	end,
 	["the promise of its rarity brings the wish"] = function(t)
 		local data = colony("Legendary")
 		data.shop.wish = "stag_arena"

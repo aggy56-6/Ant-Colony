@@ -31,7 +31,7 @@ local GLOW = Color3.fromRGB(255, 206, 84)
 local LIGHT = { color = GLOW, material = Enum.Material.Neon, shadow = false, transparency = 0.6 }
 local TALL = 16 -- studs up to the hat
 local WIDE, HIGH = 270, 84 -- the label, in pixels on a screen 900 high
-local FAR = 460
+local FAR = 150
 local REACH, REACH_LOW = 220, 110 -- studs from the camera within which it moves
 local NOTICE, GREET, FORGET = 44, 26, 36 -- studs to the player: looks up, says hello, may do so again
 local HEARD = 70 -- studs from the camera within which its hops are heard

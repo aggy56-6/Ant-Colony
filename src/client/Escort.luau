@@ -176,7 +176,7 @@ function Escort.run(slot: string, course: Course)
 		since, wrong, answered = 0, 0, false
 		if not old then
 			return
-		elseif old.key == "march" and mode == "watch" and not (new and new.key == "hatch") then
+		elseif old.key:find("march$") and mode == "watch" and not (new and new.key == "hatch") then
 			Bridge.cancel:Fire() -- taken: back down to the avatar. New soldiers after a defeat are news for the view itself
 		end
 		if old.open and not (new and new.open == old.open) then
@@ -336,10 +336,16 @@ function Escort.run(slot: string, course: Course)
 				return nil, 0, false
 			end
 			local own = bright == "action"
-			local pad = if box.h < 48 then 6 else PAD
+			local pad = if box.h < 48 then 6 elseif box.round then 9 else PAD
 			return if own and lesson
 				then lesson.plate()
-				else { x = box.x - pad, y = box.y - pad, w = box.w + pad * 2, h = box.h + pad * 2 },
+				else {
+					x = box.x - pad,
+					y = box.y - pad,
+					w = box.w + pad * 2,
+					h = box.h + pad * 2,
+					round = box.round,
+				},
 				if own then DUSK else DARK,
 				strict and not own
 		end

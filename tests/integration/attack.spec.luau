@@ -353,6 +353,38 @@ return {
 		w.h:assertClean()
 	end,
 
+	["the Attack button: first the own garrison, then the neighbourhood, then the whole yard"] = function(t)
+		local w = boot({ barracks = { "soldier_den" } })
+		local March, State, Territories = w.client("UI/March"), w.client("State"), w.Territories
+		local slot = w.colony.slot
+		local home = Territories.plotCFrame(tonumber(slot)).Position
+		local function plan(taken, garrison, power)
+			local mine = table.clone(State.me)
+			mine.derived, mine.stats = table.clone(mine.derived), table.clone(mine.stats)
+			mine.stats.capture, mine.stats["capture:PebbleGarrison"] = taken, garrison
+			mine.derived.power, mine.derived.conquerCap = power, 30
+			-- the avatar may stand anywhere
+			local far = Territories.byId.picnic.position
+			return March.plan(mine, State.world, w.id, w.h.epoch + w.h.time, far)
+		end
+		t.eq(plan(0, 0, 1e6).place, "twig_" .. slot)
+		w.World.set({ "territories", "twig_" .. slot, "owner" }, w.id)
+		w.h:advance(0.5)
+		t.eq(plan(1, 0, 1e6).place, "pebble_" .. slot)
+		local weak = plan(1, 0, 1)
+		t.eq(weak.act, "weak", "it says so instead of sending them somewhere worse")
+		t.eq(weak.place, "pebble_" .. slot)
+		w.World.set({ "territories", "pebble_" .. slot, "owner" }, w.id)
+		w.h:advance(0.5)
+		for taken = 2, 5 do
+			local place = plan(taken, 1, 1e6).place
+			local off = (Territories.byId[place].position - home).Magnitude
+			t.ok(off < 490, `{place} is {off} away`)
+		end
+		t.eq(plan(20, 1, 1e6).place, "picnic", "later the best one, wherever they stand")
+		w.h:assertClean()
+	end,
+
 	["another colony's land comes last, homes never, and the question about protection stays"] = function(t)
 		local w = boot({ barracks = { "bullet_den", "bullet_den" } })
 		local March, State = w.client("UI/March"), w.client("State")
@@ -391,6 +423,8 @@ return {
 		local mine = table.clone(State.me)
 		mine.derived = table.clone(mine.derived)
 		mine.derived.leftLand = left
+		mine.stats = table.clone(mine.stats)
+		mine.stats.capture, mine.stats["capture:PebbleGarrison"] = 20, 1 -- no longer kept near its home
 		State.world.territories[held].protectedUntil = nil -- no longer new here
 		State.world.leaders["8"].power = 1
 		local p = March.plan(mine, State.world, w.id, w.h.epoch + w.h.time, roblox.Vector3.zero)

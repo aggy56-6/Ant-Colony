@@ -16,7 +16,7 @@ function Scenery.rays(color: Color3, aspect: number, at: Vector2, spin: number?,
 	local cx, cy = (at.X - 0.5) * 2 * aspect, (0.5 - at.Y) * 2
 	local far = 1 / math.tan(math.rad(Model3D.fov / 2))
 	local reach = math.ceil(math.sqrt((aspect + math.abs(cx)) ^ 2 + (1 + math.abs(cy)) ^ 2)) + 1
-	return Model3D.lazy(`rays:{color:ToHex()}:{reach}`, function()
+	local view = Model3D.lazy(`rays:{color:ToHex()}:{reach}`, function()
 		local m = Kit.model("rays")
 		local BEAMS = 10
 		local wide = reach * math.tan(math.pi / BEAMS)
@@ -35,5 +35,7 @@ function Scenery.rays(color: Color3, aspect: number, at: Vector2, spin: number?,
 		eye = CFrame.lookAt(V(cx, -cy, -far), V(cx, -cy, 0)),
 		spin = spin,
 	}, props)
+	view:SetAttribute("Color", color) -- what words over it have to stand out from, see tests/support/contrast
+	return view
 end
 return Scenery

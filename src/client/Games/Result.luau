@@ -10,7 +10,6 @@ local Minigames = require(Shared.Config.Minigames)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
-local Art = require(UI.Art)
 local Loot = require(UI.Loot)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
@@ -61,7 +60,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	local game, spin = Minigames.byId[outcome.game], outcome.spin
 	local size = math.min(392, View.height - View.touch - 62 - 34 - 76)
 	local wide = 330 -- of the words beside the wheel
-	local body, footer, close = Popups.dialog(
+	local body, footer, close, ink = Popups.dialog(
 		layer,
 		if outcome.record and outcome.score > 0
 			then "New record!"
@@ -69,14 +68,12 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		"trial",
 		if spin then size + 6 else 200,
 		nil,
-		{ width = if spin then size + wide + 96 else 560 }
-	)
-	-- the light of the wheel falls over the whole sheet
-	local ink = Art.paper(
-		body,
-		"Legendary",
-		if spin then Vector2.new((size / 2 + 18) / (size + wide + 72), 0.42) else nil,
-		0.012
+		{
+			width = if spin then size + wide + 96 else 560,
+			-- the light of the wheel falls over the whole sheet
+			at = if spin then Vector2.new((size / 2 + 18) / (size + wide + 72), 0.42) else nil,
+			spin = 0.012,
+		}
 	)
 	local side = Ui.frame({
 		Name = "Side",

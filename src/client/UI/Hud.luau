@@ -1,8 +1,7 @@
 --!strict
--- Everything always on screen. It is a tunnel seen from inside: earth hangs from the top with the wallet, the three
--- places to go and the goods, a wall on the right holds the menus, and the ground at the bottom what one builds and
--- fights with. The middle, from a fifth to four fifths of the height, stays free. What a phone has no room for is behind
--- "More".
+-- Everything always on screen, each group on a card of its own with the yard between them: the wallet, the three places
+-- to go, the goods and the leaderboard at the top, the menus at the left edge, what works by itself at the right one, and
+-- at the bottom what one builds and fights with. The middle stays free. What a phone has no room for is behind "More".
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -107,27 +106,20 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end
 
-	---------------------------------------------------------------- the earth all of it is in
+	---------------------------------------------------------------- where the cards are
 	local measures = HudParts.measure()
-	local drop, start, CEILING = measures.drop, measures.start, measures.ceiling
-	local GROUND, WALL = measures.ground, measures.wall
-	HudParts.earth(
-		Ui.frame({ Name = "Strip", Size = UDim2.new(1, 0, 0, CEILING), ZIndex = 0, Parent = root }),
-		{ bottom = true },
-		if compact then 4 else 5
-	)(Vector2.new(View.width, CEILING))
-
-	local strip = root:FindFirstChild("Strip") :: Frame
-	for i, x in ipairs({ 0.29, 0.31, 0.71 }) do
-		Earth.hang(
-			strip,
-			View.width * x,
-			CEILING + 2,
-			({ 46, 26, 34 })[i] * (if compact then 0.8 else 1.3),
-			if i == 3 then 0.3 else nil,
-			5
-		)
-	end
+	local drop, start, CEILING, GROUND = measures.drop, measures.start, measures.ceiling, measures.ground
+	-- The menus: one column, or two on a phone, where they end over the thumbstick and Roblox's buttons are left of the chips.
+	local MENU = if compact then Vector2.new(86, View.touch) else Vector2.new(104, 82)
+	local GAP = if compact then 4 else 7
+	local MENU_COLUMNS = if compact then 2 else 1
+	local MENU_TOP = if not compact
+		then math.max(CEILING + 74, View.height * 0.47 - (MENU.Y + GAP) * 2.5)
+		elseif drop > 0 then CEILING + 8
+		else math.max(CEILING + View.touch + 14, math.min(View.height * 0.42 - MENU.Y * 1.5, 420))
+	local CHIPS = if compact and drop > 0
+		then Vector2.new(GuiService.TopbarInset.Min.X / View.scale + 14, 10)
+		else Vector2.new(MARGIN, CEILING + 12)
 
 	---------------------------------------------------------------- wallet
 	local purse = Ui.frame({
@@ -137,6 +129,14 @@ function Hud.mount(layer: Instance): Hud
 		ZIndex = 2,
 		Parent = root,
 	})
+	local purseCard = Ui.frame({
+		Name = "Card",
+		Position = UDim2.fromOffset(-2, 4),
+		Size = UDim2.new(1, 0, 1, -10),
+		ZIndex = 0,
+		Parent = purse,
+	})
+	HudParts.card(purseCard, Theme.soil)
 	local function purseRow(
 		currency: string,
 		x: number,
@@ -165,10 +165,11 @@ function Hud.mount(layer: Instance): Hud
 		return label
 	end
 	local sugarWide = if compact then 186 else 206
-	local sugarLabel = purseRow("sugar", 0, sugarWide, if compact then 36 else 42, if compact then 42 else 44)
+	local sugarLabel =
+		purseRow("sugar", 10, sugarWide, if compact then 36 else 42, if compact then 42 else 44)
 	local amberLabel = purseRow(
 		"amber",
-		sugarWide,
+		sugarWide + 10,
 		if compact then 126 else 150,
 		if compact then 28 else 30,
 		if compact then 30 else 30
@@ -199,6 +200,15 @@ function Hud.mount(layer: Instance): Hud
 			label:GetPropertyChangedSignal("Text"):Connect(follow)
 			follow()
 		end
+	end)
+	tick(function() -- as long as what it holds
+		local last = if (amberLabel.Parent :: Frame).Visible then amberLabel else sugarLabel
+		local row = last.Parent :: Frame
+		local wide = row.Position.X.Offset
+			+ last.Position.X.Offset
+			+ TextFit.width(last.Text, last.TextSize) / TextFit.WIDE
+			+ (if offered then 44 else 18)
+		purseCard.Size = UDim2.new(0, math.ceil(wide / 10) * 10, 1, -10)
 	end)
 	local function bouncer(label: TextLabel): Motion.Spring
 		local scale = Instance.new("UIScale")
@@ -231,11 +241,11 @@ function Hud.mount(layer: Instance): Hud
 
 	---------------------------------------------------------------- the three places to go
 	local tall = CEILING - drop - (if compact then 6 else 12)
-	local goodsWide = if compact then 226 else 184
+	local goodsWide = if compact then 236 else 214
 	-- side by side after the wallet on a phone; in the middle where there is room
-	local begin = start + (if compact then 312 else 0)
+	local begin = start + (if compact then 336 else 0)
 	local travelWide = if compact
-		then math.clamp(View.width - begin - goodsWide - MARGIN - 20, 420, 540)
+		then math.clamp(View.width - begin - goodsWide - MARGIN - 12, 392, 540)
 		else 520
 	local travelX = if compact then begin + travelWide / 2 else View.width / 2
 	local travel = Ui.frame({
@@ -270,6 +280,7 @@ function Hud.mount(layer: Instance): Hud
 			end, "Teleport", place)
 		end, Marks.at(picture, size, nil, Marks.held(picture)))
 		own.setTint(Marks.tone(picture))
+		HudParts.rim(own)
 		Guide.mark(mark or place, own.root)
 		return own
 	end
@@ -277,16 +288,17 @@ function Hud.mount(layer: Instance): Hud
 	travelButton(2, "My Mound", 0.44, "home", "mound")
 	travelButton(3, "Sell", 0.28, "sell", "sugar")
 
-	local goods = Goods.mount(trove, goodsWide, CEILING - drop)
+	local goods = Goods.mount(trove, goodsWide)
 	goods.root.AnchorPoint = Vector2.new(if compact then 1 else 0, 0)
 	goods.root.Position = if compact
 		then UDim2.new(1, -MARGIN, 0, drop)
-		else UDim2.fromOffset(View.width / 2 + travelWide / 2 + 28, drop)
+		else UDim2.fromOffset(View.width / 2 + travelWide / 2 + 6, drop)
 	goods.root.ZIndex = 2
+	local BESIDE = drop + Goods.TALL + (if compact then 2 else 4) -- where the right side goes on under it
 	goods.root.Parent = root
 
 	---------------------------------------------------------------- attack: one tap sends the army to the next place it can beat
-	local fightTall = if compact then View.touch else 82
+	local fightTall = GROUND - 14
 	local fightRest = 0 -- a second tap must not take the order back
 	local plan: March.Plan? = nil
 	local home = Vector3.zero
@@ -329,13 +341,13 @@ function Hud.mount(layer: Instance): Hud
 		Parent = fight.face,
 	}, { Theme.light, Theme.ink, Theme.amber })
 	local wordsX = flag + 26
-	fight.label.Position = UDim2.fromOffset(wordsX, 4)
-	fight.label.Size = UDim2.new(1, -wordsX - 6, 0.6, -4)
+	fight.label.Position = UDim2.new(0, wordsX, 0.5, -38)
+	fight.label.Size = UDim2.new(1, -wordsX - 6, 0, 42)
 	fight.label.TextXAlignment = Enum.TextXAlignment.Left
 	local fightLine = Ui.fit("", 21, {
 		Name = "Line",
-		Position = UDim2.new(0, wordsX, 0.6, -1),
-		Size = UDim2.new(1, -wordsX - 6, 0.4, -3),
+		Position = UDim2.new(0, wordsX, 0.5, 5),
+		Size = UDim2.new(1, -wordsX - 6, 0, 28),
 		TextColor3 = Theme.textDim,
 		ZIndex = 4,
 		Parent = fight.face,
@@ -353,14 +365,16 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	Marks.at("watch", 34, {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, if compact then 6 else 10),
+		Position = UDim2.new(0.5, 0, 0.5, -36),
 		ZIndex = 4,
 		Parent = watch.face,
 	}, Marks.held("watch"))
 	watch.setTint("dew")
+	HudParts.rim(watch)
+	HudParts.rim(fight)
 	Ui.label("Watch", 20, {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, if compact then -4 else -9),
+		Position = UDim2.new(0, 0, 0.5, 4),
+		Size = UDim2.new(1, 0, 0, 26),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 		Parent = watch.face,
@@ -368,7 +382,7 @@ function Hud.mount(layer: Instance): Hud
 
 	---------------------------------------------------------------- message line and boss, where the next goal hangs
 	local goalTall = measures.goal
-	local under = CEILING + goalTall + 8
+	local under = CEILING + goalTall + 14
 	local message = Ui.fit("", if compact then 23 else 25, {
 		Name = "Message",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -397,8 +411,8 @@ function Hud.mount(layer: Instance): Hud
 	local boss = Ui.frame({
 		Name = "Boss",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(travelX, CEILING - 4),
-		Size = UDim2.fromOffset(if compact then 520 else 567, goalTall + 4),
+		Position = UDim2.fromOffset(travelX, CEILING + 4),
+		Size = UDim2.fromOffset(if compact then 520 else 532, goalTall + 4),
 		BackgroundColor3 = Theme.soil,
 		Visible = false,
 		Parent = root,
@@ -424,7 +438,7 @@ function Hud.mount(layer: Instance): Hud
 	local function from(part: number, inst: GuiObject, slide: Vector2?, free: (() -> boolean)?)
 		table.insert(later, { part = part, inst = inst, slide = slide, free = free })
 	end
-	-- The menus on the wall come for the last two cards, which tell of Help.
+	-- The menus come for the last two cards, which tell of Help.
 	local MENUS = 8.5
 	local function stage(): number
 		return if lesson then (if lesson.last then MENUS else lesson.part) else Facts.met(me())
@@ -488,23 +502,15 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end)
 
-	---------------------------------------------------------------- the wall with the menus
+	---------------------------------------------------------------- the menus, at the left edge
 	local wall = Ui.frame({
 		Name = "Wall",
-		AnchorPoint = Vector2.new(1, 0),
-		Size = UDim2.fromOffset(WALL, 0),
+		Position = UDim2.fromOffset(MARGIN - 4, MENU_TOP),
+		Size = UDim2.fromOffset((MENU.X + GAP) * MENU_COLUMNS, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = root,
-	})
-	local drawWall =
-		HudParts.earth(wall, { left = true, bottom = true, top = not compact }, if compact then 4 else 5)
-	local menus = Ui.frame({
-		Name = "Menus",
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 2,
-		Parent = wall,
-	}, { Ui.list("y", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
-	local STEP = if compact then View.touch else 82
-	local look = if compact then { picture = 42, letters = 20 } else { picture = 46, letters = 20 }
+	}, { Ui.grid(UDim2.fromOffset(MENU.X, MENU.Y), GAP) })
+	local look = if compact then { picture = 34, letters = 19 } else { picture = 42, letters = 20 }
 	local function menu(
 		mark: string,
 		text: string,
@@ -512,12 +518,12 @@ function Hud.mount(layer: Instance): Hud
 		onPress: () -> ()
 	): (TextButton, HudParts.Badge, TextLabel)
 		return HudParts.button(
-			{ mark = mark, text = text, picture = look.picture, letters = look.letters },
-			{ LayoutOrder = order, Size = UDim2.new(1, 0, 0, STEP), Parent = menus },
+			{ mark = mark, text = text, picture = look.picture, letters = look.letters, card = true },
+			{ LayoutOrder = order, Parent = wall },
 			onPress
 		)
 	end
-	local ranking = Ranking.mount(trove, CEILING)
+	local ranking = Ranking.mount(trove, if compact then BESIDE else CEILING)
 	ranking.root.ZIndex = 3
 	ranking.root.Parent = root
 	-- twenty buttons at once would bury the first goal
@@ -550,7 +556,6 @@ function Hud.mount(layer: Instance): Hud
 			Guide.mark("chip:prestige", button)
 			prestigeButton = button
 			word.Name = "Way" -- how far the next one is, instead of its name
-			word.TextColor3 = Theme.amber
 			tick(function()
 				local ready = Prestige.ready(me())
 				local share = Prestige.share(me())
@@ -564,22 +569,8 @@ function Hud.mount(layer: Instance): Hud
 		more.toggle()
 	end)
 	moreButton.Name = "MoreButton"
-	local lastSteps = -1
-	tick(function() -- the wall is as high as what it holds
+	tick(function()
 		(prestigeButton :: GuiObject).Visible = stage() >= 10 or stage() >= 9 and Prestige.near(me())
-		local steps = 0
-		for _, child in menus:GetChildren() do
-			steps += if child:IsA("TextButton") and (child :: TextButton).Visible then 1 else 0
-		end
-		if steps ~= lastSteps then
-			lastSteps = steps
-			local high = steps * STEP + 10
-			wall.Size = UDim2.fromOffset(WALL, high)
-			-- on a phone it goes on from the strip; else it stands on the ground, clear of the leaderboard
-			wall.Position =
-				UDim2.new(1, 0, 0, if compact then CEILING - 2 else View.height - GROUND - high - 22)
-			drawWall(Vector2.new(WALL, high))
-		end
 	end)
 	Guide.mark("menu:more", moreButton)
 	local starterLive = Store.live("starter_pack") ~= nil
@@ -642,7 +633,7 @@ function Hud.mount(layer: Instance): Hud
 		Bridge.did:Fire("workers")
 		Bridge.toast:Fire(if short then "bad" else "info", words)
 	end
-	-- One line for each: on the left of the ground, or in the panel behind "More".
+	-- One line for each: on a card at the bottom left, or in the panel behind "More".
 	local function counts(parent: Instance, wide: number, high: number): () -> ()
 		local labels: { TextLabel } = {}
 		local alarm: Frame
@@ -706,8 +697,9 @@ function Hud.mount(layer: Instance): Hud
 		Bridge.open:Fire(nil)
 		Bridge.buyLand:Fire()
 	end
-	-- Three small slabs; a little light on the two that work by themselves.
-	local function helpers(parent: Instance, wide: number, high: number): () -> ()
+	-- Three, on top of each other at the right edge; a little light on the two that work by themselves.
+	local HELPER = if compact then Vector2.new(112, View.touch) else Vector2.new(160, 50)
+	local function helpers(parent: Instance): () -> ()
 		local function slab(
 			order: number,
 			text: string,
@@ -725,14 +717,33 @@ function Hud.mount(layer: Instance): Hud
 					ZIndex = 5,
 				})
 				else nil
+			local name = text:gsub(" ", "")
+			if compact then
+				local button = HudParts.button(
+					{ mark = mark, text = text, picture = 32, letters = 19, card = true },
+					{
+						Name = name,
+						LayoutOrder = order,
+						Size = UDim2.fromOffset(HELPER.X, HELPER.Y),
+						Parent = parent,
+					},
+					onPress
+				)
+				if light then
+					light.Position = UDim2.new(1, -12, 0, 12)
+					light.Parent = button:FindFirstChild("Body")
+				end
+				return button, light
+			end
 			local button = Ui.button(text, "dew", {
-				Name = text:gsub(" ", ""),
+				Name = name,
 				LayoutOrder = order,
-				Size = UDim2.fromOffset(wide, high),
-				TextSize = 20,
+				Size = UDim2.fromOffset(HELPER.X, HELPER.Y),
+				TextSize = 21,
 				Parent = parent,
-			}, onPress, Marks.at(mark, 22, nil, Marks.held(mark)))
+			}, onPress, Marks.at(mark, 26, nil, Marks.held(mark)))
 			button.setTint(Marks.tone(mark))
+			HudParts.rim(button)
 			if light then
 				light.Parent = button.face
 			end
@@ -803,12 +814,10 @@ function Hud.mount(layer: Instance): Hud
 		root,
 		moreButton,
 		{
-			right = WALL + 14,
-			top = if compact then CEILING + 10 else nil,
-			bottom = GROUND + 22,
+			corner = Vector2.new(MARGIN + (MENU.X + GAP) * MENU_COLUMNS + 14, MENU_TOP + 8),
 			columns = COLUMNS,
 			cell = cell,
-			look = look,
+			look = if compact then { picture = 42, letters = 20 } else { picture = 46, letters = 20 },
 		},
 		items,
 		function()
@@ -839,12 +848,9 @@ function Hud.mount(layer: Instance): Hud
 				Size = UDim2.fromOffset(wide, if compact then View.touch else 40),
 				Parent = panel,
 			}, { Ui.list("x", 8) })
-			if compact then
-				table.insert(inside, helpers(row, 126, View.touch))
-			end
 			if Facts.met(me()) >= Facts.WHOLE then
 				friendLine(row)
-			elseif not compact then
+			else
 				row:Destroy()
 			end
 			for _, fn in inside do
@@ -860,11 +866,6 @@ function Hud.mount(layer: Instance): Hud
 			end
 		end
 	end)
-	if compact then
-		Guide.behind("land", moreButton, function()
-			return stage() >= 10
-		end)
-	end
 	for _, item in items do
 		badges[item.screen] = function(value)
 			more.badge(item.screen, value)
@@ -927,7 +928,7 @@ function Hud.mount(layer: Instance): Hud
 	local CHIP = if compact then 42 else 38
 	local chips = Ui.frame({
 		Name = "Chips",
-		Position = UDim2.fromOffset(MARGIN, CEILING + 14),
+		Position = UDim2.fromOffset(CHIPS.X, CHIPS.Y),
 		Size = UDim2.fromOffset(420, chipHit),
 		Parent = root,
 	}, { Ui.list("x", 8) })
@@ -1004,8 +1005,8 @@ function Hud.mount(layer: Instance): Hud
 	tick(function()
 		-- under Roblox's chat while that is open
 		local chat = Chat.bottom()
-		local aside = if lesson and lesson.part < 9 then 262 else 0 -- the way out of the tutorial is in the corner
-		chips.Position = UDim2.fromOffset(MARGIN + aside, math.max(CEILING + 14, (chat or 0) + 8))
+		local aside = if lesson and lesson.part < 9 and CHIPS.Y > CEILING then 262 else 0 -- the way out of the tutorial is in the corner
+		chips.Position = UDim2.fromOffset(CHIPS.X + aside, math.max(CHIPS.Y, (chat or 0) + 8))
 		if stage() < 9 then
 			eventChip.Visible, nightChip.Visible = false, false
 			return
@@ -1109,28 +1110,31 @@ function Hud.mount(layer: Instance): Hud
 		Chat.look(Motion.menu)
 	end)
 
-	---------------------------------------------------------------- gifts, hanging from the strip at the right
-	local GIFT = Vector2.new(if compact then 78 else 72, if compact then View.touch else 74)
+	---------------------------------------------------------------- gifts, at the right under the goods
+	local GIFT = Vector2.new(if compact then 86 else 84, if compact then View.touch else 80)
 	local gifts = Ui.frame({
 		Name = "Gifts",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = if compact
-			then UDim2.new(1, -WALL - 14, 0, CEILING + 2)
-			else UDim2.new(1, -Ranking.WIDE - 16, 0, CEILING + 2),
+			then UDim2.new(1, -MARGIN - HELPER.X - 2, 0, BESIDE)
+			else UDim2.new(1, -Ranking.WIDE - 18, 0, BESIDE),
 		Size = UDim2.fromOffset(300, GIFT.Y),
 		Parent = root,
 	}, { Ui.list("x", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
 	local function gift(order: number, mark: string, text: string, onPress: () -> ()): TextButton
-		local button = HudParts.button(
-			{ mark = mark, text = text, picture = 38, letters = 19, rattles = true },
-			{
-				LayoutOrder = order,
-				Size = UDim2.fromOffset(GIFT.X, GIFT.Y),
-				Parent = gifts,
-			},
-			onPress
-		)
-		Motion.glint(Ui.slab(Theme.ink, 5, { Parent = button:FindFirstChild("Body") }), 4)
+		local button = HudParts.button({
+			mark = mark,
+			text = text,
+			picture = if compact then 34 else 38,
+			letters = 19,
+			rattles = true,
+			card = true,
+		}, {
+			LayoutOrder = order,
+			Size = UDim2.fromOffset(GIFT.X, GIFT.Y),
+			Parent = gifts,
+		}, onPress)
+		Motion.glint((button:FindFirstChild("Body") :: Frame):FindFirstChild("Slab") :: Frame, 4, 0.16)
 		return button
 	end
 	local welcome = gift(4, "gift", "Claim!", function()
@@ -1159,41 +1163,60 @@ function Hud.mount(layer: Instance): Hud
 		show(boosts, true)
 	end)
 
-	---------------------------------------------------------------- the ground
-	local ground = Ui.frame({
-		Name = "Ground",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, GROUND),
-		ZIndex = 0,
-		Parent = root,
-	})
-	local drawGround =
-		HudParts.earth(ground, { top = true, left = compact, right = compact }, if compact then 4 else 6)
+	---------------------------------------------------------------- the cards at the bottom and at the right edge
 	local lastItems = 0 -- the buildings there is room for
 	local numbers: Frame? = nil
+	local fitCounts: (() -> ())? = nil
 	if not compact then
-		local column = Ui.frame({
+		local board = Ui.frame({
 			Name = "Counts",
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, MARGIN + 6, 1, -8),
-			Size = UDim2.fromOffset(238, 100),
+			Position = UDim2.new(0, MARGIN - 4, 1, -6),
+			Size = UDim2.fromOffset(262, 0),
 			ZIndex = 2,
 			Parent = root,
+		})
+		HudParts.card(board, Theme.soil)
+		local column = Ui.frame({
+			Position = UDim2.fromOffset(14, 12),
+			Size = UDim2.new(1, -26, 1, -24),
+			ZIndex = 2,
+			Parent = board,
 		}, { Ui.list("y", 0) })
-		numbers = column
-		tick(counts(column, 238, 25))
+		numbers = board
+		local count = counts(column, 236, 25)
+		local function fit() -- as high as what it holds
+			count()
+			local rows = 0
+			for _, child in column:GetChildren() do
+				rows += if child:IsA("GuiObject") and (child :: GuiObject).Visible then 1 else 0
+			end
+			board.Size = UDim2.fromOffset(262, if rows > 0 then rows * 25 + 28 else 0)
+			for _, child in board:GetChildren() do
+				(child :: GuiObject).Visible = rows > 0
+			end
+		end
+		tick(fit)
+		fitCounts = fit
 		Guide.mark("count:workers", column:FindFirstChild("WorkersInfo") :: GuiObject)
-		-- standing on the ground at the left, out of the way
-		local row = Ui.frame({
-			Name = "Helpers",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, MARGIN, 1, -GROUND - 16),
-			Size = UDim2.fromOffset(460, 46),
-			Parent = root,
-		}, { Ui.list("x", 8) })
-		tick(helpers(row, 136, 46))
+		-- ants on their way over it, one with a leaf
+		local trail = Ui.frame({ Name = "Ants", Size = UDim2.fromScale(1, 1), ZIndex = -1, Parent = board })
+		Earth.march(trail, 16, 246, 0, { 11, 11, 15 })
 	end
+	local works = Ui.frame({
+		Name = "Helpers",
+		AnchorPoint = Vector2.new(1, if compact then 0 else 1),
+		Position = if compact
+			then UDim2.new(1, -MARGIN + 4, 0, BESIDE)
+			else UDim2.new(1, -MARGIN, 1, -GROUND - 22),
+		Size = UDim2.fromOffset(HELPER.X, HELPER.Y * 3 + 20),
+		Parent = root,
+	}, {
+		Ui.list("y", if compact then GAP else 10, {
+			VerticalAlignment = if compact then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Bottom,
+		}),
+	})
+	tick(helpers(works))
 
 	local TOOL = if compact then 82 else 94
 	local ITEM = if compact then 86 else 104
@@ -1208,7 +1231,7 @@ function Hud.mount(layer: Instance): Hud
 	local function key(index: number, parent: Instance, color: Color3)
 		if UserInputService.KeyboardEnabled then
 			Ui.label(tostring(index), 17, {
-				Position = UDim2.fromOffset(7, 3),
+				Position = UDim2.fromOffset(12, 7),
 				Size = UDim2.fromOffset(16, 18),
 				TextColor3 = color,
 				ZIndex = 7,
@@ -1220,10 +1243,11 @@ function Hud.mount(layer: Instance): Hud
 		local button = HudParts.button({
 			mark = mark,
 			text = text,
-			picture = if compact then 44 else 54,
+			picture = if compact then 40 else 48,
 			letters = 21,
+			card = true,
 		}, { LayoutOrder = index, Size = UDim2.new(0, TOOL, 1, 0), Parent = hotbar }, onPress)
-		key(index, button:FindFirstChild("Body") :: Frame, Theme.soilLight)
+		key(index, button:FindFirstChild("Body") :: Frame, Theme.light)
 		return button
 	end
 	local stash = tool(1, "stash", "Stash", open("inventory"))
@@ -1252,7 +1276,7 @@ function Hud.mount(layer: Instance): Hud
 		}, onPress)
 		local high = GROUND - 14
 		local room = high - (if compact then 26 else 32) - 12
-		Ui.slab(Theme.soil, 5, { Parent = body })
+		HudParts.card(body, Theme.paperEdge)
 		Art.den(Cards.tint(def.rarity), ITEM - 10, room, 9, {
 			Position = UDim2.fromOffset(5, 5),
 			ZIndex = 2,
@@ -1339,17 +1363,21 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- run, beside Roblox's jump button
 	local run: TextButton? = nil
 	if View.jump > 0 then
-		local button, _, word = HudParts.button({ mark = "run", text = "Run", picture = 44, letters = 21 }, {
-			AnchorPoint = Vector2.new(0, 1),
-			Size = UDim2.fromOffset(78, GROUND - 14),
-			ZIndex = 2,
-			Parent = root,
-		}, function()
-			Bridge.sprint:Fire()
-		end)
+		local button, _, word = HudParts.button(
+			{ mark = "run", text = "Run", picture = 40, letters = 21, card = true },
+			{
+				AnchorPoint = Vector2.new(0, 1),
+				Size = UDim2.fromOffset(78, GROUND - 14),
+				ZIndex = 2,
+				Parent = root,
+			},
+			function()
+				Bridge.sprint:Fire()
+			end
+		)
 		run = button
 		local still = button:FindFirstChild("Markrun", true) :: Frame
-		local lit = Marks.at("run", 44, {
+		local lit = Marks.at("run", 40, {
 			Name = "On",
 			AnchorPoint = still.AnchorPoint,
 			Position = still.Position,
@@ -1364,12 +1392,11 @@ function Hud.mount(layer: Instance): Hud
 		end))
 	end
 
-	-- Who stands where on the ground: the tools and buildings, Attack, and Run at the right. As many buildings as fit.
+	-- Who stands where at the bottom: the tools and buildings, Attack, and Run at the right. As many buildings as fit.
 	local right = View.width
 		- (if View.jump > 0 then math.ceil(View.jumpSize * JUMP / View.scale) + 14 else MARGIN + 6)
-	local leftMost = if compact then (if View.jump > 0 then STICK / View.scale else MARGIN) else 270
+	local leftMost = if compact then (if View.jump > 0 then STICK / View.scale else MARGIN) else 280
 	local arranged = ""
-	local ants: Frame? = nil
 	-- All of it rises from below once, so where things stand is written down and the rise added.
 	local rise = 0
 	local stands: { [GuiObject]: UDim2 } = {}
@@ -1377,7 +1404,7 @@ function Hud.mount(layer: Instance): Hud
 		stands[inst] = at
 		inst.Position = at + UDim2.fromOffset(0, rise)
 	end
-	local rising = Motion.spring(ground, 0, 2.6, 0.62, function(value)
+	local rising = Motion.spring(hotbar, 0, 2.6, 0.62, function(value)
 		rise = value
 		for inst, at in stands do
 			inst.Position = at + UDim2.fromOffset(0, value)
@@ -1410,7 +1437,7 @@ function Hud.mount(layer: Instance): Hud
 		arranged = shown
 		local bar = tools * (TOOL + 5) + #itemButtons * (ITEM + 5) - 5
 		if fighting and not compact then -- Attack takes what is left, up to a point
-			fightWide = math.clamp(right - running - leftMost - bar - 20, 260, 380)
+			fightWide = math.clamp(right - running - leftMost - bar - 20, 260, 350)
 		end
 		local whole = bar + (if fighting then fightWide + 18 else 0) + running
 		-- a phone's stands together in the middle between the thumbs, or as near to it as there is room
@@ -1425,26 +1452,11 @@ function Hud.mount(layer: Instance): Hud
 			stand(run, UDim2.new(0, last - 78, 1, -6))
 		end
 		local fx = last - running - fightWide
-		local low = if compact then -14 else -16
+		local low = -6
 		local watchWide = if two then watch.root.Size.X.Offset + 8 else 0
 		stand(fight.root, UDim2.new(0, fx, 1, low))
 		fight.root.Size = UDim2.fromOffset(fightWide - watchWide, fightTall)
 		stand(watch.root, UDim2.new(0, last - running - watchWide + 8, 1, low))
-		if compact then
-			stand(ground, UDim2.new(0, x - 16, 1, 0))
-			drawGround(Vector2.new(whole + 32, GROUND))
-		else
-			stand(ground, UDim2.fromScale(0, 1))
-			drawGround(Vector2.new(View.width, GROUND))
-		end
-		-- ants on their way over it, one with a leaf
-		if ants then
-			ants:Destroy()
-		end
-		local trail = Ui.frame({ Name = "Ants", Size = UDim2.fromScale(1, 1), ZIndex = -1, Parent = ground })
-		ants = trail
-		local far = if compact then whole + 32 else View.width
-		Earth.march(trail, 30, far - 30, -4, if compact then { 9, 9, 12 } else { 15, 15, 21 })
 	end
 	observe("me.inventory", paintItems)
 	observe("me.settings", paintItems)
@@ -1458,9 +1470,9 @@ function Hud.mount(layer: Instance): Hud
 	end)
 
 	---------------------------------------------------------------- the next goal
-	-- A slab that hangs from the strip and fills with light. The mark at its right end folds it away to the count alone. It
+	-- A slab under the three places to go that fills with light. The mark at its right end folds it away to the count alone. It
 	-- never goes away: what is left stirs when there is progress, and unfolds by itself once there is something to claim.
-	local WIDE, CLAIM, PILL = if compact then math.min(540, travelWide + 20) else 567, 360, 150
+	local WIDE, CLAIM, PILL = if compact then math.min(540, travelWide + 20) else 532, 360, 150
 	local HIT = math.max(View.touch, goalTall)
 	local FOLD = 40
 	local small = me().settings.goalSmall == true
@@ -1548,7 +1560,7 @@ function Hud.mount(layer: Instance): Hud
 	local goalButton, goalBody = Ui.pressable({
 		Name = "Goal",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(travelX, CEILING - 2),
+		Position = UDim2.fromOffset(travelX, CEILING + 6),
 		Visible = false,
 		ZIndex = 1,
 		Parent = root,
@@ -1579,17 +1591,6 @@ function Hud.mount(layer: Instance): Hud
 	goalBody:GetPropertyChangedSignal("Rotation"):Connect(function()
 		goalBody.Rotation = 0 -- what is turned does not clip
 	end)
-	for side = 0, 1 do -- its ends lean in
-		Ui.frame({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(side, if side == 0 then -2 else 2, 0.5, 0),
-			Size = UDim2.new(0, 14, 1, 16),
-			Rotation = if side == 0 then -9 else 9,
-			BackgroundColor3 = Theme.ink,
-			ZIndex = 5,
-			Parent = goalPlate,
-		})
-	end
 	local foldButton, foldBody = Ui.pressable({
 		Name = "GoalSize",
 		AnchorPoint = Vector2.new(1, 0),
@@ -1662,6 +1663,12 @@ function Hud.mount(layer: Instance): Hud
 			GuiService.SelectedObject = goalButton
 		end
 		foldButton.Visible = not reached
+		local mark = if light > long - 28 then Theme.ink else Theme.textDim
+		for _, sign in { minus, plus } do
+			for _, block in sign:GetChildren() do
+				(block :: Frame).BackgroundColor3 = mark
+			end
+		end
 		if now ~= form then
 			local width = if now == "open" then WIDE elseif now == "claim" then CLAIM else PILL + wider
 			if form == "" then
@@ -1743,7 +1750,7 @@ function Hud.mount(layer: Instance): Hud
 
 	from(4, travel, Vector2.new(0, -160))
 	from(10, message)
-	from(MENUS, wall, Vector2.new(200, 0))
+	from(MENUS, wall, Vector2.new(-240, 0))
 	from(5, amberLabel.Parent :: Frame)
 	from(9, stash)
 	from(9, mandibles) -- both at once, so that no key ever changes its meaning
@@ -1765,9 +1772,10 @@ function Hud.mount(layer: Instance): Hud
 		root.Visible = not (compact and windowed)
 		ranking.fold(selected or Motion.menu)
 		crowded = selected or (compact and ranking.open())
-		wall.Visible = stage() >= MENUS and not crowded
+		wall.Visible = stage() >= MENUS and not (compact and selected)
+		works.Visible = not crowded and lesson == nil
 		local bottom = not (compact and selected)
-		hotbar.Visible, ground.Visible = bottom, bottom
+		hotbar.Visible = bottom
 		if run then
 			run.Visible = bottom
 		end
@@ -1808,6 +1816,9 @@ function Hud.mount(layer: Instance): Hud
 		local part = stage()
 		if part ~= stepPart then
 			stepPart = part
+			if fitCounts then
+				fitCounts() -- it grows now, not after the light has found its place on it
+			end
 			reveal(first)
 		end
 	end
@@ -1819,7 +1830,7 @@ function Hud.mount(layer: Instance): Hud
 	end))
 	table.insert(ticks, function()
 		local early = lesson ~= nil and lesson.part < 4
-		goods.show(mode == nil and not early)
+		goods.show(mode == nil and not early and not (compact and selected))
 	end)
 	trove:add(task.spawn(function()
 		while true do
@@ -1832,10 +1843,10 @@ function Hud.mount(layer: Instance): Hud
 	root.Parent = layer
 	-- The HUD swings in from the edges.
 	Motion.arrive(travel, Vector2.new(0, -160))
-	Motion.arrive(wall, Vector2.new(200, 0), 0.06)
+	Motion.arrive(wall, Vector2.new(-240, 0), 0.06)
+	Motion.arrive(works, Vector2.new(240, 0), 0.12)
 	Motion.arrive(ranking.root, Vector2.new(0, -160), 0.1)
 	Motion.arrive(gifts, Vector2.new(0, -200), 0.16)
-	Motion.arrive(strip, Vector2.new(0, -160))
 	Motion.arrive(purse, Vector2.new(-420, 0), 0.12)
 	Motion.arrive(goods.root, Vector2.new(0, -160), 0.12)
 	if numbers then

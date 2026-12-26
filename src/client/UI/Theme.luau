@@ -44,7 +44,7 @@ local Theme = {
 	label = rgb(245, 223, 176),
 	labelDim = rgb(170, 142, 92),
 	labelInk = rgb(20, 66, 60),
-	labelRed = rgb(180, 66, 40),
+	labelRed = rgb(168, 56, 32),
 	-- The two inks of a label: the dark one for words and floors, the light one for rays. See Art.inks.
 	prints = { -- the light ink has the hue of Cards.tint: a rarity looks the same in every menu
 		Common = { ink, rgb(150, 154, 156) },
@@ -61,7 +61,7 @@ local Theme = {
 	} :: { [string]: { Color3 } },
 
 	good = rgb(173, 201, 110),
-	bad = rgb(255, 138, 102),
+	bad = rgb(255, 152, 118),
 	amber = rgb(242, 164, 83),
 	spark = light, -- jumps off whatever is pressed
 	sugar = light,

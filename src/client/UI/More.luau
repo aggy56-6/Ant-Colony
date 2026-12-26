@@ -1,5 +1,5 @@
 --!strict
--- What a player needs now and then: a small panel beside the wall with the rest of the menus, opened by "More". It is
+-- What a player needs now and then: a small panel beside the menus with the rest of the menus, opened by "More". It is
 -- built each time it opens, so it costs nothing while it is closed. What waits in there is counted on that button.
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
@@ -19,9 +19,7 @@ export type Item = {
 	press: () -> (),
 }
 export type Place = {
-	right: number, -- how far its edges are from those of the screen
-	top: number?, -- it hangs from there, or else it stands on `bottom`
-	bottom: number,
+	corner: Vector2, -- its top left one
 	columns: number,
 	cell: Vector2,
 	look: { picture: number, letters: number },
@@ -109,17 +107,14 @@ function More.mount(
 		local new = Ui.frame({
 			Name = "More",
 			Active = true,
-			AnchorPoint = Vector2.new(1, if place.top then 0 else 1),
-			Position = if place.top
-				then UDim2.new(1, -place.right, 0, place.top)
-				else UDim2.new(1, -place.right, 1, -place.bottom),
+			Position = UDim2.fromOffset(place.corner.X, place.corner.Y),
 			Size = UDim2.fromOffset(wide + PAD * 2, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundColor3 = Theme.ink,
+			BackgroundColor3 = Theme.soil,
 			ZIndex = 2,
 			Parent = layer,
 		}, {
-			Ui.stroke(6, Theme.rim),
+			Ui.stroke(6),
 			Ui.pad(PAD - 4, PAD),
 			Ui.list("y", 6),
 		})
@@ -154,7 +149,7 @@ function More.mount(
 			Guide.mark("menu:" .. item.screen, button)
 		end
 		extra(new)
-		Motion.arrive(new, Vector2.new(60, 0))
+		Motion.arrive(new, Vector2.new(-60, 0))
 		Bridge.sound:Fire("hover")
 		if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
 			GuiService.SelectedObject = first :: any

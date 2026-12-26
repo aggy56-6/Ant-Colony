@@ -74,6 +74,8 @@ local function build(ctx: Window.Context)
 			Position = UDim2.new(0, left, 1, -8),
 			Size = UDim2.new(1, -left - 164, 0, 34),
 		}, 20)
+		local count = bar.root:FindFirstChildWhichIsA("TextLabel") :: TextLabel
+		count.TextColor3 = Theme.light
 		local open = i <= State.me.derived.craftSlots
 		local card = Ui.frame({
 			LayoutOrder = i,

@@ -289,10 +289,8 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 			ZIndex = 3,
 			Parent = root,
 		}, { zoom = 1.16, outline = if Motion.plain then nil else 0.035 })
-		Ui.label(def.rarity, if View.compact then 21 else 17, {
-			TextColor3 = Cards.on(Cards.tint(def.rarity)),
-			Position = UDim2.fromOffset(13, 10),
-			Size = UDim2.fromOffset(inner / 2, 24),
+		Cards.tag(def.rarity, if View.compact then 21 else 17, Cards.tint(def.rarity), {
+			Position = UDim2.fromOffset(10, 9),
 			ZIndex = 5,
 			Parent = root,
 		})

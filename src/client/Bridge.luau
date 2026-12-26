@@ -27,7 +27,7 @@ return {
 	mutations = Signal.new() :: Signal.Signal<>, -- show the card about what a Mutation Pool does
 	ask = Signal.new() :: Signal.Signal<any>, -- a yes/no question over everything, a Popups.Question
 	territoryTapped = Signal.new() :: Signal.Signal<string>, -- territory id tapped in the world or war view
-	landTapped = Signal.new() :: Signal.Signal<number, number, number>, -- chunk x, z, price: UI confirms, then requests BuyLand
+	landTapped = Signal.new() :: Signal.Signal<number, number, number, boolean?>, -- chunk x, z, price: UI requests BuyLand; true = asks first
 
 	-- Anyone
 	-- The player did something themselves: a request the server accepted, with its first argument, or a convenience that

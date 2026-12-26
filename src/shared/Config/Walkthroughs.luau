@@ -43,6 +43,7 @@ export type Step = {
 	deed: Text?, -- what the player has to do, by the names Bridge.did sends
 	skip: ((Look) -> boolean)?, -- there is nothing to do in it, even if nobody read it
 	action: string?,
+	watch: boolean?, -- that button only shows the army from above; the step goes on
 	send: { string }?, -- the request that button makes
 	leave: boolean?, -- nothing more can be done now: the lesson sleeps until this is done, then offers to go on
 	wait: ((Look) -> number)?, -- seconds until it is done by itself: a short wait stays on the screen, a long one sleeps
@@ -930,16 +931,26 @@ local craft: Walk = {
 
 ---------------------------------------------------------------- war and friends
 
--- The player's own land that somebody else is taking right now.
+-- The player's own land that somebody else is taking right now; the same one for as long as that lasts.
+local danger = { id = "", by = "" }
 local function threatened(l: Look): string?
+	local function taken(id: string): boolean
+		local t = l.world.territories[id]
+		return t ~= nil
+			and t.capturer ~= nil
+			and t.capturer ~= l.id
+			and (t.owner == l.id or id == "home_" .. l.slot)
+	end
+	if danger.by == l.id and taken(danger.id) then
+		return danger.id
+	end
 	local found: string? = nil
-	for id, t in l.world.territories do
-		if t.capturer and t.capturer ~= l.id and (t.owner == l.id or id == "home_" .. l.slot) then
-			if not found or id < found then
-				found = id
-			end
+	for id in l.world.territories do
+		if taken(id) and (not found or id < found) then
+			found = id
 		end
 	end
+	danger = { id = found or "", by = l.id }
 	return found
 end
 local function marching(l: Look, id: string): boolean
@@ -959,8 +970,10 @@ local function open(l: Look, id: string): boolean
 		and (land.protectedUntil == nil or id == "pebble_" .. l.slot)
 		and (l.me.derived.leftLand[id] or 0) <= l.now
 end
--- The fort of the lesson: the one an army is marching to, one that is theirs, or the nearest wild one, their own first.
-local function fort(l: Look): string
+-- The fort of the lesson. It stays the same from step to step, whatever else happens in the yard, as long as something can
+-- be done there. At first it is the one an army is marching to, one that is theirs, or the nearest wild one, their own first.
+local chosen = { id = "", by = "" }
+local function pickFort(l: Look): string
 	local free: string?, own = nil, nil :: string?
 	for i = 0, Game.MAX_PLAYERS - 1 do
 		-- 0, 1, -1, 2, -2, 3: both ways round the yard
@@ -976,11 +989,25 @@ local function fort(l: Look): string
 	end
 	return own or free or "pebble_" .. l.slot
 end
+local function fort(l: Look): string
+	local id = chosen.id
+	if chosen.by == l.id then
+		if marching(l, id) or l.world.territories[id].owner == l.id then
+			return id
+		end
+		local other = pickFort(l) -- the player may have sent them to another one instead
+		if open(l, id) and not marching(l, other) then
+			return id
+		end
+	end
+	chosen = { id = pickFort(l), by = l.id }
+	return chosen.id
+end
 local function mine(l: Look): boolean
 	return l.world.territories[fort(l)].owner == l.id
 end
 local function sender(l: Look): string
-	return "send:" .. (troop(l, fort(l)) or "1")
+	return `send:{troop(l, fort(l)) or "1"}:{fort(l)}`
 end
 
 local outpost: Walk = {
@@ -1061,8 +1088,10 @@ local outpost: Walk = {
 				local place = l.world.territories[fort(l)]
 				return if place.contested and place.progress > 0
 					then "More bugs came! Beat them, then your flag goes up again."
-					else "Run with your soldiers! They beat the guards, then your flag goes up."
+					else "Run with your soldiers or watch them! They beat the guards, then your flag goes up."
 			end,
+			action = "Watch!",
+			watch = true,
 			lead = function(l)
 				return Territories.byId[fort(l)].position
 			end,
@@ -1088,10 +1117,10 @@ local outpost: Walk = {
 				for _, key in { "1", "2", "3", "4" } do
 					local army = l.me.armies[key]
 					if army and army.target == fort(l) then
-						return "send:" .. key
+						return `send:{key}:{fort(l)}`
 					end
 				end
-				return "send:1"
+				return "send:1:" .. fort(l)
 			end,
 			once = true,
 			done = function(l)
@@ -1124,7 +1153,8 @@ local defend: Walk = {
 			detail = threatened,
 			point = "menu:swarm",
 			press = function(l)
-				return "send:" .. (troop(l, threatened(l)) or "1")
+				local id = threatened(l)
+				return `send:{troop(l, id) or "1"}:{id}`
 			end,
 			once = true,
 			done = function(l)
@@ -1301,7 +1331,7 @@ local prestige: Walk = {
 	code = "p",
 	ask = "What is Prestige?",
 	goal = "Find out what Prestige does",
-	why = "You earned so much Sugar that you can prestige. Want to know what that is?",
+	why = "You sold so many goods that you can prestige. Want to know what that is?",
 	icon = "prestige",
 	ready = function(l)
 		return l.met >= 12 and l.me.prestige.level == 0 and Prestige.ready(l.me)
