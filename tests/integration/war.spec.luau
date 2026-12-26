@@ -183,9 +183,10 @@ return {
 		t.ok(colony:stat("income") > 1.049)
 		t.eq(colony:stat("workers.bonus"), 10)
 		t.eq(g.metrics["1:capture:TwigCamp"], 1)
-		t.ok(
-			(g.metrics["1:kill:worker_guard"] or 0) + (g.metrics["1:kill:soldier"] or 0) >= 4,
-			"two on guard, two that came to help"
+		t.eq(
+			(g.metrics["1:kill:worker_guard"] or 0) + (g.metrics["1:kill:soldier"] or 0),
+			2,
+			"two on guard, and nobody comes to help at the very first camp"
 		)
 		g.h:advance(12)
 		t.ok(g.metrics["1:hold:TwigCamp"] >= 10)
@@ -374,6 +375,7 @@ return {
 				end
 			end
 			g.h:advance(60)
+			g.colonies[1]:set({ "stats", "capture" }, 1) -- not the very first camp, which sends no wave
 			local heard
 			g.h:shared("Net", g.h:env("client", g.players[1])).on("Effect", function(name, data)
 				if name == "reinforcements" then
