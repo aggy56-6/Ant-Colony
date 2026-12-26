@@ -5,6 +5,7 @@ return {
 	effects = 137910461138210, -- effects.ogg
 	effects_more = 116964071495521, -- effects_more.ogg: the Ant Games, the wheel, Amber, raids, lessons
 	effects_new = 107799633634375, -- effects_new.ogg: Amber Rain, stars, wheel push and stop, big news, spells, prestige
+	effects_tunnel = 0, -- effects_tunnel.ogg: Tunnel Dash: digging, and the mole close behind
 	music_day1 = 109702524913622,
 	music_day2 = 73224403134146,
 	music_battle = 94695475699915,

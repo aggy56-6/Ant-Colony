@@ -183,6 +183,23 @@ export type Plan = {
 	keys: { string }, -- the armies it is about
 }
 
+local NEW = 6 -- places a colony has to have taken before the button sends it further than to its neighbours
+local NEARBY = 480 -- studs from its mound: its own camp, garrison and stump, and the wells and flowers on both sides
+
+-- Where a colony that never took a garrison goes next: its own camp, then its own garrison. Both are kept for it, and
+-- anything else beats a fresh army.
+local function firstPlace(me: Types.PlayerState, world: Types.WorldState, id: string, now: number): string?
+	local slot = Facts.slotOf(world, id)
+	if slot and (me.stats["capture:PebbleGarrison"] or 0) == 0 then
+		for _, place in { "twig_" .. slot, "pebble_" .. slot } do
+			if world.territories[place].owner == nil and March.may(me, world, id, place, now) then
+				return place
+			end
+		end
+	end
+	return nil
+end
+
 -- What the big button does now. Wild places before those of other colonies; never a home, nor a camp somebody lives by.
 -- `from`: distance counts from there.
 function March.plan(
@@ -238,8 +255,17 @@ function March.plan(
 
 	local best: Facts.Target?, score = nil, -math.huge
 	local weakest: Facts.Target?, least = nil, math.huge
+	local first = firstPlace(me, world, id, now)
+	local slot = Facts.slotOf(world, id)
+	local mound = if slot then Territories.plotCFrame(tonumber(slot) :: number).Position else from
+	local new = (me.stats.capture or 0) < NEW
 	for _, def in Territories.list do
-		if def.kind == "Home" or not March.may(me, world, id, def.id, now) then
+		if
+			def.kind == "Home"
+			or first and def.id ~= first
+			or new and ((def.position - mound) * Vector3.new(1, 0, 1)).Magnitude > NEARBY
+			or not March.may(me, world, id, def.id, now)
+		then
 			continue
 		end
 		local target = Facts.target(world, def.id) :: Facts.Target

@@ -229,7 +229,7 @@ local function strata(panel: Frame, width: number, height: number)
 	end
 end
 
-local SKY = Color3.fromRGB(109, 125, 134)
+local SKY = Color3.fromRGB(84, 98, 110)
 local WALLET = 400
 local function usingGamepad(): boolean
 	return UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1
@@ -297,7 +297,13 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			Parent = panel,
 		})
 		if not Motion.plain then
-			Scenery.rays(Theme.bands[2], wide / tall, Vector2.new(0.5, 0.5), nil, { Parent = floor })
+			Scenery.rays(
+				Color3.fromRGB(162, 76, 36),
+				wide / tall,
+				Vector2.new(0.5, 0.5),
+				nil,
+				{ Parent = floor }
+			)
 		end
 		Ui.frame({ -- the tabs stand on it
 			Position = UDim2.fromOffset(4, top - 2),
@@ -683,12 +689,8 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			end)
 			tabButtons[t.id] = function(on: boolean)
 				rise.to(if on then 9 else 0)
-				local paper = style == "matchbox"
-				slab.BackgroundColor3 = if on
-					then bright
-					elseif paper then bright:Lerp(Theme.ink, 0.3)
-					else dull
-				words.TextColor3 = if on or paper then Theme.ink else Theme.text
+				slab.BackgroundColor3 = if on then bright else dull
+				words.TextColor3 = if on then Theme.ink else Theme.text
 				if den then
 					den.BackgroundColor3 = bright:Lerp(if on then Theme.white else Theme.ink, 0.35)
 				end

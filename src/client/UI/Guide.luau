@@ -75,7 +75,7 @@ end
 
 -- Where something is, in the virtual pixels of `layer`. What a list has scrolled out of sight does not count: nil when
 -- hardly any of it can be seen.
-export type Box = { x: number, y: number, w: number, h: number }
+export type Box = { x: number, y: number, w: number, h: number, round: boolean? }
 function Guide.box(layer: Frame, target: GuiObject): Box?
 	local seen = Guide.looks(target)
 	local at, size = seen.AbsolutePosition, seen.AbsoluteSize
@@ -95,6 +95,7 @@ function Guide.box(layer: Frame, target: GuiObject): Box?
 		y = (top - origin.Y) / View.scale,
 		w = (right - left) / View.scale,
 		h = (bottom - top) / View.scale,
+		round = seen:GetAttribute("Round") == true, -- then the ring and the light are round as well
 	}
 end
 
@@ -118,6 +119,7 @@ Guide.overlaps = overlaps
 
 local BEYOND = 3000 -- the dark reaches past the safe area and the top bar
 local FOLLOW, DARKEN = 16, 9 -- how fast the hole and the dark change, per second
+local STEPS = 20 -- a round hole has so many steps from top to bottom; the ring lies over them
 local SETTLED = 8 -- pixels from its goal within which the hole counts as being there
 export type Light = {
 	-- What to leave bright, how dark the rest is (0 = off), and whether the dark takes the presses that miss.
@@ -125,11 +127,11 @@ export type Light = {
 	step: (number) -> (),
 	hole: () -> Box?, -- what is bright right now, if the dark is on
 }
--- Darkens the screen around one bright spot. The dark is four plates around the hole, so nothing
--- ever lies over the thing to press; it lifts by itself when there is nothing to show. `missed` = a press on the dark.
+-- Darkens the screen around one bright spot. The dark is four plates around the hole (and small ones in the corners
+-- of a round one), so nothing ever lies over the thing to press; it lifts by itself when there is nothing to show. `missed` = a press on the dark.
 function Guide.light(layer: Frame, missed: () -> ()): Light
 	local plates: { Frame } = {}
-	for i = 1, 4 do
+	local function add(i: number)
 		plates[i] = Ui.frame({
 			Name = "Dark",
 			BackgroundColor3 = Theme.ink,
@@ -150,20 +152,24 @@ function Guide.light(layer: Frame, missed: () -> ()): Light
 			end
 		end)
 	end
+	for i = 1, 4 do
+		add(i)
+	end
 	local goal: Box? = nil
 	local now: Box? = nil
 	local wanted, dark, swallow = 0, 0, false
 	local drawn = ""
-	local function edge(value: number): number -- whole real pixels, or a bright seam shows between two plates
-		return math.round(value * View.scale) / View.scale
+	-- Whole real pixels, or a bright seam shows between two plates.
+	local function edge(value: number, origin: number): number
+		return (math.round(value * View.scale + origin) - origin) / View.scale
 	end
 	local function draw()
-		local box = now
+		local box, origin = now, layer.AbsolutePosition
 		local on = dark > 0.01
 		local x, y, w, h = View.width / 2, View.height / 2, 0, 0
 		if box then
-			x, y = edge(box.x), edge(box.y)
-			w, h = edge(box.x + box.w) - x, edge(box.y + box.h) - y
+			x, y = edge(box.x, origin.X), edge(box.y, origin.Y)
+			w, h = edge(box.x + box.w, origin.X) - x, edge(box.y + box.h, origin.Y) - y
 		end
 		local to = goal
 		local there = to == nil
@@ -171,7 +177,8 @@ function Guide.light(layer: Frame, missed: () -> ()): Light
 				and math.abs(box.x - to.x) + math.abs(box.y - to.y) < SETTLED
 				and math.abs(box.w - to.w) + math.abs(box.h - to.h) < SETTLED
 		local active = on and wanted > 0 and swallow and there
-		local key = `{x} {y} {w} {h} {math.round(dark * 200)} {active}`
+		local round = box ~= nil and box.round == true
+		local key = `{round} {x} {y} {w} {h} {math.round(dark * 200)} {active}`
 		if key == drawn then
 			return
 		end
@@ -183,11 +190,25 @@ function Guide.light(layer: Frame, missed: () -> ()): Light
 			{ -BEYOND, y, x + BEYOND, h },
 			{ x + w, y, View.width - x - w + BEYOND, h },
 		}
+		for i = 1, if round then STEPS else 0 do -- its corners
+			local from, to = edge(y + h * (i - 1) / STEPS, origin.Y), edge(y + h * i / STEPS, origin.Y)
+			local off = ((i - 0.5) / STEPS - 0.5) * 2
+			local gone = w / 2 * (1 - math.sqrt(1 - off * off))
+			local left, right = edge(x + gone, origin.X), edge(x + w - gone, origin.X)
+			table.insert(places, { x, from, left - x, to - from })
+			table.insert(places, { right, from, x + w - right, to - from })
+		end
+		for i = #plates + 1, #places do
+			add(i)
+		end
+		local whole = layer.AbsoluteSize / View.scale
+		local across, down = math.max(1, whole.X), math.max(1, whole.Y)
 		for i, plate in plates do
-			local p = places[i]
+			local p = places[i] or { 0, 0, 0, 0 }
 			plate.Visible = on and p[3] > 0 and p[4] > 0
-			plate.Position = UDim2.fromOffset(p[1], p[2])
-			plate.Size = UDim2.fromOffset(math.max(0, p[3]), math.max(0, p[4]))
+			-- as shares of the screen: an offset is a whole number of virtual pixels, which leaves seams
+			plate.Position = UDim2.fromScale(p[1] / across, p[2] / down)
+			plate.Size = UDim2.fromScale(math.max(0, p[3]) / across, math.max(0, p[4]) / down)
 			plate.BackgroundTransparency = 1 - dark
 			plate.Active = active
 		end
@@ -209,6 +230,7 @@ function Guide.light(layer: Frame, missed: () -> ()): Light
 					y = f.y + (to.y - f.y) * k,
 					w = f.w + (to.w - f.w) * k,
 					h = f.h + (to.h - f.h) * k,
+					round = to.round,
 				}
 			elseif dark < 0.05 or wanted > 0 then
 				now = nil
@@ -232,6 +254,9 @@ function Guide.pointer(layer: Frame, small: boolean?): Pointer
 	local ring = Ui.frame({ Name = "Ring", Visible = false, ZIndex = 2, Parent = layer }, {})
 	local rim = Ui.stroke(if small then 5 else 7, GOLD) :: UIStroke
 	rim.Parent = ring
+	local bend = Instance.new("UICorner")
+	bend.CornerRadius = UDim.new(0, 0)
+	bend.Parent = ring
 	local arrow = Ui.label("▼", 120 * scale, {
 		Name = "Arrow",
 		ZIndex = 4,
@@ -282,6 +307,8 @@ function Guide.pointer(layer: Frame, small: boolean?): Pointer
 			local grow = if slim then 5 + beat else 10 + 4 * beat
 			ring.Position = UDim2.fromOffset(box.x - grow, box.y - grow)
 			ring.Size = UDim2.fromOffset(box.w + grow * 2, box.h + grow * 2)
+			bend.CornerRadius = UDim.new(if box.round then 0.5 else 0, 0)
+			rim.LineJoinMode = if box.round then Enum.LineJoinMode.Round else Enum.LineJoinMode.Bevel
 			rim.Transparency = 0.15 + 0.15 * beat
 			local gap = (72 + 12 * math.abs(beat)) * scale
 			local middle = { x = box.x + box.w / 2, y = box.y + box.h / 2 }

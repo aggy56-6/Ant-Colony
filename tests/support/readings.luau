@@ -4,17 +4,18 @@
 local shots = require("../../tools/preview/ui/shots")
 local legible = require("./legible")
 
--- These lay signs from the world out flat, where their size on the screen means nothing.
+-- These lay signs from the world out flat, where their size on the screen means nothing: only their colours count.
 local WORLD = { land_tags = true, foragers = true, home_sign = true, all_signs = true, all_boards = true }
 
 return function(shot, size)
-	if WORLD[shot[1]] then
-		return {}
-	end
+	local flat = WORLD[shot[1]]
 	local w = shots.stage(shot, size, true)
 	local list, seen = {}, {}
 	while w.frame() do
 		for _, f in legible(w.h, w.player, size[3]) do
+			if flat and f.kind ~= "faint" then
+				continue
+			end
 			local key = f.kind .. (f.path:gsub("%d+", ""))
 			local old = seen[key]
 			if old then

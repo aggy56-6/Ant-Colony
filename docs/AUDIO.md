@@ -4,7 +4,7 @@ The first eight were uploaded on 22 December 2026 and their ids are in `src/shar
 
 The eleven newer ones (`effects_more` and ten `music_` files) followed on 24 December 2026.
 
-`effects_new.ogg` followed on 25 December 2026, so every file is uploaded.
+`effects_new.ogg` followed on 25 December 2026, so every file is uploaded but `effects_tunnel.ogg` of 26 December (its two sounds use `dig` and `alarm` until then).
 
 The game's music, ambience and effects go in `assets/audio`. Roblox only plays audio that has been uploaded to it, so each needs uploading once. While an id is 0, or Roblox does not load the file, another sound plays instead: an effect from a file that works, one of Roblox's own clips, or the day's music.
 
@@ -32,6 +32,7 @@ About 20 seconds after joining, the game writes one line in the Output (in the l
 | `music_night.ogg` | While the Night Market is open |
 | `effects_more.ogg` | The Ant Games, the prize wheel, falling Amber, big raids, lessons, wild colonies getting stronger |
 | `effects_new.ogg` | The Amber Rain, footsteps, stars and the end of a game, the wheel's push and stop, big news, spells, prestige and its film, queen eggs |
+| `effects_tunnel.ogg` | Tunnel Dash: the digging, and the mole close behind |
 | `music_race.ogg`, `music_catch.ogg`, `music_dash.ogg`, `music_trial.ogg` | Ant Race, Leaf Catch, Tunnel Dash, Last Ant Standing |
 | `music_amber.ogg` | Amber Rain |
 | `music_digging.ogg`, `music_lucky.ogg`, `music_sugar.ogg` | Digging Day, Lucky Shop, Sugar Rush |

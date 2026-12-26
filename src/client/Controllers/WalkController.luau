@@ -255,7 +255,9 @@ local function run(walk: Walk, opening: Opening)
 			end
 			for i, s in walk.steps do
 				if `{walk.id}_{s.key}` == step.key then
-					if s.leave then
+					if s.watch then
+						Bridge.watch:Fire(nil)
+					elseif s.leave then
 						over = true
 						sleep(walk)
 					elseif i > last then

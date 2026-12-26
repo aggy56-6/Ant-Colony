@@ -1,7 +1,6 @@
 --!strict
--- What the main screen is built of: earth with a ragged lit edge, and flat marks with a word under them.
+-- What the main screen is built of: small cards, and flat marks with a word under them.
 local GuiService = game:GetService("GuiService")
-local Earth = require(script.Parent.Earth)
 local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
@@ -11,15 +10,14 @@ local View = require(script.Parent.View)
 local HudParts = {}
 
 export type Measures = {
-	drop: number, -- the strip hangs so much lower, where Roblox's own buttons leave no room beside them
+	drop: number, -- the top cards are so much lower, where Roblox's own buttons leave no room beside them
 	start: number, -- where its content begins, right of those
-	ceiling: number, -- how far down it reaches
-	goal: number, -- how high the goal is that hangs under it
-	ground: number, -- how high the ground is
-	wall: number, -- how wide the wall is
+	ceiling: number, -- where those end
+	goal: number, -- how high the goal is that stands under them
+	ground: number, -- how high the cards at the bottom reach
 }
 local MARGIN = 14
--- Where the earth is on this screen; cards and lessons keep clear of it.
+-- Where the cards are on this screen; cards and lessons keep clear of it.
 function HudParts.measure(): Measures
 	local compact = View.compact
 	local taken = GuiService.TopbarInset.Min.X / View.scale + 8
@@ -30,61 +28,31 @@ function HudParts.measure(): Measures
 		ceiling = drop + (if compact then 82 else 74),
 		goal = if compact then 46 else 54,
 		ground = if compact then 104 else 118,
-		wall = if compact then 104 else 96,
 	}
 end
 
--- A piece of earth that fills `parent` and is drawn again only when `shape` changes. Its lit sides are given by name; the
--- others reach `beyond` pixels past the parent, over the edge of the screen. It takes presses, so nobody walks by it.
-export type Sides = { top: boolean?, bottom: boolean?, left: boolean?, right: boolean? }
-local BEYOND = 400
-function HudParts.earth(parent: GuiObject, lit: Sides, rough: number?): (Vector2) -> ()
-	local drawn = Vector2.new(-1, -1)
-	local old: Frame? = nil
-	return function(size: Vector2)
-		if size == drawn then
-			return
-		end
-		drawn = size
-		if old then
-			old:Destroy()
-			old = nil
-		end
-		if size == Vector2.zero then
-			return
-		end
-		local left = if lit.left then 0 else BEYOND
-		local top = if lit.top then 0 else BEYOND
-		local root = Ui.frame({ Name = "Earth", Size = UDim2.fromOffset(size.X, size.Y), ZIndex = 0 }, {
-			Ui.frame({
-				Name = "Body",
-				Active = true,
-				Position = UDim2.fromOffset(-left, -top),
-				Size = UDim2.fromOffset(
-					size.X + left + (if lit.right then 0 else BEYOND),
-					size.Y + top + (if lit.bottom then 0 else BEYOND)
-				),
-				BackgroundColor3 = Theme.ink,
-				ZIndex = 4,
-			}),
-		})
-		local deep: Earth.Edge = { rough = rough or 5, z = 1 }
-		local long: Earth.Edge = { rough = rough or 5, z = 1, upright = true }
-		if lit.bottom then
-			Earth.edge(root, 0, size.Y, size.X, 1, deep)
-		end
-		if lit.top then
-			Earth.edge(root, 0, 0, size.X, -1, deep)
-		end
-		if lit.left then
-			Earth.edge(root, 0, 0, size.Y, -1, long)
-		end
-		if lit.right then
-			Earth.edge(root, size.X, 0, size.Y, 1, long)
-		end
-		root.Parent = parent
-		old = root
-	end
+-- A card of its own: a slab with a dark rim that fills `parent`, behind what that holds. `color`: Theme.soil, or the dark
+-- tone of what it is about. Nothing on the main screen lies in a bar from edge to edge, the yard shows between the cards.
+function HudParts.card(parent: GuiObject, color: Color3): Frame
+	local rim = Ui.slab(Theme.ink, 6, { Name = "Rim", Active = true, Parent = parent })
+	local inner = Ui.slab(color, 5, {
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.new(1, -16, 1, -19), -- lower at the foot, like the buttons
+		Parent = parent,
+	})
+	rim.LayoutOrder, inner.LayoutOrder = -2, -1
+	return inner
+end
+
+-- The same dark rim round a button that stands by itself in front of the yard.
+function HudParts.rim(button: Ui.Button)
+	Ui.slab(Theme.ink, 7, {
+		Name = "Rim",
+		Position = UDim2.fromOffset(4, 4),
+		Size = UDim2.new(1, -8, 1, -8),
+		ZIndex = -1,
+		Parent = button.face.Parent,
+	})
 end
 
 export type Badge = (string?) -> ()
@@ -116,7 +84,8 @@ function HudParts.badge(body: Instance, at: UDim2): Badge
 	end
 end
 
--- `rattles`: something to claim, which shakes now and then. `den`: its mark stands in a lit hole.
+-- `rattles`: something to claim, which shakes now and then. `den`: its mark stands in a lit
+-- hole. `card`: all of it lies on a card in its colour.
 export type Look = {
 	mark: string,
 	text: string,
@@ -124,6 +93,7 @@ export type Look = {
 	letters: number,
 	rattles: boolean?,
 	den: boolean?,
+	card: boolean?,
 }
 -- A flat mark with a word under it, and nothing around it. Returns the button, its badge and the word.
 function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextButton, Badge, TextLabel)
@@ -131,7 +101,8 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 	own.Name = own.Name or look.text
 	local button, body = Ui.pressable(own, onPress)
 	local tall = look.picture + 3 + look.letters
-	local home = -tall / 2 + look.picture / 2
+	local up = if look.card then -2 else 0 -- a card has a foot
+	local home = -tall / 2 + look.picture / 2 + up
 	local hopper = Ui.frame({
 		Name = "Mark",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -152,10 +123,13 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 			Parent = body,
 		})
 	end
+	if look.card then
+		HudParts.card(body, Theme.tones[Marks.tone(look.mark)].lip)
+	end
 	local picture = Marks.at(look.mark, drawn, {
 		Position = UDim2.fromOffset((look.picture - drawn) / 2, (look.picture - drawn) / 2),
 		Parent = hopper,
-	}, if look.den then Marks.held(look.mark) else Marks.lit(look.mark))
+	}, if look.den or look.card then Marks.held(look.mark) else Marks.lit(look.mark))
 	if look.rattles then
 		picture.AnchorPoint, picture.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 		Motion.rattle(picture)
@@ -174,7 +148,7 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 	local word = Ui.label(look.text, look.letters, {
 		Name = "Word",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.5, tall / 2 + 2),
+		Position = UDim2.new(0.5, 0, 0.5, tall / 2 + 2 + up),
 		Size = UDim2.new(1, 4, 0, look.letters + 4),
 		TextColor3 = Theme.light,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -182,7 +156,10 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 		ZIndex = 3,
 		Parent = body,
 	})
-	return button, HudParts.badge(body, UDim2.new(0.5, -look.picture / 2, 0.5, -tall / 2 + 5)), word
+	local corner = if look.card
+		then UDim2.fromOffset(14, 10)
+		else UDim2.new(0.5, -look.picture / 2, 0.5, -tall / 2 + 5)
+	return button, HudParts.badge(body, corner), word
 end
 
 -- A small dark slab with a mark and a few words. `hit` is the height one can press, `tall` what one sees.
@@ -206,8 +183,12 @@ function HudParts.chip(
 		Size = UDim2.new(1, 0, 0, tall),
 		Parent = body,
 	}, {
-		Ui.slab(Theme.ink, 5) :: GuiObject,
-		Ui.slab(Theme.tones[Marks.tone(mark)].lip, 4, { -- the hole its mark stands in
+		Ui.slab(Theme.ink, 5, { Name = "Rim" }) :: GuiObject,
+		Ui.slab(Theme.tones[Marks.tone(mark)].lip, 4, {
+			Position = UDim2.fromOffset(7, 7),
+			Size = UDim2.new(1, -14, 1, -14),
+		}),
+		Ui.slab(Theme.tones[Marks.tone(mark)].face:Lerp(Theme.ink, 0.1), 4, { -- the hole its mark stands in
 			Name = "Den",
 			Position = UDim2.fromOffset(4, 4),
 			Size = UDim2.fromOffset(tall - 5, tall - 8),

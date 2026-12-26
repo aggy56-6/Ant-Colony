@@ -320,17 +320,16 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 	local gridTall = rows * (tall + GAP)
 	local tomorrow = what.tomorrow
 	local trove = Trove.new()
-	local body, footer, close = Popups.dialog(
+	local best = cells[1]
+	local inks: Art.Inks = if best.def then best.def.rarity else "Legendary"
+	local body, footer, close, ink = Popups.dialog(
 		layer,
 		what.title,
 		what.icon,
 		gridAt + gridTall + (if tomorrow then TEASER + 14 else 0),
 		nil,
-		{ width = 720 }
+		{ width = 720, print = inks, at = Vector2.new(0.5, 0.3), spin = 0.012 }
 	)
-	local best = cells[1]
-	local inks: Art.Inks = if best.def then best.def.rarity else "Legendary"
-	local ink = Art.paper(body, inks, Vector2.new(0.5, 0.3), 0.012)
 	Ui.fit(what.intro, 23, {
 		TextColor3 = ink,
 		Size = UDim2.new(1, 0, 0, 27),

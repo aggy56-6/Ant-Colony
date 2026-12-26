@@ -127,6 +127,28 @@ return function(visit, h, p, env, out, wide, high, touch, folders)
 		return lines
 	end
 
+	-- A place with a darkness of its own (Weather.lend): its lamps, and what render.mjs needs for its light.
+	local Lighting = h:service("Lighting")
+	local function gloom()
+		if not (Lighting.FogEnd and Lighting.FogEnd < 1000) then
+			return {}, ""
+		end
+		local lights = {}
+		for _, d in h:service("Workspace"):GetDescendants() do
+			if d:IsA("PointLight") and (d.Parent.Position - camera.CFrame.Position).Magnitude < REACH then
+				local p, c = d.Parent.Position, d.Color
+				table.insert(lights, { p = { p.X, p.Y, p.Z }, c = { c.R, c.G, c.B }, range = d.Range })
+			end
+		end
+		local c = Lighting.Ambient
+		local most = math.max(c.R, c.G, c.B)
+		local tint = roblox.Color3.new(c.R / most, c.G / most, c.B / most)
+		-- as bright, next to an ordinary day, as Roblox has it
+		local force = 0.85 * most + 0.19 * Lighting.Brightness
+		return lights,
+			` --haze #{Lighting.FogColor:ToHex()},{Lighting.FogStart},{Lighting.FogEnd} --sun #{tint:ToHex()},{force}`
+	end
+
 	return function(id)
 		local guis = billboards()
 		for _, gui in p.PlayerGui:GetChildren() do
@@ -139,16 +161,17 @@ return function(visit, h, p, env, out, wide, high, touch, folders)
 			serde.encode("json", { { name = id, width = wide, height = high, touch = touch, guis = guis } })
 		)
 		fs.writeFile(`{out}/{id}.txt`, table.concat(words(guis), "\n"))
+		local lights, light = gloom()
 		fs.writeFile(
 			`{out}/{id}.world.json`,
-			serde.encode("json", { { name = "", parts = yard(), lights = {} } })
+			serde.encode("json", { { name = "", parts = yard(), lights = lights } })
 		)
 		local at, look = camera.CFrame.Position, camera.CFrame.LookVector
 		at -= look * 0.01
 		local to = at + look * 10
 		fs.writeFile(
 			`{out}/{id}.camera`,
-			`--view {at.X},{at.Y},{at.Z} --look {to.X},{to.Y},{to.Z} --fov {camera.FieldOfView} --w {wide} --h {high}`
+			`--view {at.X},{at.Y},{at.Z} --look {to.X},{to.Y},{to.Z} --fov {camera.FieldOfView} --w {wide} --h {high}{light}`
 		)
 	end
 end

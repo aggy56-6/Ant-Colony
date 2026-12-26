@@ -355,10 +355,10 @@ end
 -- will do, or several of the best that suits its best forager.
 local function housingGift(colony: Colony): { id: string, count: number }?
 	local data = colony.data
-	if data.claims.housing then
+	if data.claims.housing2 then
 		return nil
 	end
-	colony:set({ "claims", "housing" }, true)
+	colony:set({ "claims", "housing2" }, true)
 	local missing = math.min(data.derived.jobs, data.derived.workerCap) - data.derived.workers
 	local rank = 0
 	for _, uid in Production.foragers(data.buildings) do

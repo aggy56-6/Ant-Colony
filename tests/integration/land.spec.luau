@@ -218,7 +218,7 @@ return {
 		t.ok(w.world:FindFirstChild("LandSign"))
 		w.h:fire(w.sign():FindFirstChild("BuyLand", true), "Activated")
 		w.h:advance(0.1)
-		t.eq({ w.offers[1][1], w.offers[1][2] }, { 1, 0 })
+		t.eq({ w.offers[1][1], w.offers[1][2], w.offers[1][4] }, { 1, 0, true }, "the sign asks first")
 		w.colony:give("sugar", 50000)
 		t.ok(w.h:request(w.player, "BuyLand", 1, 0))
 		w.stand(26, 1)

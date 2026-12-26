@@ -87,6 +87,10 @@ return {
 		egghatch = { 24.001, 25.154 },
 		rebirth = { 25.274, 30.974 },
 	} :: { [string]: { number } },
+	effects_tunnel = {
+		burrow = { 0.000, 0.316 },
+		rumble = { 0.436, 3.005 },
+	} :: { [string]: { number } },
 	-- Seconds of each long file
 	lengths = {
 		ambience_meadow = 20.00,

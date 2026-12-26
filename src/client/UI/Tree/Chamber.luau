@@ -154,14 +154,15 @@ function Chamber.new(
 	}, { scale })
 	local outline = Shapes.plate(world.shape, r, big, 6, { ZIndex = 2, Parent = body })
 	local plate = Shapes.plate(world.shape, r, big, 0, { Name = "Face", ZIndex = 2, Parent = body })
-	local dishSize = r * (if big then 1.44 else 1.3)
-	local dish, room = Shapes.cut(body, 0, 0, dishSize) -- the dark room the picture stands in
-	dish.Name, dish.ZIndex = "Dish", 3
-	local function dye(slab: Frame, color: Color3)
-		slab.BackgroundColor3 = color;
-		(slab:FindFirstChild("Seam") :: Frame).BackgroundColor3 = color;
-		(slab:FindFirstChildWhichIsA("UIStroke") :: UIStroke).Color = color
+	-- The picture stands on the plate itself, with no other shape round it; in the dark it is darker, not covered.
+	local sight = Ui.frame({ Name = "Picture", Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = body })
+	local lamp = Theme.white
+	local function shine(part: Instance)
+		if part:IsA("ImageLabel") or part:IsA("ViewportFrame") then
+			(part :: any).ImageColor3 = lamp
+		end
 	end
+	sight.DescendantAdded:Connect(shine) -- it comes a few frames later
 	local chip = Ui.frame({
 		Name = "Chip",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -203,12 +204,6 @@ function Chamber.new(
 			local halo = Shapes.plate(world.shape, r * 1.32, big, 8, { ZIndex = 0, Parent = body })
 			glow = halo.paint
 			return halo.root
-		end,
-		Shroud = function()
-			local shroud, slab = Shapes.cut(body, 0, 0, dishSize)
-			shroud.ZIndex = 5
-			dye(slab, world.deep)
-			return shroud
 		end,
 		Unknown = function()
 			return Ui.label("?", r * 1.1, {
@@ -286,25 +281,16 @@ function Chamber.new(
 		extra("Chosen", look.selected)
 		local edge = if state == "locked" and far > 1 then world.deep:Lerp(Theme.ink, 0.4) else Theme.ink
 		outline.paint(edge, edge)
-		dye(
-			room,
-			if state == "ready"
-				then world.tone.face
-				elseif state == "active" then Worlds.busy.lip
-				elseif state == "done" then world.tone.lip
-				else world.deep
-		)
 		button.ZIndex = if look.selected then 7 elseif state == "active" then 6 else 5
 
 		-- the light goes out step by step; what lies deep in the dark is only guessed at
 		local hidden = far >= 3 and not look.selected
-		local shroud = extra("Shroud", state == "locked")
-		if shroud then
-			local through = if hidden and not big then 0 elseif far >= 2 then 0.32 else 0.62
-			local slab = shroud:FindFirstChild("Slab") :: Frame
-			slab.BackgroundTransparency = through;
-			(slab:FindFirstChildWhichIsA("UIStroke") :: UIStroke).Transparency = through;
-			(slab:FindFirstChild("Seam") :: Frame).Visible = through == 0
+		sight.Visible = not hidden or big
+		lamp = if state ~= "locked"
+			then Theme.white
+			else Theme.white:Lerp(world.deep, if far >= 2 then 0.72 else 0.45)
+		for _, part in sight:GetDescendants() do
+			shine(part)
 		end
 		extra("Unknown", hidden and not big)
 		name.Visible = not hidden or big
@@ -359,8 +345,7 @@ function Chamber.new(
 			Chamber.picture(def, r * (if big then 1.7 else 1.4), {
 				AnchorPoint = middle,
 				Position = UDim2.fromScale(0.5, 0.47),
-				ZIndex = 4,
-				Parent = body,
+				Parent = sight,
 			})
 		end
 	end
@@ -389,7 +374,7 @@ function Chamber.new(
 	function self.burst()
 		size.kick(9)
 		Motion.burst(body, world.trail)
-		Motion.burst(dish, Theme.white)
+		Motion.burst(sight, Theme.white)
 	end
 
 	local function focus()

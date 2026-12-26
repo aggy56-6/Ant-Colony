@@ -53,6 +53,9 @@ local Rarity = {
 	-- can pay for one, it is sure to come: { before the first prestige, after it }.
 	better = { 4, 8 },
 	wish = 4, -- times likelier than its neighbours, whenever one of its rarity comes
+	-- A wish comes faster the closer the player is to paying for it: `most` times as fast with the whole price in the
+	-- purse or earned in an hour, and evenly less down to the usual pace for one that costs `far` times as much.
+	wishPace = { most = 2.5, far = 1000 },
 	-- How much likelier a treasure is a forager (a colony lives on those), a building the player never had, and one they
 	-- can pay for soon.
 	forager = 2,

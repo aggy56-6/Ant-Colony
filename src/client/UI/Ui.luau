@@ -29,8 +29,17 @@ local function apply<T>(inst: T, props: Props?, children: Children?): T
 		end
 	end
 	if children then
+		local round = false
 		for _, child in children do
 			child.Parent = inst :: any
+			round = round or child:IsA("UICorner")
+		end
+		if round then -- Roblox draws an outline with any other joint as a square round the rounded frame
+			for _, child in children do
+				if child:IsA("UIStroke") then
+					child.LineJoinMode = Enum.LineJoinMode.Round
+				end
+			end
 		end
 	end
 	(inst :: any).Parent = parent -- last, so the tree is built before it is measured
@@ -81,6 +90,29 @@ function Ui.gradient(from: Color3, to: Color3, rotation: number?): UIGradient
 	g.Color = ColorSequence.new(from, to)
 	g.Rotation = rotation or 90
 	return g
+end
+-- How far two colours stand apart, 1 to 21. Small letters need 4.5; tests/support/contrast holds every screen to it.
+local function light(color: Color3): number
+	local sum = 0
+	for share, value in { [0.2126] = color.R, [0.7152] = color.G, [0.0722] = color.B } do
+		sum += share * (if value <= 0.04045 then value / 12.92 else ((value + 0.055) / 1.055) ^ 2.4)
+	end
+	return sum
+end
+function Ui.contrast(a: Color3, b: Color3): number
+	local m, n = light(a), light(b)
+	return (math.max(m, n) + 0.05) / (math.min(m, n) + 0.05)
+end
+-- A colour as the ground for bright letters: as it is, or just dark enough.
+function Ui.under(color: Color3): Color3
+	local dark = color
+	for _ = 1, 20 do
+		if Ui.contrast(dark, Theme.light) >= 4.7 then
+			break
+		end
+		dark = dark:Lerp(Theme.ink, 0.06)
+	end
+	return dark
 end
 -- One flat piece with its corners cut off by `cut` pixels: the middle, and an outline of the same colour round it.
 -- Fills its parent and is meant to lie behind what the parent holds.
@@ -438,6 +470,7 @@ function Ui.button(
 		skin.BackgroundColor3 = t.face
 		label.TextColor3 = t.text
 		label.TextTransparency = if busy then 0.45 else 0
+		label:SetAttribute("Dim", if enabled then nil else true) -- may be fainter, see tests/support/contrast
 	end
 	local root, body = Ui.pressable(own, function()
 		if enabled and not busy then
@@ -472,7 +505,7 @@ function Ui.button(
 	function button.setTint(value: string, vivid: boolean?)
 		local tone = Theme.tones[value]
 		tint = {
-			face = if vivid then tone.face else tone.lip,
+			face = if vivid then Ui.under(tone.face) else Ui.under(tone.lip),
 			lip = if vivid then tone.lip else tone.lip:Lerp(Theme.ink, 0.5),
 			text = Theme.light,
 		}
@@ -645,8 +678,14 @@ function Ui.toggle(initial: boolean, props: Props?, onChange: (boolean) -> ()): 
 	}
 end
 
--- A box to tick with its words beside it; pressing either changes it.
-function Ui.checkbox(text: string, initial: boolean, props: Props?, onChange: (boolean) -> ()): TextButton
+-- A box to tick with its words beside it, in `ink` on paper; pressing either changes it.
+function Ui.checkbox(
+	text: string,
+	initial: boolean,
+	props: Props?,
+	onChange: (boolean) -> (),
+	ink: Color3?
+): TextButton
 	local on = initial
 	local side = if View.compact then 42 else 34
 	local function stroke(x: number, y: number, length: number, turn: number): Frame
@@ -681,8 +720,9 @@ function Ui.checkbox(text: string, initial: boolean, props: Props?, onChange: (b
 	Ui.fit(text, 24, {
 		Position = UDim2.new(0, side + 14, 0.5, -15),
 		Size = UDim2.new(1, -side - 16, 0, 30),
+		TextColor3 = ink or Theme.text,
 		Parent = body,
-	}, 2.5)
+	})
 	paint()
 	return root
 end

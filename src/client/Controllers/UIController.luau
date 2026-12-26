@@ -323,17 +323,23 @@ local handlers: { [string]: (any) -> () } = {
 	end,
 }
 
-local function landTapped(cx: number, cz: number, price: number)
+-- Whoever picks patches wants land; only the sign at the edge, which one may press by mistake, asks first.
+local function landTapped(cx: number, cz: number, price: number, ask: boolean?)
+	local function claim()
+		Actions.send(nil, function()
+			Bridge.sound:Fire("place")
+		end, "BuyLand", cx, cz)
+	end
+	if not ask then
+		claim()
+		return
+	end
 	Popups.confirm(layers.Overlay, {
 		title = "Dig further?",
 		icon = "shovel",
 		text = `Claim this patch of ground for {Format.short(price)} Sugar?`,
 		yes = "Claim it",
-		onYes = function()
-			Actions.send(nil, function()
-				Bridge.sound:Fire("place")
-			end, "BuyLand", cx, cz)
-		end,
+		onYes = claim,
 	})
 end
 

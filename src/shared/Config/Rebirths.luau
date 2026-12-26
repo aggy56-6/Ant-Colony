@@ -15,19 +15,19 @@ local list: { Types.BuildingDef } = {
 	-- worth per worker just above the Scent Lab
 	{ id = "ember_garden", name = "Ember Garden", rarity = "Epic", prestige = 2, kind = "special", order = 101,
 		desc = "Fire lilies that bloom from ash. Foragers nearby work 15% faster.",
-		material = "nectar", rate = 8, jobs = 55, buildTime = 1800, size = { 9, 9 },
+		material = "nectar", rate = 8, jobs = 63, buildTime = 1800, size = { 9, 9 },
 		aura = { radius = 14, stat = "forage.rate", pct = 0.15 },
 		cost = 0, shop = false, keep = true, limit = 1 },
 	-- between the Jelly Vat and the Spore Archive
 	{ id = "sunheart_forge", name = "Sunheart Forge", rarity = "Legendary", prestige = 5, kind = "special", order = 102,
 		desc = "Hammers light out of a small sun. Foragers nearby work 20% faster.",
-		material = "glow", rate = 4, jobs = 103, buildTime = 3600, size = { 10, 10 },
+		material = "glow", rate = 4, jobs = 172, buildTime = 3600, size = { 10, 10 },
 		aura = { radius = 15, stat = "forage.rate", pct = 0.2 },
 		cost = 0, shop = false, keep = true, limit = 1 },
 	-- between the Glowworm Den and the Moonwell
 	{ id = "starfall_well", name = "Starfall Well", rarity = "Mythic", prestige = 8, kind = "special", order = 103,
 		desc = "One star fell in. It still shines. Foragers nearby work 25% faster.",
-		material = "moondew", rate = 10, jobs = 150, buildTime = 7200, size = { 10, 10 },
+		material = "moondew", rate = 10, jobs = 321, buildTime = 7200, size = { 10, 10 },
 		aura = { radius = 16, stat = "forage.rate", pct = 0.25 },
 		cost = 0, shop = false, keep = true, limit = 1 },
 

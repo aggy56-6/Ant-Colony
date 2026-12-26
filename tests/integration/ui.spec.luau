@@ -3,6 +3,7 @@ local roblox = require("@lune/roblox")
 local Harness = require("../harness")
 local stall = require("../support/stall")
 
+local arrange = require("../support/layout")
 local PHONE = roblox.Vector2.new(812, 375)
 
 local function boot(options)
@@ -1149,7 +1150,8 @@ return {
 		w.h:advance(0.5)
 		local worth = w.client("UI/Facts").stockValue(w.State.me, w.State.world.market.prices)
 		local Format = w.h:shared("Util/Format", w.env)
-		t.eq(bar():FindFirstChild("Worth", true).Text, `Goods worth {Format.short(worth)}`)
+		t.eq(bar():FindFirstChild("Title", true).Text, "Goods worth")
+		t.eq(bar():FindFirstChild("Worth", true).Text, Format.short(worth))
 		local held = bar():FindFirstChild("Held", true)
 		t.eq(held.Text, "42/200")
 		-- a tap on a forager says why nothing comes
@@ -1200,7 +1202,14 @@ return {
 				h:fire(board:FindFirstChild("RankingButton", true), "Activated")
 				h:advance(0.5)
 				t.ok(board.Panel.Visible and board.Panel.Rows.Visible)
-				t.eq(w.gui.Hud.Root.Hud.Wall.Visible, false, "the menus make room")
+				local hud = w.gui.Hud.Root.Hud
+				t.ok(not hud.Helpers.Visible and not hud.Gifts.Visible, "what is at the right makes room")
+				arrange(h, w.player)
+				local menus, panel = hud.Wall, board.Panel
+				t.ok(
+					menus.AbsolutePosition.X + menus.AbsoluteSize.X <= panel.AbsolutePosition.X,
+					"the menus lie clear of it"
+				)
 			end
 			local function text(row)
 				local out = ""

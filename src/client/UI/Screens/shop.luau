@@ -283,7 +283,10 @@ local function promises(ctx: Window.Context, row: Frame)
 		if wish then
 			ctx.select(tabOf(wish))
 		else
-			Bridge.toast:Fire("info", "Tap Wish on any building. The shop brings it sooner!")
+			Bridge.toast:Fire(
+				"info",
+				"Tap Wish on any building. The closer you are to its price, the faster it comes!"
+			)
 		end
 	end)
 	ctx.tick(function()
@@ -434,6 +437,12 @@ local function left(s: Status): string?
 		else `{Format.short(s.stock :: number)} left`
 end
 
+-- How long a wish for it would take from now, short enough for a button.
+local function soon(def: Types.BuildingDef): string
+	local wait = Stock.wait(State.me, Stock.wishLength(State.me, def), Clock.now())
+	return if wait >= 3600 then `{math.ceil(wait / 3600)}h` else `{math.ceil(wait / 60)}m`
+end
+
 local pressed = 0 -- when a price was last tapped
 
 -- The price with everything it can say instead, and Robux beside it. `ready` may refuse a press.
@@ -466,7 +475,9 @@ local function prices(
 				Bridge.sound:Fire("place")
 				Bridge.toast:Fire(
 					"good",
-					if s.wished then "No wish any more" else `The shop brings {def.name} sooner!`
+					if s.wished
+						then "No wish any more"
+						else `{def.name} is on its way! The more Sugar you have, the faster it comes.`
 				)
 			end, "WishItem", if s.wished then nil else def.id)
 		else
@@ -503,7 +514,7 @@ local function prices(
 					elseif s.others then "Get more"
 					elseif s.full then "Yours"
 					elseif s.wished then "Wished"
-					elseif s.wishable then "Wish"
+					elseif s.wishable then "Wish: " .. soon(def)
 					else price(def)
 			)
 			button.setEnabled(s.locked or s.others ~= nil or s.wishable or not s.absent and not s.full)
@@ -604,7 +615,7 @@ local function feature(width: number, height: number, parent: Instance): Feature
 			Size = UDim2.fromOffset(width, height),
 			Parent = parent,
 		}, {
-			Ui.slab(Ui.shade(tint, -0.55), 6) :: any,
+			Ui.slab(Ui.shade(tint, -0.62), 6) :: any,
 			den,
 			picture,
 			floor,
@@ -981,7 +992,7 @@ local function department(ctx: Window.Context)
 				under.Visible = on
 				under.BackgroundColor3 = Cards.on(color)
 				if word then
-					word.TextColor3 = if way.there or on then Cards.on(color) else Theme.textDim
+					word.TextColor3 = if way.there or on then Cards.on(color) else Theme.text
 				end
 			end
 		end

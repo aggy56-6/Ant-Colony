@@ -10,7 +10,6 @@ local Format = require(Shared.Util.Format)
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
-local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Popups = require(script.Parent.Popups)
 local Ui = require(script.Parent.Ui)
@@ -44,11 +43,10 @@ function GroupCard.ask(layer: Instance, open: () -> ())
 	shut()
 	local group = State.me.derived.giftGroup or 0
 	local ROW = if View.compact then 58 else 50
-	local body, footer, done = Popups.dialog(layer, "Group gift", "gift", ROW * 3 + 12, function()
+	local body, footer, done, ink = Popups.dialog(layer, "Group gift", "gift", ROW * 3 + 12, function()
 		close = nil
-	end)
+	end, { at = Vector2.new(0.1, 0.5) })
 	close = done
-	local ink = Art.paper(body, "Legendary", Vector2.new(0.1, 0.5))
 	for i, row in
 		{
 			{ icon = "allies", text = "Join our Roblox group" },

@@ -129,6 +129,9 @@ local CLIPS: { [string]: Clip } = {
 	prestige = { volume = 0.75, stand = "queen", spread = 0 },
 	rebirth = { volume = 0.75, stand = "prestige", spread = 0 }, -- the whole of the prestige film
 	eggcrack = { volume = 0.55, stand = "dig", gap = 0.1 },
+	-- Tunnel Dash: her jaws in the earth, and the mole right behind
+	burrow = { volume = 0.45, stand = "dig", gap = 0.2, spread = 0.12 },
+	rumble = { volume = 0.6, stand = "alarm", speed = 1.2, gap = 2 },
 	egghatch = { volume = 0.7, stand = "queen", spread = 0 },
 }
 local FALLBACK = PING -- if a client ever stops shipping one of the others
@@ -158,9 +161,13 @@ local battleUntil = 0
 
 ---------------------------------------------------------------- effects
 
-local SHEETS = { "effects_new", "effects_more" } -- the newer files, each with effects of its own
-local maps: { [string]: { [string]: { number } } } =
-	{ effects = Map.effects, effects_more = Map.effects_more, effects_new = Map.effects_new }
+local SHEETS = { "effects_new", "effects_more", "effects_tunnel" } -- the newer files, each with effects of its own
+local maps: { [string]: { [string]: { number } } } = {
+	effects = Map.effects,
+	effects_more = Map.effects_more,
+	effects_new = Map.effects_new,
+	effects_tunnel = Map.effects_tunnel,
+}
 local here: { [string]: boolean } = {} -- names from SoundIds whose file has loaded
 
 -- What to play for a clip right now: a slice of a file or one of Roblox's own, and how fast.

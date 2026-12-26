@@ -56,7 +56,7 @@ return {
 				seen[id] = id > 0 or nil
 			end
 		end
-		t.eq(files, 20)
+		t.eq(files, 21)
 		for name in { effects = 1, music_day1 = 1, music_battle = 1, ambience_meadow = 1 } do
 			t.ok(Ids[name] > 0, name)
 		end
@@ -86,7 +86,7 @@ return {
 			local borrowed = clips:match("\n\t" .. name .. ' = {[^\n]-slice = "(%w+)"')
 			local more = clips:match("\n\t" .. name .. ' = {[^\n]-stand = "(%w+)"')
 			local slice = if more
-				then Map.effects_new[name] or Map.effects_more[name]
+				then Map.effects_new[name] or Map.effects_more[name] or Map.effects_tunnel[name]
 				else Map.effects[borrowed or name]
 			t.ok(slice, name .. " is not in its file")
 			local seen = 0

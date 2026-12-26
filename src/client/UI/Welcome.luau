@@ -258,9 +258,11 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	local tall = notesAt + #notes * (NOTE + 6)
 
 	local trove = Trove.new()
-	local body, footer, close =
-		Popups.dialog(layer, "Welcome back!", "gift", tall, onClosed, { width = width })
-	local ink = Art.paper(body, "Legendary", Vector2.new(0.5, 0.22), 0.012)
+	local body, footer, close, ink = Popups.dialog(layer, "Welcome back!", "gift", tall, onClosed, {
+		width = width,
+		at = Vector2.new(0.5, 0.22),
+		spin = 0.012,
+	})
 	local name = (Players.LocalPlayer :: Player).DisplayName
 	Ui.fit(
 		if summary.seconds < 60

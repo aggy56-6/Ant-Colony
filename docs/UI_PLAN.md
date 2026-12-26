@@ -23,6 +23,12 @@ On phones a window fills the screen and the main screen hides behind it.
 - Rewards have an order: what somebody comes back for is large (days 2, 4 and 7), the rest is quiet.
 - No boxes in boxes. A name needs no plate and a number no pill.
 
+## The main screen
+- No bars from edge to edge: each group is a small card of its own (`HudParts.card`, a dark rim round earth or the dark tone of what it is about) and the yard shows between them.
+- Top: wallet, Buy / My Mound / Sell with the goal under them, goods, leaderboard. Left edge: the menus, one column, on a phone two that end over the thumbstick. Right edge: More Land, Auto Sell, Auto Collect on top of each other. Bottom: counts, tools and buildings, Attack, Run.
+- `HudParts.measure()` says how far the cards reach (`ceiling`, `ground`); lessons and notices keep clear of that.
+- Over a window the lesson's goal and "Later" stand beside the card, not on the window's tabs. Its blocks have a light outline within a dark one.
+
 ## Exceptions the owner asked for
 - The skill tree keeps its own worlds, bright colours and moving backgrounds.
 - Places on the map of the yard are circles.
@@ -34,6 +40,6 @@ On phones a window fills the screen and the main screen hides behind it.
 - Roblox does not clip what is turned (`Rotation`). Earth, letters and most marks are turned: never in a scrolling list (`Marks.straight`).
 
 ## Motion
-Buttons grow a little under the pointer and sink when pressed, cards arrive one after another, money rolls up. The main screen is alive: what can be claimed rattles, ants walk along the ground, and marks move under the pointer. `UI/Motion` runs all of it, stops for `ReducedMotionEnabled` and rests while something is out of sight.
+Buttons grow a little under the pointer and sink when pressed, cards arrive one after another, money rolls up. The main screen is alive: what can be claimed rattles, ants walk over the card with the counts, and marks move under the pointer. `UI/Motion` runs all of it, stops for `ReducedMotionEnabled` and rests while something is out of sight.
 
 `lune run tools/preview/ui/shots .out/film.json "^film" 1920x1080` exports a short film of the motion, one shot per frame.

@@ -183,13 +183,28 @@ function Stock.betterDue(data: Types.PlayerState): number?
 		)
 end
 
+-- How far one restock brings a wish for this building: more, the closer the player is to paying for it. What it has
+-- come already stays, also when the Sugar is spent on something else.
+function Stock.wishPace(data: Types.PlayerState, def: Types.BuildingDef): number
+	local pace = Rarity.wishPace
+	local missing = def.cost / math.max(1, data.sugar + Economy.hourly(data, {}))
+	local close = 1 - math.clamp(math.log(math.max(1, missing)) / math.log(pace.far), 0, 1)
+	return 1 + (pace.most - 1) * close
+end
+
+-- Restocks until a wish for this building comes true, from nothing or after it has come `since`.
+function Stock.wishLength(data: Types.PlayerState, def: Types.BuildingDef, since: number?): number
+	local left = length(def.rarity, data.shop.tier) - (since or 0)
+	return math.max(1, math.ceil(left / Stock.wishPace(data, def) - 1e-6))
+end
+
 -- The same for the building wished for.
-function Stock.wishDue(data: Types.Profile): number?
+function Stock.wishDue(data: Types.PlayerState): number?
 	local def = if data.shop.wish then Buildings.byId[data.shop.wish] else nil
 	if not def or not Stock.wishable(data, def) then
 		return nil
 	end
-	return math.max(1, length(def.rarity, data.shop.tier) - data.shop.wishSince)
+	return Stock.wishLength(data, def, data.shop.wishSince)
 end
 
 -- Commons are always there.
@@ -256,7 +271,7 @@ function Stock.restock(
 	local wish = if shop.wish then Buildings.byId[shop.wish] else nil
 	local wishDue = Stock.wishDue(data)
 	if wish and wishDue and not here[wish.id] then
-		wishSince += steps
+		wishSince += steps * Stock.wishPace(data, wish)
 		if wishDue <= steps then
 			add(wish)
 		end
