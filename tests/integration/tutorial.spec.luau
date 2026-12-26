@@ -382,10 +382,10 @@ return {
 			t.eq(hud[name].Visible, true, name)
 		end
 		t.eq(hud.Message.Visible, false, "Message waits")
-		t.eq(menus(), "Shop Quests")
-		w.colony:set({ "claims", "goal_foragers_4" }, true)
+		t.eq(menus(), "Shop Quests Skills", "the first goal is about a skill")
+		w.colony:set({ "claims", "goal_learn_1" }, true)
 		w.h:advance(0.6)
-		t.eq(menus(), "Shop Quests Skills Prestige", "which the next goal is about, and what it is all for")
+		t.eq(menus(), "Shop Quests Skills Prestige", "what it is all for")
 		w.colony:set({ "stats", "play" }, 720)
 		w.h:advance(0.6)
 		t.eq(menus(), "Shop Quests Skills Prestige")
@@ -441,18 +441,9 @@ return {
 		local Goals = h:shared("Config/Goals")
 		local first = Goals.current(data)
 		t.eq(h:request(w.player, "ClaimGoal", first.id), false, "not there yet")
-		for i = 1, 4 do
-			w.colony:set({ "buildings", "g" .. i }, {
-				id = "crumb_pile",
-				x = 16 + i * 5,
-				z = 16,
-				rot = 0,
-				built = true,
-				stored = 0,
-				lastTick = 0,
-				worker = false,
-			})
-		end
+		t.eq(first.id, "learn_1", "something that can be paid for right away")
+		t.ok(data.sugar >= h:shared("Config/Research").byId.forage_1.cost)
+		w.colony:set({ "stats", "research" }, 1)
 		h:advance(1)
 		t.eq(h:request(w.player, "ClaimGoal", Goals.list[2].id), false, "one at a time")
 		h:advance(1)

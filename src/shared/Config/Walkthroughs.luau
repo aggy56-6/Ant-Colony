@@ -471,7 +471,7 @@ local skills: Walk = {
 	why = "Your ants can learn! A skill makes your colony better for ever.",
 	icon = "research",
 	ready = function(l)
-		return l.met >= 10
+		return l.met >= 9 -- right after the tutorial: it is the first goal
 			and next(l.me.research.done) == nil
 			and next(l.me.research.active) == nil
 			and l.me.sugar >= Research.byId.forage_1.cost

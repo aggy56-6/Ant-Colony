@@ -51,6 +51,17 @@ end
 
 local startLand = #Game.START_CHUNKS
 local list: { Goal } = {
+	{ -- the first one can be paid for right after the tutorial
+		id = "learn_1",
+		text = "Learn a skill",
+		why = "It makes your ants better!",
+		icon = "research",
+		open = "research",
+		walk = "skills",
+		need = 1,
+		amber = 10,
+		have = stat("research"),
+	},
 	{
 		id = "foragers_4",
 		text = "Build 4 foragers",
@@ -72,17 +83,6 @@ local list: { Goal } = {
 		need = Minigames.POWER,
 		amber = 10,
 		have = Minigames.power,
-	},
-	{
-		id = "learn_1",
-		text = "Learn a skill",
-		why = "It makes your ants better!",
-		icon = "research",
-		open = "research",
-		walk = "skills",
-		need = 1,
-		amber = 5,
-		have = stat("research"),
 	},
 	{
 		id = "uncommon",

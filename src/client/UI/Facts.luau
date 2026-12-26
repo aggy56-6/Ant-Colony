@@ -964,8 +964,8 @@ export type Step = {
 -- or time does, for who goes another way.
 Facts.WHOLE = 12
 local MEET: { { goal: string, played: number } } = { -- the goal is claimed, or this many seconds are played
-	{ goal = "foragers_4", played = 360 },
-	{ goal = "learn_1", played = 540 },
+	{ goal = "learn_1", played = 360 },
+	{ goal = "foragers_4", played = 540 },
 	{ goal = "uncommon", played = 720 },
 }
 function Facts.met(me: Types.PlayerState): number
