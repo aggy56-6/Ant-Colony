@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Tips = require(ReplicatedStorage.Shared.Config.Tips)
 local Bridge = require(script.Parent.Parent.Bridge)
 local Icons = require(script.Parent.Icons)
+local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -116,8 +117,8 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 	local size = tall - 16
 	local text = Ui.fit((tip.text :: any)[kind], 24, {
 		Name = "Words",
-		Position = UDim2.fromOffset(size + 26, 7),
-		Size = UDim2.new(1, -size - 72, 1, -14),
+		Position = UDim2.fromOffset(size + 32, 7),
+		Size = UDim2.new(1, -size - 78, 1, -14),
 		TextWrapped = true,
 		ZIndex = 3,
 	})
@@ -135,7 +136,18 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 		Name = "Plate",
 		Size = UDim2.fromScale(1, 1),
 		Parent = body,
-	}, { Ui.slab(Theme.ink, 7) :: any, picture, text, cross })
+	}, {
+		Ui.slab(Theme.ink, 7) :: any,
+		-- the hole its picture stands in, in the colour of what the tip is about
+		Ui.slab(Theme.tones[Marks.tone(Marks.of(tip.icon) or "more")].lip, 5, {
+			Name = "Den",
+			Position = UDim2.fromOffset(5, 5),
+			Size = UDim2.fromOffset(size + 14, tall - 10),
+		}),
+		picture,
+		text,
+		cross,
+	})
 	root.Parent = layer
 	Motion.arrive(root, Vector2.new(0, 120))
 	local spring = Motion.spring(root, 1, 2.8, 0.5, function(value)

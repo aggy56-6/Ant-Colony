@@ -31,9 +31,9 @@ end
 local function general(ctx: Window.Context)
 	local rowHeight = math.max(View.touch + 20, math.floor((ctx.height - 8) / 5) - 12)
 	local listing = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 14), Ui.pad(4, 6, 6, 4) })
-	local left = 20
+	local left = rowHeight + 14
 	local order = 0
-	local function row(title: string, hint: string, room: number): Frame
+	local function row(icon: string, title: string, hint: string, room: number): Frame
 		order += 1
 		return Ui.card({
 			LayoutOrder = order,
@@ -41,6 +41,7 @@ local function general(ctx: Window.Context)
 			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		}, {
+			Art.hole(icon, rowHeight, rowHeight) :: GuiObject,
 			Ui.fit(title, 28, {
 				Position = UDim2.new(0, left, 0.5, -31),
 				Size = UDim2.new(1, -left - room, 0, 32),
@@ -52,9 +53,9 @@ local function general(ctx: Window.Context)
 			}),
 		})
 	end
-	local function volume(key: string, title: string, hint: string)
+	local function volume(key: string, icon: string, title: string, hint: string)
 		local room = View.touch * 2 + 270
-		local card = row(title, hint, room)
+		local card = row(icon, title, hint, room)
 		local level = Art.meter(Theme.light, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(1, -room / 2, 0.5, -4),
@@ -86,8 +87,8 @@ local function general(ctx: Window.Context)
 			level.set(value, if value > 0 then string.format("%d%%", math.round(value * 100)) else "Off")
 		end)
 	end
-	local function switch(key: string, title: string, hint: string)
-		local card = row(title, hint, 160)
+	local function switch(key: string, icon: string, title: string, hint: string)
+		local card = row(icon, title, hint, 160)
 		local toggle = Ui.toggle(current(key), {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -20, 0.5, 0),
@@ -101,7 +102,7 @@ local function general(ctx: Window.Context)
 	end
 	if State.me.derived.admin then
 		order += 1
-		Ui.button("Owner console", "bark", {
+		local console = Ui.button("Owner console", "bark", {
 			Name = "Owner",
 			LayoutOrder = order,
 			Size = UDim2.new(1, -8, 0, View.touch + 6),
@@ -110,14 +111,15 @@ local function general(ctx: Window.Context)
 		}, function()
 			Bridge.open:Fire("admin")
 		end)
+		Art.face(console, "queens", nil, View.touch - 12)
 	end
-	volume("music", "Music", "Cheerful little tunes")
-	volume("sfx", "Sounds", "Bites, clicks and birdsong")
-	switch("lowDetail", "Low detail", "Smoother on older phones")
-	switch("showHealth", "Health bars", "Over soldiers and bosses")
-	switch("notifications", "News", "Small messages on top")
-	switch("tips", "Show tips", "Handy tricks, one now and then")
-	switch("offers", "Suggest passes", "A small card, now and then")
+	volume("music", "music", "Music", "Cheerful little tunes")
+	volume("sfx", "sound", "Sounds", "Bites, clicks and birdsong")
+	switch("lowDetail", "speed", "Low detail", "Smoother on older phones")
+	switch("showHealth", "heart", "Health bars", "Over soldiers and bosses")
+	switch("notifications", "calendar", "News", "Small messages on top")
+	switch("tips", "book", "Show tips", "Handy tricks, one now and then")
+	switch("offers", "gift", "Suggest passes", "A small card, now and then")
 end
 
 local function identity(ctx: Window.Context)
@@ -313,11 +315,16 @@ local function tips(ctx: Window.Context)
 			{ Name = tip.id, LayoutOrder = i, BackgroundColor3 = Art.earth, Parent = listing },
 			{
 				Ui.stroke(4),
+				Ui.frame({
+					Name = "Hole",
+					Size = UDim2.new(0, 78, 1, 0),
+					BackgroundColor3 = Theme.tones[({ "leaf", "dew", "plum", "honey" })[(i - 1) % 4 + 1]].lip,
+				}),
 				TipCard.picture(tip, kind, 56, false, { Position = UDim2.fromOffset(12, 13) }),
 				Ui.fit((tip.text :: any)[kind], 23, {
 					Name = "Words",
-					Position = UDim2.fromOffset(80, 8),
-					Size = UDim2.new(1, -132, 1, -16),
+					Position = UDim2.fromOffset(90, 8),
+					Size = UDim2.new(1, -142, 1, -16),
 					TextWrapped = true,
 				}),
 				tick,
@@ -357,9 +364,10 @@ local function help(ctx: Window.Context)
 			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Art.earth, Parent = body },
 			{
 				Ui.stroke(4),
+				Art.hole(walk.icon, tall, tall),
 				Ui.fit(walk.ask, 25, {
-					Position = UDim2.fromOffset(18, 8),
-					Size = UDim2.new(1, -36, 1, -16),
+					Position = UDim2.fromOffset(tall + 12, 8),
+					Size = UDim2.new(1, -tall - 24, 1, -16),
 					TextWrapped = true,
 				}),
 			} :: { any }

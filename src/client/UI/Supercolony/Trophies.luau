@@ -38,10 +38,11 @@ end
 
 -- The count, the way to the next member limit and the place in the rankings. Returns what keeps the last line current.
 local function head(ctx: Window.Context, doc: Types.Supercolony, page: Frame, height: number): () -> ()
-	local left, right = 20, 200
+	local left, right = height + 14, 200
 	local card = Art.banner({ width = ctx.width - 10, height = height })
 	card.Position = UDim2.fromOffset(5, 5)
 	card.Parent = page
+	Art.hole("trophy", height, height, nil, { ZIndex = 4, Parent = card })
 	Ui.fit(`{Format.commas(doc.trophies)} trophies`, 34, {
 		Position = UDim2.fromOffset(left, 8),
 		Size = UDim2.new(0.5, -left, 0, 40),
@@ -78,7 +79,7 @@ local function head(ctx: Window.Context, doc: Types.Supercolony, page: Frame, he
 		Parent = card,
 	}, function()
 		ctx.select("find")
-	end)
+	end).setTint("plum")
 	return function()
 		local n = pending()
 		note.Text = if n > 0
@@ -90,9 +91,16 @@ end
 
 local function facts(list: { Config.Fact }, y: number, parent: Instance)
 	for i, fact in list do
+		Art.hole(
+			fact.icon,
+			28,
+			28,
+			nil,
+			{ Position = UDim2.fromOffset(12, y + 2 + (i - 1) * FACT), Parent = parent }
+		)
 		Ui.fit(fact.text, 22, {
-			Position = UDim2.fromOffset(18, y + 2 + (i - 1) * FACT),
-			Size = UDim2.new(1, -36, 0, 28),
+			Position = UDim2.fromOffset(48, y + 2 + (i - 1) * FACT),
+			Size = UDim2.new(1, -60, 0, 28),
 			TextColor3 = Theme.textDim,
 			Parent = parent,
 		})
@@ -110,7 +118,7 @@ local function ways(page: Frame, y: number, width: number)
 		Size = UDim2.new(0, width, 1, -y - SECTION),
 		Parent = page,
 	}, { Ui.list("y", 14), Ui.pad(5, 14, 8, 5) })
-	local function card(order: number, title: string, list: { Config.Fact })
+	local function card(order: number, icon: string, title: string, list: { Config.Fact })
 		local tall = 58 + #list * FACT
 		local plate = Ui.card({
 			LayoutOrder = order,
@@ -118,23 +126,24 @@ local function ways(page: Frame, y: number, width: number)
 			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		})
+		Art.hole(icon, 44, 44, nil, { Parent = plate })
 		Ui.fit(title, 27, {
-			Position = UDim2.fromOffset(18, 9),
-			Size = UDim2.new(1, -36, 0, 34),
+			Position = UDim2.fromOffset(56, 5),
+			Size = UDim2.new(1, -68, 0, 34),
 			Parent = plate,
 		})
 		facts(list, 50, plate)
 	end
 	for i, way in Config.ways do
-		card(i, way.title, way.facts)
+		card(i, way.icon, way.title, way.facts)
 	end
-	card(100, "What they are for", Config.uses)
+	card(100, "gift", "What they are for", Config.uses)
 end
 
 -- One thing to win trophies from: a bar for what is left today, or a note why there is nothing right now.
 type Entry = {
 	id: string,
-	picture: (() -> GuiObject)?,
+	picture: (tall: number) -> GuiObject,
 	title: string,
 	left: number,
 	cap: number,
@@ -149,7 +158,7 @@ local function entries(): { Entry }
 		local open = rival.left > 0 and not rival.ally and not rival.parted and not rival.safe
 		table.insert(out, {
 			id = rival.id,
-			picture = function()
+			picture = function(_)
 				return Common.crest(rival.color, rival.emblem, View.touch + 2)
 			end,
 			title = `[{rival.tag}] {rival.name}`,
@@ -182,6 +191,9 @@ local function entries(): { Entry }
 		local pay = if live then Logic.bossPay(live.unit) else 0
 		table.insert(out, {
 			id = way.id,
+			picture = function(tall)
+				return Art.hole(way.icon, tall, tall)
+			end,
 			title = if live then live.name else way.title,
 			left = left,
 			cap = Config.EXTRA_CAP,
@@ -227,7 +239,7 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 
 	local rows: { [string]: Row } = {}
 	local function add(entry: Entry, key: string): Row
-		local textLeft = if entry.picture then rowHeight + 4 else 18
+		local textLeft = rowHeight + 10
 		local room = textLeft + (if entry.go then 148 else 18)
 		local tall = math.max(32, Ui.room(entry.title, rowWidth - room)) -- a second line for long names
 		local bar = Art.meter(Theme.light, {
@@ -240,7 +252,7 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 			nil,
 			rowWidth,
 			rowHeight,
-			if entry.picture then entry.picture() else Ui.frame(),
+			entry.picture(rowHeight),
 			{ Name = entry.id, Parent = listing },
 			{
 				Ui.fit(entry.title, 26, {

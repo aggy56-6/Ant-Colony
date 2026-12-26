@@ -139,6 +139,10 @@ local function tab(id: string, label: string, icon: string): Window.Tab
 				return `{done}/{all}`
 			end,
 		},
+		done = function()
+			local done, all = Nest.count(id)
+			return done / math.max(all, 1)
+		end,
 	}
 end
 

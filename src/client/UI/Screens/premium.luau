@@ -244,9 +244,12 @@ local function boosts(ctx: Window.Context, list: Instance)
 		card.root.Parent = top
 		ctx.tick(function()
 			local endsAt = State.me.boosts[boost.key]
+			local left = if endsAt then math.max(0, endsAt - Clock.now()) else 0
 			card.setFloor(
-				if endsAt then `Running, {Format.time(math.max(0, endsAt - Clock.now()))} left` else nil
+				if endsAt then `Running, {Format.time(left)} left` else nil,
+				if endsAt then "clock" else nil
 			)
+			card.setProgress(if endsAt then left / 3600 else nil)
 		end)
 		for n, choice in { { "15", "15 min" }, { "60", "1 hour" } } do
 			Store.button(Store.product(`boost_{boost.key}_{choice[1]}`), {
@@ -292,25 +295,21 @@ end
 
 -- Points at the quests, for whoever would rather play for Amber.
 local function earn(ctx: Window.Context, height: number)
-	local row = Ui.frame({
+	local row = Cards.strip("quests", Theme.tones.leaf.lip, height, {
 		Name = "Free",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, height),
+		Position = UDim2.new(0, 2, 1, 0),
+		Size = UDim2.new(1, -4, 0, height),
 		Parent = ctx.body,
-	}, {
-		Ui.fit("Free Amber: quests, challenges and the ant mound!", 24, {
-			Position = UDim2.fromOffset(4, 0),
-			Size = UDim2.new(1, -190, 1, 0),
-			TextColor3 = Theme.tones.honey.light,
-		}),
-	})
+	}, 25)
+	row.label.Text = "Free Amber: quests, challenges and the ant mound!"
+	row.label.Size = UDim2.new(1, -height - 210, 1, -6)
 	Ui.button("Quests", "dew", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.fromOffset(170, height),
+		Position = UDim2.new(1, -6, 0.5, 0),
+		Size = UDim2.fromOffset(170, height - 8),
 		TextSize = 26,
-		Parent = row,
+		Parent = row.root,
 	}, function()
 		Bridge.open:Fire("quests", "hourly")
 	end)

@@ -232,6 +232,7 @@ export type Button = {
 	face: Frame,
 	setText: (string) -> (),
 	setTone: (string) -> (),
+	setTint: (string, boolean?) -> (), -- a dark one in the colour (Theme.tones) of what it is about; or a vivid one
 	setEnabled: (boolean) -> (), -- greyed and inert
 	setBusy: (boolean) -> (), -- inert while a request is in flight
 	shake: () -> (), -- "no"
@@ -390,6 +391,7 @@ function Ui.button(
 	end
 	local button = {} :: Button
 	local enabled, busy, currentTone = true, false, toneName
+	local tint: { face: Color3, lip: Color3, text: Color3 }? = nil
 	local LIP, CUT = 6, 5
 
 	local lip = Ui.slab(Theme.ink, CUT, { Name = "Lip" })
@@ -429,6 +431,9 @@ function Ui.button(
 	local function paint()
 		local printed = currentTone == "print" or currentTone == "paper" or Theme.prints[currentTone] ~= nil
 		local t = Theme.buttons[if enabled then currentTone elseif printed then "faded" else "stone"]
+		if enabled and tint and (currentTone == "dew" or currentTone == "bark") then
+			t = tint
+		end
 		lip.BackgroundColor3 = t.lip
 		skin.BackgroundColor3 = t.face
 		label.TextColor3 = t.text
@@ -462,6 +467,15 @@ function Ui.button(
 	end
 	function button.setTone(value: string)
 		currentTone = value
+		paint()
+	end
+	function button.setTint(value: string, vivid: boolean?)
+		local tone = Theme.tones[value]
+		tint = {
+			face = if vivid then tone.face else tone.lip,
+			lip = if vivid then tone.lip else tone.lip:Lerp(Theme.ink, 0.5),
+			text = Theme.light,
+		}
 		paint()
 	end
 	function button.setEnabled(value: boolean)

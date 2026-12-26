@@ -21,6 +21,7 @@ local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
 local Marks = require(UI.Marks)
+local Model3D = require(UI.Model3D)
 local Passes = require(UI.Passes)
 local Store = require(UI.Store)
 local Theme = require(UI.Theme)
@@ -40,10 +41,10 @@ local KIND: { [string]: string } = {
 }
 local ROBUX, AUTO = 84, 70 -- widths of the smaller buttons
 local GOAL_REACH = 4 -- a goal may cost this many times what the player holds
-local NEWS = 40 -- the line above the shelves
+local NEWS = 44 -- the line above the shelves
 
 local function codes(ctx: Window.Context)
-	local WIDTH, HEIGHT = math.min(ctx.width, 760), 320
+	local WIDTH, HEIGHT = math.min(ctx.width, 760), 250 + View.touch * 2
 	local LEFT = 280
 	local box = Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -70,6 +71,21 @@ local function codes(ctx: Window.Context)
 			TextYAlignment = Enum.TextYAlignment.Top,
 		}),
 	})
+	for i, prize in { { "sugar", "Uncommon" }, { "amber", "Legendary" } } do -- what they give
+		Ui.frame({
+			Position = UDim2.fromOffset(LEFT + (i - 1) * 124, 138),
+			Size = UDim2.fromOffset(112, 84),
+			Parent = box,
+		}, {
+			Art.den(Cards.tint(prize[2]), 104, 76, 14, { Position = UDim2.fromOffset(4, 4) }) :: any,
+			Icons.view(prize[1], {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -10),
+				Size = UDim2.fromOffset(66, 66),
+				ZIndex = 3,
+			}, 0.04),
+		})
+	end
 	local input = Ui.input("Type it here", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, LEFT + 3, 1, -View.touch - 14),
@@ -209,41 +225,40 @@ end
 
 -- One line above the shelves: when the next great find is sure to come, and the wish.
 local function promises(ctx: Window.Context, row: Frame)
-	local function half(x: number, icon: string, onPress: () -> ()): (Frame, TextLabel)
+	local function half(x: number, icon: string, onPress: () -> ()): Cards.Strip
 		local _, body = Ui.pressable({
 			Position = UDim2.fromScale(x, 0),
 			Size = UDim2.fromScale(0.5, 1),
 			Parent = row,
 		}, onPress)
-		local label = Ui.fit("", 21, {
-			Position = UDim2.fromOffset(38, 3),
-			Size = UDim2.new(1, -46, 1, -6),
-			TextColor3 = Theme.textDim,
-			ZIndex = 2,
-		})
-		local line = Ui.frame({ Size = UDim2.new(1, -Cards.gap, 1, -6), Parent = body }, {
-			Marks.at(icon, 24, {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 7, 0.5, 0),
-				ZIndex = 2,
-			}) :: any,
-			Ui.slab(Theme.soil, 4),
-			label,
-		})
-		return line, label
+		return Cards.strip(icon, Theme.tones.bark.lip, NEWS - 6, {
+			Size = UDim2.new(1, if x > 0 then 0 else -Cards.gap, 0, NEWS - 6),
+			Parent = body,
+		}, 22)
 	end
 
-	-- What is there now wears its own colour; what is still to come stays dark.
-	local function light(line: Frame, label: TextLabel, def: Types.BuildingDef?)
-		(line:FindFirstChild("Slab") :: Frame).BackgroundColor3 = if def
-			then Cards.tint(def.rarity)
-			else Theme.soil
-		label.TextColor3 = if def then Theme.light else Theme.textDim
+	-- What is there now wears its own colour, with its picture; what is still to come a darker shade of it.
+	local function light(
+		strip: Cards.Strip,
+		rarity: string?,
+		def: Types.BuildingDef?,
+		there: boolean,
+		icon: string
+	)
+		local tint = if rarity then Cards.tint(rarity) else Theme.tones.leaf.face
+		local color = if there then tint else Ui.shade(tint, -0.45)
+		strip.color(color)
+		strip.label.TextColor3 = Cards.on(color)
+		strip.picture(if def then def.id else icon, function()
+			return if def
+				then Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.16 })
+				else Icons.view(icon, nil, 0.04)
+		end)
 	end
 	local here: Types.BuildingDef? = nil
 	local rarity: string? = nil
 	local forager = false -- it tells of the better forager
-	local promise, promiseText = half(0, "gift", function()
+	local promise = half(0, "gift", function()
 		if here then
 			ctx.select(tabOf(here))
 		elseif forager then
@@ -255,7 +270,7 @@ local function promises(ctx: Window.Context, row: Frame)
 			)
 		end
 	end)
-	local wishLine, wishText = half(0.5, "crown", function()
+	local wished = half(0.5, "queens", function()
 		local wish = if State.me.shop.wish then Buildings.byId[State.me.shop.wish] else nil
 		if wish then
 			ctx.select(tabOf(wish))
@@ -275,26 +290,32 @@ local function promises(ctx: Window.Context, row: Frame)
 		here = if rarity then onShelf(rank) else nil
 		local better = if here then nil else Stock.betterDue(me)
 		forager = better ~= nil and (due == nil or better <= due)
-		promise.Visible = rarity ~= nil or forager
+		promise.root.Visible = rarity ~= nil or forager
 		if forager and better then
-			light(promise, promiseText, nil)
-			promiseText.Text = `Better forager in {Format.time(Stock.wait(me, better, now))}`
+			light(promise, nil, nil, false, "gift")
+			promise.label.Text = `Better forager in {Format.time(Stock.wait(me, better, now))}`
 		elseif rarity and due then
-			light(promise, promiseText, here)
-			promiseText.Text = if here
+			light(promise, if here then here.rarity else rarity, here, here ~= nil, "gift")
+			promise.label.Text = if here
 				then `{here.rarity} is here: {here.name}!`
 				else `{rarity} for sure in {Format.time(Stock.wait(me, due, now))}`
 		end
 		local wish = if me.shop.wish then Buildings.byId[me.shop.wish] else nil
 		local wishDue = Stock.wishDue(me)
 		if wish and (stockOf(wish.id) or 0) > 0 then
-			wishText.Text = `{wish.name} is here now!`
+			wished.label.Text = `{wish.name} is here now!`
 		elseif wish and wishDue then
-			wishText.Text = `Wish: {wish.name} in {Format.time(Stock.wait(me, wishDue, now))}`
+			wished.label.Text = `Wish: {wish.name} in {Format.time(Stock.wait(me, wishDue, now))}`
 		else
-			wishText.Text = "Make a wish!"
+			wished.label.Text = "Make a wish!"
 		end
-		light(wishLine, wishText, if wish and (stockOf(wish.id) or 0) > 0 then wish else nil)
+		light(
+			wished,
+			if wish then wish.rarity else "Epic",
+			wish,
+			wish ~= nil and (stockOf(wish.id) or 0) > 0,
+			"queens"
+		)
 	end)
 end
 
@@ -314,42 +335,49 @@ local function header(ctx: Window.Context)
 		Size = UDim2.fromOffset(500, HIGH),
 		Parent = ctx.body,
 	}, { Ui.list("x", 6) })
-	local fill = Ui.frame({
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 5, 1, -2),
-		BackgroundColor3 = Theme.amber,
-		ZIndex = 2,
-	})
-	local clock = Ui.fit("", 21, {
-		Position = UDim2.fromOffset(8, 1),
-		Size = UDim2.new(1, -16, 1, -8),
-		TextColor3 = Theme.light,
-		TextXAlignment = Enum.TextXAlignment.Center,
-	})
-	Ui.frame({
+	local clock = Cards.strip("clock", Theme.tones.dew.lip, 40, {
 		LayoutOrder = 1,
-		Size = UDim2.fromOffset(if View.compact then 216 else 206, 38),
+		Size = UDim2.fromOffset(if View.compact then 238 else 222, 40),
 		Parent = row,
-	}, { Ui.slab(Theme.ink, 5) :: any, clock, fill })
+	})
 	ctx.tick(function()
 		local left = State.me.shop.restockAt - Clock.now()
-		clock.Text = `New stock in {Format.time(left)}`
-		fill.Size = UDim2.new(math.clamp(1 - left / Game.SHOP_RESTOCK, 0, 1), -10, 0, 4)
+		clock.label.Text = `New stock in {Format.time(left)}`
+		clock.fill(1 - left / Game.SHOP_RESTOCK)
 	end)
-	local amounts: { [boolean]: Ui.Button } = {}
+	-- One acorn or a chest full of them; the chosen one is lit.
+	local paints: { () -> () } = {}
 	local function paint()
-		amounts[false].setTone(if bulk then "dew" else "honey")
-		amounts[true].setTone(if bulk then "honey" else "dew")
+		for _, fn in paints do
+			fn()
+		end
 	end
-	for i, choice in { { "x1", false }, { "Max", true } } :: { { any } } do
-		amounts[choice[2]] = Ui.button(choice[1], "dew", {
+	for i, choice in { { "x1", false, "stash" }, { "Max", true, "chest" } } :: { { any } } do
+		local size = if View.compact then 28 else 22
+		local _, body = Ui.pressable({
+			Name = choice[1],
 			LayoutOrder = i + 1,
-			Size = UDim2.fromOffset(if View.compact then 78 else 58, HIGH),
-			TextSize = 22,
+			Size = UDim2.fromOffset((if View.compact then 60 else 46) + i * 12, HIGH),
 			Parent = row,
 		}, function()
 			bulk = choice[2]
 			paint()
+		end)
+		local slab = Ui.slab(Theme.soil, 5)
+		slab.Parent = body
+		local label = Ui.fit(choice[1], 23, {
+			Position = UDim2.fromOffset(size + 8, 3),
+			Size = UDim2.new(1, -size - 11, 1, -6),
+			Parent = body,
+		})
+		local at = { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Parent = body }
+		local dark = Marks.at(choice[3], size, at, { Theme.ink, Theme.tones.leaf.light, Theme.clay })
+		local light = Marks.at(choice[3], size, at, { Theme.light, Theme.tones.leaf.lip, Theme.amber })
+		table.insert(paints, function()
+			local on = bulk == choice[2]
+			slab.BackgroundColor3 = if on then Theme.tones.leaf.light else Theme.tones.leaf.lip
+			label.TextColor3 = if on then Theme.ink else Theme.light
+			dark.Visible, light.Visible = on, not on
 		end)
 	end
 	paint()
@@ -368,13 +396,14 @@ local function department(ctx: Window.Context)
 	if not beginner then -- one thing at a time for them
 		promises(ctx, news)
 	elseif about then
-		Ui.fit(about.role, 22, {
-			Name = "Role",
-			Position = UDim2.fromOffset(4, 3),
-			Size = UDim2.new(1, -8, 1, -6),
-			TextColor3 = Theme.textDim,
-			Parent = news,
-		})
+		local role = Cards.strip(
+			about.icon,
+			Theme.tones[about.tone].lip,
+			NEWS - 6,
+			{ Name = "Role", Parent = news },
+			23
+		)
+		role.label.Text = about.role
 	end
 
 	local defs: { Types.BuildingDef } = {}

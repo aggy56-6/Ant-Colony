@@ -19,6 +19,17 @@ local View = require(UI.View)
 local Window = require(UI.Window)
 local Common = require(script.Parent.Common)
 
+local KINDS: { [string]: string } = {
+	kill = "mandibles",
+	build = "shovel",
+	research = "research",
+	donate = "sugar",
+	craft = "craft",
+	capture = "flag",
+	play = "clock",
+	bossDamage = "event",
+}
+
 -- Returns the line under the bar, which counts down.
 local function chest(
 	page: Frame,
@@ -28,10 +39,11 @@ local function chest(
 	blocked: string?
 ): TextLabel
 	local xp = math.min(Logic.xp(doc, Clock.now()), Config.CHEST_XP)
-	local left = 20
+	local left = height + 14
 	local card = Art.banner({ width = width - 10, height = height })
 	card.Position = UDim2.fromOffset(5, 5)
 	card.Parent = page
+	Art.hole("gift", height, height, nil, { ZIndex = 4, Parent = card })
 	Ui.fit(`Weekly chest: {Config.CHEST_AMBER} Amber each`, 30, {
 		Position = UDim2.fromOffset(left, 8),
 		Size = UDim2.new(1, -left - 200, 0, 36),
@@ -83,7 +95,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number, top: num
 			return if quest.metric == "play" then `{math.floor(n / 360) / 10} hours` else Format.short(n)
 		end
 		local target = amount(quest.target)
-		local left = 20
+		local left = rowHeight + 14
 		local bar = Art.meter(if done then Theme.soilLight else Theme.light, {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, left, 1, -12),
@@ -96,6 +108,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number, top: num
 			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		}, {
+			Art.hole(KINDS[quest.metric] or "quests", rowHeight, rowHeight, if done then "stone" else nil) :: GuiObject,
 			Ui.fit(string.format(quest.text, target), 26, {
 				Position = UDim2.fromOffset(left, 7),
 				Size = UDim2.new(1, -left - 360, 0, 31),

@@ -28,10 +28,11 @@ local STRENGTHS = { 0, 100, 500, 2500, 10000, 50000, 250000, 1000000 }
 local HEAD = 110
 local GAP = 14
 
-local function heading(text: string, parent: Instance)
+local function heading(icon: string, tone: string, text: string, parent: Instance)
+	Art.hole(icon, 40, 40, tone, { Parent = parent })
 	Ui.fit(text, 29, {
-		Position = UDim2.fromOffset(18, 10),
-		Size = UDim2.new(1, -36, 0, 32),
+		Position = UDim2.fromOffset(54, 5),
+		Size = UDim2.new(1, -72, 0, 32),
 		TextColor3 = Theme.amber,
 		Parent = parent,
 	})
@@ -100,7 +101,7 @@ end
 
 -- Returns what keeps the numbers current.
 local function funds(doc: Types.Supercolony, card: Frame): () -> ()
-	heading("Shared Sugar", card)
+	heading("stash", "bark", "Shared Sugar", card)
 	Marks.at("sugar", 46, { Position = UDim2.fromOffset(18, 52), Parent = card })
 	Ui.fit(Format.short(doc.funds), 46, {
 		Position = UDim2.fromOffset(78, 50),
@@ -132,6 +133,7 @@ local function funds(doc: Types.Supercolony, card: Frame): () -> ()
 				Bridge.toast:Fire("good", `Donated {Format.short(amount)} Sugar. Thank you!`)
 			end, "DonateToSupercolony", amount)
 		end)
+		gives[i].setTint("dew")
 	end
 	return function()
 		local onTheWay = 0
@@ -153,16 +155,21 @@ local function door(doc: Types.Supercolony, card: Frame)
 	local matriarch = Common.rank() == 3
 	local tall = if View.compact then 67 else View.touch
 	local second = 46 + tall + 6
-	heading("Front door", card)
-	local function text(y: number, title: string)
+	heading("home", "leaf", "Front door", card)
+	local function text(y: number, icon: string, title: string)
+		Art.hole(icon, 36, 36, nil, { Position = UDim2.fromOffset(14, y + (tall - 36) / 2), Parent = card })
 		Ui.fit(title, 23, {
-			Position = UDim2.fromOffset(18, y + (tall - 28) / 2),
-			Size = UDim2.new(1, -(if matriarch then 210 else 36), 0, 28),
+			Position = UDim2.fromOffset(60, y + (tall - 28) / 2),
+			Size = UDim2.new(1, -(if matriarch then 240 else 74), 0, 28),
 			Parent = card,
 		})
 	end
-	text(46, if doc.open then "Open to everyone" else "The council lets people in")
-	text(second, `Strength {Format.short(doc.minStrength)} or more`)
+	text(
+		46,
+		if doc.open then "allies" else "lock",
+		if doc.open then "Open to everyone" else "The council lets people in"
+	)
+	text(second, "soldier", `Strength {Format.short(doc.minStrength)} or more`)
 	if matriarch then
 		Ui.toggle(doc.open, {
 			AnchorPoint = Vector2.new(1, 0),
@@ -190,7 +197,7 @@ local function door(doc: Types.Supercolony, card: Frame)
 			end).setEnabled(step ~= nil)
 		end
 	end
-	Common.careful(if Logic.count(doc.members) == 1 then "Disband" else "Leave", "bark", {
+	local leave = Common.careful(if Logic.count(doc.members) == 1 then "Disband" else "Leave", "bark", {
 		-- in the free corner: a phone has no room for it under the last row
 		AnchorPoint = Vector2.new(if View.compact then 0 else 1, 1),
 		Position = if View.compact then UDim2.new(0, 14, 1, -8) else UDim2.new(1, -14, 1, -12),
@@ -199,6 +206,7 @@ local function door(doc: Types.Supercolony, card: Frame)
 	}, function(button)
 		Actions.send(button, nil, "LeaveSupercolony")
 	end)
+	leave.setTint("berry")
 end
 
 ---------------------------------------------------------------- without a supercolony

@@ -13,6 +13,7 @@ local Format = require(Shared.Util.Format)
 local Bridge = require(script.Parent.Parent.Bridge)
 local Art = require(script.Parent.Art)
 local Facts = require(script.Parent.Facts)
+local Icons = require(script.Parent.Icons)
 local Kinds = require(script.Parent.Kinds)
 local Letters = require(script.Parent.Letters)
 local Marks = require(script.Parent.Marks)
@@ -34,6 +35,7 @@ export type Card = {
 	setFloor: (string?, string?) -> (), -- on the dark floor: words and an icon
 	setState: (string?) -> (), -- why it cannot be had: takes the place of the floor's words, and the light goes out
 	setAside: (string?) -> (), -- on a flag at the right of the name, for the card that stands out
+	setProgress: (number?) -> (), -- a line at the foot of the den
 	setWall: (Color3?) -> (), -- a bright wall round the den, for the same and for great finds
 	cheer: (string) -> (), -- jumps and spins, with a word flying up
 }
@@ -151,25 +153,93 @@ function Cards.beside(ctx: Window.Context, rail: boolean, title: string): number
 	return corner + Letters.width(title, 42) + 18 - (if rail then 196 else 24)
 end
 
--- A clock in the sky, between the title and the money.
-function Cards.clock(ctx: Window.Context, rail: boolean, title: string, read: () -> string)
-	local label = Ui.fit("", 21, {
-		Position = UDim2.fromOffset(4, 2),
-		Size = UDim2.new(1, -8, 1, -4),
-		TextColor3 = Theme.light,
-		TextXAlignment = Enum.TextXAlignment.Center,
+export type Strip = {
+	root: Frame,
+	label: TextLabel,
+	color: (Color3) -> (),
+	picture: (string, () -> GuiObject) -> (), -- changes only with the key
+	fill: (number?, Color3?) -> (), -- a line along its foot, 0 to 1
+}
+-- One line that says something: a slab in a colour of its own, its picture in a dark hole at the left, words beside it.
+function Cards.strip(icon: string?, color: Color3, height: number, props: Ui.Props, size: number?): Strip
+	local hole = Ui.frame({
+		Name = "Hole",
+		Position = UDim2.fromOffset(3, 3),
+		Size = UDim2.fromOffset(height + 4, height - 6),
+		BackgroundColor3 = Ui.shade(color, -0.45),
 	})
+	local slab = Ui.slab(color, 5)
+	local label = Ui.fit("", size or 21, {
+		Position = UDim2.fromOffset(height + 14, 2),
+		Size = UDim2.new(1, -height - 20, 1, -6),
+		TextColor3 = Theme.light,
+	})
+	local line = Ui.frame({
+		Name = "Fill",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, height + 12, 1, -2),
+		Size = UDim2.fromOffset(0, 4),
+		BackgroundColor3 = Theme.amber,
+		Visible = false,
+	})
+	local root = Ui.frame({ Name = "Strip", Size = UDim2.new(1, 0, 0, height) }, {
+		slab :: any,
+		hole,
+		label,
+		line,
+	})
+	local shown = ""
+	local strip: Strip = {
+		root = root,
+		label = label,
+		color = function(value)
+			slab.BackgroundColor3 = value
+			hole.BackgroundColor3 = Ui.shade(value, -0.45)
+		end,
+		picture = function(key, make)
+			if key ~= shown then
+				shown = key
+				Ui.clear(hole)
+				Ui.apply(make(), {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromOffset(height, height),
+					ZIndex = 3,
+					Parent = hole,
+				})
+			end
+		end,
+		fill = function(share, ink)
+			line.Visible = share ~= nil
+			local s = math.clamp(share or 0, 0, 1)
+			line.Size = UDim2.new(s, -(height + 18) * s, 0, 4)
+			line.BackgroundColor3 = ink or Theme.amber
+		end,
+	}
+	if icon then
+		strip.picture(icon, function()
+			return Icons.view(icon, nil, 0.04)
+		end)
+	end
+	Ui.apply(root, props)
+	return strip
+end
+
+-- A clock in the sky, between the title and the money. `read` gives its words and how far it is, 0 to 1.
+function Cards.clock(ctx: Window.Context, rail: boolean, title: string, read: () -> (string, number))
 	local left = Cards.beside(ctx, rail, title)
 	local right = ctx.width + 12 - 378
-	Ui.frame({
+	local strip = Cards.strip("clock", Theme.tones.dew.lip, 40, {
 		Name = "Clock",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(right, if View.compact then -79 else -80),
-		Size = UDim2.fromOffset(math.min(214, right - left), 38),
+		Position = UDim2.fromOffset(right, -81),
+		Size = UDim2.fromOffset(math.min(236, right - left), 40),
 		Parent = ctx.body,
-	}, { Ui.slab(Theme.ink, 5) :: any, label })
+	})
 	ctx.tick(function()
-		label.Text = read()
+		local text, share = read()
+		strip.label.Text = text
+		strip.fill(share)
 	end)
 end
 
@@ -340,6 +410,15 @@ function Cards.new(o: Look): Card
 
 	local wall = den:FindFirstChildWhichIsA("UIStroke") :: any
 	local plain = wall.Color
+	local meter = Ui.frame({
+		Name = "Meter",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Theme.amber,
+		Visible = false,
+		ZIndex = 3,
+		Parent = den,
+	})
 	local usual: { string? } = {}
 	local shown = ""
 	local state: string? = nil
@@ -388,6 +467,10 @@ function Cards.new(o: Look): Card
 			aside.Visible, flagText.Text = text ~= nil, text or ""
 			aside.Size = UDim2.fromOffset(wide, FLAG + 9)
 			name.Size = UDim2.new(1, -4 - (if text then wide + 6 else 0), 0, NAME)
+		end,
+		setProgress = function(share: number?)
+			meter.Visible = share ~= nil
+			meter.Size = UDim2.new(math.clamp(share or 0, 0, 1), 0, 0, 5)
 		end,
 		setWall = function(color: Color3?)
 			wall.Color, wall.Thickness = color or plain, if color then WALL + 1 else WALL

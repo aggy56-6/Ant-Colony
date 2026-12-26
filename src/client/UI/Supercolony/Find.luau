@@ -168,7 +168,7 @@ return function(ctx: Window.Context)
 		end
 	end)
 	for i, text in { "Search", "Show best" } do
-		Ui.button(text, "bark", {
+		local button = Ui.button(text, "bark", {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -(2 - i) * 162, 0, 0),
 			Size = UDim2.fromOffset(154, View.touch),
@@ -179,6 +179,8 @@ return function(ctx: Window.Context)
 			end
 			search()
 		end)
+		Art.face(button, if i == 1 then "supercolony" else "trophy", nil, 36)
+			.setTint(if i == 1 then "plum" else "honey")
 	end
 	look(nil)
 	local known = ""

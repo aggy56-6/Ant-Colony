@@ -109,7 +109,7 @@ local function yard(ctx: Window.Context)
 						Bridge.toast:Fire("info", done)
 					end
 				end, name, id)
-			end)
+			end).setTint(if name == "BreakAlly" then "berry" else "leaf")
 		end
 		if sure then
 			Ui.checkbox("Tell them", tell, {
@@ -131,7 +131,7 @@ local function yard(ctx: Window.Context)
 			Ui.button("Break", "bark", at(1), function()
 				ending, tell = id, true
 				paint()
-			end)
+			end).setTint("berry")
 			Ui.button("Send", "leaf", at(2), function()
 				ctx.select("send")
 			end)
@@ -232,6 +232,15 @@ local function send(ctx: Window.Context)
 			target = plot
 			paintTargets()
 		end)
+		local tint = Palette.colony[plot.color or 0] or Palette.neutral
+		Ui.apply(Common.flag(tint, plot.emblem or "leaf", 44), {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 10, 0.5, 0),
+			ZIndex = 4,
+			Parent = buttons[i].face,
+		})
+		buttons[i].label.Position = UDim2.fromOffset(62, 4)
+		buttons[i].label.Size = UDim2.new(1, -70, 1, -8)
 	end
 	paintTargets()
 	local listing = Ui.scroll({

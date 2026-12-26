@@ -6,6 +6,7 @@ local Client = UI.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
+local Game = require(Shared.Config.Game)
 local Economy = require(Shared.Logic.Economy)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
@@ -19,7 +20,10 @@ local Window = require(UI.Window)
 local function build(ctx: Window.Context)
 	Cards.clock(ctx, false, "NIGHT MARKET", function()
 		local market = State.world.nightMarket
-		return `{if market.open then "Closes" else "Opens"} in {Format.time(market.changesAt - Clock.now())}`
+		return `{if market.open then "Closes" else "Opens"} in {Format.time(market.changesAt - Clock.now())}`,
+			1 - (market.changesAt - Clock.now()) / (if market.open
+				then Game.NIGHT_MARKET_OPEN
+				else Game.NIGHT_MARKET_CLOSED)
 	end)
 	-- Every power is a sentence, and it has to be readable on a phone too.
 	local columns = if View.compact then 3 else 4

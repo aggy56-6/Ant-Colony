@@ -35,13 +35,14 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 	for i, perk in Config.perks do
 		local level = doc.research[perk.id] or 0
 		local cost = perk.costs[level + 1]
-		local left = 20
+		local left = rowHeight + 14
 		local card = Ui.card({
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(width - 16, rowHeight),
 			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		}, {
+			Art.hole(perk.icon, rowHeight, rowHeight) :: GuiObject,
 			Ui.fit(perk.name, 28, {
 				Position = UDim2.new(0, left, 0.5, -40),
 				Size = UDim2.new(1, -left - 216, 0, 32),
@@ -65,7 +66,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 				Parent = pips,
 			})
 		end
-		Ui.button(if cost then Format.short(cost) else "Complete", "bark", {
+		local buy = Ui.button(if cost then Format.short(cost) else "Complete", "bark", {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -12, 0.5, 0),
 			Size = UDim2.fromOffset(186, View.touch),
@@ -76,7 +77,9 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 				Bridge.sound:Fire("reward")
 				Bridge.toast:Fire("good", `Everyone learned {perk.name}!`)
 			end, "BuySupercolonyPerk", perk.id, level + 1)
-		end, if cost then Marks.at("sugar", 28) else nil).setEnabled(leads and cost ~= nil)
+		end, if cost then Marks.at("sugar", 28) else nil)
+		buy.setTint("dew")
+		buy.setEnabled(leads and cost ~= nil)
 	end
 end
 

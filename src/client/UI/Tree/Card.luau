@@ -150,7 +150,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 				Size = UDim2.fromOffset(w, 38),
 				Parent = content,
 			}, {
-				Art.sign(icon, 28, { Position = UDim2.fromOffset(4, 5) }) :: GuiObject,
+				Art.hole(icon, 32, 32, nil, { Position = UDim2.fromOffset(2, 3) }) :: GuiObject,
 				Ui.fit(text, 25, {
 					Position = UDim2.fromOffset(40, 3),
 					Size = UDim2.new(1, -44, 0, 32),
@@ -220,6 +220,10 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 						end, "QueueResearch", def.id, true)
 					end
 				)
+				if not both then
+					Art.face(b, "clock", "dew", 40)
+				end
+				b.setTint("dew")
 				b.setEnabled(room)
 				Guide.mark("learn:" .. def.id, b.root)
 				button = b
@@ -237,6 +241,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 						local b = Ui.button("Needs " .. Research.byId[id].name, "bark", props, function()
 							jump(id)
 						end, nil)
+						Art.face(b, "lock", "honey", 40).setTint("bark")
 						button = button or b
 						y += View.touch + 6
 					end

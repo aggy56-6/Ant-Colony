@@ -251,8 +251,10 @@ function Hud.mount(layer: Instance): Hud
 		text: string,
 		share: number,
 		place: string,
+		picture: string,
 		mark: string?
 	): Ui.Button
+		local size = if compact then 34 else 38
 		local own = Ui.button(text, "dew", {
 			LayoutOrder = order,
 			Size = UDim2.new(0, (travelWide - 16) * share, 1, 0),
@@ -266,13 +268,14 @@ function Hud.mount(layer: Instance): Hud
 			Actions.send(button, function()
 				Bridge.sound:Fire("travel")
 			end, "Teleport", place)
-		end)
+		end, Marks.at(picture, size, nil, Marks.held(picture)))
+		own.setTint(Marks.tone(picture))
 		Guide.mark(mark or place, own.root)
 		return own
 	end
-	local buy = travelButton(1, "Buy", 0.27, "shop", "buy")
-	travelButton(2, "My Mound", 0.46, "home")
-	travelButton(3, "Sell", 0.27, "sell")
+	local buy = travelButton(1, "Buy", 0.28, "shop", "shop", "buy")
+	travelButton(2, "My Mound", 0.44, "home", "mound")
+	travelButton(3, "Sell", 0.28, "sell", "sugar")
 
 	local goods = Goods.mount(trove, goodsWide, CEILING - drop)
 	goods.root.AnchorPoint = Vector2.new(if compact then 1 else 0, 0)
@@ -324,7 +327,7 @@ function Hud.mount(layer: Instance): Hud
 		Position = UDim2.new(0, 14, 0.5, 0),
 		ZIndex = 4,
 		Parent = fight.face,
-	}, { Theme.light, Theme.ink, Theme.rust })
+	}, { Theme.light, Theme.ink, Theme.amber })
 	local wordsX = flag + 26
 	fight.label.Position = UDim2.fromOffset(wordsX, 4)
 	fight.label.Size = UDim2.new(1, -wordsX - 6, 0.6, -4)
@@ -353,7 +356,8 @@ function Hud.mount(layer: Instance): Hud
 		Position = UDim2.new(0.5, 0, 0, if compact then 6 else 10),
 		ZIndex = 4,
 		Parent = watch.face,
-	})
+	}, Marks.held("watch"))
+	watch.setTint("dew")
 	Ui.label("Watch", 20, {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, if compact then -4 else -9),
@@ -436,6 +440,8 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end
 
+	-- and in which colour: red to go for it, another where there is something else to do first
+	local WAR: { [string]: string } = { attack = "berry", retreat = "bark", map = "dew" }
 	local FIGHTS: { [string]: { string } } = {
 		attack = { "Attack!" },
 		retreat = { "Retreat" },
@@ -445,7 +451,6 @@ function Hud.mount(layer: Instance): Hud
 		full = { "Land is full", "Give some up" },
 		map = { "Army", "Open the map" },
 	}
-	local fightLip = (fight.face.Parent :: Frame):FindFirstChild("Lip") :: Frame
 	tick(function()
 		local slot = tonumber(mySlot or "")
 		home = if slot then Territories.plotCFrame(slot).Position else home
@@ -454,9 +459,8 @@ function Hud.mount(layer: Instance): Hud
 		local look = FIGHTS[p.act]
 		fight.setText(look[1])
 		fight.setTone(if p.act == "hatching" then "stone" else "dew")
-		if p.act == "attack" then
-			fightLip.BackgroundColor3 = Theme.rust
-		end
+		fight.setTint(WAR[p.act] or "leaf", p.act == "attack")
+		fightLine.TextColor3 = if p.act == "attack" then Theme.light else Theme.textDim
 		fightLine.Text = look[2] or (if p.act == "weak" then `to beat {p.name}` else p.name)
 	end)
 
@@ -707,14 +711,18 @@ function Hud.mount(layer: Instance): Hud
 		local function slab(
 			order: number,
 			text: string,
+			mark: string,
 			onPress: () -> (),
 			lamp: boolean
 		): (TextButton, Frame?)
 			local light = if lamp
 				then Ui.frame({
 					Name = "Lamp",
-					Size = UDim2.fromOffset(12, 12),
-					BackgroundColor3 = Theme.amber,
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -5, 0, 5),
+					Size = UDim2.fromOffset(9, 9),
+					BackgroundColor3 = Theme.good,
+					ZIndex = 5,
 				})
 				else nil
 			local button = Ui.button(text, "dew", {
@@ -723,13 +731,17 @@ function Hud.mount(layer: Instance): Hud
 				Size = UDim2.fromOffset(wide, high),
 				TextSize = 20,
 				Parent = parent,
-			}, onPress, light)
+			}, onPress, Marks.at(mark, 22, nil, Marks.held(mark)))
+			button.setTint(Marks.tone(mark))
+			if light then
+				light.Parent = button.face
+			end
 			return button.root, light
 		end
-		local land = slab(1, "More Land", buyLand, false)
+		local land = slab(1, "More Land", "land", buyLand, false)
 		Guide.mark("land", land)
-		local sell, sellLamp = slab(2, "Auto Sell", open("sell", "auto"), true)
-		local collect, collectLamp = slab(3, "Auto Collect", function()
+		local sell, sellLamp = slab(2, "Auto Sell", "sugar", open("sell", "auto"), true)
+		local collect, collectLamp = slab(3, "Auto Collect", "collect", function()
 			if me().passes.auto_collect then
 				Bridge.toast:Fire("good", "Auto Collect is emptying your foragers")
 			else
@@ -751,7 +763,7 @@ function Hud.mount(layer: Instance): Hud
 	local function friendLine(parent: Instance)
 		local row, body = Ui.pressable({
 			Name = "FriendBoost",
-			Size = UDim2.fromOffset(222, if compact then View.touch else 40),
+			Size = UDim2.fromOffset(if compact then 180 else 250, if compact then View.touch else 40),
 			LayoutOrder = 9,
 			Parent = parent,
 		}, function()
@@ -765,14 +777,21 @@ function Hud.mount(layer: Instance): Hud
 		end)
 		row.Name = "FriendBoost"
 		Ui.list("x", 9).Parent = body
-		Ui.label(`Friend Boost: +{math.round((me().derived.friendBoost or 0) * 100)}%`, 21, {
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromScale(0, 1),
-			TextColor3 = Theme.light,
-			TextTruncate = Enum.TextTruncate.None,
-			LayoutOrder = 1,
-			Parent = body,
-		})
+		Marks.at("allies", 24, { LayoutOrder = 0, Parent = body }, Marks.lit("allies"))
+		Ui.label(
+			`{if compact then "Friends" else "Friend Boost"}: +{math.round(
+				(me().derived.friendBoost or 0) * 100
+			)}%`,
+			21,
+			{
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromScale(0, 1),
+				TextColor3 = Theme.light,
+				TextTruncate = Enum.TextTruncate.None,
+				LayoutOrder = 1,
+				Parent = body,
+			}
+		)
 		Marks.at("plus", 18, { LayoutOrder = 2, Parent = body }, { Theme.amber })
 	end
 
@@ -821,7 +840,7 @@ function Hud.mount(layer: Instance): Hud
 				Parent = panel,
 			}, { Ui.list("x", 8) })
 			if compact then
-				table.insert(inside, helpers(row, 116, View.touch))
+				table.insert(inside, helpers(row, 126, View.touch))
 			end
 			if Facts.met(me()) >= Facts.WHOLE then
 				friendLine(row)
@@ -1173,7 +1192,7 @@ function Hud.mount(layer: Instance): Hud
 			Size = UDim2.fromOffset(460, 46),
 			Parent = root,
 		}, { Ui.list("x", 8) })
-		tick(helpers(row, 122, 46))
+		tick(helpers(row, 136, 46))
 	end
 
 	local TOOL = if compact then 82 else 94

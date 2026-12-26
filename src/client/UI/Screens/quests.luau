@@ -27,6 +27,29 @@ local View = require(UI.View)
 local Window = require(UI.Window)
 
 local GAP = 14 -- between two slabs, where the light shows
+-- What each kind of quest is about
+local KINDS: { [string]: string } = {
+	collect = "stash",
+	build = "shovel",
+	kill = "mandibles",
+	capture = "flag",
+	hold = "shield",
+	earn = "sugar",
+	buy = "shop",
+	research = "research",
+	play = "clock",
+	allied = "allies",
+	bossDamage = "event",
+	crumbs = "m:crumbs",
+	honeydew = "m:honeydew",
+	forager = "worker",
+	barracks = "soldier",
+	decor = "flower",
+	TwigCamp = "twig",
+	FlowerLab = "flower",
+	Picnic = "picnic",
+	Home = "home",
+}
 local GEMS = 6 -- fly to the wallet with every claim
 
 ---------------------------------------------------------------- shared pieces
@@ -49,6 +72,7 @@ local function cheer(ctx: Window.Context, button: Ui.Button, amber: number, text
 end
 
 type Track = {
+	icon: string, -- where no building waits
 	picture: GuiObject?, -- of the building that waits at its end
 	rarity: string?,
 	title: string,
@@ -84,6 +108,9 @@ local function track(ctx: Window.Context, parent: Instance, height: number, t: T
 			ZIndex = 4,
 			Parent = card,
 		})
+	else
+		left = height + 14
+		Art.hole(t.icon, height, height, nil, { ZIndex = 4, Parent = card })
 	end
 	Ui.fit(t.title, 32, {
 		Position = UDim2.fromOffset(left, 8),
@@ -142,19 +169,22 @@ end
 type Row = {
 	order: number,
 	height: number,
+	icon: string,
+	tone: string?,
 	text: string,
 	amber: number,
 	state: "claimed" | "ready" | "open",
 	note: string?, -- in place of a button that has nothing to do
 	press: ((Ui.Button) -> ())?,
 }
--- One quest: words, a thin bar, Amber and a button. Returns the bar.
+-- One quest: its picture, words, a thin bar, Amber and a button. Returns the bar.
 local function row(parent: Instance, r: Row): Ui.Bar
 	local ready, over = r.state == "ready", r.state == "claimed"
+	local left = r.height + 14
 	local bar = Art.meter(if ready then Theme.amber elseif over then Theme.soilLight else Theme.light, {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 18, 1, -14),
-		Size = UDim2.new(1, -316, 0, 34),
+		Position = UDim2.new(0, left, 1, -14),
+		Size = UDim2.new(1, -left - 298, 0, 34),
 	})
 	local card = Ui.card({
 		LayoutOrder = r.order,
@@ -162,9 +192,10 @@ local function row(parent: Instance, r: Row): Ui.Bar
 		BackgroundColor3 = Art.earth,
 		Parent = parent,
 	}, {
+		Art.hole(r.icon, r.height, r.height, if over then "stone" else r.tone) :: GuiObject,
 		Ui.fit(r.text, 26, {
-			Position = UDim2.new(0, 18, 0, (r.height - 74) / 2),
-			Size = UDim2.new(1, -440, 0, 32),
+			Position = UDim2.new(0, left, 0, (r.height - 74) / 2),
+			Size = UDim2.new(1, -left - 422, 0, 32),
 			TextColor3 = if over then Theme.textDim else Theme.text,
 		}) :: GuiObject,
 		bar.root,
@@ -233,6 +264,7 @@ local function daily(ctx: Window.Context)
 		local progress = quests.completed - quests.tierClaimed * size
 		local building = if tier.building then Buildings.get(tier.building) else nil
 		track(ctx, head, height, {
+			icon = "amber",
 			picture = if building then Model3D.building(building.id, Cards.colonyColor()) else nil,
 			rarity = if building then building.rarity else nil,
 			title = `{size} quests: {if building then building.name else `+{tier.amber} Amber`}`,
@@ -280,6 +312,7 @@ local function daily(ctx: Window.Context)
 			bars[i] = row(quests, {
 				order = group + i,
 				height = rowHeight,
+				icon = KINDS[def.filter or ""] or KINDS[def.metric] or "quests",
 				text = Facts.questText(def),
 				amber = Facts.questAmber(State.me, def.amber),
 				state = if slot.claimed then "claimed" elseif done then "ready" else "open",
@@ -339,6 +372,7 @@ local function daily(ctx: Window.Context)
 			row(extras, {
 				order = 1,
 				height = rowHeight,
+				icon = "flag",
 				text = "Capture a place",
 				amber = Bonus.FIRST_LAND,
 				state = if land then "claimed" else "open",
@@ -348,6 +382,7 @@ local function daily(ctx: Window.Context)
 			row(extras, {
 				order = 2,
 				height = rowHeight,
+				icon = "amber",
 				text = "Run to the amber that falls on your land",
 				amber = 1,
 				state = if drops >= most then "claimed" else "open",
@@ -382,6 +417,7 @@ local function hourly(ctx: Window.Context)
 		local all = Hourly.allDone(mine.slots)
 		local bonus = Facts.questAmber(State.me, Hourly.BONUS)
 		track(ctx, head, height, {
+			icon = "clock",
 			title = `All of them: +{bonus} Amber`,
 			done = done,
 			size = math.max(1, #mine.slots),
@@ -403,6 +439,8 @@ local function hourly(ctx: Window.Context)
 				bars[i] = row(listing, {
 					order = i,
 					height = tall,
+					icon = def.icon,
+					tone = def.tone,
 					text = Facts.hourlyText(slot),
 					amber = Facts.questAmber(State.me, def.amber),
 					state = if slot.claimed then "claimed" elseif Hourly.done(slot) then "ready" else "open",
@@ -472,20 +510,21 @@ local function challenge(
 		local step = math.min(#c.steps, paid + math.max(1, waiting))
 		holder.LayoutOrder = (if ready then 0 elseif over then 2 else 1) * 100
 			+ table.find(Challenges.list, c) :: number
-		local PIP, foot = 12, if ready then 178 else 112
+		local PIP, foot, left = 12, if ready then 178 else 112, if View.compact then 92 else 104
 		local card = Ui.card({
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = Art.earth,
 			Parent = holder,
 		}, {
+			Art.hole(c.icon, left - 14, height, if over then "stone" else c.tone) :: GuiObject,
 			Ui.fit(c.name, 27, {
-				Position = UDim2.fromOffset(16, 8),
-				Size = UDim2.new(1, -44 - #c.steps * (PIP + 5), 0, 31),
+				Position = UDim2.fromOffset(left, 8),
+				Size = UDim2.new(1, -left - 28 - #c.steps * (PIP + 5), 0, 31),
 				TextColor3 = if over then Theme.textDim else Theme.text,
 			}) :: GuiObject,
 			Ui.body(Facts.challengeText(c, step), 21, {
-				Position = UDim2.fromOffset(16, 40),
-				Size = UDim2.new(1, -32, 0, 26),
+				Position = UDim2.fromOffset(left, 40),
+				Size = UDim2.new(1, -left - 12, 0, 26),
 				TextColor3 = Theme.textDim,
 			}),
 		})
@@ -502,8 +541,8 @@ local function challenge(
 		end
 		local b = Art.meter(if ready then Theme.amber elseif over then Theme.soilLight else Theme.light, {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 16, 1, -14),
-			Size = UDim2.new(1, -16 - foot - (if over then -84 else 0), 0, 34),
+			Position = UDim2.new(0, left, 1, -14),
+			Size = UDim2.new(1, -left - foot - (if over then -84 else 0), 0, 34),
 			Parent = card,
 		})
 		bar = b
@@ -557,6 +596,7 @@ local function lifetime(ctx: Window.Context)
 			paid += State.me.challenges.claimed[c.id] or 0
 		end
 		track(ctx, head, height, {
+			icon = "trophy",
 			title = if waiting > 0 then `{waiting} Amber waits for you!` else "Challenges for a lifetime",
 			done = paid,
 			size = steps,

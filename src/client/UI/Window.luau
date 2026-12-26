@@ -33,6 +33,7 @@ export type Tab = {
 	icon: string,
 	tint: Color3?, -- while it is open, instead of amber
 	note: { path: string, text: () -> string }?, -- a few characters in its corner, read again when that state changes
+	done: (() -> number)?, -- 0 to 1: how far one is there, as a line along its foot; read together with `note`
 	mark: (() -> number)?, -- how much waits there, for a red badge on the tab
 }
 export type Context = {
@@ -71,7 +72,7 @@ export type Window = {
 type Room = { left: number, top: number, right: number, bottom: number } -- around the content, in the window's own pixels
 local HEADER = 72
 local RAIL = 172 -- the rooms on the left of a shop
-local FOOT = 74 -- the ground below a tunnel, with the tabs in it
+local FOOT = 92 -- the ground below a tunnel, with the tabs in it
 local CARDS = 58 -- index cards
 local ROBLOX = 116 -- real pixels that Roblox's own buttons take at the top left of a phone
 local PAD = 12
@@ -109,6 +110,38 @@ local function purse(icon: string, big: boolean): (Frame, TextLabel)
 		label
 end
 
+-- What colour a tab in the ground has, by its picture; the rest take turns.
+local TINTS: { [string]: string } = {
+	picnic = "leaf",
+	flag = "dew",
+	soldier = "berry",
+	event = "plum",
+	shovel = "bark",
+	prestige = "honey",
+	gift = "plum",
+	quests = "leaf",
+	clock = "dew",
+	queens = "plum",
+	supercolony = "plum",
+	trophy = "honey",
+	worker = "bark",
+	research = "leaf",
+	settings = "dew",
+	help = "honey",
+	book = "leaf",
+	home = "honey",
+	["m:leaves"] = "leaf",
+	["m:seeds"] = "leaf",
+	sell = "honey",
+	stash = "bark",
+	robux = "berry",
+	speed = "dew",
+	sugar = "dew",
+	amber = "honey",
+	starter = "berry",
+	egg = "honey",
+}
+local TURNS = { "honey", "leaf", "dew", "plum", "berry", "bark" }
 local BADGE = 32 -- what a red number takes at the end of a tab
 -- A red badge that counts what waits behind a tab. It stands right of the words, which make room for it, or on the
 -- picture where there is one. Returns its clean-up.
@@ -520,6 +553,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		local gap = if style == "tunnel" then 6 else 8
 		local down = style == "shop"
 		local least = View.touch -- what a thumb still hits
+		local picture = if down then 40 elseif style == "tunnel" then 50 else 38
 		local lengths: { number } = {}
 		local place, long
 		if down then
@@ -536,21 +570,22 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 				local note = if t.note then TextFit.width("  " .. t.note.text(), 20) else 0
 				lengths[i] = math.max(
 					least,
-					TextFit.width(t.label, 24) / TextFit.WIDE + note + 44 + (if t.mark then BADGE else 0)
+					TextFit.width(t.label, 24) / TextFit.WIDE
+						+ note
+						+ 30
+						+ picture
+						+ (if t.mark then BADGE else 0)
 				)
 				total += lengths[i]
 			end
-			-- Index cards fill the box; in the ground they are as long as their words, unless there are too many.
-			if style == "matchbox" or total > long then
-				local by = (long - gap * (#tabs - 1)) / (total - gap * (#tabs - 1))
-				for i, n in lengths do
-					lengths[i] = n * by
-				end
+			local by = (long - gap * (#tabs - 1)) / (total - gap * (#tabs - 1)) -- they fill the box
+			for i, n in lengths do
+				lengths[i] = n * by
 			end
 			place = if style == "tunnel"
 				then {
-					Position = UDim2.new(0, 24, 1, -FOOT + 8),
-					Size = UDim2.fromOffset(long, FOOT - 16),
+					Position = UDim2.new(0, 24, 1, -FOOT + 14),
+					Size = UDim2.fromOffset(long, FOOT - 28),
 				}
 				else { Position = UDim2.fromOffset(6, HEADER), Size = UDim2.fromOffset(long, CARDS) }
 		end
@@ -566,36 +601,71 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 					Vector2.new(0, math.clamp(rail.CanvasPosition.Y, math.max(0, top + least - long), top))
 			end
 		end
+		local before = ""
 		for i, t in tabs do
 			local size = if down then UDim2.new(1, 0, 0, lengths[i]) else UDim2.new(0, lengths[i], 1, 0)
 			local button, face = Ui.pressable({ LayoutOrder = i, Size = size }, function()
 				self.select(t.id)
 			end)
-			local slab = Ui.slab(Theme.soil, 7)
-			local icon = if down then 40 else 0
+			local ground = style == "tunnel"
+			local named = TINTS[t.icon] or TURNS[(i - 1) % #TURNS + 1]
+			if named == before then -- never two alike side by side
+				named = TURNS[(table.find(TURNS, named) :: number) % #TURNS + 1]
+			end
+			before = named
+			local tone = Theme.tones[named]
+			local bright, dull =
+				t.tint or tone.light, if t.tint then t.tint:Lerp(Theme.ink, 0.62) else tone.lip
+			local slab = Ui.slab(dull, 7)
+			local left = picture + (if ground then 18 else 12)
 			local words = Ui.fit(t.label, 24, {
-				Position = UDim2.fromOffset(if down then icon + 12 else 8, 6),
-				Size = UDim2.new(1, if down then -icon - 18 else -16, 1, -12),
-				TextXAlignment = if down then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
+				Position = UDim2.fromOffset(left, 6),
+				Size = UDim2.new(1, -left - 6, 1, -12),
+				TextXAlignment = Enum.TextXAlignment.Left,
 				ZIndex = 2,
 			})
 			local plate = Ui.frame(
 				{ Name = "Plate", Size = UDim2.fromScale(1, 1), Parent = face },
 				{ slab :: GuiObject, words }
 			)
-			if down then
-				Icons.at(t.icon, icon, {
-					AnchorPoint = Vector2.new(0, 0.5),
-					Position = UDim2.new(0, 7, 0.5, 0),
-					ZIndex = 2,
+			local hop = Instance.new("UIScale")
+			local den: Frame?
+			if ground then -- its picture stands in a lit hole
+				den = Ui.slab(bright:Lerp(Theme.ink, 0.35), 5, {
+					Name = "Den",
+					Position = UDim2.fromOffset(11, 9),
+					Size = UDim2.new(0, picture - 10, 1, -18),
+					ZIndex = 1,
 					Parent = plate,
 				})
+			end
+			local drawing = Icons.at(t.icon, picture, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0, 7 + picture / 2, 0.5, 0),
+				ZIndex = 2,
+				Parent = plate,
+			})
+			hop.Parent = drawing
+			local line: Frame?
+			if t.done then
+				line = Ui.frame({
+					Name = "Done",
+					Position = UDim2.new(0, left, 1, -11),
+					Size = UDim2.new(1, -left - 14, 0, 5),
+					BackgroundColor3 = Theme.ink,
+					ZIndex = 2,
+					Parent = plate,
+				}, { Ui.frame({ Name = "Fill", BackgroundColor3 = bright, ZIndex = 2 }) })
+				words.Size -= UDim2.fromOffset(0, 8)
 			end
 			button.Parent = rail
 			local note = t.note
 			if note then
 				frameTrove:add(State.observe(note.path, function()
 					words.Text = `{t.label}  {note.text()}`
+					if line and t.done then
+						(line :: any).Fill.Size = UDim2.fromScale(math.clamp(t.done(), 0, 1), 1)
+					end
 				end))
 			end
 			if t.mark then
@@ -606,19 +676,24 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 					plate.Position = UDim2.fromOffset(value, 0)
 				elseif style == "matchbox" then -- an index card that is pulled out
 					plate.Position = UDim2.fromOffset(0, 10 - value)
+				else -- it comes up out of the ground
+					plate.Position = UDim2.fromOffset(0, -value)
 				end
+				hop.Scale = 1 + value / 9 * 0.14
 			end)
 			tabButtons[t.id] = function(on: boolean)
 				rise.to(if on then 9 else 0)
-				if style == "matchbox" then
-					slab.BackgroundColor3 = if on then Theme.label else Theme.labelDim
-					words.TextColor3 = Theme.ink
-				else
-					slab.BackgroundColor3 = if on
-						then t.tint or Theme.amber
-						elseif down then Theme.soil
-						else Theme.ink
-					words.TextColor3 = if on then Theme.ink else Theme.text
+				local paper = style == "matchbox"
+				slab.BackgroundColor3 = if on
+					then bright
+					elseif paper then bright:Lerp(Theme.ink, 0.3)
+					else dull
+				words.TextColor3 = if on or paper then Theme.ink else Theme.text
+				if den then
+					den.BackgroundColor3 = bright:Lerp(if on then Theme.white else Theme.ink, 0.35)
+				end
+				if line then
+					(line :: any).Fill.BackgroundColor3 = if on then Theme.clay else bright
 				end
 			end
 		end

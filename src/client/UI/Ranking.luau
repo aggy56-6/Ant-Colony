@@ -17,6 +17,7 @@ local Guide = require(script.Parent.Guide)
 local HudParts = require(script.Parent.HudParts)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
+local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
 local View = require(script.Parent.View)
 local WildBadge = require(script.Parent.WildBadge)
@@ -94,16 +95,16 @@ end
 local HEAD = 50
 local NAME_MOST = 11 -- letters
 local NAME = 48 -- where names begin
-type Column = { key: string, title: string, right: number, width: number } -- right edge and width of the numbers in a row
+type Column = { key: string, title: string, tone: string, right: number, width: number } -- right edge and width of the numbers in a row
 local SHORT: { Column } = { -- beside the strip of a computer there is little room
-	{ key = "sugar", title = "Sugar", right = 78, width = 66 },
-	{ key = "power", title = "Power", right = 10, width = 64 },
+	{ key = "sugar", title = "Sugar", tone = "dew", right = 78, width = 66 },
+	{ key = "power", title = "Power", tone = "berry", right = 10, width = 64 },
 }
 local LONG: { Column } = {
-	{ key = "prestige", title = "★", right = 208, width = 44 },
-	{ key = "sugar", title = "Sugar", right = 130, width = 76 },
-	{ key = "power", title = "Power", right = 62, width = 66 },
-	{ key = "land", title = "Land", right = 10, width = 46 },
+	{ key = "prestige", title = "★", tone = "honey", right = 208, width = 44 },
+	{ key = "sugar", title = "Sugar", tone = "dew", right = 130, width = 76 },
+	{ key = "power", title = "Power", tone = "berry", right = 62, width = 66 },
+	{ key = "land", title = "Land", tone = "leaf", right = 10, width = 46 },
 }
 Ranking.WIDE = 308 -- on a computer
 
@@ -143,7 +144,7 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -c.right - 6, 0, 17),
 			Size = UDim2.fromOffset(c.width, 24),
-			TextColor3 = Theme.textDim,
+			TextColor3 = Theme.tones[c.tone].light,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
 			Parent = panel,
@@ -151,12 +152,28 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 	end
 	Ui.label("Colonies", 23, {
 		Name = "Title",
-		Position = UDim2.fromOffset(18, 11),
-		Size = UDim2.fromOffset(110, HEAD - 20),
+		Position = UDim2.fromOffset(52, 11),
+		Size = UDim2.fromOffset(100, HEAD - 20),
 		TextColor3 = Theme.amber,
 		ZIndex = 3,
 		Parent = panel,
 	})
+
+	Ui.slab(Theme.tones.honey.lip, 5, { -- a cup in its hole
+		Name = "Den",
+		Position = UDim2.fromOffset(12, 10),
+		Size = UDim2.fromOffset(32, 32),
+		Parent = panel,
+	})
+	Motion.bob(
+		Marks.at(
+			"trophy",
+			24,
+			{ Position = UDim2.fromOffset(16, 14), ZIndex = 3, Parent = panel },
+			Marks.held("trophy")
+		),
+		1
+	)
 
 	-- The player's own Power, from the head of its column down to their row
 	local power = Ui.frame({ Name = "OwnPower", Visible = false, Parent = panel })

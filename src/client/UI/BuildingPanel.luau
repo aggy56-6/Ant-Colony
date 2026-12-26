@@ -34,6 +34,7 @@ local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
 -- Buildings that are a door to a screen.
+local ARMIES = { "berry", "dew", "leaf", "plum" } -- each army has its own colour (Theme.tones), as on the Army screen
 local DOORS: { [string]: { text: string, screen: string, detail: string? } } = {
 	craft = { text = "Open workbench", screen = "craft" },
 	queens = { text = "Open court", screen = "queens" },
@@ -151,7 +152,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			Size = UDim2.new(1, -38, 0, tall - 4),
 		})
 		Ui.frame({ LayoutOrder = #info:GetChildren(), Size = UDim2.new(1, 0, 0, tall), Parent = info }, {
-			Art.sign(icon, 26, { Position = UDim2.fromOffset(2, tall / 2 - 13) }) :: GuiObject,
+			Art.hole(icon, 28, 28, nil, { Position = UDim2.fromOffset(1, tall / 2 - 14) }) :: GuiObject,
 			label,
 		})
 		return label
@@ -400,8 +401,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			local holder = row(2)
 			for i = 1, 4 do
 				local key = tostring(i)
-				local tone = if key == assigned then "honey" else "bark"
-				local button = Ui.button(`Army {key}`, tone, {
+				local button = Ui.button(`Army {key}`, "bark", {
 					LayoutOrder = i,
 					Size = wide(4),
 					TextSize = 20,
@@ -409,6 +409,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				}, function(self)
 					Actions.send(self, nil, "AssignBarracks", uid, key)
 				end)
+				button.setTint(ARMIES[i], key == assigned)
 				button.setEnabled(i <= slots)
 			end
 		end
@@ -420,10 +421,17 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 			end)
 		end
 		local holder = row(4)
-		Ui.button(named("Move", "F"), "dew", { LayoutOrder = 1, Size = wide(3), Parent = holder }, function()
-			Bridge.selected:Fire(nil)
-			Bridge.move:Fire(uid)
-		end)
+		local count = if def.keep then 2 else 3
+		local move = Ui.button(
+			named("Move", "F"),
+			"dew",
+			{ LayoutOrder = 1, Size = wide(count), Parent = holder },
+			function()
+				Bridge.selected:Fire(nil)
+				Bridge.move:Fire(uid)
+			end
+		)
+		Art.face(move, "move", "dew", 34).setTint("dew")
 		local button: Ui.Button
 		local function stash()
 			local text = Facts.stashed(def, State.me.buildings[uid])
@@ -434,7 +442,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		button = Ui.button(
 			named("Stash", "C"),
 			"bark",
-			{ LayoutOrder = 2, Size = wide(3), Parent = holder },
+			{ LayoutOrder = 2, Size = wide(count), Parent = holder },
 			function()
 				local now = State.me.buildings[uid]
 				if now and Digging.precious(now, def, Clock.now()) then
@@ -451,8 +459,9 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 				end
 			end
 		)
+		Art.face(button, "stash", "leaf", 34).setTint("leaf")
 		if not def.keep then
-			Ui.button(
+			local sell = Ui.button(
 				named(`Sell for {Facts.payback(def, 1, true)}`, "X"),
 				"bark",
 				{ Name = "SellBuilding", LayoutOrder = 3, Size = wide(3), Parent = holder },
@@ -464,6 +473,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					end)
 				end
 			)
+			Art.face(sell, "sell", "honey", 34).setTint("honey")
 		end
 		tick()
 	end

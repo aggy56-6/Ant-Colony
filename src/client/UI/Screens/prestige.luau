@@ -15,10 +15,8 @@ local Art = require(UI.Art)
 local Ascend = require(UI.Ascend)
 local Cards = require(UI.Cards)
 local Earth = require(UI.Earth)
-local Icons = require(UI.Icons)
 local KeepPicker = require(UI.KeepPicker)
 local Lesson = require(UI.Lesson)
-local Marks = require(UI.Marks)
 local Motion = require(UI.Motion)
 local TextFit = require(UI.TextFit)
 local Theme = require(UI.Theme)
@@ -40,7 +38,6 @@ local LAST = #Config.ROADMAP
 local MAIN = 3 -- so many of what a level gives stand on the first page; all of it under Changes
 local SUN = 0.86 -- where the window's light comes from, across
 local BLEED = 14 -- how far the tunnel reaches past the body at the sides
-local MARKS: { [string]: string } = { sugar = "sugar", shop = "shop", queens = "crown" }
 
 ---------------------------------------------------------------- the first page: how far it is, and what for
 
@@ -195,7 +192,7 @@ local function facts(page: Frame, y: number, width: number)
 			ZIndex = 5,
 			Parent = page,
 		})
-		Marks.at(MARKS[perk.icon], 34, { Position = UDim2.fromOffset(0, 2), Parent = cell })
+		Art.hole(perk.icon, 36, 36, nil, { Position = UDim2.fromOffset(0, 1), Parent = cell })
 		Ui.fit(perk.value, 33, {
 			Position = UDim2.fromOffset(48, 0),
 			Size = UDim2.fromOffset(92, 38),
@@ -250,19 +247,26 @@ local function roadmap(page: Frame, width: number, height: number)
 			BackgroundColor3 = if next then Theme.amber else Art.earth,
 			Parent = list,
 		}, {
-			Ui.fit(if next then `Next: Prestige {i}` else `Prestige {i}`, if next then 33 else 27, {
-				Position = UDim2.fromOffset(12, 6),
-				Size = UDim2.new(1, if done then -60 else -24, 0, 36),
-				TextColor3 = if next or done then strong else Theme.textDim,
+			Ui.frame({ -- green once it is reached
+				Name = "Head",
+				Size = UDim2.new(1, 0, 0, 40),
+				BackgroundColor3 = Theme.tones[if done then "leaf" else "plum"].lip,
+				Visible = not next,
 			}) :: GuiObject,
+			Art.hole(
+				if done then "yes" else "prestige",
+				40,
+				40,
+				if done then "leaf" elseif next then "honey" else "plum",
+				{ ZIndex = 2 }
+			),
+			Ui.fit(if next then `Next: Prestige {i}` else `Prestige {i}`, if next then 33 else 27, {
+				Position = UDim2.fromOffset(50, 2),
+				Size = UDim2.new(1, -60, 0, 36),
+				TextColor3 = if next then strong else Theme.light,
+				ZIndex = 2,
+			}),
 		})
-		if done then
-			Icons.at("yes", 34, {
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -10, 0, 6),
-				Parent = card,
-			})
-		end
 		Ui.apply(den(prizes, wide - 20, room, not (done or next)), {
 			Position = UDim2.fromOffset(10, 46),
 			Parent = card,
@@ -349,68 +353,85 @@ end
 
 ---------------------------------------------------------------- what stays, what goes, what gets better
 
-local function kept(pick: string?): { string }
+type Line = { string } -- picture, words
+local function kept(pick: string?): { Line }
 	local gifts = 0
 	for _, count in Prestige.stays(State.me) do
 		gifts += count
 	end
 	local list = {
-		"All your skills",
-		"Queens, eggs, crowns",
-		"Amber and boosts",
-		"Passes, badges, clan",
-		`Paid and gift buildings: {gifts}`,
+		{ "research", "All your skills" },
+		{ "queens", "Queens, eggs, crowns" },
+		{ "amber", "Amber and boosts" },
+		{ "trophy", "Passes, badges, clan" },
+		{ "gift", `Paid and gift buildings: {gifts}` },
 	}
 	if pick and pick ~= Permanent.NOTHING then
-		table.insert(list, 1, `{Buildings.get(pick).name}, your pick`)
+		table.insert(list, 1, { "yes", `{Buildings.get(pick).name}, your pick` })
 	end
 	return list
 end
 local LOST = {
-	"Sugar and goods",
-	"All other buildings",
-	"Land you bought",
-	"Soldiers and forts",
-	"Workshop and its levels",
+	{ "sugar", "Sugar and goods" },
+	{ "shovel", "All other buildings" },
+	{ "home", "Land you bought" },
+	{ "soldier", "Soldiers and forts" },
+	{ "craft", "Workshop and its levels" },
 }
 
 local function changes(page: Frame, y: number, width: number, height: number, pick: string?)
 	local wide = math.floor((width - GAP * 2) * 0.4)
 	local side = math.floor((width - GAP * 2 - wide) / 2)
-	local function column(name: string, x: number, room: number): Frame
+	local function column(name: string, tone: string, x: number, room: number): Frame
 		local card = Art.banner({ width = room, height = height })
 		card.Position = UDim2.fromOffset(x, y)
 		card.Parent = page
+		Ui.frame({
+			Name = "Head",
+			Size = UDim2.new(1, 0, 0, HEAD - 8),
+			BackgroundColor3 = Theme.tones[tone].lip,
+			Parent = card,
+		})
 		Ui.fit(name, 31, {
-			Position = UDim2.fromOffset(18, 10),
-			Size = UDim2.new(1, -36, 0, HEAD - 14),
-			TextColor3 = Theme.amber,
+			Position = UDim2.fromOffset(12, 4),
+			Size = UDim2.new(1, -24, 0, HEAD - 16),
+			TextColor3 = Theme.tones[tone].light,
+			ZIndex = 2,
 			Parent = card,
 		})
 		return card
 	end
-	local function lines(card: Frame, list: { string })
+	local function picture(card: Frame, icon: string, i: number, step: number)
+		local side = math.min(40, step - 6)
+		Art.hole(icon, side, side, nil, {
+			Position = UDim2.fromOffset(10, HEAD + (i - 1) * step + (step - side) / 2),
+			Parent = card,
+		})
+	end
+	local function lines(card: Frame, list: { Line })
 		local step = math.min(52, math.floor((height - HEAD - 12) / #list))
-		for i, text in list do
-			Ui.fit(text, 25, {
-				Position = UDim2.fromOffset(18, HEAD + (i - 1) * step),
-				Size = UDim2.new(1, -30, 0, step),
+		for i, line in list do
+			picture(card, line[1], i, step)
+			Ui.fit(line[2], 25, {
+				Position = UDim2.fromOffset(58, HEAD + (i - 1) * step),
+				Size = UDim2.new(1, -66, 0, step),
 				Parent = card,
 			})
 		end
 	end
-	lines(column("You keep", 0, side), kept(pick))
-	lines(column("Starts over", side + GAP, side), LOST)
+	lines(column("You keep", "leaf", 0, side), kept(pick))
+	lines(column("Starts over", "berry", side + GAP, side), LOST)
 
 	local level = State.me.prestige.level
-	local gain = column(`Prestige {level + 1}`, (side + GAP) * 2, wide)
+	local gain = column(`Prestige {level + 1}`, "honey", (side + GAP) * 2, wide)
 	local now, next = Prestige.perks(level), Prestige.perks(level + 1)
 	local step = math.min(52, math.floor((height - HEAD - 12) / #now))
-	local room = wide - 36
+	local room = wide - 72
 	for i, perk in now do
+		picture(gain, perk.icon, i, step)
 		local function cell(text: string, x: number, across: number, color: Color3, right: boolean)
 			Ui.fit(text, 25, {
-				Position = UDim2.fromOffset(18 + room * x, HEAD + (i - 1) * step),
+				Position = UDim2.fromOffset(58 + room * x, HEAD + (i - 1) * step),
 				Size = UDim2.fromOffset(room * across, step),
 				TextColor3 = color,
 				TextXAlignment = if right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
@@ -575,7 +596,7 @@ return {
 	tabs = {
 		{ id = "now", label = "Prestige", icon = "prestige" },
 		{ id = "roadmap", label = "Roadmap", icon = "gift" },
-		{ id = "changes", label = "Changes", icon = "prestige" },
+		{ id = "changes", label = "Changes", icon = "book" },
 	},
 	build = build,
 } :: Window.Screen

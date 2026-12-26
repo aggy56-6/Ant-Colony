@@ -82,6 +82,80 @@ function Art.sign(icon: string, size: number, props: Ui.Props?): Frame
 	return if mark then Marks.at(mark, size, props) else Icons.at(icon, size, props)
 end
 
+-- The colour (Theme.tones) of the hole a picture stands in, where nobody names another.
+local HOLES: { [string]: string } = {
+	sell = "honey",
+	amber = "plum", -- it would be lost on its own colour
+	picnic = "leaf",
+	twig = "leaf",
+	flower = "plum",
+	dew = "dew",
+	home = "honey",
+	stump = "bark",
+	music = "plum",
+	sound = "dew",
+	speed = "dew",
+	heart = "berry",
+	book = "leaf",
+	mandibles = "berry",
+	swarm = "berry",
+	no = "stone",
+	yes = "leaf",
+	["m:berry"] = "leaf",
+	["m:pebbles"] = "dew",
+}
+function Art.toneOf(icon: string): string
+	local mark = Marks.of(icon)
+	return HOLES[icon] or (if mark then Marks.tone(mark) else "honey")
+end
+
+-- One picture in a lit hole of its own colour, so that no line stands there as words alone. Big ones have a dark rim.
+function Art.hole(icon: string, width: number, height: number, toneName: string?, props: Ui.Props?): Frame
+	local tone = Theme.tones[toneName or Art.toneOf(icon)]
+	local lit = tone.light:Lerp(tone.face, 0.4)
+	local rim = if math.min(width, height) >= 52 then 6 else 0
+	local root = Ui.frame({
+		Name = "Hole",
+		Size = UDim2.fromOffset(width, height),
+		BackgroundColor3 = if rim > 0 then tone.lip else lit,
+	})
+	if rim > 0 then
+		Ui.slab(lit, 5, {
+			Position = UDim2.fromOffset(rim + 5, rim + 5),
+			Size = UDim2.new(1, -rim * 2 - 10, 1, -rim * 2 - 10),
+			Parent = root,
+		})
+	end
+	local size = math.min(width, height) - rim * 2 - (if rim > 0 then 0 else 2)
+	local place: Ui.Props = {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		ZIndex = 2,
+		Parent = root,
+	}
+	if Icons.has(icon) then
+		Icons.at(icon, size, place)
+	else
+		Marks.at(icon, size - 6, place, { Theme.ink, lit, Theme.ink })
+	end
+	return Ui.apply(root, props)
+end
+
+-- The same at the left of a button, whose words make room for it.
+function Art.face(button: Ui.Button, icon: string, toneName: string?, size: number?): Ui.Button
+	local wide = size or 44
+	local left = if View.compact then 5 else 7
+	Art.hole(icon, wide, wide, toneName, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, left, 0.5, 0),
+		ZIndex = 4,
+		Parent = button.face,
+	})
+	button.label.Position = UDim2.fromOffset(left + wide + 5, 4)
+	button.label.Size = UDim2.new(1, -left - wide - 10, 1, -8)
+	return button
+end
+
 -- A thin bar with its numbers above its right end. `height` is that of both together.
 function Art.meter(color: Color3, props: Ui.Props?, textSize: number?): Ui.Bar
 	local THIN = 10
@@ -472,10 +546,12 @@ end
 function Art.chip(icon: string?, text: string, props: Ui.Props?): Frame
 	local f = Ui.frame({ Size = UDim2.new(1, 0, 0, 29) })
 	if icon then
-		Art.sign(
+		Art.hole(
 			icon,
-			23,
-			{ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 1, 0.5, 0), Parent = f }
+			27,
+			27,
+			nil,
+			{ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Parent = f }
 		)
 	end
 	Ui.fit(text, 20, {
@@ -507,7 +583,7 @@ end
 
 -- One line of a list: a dark slab with its picture at the left. Words start at `height + 14`.
 function Art.row(
-	_color: Color3?,
+	color: Color3?, -- of the plate behind the picture
 	width: number,
 	height: number,
 	picture: GuiObject,
@@ -521,7 +597,12 @@ function Art.row(
 		Size = UDim2.fromOffset(width, height),
 		BackgroundColor3 = Art.earth,
 	}, {
-		Ui.frame({ Name = "Plate", Size = UDim2.fromOffset(height, height) }, { picture }),
+		Ui.frame({
+			Name = "Plate",
+			Size = UDim2.fromOffset(height, height),
+			BackgroundTransparency = if color then 0 else 1,
+			BackgroundColor3 = if color then Art.muted(color):Lerp(Theme.ink, 0.35) else Theme.ink,
+		}, { picture }),
 	})
 	Ui.apply(card, props, children)
 	return card

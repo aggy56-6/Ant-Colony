@@ -116,8 +116,15 @@ function HudParts.badge(body: Instance, at: UDim2): Badge
 	end
 end
 
--- `rattles`: something to claim, which shakes now and then.
-export type Look = { mark: string, text: string, picture: number, letters: number, rattles: boolean? }
+-- `rattles`: something to claim, which shakes now and then. `den`: its mark stands in a lit hole.
+export type Look = {
+	mark: string,
+	text: string,
+	picture: number,
+	letters: number,
+	rattles: boolean?,
+	den: boolean?,
+}
 -- A flat mark with a word under it, and nothing around it. Returns the button, its badge and the word.
 function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextButton, Badge, TextLabel)
 	local own = table.clone(props)
@@ -133,7 +140,22 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 		ZIndex = 2,
 		Parent = body,
 	})
-	local picture = Marks.at(look.mark, look.picture, { Parent = hopper })
+	local drawn = look.picture
+	if look.den then
+		drawn -= 12
+		Ui.slab(Theme.tones[Marks.tone(look.mark)].lip, 5, {
+			Name = "Den",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0.5, -tall / 2 + 1),
+			Size = UDim2.fromOffset(look.picture + 18, look.picture - 2),
+			ZIndex = 1,
+			Parent = body,
+		})
+	end
+	local picture = Marks.at(look.mark, drawn, {
+		Position = UDim2.fromOffset((look.picture - drawn) / 2, (look.picture - drawn) / 2),
+		Parent = hopper,
+	}, if look.den then Marks.held(look.mark) else Marks.lit(look.mark))
 	if look.rattles then
 		picture.AnchorPoint, picture.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 		Motion.rattle(picture)
@@ -173,8 +195,8 @@ function HudParts.chip(
 ): (TextButton, TextLabel)
 	local button, body = Ui.pressable({ Size = UDim2.fromOffset(120, hit) }, onPress)
 	local words = Ui.label("", 21, {
-		Position = UDim2.fromOffset(tall + 1, 0),
-		Size = UDim2.new(1, -tall - 4, 1, 0),
+		Position = UDim2.fromOffset(tall + 7, 0),
+		Size = UDim2.new(1, -tall - 10, 1, 0),
 		TextColor3 = Theme.light,
 		TextTruncate = Enum.TextTruncate.None,
 		ZIndex = 2,
@@ -185,11 +207,16 @@ function HudParts.chip(
 		Parent = body,
 	}, {
 		Ui.slab(Theme.ink, 5) :: GuiObject,
+		Ui.slab(Theme.tones[Marks.tone(mark)].lip, 4, { -- the hole its mark stands in
+			Name = "Den",
+			Position = UDim2.fromOffset(4, 4),
+			Size = UDim2.fromOffset(tall - 5, tall - 8),
+		}),
 		Marks.at(
 			mark,
-			tall - 14,
-			{ Position = UDim2.fromOffset(8, 7), ZIndex = 2 },
-			if color then { color, Theme.ink, Theme.light } else nil
+			tall - 15,
+			{ Position = UDim2.fromOffset(9, 7), ZIndex = 2 },
+			if color then { color, Theme.ink, Theme.light } else Marks.held(mark)
 		),
 		words,
 	})

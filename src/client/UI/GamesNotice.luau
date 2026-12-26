@@ -96,7 +96,7 @@ function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 	})
 	local pop = Instance.new("UIScale")
 	pop.Parent = root
-	local left = tall + 10
+	local left = tall + 14
 	local prize = Ui.label(news.prize, 20, {
 		Name = "Prize",
 		Position = UDim2.fromOffset(left, tall / 2 + 17),
@@ -111,6 +111,11 @@ function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 		Parent = root,
 	}, {
 		Ui.slab(Theme.ink, 7) :: any,
+		Ui.slab(Theme.tones.plum.lip, 5, { -- the hole the host stands in
+			Name = "Den",
+			Position = UDim2.fromOffset(5, 5),
+			Size = UDim2.fromOffset(tall - 4, tall - 10),
+		}),
 		Ui.fit(news.title, 27, {
 			Name = "Title",
 			Position = UDim2.fromOffset(left, tall / 2 - (if compact then 34 else 43)),

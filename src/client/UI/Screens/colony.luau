@@ -46,9 +46,10 @@ local ARMIES = { "1", "2", "3", "4" }
 local ARMY_COLORS = {
 	Theme.tones.berry.face,
 	Theme.tones.dew.face,
-	Theme.tones.honey.lip,
+	Theme.tones.leaf.face,
 	Theme.tones.plum.face,
 }
+local ARMY_TONES = { "berry", "dew", "leaf", "plum" }
 local MAP_REACH = 725 -- studs from the middle to the edge of the map
 local MAX_PLAN = 10
 local SLACK = 0.62 -- how far the view may go, in sizes of the map from its middle
@@ -65,6 +66,7 @@ local KIND_ICON: { [string]: string } = {
 	TwigCamp = "twig",
 	Home = "home",
 }
+local KIND_TONE: { [string]: string } = { PebbleGarrison = "stone", TwigCamp = "honey", Home = "berry" }
 local NODE_SIZE: { [string]: number } = { Picnic = 56, Home = 46, TwigCamp = 38 } -- drawn; taps reach further, see FINGER
 local PLACE, PLACE_PHONE = 42, 57 -- any other place, and the least on a phone
 local KIND_TILE = 50 -- a kind of barracks on the card of its army
@@ -365,6 +367,8 @@ local function map(ctx: Window.Context, focus: string?)
 					end)
 				end
 			end)
+			Art.face(button, if open then "soldier" else "lock", if open then ARMY_TONES[i] else "stone", 36)
+			button.setTint(ARMY_TONES[i])
 			button.setEnabled(open)
 			Guide.mark("send:" .. key, button.root)
 		end
@@ -437,7 +441,7 @@ local function map(ctx: Window.Context, focus: string?)
 				Parent = content,
 			}, function(self)
 				Travel.to(self, target.id, target.name, icon)
-			end)
+			end).setTint("dew")
 			top += if tight then 0 else View.touch
 		end
 		local info = Ui.scroll({
@@ -460,7 +464,7 @@ local function map(ctx: Window.Context, focus: string?)
 						Theme.ink,
 						tint or Theme.amber,
 					})
-					else Art.sign(icon, 26, { Position = UDim2.fromOffset(3, 3) })) :: GuiObject,
+					else Art.hole(icon, 28, 28, nil, { Position = UDim2.fromOffset(2, 2) })) :: GuiObject,
 				label,
 			})
 			return label
@@ -1204,7 +1208,7 @@ local function land(ctx: Window.Context)
 			nil,
 			ctx.width - 16,
 			rowHeight,
-			Icons.view(KIND_ICON[kind.kind], { Size = UDim2.fromOffset(rowHeight - 20, rowHeight - 20) }),
+			Art.hole(KIND_ICON[kind.kind], rowHeight, rowHeight, KIND_TONE[kind.kind]),
 			{ Name = id, Parent = listing },
 			{
 				Ui.fit(target.name, 27, {
@@ -1223,7 +1227,7 @@ local function land(ctx: Window.Context)
 			Parent = root,
 		}, function()
 			Bridge.open:Fire("colony", id)
-		end)
+		end).setTint("dew")
 		Ui.button("Give up", "bark", {
 			Name = "GiveUp",
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -1233,7 +1237,7 @@ local function land(ctx: Window.Context)
 			Parent = root,
 		}, function()
 			giveUp(id)
-		end)
+		end).setTint("berry")
 		rows[id] = { root = root, weakest = weakest, status = status }
 	end
 	local function paint()
@@ -1303,15 +1307,15 @@ local function armies(ctx: Window.Context)
 		})
 		Ui.frame({
 			Name = "Army",
-			Size = UDim2.new(1, 0, 0, 6),
+			Size = UDim2.new(1, 0, 0, 46),
 			BackgroundColor3 = color,
 			Parent = card,
 		})
+		Art.hole("soldier", 46, 46, if open then ARMY_TONES[i] else "stone", { ZIndex = 2, Parent = card })
 		if not open then
 			Ui.fit(`Army {key}`, 26, {
-				Position = UDim2.fromOffset(14, 8),
-				Size = UDim2.new(1, -28, 0, 30),
-				TextXAlignment = Enum.TextXAlignment.Center,
+				Position = UDim2.fromOffset(56, 8),
+				Size = UDim2.new(1, -66, 0, 30),
 				Parent = card,
 			})
 			Marks.at("lock", 48, {
@@ -1331,8 +1335,9 @@ local function armies(ctx: Window.Context)
 		end
 		local name = Ui.input("Army name", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, 6),
-			Size = UDim2.new(1, 0, 0, 44),
+			Position = UDim2.fromOffset(46, 1),
+			Size = UDim2.new(1, -46, 0, 44),
+			ZIndex = 2,
 			TextColor3 = Theme.light,
 			TextSize = 28,
 			Parent = card,
@@ -1397,7 +1402,8 @@ local function armies(ctx: Window.Context)
 			crew.Size = UDim2.fromOffset(room, KIND_TILE)
 			count.Size, status.Size = UDim2.new(1, -28 - room, 0, 29), UDim2.new(1, -28 - room, 0, 29)
 		end
-		local act = Ui.button("", "leaf", {
+		local act: Ui.Button
+		act = Ui.button("", "leaf", {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 10, 1, -10),
 			Size = UDim2.new(1, -20, 0, View.touch),
@@ -1422,6 +1428,8 @@ local function armies(ctx: Window.Context)
 			Bridge.open:Fire(nil)
 			Bridge.watch:Fire(key)
 		end)
+		act.setTint(ARMY_TONES[i])
+		watch.setTint("dew")
 		table.insert(paints, function()
 			local army = me().armies[key]
 			local away = army.target ~= nil and squad(key) > 0
@@ -1488,7 +1496,7 @@ local function armies(ctx: Window.Context)
 		)
 		local buttons: { Ui.Button } = {}
 		for i, key in ARMIES do
-			local button = Ui.button(key, "stone", {
+			local button = Ui.button(key, "bark", {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -8 - (4 - i) * (View.touch + 4), 0.5, 0),
 				Size = UDim2.fromOffset(View.touch, View.touch),
@@ -1504,7 +1512,7 @@ local function armies(ctx: Window.Context)
 			root = root,
 			paint = function()
 				for i, key in ARMIES do
-					buttons[i].setTone(if (me().assign[uid] or "1") == key then "honey" else "bark")
+					buttons[i].setTint(ARMY_TONES[i], (me().assign[uid] or "1") == key)
 				end
 			end,
 		}
@@ -1655,6 +1663,7 @@ local function spells(ctx: Window.Context)
 		}, function()
 			Bridge.aim:Fire(id)
 		end)
+		button.setTint("plum")
 		if i == 1 then
 			Guide.mark("castspell", button.root)
 		end
@@ -1767,6 +1776,7 @@ local function digs(ctx: Window.Context)
 						Actions.send(button, nil, "PrioritizeDig", uid)
 					end),
 				}
+				rows[uid].first.setTint("honey")
 			end
 		end
 		for uid, row in rows do

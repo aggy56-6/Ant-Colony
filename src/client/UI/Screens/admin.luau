@@ -32,6 +32,44 @@ local function ask(button: Ui.Button?, what: string, detail: string?)
 	end, "Admin", what, tostring(target().UserId), detail)
 end
 
+-- What each wish is about
+local PICTURES: { [string]: string } = {
+	sugar = "sugar",
+	amber = "amber",
+	item = "shovel",
+	land = "flag",
+	learn = "research",
+	rush = "shovel",
+	drop = "amber",
+	games = "trophy",
+	prestige = "prestige",
+	shield = "shield",
+	bots = "swarm",
+	fresh = "no",
+	visit = "speed",
+	bring = "worker",
+	kick = "no",
+	ban = "lock",
+	say = "home",
+	sayall = "supercolony",
+}
+local EVENTS: { [string]: string } = {
+	rain = "dew",
+	bloom = "flower",
+	drought = "event",
+	termites = "mandibles",
+	mantis = "soldier",
+	wasps = "swarm",
+	digging = "shovel",
+	lucky = "shop",
+	helpers = "worker",
+	sugar = "sugar",
+	shower = "amber",
+}
+local function pictured(button: Ui.Button, icon: string, tone: string?)
+	Art.face(button, icon, tone, 38).setTint(tone or Art.toneOf(icon))
+end
+
 local function sheet(ctx: Window.Context): ScrollingFrame
 	return Ui.scroll({ Parent = ctx.body }, { Ui.list("y", GAP), Ui.pad(4, 8, 8, 4) })
 end
@@ -66,7 +104,7 @@ local function line(
 	local row = Ui.frame({ LayoutOrder = order, Size = UDim2.new(1, -4, 0, View.touch), Parent = parent })
 	local box = Ui.input(hint, { Size = UDim2.new(1, -#sends * (wide + GAP), 1, 0), Parent = row })
 	for i, send in sends do
-		Ui.button(send.text, send.tone, {
+		local button = Ui.button(send.text, send.tone, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -(#sends - i) * (wide + GAP), 0, 0),
 			Size = UDim2.new(0, wide, 1, 0),
@@ -78,6 +116,7 @@ local function line(
 			end
 			ask(button, send.what, box.Text)
 		end)
+		pictured(button, PICTURES[send.what])
 	end
 end
 
@@ -87,14 +126,20 @@ local function player(ctx: Window.Context)
 	local names = buttons(ctx, list, 1, #here, 230)
 	for i, one in here do
 		local on = one == target()
-		Ui.button(if one == me() then "Me" else one.DisplayName, if on then "leaf" else "bark", {
-			Name = "Player_" .. one.UserId,
-			LayoutOrder = i,
-			Parent = names,
-		}, function()
-			chosen = one.UserId
-			Bridge.open:Fire("admin", "player")
-		end)
+		local button = Ui.button(
+			if one == me() then "Me" else one.DisplayName,
+			if on then "leaf" else "bark",
+			{
+				Name = "Player_" .. one.UserId,
+				LayoutOrder = i,
+				Parent = names,
+			},
+			function()
+				chosen = one.UserId
+				Bridge.open:Fire("admin", "player")
+			end
+		)
+		pictured(button, "worker")
 	end
 	line(ctx, list, 2, "How much? 500, 20k, 5m", {
 		{ text = "Give Sugar", tone = "bark", what = "sugar" },
@@ -144,7 +189,8 @@ local function player(ctx: Window.Context)
 	end
 	local grid = buttons(ctx, list, 4, #all, 200)
 	for i, one in all do
-		Ui.button(one.text, one.tone, { Name = one.what, LayoutOrder = i, Parent = grid }, function(button)
+		local place: Ui.Props = { Name = one.what, LayoutOrder = i, Parent = grid }
+		local wish = Ui.button(one.text, one.tone, place, function(button)
 			if not one.sure then
 				ask(button, one.what, one.detail)
 				return
@@ -161,6 +207,7 @@ local function player(ctx: Window.Context)
 				end,
 			})
 		end)
+		pictured(wish, PICTURES[one.what])
 	end
 end
 
@@ -174,17 +221,25 @@ local function server(ctx: Window.Context)
 	Art.section("Start an event", nil, { LayoutOrder = 3, Parent = list })
 	local events = buttons(ctx, list, 4, #Events.list + 1, 230)
 	for i, def in Events.list do
-		Ui.button(def.name, "bark", { Name = def.id, LayoutOrder = i, Parent = events }, function(button)
+		local place: Ui.Props = { Name = def.id, LayoutOrder = i, Parent = events }
+		local start = Ui.button(def.name, "bark", place, function(button)
 			ask(button, "event", def.id)
 		end)
+		pictured(start, EVENTS[def.id] or "event")
 	end
-	Ui.button("Stop event", "berry", { Name = "stop", LayoutOrder = 99, Parent = events }, function(button)
-		ask(button, "event", "stop")
-	end)
+	local stop = Ui.button(
+		"Stop event",
+		"berry",
+		{ Name = "stop", LayoutOrder = 99, Parent = events },
+		function(button)
+			ask(button, "event", "stop")
+		end
+	)
+	pictured(stop, "no")
 	Art.section("Wild colonies", nil, { LayoutOrder = 5, Parent = list })
 	local wild = buttons(ctx, list, 6, 5, 150)
 	for i, one in { { "Automatic", "auto" }, { "None", "0" }, { "1", "1" }, { "2", "2" }, { "3", "3" } } do
-		Ui.button(
+		local wild_ = Ui.button(
 			one[1],
 			"bark",
 			{ Name = "wild_" .. one[2], LayoutOrder = i, Parent = wild },
@@ -192,6 +247,7 @@ local function server(ctx: Window.Context)
 				ask(button, "bots", one[2])
 			end
 		)
+		pictured(wild_, "home", if i == 2 then "stone" else "berry")
 	end
 end
 

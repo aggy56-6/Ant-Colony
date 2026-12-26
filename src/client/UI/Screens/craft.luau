@@ -80,6 +80,7 @@ local function build(ctx: Window.Context)
 			Size = UDim2.new(0.5, -8, 1, 0),
 			Parent = benches,
 		}, {
+			Ui.slab(if open then Theme.tones.honey.lip else Theme.tones.stone.face, 6) :: any,
 			Art.den(
 				if open then Theme.clay else Theme.soilLight,
 				benchHeight + 12,
@@ -101,8 +102,8 @@ local function build(ctx: Window.Context)
 			bar = bar,
 			claim = Ui.button("Collect", "leaf", {
 				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -4, 0.5, 0),
-				Size = UDim2.fromOffset(140, View.touch),
+				Position = UDim2.new(1, -8, 0.5, 0),
+				Size = UDim2.fromOffset(140, View.touch - 6),
 				TextSize = 25,
 				Parent = card,
 			}, function(button)
@@ -142,7 +143,7 @@ local function build(ctx: Window.Context)
 	local cell = math.floor((width - GAP * (columns - 1)) / columns)
 	local room = ctx.height - benchHeight - 14
 	local height = if View.compact then math.max(400, room - 16) else 340
-	local LINE = if View.compact then 32 else 27
+	local LINE = if View.compact then 33 else 29
 	local most = 0
 	for _, recipe in Recipes.list do
 		local n = 0
@@ -197,21 +198,33 @@ local function build(ctx: Window.Context)
 			name: string
 		)
 			local label = Ui.fit("", if View.compact then 23 else 19, {
-				Position = UDim2.fromOffset(34, 1),
-				Size = UDim2.new(1, -38, 1, -2),
+				Position = UDim2.fromOffset(36, 0),
+				Size = UDim2.new(1, -40, 1, -3),
 			})
-			Ui.frame({ Size = UDim2.new(1, 0, 0, LINE), Parent = needs }, { picture, label } :: { any })
+			label.ZIndex, picture.ZIndex = 3, 3
+			local fill = Ui.frame({ ZIndex = 2 }) -- how much of it is there
+			fill.BackgroundTransparency = 0
+			Ui.frame(
+				{ Size = UDim2.new(1, 0, 0, LINE), Parent = needs },
+				{
+					Ui.frame({ Size = UDim2.new(1, 0, 1, -3), BackgroundColor3 = Theme.soil }, { fill }),
+					picture,
+					label,
+				} :: { any }
+			)
 			table.insert(paints, function()
 				local have = held(id)
 				label.Text = `{Format.short(have)} / {Format.short(amount)} {name}`
 				local enough = have >= amount
-				label.TextColor3 = if enough then Theme.light else Theme.bad
+				label.TextColor3 = Theme.light
+				fill.Size = UDim2.fromScale(math.clamp(have / amount, 0, 1), 1)
+				fill.BackgroundColor3 = if enough then Theme.tones.leaf.lip else Theme.tones.honey.lip
 			end)
 		end
 		for id, amount in recipe.materials do
 			need(id, amount, function(key)
 				return Economy.owned(State.me, key)
-			end, Icons.at("m:" .. id, 26, { Position = UDim2.fromOffset(2, 1) }), Materials.byId[id].name)
+			end, Icons.at("m:" .. id, 26, { Position = UDim2.fromOffset(3, 1) }), Materials.byId[id].name)
 		end
 		for id, amount in recipe.buildings do
 			need(
@@ -221,8 +234,8 @@ local function build(ctx: Window.Context)
 					return State.me.inventory[key] or 0
 				end,
 				Ui.frame({
-					Position = UDim2.fromOffset(0, 1),
-					Size = UDim2.fromOffset(30, LINE - 2),
+					Position = UDim2.fromOffset(0, 0),
+					Size = UDim2.fromOffset(30, LINE - 3),
 					BackgroundColor3 = Cards.tint(Buildings.get(id).rarity),
 				}, { Model3D.building(id, Cards.colonyColor()) }),
 				Buildings.get(id).name

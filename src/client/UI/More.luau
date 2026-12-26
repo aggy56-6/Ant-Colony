@@ -143,6 +143,7 @@ function More.mount(
 				text = item.text,
 				picture = place.look.picture,
 				letters = place.look.letters,
+				den = true,
 			}, { LayoutOrder = i, Parent = grid }, function()
 				more.close()
 				item.press()

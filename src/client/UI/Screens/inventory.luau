@@ -16,6 +16,7 @@ local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
 local Kinds = require(UI.Kinds)
 local Market = require(UI.Market)
+local Marks = require(UI.Marks)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Selling = require(UI.Selling)
@@ -56,12 +57,12 @@ end
 
 -- Everything that stays through a prestige, wherever it is now, and how fast it stands when it is placed.
 local function permanentTab(ctx: Window.Context)
-	Ui.fit("Yours for ever, even after a prestige. Dug once? Then it's instant!", 22, {
-		Position = UDim2.fromOffset(4, 0),
-		Size = UDim2.new(1, -4, 0, 32),
-		TextColor3 = Theme.textDim,
+	Cards.strip("prestige", Theme.tones.honey.lip, 34, {
+		Position = UDim2.fromOffset(2, 0),
+		Size = UDim2.new(1, -14, 0, 34),
 		Parent = ctx.body,
-	})
+	}).label.Text =
+		"Yours for ever, even after a prestige. Dug once? Then it's instant!"
 	local layout, cell = Cards.layout(ctx.width - 6)
 	local grid = Ui.scroll({
 		Position = UDim2.fromOffset(0, 40),
@@ -156,14 +157,14 @@ local function side(): number
 	return if View.compact then 292 else 240
 end
 local GAP = 12
-local HEADING = 28
+local HEADING = 32
 local MANY = 12 -- kinds of buildings from which the row of filters is worth its room
 
 type Def = typeof(Buildings.list[1])
 type Tile = { root: Frame, paint: () -> () }
 
 local function tileHeight(): number
-	return View.touch + (if View.compact then 158 else 136)
+	return View.touch + (if View.compact then 154 else 136)
 end
 -- Picture, name and count; everything else is on the plate beside the list.
 local function newTile(
@@ -200,7 +201,7 @@ local function newTile(
 	}, function()
 		ctx.close()
 		Bridge.place:Fire(def.id)
-	end)
+	end, Marks.at("shovel", 24))
 	local wall = card.den:FindFirstChildWhichIsA("UIStroke") :: any
 	local plain = wall.Color
 	return {
@@ -268,7 +269,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 		local inner = side()
 		local tall: { number }, facts, used = {}, 0, 0
 		for i, chip in chips do
-			local height = math.clamp(Ui.room(chip.text, inner - 34) + 5, 27, 90)
+			local height = math.clamp(Ui.room(chip.text, inner - 44) + 6, 29, 90)
 			if used + height + 3 > room - 150 then
 				break
 			end
@@ -303,10 +304,16 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 		})
 		local down = deep + 42
 		for i = 1, facts do
-			Art.chip(chips[i].icon, chips[i].text, {
-				Position = UDim2.fromOffset(2, down),
-				Size = UDim2.fromOffset(inner - 2, tall[i]),
+			Ui.frame({
+				Position = UDim2.fromOffset(0, down),
+				Size = UDim2.fromOffset(inner, tall[i]),
 				Parent = root,
+			}, {
+				Ui.slab(Ui.shade(Cards.tint(def.rarity), -0.6), 4) :: any,
+				Art.chip(chips[i].icon, chips[i].text, {
+					Position = UDim2.fromOffset(6, 0),
+					Size = UDim2.new(1, -12, 1, 0),
+				}),
 			})
 			down += tall[i] + 3
 		end
@@ -331,7 +338,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 			Parent = root,
 		}, function()
 			togglePin(def.id)
-		end)
+		end, Marks.at("army", 24, nil, if pinned then { Theme.ink, Theme.amber, Theme.clay } else nil))
 		if sells then
 			Ui.button("Sell", "berry", {
 				AnchorPoint = Vector2.new(1, 1),
@@ -346,7 +353,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 						Bridge.toast:Fire("reward", `Sold {def.name} for {Facts.payback(def, 1)}`)
 					end, "SellItem", def.id, 1)
 				end)
-			end)
+			end, Marks.at("sugar", 24))
 		end
 	end
 end
@@ -395,7 +402,7 @@ local function buildingsTab(ctx: Window.Context)
 		Market.go("shop")
 	end)
 
-	type Shelf = { root: Frame, count: TextLabel, grid: Frame }
+	type Shelf = { root: Frame, count: TextLabel, name: string, grid: Frame }
 	local shelves: { [string]: Shelf } = {}
 	local tiles: { [string]: Tile } = {}
 	local coming: { [string]: boolean } = {} -- out of sight, so their tiles are made a little later
@@ -405,32 +412,18 @@ local function buildingsTab(ctx: Window.Context)
 	local paint: () -> ()
 
 	local function newShelf(kind: Kinds.Kind): Shelf
-		local count = Ui.label("", 20, {
-			LayoutOrder = 3,
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromOffset(0, HEADING),
-			TextColor3 = Theme.textDim,
-			TextTruncate = Enum.TextTruncate.None,
-		})
 		local grid = Ui.frame({
 			Position = UDim2.fromOffset(0, HEADING + 6),
 			Size = UDim2.new(1, 0, 1, -HEADING - 6),
 		}, { Ui.grid(UDim2.fromOffset(width, height), GAP) })
 		local root = Ui.frame({ Name = "Shelf_" .. kind.id, Parent = list }, {
-			Ui.frame({ Size = UDim2.new(1, 0, 0, HEADING) }, {
-				Ui.list("x", 6) :: any,
-				Ui.label(kind.many, 23, {
-					LayoutOrder = 2,
-					AutomaticSize = Enum.AutomaticSize.X,
-					Size = UDim2.fromOffset(0, HEADING),
-					TextColor3 = Theme.light,
-					TextTruncate = Enum.TextTruncate.None,
-				}),
-				count,
-			}),
 			grid,
 		})
-		return { root = root, count = count, grid = grid }
+		local head = Cards.strip(kind.icon, Theme.tones[kind.tone].lip, HEADING, {
+			Size = UDim2.new(1, -GAP, 0, HEADING),
+			Parent = root,
+		})
+		return { root = root, count = head.label, name = kind.many, grid = grid }
 	end
 
 	local function paintFilters(kinds: { Kinds.Kind }, many: boolean)
@@ -562,7 +555,7 @@ local function buildingsTab(ctx: Window.Context)
 				end
 			end
 			here.root.Visible = shows
-			here.count.Text = tostring(n)
+			here.count.Text = `{here.name}  {n}`
 			if shows then
 				along += #defs
 				deep = math.max(deep, here.root.Size.Y.Offset + 4)

@@ -44,6 +44,31 @@ local PICTURES: { [string]: { Block } } = {
 		{ c, 40, 8, 22, 22 },
 		{ c, 40, 8, 22, 22, 45 },
 	},
+	mound = { -- one's own: a hill with a door and a flag
+		{ a, 46, 6, 7, 34 },
+		{ c, 53, 6, 28, 18 },
+		{ a, 34, 36, 32, 16 },
+		{ a, 20, 50, 60, 20 },
+		{ a, 6, 68, 88, 26 },
+		{ b, 40, 68, 20, 26 },
+	},
+	land = { -- a piece of the yard, and a plus
+		{ a, 42, 4, 16, 46 },
+		{ a, 27, 19, 46, 16 },
+		{ c, 4, 60, 92, 16 },
+		{ a, 4, 76, 92, 18 },
+		{ b, 20, 82, 14, 6 },
+		{ b, 60, 82, 18, 6 },
+	},
+	collect = { -- down into the crate
+		{ c, 41, 4, 18, 32 },
+		{ c, 28, 32, 44, 13 },
+		{ c, 39, 45, 22, 12 },
+		{ a, 6, 50, 15, 44 },
+		{ a, 79, 50, 15, 44 },
+		{ a, 6, 70, 88, 24 },
+		{ b, 26, 78, 48, 6 },
+	},
 	more = { { a, 8, 16, 84, 16 }, { a, 8, 42, 84, 16 }, { a, 8, 68, 84, 16 } },
 	stash = { -- acorn
 		{ c, 44, 2, 12, 14 },
@@ -267,11 +292,64 @@ local INKS: { [string]: { Color3 } } = {
 	sugar = { Theme.light, Theme.ink, Theme.clay },
 	amber = { Theme.tones.honey.face, Theme.clay, Theme.light },
 }
+-- What colour (Theme.tones) a thing has wherever its mark is shown; tabs of windows use the same.
+local TONES: { [string]: string } = {
+	shop = "leaf",
+	quests = "dew",
+	skills = "leaf",
+	prestige = "honey",
+	mound = "honey",
+	land = "leaf",
+	collect = "honey",
+	more = "bark",
+	stash = "bark",
+	move = "dew",
+	army = "berry",
+	soldier = "leaf",
+	worker = "honey",
+	shovel = "honey",
+	run = "leaf",
+	watch = "dew",
+	clock = "dew",
+	crown = "plum",
+	gift = "plum",
+	book = "leaf",
+	craft = "bark",
+	allies = "honey",
+	clan = "plum",
+	settings = "dew",
+	help = "honey",
+	calendar = "berry",
+	night = "dew",
+	event = "plum",
+	shield = "dew",
+	games = "honey",
+	trophy = "honey",
+	chest = "bark",
+	sugar = "dew",
+	amber = "honey",
+	robux = "berry",
+	lock = "stone",
+}
 local PLAIN = { Theme.light, Theme.ink, Theme.tones.honey.face }
 
 local Marks = {}
 function Marks.has(name: string): boolean
 	return PICTURES[name] ~= nil
+end
+function Marks.tone(name: string): string
+	return TONES[name] or "bark"
+end
+-- Inks for a mark in its own colour on the bare earth, and for one in a hole of that colour (`Theme.tones[..].lip`).
+local PARTLY = { army = true, stash = true, skills = true } -- only the cloth, the cap and the leaves are coloured
+function Marks.lit(name: string): { Color3 }
+	local light = Theme.tones[Marks.tone(name)].light
+	return INKS[name]
+		or if PARTLY[name] then { Theme.light, Theme.ink, light } else { light, Theme.ink, Theme.light }
+end
+function Marks.held(name: string, tone: string?): { Color3 }
+	local t = Theme.tones[tone or Marks.tone(name)]
+	return INKS[name] or { Theme.light, t.lip, t.light }
 end
 function Marks.straight(name: string): boolean
 	return STRAIGHT[name] == true
