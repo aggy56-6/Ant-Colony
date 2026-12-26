@@ -512,7 +512,7 @@ function Hud.mount(layer: Instance): Hud
 	local leftScale = Instance.new("UIScale")
 	leftScale.Parent = left
 	local leftTop = left.Position.Y.Offset
-	local leftRoom = View.height - 8 - (if compact then 246 else 320) -- above the wallet and the goods
+	local leftRoom = View.height - 8 - (if compact then 246 else 390) -- above the wallet, the goods and the goal
 	local under = 0 -- how far down the chat reached when the column was last put somewhere
 	tick(function()
 		Chat.look(Motion.menu)
@@ -1479,6 +1479,7 @@ function Hud.mount(layer: Instance): Hud
 	goods.root.Parent = root
 
 	---------------------------------------------------------------- the next goal
+	-- It lies over the goods. A phone has the thumbstick there, so there it is under the buttons at the top.
 	-- The round button on its edge folds it into a pill with the picture, the count and the reward. It never goes away:
 	-- the pill stirs when there is progress, and unfolds by itself once there is something to claim.
 	local WIDE, CLAIM, PILL = if compact then 376 else 400, 300, 184
@@ -1568,8 +1569,13 @@ function Hud.mount(layer: Instance): Hud
 	-- The area to tap is as tall as any button, the panel itself is not.
 	local goalButton, goalBody = Ui.pressable({
 		Name = "Goal",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, below + (if compact then 0 else 34) - (HIT - TALL) / 2),
+		AnchorPoint = if compact then Vector2.new(0.5, 0) else Vector2.new(0, 1),
+		Position = if compact
+			then UDim2.new(0.5, 0, 0, below - (HIT - TALL) / 2)
+			else goods.root.Position - UDim2.fromOffset(
+				0,
+				goods.root.Size.Y.Offset + 8 - (HIT - TALL) / 2
+			),
 		Visible = false,
 		Parent = root,
 	}, function()
@@ -1714,7 +1720,7 @@ function Hud.mount(layer: Instance): Hud
 	tick(function()
 		local goal = if lesson then nil else nextGoal()
 		goalButton.Visible = goal ~= nil
-			and not boss.Visible
+			and not (compact and boss.Visible)
 			and roomy
 			and not (compact and more.panel() ~= nil)
 		if not goal then
