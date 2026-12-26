@@ -75,7 +75,11 @@ return {
 			w.h:advance(0.4)
 		end
 		local badge = hud:FindFirstChild("MoreButton", true):FindFirstChild("Badge", true)
-		t.eq(badge.Visible and badge:FindFirstChildWhichIsA("TextLabel").Text, "2", "two crafts are done")
+		t.eq(
+			badge.Visible and badge:FindFirstChildWhichIsA("TextLabel").Text,
+			"3",
+			"two crafts are done, and a day's gift waits"
+		)
 		t.eq(hud:FindFirstChild("Craft", true), nil, "not even built")
 		for _, name in { "Queens", "Index", "Craft", "Allies", "Clan", "Settings", "Help" } do
 			press("MoreButton")

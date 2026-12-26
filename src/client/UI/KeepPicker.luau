@@ -7,10 +7,8 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
 local Permanent = require(Shared.Logic.Permanent)
-local Art = require(script.Parent.Art)
-local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
-local Model3D = require(script.Parent.Model3D)
+local Loot = require(script.Parent.Loot)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -70,15 +68,7 @@ function KeepPicker.build(ctx: Window.Context, onPick: (id: string?) -> (), onBa
 			pick(def.id)
 		end)
 		local edge = Ui.stroke(5, Theme.amber) :: UIStroke
-		local face = Art.stub(
-			Model3D.building(def.id, Cards.colonyColor()),
-			def.name,
-			def.rarity,
-			cell,
-			tall,
-			{ Name = "Face", Parent = body },
-			false
-		)
+		local face = Loot.tile(Loot.building(def), cell, tall, { Name = "Face", Parent = body }, false)
 		edge.Enabled = false
 		edge.Parent = face
 		local tick = Icons.at("yes", 46, {

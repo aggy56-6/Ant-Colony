@@ -13,6 +13,7 @@ local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
 local Kinds = require(UI.Kinds)
 local Model3D = require(UI.Model3D)
+local TextFit = require(UI.TextFit)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -27,7 +28,12 @@ local function build(ctx: Window.Context)
 	local listWidth = ctx.width - sideWidth - 14
 	local seen = State.me.index
 
-	local total = Ui.fit("", 26, { Size = UDim2.fromOffset(listWidth, 32), Parent = ctx.body })
+	local total = Ui.fit("", 26, { Size = UDim2.fromOffset(240, 32), Parent = ctx.body })
+	local bar = Ui.bar(Theme.light, {
+		Position = UDim2.fromOffset(250, 6),
+		Size = UDim2.fromOffset(listWidth - 268, 20),
+		Parent = ctx.body,
+	})
 	local list = Ui.scroll({
 		Position = UDim2.fromOffset(0, HEAD),
 		Size = UDim2.new(0, listWidth, 1, -HEAD),
@@ -50,7 +56,7 @@ local function build(ctx: Window.Context)
 		local fact = if known
 			then Facts.headline(def).text
 			elseif def.prestige then `Prestige {def.prestige}`
-			else def.rarity
+			else "Not in your colony yet"
 		local kind = Kinds.of(def)
 		local inner = wide - EDGE * 2
 		local room = math.max(27, Ui.room(fact, inner))
@@ -60,11 +66,16 @@ local function build(ctx: Window.Context)
 			ZIndex = 2,
 			Parent = label.root,
 		})
-		if not known then -- only an outline on plain paper
-			for _, d in print:GetChildren() do
-				(d :: GuiObject).Visible = false
-			end
-		end
+		Ui.fit(def.rarity, 23, {
+			Name = "Rarity",
+			Size = UDim2.fromOffset(TextFit.width(def.rarity, 23) / TextFit.WIDE + 22, 32),
+			BackgroundColor3 = ink,
+			BackgroundTransparency = 0,
+			TextColor3 = Theme.label,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 5,
+			Parent = print,
+		})
 		local size = math.min(inner, picture - 6)
 		Model3D.building(def.id, Cards.colonyColor(), {
 			AnchorPoint = Vector2.new(0.5, 1),
@@ -83,7 +94,7 @@ local function build(ctx: Window.Context)
 				Parent = label.root,
 			})
 		end
-		line(if known then def.name else "Not found yet", 32, 7, 38, ink)
+		line(if known then def.name else "???", 32, 7, 38, ink)
 		line(fact, 23, 45, room, Theme.ink)
 		line(kind.does, 21, 47 + room, 26, Theme.labelRed)
 
@@ -138,11 +149,17 @@ local function build(ctx: Window.Context)
 		Ui.fit(if found == #page.items then "Complete!" else `{found}/{#page.items}`, 24, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -4, 0, 0),
-			Size = UDim2.new(0.4, 0, 0, 32),
+			Size = UDim2.fromOffset(110, 32),
 			TextColor3 = tint,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			Parent = section,
 		})
+		Ui.bar(tint, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -124, 0, 9),
+			Size = UDim2.new(0.36, 0, 0, 14),
+			Parent = section,
+		}).set(found / #page.items)
 		local grid = Ui.frame({
 			Position = UDim2.fromOffset(2, 38),
 			Size = UDim2.new(1, -4, 1, -38),
@@ -156,18 +173,17 @@ local function build(ctx: Window.Context)
 			end)
 			button.Name = def.id
 			local picture = Model3D.building(def.id, Cards.colonyColor(), nil, { silhouette = not known })
-			if known then
-				Art.stub(picture, def.name, page.id, cell, tall, { Parent = body }, false)
-				return
-			end
-			local label = Art.label(page.id, { Size = UDim2.fromScale(1, 1), Parent = body }, true)
-			Ui.apply(picture, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(cell * 0.74, cell * 0.74),
-				ZIndex = 3,
-				Parent = label.root,
-			})
+			-- what is still to be found is a shape in front of its rarity
+			local tile = Art.stub(
+				picture,
+				if known then def.name else def.rarity,
+				page.id,
+				cell,
+				tall,
+				{ Parent = body },
+				false
+			);
+			(tile:FindFirstChild("Floor", true) :: Frame).Visible = known
 		end
 		for i, def in page.items do
 			if seen[def.id] and not first then
@@ -183,6 +199,7 @@ local function build(ctx: Window.Context)
 		end
 		filled += 54 + rows * (tall + GAP)
 	end
+	bar.set(allFound / Index.total)
 	total.Text = `Discovered: {allFound}/{Index.total}`
 	local start = first or Index.pages[1].items[1]
 	for _, page in Index.pages do

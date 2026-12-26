@@ -33,7 +33,8 @@ export type Card = {
 	setLine: (string) -> (), -- what it does
 	setFloor: (string?, string?) -> (), -- on the dark floor: words and an icon
 	setState: (string?) -> (), -- why it cannot be had: takes the place of the floor's words, and the light goes out
-	setAside: (string?) -> (), -- at the right of the name, for the card that stands out
+	setAside: (string?) -> (), -- on a flag at the right of the name, for the card that stands out
+	setWall: (Color3?) -> (), -- a bright wall round the den, for the same and for great finds
 	cheer: (string) -> (), -- jumps and spins, with a word flying up
 }
 export type Look = {
@@ -58,8 +59,8 @@ local TINT = {
 	Epic = Color3.fromRGB(127, 79, 168),
 	Legendary = Color3.fromRGB(205, 128, 36),
 	Mythic = Color3.fromRGB(182, 52, 74),
-	Secret = Color3.fromRGB(70, 72, 118),
-	Divine = Color3.fromRGB(196, 160, 78),
+	Secret = Color3.fromRGB(80, 86, 150),
+	Divine = Color3.fromRGB(212, 194, 134),
 	Titan = Color3.fromRGB(34, 134, 120),
 	Rebirth = Color3.fromRGB(196, 88, 44),
 } :: { [string]: Color3 }
@@ -72,6 +73,23 @@ local Cards = { gap = GAP }
 
 function Cards.tint(rarity: string): Color3
 	return TINT[rarity] or Rarity.color[rarity]
+end
+-- Words straight on that colour: dark ones on the pale walls.
+function Cards.on(color: Color3): Color3
+	return if color.R * 0.3 + color.G * 0.59 + color.B * 0.11 > 0.66 then Theme.ink else Theme.text
+end
+-- For places without a den, on something dark: the rarity as a word in its colour, and as a solid band beside a picture.
+function Cards.word(rarity: string, size: number, props: Ui.Props?): TextLabel
+	return Ui.apply(
+		Ui.fit(rarity, size, { Name = "Rarity", TextColor3 = Ui.shade(Cards.tint(rarity), 0.35) }),
+		props
+	)
+end
+function Cards.band(rarity: string, props: Ui.Props?): Frame
+	return Ui.apply(
+		Ui.frame({ Name = "Band", Size = UDim2.new(0, 8, 1, 0), BackgroundColor3 = Cards.tint(rarity) }),
+		props
+	)
 end
 function Cards.color(n: number): Color3
 	return TINT[ROW[(n - 1) % #ROW + 1]]
@@ -197,7 +215,7 @@ function Cards.new(o: Look): Card
 	local compact = View.compact
 	local LOW = if o.small then 16 elseif compact then 38 else 28 -- the floor
 	local NAME = if o.small then 29 elseif compact then 40 else 29
-	local CORNER = if compact then 21 else 17
+	local CORNER = if o.small then 17 elseif compact then 21 else 17
 	local lines = if o.line then o.lines or lineSize() + 3 else 0
 	local deep = o.height - WALL * 2 - 6 - NAME - lines - 7 - View.touch
 	local den = Art.den(o.color, o.width - WALL * 2, deep, LOW, {
@@ -249,16 +267,20 @@ function Cards.new(o: Look): Card
 		TextColor3 = Theme.light,
 		ZIndex = 3,
 	})
-	local aside = Ui.fit("", if compact then 23 else 19, {
+	local FLAG = if compact then 23 else 18
+	local flagText = Ui.fit("", FLAG, {
+		Position = UDim2.fromOffset(6, 2),
+		Size = UDim2.new(1, -12, 1, -4),
+		TextColor3 = Theme.ink,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	local aside = Ui.frame({
 		Name = "Aside",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -4, 0, top),
-		Size = UDim2.new(0.42, -8, 0, NAME),
-		TextColor3 = Theme.amber,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 0, 0, top + NAME / 2),
 		Visible = false,
 		ZIndex = 3,
-	})
+	}, { Ui.slab(Theme.amber, 4) :: any, flagText })
 	local line = Ui.fit(o.line or "", lineSize(), {
 		Name = "Line",
 		Position = UDim2.fromOffset(2, top + NAME),
@@ -280,9 +302,13 @@ function Cards.new(o: Look): Card
 		LayoutOrder = o.order or 0,
 		Size = UDim2.fromOffset(o.width, o.height),
 	}, { den :: any, o.picture, dim, corner, floor, name, aside, line, footer })
+	local on = Cards.on(o.color)
+	corner.TextColor3 = on
+	local word: TextLabel? = nil
 	if o.word then
-		Ui.label(o.word, CORNER, {
+		word = Ui.label(o.word, CORNER, {
 			Name = "Word",
+			TextColor3 = on,
 			Position = UDim2.fromOffset(WALL + 9, WALL + 6),
 			Size = UDim2.new(1, -WALL * 2 - 18, 0, CORNER + 4),
 			ZIndex = 5,
@@ -312,6 +338,8 @@ function Cards.new(o: Look): Card
 		turn.to(0)
 	end)
 
+	local wall = den:FindFirstChildWhichIsA("UIStroke") :: any
+	local plain = wall.Color
 	local usual: { string? } = {}
 	local shown = ""
 	local state: string? = nil
@@ -349,11 +377,20 @@ function Cards.new(o: Look): Card
 		setState = function(text: string?)
 			state = text
 			dim.Visible = text ~= nil
+			corner.TextColor3 = if text then Theme.text else on
+			if word then
+				word.TextColor3 = corner.TextColor3
+			end
 			ground()
 		end,
 		setAside = function(text: string?)
-			aside.Visible, aside.Text = text ~= nil, text or ""
-			name.Size = UDim2.new(if text then 0.58 else 1, -4, 0, NAME)
+			local wide = if text then math.ceil(TextFit.width(text, FLAG) / TextFit.WIDE) + 18 else 0
+			aside.Visible, flagText.Text = text ~= nil, text or ""
+			aside.Size = UDim2.fromOffset(wide, FLAG + 9)
+			name.Size = UDim2.new(1, -4 - (if text then wide + 6 else 0), 0, NAME)
+		end,
+		setWall = function(color: Color3?)
+			wall.Color, wall.Thickness = color or plain, if color then WALL + 1 else WALL
 		end,
 		cheer = function(text: string)
 			size.kick(7)

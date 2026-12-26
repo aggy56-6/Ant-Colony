@@ -516,6 +516,16 @@ local function collection(ctx: Window.Context)
 			ZIndex = 5,
 			Parent = print,
 		})
+		local crown = Ui.frame({
+			Name = "Crown",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.fromOffset(46, 42),
+			BackgroundColor3 = label.ink,
+			Visible = false,
+			ZIndex = 5,
+			Parent = print,
+		}, { Icons.at("queens", 38, { Position = UDim2.fromOffset(4, 2) }) :: any })
 		local words = Ui.fit("", 20, {
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextColor3 = Theme.ink,
@@ -551,6 +561,7 @@ local function collection(ctx: Window.Context)
 				still = Icons.queen(queen.id, place, not State.me.queens.met[queen.id], aspect)
 			end
 			ready = true
+			crown.Visible = crowned
 		end
 		Ui.fit(`{queen.name}, {queen.title}`, 23, {
 			Position = UDim2.fromOffset(14, PICTURE + 11),
@@ -617,7 +628,7 @@ local function collection(ctx: Window.Context)
 			})
 		end, Icons.at("amber", 22))
 		local function here(at: boolean)
-			root.LayoutOrder = if at then i - 100 else i
+			root.LayoutOrder = i - (if crown.Visible then 200 elseif at then 100 else 0)
 			-- whoever is not here is only printed in outline: no light, no floor
 			for _, d in print:GetChildren() do
 				if d.Name == "Rays" or d.Name == "Floor" then
@@ -657,7 +668,7 @@ local function collection(ctx: Window.Context)
 	end)
 end
 
-local INKS: { [string]: string } = { silver = "Epic", golden = "Legendary", diamond = "Rare" }
+local INKS: { [string]: string } = { silver = "Epic", golden = "Legendary", diamond = "Titan" }
 local function waitingEggs(): number
 	local n = 0
 	for _, count in State.me.eggs do
@@ -672,17 +683,20 @@ local function eggs(ctx: Window.Context)
 		Size = UDim2.new(1, 0, 0, 32),
 		Parent = ctx.body,
 	})
-	local wide = math.floor((ctx.width - 24) / #Eggs.order)
+	local share = math.floor((ctx.width - 26) / 3.3) -- the best egg has the largest label
+	local at = 0
 	local tall = ctx.height - 46
 	local paints: { () -> () } = {}
 	for i, kind in Eggs.order do
 		local egg = Eggs.byId[kind]
+		local wide = if i == #Eggs.order then ctx.width - 2 - at else share
 		local label = Art.label(INKS[kind], {
 			Name = kind,
-			Position = UDim2.fromOffset((i - 1) * (wide + 12), 38),
+			Position = UDim2.fromOffset(at, 38),
 			Size = UDim2.fromOffset(wide, tall),
 			Parent = ctx.body,
 		})
+		at += wide + 12
 		local card, ink = label.root, label.ink
 		local ROW = if View.compact then 24 else 23
 		local odds = ROW * 4
@@ -738,11 +752,12 @@ local function eggs(ctx: Window.Context)
 				table.insert(coming, rarity)
 			end
 		end
+		local half = math.ceil(#coming / 2)
 		local shares: { [string]: TextLabel } = {}
 		for n, rarity in coming do
-			local column = (n - 1) // 4
+			local column = (n - 1) // half
 			local w = math.floor(inner / 2) - 8
-			local x, y = EDGE + 2 + column * (inner / 2 + 4), top + 69 + (n - 1) % 4 * ROW
+			local x, y = EDGE + 2 + column * (inner / 2 + 4), top + 69 + (n - 1) % half * ROW
 			Ui.fit(rarity, 19, {
 				Position = UDim2.fromOffset(x, y),
 				Size = UDim2.fromOffset(w - 62, ROW),

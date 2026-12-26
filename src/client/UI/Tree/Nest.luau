@@ -189,37 +189,72 @@ function Nest.new(o: Options): Nest
 	self.canvas = canvas
 	local view, ground = canvas.view, canvas.ground
 	slide = Worlds.wall(o.branch, view, o.width, o.height)
+	for i = 0, 3 do -- the light does not reach the edges
+		local upright = i < 2
+		local dark = Ui.gradient(Theme.white, Theme.white, if upright then 90 else 0)
+		dark.Transparency = if i % 2 == 0 then NumberSequence.new(0.35, 1) else NumberSequence.new(1, 0.35)
+		local far = if i % 2 == 0 then 0 else 1
+		Ui.frame({
+			Name = "Dusk",
+			AnchorPoint = if upright then Vector2.new(0, far) else Vector2.new(far, 0),
+			Position = if upright then UDim2.fromScale(0, far) else UDim2.fromScale(far, 0),
+			Size = if upright then UDim2.new(1, 0, 0, 80) else UDim2.new(0, 80, 1, 0),
+			BackgroundColor3 = world.deep:Lerp(Theme.ink, 0.5),
+			ZIndex = 3,
+			Parent = view,
+		}, { dark })
+	end
 
 	---------------------------------------------------------------- the heart
 	local heart = Ui.frame({ Name = "Heart", ZIndex = 5, Parent = ground })
 	local r = Layout.HEART
 	local beads: { Frame } = {}
+	for _, d in { 6, 4, 2.9 } do
+		local aura = Shapes.disc(ground, 0, 0, r * d)
+		aura.Name, aura.ZIndex = "Light", 0
+		aura.BackgroundColor3, aura.BackgroundTransparency = world.trail, 0.9
+	end
 	for i = 1, HEART_BEADS do
-		local at = Shapes.round(i, HEART_BEADS, r * 1.16)
-		local bead = Shapes.block(heart, at.X, at.Y, 15)
+		local a = (i - 1) / HEART_BEADS * 2 * math.pi - math.pi / 2
+		local bead = Shapes.block(heart, math.cos(a) * r * 1.34, math.sin(a) * r * 1.34, 15)
 		Ui.stroke(3).Parent = bead
 		beads[i] = bead
 	end
-	Shapes.plate(r, 4, { ZIndex = 2, Parent = heart }).paint(Theme.ink, Theme.ink)
-	Shapes.plate(r * 0.96, 0, { ZIndex = 3, Parent = heart }).paint(world.trail, world.tone.lip)
-	local room = Shapes.block(heart, 0, 0, r * 1.5)
-	room.ZIndex, room.BackgroundColor3 = 4, Theme.ink
-	Icons.at(world.icon, r * 1.1, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(0, -10),
-		ZIndex = 5,
-		Parent = heart,
-	})
+	Shapes.plate(world.shape, r * 1.08, true, 7, { ZIndex = 2, Parent = heart }).paint(Theme.ink, Theme.ink)
+	Shapes.plate(world.shape, r * 1.08, true, 0, { ZIndex = 3, Parent = heart })
+		.paint(world.tone.light, world.tone.face)
+	local room, floor = Shapes.cut(heart, 0, 0, r * 1.56)
+	room.ZIndex = 4
+	for _, f in { floor, floor:FindFirstChild("Seam") } :: { any } do
+		f.BackgroundColor3 = world.tone.lip
+	end
+	local edge = floor:FindFirstChildWhichIsA("UIStroke") :: UIStroke
+	edge.Color = world.tone.lip
+	Motion.bob(
+		Icons.at(world.icon, r * 1.2, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(0, -10),
+			ZIndex = 5,
+			Parent = heart,
+		}),
+		3
+	)
 	local tally = Ui.fit("", 25, {
 		Name = "Tally",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(0, r * 0.75 - 14),
+		Position = UDim2.fromOffset(0, r * 0.78 - 16),
 		Size = UDim2.fromOffset(96, 26),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextColor3 = Theme.light,
 		ZIndex = 6,
 		Parent = heart,
 	})
+
+	local grow = Instance.new("UIScale")
+	grow.Parent = heart
+	local beat = Motion.spring(heart, 1, 3, 0.4, function(value)
+		grow.Scale = math.max(0.01, value)
+	end)
 
 	---------------------------------------------------------------- state
 	local function far(def: Types.ResearchDef): number
@@ -374,7 +409,9 @@ function Nest.new(o: Options): Nest
 							c.pop()
 						end)
 					elseif learnedNow then
-						link.tunnel.wash("lit", function() end)
+						link.tunnel.wash("lit", function()
+							beat.kick(6) -- the whole nest feels it
+						end)
 					else
 						link.tunnel.paint(kindOf(link))
 					end
@@ -523,7 +560,7 @@ function Nest.new(o: Options): Nest
 			for _, link in links do
 				local c = chambers[link.to]
 				local state = if c and c.look then c.look.state else "locked"
-				if (state == "ready" or state == "active") and touches(link.tunnel.low, link.tunnel.high) then
+				if state ~= "locked" and state ~= "poor" and touches(link.tunnel.low, link.tunnel.high) then
 					link.tunnel.comet(t)
 				end
 			end

@@ -13,16 +13,21 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Ascend = require(UI.Ascend)
+local Cards = require(UI.Cards)
 local Earth = require(UI.Earth)
+local Icons = require(UI.Icons)
 local KeepPicker = require(UI.KeepPicker)
 local Lesson = require(UI.Lesson)
 local Marks = require(UI.Marks)
+local Motion = require(UI.Motion)
+local TextFit = require(UI.TextFit)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
 
 local GAP = 12
+local CREW = 5
 local HEAD = 52 -- the title of a column
 local LAST = #Config.ROADMAP
 local MAIN = 3 -- so many of what a level gives stand on the first page; all of it under Changes
@@ -74,7 +79,7 @@ local function walk(page: Frame, width: number, ground: number): () -> ()
 	leaf(Ui.frame({ Position = UDim2.fromOffset(-size * 0.5, -size * 2.02), Parent = team }), size / 100)
 	Earth.ant(team, 0, 0, size, nil, 4)
 	local crew = Ui.frame({ Name = "Crew", Parent = page })
-	for i = 0, 1 do
+	for i = 0, CREW - 1 do -- all of them come along when it is time
 		Earth.ant(crew, i * 72, 0, 21, nil, 4)
 	end
 	local big =
@@ -93,42 +98,111 @@ local function walk(page: Frame, width: number, ground: number): () -> ()
 		words = math.max(words, 8)
 		big.Position = UDim2.fromOffset(words, ground * 0.28)
 		small.Position = UDim2.fromOffset(words + 2, ground * 0.28 + 74)
-		big.Text = Format.short(math.min(earned, need))
-		small.Text = `of {Format.short(need)} Sugar`
+		local ready = Prestige.ready(me)
+		big.Text = if ready then "It's time!" else Format.short(math.min(earned, need))
+		small.Text = if ready then `{Format.short(need)} Sugar earned` else `of {Format.short(need)} Sugar`
 		crew.Visible = late
+		for i, one in crew:GetChildren() do
+			(one :: GuiObject).Visible = ready or i <= 2
+		end
 		crew.Position = UDim2.fromOffset(34, ground)
 	end
 end
 
+-- A prize in a room lit by its rarity; a crowned egg stands in amber.
+local function rarityOf(prize: Prestige.Prize): string?
+	return if prize.kind == "building" then Buildings.get(prize.id).rarity else nil
+end
+local function den(prizes: { Prestige.Prize }, wide: number, tall: number, dark: boolean?): Frame
+	local rarity = if prizes[1] then rarityOf(prizes[1]) else nil
+	local color = if rarity then Cards.tint(rarity) else Theme.bands[4]
+	local root = Art.den(if dark then color:Lerp(Theme.ink, 0.55) else color, wide, tall, 16)
+	for k, prize in prizes do
+		local each = math.min(wide / #prizes, tall * 1.2)
+		Ascend.picture(prize, {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(wide * (k - 0.5) / #prizes, tall - 4),
+			Size = UDim2.fromOffset(each, math.min(each, tall - 4)),
+			ZIndex = 4,
+			Parent = root,
+		})
+	end
+	return root
+end
+
+-- What the next one brings: the gift as it will stand in the yard, and what is better from then on.
+local GIFT = 390
 local function facts(page: Frame, y: number, width: number)
 	local level = State.me.prestige.level
+	local prizes = Prestige.prizes(level + 1)
+	local left = 0
+	if #prizes > 0 then
+		left = GIFT
+		local gift = Ui.frame({
+			Name = "Gift",
+			Position = UDim2.fromOffset(2, y),
+			Size = UDim2.fromOffset(GIFT, 124),
+			ZIndex = 5,
+			Parent = page,
+		})
+		den(prizes, 164, 120).Parent = gift
+		local names = {}
+		for _, prize in prizes do
+			table.insert(names, prize.name)
+		end
+		local rarity = rarityOf(prizes[1])
+		Ui.fit("Your gift", 23, {
+			Position = UDim2.fromOffset(180, 0),
+			Size = UDim2.fromOffset(190, 28),
+			TextColor3 = Theme.textDim,
+			Parent = gift,
+		})
+		Ui.fit(table.concat(names, " and "), 30, {
+			Position = UDim2.fromOffset(180, 28),
+			Size = UDim2.fromOffset(196, 64),
+			TextColor3 = Theme.light,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Parent = gift,
+		})
+		if rarity then
+			Cards.word(rarity, 25, {
+				Position = UDim2.fromOffset(
+					180,
+					if TextFit.width(names[1], 30) / TextFit.WIDE < 194 and #names == 1 then 66 else 94
+				),
+				Size = UDim2.fromOffset(190, 28),
+				Parent = gift,
+			})
+		end
+	end
 	local now, next = Prestige.perks(level), Prestige.perks(level + 1)
-	local step = math.floor(width / MAIN)
+	local room = width - left
 	for i = 1, MAIN do
 		local perk = next[i]
 		local cell = Ui.frame({
 			Name = "Perk" .. i,
-			Position = UDim2.fromOffset((i - 1) * step, y),
-			Size = UDim2.fromOffset(step - GAP, 104),
+			Position = UDim2.fromOffset(left + 8, y + (i - 1) * 42),
+			Size = UDim2.fromOffset(room - 12, 38),
 			ZIndex = 5,
 			Parent = page,
 		})
-		Marks.at(MARKS[perk.icon], 58, { Position = UDim2.fromOffset(2, 8), Parent = cell })
-		Ui.fit(perk.value, 44, {
-			Position = UDim2.fromOffset(74, 0),
-			Size = UDim2.new(1, -74, 0, 46),
+		Marks.at(MARKS[perk.icon], 34, { Position = UDim2.fromOffset(0, 2), Parent = cell })
+		Ui.fit(perk.value, 33, {
+			Position = UDim2.fromOffset(48, 0),
+			Size = UDim2.fromOffset(92, 38),
 			TextColor3 = Theme.amber,
 			Parent = cell,
 		})
 		Ui.fit(perk.name, 25, {
-			Position = UDim2.fromOffset(74, 48),
-			Size = UDim2.new(1, -74, 0, 28),
+			Position = UDim2.fromOffset(144, 3),
+			Size = UDim2.fromOffset(130, 34),
 			Parent = cell,
 		})
-		if level > 0 then
+		if level > 0 and room > 380 then
 			Ui.fit(`now {now[i].value}`, 21, {
-				Position = UDim2.fromOffset(74, 78),
-				Size = UDim2.new(1, -74, 0, 24),
+				Position = UDim2.fromOffset(278, 5),
+				Size = UDim2.new(1, -278, 0, 30),
 				TextColor3 = Theme.textDim,
 				Parent = cell,
 			})
@@ -138,10 +212,11 @@ end
 
 ---------------------------------------------------------------- the roadmap
 
-local CARD = 236
+local CARD, NEXT = 236, 330 -- the next one is wider, and lit
 local function roadmap(page: Frame, width: number, height: number)
 	local level = State.me.prestige.level
-	local long = (CARD + GAP) * LAST + 250
+	local wider = if level < LAST then NEXT - CARD else 0
+	local long = (CARD + GAP) * LAST + wider + 250
 	local list = Ui.scroll({
 		Name = "Roadmap",
 		Size = UDim2.fromOffset(width, height),
@@ -157,61 +232,103 @@ local function roadmap(page: Frame, width: number, height: number)
 	for i = 1, LAST do
 		local done, next = i <= level, i == level + 1
 		local prizes = Prestige.prizes(i)
+		local wide = if next then NEXT else CARD
+		local strong, soft =
+			if next then Theme.ink else Theme.light, if next then Theme.soil else Theme.textDim
 		local card = Ui.card({
 			Name = "Station" .. i,
-			Position = UDim2.fromOffset(5 + (i - 1) * (CARD + GAP), 6),
-			Size = UDim2.fromOffset(CARD, tall),
-			BackgroundColor3 = Theme.ink,
+			Position = UDim2.fromOffset(5 + (i - 1) * (CARD + GAP) + (if i > level + 1 then wider else 0), 6),
+			Size = UDim2.fromOffset(wide, tall),
+			BackgroundColor3 = if next then Theme.amber else Theme.ink,
 			Parent = list,
 		}, {
-			Ui.fit(`Prestige {i}`, 27, {
-				Position = UDim2.fromOffset(12, 8),
-				Size = UDim2.new(1, -24, 0, 32),
-				TextColor3 = if next then Theme.amber elseif done then Theme.light else Theme.textDim,
+			Ui.fit(if next then `Next: Prestige {i}` else `Prestige {i}`, if next then 33 else 27, {
+				Position = UDim2.fromOffset(12, 6),
+				Size = UDim2.new(1, if done then -60 else -24, 0, 36),
+				TextColor3 = if next or done then strong else Theme.textDim,
 			}) :: GuiObject,
 		})
-		Art.den(if done or next then Theme.bands[4] else Theme.soilLight, CARD - 20, room, 16, {
+		if done then
+			Icons.at("yes", 34, {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -10, 0, 6),
+				Parent = card,
+			})
+		end
+		Ui.apply(den(prizes, wide - 20, room, not (done or next)), {
 			Position = UDim2.fromOffset(10, 46),
 			Parent = card,
 		})
 		local names, text = {}, ""
-		for k, prize in prizes do
-			local wide = math.min((CARD - 20) / #prizes, room * 1.2)
-			Ascend.picture(prize, {
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromOffset(10 + (CARD - 20) * (k - 0.5) / #prizes, 46 + room - 4),
-				Size = UDim2.fromOffset(wide, math.min(wide, room - 4)),
-				ZIndex = 4,
-				Parent = card,
-			})
+		for _, prize in prizes do
 			table.insert(names, prize.name)
 			text = if text == "" then prize.text else text
 		end
+		local rarity = if prizes[1] then rarityOf(prizes[1]) else nil
 		local y = 46 + room + 8
-		Ui.fit(table.concat(names, " and "), 25, {
+		Ui.fit(table.concat(names, " and "), if next then 30 else 25, {
 			Position = UDim2.fromOffset(12, y),
-			Size = UDim2.new(1, -24, 0, 54),
+			Size = UDim2.new(1, -24, 0, if rarity then 32 else 54),
+			TextColor3 = if next or done then strong else Theme.text,
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Parent = card,
 		})
-		Ui.body(text, 21, {
-			Position = UDim2.fromOffset(12, y + 58),
-			Size = UDim2.new(1, -24, 0, tall - y - 58 - 44),
-			TextColor3 = Theme.textDim,
+		if rarity then
+			local word = Cards.word(rarity, 22, {
+				Position = UDim2.fromOffset(12, y + 32),
+				Size = UDim2.new(1, -24, 0, 26),
+				Parent = card,
+			})
+			if next then
+				word.TextColor3 = Theme.ink
+			end
+		end
+		Ui.body(text, if next then 24 else 21, {
+			Position = UDim2.fromOffset(12, y + 62),
+			Size = UDim2.new(1, -24, 0, tall - y - 62 - (if next then 58 else 44)),
+			TextColor3 = soft,
 			Parent = card,
 		})
-		Ui.fit(if done then "Yours" else `{Format.short(Prestige.need(i - 1))} Sugar`, 24, {
+		local need = Prestige.need(i - 1)
+		local foot = {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 12, 1, -8),
 			Size = UDim2.new(1, -24, 0, 30),
-			TextColor3 = if done then Theme.good elseif next then Theme.light else Theme.textDim,
 			Parent = card,
-		})
+		} :: Ui.Props
+		if next then
+			local share = math.clamp(Prestige.earned(State.me) / need, 0, 1)
+			local bar = Ui.frame({
+				Name = "Progress",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 12, 1, -12),
+				Size = UDim2.new(1, -24, 0, 36),
+				BackgroundColor3 = Theme.ink,
+				Parent = card,
+			}, {
+				Ui.frame({ Size = UDim2.fromScale(share, 1), BackgroundColor3 = Theme.clay }),
+			})
+			Ui.fit(
+				`{Format.short(math.min(Prestige.earned(State.me), need))} of {Format.short(need)} Sugar`,
+				24,
+				{
+					Position = UDim2.fromOffset(8, 2),
+					Size = UDim2.new(1, -16, 1, -4),
+					TextColor3 = Theme.light,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					ZIndex = 2,
+					Parent = bar,
+				}
+			)
+		else
+			foot.TextColor3 = if done then Theme.good else Theme.textDim
+			Ui.fit(if done then "Yours" else `{Format.short(need)} Sugar`, 24, foot)
+		end
 	end
 	Ui.fit("Keep going! Every prestige after 10 makes your boosts better.", 26, {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromOffset(24 + LAST * (CARD + GAP), tall / 2),
+		Position = UDim2.fromOffset(24 + wider + LAST * (CARD + GAP), tall / 2),
 		Size = UDim2.fromOffset(200, 170),
 		TextWrapped = true,
 		Parent = list,
@@ -372,9 +489,17 @@ local function build(ctx: Window.Context)
 			Parent = page,
 		})
 		Earth.edge(page, -BLEED, ground, ctx.width + BLEED * 2, -1, { rough = 4, z = 1 })
+		local sky = Ui.frame({ -- where sparks rise once it is time
+			Name = "Sky",
+			Position = UDim2.fromOffset(-BLEED, 0),
+			Size = UDim2.new(1, BLEED * 2, 0, ground),
+			ClipsDescendants = true,
+			ZIndex = 1,
+			Parent = page,
+		})
 		local step = walk(page, ctx.width, ground)
 		local wide = if View.compact then 300 else 250
-		facts(page, ground + 22, ctx.width - wide - 20)
+		facts(page, ground + 20, ctx.width - wide - 20)
 		Ui.fit("You start over, but stronger. Queens, skills and Amber stay. Buildings and Sugar go.", 23, {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 2, 1, -6),
@@ -408,6 +533,12 @@ local function build(ctx: Window.Context)
 				Parent = page,
 			}, choose);
 			(go :: Ui.Button).setEnabled(ready)
+			if ready then
+				Motion.motes(sky, { Theme.light, Theme.amber }, 12, 7)
+				local swell = Instance.new("UIScale")
+				swell.Parent = (go :: Ui.Button).face
+				Motion.pulse(swell, 0.03, 1.4)
+			end
 		end
 		paint()
 	end

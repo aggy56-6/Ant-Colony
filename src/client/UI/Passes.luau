@@ -7,6 +7,7 @@ local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Members = require(script.Parent.Members)
 local Store = require(script.Parent.Store)
+local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 local Window = require(script.Parent.Window)
@@ -65,6 +66,7 @@ function Passes.build(ctx: Window.Context)
 			size = 0.94,
 		})
 		if pass.key == wanted then
+			card.setWall(Theme.amber)
 			card.root.Name = "Wanted"
 			card.setFloor("This one")
 			list.CanvasPosition = Vector2.new(0, (i - 1) // columns * (height + GAP)) -- Roblox stops at the end by itself

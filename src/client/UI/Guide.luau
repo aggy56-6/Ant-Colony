@@ -33,6 +33,12 @@ function Guide.behind(name: string, opener: GuiObject, there: () -> boolean)
 	behind[name] = { opener = opener, there = there }
 end
 
+-- Whether that is still so.
+function Guide.tucked(name: string): boolean
+	local own, way = marked[name], behind[name]
+	return way ~= nil and way.there() and Guide.find(name) == way.opener and own ~= way.opener
+end
+
 -- What a window should show when it is opened by its button.
 function Guide.wanted(open: string): string?
 	local wish = Guide.wish

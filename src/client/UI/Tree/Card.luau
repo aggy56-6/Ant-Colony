@@ -9,11 +9,13 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
+local Buildings = require(Shared.Config.Buildings)
 local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Actions = require(script.Parent.Parent.Actions)
 local Art = require(script.Parent.Parent.Art)
+local Cards = require(script.Parent.Parent.Cards)
 local Facts = require(script.Parent.Parent.Facts)
 local Guide = require(script.Parent.Parent.Guide)
 local Marks = require(script.Parent.Parent.Marks)
@@ -86,32 +88,35 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		local y = 0
 		local exit = if View.compact then 68 else 42
 
+		local rare = Buildings.byId[def.unlocks[1] or ""]
+		-- the banner has the colour of the nest, or of learning
+		local shade = if state == "active"
+			then Worlds.busy.face
+			elseif state == "locked" then world.tone.lip:Lerp(world.dug, 0.4)
+			else world.tone.face:Lerp(world.tone.lip, 0.35)
 		local banner = Ui.frame({
 			Name = "Banner",
 			Size = UDim2.new(1, 0, 0, hero),
+			BackgroundColor3 = shade,
 			Parent = content,
 		})
 		Art.den(
-			world.tone.face,
+			if rare then Cards.tint(rare.rarity) else Ui.shade(shade, -0.2),
 			hero - 8,
-			hero - 14,
-			10,
-			{ Position = UDim2.fromOffset(PAD, 12), Parent = banner }
-		)
-		Chamber.picture(
-			def,
 			hero - 16,
-			{ Position = UDim2.fromOffset(PAD + 4, 11), ZIndex = 3, Parent = banner }
+			10,
+			{ Position = UDim2.fromOffset(8, 8), Parent = banner }
 		)
+		Chamber.picture(def, hero - 16, { Position = UDim2.fromOffset(12, 7), ZIndex = 3, Parent = banner })
 		Ui.fit(def.name, 28, {
 			Name = "Title",
 			Position = UDim2.fromOffset(hero + 16, 10),
 			Size = UDim2.new(1, -hero - exit - 16, 1, -16),
-			TextColor3 = Theme.light,
+			TextColor3 = Theme.white,
 			TextWrapped = true,
 			ZIndex = 3,
 			Parent = banner,
-		})
+		}, 3)
 		local _, plate = Ui.pressable({
 			Name = "Dismiss",
 			AnchorPoint = Vector2.new(1, 0),
@@ -125,11 +130,12 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 			Position = UDim2.new(1, -20, 0, 20),
 			Parent = plate,
 		})
-		y = hero + 14
+		y = hero + 10
 
-		local lines = if #def.desc > 26 then 2 else 1
+		local desc = if rare then `{def.desc} ({rare.rarity})` else def.desc
+		local lines = if #desc > 26 then 2 else 1
 		local size = if View.compact then 27 else 24
-		Ui.body(def.desc, size, {
+		Ui.body(desc, size, {
 			Position = UDim2.fromOffset(PAD + 4, y),
 			Size = UDim2.new(1, -PAD * 2 - 8, 0, lines * size + 4),
 			Parent = content,
@@ -168,7 +174,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 			y += 38
 		else
 			if state == "active" then
-				local b = Art.meter(Theme.amber, {
+				local b = Art.meter(Worlds.busy.light, {
 					Position = UDim2.fromOffset(PAD, y),
 					Size = UDim2.new(1, -PAD * 2, 0, 38),
 					Parent = content,

@@ -26,12 +26,6 @@ local SKIP_ICON = {
 	finish_dig = "shovel",
 	finish_research = "research",
 } :: { [string]: string }
-local PACK_COLOR = {
-	starter_pack = "Epic",
-	forager_pack = "Uncommon",
-	digger_pack = "Legendary",
-	mega_pack = "Mythic",
-} :: { [string]: string }
 local BOOST_COLOR = { sugar = "Uncommon", speed = "Legendary", dig = "Rare" } :: { [string]: string }
 local SIZES = { "Common", "Uncommon", "Rare", "Epic", "Mythic" } -- packs of one currency wear the rarities
 
@@ -62,13 +56,7 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		Size = UDim2.fromOffset(width, HEIGHT),
 		Parent = list,
 	}, {
-		Art.den(
-			Cards.tint(PACK_COLOR[product.key] or "Rare"),
-			LEFT - 8,
-			HEIGHT - 8,
-			LOW,
-			{ Position = UDim2.fromOffset(4, 4) }
-		) :: any,
+		Art.den(Cards.tint(def.rarity), LEFT - 8, HEIGHT - 8, LOW, { Position = UDim2.fromOffset(4, 4) }) :: any,
 	})
 	local size = math.min(LEFT - 16, HEIGHT - LOW - 20)
 	Ui.apply(star.picture(), {
@@ -79,6 +67,7 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		Parent = card,
 	})
 	Ui.label(def.rarity, if compact then 21 else 17, {
+		TextColor3 = Cards.on(Cards.tint(def.rarity)),
 		Position = UDim2.fromOffset(14, 11),
 		Size = UDim2.fromOffset(LEFT / 2, 24),
 		ZIndex = 5,
@@ -102,20 +91,35 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		})
 	end
 	local X = LEFT + 18
+	local FLAG = 150
 	local title = Ui.fit(product.name, if order == 1 then 46 else 38, {
 		Position = UDim2.fromOffset(X, 0),
-		Size = UDim2.new(0.6, -X, 0, 50),
+		Size = UDim2.new(1, -X - FLAG - (if product.once then 250 else 20), 0, 50),
 		TextColor3 = Theme.light,
 		Parent = card,
 	})
-	local aside = Ui.fit("", 26, {
+	local clock = Ui.fit("", 24, {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -4, 0, 0),
-		Size = UDim2.new(0.4, -8, 0, 50),
+		Position = UDim2.new(1, -4, 0, 4),
+		Size = UDim2.fromOffset(230, 40),
 		TextColor3 = Theme.amber,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = card,
 	})
+	local flagText = Ui.fit("", if order == 1 then 28 else 25, {
+		Position = UDim2.fromOffset(8, 3),
+		Size = UDim2.new(1, -16, 1, -6),
+		TextColor3 = Theme.ink,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	local flag = Ui.frame({
+		Name = "Saves",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 5),
+		Size = UDim2.fromOffset(FLAG, 38),
+		Visible = false,
+		Parent = card,
+	}, { Ui.slab(Theme.amber, 5) :: any, flagText })
 	title.Name = "Title"
 
 	local base = HEIGHT - View.touch
@@ -135,6 +139,7 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 				AnchorPoint = Vector2.new(if right then 1 else 0, 0),
 				Position = UDim2.new(if right then 1 else 0, if right then -9 else 9, 0, 6),
 				Size = UDim2.new(1, -18, 0, 20),
+				TextColor3 = Cards.on(cell.color),
 				TextXAlignment = if right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
 				ZIndex = 5,
 				Parent = tile,
@@ -148,7 +153,6 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		end
 	end
 	-- Shown only when every part of the pack is on sale by itself and together they really cost more.
-	local saves: string? = nil
 	local apart, apartText = Art.strike("", if compact then 26 else 22, {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -BUTTON - 20, 1, -4),
@@ -177,8 +181,9 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 			end
 			apartText.Text = Store.sign .. Format.commas(robux)
 			apart.Visible, caption.Visible = true, true
-			saves = `SAVE {math.floor((1 - together / robux) * 100)}%`
-			aside.Text = saves :: string
+			flagText.Text = `SAVE {math.floor((1 - together / robux) * 100)}%`
+			flag.Visible = true
+			clock.Position = UDim2.new(1, -FLAG - 14, 0, 4)
 		end)
 	end
 	local button = Store.button(product, {
@@ -194,11 +199,10 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 	ctx.tick(function()
 		local remaining = State.me.createdAt + Shop.STARTER_PACK_WINDOW - Clock.now()
 		local claimed = State.me.claims[product.key] == true
-		local time = if claimed
+		clock.Text = if claimed
 			then ""
 			elseif remaining > 0 then `Gone in {Format.time(remaining)}`
 			else "Offer ended"
-		aside.Text = if saves and not claimed and remaining > 0 then `{time}   {saves}` else time
 		if claimed or remaining <= 0 then
 			button.setText(if claimed then "Yours!" else "Gone")
 			button.setEnabled(false)
@@ -240,7 +244,9 @@ local function boosts(ctx: Window.Context, list: Instance)
 		card.root.Parent = top
 		ctx.tick(function()
 			local endsAt = State.me.boosts[boost.key]
-			card.setFloor(if endsAt then `{Format.time(math.max(0, endsAt - Clock.now()))} left` else nil)
+			card.setFloor(
+				if endsAt then `Running, {Format.time(math.max(0, endsAt - Clock.now()))} left` else nil
+			)
 		end)
 		for n, choice in { { "15", "15 min" }, { "60", "1 hour" } } do
 			Store.button(Store.product(`boost_{boost.key}_{choice[1]}`), {
@@ -339,12 +345,16 @@ local function packs(ctx: Window.Context, currency: string)
 			picture = heap,
 			color = Cards.tint(SIZES[i] or "Titan"),
 			name = "",
-			line = if more <= 0 then "" elseif best then `Best value, +{more}%` else `+{more}% extra`,
+			line = if more > 0 then `+{more}% extra` else "",
 			width = if best then ctx.width - (cell + GAP) * (#list - 1) else cell,
 			height = height,
 			size = if best then 0.9 else 0.8 + i * 0.03,
 		})
 		card.setFloor(product.name)
+		if best then
+			card.setAside("Best value")
+			card.setWall(Theme.amber)
+		end
 		card.root.Name = product.key
 		card.root.Position =
 			UDim2.fromOffset((i - 1) * (cell + GAP), math.floor((ctx.height - strip - height) / 2))

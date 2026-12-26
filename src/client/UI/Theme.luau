@@ -46,17 +46,18 @@ local Theme = {
 	labelInk = rgb(20, 66, 60),
 	labelRed = rgb(180, 66, 40),
 	-- The two inks of a label: the dark one for words and floors, the light one for rays. See Art.inks.
-	prints = {
-		Common = { ink, rgb(172, 148, 106) },
-		Uncommon = { rgb(47, 74, 34), rgb(147, 165, 99) },
-		Rare = { rgb(21, 67, 63), rgb(109, 163, 148) },
-		Epic = { rgb(67, 33, 75), rgb(173, 125, 166) },
+	prints = { -- the light ink has the hue of Cards.tint: a rarity looks the same in every menu
+		Common = { ink, rgb(150, 154, 156) },
+		Uncommon = { rgb(40, 70, 32), rgb(132, 164, 98) },
+		Rare = { rgb(20, 50, 88), rgb(106, 150, 190) },
+		Epic = { rgb(62, 32, 92), rgb(158, 116, 182) },
 		Legendary = { rgb(107, 36, 19), rgb(213, 139, 65) },
-		Mythic = { rgb(116, 32, 58), rgb(207, 128, 144) },
-		Secret = { rgb(38, 50, 79), rgb(135, 149, 181) },
-		Divine = { rgb(106, 74, 12), rgb(211, 172, 69) },
-		Titan = { rgb(15, 58, 54), rgb(194, 104, 60) },
+		Mythic = { rgb(112, 26, 46), rgb(204, 98, 112) },
+		Secret = { rgb(34, 36, 88), rgb(124, 128, 182) },
+		Divine = { rgb(94, 76, 28), rgb(206, 180, 100) },
+		Titan = { rgb(10, 60, 54), rgb(86, 172, 154) },
 		Rebirth = { rgb(94, 29, 18), rgb(222, 112, 78) },
+		Plain = { ink, rgb(172, 148, 106) }, -- no rarity
 	} :: { [string]: { Color3 } },
 
 	good = rgb(173, 201, 110),

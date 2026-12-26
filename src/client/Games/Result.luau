@@ -10,7 +10,7 @@ local Minigames = require(Shared.Config.Minigames)
 local Net = require(Shared.Net)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
-local Art = require(UI.Art)
+local Loot = require(UI.Loot)
 local Motion = require(UI.Motion)
 local Popups = require(UI.Popups)
 local Theme = require(UI.Theme)
@@ -72,7 +72,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	)
 	local side = Ui.frame({
 		Name = "Side",
-		Position = if spin then UDim2.fromOffset(size + 30, 0) else UDim2.new(),
+		Position = if spin then UDim2.fromOffset(size + 30, (size - 240) / 2) else UDim2.new(),
 		Size = if spin then UDim2.new(1, -size - 30, 1, 0) else UDim2.fromScale(1, 1),
 		Parent = body,
 	})
@@ -119,8 +119,8 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 
 	local hint = line(
 		if outcome.tier < STARS
-			then "More stars, better prizes. You earned a spin!"
-			else "All the stars! This is the best wheel there is!",
+			then "More stars, better prizes.\nYou earned a spin!"
+			else "All the stars!\nThis is the best wheel there is!",
 		24,
 		176,
 		64,
@@ -132,6 +132,7 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	-- What came out: usually the slice itself, or Sugar for something there was no room for.
 	local function reveal(given: { Types.WheelSlice })
 		hint:Destroy()
+		side.Position = UDim2.fromOffset(size + 30, 0) -- the prize needs the room
 		Ui.clear(footer)
 		Ui.apply(
 			Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) :: any,
@@ -144,10 +145,10 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		local placed: string? = nil
 		for i, one in shown do
 			local picture, text, color = Wheel.describe(one)
-			local inks: Art.Inks = if one.kind == "building"
-				then Buildings.get(one.id or "").rarity
-				else color
-			local tile = Art.stub(picture(), text, inks, each, tall, {
+			local cell: Loot.Cell = if one.kind == "building"
+				then Loot.building(Buildings.get(one.id or ""))
+				else { picture = picture, text = text, color = color }
+			local tile = Loot.tile(cell, each, tall, {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new(0.5, (i - (#shown + 1) / 2) * (each + 10), 0, 198),
 				Parent = side,

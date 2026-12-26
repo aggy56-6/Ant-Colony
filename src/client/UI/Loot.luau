@@ -174,7 +174,13 @@ function Loot.portrait(
 end
 
 -- One label. Buildings wear their rarity and say how many there are. `spin` turns its rays: for what was just won.
-function Loot.tile(cell: Cell, width: number, height: number, props: Ui.Props?, spin: number?): Frame
+function Loot.tile(
+	cell: Cell,
+	width: number,
+	height: number,
+	props: Ui.Props?,
+	spin: (number | false)?
+): Frame
 	local def = cell.def
 	local tile = Art.stub(
 		cell.picture(),
@@ -251,7 +257,7 @@ local function teaser(body: Frame, index: number, y: number)
 	local function line(text: string, size: number, at: number, h: number, color: Color3)
 		Ui.fit(text, size, {
 			Position = UDim2.fromOffset(144, at),
-			Size = UDim2.new(1, -158, 0, h),
+			Size = UDim2.new(1, if def and at > 70 then -276 else -158, 0, h),
 			TextColor3 = color,
 			ZIndex = 3,
 			Parent = card,
@@ -259,6 +265,20 @@ local function teaser(body: Frame, index: number, y: number)
 	end
 	line(heading, 21, 10, 25, Theme.labelRed)
 	line(Loot.dayName(index), 34, 35, 38, label.ink)
+	if def then
+		Ui.fit(def.rarity, 22, {
+			Name = "Rarity",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -7, 1, -7),
+			Size = UDim2.fromOffset(112, 30),
+			BackgroundColor3 = label.ink,
+			BackgroundTransparency = 0,
+			TextColor3 = Theme.label,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 4,
+			Parent = card,
+		})
+	end
 	line(
 		words or `And {if after == 1 then "the day after" else `{after} days later`}: {special}!`,
 		20,

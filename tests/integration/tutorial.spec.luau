@@ -372,7 +372,7 @@ return {
 		local function menus()
 			local names = {}
 			for _, name in { "Shop", "Quests", "Skills", "Prestige" } do
-				if button(hud.Wall, name).Visible then
+				if hud.Wall:FindFirstChild(name, true).Visible then
 					table.insert(names, name)
 				end
 			end

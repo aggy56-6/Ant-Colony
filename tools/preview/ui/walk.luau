@@ -194,6 +194,9 @@ if lesson then
 		local card = screen and screen.Root:FindFirstChild("Hint")
 		local text = if card and card.Visible then card:FindFirstChild("Words", true).Text else ""
 		if text ~= "" and text ~= said then
+			if said == "" then
+				settle(1) -- the first card is on its way
+			end
 			said = text
 			shot(lesson)
 			print("  " .. text)

@@ -55,10 +55,10 @@ function Tunnel.new(
 	end
 	local n = #floors
 	local colors = {
-		lit = world.trail,
+		lit = world.floor:Lerp(world.tone.face, 0.55),
 		used = world.floor,
 		dug = world.dug,
-		traced = world.dug,
+		traced = world.dug:Lerp(world.trail, 0.16),
 	}
 	local shown, visible = n, true
 	local self = {
@@ -89,11 +89,11 @@ function Tunnel.new(
 		end
 		rim.Size = UDim2.fromOffset(d + RIM * 2, d + RIM * 2)
 		rim.BackgroundTransparency = 0
-		if kind == "used" and i % 3 == 2 and not dots[i] then
+		if (kind == "used" or kind == "lit") and i % 3 == 2 and not dots[i] then
 			local dot = block(layers[3], Vector2.new(floor.Position.X.Offset, floor.Position.Y.Offset))
 			dot.Size = UDim2.fromOffset(7, 7)
 			dot.BackgroundColor3 = world.trail
-			dot.BackgroundTransparency = 0.4
+			dot.BackgroundTransparency = 0.25
 			dot.Visible = floor.Visible
 			dots[i] = dot
 		end
@@ -161,7 +161,7 @@ function Tunnel.new(
 			for i, size in { 13, 10, 7 } do
 				drops[i] = block(layers[3], first)
 				drops[i].Size = UDim2.fromOffset(size, size)
-				drops[i].BackgroundColor3 = Theme.light
+				drops[i].BackgroundColor3 = world.trail:Lerp(Theme.white, if i == 1 then 0.6 else 0.1)
 			end
 		end
 		local head = (t * 9 + first.X + last.Y) % (#points + 12)

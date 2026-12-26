@@ -37,7 +37,7 @@ local BURST, HATCH = 2.3, 3.1 -- when it bursts, and when she is shown
 -- see QueenService
 export type Roll =
 	{ id: string, duplicate: boolean, level: number, amber: number, full: boolean, egg: string? }
-local EGGS = { silver = "Epic", golden = "Legendary", diamond = "Rare" } :: { [string]: string }
+local EGGS = { silver = "Epic", golden = "Legendary", diamond = "Titan" } :: { [string]: string }
 -- Rays over the whole screen, turning slowly: the one place in the game that has them.
 local function beams(parent: Instance, inks: string)
 	local _, tint = Art.inks(inks)

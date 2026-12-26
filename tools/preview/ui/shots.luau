@@ -1454,6 +1454,29 @@ local SHOTS = {
 			me.shop.items = { { id = "crumb_pile", stock = 8 }, { id = "seed_cache", stock = 6 } }
 		end,
 	},
+	{
+		"admin",
+		screen("admin"),
+		function(me)
+			me.derived.admin = true
+		end,
+	},
+	{
+		"admin_server",
+		screen("admin", "server"),
+		function(me)
+			me.derived.admin = true
+		end,
+	},
+	{
+		"colony_next", -- everybody at home: the map says where to go
+		screen("colony", "map"),
+		function(me)
+			for _, army in me.armies do
+				army.target = nil
+			end
+		end,
+	},
 	{ "prestige_roadmap", screen("prestige", "roadmap"), rising(0.4, 2) },
 	{ "prestige_changes", screen("prestige", "changes"), rising(0.4, 2) },
 	{

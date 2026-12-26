@@ -349,6 +349,26 @@ function Motion.halo(parent: GuiObject, size: number, color: Color3, props: { [s
 	return f
 end
 
+-- Specks of light drifting up through a panel, `seconds` from the bottom to the top. `target` must clip.
+function Motion.motes(target: GuiObject, colors: { Color3 }, count: number, seconds: number)
+	for i = 1, if Motion.plain then 0 else count do
+		local size = 5 + (i * 5) % 4 * 3
+		local f = Instance.new("Frame")
+		f.Name = "Mote"
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = colors[i % #colors + 1]
+		f.Size = UDim2.fromOffset(size, size)
+		f.ZIndex = 1
+		f.Parent = target
+		local x, late, period = (i * 0.618) % 1, (i * 0.37) % 1, seconds * (0.8 + (i * 3) % 7 * 0.1)
+		Motion.add(f, function(t)
+			local p = (t / period + late) % 1
+			f.Position = UDim2.fromScale(x + math.sin(p * 9 + i) * 0.012, 1.02 - p * 1.06)
+			f.BackgroundTransparency = 1 - 0.75 * math.sin(p * math.pi)
+		end)
+	end
+end
+
 local GLEAM = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 1),
 	NumberSequenceKeypoint.new(0.5, 0),

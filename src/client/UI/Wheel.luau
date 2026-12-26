@@ -27,7 +27,6 @@ local SLICES = 8
 local STEP = 360 / SLICES
 local TURNS, SECONDS = 5, 5.2
 local EDGE = 11.7 -- radius of the disc with its rim; a slice is 10 long
-local INKS = { "Legendary", "Rare", "Mythic", "Uncommon", "Legendary", "Secret", "Epic", "Rare" }
 
 local Wheel = {}
 
@@ -111,17 +110,26 @@ local function disc(colors: { Color3 }): Model
 			)
 		end
 	end
+	for i = 0, SLICES - 1 do -- a line between two slices
+		local a = (i + 0.5) * math.pi * 2 / SLICES
+		Kit.block(
+			m,
+			CFrame.Angles(0, 0, a) * CFrame.new(0, 5, -0.25),
+			Vector3.new(0.13, 10, 0.1),
+			{ color = Theme.ink, shadow = false }
+		)
+	end
 	return m
 end
 
 function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?): Wheel
 	local root = Ui.apply(Ui.frame({ Name = "Wheel", Size = UDim2.fromOffset(size, size) }), props)
 	local colors: { Color3 } = {}
-	for i, slice in slices do
+	for i, slice in slices do -- only buildings wear a colour: that of their rarity
 		colors[i] = if slice.kind == "building"
 			then select(2, Art.inks(Buildings.get(slice.id or "").rarity))
 			elseif i % 2 == 0 then Theme.label
-			else select(2, Art.inks(INKS[i]))
+			else select(2, Art.inks("Plain"))
 	end
 	local face = Ui.frame({
 		Name = "Face",
@@ -150,10 +158,10 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 			Parent = face,
 		})
 		local art = picture()
-		local side = math.floor(size * 0.14)
+		local side = math.floor(size * 0.125)
 		Ui.apply(art, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.095),
+			Position = UDim2.fromScale(0.5, 0.172),
 			Size = UDim2.fromOffset(side, side),
 			ZIndex = 2,
 			Parent = spoke,
@@ -161,8 +169,8 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		Ui.fit(brief(slice), if words then 20 else 27, {
 			Name = "What",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0.228, 0),
-			Size = UDim2.new(if words then 0.74 else 0.76, 0, 0, 36),
+			Position = UDim2.new(0.5, 0, 0.084, 0),
+			Size = UDim2.new(0.84, 0, 0.088, 0),
 			TextColor3 = Theme.ink,
 			TextWrapped = words,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -172,7 +180,7 @@ function Wheel.new(slices: { Types.WheelSlice }, size: number, props: Ui.Props?)
 		Ui.fit(`{slice.chance}%`, 19, {
 			Name = "Chance",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0.228, 34),
+			Position = UDim2.new(0.5, 0, 0.3, 0),
 			Size = UDim2.new(0.5, 0, 0, 20),
 			TextColor3 = Theme.labelRed:Lerp(Theme.ink, 0.35),
 			TextXAlignment = Enum.TextXAlignment.Center,

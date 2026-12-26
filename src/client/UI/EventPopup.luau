@@ -32,7 +32,7 @@ local INKS = {
 	berry = "Rebirth",
 	dew = "Rare",
 	plum = "Epic",
-	bark = "Common",
+	bark = "Plain",
 	stone = "Secret",
 } :: { [string]: string }
 local BOSS = Color3.fromRGB(196, 66, 52)

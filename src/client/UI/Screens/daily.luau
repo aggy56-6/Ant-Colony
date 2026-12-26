@@ -24,7 +24,7 @@ local GAP = 10
 local STAR = 1.75 -- how much wider the two special days are than an ordinary one
 -- Row and place of the first six days: the special ones stand on opposite sides, the seventh fills the right edge.
 local ROWS = { { 1, 2, 3 }, { 4, 5, 6 } }
-local QUIET = "Common" -- the inks of an ordinary day
+local QUIET = "Plain" -- the inks of an ordinary day
 
 -- The next day worth coming back for, after `today` when that waits already, and in how many days it can be claimed.
 local function special(me: any, ready: boolean): (number, number)
@@ -245,10 +245,11 @@ local function build(ctx: Window.Context)
 				line(`+{instead} Amber`, 32, 40, ink)
 			else
 				for _, part in split(def.name) do
-					Art.name(part, 26, room, ink, label.tint, {
+					local letters = Art.name(part, 26, room - 6, ink, label.tint, {
 						Position = UDim2.fromOffset(left, at),
 						Parent = card,
 					})
+					letters:SetAttribute("Text", def.name) -- both lines are one name
 					at += 33
 				end
 			end

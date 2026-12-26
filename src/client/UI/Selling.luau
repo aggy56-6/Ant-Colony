@@ -49,10 +49,18 @@ function Selling.ask(def: Types.BuildingDef, count: number, used: boolean?, sell
 					Size = UDim2.new(1, -8, 1, -8),
 				}, { outline = 0.035 }) :: any,
 			})
+			Ui.fit(def.rarity, 19, {
+				Position = UDim2.fromOffset(8, 5),
+				Size = UDim2.new(1, -16, 0, 24),
+				TextColor3 = Cards.on(color),
+				ZIndex = 4,
+				Parent = well,
+			})
 			if count > 1 then
 				Ui.label("x" .. count, 24, {
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -8, 0, 4),
+					AnchorPoint = Vector2.new(1, 1),
+					Position = UDim2.new(1, -8, 1, -4),
+					TextColor3 = Cards.on(color),
 					Size = UDim2.new(1, -16, 0, 28),
 					TextXAlignment = Enum.TextXAlignment.Right,
 					ZIndex = 4,

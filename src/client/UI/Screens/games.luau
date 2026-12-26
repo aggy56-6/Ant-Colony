@@ -17,6 +17,7 @@ local Facts = require(UI.Facts)
 local GamePicture = require(UI.GamePicture)
 local Icons = require(UI.Icons)
 local Market = require(UI.Market)
+local TextFit = require(UI.TextFit)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
@@ -26,7 +27,7 @@ local GAP = 10
 local GOAL = 100 -- height of what is said about Power
 local EDGE = 16
 local INKS =
-	{ last_ant = "Legendary", ant_race = "Rare", leaf_catch = "Uncommon", tunnel_dash = "Divine" } :: {
+	{ last_ant = "Legendary", ant_race = "Titan", leaf_catch = "Uncommon", tunnel_dash = "Divine" } :: {
 		[string]: string,
 	}
 
@@ -41,7 +42,7 @@ local function goal(ctx: Window.Context)
 		ZIndex = 3,
 	}, 23)
 	bar.set(have / Minigames.POWER, `{have} / {Minigames.POWER} Power`)
-	local label = Art.label("Common", {
+	local label = Art.label("Plain", {
 		Name = "Goal",
 		Position = UDim2.fromOffset(2, 0),
 		Size = UDim2.new(1, -4, 0, GOAL),
@@ -69,6 +70,20 @@ local function goal(ctx: Window.Context)
 		end).root,
 	}).Parent =
 		ctx.body
+end
+
+-- A sentence on two lines of about the same length, so that no word is left alone on the second.
+local function halves(text: string): string
+	local words = text:split(" ")
+	local best, least = text, math.huge
+	for cut = 1, #words - 1 do
+		local a, b = table.concat(words, " ", 1, cut), table.concat(words, " ", cut + 1)
+		local long = math.max(TextFit.width(a, 20), TextFit.width(b, 20))
+		if long < least then
+			best, least = a .. "\n" .. b, long
+		end
+	end
+	return best
 end
 
 local function build(ctx: Window.Context)
@@ -102,6 +117,9 @@ local function build(ctx: Window.Context)
 		local card, ink, inner = label.root, label.ink, width - EDGE * 2
 		local what = if locked and not shut then "Get a queen to play this game!" else game.what
 		local words = math.clamp(Ui.room(what, inner), 50, 72)
+		if TextFit.lines(what, 22, inner * TextFit.WIDE) == 2 then
+			what = halves(what)
+		end
 		-- name, what one does, the prize, the record, the button; no record before the first run
 		local below = 46 + words + 8 + 32 + (if shut then 0 else 27 + View.touch + 10)
 		local tall = height - EDGE * 2 - below

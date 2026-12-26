@@ -30,6 +30,7 @@ export type Tab = {
 	id: string,
 	label: string,
 	icon: string,
+	tint: Color3?, -- while it is open, instead of amber
 	note: { path: string, text: () -> string }?, -- a few characters in its corner, read again when that state changes
 	mark: (() -> number)?, -- how much waits there, for a red badge on the tab
 }
@@ -107,8 +108,11 @@ local function purse(icon: string, big: boolean): (Frame, TextLabel)
 		label
 end
 
--- A red badge that counts what waits behind a tab. Returns its clean-up.
-local function mark(plate: Frame, waiting: () -> number): thread
+local BADGE = 32 -- what a red number takes at the end of a tab
+-- A red badge that counts what waits behind a tab. It stands right of the words, which make room for it, or on the
+-- picture where there is one. Returns its clean-up.
+local function mark(plate: Frame, words: TextLabel, picture: boolean, waiting: () -> number): thread
+	local size = words.Size
 	local label = Ui.fit("", 20, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -116,8 +120,8 @@ local function mark(plate: Frame, waiting: () -> number): thread
 	})
 	local dot = Ui.frame({
 		Name = "Mark",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 5, 0, -5),
+		AnchorPoint = if picture then Vector2.zero else Vector2.new(1, 0.5),
+		Position = if picture then UDim2.fromOffset(0, 2) else UDim2.new(1, -7, 0.5, 0),
 		Size = UDim2.fromOffset(28, 26),
 		BackgroundColor3 = Theme.rust,
 		Visible = false,
@@ -128,6 +132,7 @@ local function mark(plate: Frame, waiting: () -> number): thread
 		while true do
 			local n = waiting()
 			dot.Visible = n > 0
+			words.Size = if n > 0 and not picture then size - UDim2.fromOffset(BADGE, 0) else size
 			label.Text = tostring(n)
 			task.wait(TICK)
 		end
@@ -461,7 +466,10 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			local total = gap * (#tabs - 1)
 			for i, t in tabs do
 				local note = if t.note then TextFit.width("  " .. t.note.text(), 20) else 0
-				lengths[i] = math.max(least, TextFit.width(t.label, 24) / TextFit.WIDE + note + 44)
+				lengths[i] = math.max(
+					least,
+					TextFit.width(t.label, 24) / TextFit.WIDE + note + 44 + (if t.mark then BADGE else 0)
+				)
 				total += lengths[i]
 			end
 			-- Index cards fill the box; in the ground they are as long as their words, unless there are too many.
@@ -523,7 +531,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 				end))
 			end
 			if t.mark then
-				frameTrove:add(mark(plate, t.mark))
+				frameTrove:add(mark(plate, words, down, t.mark))
 			end
 			local rise = Motion.spring(button, 0, 3, 0.4, function(value)
 				if down then
@@ -538,7 +546,10 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 					slab.BackgroundColor3 = if on then Theme.label else Theme.labelDim
 					words.TextColor3 = Theme.ink
 				else
-					slab.BackgroundColor3 = if on then Theme.amber elseif down then Theme.soil else Theme.ink
+					slab.BackgroundColor3 = if on
+						then t.tint or Theme.amber
+						elseif down then Theme.soil
+						else Theme.ink
 					words.TextColor3 = if on then Theme.ink else Theme.text
 				end
 			end

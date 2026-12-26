@@ -19,13 +19,11 @@ local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Actions = require(script.Parent.Actions)
 local Art = require(script.Parent.Art)
-local Cards = require(script.Parent.Cards)
 local Chamber = require(script.Parent.Tree.Chamber)
 local Facts = require(script.Parent.Facts)
 local Icons = require(script.Parent.Icons)
 local Loot = require(script.Parent.Loot)
 local Market = require(script.Parent.Market)
-local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
 local Popups = require(script.Parent.Popups)
 local Theme = require(script.Parent.Theme)
@@ -173,6 +171,11 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	local function tile(picture: GuiObject, text: string, color: Art.Inks)
 		table.insert(tiles, Art.stub(picture, text, color, TILE, TALL, { LayoutOrder = #tiles + 1 }))
 	end
+	local function found(def: Types.BuildingDef, text: string)
+		local cell = Loot.building(def)
+		cell.text = text
+		table.insert(tiles, Loot.tile(cell, TILE, TALL, { LayoutOrder = #tiles + 1 }))
+	end
 	local function icon(name: string, text: string, tone: string)
 		tile(Icons.view(name, nil, 0.08), text, Theme.tones[tone].face)
 	end
@@ -197,22 +200,14 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	local gift = summary.gift
 	if gift then
 		local def = Buildings.get(gift.id)
-		tile(
-			Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.15 }),
-			`Gift: {gift.count}x {def.name}`,
-			def.rarity
-		)
+		found(def, `Gift: {gift.count}x {def.name}`)
 	end
 	local built = 0
 	for _, def in Buildings.list do
 		local n = if summary.built then summary.built[def.id] or 0 else 0
 		if n > 0 then
 			built += n
-			tile(
-				Model3D.building(def.id, Cards.colonyColor(), nil, { zoom = 1.15 }),
-				if n > 1 then `{n}x {def.name}` else def.name,
-				def.rarity
-			)
+			found(def, if n > 1 then `{n}x {def.name}` else def.name)
 		end
 	end
 	local learned: { string } = {}
@@ -258,7 +253,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		else math.clamp(math.ceil(#tiles / perRow), 1, if View.compact then 1 else 2)
 	local prizeAt = 34
 	local gridAt = prizeAt + 106
-	local gridTall = if rows == 0 then 0 else rows * (TALL + GAP) + 6
+	local gridTall = if rows == 0 then 0 else rows * (TALL + GAP) + 2
 	local notesAt = gridAt + gridTall + (if rows > 0 then 6 else 0)
 	local tall = notesAt + #notes * (NOTE + 6)
 

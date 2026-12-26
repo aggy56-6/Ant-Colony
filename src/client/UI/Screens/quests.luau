@@ -50,6 +50,7 @@ end
 
 type Track = {
 	picture: GuiObject?, -- of the building that waits at its end
+	rarity: string?,
 	title: string,
 	done: number,
 	size: number,
@@ -70,10 +71,13 @@ local function track(ctx: Window.Context, parent: Instance, height: number, t: T
 	local picture = t.picture
 	if picture then
 		left = height + 26
-		Ui.apply(Art.den(Theme.bands[4], height, height - 16, 12), {
-			Position = UDim2.fromOffset(12, 8),
-			Parent = card,
-		})
+		Ui.apply(
+			Art.den(if t.rarity then Cards.tint(t.rarity) else Theme.bands[4], height, height - 16, 12),
+			{
+				Position = UDim2.fromOffset(12, 8),
+				Parent = card,
+			}
+		)
 		Ui.apply(picture, {
 			Position = UDim2.fromOffset(12, 6),
 			Size = UDim2.fromOffset(height, height - 18),
@@ -230,7 +234,8 @@ local function daily(ctx: Window.Context)
 		local building = if tier.building then Buildings.get(tier.building) else nil
 		track(ctx, head, height, {
 			picture = if building then Model3D.building(building.id, Cards.colonyColor()) else nil,
-			title = if building then building.name else `+{tier.amber} Amber`,
+			rarity = if building then building.rarity else nil,
+			title = `{size} quests: {if building then building.name else `+{tier.amber} Amber`}`,
 			done = progress,
 			size = size,
 			unit = "quests",

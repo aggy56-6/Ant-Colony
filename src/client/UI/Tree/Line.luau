@@ -7,6 +7,7 @@ local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
+local Worlds = require(script.Parent.Worlds)
 local Art = require(script.Parent.Parent.Art)
 local Facts = require(script.Parent.Parent.Facts)
 local Theme = require(script.Parent.Parent.Theme)
@@ -128,7 +129,7 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 					Size = UDim2.new(1, -18, 0.5, -3),
 				}),
 			})
-			bars[id] = Art.meter(Theme.amber, {
+			bars[id] = Art.meter(Worlds.busy.light, {
 				AnchorPoint = Vector2.new(0, 1),
 				Position = UDim2.new(0, 9, 1, -5),
 				Size = UDim2.new(1, -18, 0.62, 0),
@@ -159,17 +160,18 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 			}, function()
 				pick(id)
 			end)
-			Ui.frame(
-				{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.buttons.dew.face, Parent = body },
-				{
-					Ui.fit(`{i}. {def.name}`, if View.compact then 22 else 19, {
-						Position = UDim2.fromOffset(7, 3),
-						Size = UDim2.new(1, -14, 1, -6),
-						TextWrapped = true,
-						TextXAlignment = Enum.TextXAlignment.Center,
-					}),
-				}
-			)
+			Ui.frame({
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = Worlds.list[def.branch].tone.lip,
+				Parent = body,
+			}, {
+				Ui.fit(`{i}. {def.name}`, if View.compact then 22 else 19, {
+					Position = UDim2.fromOffset(7, 3),
+					Size = UDim2.new(1, -14, 1, -6),
+					TextWrapped = true,
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}),
+			})
 		end
 	end
 	function self.refresh()

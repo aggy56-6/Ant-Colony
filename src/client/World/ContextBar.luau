@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local Client = script.Parent.Parent
 local Ui = require(Client.UI.Ui)
+local Cards = require(Client.UI.Cards)
 local Guide = require(Client.UI.Guide)
 local Theme = require(Client.UI.Theme)
 local View = require(Client.UI.View)
@@ -21,7 +22,7 @@ export type Action = {
 
 local ABOVE_HOTBAR, LOW = 132, 26
 local ContextBar = {}
-type Entry = { owner: string, text: string, actions: { Action }, low: boolean? }
+type Entry = { owner: string, text: string, actions: { Action }, low: boolean?, rarity: string? }
 local stack: { Entry } = {} -- a mode entered from the overhead view covers its bar, then gives it back
 local gui: ScreenGui? = nil
 local title: TextLabel? = nil
@@ -86,6 +87,14 @@ local function render()
 		end
 	end
 	local pill, label = Ui.pill(text, 22, Theme.soilDark, { LayoutOrder = 1 })
+	if top.rarity then
+		local word = Ui.pill(top.rarity, 22, Cards.tint(top.rarity), { LayoutOrder = 2 })
+		pill = Ui.frame({
+			LayoutOrder = 1,
+			AutomaticSize = Enum.AutomaticSize.XY,
+			Size = UDim2.new(),
+		}, { Ui.list("x", 0), pill :: any, word })
+	end
 	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, if top.low then -LOW else -ABOVE_HOTBAR),
@@ -124,15 +133,15 @@ function ContextBar.hide(owner: string)
 	end
 end
 
--- `low`: the hotbar is hidden meanwhile, so its place is free.
-function ContextBar.show(owner: string, text: string, actions: { Action }, low: boolean?)
+-- `low`: the hotbar is hidden meanwhile, so its place is free. `rarity`: of the building it is about.
+function ContextBar.show(owner: string, text: string, actions: { Action }, low: boolean?, rarity: string?)
 	for i, entry in stack do
 		if entry.owner == owner then
 			table.remove(stack, i)
 			break
 		end
 	end
-	table.insert(stack, { owner = owner, text = text, actions = actions, low = low })
+	table.insert(stack, { owner = owner, text = text, actions = actions, low = low, rarity = rarity })
 	render()
 end
 return ContextBar

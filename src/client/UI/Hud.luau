@@ -549,7 +549,8 @@ function Hud.mount(layer: Instance): Hud
 			word.TextColor3 = Theme.amber
 			tick(function()
 				local ready = Prestige.ready(me())
-				word.Text = if ready then "Ready!" else Facts.pct(Prestige.share(me()))
+				local share = Prestige.share(me())
+				word.Text = if ready then "Ready!" elseif share < 0.01 then m.text else Facts.pct(share)
 				badge(if ready then "!" else nil)
 			end)
 		end
@@ -698,7 +699,7 @@ function Hud.mount(layer: Instance): Hud
 				then Ui.frame({
 					Name = "Lamp",
 					Size = UDim2.fromOffset(12, 12),
-					BackgroundColor3 = Theme.soilDark,
+					BackgroundColor3 = Theme.amber,
 				})
 				else nil
 			local button = Ui.button(text, "dew", {
@@ -723,9 +724,10 @@ function Hud.mount(layer: Instance): Hud
 		return function()
 			local data = me()
 			local selling = data.passes.auto_sell == true and (tonumber(data.settings.autoSellAt) or 0) > 0
-			local off = Theme.ink;
-			(sellLamp :: Frame).BackgroundColor3 = if selling then Theme.amber else off;
-			(collectLamp :: Frame).BackgroundColor3 = if data.passes.auto_collect then Theme.amber else off
+			local light = sellLamp :: Frame
+			light.Visible = selling
+			local other = collectLamp :: Frame
+			other.Visible = data.passes.auto_collect == true
 			land.Visible = stage() >= 10
 			sell.Visible, collect.Visible = stage() >= 11, stage() >= 11
 		end
@@ -1190,7 +1192,7 @@ function Hud.mount(layer: Instance): Hud
 	Guide.mark("menu:stash", stash)
 	Guide.mark("menu:swarm", swarm)
 
-	-- A building in the light of its own little room, how many there are, and its rarity as a line under the name.
+	-- A building in the light of its rarity, how many there are, and the same colour as a line under the name.
 	local function itemSlot(
 		index: number,
 		def: Types.BuildingDef,
@@ -1206,7 +1208,7 @@ function Hud.mount(layer: Instance): Hud
 		local high = GROUND - 14
 		local room = high - (if compact then 26 else 32) - 12
 		Ui.slab(Theme.soil, 5, { Parent = body })
-		Art.den(Theme.tones.honey.face, ITEM - 10, room, 9, {
+		Art.den(Cards.tint(def.rarity), ITEM - 10, room, 9, {
 			Position = UDim2.fromOffset(5, 5),
 			ZIndex = 2,
 			Parent = body,
@@ -1409,7 +1411,7 @@ function Hud.mount(layer: Instance): Hud
 	local reached = false
 	local form = ""
 	-- The words are there twice: light ones, and over them dark ones that the light uncovers as it grows.
-	type Words = { text: TextLabel, count: TextLabel }
+	type Words = { text: TextLabel, prize: TextLabel, count: TextLabel }
 	local function words(color: Color3): Words
 		return {
 			text = Ui.fit("", if compact then 27 else 32, { TextColor3 = color, ZIndex = 3 }),
@@ -1418,11 +1420,17 @@ function Hud.mount(layer: Instance): Hud
 				TextXAlignment = Enum.TextXAlignment.Right,
 				ZIndex = 3,
 			}),
+			prize = Ui.fit(
+				"",
+				if compact then 24 else 27,
+				{ Name = "Prize", TextColor3 = color, ZIndex = 3 }
+			),
 		}
 	end
+	local PRIZE = 88 -- what it pays: a gem and a number
 	local dim, bright = words(Theme.light), words(Theme.ink)
 	local both = { dim, bright }
-	local sheet = Ui.frame({ Name = "Sheet" }, { bright.text :: GuiObject, bright.count })
+	local sheet = Ui.frame({ Name = "Sheet" }, { bright.text :: GuiObject, bright.prize, bright.count })
 	local goalFill = Ui.frame({
 		Name = "Fill",
 		Size = UDim2.fromScale(0, 1),
@@ -1509,7 +1517,8 @@ function Hud.mount(layer: Instance): Hud
 		Size = UDim2.new(1, -12, 0, goalTall - 6),
 		BackgroundColor3 = UNLIT,
 		Parent = goalBody,
-	}, { Ui.stroke(6) :: any, goalScale, goalFill, dim.text, dim.count })
+	}, { Ui.stroke(6) :: any, goalScale, goalFill, dim.text, dim.prize, dim.count })
+	local gem = Marks.at("amber", 24, { AnchorPoint = Vector2.new(0, 0.5), ZIndex = 5, Parent = goalPlate })
 	goalBody:GetPropertyChangedSignal("Rotation"):Connect(function()
 		goalBody.Rotation = 0 -- what is turned does not clip
 	end)
@@ -1553,11 +1562,23 @@ function Hud.mount(layer: Instance): Hud
 	function shape()
 		local now = if not small or os.clock() < peekUntil then "open" elseif reached then "claim" else "pill"
 		local countWide = 62 + wider
+		local pays = not reached and now == "open" and dim.prize.Text ~= ""
+		local prizeAt = -FOLD - countWide - PRIZE
+		gem.Visible = pays
+		gem.Position = UDim2.new(1, prizeAt, 0.5, -2)
 		for _, w in both do
 			w.text.Position = UDim2.fromOffset(18, 2)
-			w.text.Size = UDim2.new(1, if reached then -36 else -24 - countWide - FOLD, 1, -8)
+			w.text.Size = UDim2.new(
+				1,
+				if reached then -36 else -24 - countWide - FOLD - (if pays then PRIZE else 0),
+				1,
+				-8
+			)
 			w.text.TextXAlignment = if reached then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 			w.text.Visible = reached or now == "open"
+			w.prize.Visible = pays
+			w.prize.Position = UDim2.new(1, prizeAt + 28, 0, 2)
+			w.prize.Size = UDim2.new(0, PRIZE - 32, 1, -8)
 			w.count.Visible = not reached
 			w.count.Position = UDim2.new(1, -FOLD - countWide, 0, 2)
 			w.count.Size = UDim2.new(0, countWide, 1, -8)
@@ -1572,6 +1593,9 @@ function Hud.mount(layer: Instance): Hud
 		if not reached then
 			local textEnd, countEnd = 18 + wide(dim.text), long - FOLD
 			dim.text.Visible = dim.text.Visible and light < textEnd
+			local prizeFrom = long + prizeAt + 28
+			dim.prize.Visible = pays and light < prizeFrom + wide(dim.prize)
+			bright.prize.Visible = pays and light > prizeFrom
 			dim.count.Visible = light < countEnd
 			bright.count.Visible = light > countEnd - math.min(countWide, wide(dim.count))
 		else
@@ -1626,6 +1650,7 @@ function Hud.mount(layer: Instance): Hud
 		end
 		for _, w in both do
 			w.text.Text = if done then `Done! +{goal.amber} Amber` else goal.text
+			w.prize.Text = if goal.amber > 0 then `+{goal.amber}` else ""
 			w.count.Text = if goal.amber == 0 then `{have}%` else `{Format.short(have)}/{goal.need}`
 		end
 		goalFill.Size = UDim2.fromScale(have / goal.need, 1)

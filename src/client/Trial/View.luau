@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Config = require(Shared.Config.Trial)
+local Buildings = require(Shared.Config.Buildings)
 local Queens = require(Shared.Config.Queens)
 local Logic = require(Shared.Logic.Trial)
 local Kit = require(Shared.Models.Kit)
@@ -18,6 +19,7 @@ local Movers = require(Client.Effects.Movers)
 local Pace = require(Client.Pace)
 local Particles = require(Client.Effects.Particles)
 local State = require(Client.State)
+local Cards = require(Client.UI.Cards)
 local Motion = require(Client.UI.Motion)
 local Theme = require(Client.UI.Theme)
 local Sides = require(Client.World.Sides)
@@ -40,7 +42,15 @@ type Actor = {
 	markerKind: string,
 	seen: number, -- the last frame it was alive in
 }
-type Follower = { rig: Models.Rig, x: number, z: number, struckAt: number, lit: number, seen: number }
+type Follower = {
+	rig: Models.Rig,
+	x: number,
+	z: number,
+	struckAt: number,
+	lit: number,
+	seen: number,
+	base: Part,
+}
 type Burst = {
 	piece: Models.Marker,
 	key: string,
@@ -53,6 +63,14 @@ type Burst = {
 type Corpse = { rig: Models.Rig, kind: string, at: CFrame, t: number, state: Models.State }
 type Shown = { piece: Models.Marker, kind: string, seen: number, since: number }
 type Number = { host: Part, gui: BillboardGui, label: TextLabel, at: Vector3, t: number }
+
+-- A soldier has the rarity of the first barracks it hatches in.
+local RARITY: { [string]: string } = {}
+for _, def in Buildings.list do
+	if def.unit and not RARITY[def.unit] then
+		RARITY[def.unit] = def.rarity
+	end
+end
 
 local View = {}
 -- Far from the yard, on its own level: the sun shines there and nothing of the yard is near enough to be drawn.
@@ -264,6 +282,7 @@ function View.new(colour: Color3, entry: Logic.Entry): View
 	outline.Adornee = champion.model
 	outline.Parent = champion.model
 	local followers: { [number]: Follower } = {}
+	local bases: { Part } = {} -- the colour of a soldier's rarity on the ground below it; these are free
 	local castAt, rushing, ghostly = -9, 0.3, false
 	local current: Logic.State? = nil
 	local dome: Models.Marker? = nil
@@ -369,6 +388,8 @@ function View.new(colour: Color3, entry: Logic.Entry): View
 		local f = followers[id]
 		if f then
 			followers[id] = nil
+			f.base.CFrame = PARK
+			table.insert(bases, f.base)
 			Models.flash(f.rig, nil)
 			table.insert(corpses, { rig = f.rig, kind = f.rig.kind, at = f.rig.at, t = 0, state = "die" })
 		end
@@ -649,7 +670,10 @@ function View.new(colour: Color3, entry: Logic.Entry): View
 			if not rig then
 				return
 			end
-			f = { rig = rig, x = ant.x, z = ant.z, struckAt = -9, lit = -1, seen = frame }
+			local base = table.remove(bases)
+				or Kit.block(folder, PARK, Vector3.new(3.2, 0.12, 3.2), { shadow = false, name = "Base" })
+			base.Color = Cards.tint(RARITY[ant.unit] or "Common")
+			f = { rig = rig, x = ant.x, z = ant.z, struckAt = -9, lit = -1, seen = frame, base = base }
 			followers[ant.id] = f
 		end
 		local a = f :: Follower
@@ -664,6 +688,7 @@ function View.new(colour: Color3, entry: Logic.Entry): View
 		local at = world(a.x + dx * alpha, 0, a.z + dz * alpha)
 		local looks = Vector3.new(ant.fx, 0, ant.fz)
 		rig.at = if looks.Magnitude > 0.05 then CFrame.lookAt(at, at + looks) else CFrame.new(at)
+		a.base.CFrame = rig.at * CFrame.new(0, 0.08, 0)
 		-- its blow has landed already, so the move starts just before that
 		local since = now - a.struckAt + rig.time.attack * Models.STRIKE_AT * 0.7
 		local state: Models.State, t = "idle", now + ant.id

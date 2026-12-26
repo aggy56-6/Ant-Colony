@@ -6,6 +6,7 @@ local Client = UI.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Buildings = require(Shared.Config.Buildings)
+local Game = require(Shared.Config.Game)
 local Rarity = require(Shared.Config.Rarity)
 local Research = require(Shared.Config.Research)
 local Economy = require(Shared.Logic.Economy)
@@ -215,17 +216,30 @@ local function promises(ctx: Window.Context, row: Frame)
 			Parent = row,
 		}, onPress)
 		local label = Ui.fit("", 21, {
-			Position = UDim2.fromOffset(32, 3),
-			Size = UDim2.new(1, -40, 1, -6),
+			Position = UDim2.fromOffset(38, 3),
+			Size = UDim2.new(1, -46, 1, -6),
 			TextColor3 = Theme.textDim,
+			ZIndex = 2,
 		})
-		local line = Ui.frame({ Size = UDim2.fromScale(1, 1), Parent = body }, {
-			Marks.at(icon, 24, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 2, 0.5, 0) }) :: any,
+		local line = Ui.frame({ Size = UDim2.new(1, -Cards.gap, 1, -6), Parent = body }, {
+			Marks.at(icon, 24, {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 7, 0.5, 0),
+				ZIndex = 2,
+			}) :: any,
+			Ui.slab(Theme.soil, 4),
 			label,
 		})
 		return line, label
 	end
 
+	-- What is there now wears its own colour; what is still to come stays dark.
+	local function light(line: Frame, label: TextLabel, def: Types.BuildingDef?)
+		(line:FindFirstChild("Slab") :: Frame).BackgroundColor3 = if def
+			then Cards.tint(def.rarity)
+			else Theme.soil
+		label.TextColor3 = if def then Theme.light else Theme.textDim
+	end
 	local here: Types.BuildingDef? = nil
 	local rarity: string? = nil
 	local forager = false -- it tells of the better forager
@@ -241,7 +255,7 @@ local function promises(ctx: Window.Context, row: Frame)
 			)
 		end
 	end)
-	local _, wishText = half(0.5, "crown", function()
+	local wishLine, wishText = half(0.5, "crown", function()
 		local wish = if State.me.shop.wish then Buildings.byId[State.me.shop.wish] else nil
 		if wish then
 			ctx.select(tabOf(wish))
@@ -263,12 +277,12 @@ local function promises(ctx: Window.Context, row: Frame)
 		forager = better ~= nil and (due == nil or better <= due)
 		promise.Visible = rarity ~= nil or forager
 		if forager and better then
-			promiseText.TextColor3 = Theme.textDim
+			light(promise, promiseText, nil)
 			promiseText.Text = `Better forager in {Format.time(Stock.wait(me, better, now))}`
 		elseif rarity and due then
-			promiseText.TextColor3 = if here then Theme.light else Theme.textDim
+			light(promise, promiseText, here)
 			promiseText.Text = if here
-				then `{here.rarity} is here now!`
+				then `{here.rarity} is here: {here.name}!`
 				else `{rarity} for sure in {Format.time(Stock.wait(me, due, now))}`
 		end
 		local wish = if me.shop.wish then Buildings.byId[me.shop.wish] else nil
@@ -280,11 +294,16 @@ local function promises(ctx: Window.Context, row: Frame)
 		else
 			wishText.Text = "Make a wish!"
 		end
-		wishText.TextColor3 = if wish and (stockOf(wish.id) or 0) > 0 then Theme.light else Theme.textDim
+		light(wishLine, wishText, if wish and (stockOf(wish.id) or 0) > 0 then wish else nil)
 	end)
 end
 
 ---------------------------------------------------------------- the shelves
+
+local GREAT = table.find(Rarity.order, "Legendary") :: number -- from here on a find is news
+local function great(def: Types.BuildingDef): boolean
+	return (table.find(Rarity.order, def.rarity) :: number) >= GREAT
+end
 
 -- The delivery clock and how many to buy at once stand beside the title, in the sky over the shelves.
 local function header(ctx: Window.Context)
@@ -295,9 +314,15 @@ local function header(ctx: Window.Context)
 		Size = UDim2.fromOffset(500, HIGH),
 		Parent = ctx.body,
 	}, { Ui.list("x", 6) })
+	local fill = Ui.frame({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 5, 1, -2),
+		BackgroundColor3 = Theme.amber,
+		ZIndex = 2,
+	})
 	local clock = Ui.fit("", 21, {
-		Position = UDim2.fromOffset(10, 2),
-		Size = UDim2.new(1, -20, 1, -4),
+		Position = UDim2.fromOffset(8, 1),
+		Size = UDim2.new(1, -16, 1, -8),
 		TextColor3 = Theme.light,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
@@ -305,9 +330,11 @@ local function header(ctx: Window.Context)
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(if View.compact then 216 else 206, 38),
 		Parent = row,
-	}, { Ui.slab(Theme.ink, 5) :: any, clock })
+	}, { Ui.slab(Theme.ink, 5) :: any, clock, fill })
 	ctx.tick(function()
-		clock.Text = `New stock in {Format.time(State.me.shop.restockAt - Clock.now())}`
+		local left = State.me.shop.restockAt - Clock.now()
+		clock.Text = `New stock in {Format.time(left)}`
+		fill.Size = UDim2.new(math.clamp(1 - left / Game.SHOP_RESTOCK, 0, 1), -10, 0, 4)
 	end)
 	local amounts: { [boolean]: Ui.Button } = {}
 	local function paint()
@@ -337,7 +364,8 @@ local function department(ctx: Window.Context)
 	})
 	local news = Ui.frame({ Name = "News", Size = UDim2.new(1, -20, 0, NEWS), Parent = list })
 	local about = Facts.kind(kind)
-	if not Facts.tutorial(State.me, State.world, nil) then -- one thing at a time for beginners
+	local beginner = Facts.tutorial(State.me, State.world, nil) ~= nil
+	if not beginner then -- one thing at a time for them
 		promises(ctx, news)
 	elseif about then
 		Ui.fit(about.role, 22, {
@@ -367,10 +395,16 @@ local function department(ctx: Window.Context)
 	local height = if View.compact then ctx.height - NEWS - 18 else 300
 	local lines = Cards.lines(texts, beside)
 
-	-- What is on the shelves first, then what may come back, then what still needs research.
+	-- Great finds on the shelves come first, then all else there, then what may come back, then what still needs research.
 	local function sortKey(def: Types.BuildingDef): number
 		local stock = stockOf(def.id)
-		local group = if stock then 0 elseif Economy.unlocked(State.me, def) then 1000 else 2000
+		local group = if not beginner
+				and great(def)
+				and (stock or 0) > 0
+			then -1000
+			elseif stock then 0
+			elseif Economy.unlocked(State.me, def) then 1000
+			else 2000
 		return group + def.order
 	end
 	type Shelf = { def: Types.BuildingDef, card: Cards.Card, paint: () -> () }
@@ -380,7 +414,7 @@ local function department(ctx: Window.Context)
 	local function arrange()
 		local order: { [Types.BuildingDef]: number } = {}
 		for _, def in defs do
-			order[def] = if def == star then -1 else sortKey(def)
+			order[def] = if def == star then -math.huge else sortKey(def)
 		end
 		table.sort(defs, function(a, b)
 			return order[a] < order[b]
@@ -402,7 +436,14 @@ local function department(ctx: Window.Context)
 		local x, y, wide = spot(shelf.def)
 		shelf.card.root.Position = UDim2.fromOffset(x, NEWS + 4 + y)
 		shelf.card.root.Size = UDim2.fromOffset(wide, height)
-		shelf.card.setAside(if shelf.def == star then reason(shelf.def) else nil)
+		local why = if shelf.def == star then reason(shelf.def) else nil
+		shelf.card.setAside(why)
+		shelf.card.setWall(
+			if why
+				then Theme.amber
+				elseif great(shelf.def) and (stockOf(shelf.def.id) or 0) > 0 then Theme.light
+				else nil
+		)
 	end
 	local rows = math.ceil((#defs + (if star and columns == 4 then 1 else 0)) / columns)
 	list.CanvasSize = UDim2.fromOffset(0, NEWS + rows * (height + GAP) + 6)
@@ -473,6 +514,14 @@ local function department(ctx: Window.Context)
 			end)
 		end
 		local short = Cards.short(buyButton)
+		local saved = Ui.frame({ -- how much of the price is there already
+			Name = "Saved",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 5, 1, 0),
+			BackgroundColor3 = Theme.amber,
+			ZIndex = 3,
+			Parent = buyButton.face,
+		})
 		card.root.Parent = list
 		local function paint()
 			local me = State.me
@@ -486,6 +535,7 @@ local function department(ctx: Window.Context)
 			card.setCorner(
 				if wishable
 					then price(def)
+					elseif stock == 1 and not full then "Last one!"
 					elseif stock and stock > 0 and not full then `{Format.short(stock)} left`
 					else nil
 			)
@@ -516,7 +566,10 @@ local function department(ctx: Window.Context)
 			local can = not (locked or full or absent) and me.sugar >= cost(def)
 			buyButton.setTone(if can then "leaf" else "dew")
 			bright(can)
-			short(if not (locked or full or absent) and not can then cost(def) - me.sugar else nil)
+			local saving = not (locked or full or absent or can)
+			short(if saving then cost(def) - me.sugar else nil)
+			saved.Visible = saving
+			saved.Size = UDim2.new(if saving then me.sugar / cost(def) else 0, -10, 0, 5)
 			if robux then
 				robux.setEnabled(not locked and not full) -- sold out does not matter to it
 			end

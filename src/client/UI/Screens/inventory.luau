@@ -179,6 +179,7 @@ local function newTile(
 			outline = if Motion.plain or View.compact then nil else 0.035,
 		}),
 		color = Cards.tint(def.rarity),
+		word = def.rarity,
 		name = def.name,
 		width = width,
 		height = tileHeight(),
@@ -288,6 +289,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 			Parent = root,
 		}, { zoom = 1.16, outline = if Motion.plain then nil else 0.035 })
 		Ui.label(def.rarity, if View.compact then 21 else 17, {
+			TextColor3 = Cards.on(Cards.tint(def.rarity)),
 			Position = UDim2.fromOffset(13, 10),
 			Size = UDim2.fromOffset(inner / 2, 24),
 			ZIndex = 5,

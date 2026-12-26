@@ -17,12 +17,15 @@ local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
+local Buildings = require(game:GetService("ReplicatedStorage").Shared.Config.Buildings)
+
 local HEIGHT = 124
 local HOLD = 1.1 -- seconds
 local TAPS = 3 -- presses that count as a hold, for whoever can't hold
 local HELD = "Keep holding!"
 local SURE = 3 -- seconds for the second press on Skip
 local AWAY = "First go home!"
+local MORE = " It is under More." -- for a button that is not there until that is open
 local PLACING: { [string]: string } = {
 	mouse = "Click on a free green spot!",
 	touch = "Drag it to a green spot. Then tap Place!",
@@ -37,7 +40,7 @@ local STALL: { [string]: string } = {
 export type Spot = "low" | "top" | "bottom" -- over the hotbar, under the top buttons, at the very bottom
 -- What the player is busy with, which changes the words: the window the step is about, putting the building down, or being
 -- somewhere else than home, or standing before the stall that has the window.
-export type Situation = "inside" | "placing" | "away" | "stall"
+export type Situation = "inside" | "placing" | "away" | "stall" | "more"
 export type Lesson = {
 	root: Frame,
 	show: (step: Facts.Step, device: string, situation: Situation?) -> (),
@@ -391,6 +394,8 @@ function Lesson.mount(
 				text = AWAY
 			elseif situation == "stall" then
 				text = STALL[device]
+			elseif situation == "more" then
+				text ..= MORE
 			end
 			if first or said ~= text then -- a wrong answer keeps its explanation
 				said = text
@@ -417,7 +422,25 @@ function Lesson.mount(
 				tagText.Text = `{string.upper(kind.name)}: {string.lower(kind.makes)}`
 			end
 			Ui.clear(icon)
-			Icons.view(new.icon, { Parent = icon }, 0.08, Cards.colonyColor())
+			local own = Buildings.byId[new.place or new.buy or ""]
+			if own then -- the very building, in the light of its rarity
+				Art.den(
+					Cards.tint(own.rarity),
+					88,
+					88,
+					14,
+					{ Position = UDim2.fromOffset(2, 0), Parent = icon }
+				)
+				Model3D.building(own.id, Cards.colonyColor(), {
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 1, -6),
+					Size = UDim2.fromOffset(84, 84),
+					ZIndex = 3,
+					Parent = icon,
+				})
+			else
+				Icons.view(new.icon, { Parent = icon }, 0.08, Cards.colonyColor())
+			end
 			action.root.Visible = new.action ~= nil
 			action.setText(new.action or "")
 			hold(new.hold == true)

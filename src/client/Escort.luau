@@ -437,6 +437,7 @@ function Escort.run(slot: string, course: Course)
 						elseif mode == "place" then "placing"
 						elseif (now.place or now.building) and not atHome() then "away"
 						elseif place and stall(now) then "stall"
+						elseif now.point and Guide.tucked(now.point) then "more"
 						else nil
 				)
 				local spot: Lesson.Spot = if over then "bottom" elseif mode then "top" else "low"
@@ -462,7 +463,9 @@ function Escort.run(slot: string, course: Course)
 		end
 		closeup.step(dt)
 		light.step(dt)
-		arrow.step(t, if lesson and lesson.root.Visible and bright ~= "action" then lesson.box() else nil)
+		-- the card's own button may have the arrow on the card, unless the way out hangs there
+		local clear = bright ~= "action" or course.walk
+		arrow.step(t, if lesson and lesson.root.Visible and clear then lesson.box() else nil)
 		beacon.step(t)
 	end
 	for _, connection in connections do

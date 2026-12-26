@@ -86,7 +86,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 	})
 	local WIDE = 118 -- of the room it stands in
 	local hero = Ui.frame({ LayoutOrder = 1, Size = UDim2.new(1, 0, 0, HERO) }, {
-		Art.den(Theme.bands[4], WIDE, HERO, 14, { ZIndex = 1 }) :: GuiObject,
+		Art.den(color, WIDE, HERO, 14, { ZIndex = 1 }) :: GuiObject,
 		Ui.frame({
 			Name = "Rarity",
 			Position = UDim2.fromOffset(0, HERO),

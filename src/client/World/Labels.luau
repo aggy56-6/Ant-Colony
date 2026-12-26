@@ -259,6 +259,12 @@ function Labels.forager(at: Vector3, def: Types.BuildingDef, onTap: () -> ()): F
 		ZIndex = 0,
 		Parent = whole,
 	})
+	Ui.frame({
+		Name = "Rarity",
+		Size = UDim2.fromScale(0.035, 1),
+		BackgroundColor3 = Cards.tint(def.rarity),
+		Parent = whole,
+	})
 	local body = Ui.frame({ Name = "Upper", Size = UDim2.fromScale(1, GRANARY_TALL / tall), Parent = whole })
 	-- words only: a 3D ant on every panel would cost as much as the panel itself
 	local staff = Ui.fit("", 60, {
@@ -420,7 +426,7 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 		Name = "Rarity",
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(if full then 104 else 80, 22),
-		TextColor3 = Ui.shade(tint, 0.3),
+		TextColor3 = Ui.shade(tint, 0.45),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = row,
 	})
@@ -441,7 +447,7 @@ function Labels.tag(at: Vector3, def: Types.BuildingDef, form: string): Label
 		Name = "Line",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 3),
+		Size = UDim2.new(1, 0, 0, 6),
 		BackgroundColor3 = tint,
 		Parent = card,
 	})

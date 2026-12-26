@@ -31,6 +31,7 @@ local March = require(UI.March)
 local Marks = require(UI.Marks)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
+local TextFit = require(UI.TextFit)
 local Theme = require(UI.Theme)
 local Travel = require(UI.Travel)
 local Canvas = require(UI.Tree.Canvas)
@@ -66,6 +67,7 @@ local KIND_ICON: { [string]: string } = {
 }
 local NODE_SIZE: { [string]: number } = { Picnic = 56, Home = 46, TwigCamp = 38 } -- drawn; taps reach further, see FINGER
 local PLACE, PLACE_PHONE = 42, 57 -- any other place, and the least on a phone
+local KIND_TILE = 50 -- a kind of barracks on the card of its army
 local LAND = 166 -- studs, the disc under a mound
 
 local function me(): Types.PlayerState
@@ -109,6 +111,24 @@ local function raidOn(id: string): Types.PublicRaid?
 		end
 	end
 	return nil
+end
+-- A building in a room lit in the colour of its rarity.
+local function portrait(def: Types.BuildingDef, size: number): Frame
+	return Ui.frame({ Name = "Portrait", Size = UDim2.fromOffset(size, size) }, {
+		Art.den(Cards.tint(def.rarity), size, size, math.floor(size * 0.16)),
+		Model3D.building(def.id, Cards.colonyColor(), {
+			Position = UDim2.fromScale(0.02, 0),
+			Size = UDim2.fromScale(0.96, 0.96),
+			ZIndex = 3,
+		}),
+	})
+end
+-- A soldier is as rare as the barracks it comes from; what only lives in the wild has no rarity.
+local UNIT_RARITY: { [string]: string } = {}
+for _, def in Buildings.list do
+	if def.unit and not UNIT_RARITY[def.unit] then
+		UNIT_RARITY[def.unit] = def.rarity
+	end
 end
 local AUTO_CONQUER = researchFor("feature:auto_conquer")
 
@@ -241,7 +261,7 @@ local function map(ctx: Window.Context, focus: string?)
 			Size = UDim2.fromOffset(scatter:NextInteger(14, 44), scatter:NextInteger(8, 20)),
 			BackgroundColor3 = TUFT,
 			Parent = yard,
-		})
+		}, { Ui.round() })
 	end
 	for slot = 1, Game.MAX_PLAYERS do
 		local at = Territories.plotCFrame(slot).Position
@@ -256,7 +276,7 @@ local function map(ctx: Window.Context, focus: string?)
 				BackgroundColor3 = WORN,
 				ZIndex = 2,
 				Parent = yard,
-			})
+			}, { Ui.round() })
 		end
 		local plot = State.world.plots[tostring(slot)]
 		local color = if plot.owner then ownerColor(plot.owner) else TUFT
@@ -268,7 +288,7 @@ local function map(ctx: Window.Context, focus: string?)
 			BackgroundColor3 = color:Lerp(Theme.soil, 0.45),
 			ZIndex = 2,
 			Parent = yard,
-		})
+		}, { Ui.round(), Ui.stroke(4, color:Lerp(Theme.ink, 0.45)) })
 	end
 	Icons.at("market", 56, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -565,7 +585,26 @@ local function map(ctx: Window.Context, focus: string?)
 						then ", elite"
 						elseif guard.unit.splash then ", hits groups"
 						else ""
-					line("soldier", `{guard.count}x {guard.unit.name}{note}`)
+					local rarity = UNIT_RARITY[guard.unit.id]
+					local tint = if rarity then Ui.shade(Cards.tint(rarity), 0.35) else nil
+					local words = line("soldier", `{guard.count}x {guard.unit.name}{note}`)
+					if rarity and tint then
+						words.TextColor3 = tint
+						words.Size = UDim2.new(1, -128, 0, 28)
+						local row = words.Parent :: Frame
+						Cards.band(rarity, {
+							Position = UDim2.fromOffset(-2, 2),
+							Size = UDim2.fromOffset(5, 28),
+							Parent = row,
+						})
+						Cards.word(rarity, 21, {
+							AnchorPoint = Vector2.new(1, 0),
+							Position = UDim2.new(1, -4, 0, 3),
+							Size = UDim2.fromOffset(84, 26),
+							TextXAlignment = Enum.TextXAlignment.Right,
+							Parent = row,
+						})
+					end
 				end
 				line("swarm", "A stronger army meets stronger waves")
 			end
@@ -676,6 +715,7 @@ local function map(ctx: Window.Context, focus: string?)
 	type Node = {
 		id: string,
 		disc: Frame,
+		ring: Frame,
 		stroke: UIStroke,
 		marks: Frame,
 		step: TextLabel,
@@ -731,16 +771,25 @@ local function map(ctx: Window.Context, focus: string?)
 			ZIndex = 6,
 			Parent = body,
 		})
+		local ring = Ui.frame({ -- round the one the panel is about
+			Name = "Ring",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 22, 1, 22),
+			Visible = false,
+			Parent = body,
+		}, { Ui.round(), Ui.stroke(5, Theme.light) })
 		local disc = Ui.frame({
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = Theme.white,
 			Parent = body,
 		}, {
+			Ui.round(),
 			stroke :: any,
 			Icons.view(icon, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.48),
-				Size = UDim2.fromScale(0.86, 0.86),
+				Size = UDim2.fromScale(0.8, 0.8),
 			}),
 		})
 		local def = Territories.byId[id]
@@ -758,6 +807,7 @@ local function map(ctx: Window.Context, focus: string?)
 		nodes[id] = {
 			id = id,
 			disc = disc,
+			ring = ring,
 			stroke = stroke,
 			marks = marks,
 			step = step,
@@ -799,28 +849,28 @@ local function map(ctx: Window.Context, focus: string?)
 		table.insert(steady, scale)
 	end
 	local homeNode = if mine then nodes["home_" .. mine] else nil
-	local you: Frame? = nil
-	if homeNode then
-		local sign = Ui.frame({
-			Name = "You",
-			AnchorPoint = Vector2.new(0.5, 0),
-			Size = UDim2.fromOffset(74, 42),
+	-- A small plate pointing at a place: up at what is over it, or down.
+	local function sign(name: string, text: string, color: Color3, wide: number, down: boolean): Frame
+		local root = Ui.frame({
+			Name = name,
+			AnchorPoint = Vector2.new(0.5, if down then 1 else 0),
+			Size = UDim2.fromOffset(wide, if down then 34 else 42),
 			ZIndex = 9,
 			Parent = yard,
 		}, {
 			Ui.frame({ -- its point
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.fromScale(0.5, 0),
+				AnchorPoint = Vector2.new(0.5, if down then 1 else 0),
+				Position = UDim2.fromScale(0.5, if down then 1 else 0),
 				Size = UDim2.fromOffset(14, 14),
-				BackgroundColor3 = Theme.light,
+				BackgroundColor3 = color,
 			}),
 			Ui.frame({
-				Position = UDim2.fromOffset(0, 8),
+				Position = UDim2.fromOffset(0, if down then 0 else 8),
 				Size = UDim2.new(1, 0, 1, -8),
-				BackgroundColor3 = Theme.light,
+				BackgroundColor3 = color,
 				ZIndex = 2,
 			}, {
-				Ui.fit("YOU", 27, {
+				Ui.fit(text, 27, {
 					Position = UDim2.fromOffset(6, 2),
 					Size = UDim2.new(1, -12, 1, -4),
 					TextColor3 = Theme.ink,
@@ -828,8 +878,24 @@ local function map(ctx: Window.Context, focus: string?)
 				}),
 			}),
 		})
-		keepSize(sign)
-		you = sign
+		keepSize(root)
+		return root
+	end
+	local you = if homeNode then sign("You", "YOU", Theme.light, 74, false) else nil
+	local try = sign("Try", "NEXT", Theme.amber, 62, true)
+	local advised: string? = nil -- the place that the Attack button would go for
+	local seat: () -> ()
+	local function advise()
+		local character = (Players.LocalPlayer :: Player).Character :: Model?
+		local from = if character
+			then character:GetPivot().Position
+			else (if mine
+				then Territories.plotCFrame(tonumber(mine) :: number).Position
+				else Vector3.zero)
+		local plan = March.plan(me(), State.world, localId(), Clock.now(), from)
+		advised = if plan.act == "attack" and plan.place and nodes[plan.place] then plan.place else nil
+		try.Visible = advised ~= nil
+		seat()
 	end
 	local dot = Ui.frame({ -- where the avatar stands
 		Name = "Here",
@@ -839,7 +905,7 @@ local function map(ctx: Window.Context, focus: string?)
 		Visible = false,
 		ZIndex = 8,
 		Parent = yard,
-	}, { Ui.stroke(4, Theme.light) })
+	}, { Ui.round(), Ui.stroke(4, Theme.light) })
 	keepSize(dot)
 	ctx.tick(function()
 		local character = (Players.LocalPlayer :: Player).Character :: Model?
@@ -850,6 +916,15 @@ local function map(ctx: Window.Context, focus: string?)
 	end)
 
 	local zoomed = 0
+	seat = function()
+		local node = if advised then nodes[advised] else nil
+		if node and zoomed > 0 then
+			try.Position = UDim2.fromOffset(
+				size / 2 + node.at.X,
+				size / 2 + node.at.Y - node.size / 2 / math.sqrt(zoomed) - 8 / zoomed
+			)
+		end
+	end
 	function moved()
 		local _, _, zoom = canvas.at()
 		if zoom == zoomed then
@@ -869,6 +944,7 @@ local function map(ctx: Window.Context, focus: string?)
 				size / 2 + homeNode.at.Y + homeNode.size / 2 * bigger - 4 / zoom
 			)
 		end
+		seat()
 	end
 	function tapped(at)
 		local _, _, zoom = canvas.at()
@@ -900,6 +976,12 @@ local function map(ctx: Window.Context, focus: string?)
 			elseif mine then Territories.plotCFrame(tonumber(mine) :: number).Position
 			else Vector3.zero
 		local from = groundAt(at)
+		advise()
+		local ahead = if advised and not asked then nodes[advised] else nil
+		if ahead then -- the player's mound and where to go next, if both fit
+			local way = ahead.at - from
+			from += way * math.min(0.5, ctx.height * 0.36 / math.max(1, way.Magnitude))
+		end
 		canvas.place(from.X, from.Y, 1)
 	else
 		canvas.place(all())
@@ -912,6 +994,7 @@ local function map(ctx: Window.Context, focus: string?)
 
 	function paintNodes()
 		local worth = TrophyHunt.worth()
+		advise()
 		for id, node in nodes do
 			local territory = State.world.territories[id]
 			local def = Territories.byId[id]
@@ -919,14 +1002,19 @@ local function map(ctx: Window.Context, focus: string?)
 			if def and def.kind == "Home" and not owner then
 				owner = State.world.plots[tostring(def.homeSlot)].owner
 			end
-			local color = if def then ownerColor(owner) else Theme.tones.berry.face
+			local own = owner == localId()
+			local color = if def
+				then (if own then Cards.colonyColor() else ownerColor(owner))
+				else Theme.tones.berry.face
 			node.disc.BackgroundColor3 = if owner or not def then color else Theme.soil
-			node.stroke.Color = if id == selected
-				then Theme.light
-				elseif raidOn(id) then Theme.bad
+			node.ring.Visible = id == selected
+			node.stroke.Color = if raidOn(id)
+				then Theme.bad
 				elseif territory and territory.capturer then ownerColor(territory.capturer)
+				elseif id == advised then Theme.amber
+				elseif own then Theme.light
 				else Theme.ink
-			node.stroke.Thickness = if id == selected then 6 else 3.5
+			node.stroke.Thickness = if own or id == advised then 5 else 3.5
 			local level = if def and def.kind == "Home"
 				then WildBadge.level(State.world.plots[tostring(def.homeSlot)])
 				else nil
@@ -973,6 +1061,7 @@ local function map(ctx: Window.Context, focus: string?)
 						LayoutOrder = i,
 						Parent = node.marks,
 					}, {
+						Ui.round(),
 						Ui.stroke(2.5),
 						Ui.label(key, 20, {
 							Size = UDim2.fromScale(1, 1),
@@ -1267,6 +1356,45 @@ local function armies(ctx: Window.Context)
 			})
 		end
 		local count, status = words(51, Theme.text), words(82, Theme.textDim)
+		-- its barracks, the rarest first
+		local crew = Ui.frame({
+			Name = "Crew",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -14, 0, 57),
+			Size = UDim2.fromOffset(0, KIND_TILE),
+			Parent = card,
+		}, { Ui.list("x", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
+		local crewed = ""
+		local function paintCrew()
+			local kinds: { Types.BuildingDef }, seen = {}, {} :: { [string]: boolean }
+			for uid, b in me().buildings do
+				local def = Buildings.byId[b.id]
+				if def.unit and b.built and (me().assign[uid] or "1") == key and not seen[def.id] then
+					seen[def.id] = true
+					table.insert(kinds, def)
+				end
+			end
+			table.sort(kinds, function(a, b)
+				return a.order > b.order
+			end)
+			local shown = math.min(#kinds, math.max(1, math.floor((width - 150) / (KIND_TILE + 8))))
+			local now = ""
+			for k = 1, shown do
+				now ..= kinds[k].id .. " "
+			end
+			if now == crewed then
+				return
+			end
+			crewed = now
+			Ui.clear(crew)
+			for k = 1, shown do
+				local tile = portrait(kinds[k], KIND_TILE)
+				tile.LayoutOrder, tile.Parent = k, crew
+			end
+			local room = shown * (KIND_TILE + 8)
+			crew.Size = UDim2.fromOffset(room, KIND_TILE)
+			count.Size, status.Size = UDim2.new(1, -28 - room, 0, 29), UDim2.new(1, -28 - room, 0, 29)
+		end
 		local act = Ui.button("", "leaf", {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 10, 1, -10),
@@ -1300,6 +1428,7 @@ local function armies(ctx: Window.Context)
 			if not name:IsFocused() then
 				name.Text = army.name
 			end
+			paintCrew()
 			local n = squad(key)
 			count.Text = `{n} {if n == 1 then "soldier" else "soldiers"}`
 			local target = if army.target then Facts.target(State.world, army.target) else nil
@@ -1336,17 +1465,16 @@ local function armies(ctx: Window.Context)
 			nil,
 			rowWidth,
 			rowHeight,
-			Model3D.building(def.id, Cards.colonyColor(), {
-				Size = UDim2.fromOffset(rowHeight - 4, rowHeight - 4),
-			}),
+			portrait(def, rowHeight - 16),
 			{ LayoutOrder = def.order * 10000 + (tonumber(uid) or 0), Parent = listing },
 			{
 				Ui.fit(def.name, 25, {
 					Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 - 28),
 					Size = UDim2.new(1, -room, 0, 28),
 				}) :: GuiObject,
-				Ui.fit(Facts.headline(def).text, 21, {
-					TextColor3 = Theme.textDim,
+				Ui.fit(`{def.rarity}, {Facts.headline(def).text}`, 21, {
+					Name = "Rarity",
+					TextColor3 = Ui.shade(Cards.tint(def.rarity), 0.35),
 					Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 + 2),
 					Size = UDim2.new(1, -room, 0, 24),
 				}),
@@ -1444,41 +1572,42 @@ local function spells(ctx: Window.Context)
 		Parent = ctx.body,
 	}, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
 	local buttonWidth = if View.compact then 190 else 210
-	local portrait = 168
-	local room = width - portrait - buttonWidth - 48
+	local wing = 168
+	local room = width - wing - buttonWidth - 48
 	local paints: { () -> () } = {}
 	for i, id in crowned do
 		local queen, spell = Queens.byId[id], Spells.byQueen[id]
 		local words = math.max(56, Ui.room(spell.text, room))
-		local height = math.max(portrait, 52 + 30 + words + 46)
+		local height = math.max(wing, 52 + 30 + words + 46)
 		local card = Ui.card({
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(width, height),
 			BackgroundColor3 = Theme.ink,
 			Parent = listing,
 		})
-		Art.den(Theme.bands[4], portrait - 14, height - 16, 18, {
+		Art.den(Cards.tint(queen.rarity), wing - 14, height - 16, 18, {
 			Position = UDim2.fromOffset(8, 8),
 			Parent = card,
 		})
-		Ui.frame({ Size = UDim2.new(0, portrait, 1, 0), ZIndex = 3, Parent = card }, {
+		Ui.frame({ Size = UDim2.new(0, wing, 1, 0), ZIndex = 3, Parent = card }, {
 			Icons.queen(id, {
 				Position = UDim2.fromOffset(4, 4),
 				Size = UDim2.new(1, -8, 1, -8),
 				ZIndex = 2,
-			}, nil, (portrait - 8) / (height - 8)),
+			}, nil, (wing - 8) / (height - 8)),
 		})
-		local left = portrait + 16
+		local left = wing + 16
 		Ui.fit(spell.name, 34, {
 			Position = UDim2.fromOffset(left, 8),
 			Size = UDim2.fromOffset(room, 40),
 			TextColor3 = Theme.light,
 			Parent = card,
 		})
-		Ui.fit(`{queen.name}, {queen.title}`, 21, {
+		Ui.fit(`{queen.rarity} queen {queen.name}, {queen.title}`, 22, {
+			Name = "Rarity",
 			Position = UDim2.fromOffset(left, 50),
 			Size = UDim2.fromOffset(room, 26),
-			TextColor3 = Theme.textDim,
+			TextColor3 = Ui.shade(Cards.tint(queen.rarity), 0.35),
 			Parent = card,
 		})
 		Ui.body(spell.text, 24, {
@@ -1598,15 +1727,20 @@ local function digs(ctx: Window.Context)
 					nil,
 					ctx.width - 16,
 					rowHeight,
-					Model3D.building(def.id, Cards.colonyColor(), {
-						Size = UDim2.fromOffset(rowHeight - 4, rowHeight - 4),
-					}),
+					portrait(def, rowHeight - 16),
 					{ Parent = listing },
 					{
 						Ui.fit(def.name, 27, {
 							Position = UDim2.fromOffset(rowHeight + 14, 8),
 							Size = UDim2.new(1, -rowHeight - 280, 0, 30),
 						}) :: GuiObject,
+						Cards.word(def.rarity, 23, {
+							Position = UDim2.fromOffset(
+								rowHeight + 30 + TextFit.width(def.name, 27) / TextFit.WIDE,
+								11
+							),
+							Size = UDim2.fromOffset(110, 26),
+						}),
 						crewed,
 						bar.root,
 					}

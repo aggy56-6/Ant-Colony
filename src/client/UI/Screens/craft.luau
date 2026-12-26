@@ -17,6 +17,7 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
+local Facts = require(UI.Facts)
 local Icons = require(UI.Icons)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
@@ -176,6 +177,9 @@ local function build(ctx: Window.Context)
 			order = i,
 		})
 		card.setCorner(Format.time(recipe.time))
+		card.setFloor(
+			if def.material then `{Format.short(Facts.earns(def))} Sugar/min` else Cards.line(def, true)
+		)
 		card.root.Parent = list
 		local needs = Ui.frame({
 			Name = "Needs",
@@ -216,10 +220,11 @@ local function build(ctx: Window.Context)
 				function(key)
 					return State.me.inventory[key] or 0
 				end,
-				Model3D.building(id, Cards.colonyColor(), {
-					Position = UDim2.fromOffset(1, 0),
-					Size = UDim2.fromOffset(28, 28),
-				}),
+				Ui.frame({
+					Position = UDim2.fromOffset(0, 1),
+					Size = UDim2.fromOffset(30, LINE - 2),
+					BackgroundColor3 = Cards.tint(Buildings.get(id).rarity),
+				}, { Model3D.building(id, Cards.colonyColor()) }),
 				Buildings.get(id).name
 			)
 		end

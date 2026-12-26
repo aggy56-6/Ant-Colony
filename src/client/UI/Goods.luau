@@ -37,9 +37,10 @@ function Goods.mount(trove: Trove.Trove, wide: number, tall: number): Goods
 		)
 	end)
 	local top = (tall - WORDS - GAP - BAR) / 2 - 2
-	Ui.label("Goods", 20, {
+	local worth = Ui.fit("", 20, {
+		Name = "Worth",
 		Position = UDim2.fromOffset(0, top),
-		Size = UDim2.fromOffset(64, WORDS),
+		Size = UDim2.new(0.5, -4, 0, WORDS),
 		TextColor3 = Theme.amber,
 		Parent = body,
 	})
@@ -47,7 +48,7 @@ function Goods.mount(trove: Trove.Trove, wide: number, tall: number): Goods
 		Name = "Held",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, top),
-		Size = UDim2.new(1, -66, 0, WORDS),
+		Size = UDim2.new(0.5, 0, 0, WORDS),
 		TextColor3 = Theme.light,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = body,
@@ -74,6 +75,7 @@ function Goods.mount(trove: Trove.Trove, wide: number, tall: number): Goods
 		any = #Facts.goods(State.me) > 0
 		local stash = Facts.stash(State.me)
 		held.Text = stash.text
+		worth.Text = `Worth {Format.short(Facts.stockValue(State.me, State.world.market.prices))}`
 		held.TextColor3 = if stash.level == "ok" then Theme.light else Theme.bad
 		fill.Size = UDim2.fromScale(math.clamp(stash.share, 0, 1), 1)
 		fill.BackgroundColor3 = Theme.level[stash.level]
@@ -90,6 +92,7 @@ function Goods.mount(trove: Trove.Trove, wide: number, tall: number): Goods
 	end
 	trove:add(State.observe("me.materials", changed))
 	trove:add(State.observe("me.derived", changed))
+	trove:add(State.observe("world.market", changed))
 	return {
 		root = root,
 		show = function(on)
