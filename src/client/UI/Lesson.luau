@@ -380,7 +380,7 @@ function Lesson.mount(
 	local bump = Motion.spring(root, 1, 3, 0.35, function(value)
 		pop.Scale = value
 	end)
-	local HOTBAR = (if compact then 88 else 96) + 8
+	local HOTBAR = if compact then 116 else 104 -- with the names on the buildings there
 	local goal = at
 	local showing, said = "", ""
 	return {

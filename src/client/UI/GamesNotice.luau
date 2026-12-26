@@ -84,16 +84,15 @@ GamesNotice.GIFT = {
 
 function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 	local compact = View.compact
-	local tall = if compact then 104 else 98
-	local wide = 600
+	local tall = if compact then 82 else 98
+	local wide = if compact then 520 else 600
 	local cross = if compact then View.touch else 44 -- the area to tap; the mark itself is small
-	local go = 184
+	local go = if compact then 156 else 184
 	local tone = Theme.tones[news.tone]
 	local root = Ui.frame({
 		Name = news.name,
 		AnchorPoint = Vector2.new(0.5, 1),
-		-- a little to the right, clear of the row of countdowns
-		Position = if compact then UDim2.new(0.5, 90, 1, -112) else UDim2.new(0.5, 200, 1, -122),
+		Position = UDim2.new(0.5, 0, 1, View.dock),
 		Size = UDim2.fromOffset(wide, tall),
 	})
 	local pop = Instance.new("UIScale")
@@ -104,6 +103,7 @@ function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 		Position = UDim2.fromOffset(left, tall / 2 + 17),
 		Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
 		TextColor3 = Theme.amber,
+		Visible = not compact, -- two lines are enough there
 		ZIndex = 3,
 	}, 2.5)
 	local plate = Ui.frame({
@@ -117,13 +117,13 @@ function GamesNotice.show(layer: Frame, news: News, done: () -> ()): Notice
 		Ui.stroke(3, tone.light, 0.1),
 		Ui.fit(news.title, 27, {
 			Name = "Title",
-			Position = UDim2.fromOffset(left, tall / 2 - 43),
+			Position = UDim2.fromOffset(left, tall / 2 - (if compact then 34 else 43)),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 34),
 			ZIndex = 3,
 		}, 3),
 		Ui.fit(news.hint, 21, {
 			Name = "Hint",
-			Position = UDim2.fromOffset(left, tall / 2 - 10),
+			Position = UDim2.fromOffset(left, tall / 2 + (if compact then 2 else -10)),
 			Size = UDim2.new(1, -left - go - cross - 8, 0, 26),
 			TextColor3 = Theme.white,
 			ZIndex = 3,

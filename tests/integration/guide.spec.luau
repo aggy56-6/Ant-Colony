@@ -50,13 +50,81 @@ return {
 			local w = boot(function(w)
 				w.data.stats.play = play
 			end)
-			local help = t.ok(w.client("UI/Guide").find("menu:help"))
+			local Guide = w.client("UI/Guide")
+			local more = t.ok(Guide.find("menu:help"))
+			t.eq(more.Name, "MoreButton", "the way there leads through the button it is behind")
+			w.h:fire(more, "Activated")
+			local help = t.ok(Guide.find("menu:help"))
+			t.eq(help.Name, "Help")
 			w.h:fire(help, "Activated")
 			w.h:advance(1)
 			t.ok(w.gui.Windows:FindFirstChild("queen", true), "How do I get a queen?")
 			t.ok(w.gui.Windows:FindFirstChild("outpost", true), "How do I use my army?")
 			w.h:assertClean()
 		end
+	end,
+
+	["what is needed now and then stands behind one button, which counts what waits there"] = function(t)
+		local w = boot(function(w)
+			w.data.stats.play = 1e5
+			w.data.crafting = { { id = "crumb_pile", doneAt = 1 }, { id = "crumb_pile", doneAt = 1 } }
+		end)
+		local hud, Guide = w.gui.Hud.Root.Hud, w.client("UI/Guide")
+		local function press(name)
+			w.h:fire(t.ok(hud:FindFirstChild(name, true), name), "Activated")
+			w.h:advance(0.4)
+		end
+		local badge = hud.Left.MoreButton:FindFirstChild("Badge", true)
+		t.eq(badge.Visible and badge:FindFirstChildWhichIsA("TextLabel").Text, "2", "two crafts are done")
+		t.eq(hud:FindFirstChild("Craft", true), nil, "not even built")
+		for _, name in { "Index", "Craft", "Allies", "Clan", "Settings", "Help" } do
+			press("MoreButton")
+			t.ok(hud:FindFirstChild("FriendBoost", true))
+			press(name)
+			t.ok(#w.gui.Windows.Root:GetChildren() > 0, name)
+			t.eq(hud:FindFirstChild("MoreLayer"), nil, "it closes behind them")
+			w.client("Bridge").open:Fire(nil)
+			w.h:advance(0.6)
+		end
+		press("MoreButton")
+		press("Beside")
+		t.eq(hud:FindFirstChild("MoreLayer"), nil, "a press beside it closes it")
+		t.eq(Guide.find("menu:craft").Name, "MoreButton")
+		press("MoreButton")
+		t.eq(Guide.find("menu:craft").Name, "Craft")
+		local early = boot() -- what is not there yet leads nowhere
+		t.eq(early.client("UI/Guide").find("menu:supercolony"), nil)
+		w.h:assertClean()
+	end,
+
+	["a phone shows two small pills at most, and one gift, none beside a card"] = function(t)
+		local w = boot(function(w)
+			w.data.stats.play, w.data.claims.welcome = 1e5, false
+			w.data.boosts = { sugar = 1e12, dig = 1e12 }
+			for _, game in w.h:shared("Config/Minigames").games do -- no news of these
+				w.data.minigames.ready[game.id] = 1e12
+			end
+		end)
+		local hud = w.gui.Hud.Root.Hud
+		local function count(row)
+			local n = 0
+			for _, c in row:GetChildren() do
+				n += if c:IsA("TextButton") and c.Visible then 1 else 0
+			end
+			return n
+		end
+		local chips = hud.Wallet:FindFirstChild("Prestige", true).Parent
+		t.eq(count(chips), 2)
+		t.eq(count(hud.Gifts), 1)
+		local card = w.h:env("client", w.player).genv.Instance.new("ScreenGui")
+		card.Name, card.Parent = "Notice", w.gui
+		w.h:advance(0.6)
+		t.eq(count(hud.Gifts), 0)
+		t.eq(count(chips), 1)
+		card:Destroy()
+		w.h:advance(0.6)
+		t.eq(count(hud.Gifts), 1)
+		w.h:assertClean()
 	end,
 
 	["whoever gets nowhere is pointed at Help, twice at most"] = function(t)
@@ -103,12 +171,9 @@ return {
 			w.colony:set({ "stats", "earn" }, 1.2e9)
 			w.h:advance(0.6)
 			local bar = t.ok(hud:FindFirstChild("Prestige", true))
-			local text = bar:FindFirstChildWhichIsA("TextLabel", true).Text
-			t.ok(text:find("Prestige: 1.2B / 5B", 1, true), text)
+			local text = bar:FindFirstChild("Way", true).Text
+			t.eq(text, if size.X > 1000 then "Prestige: 1.2B / 5B (24%)" else "Prestige 24%")
 			t.near(bar:FindFirstChild("Fill", true).Size.X.Scale, 0.24, 0.001)
-			if size.X > 1000 then
-				t.ok(text:find("24%%"), text)
-			end
 			w.h:fire(bar, "Activated")
 			w.h:advance(0.6)
 			local words = {}
@@ -122,7 +187,7 @@ return {
 			t.ok(all:find("1.2B / 5B Sugar (24%)", 1, true), all)
 			w.colony:set({ "stats", "earn" }, 5e9)
 			w.h:advance(0.6)
-			t.eq(bar:FindFirstChildWhichIsA("TextLabel", true).Text, "You can prestige!")
+			t.eq(bar:FindFirstChild("Way", true).Text, "You can prestige!")
 			w.h:assertClean()
 		end
 	end,

@@ -26,7 +26,7 @@ function RaidCard.show(layer: Frame, info: Info, done: () -> ()): Card
 		Name = "RaidCard",
 		AnchorPoint = Vector2.new(0.5, 1),
 		-- a little to the right, clear of the row of countdowns
-		Position = if compact then UDim2.new(0.5, 90, 1, -112) else UDim2.new(0.5, 200, 1, -122),
+		Position = UDim2.new(0.5, 0, 1, View.dock),
 		Size = UDim2.fromOffset(WIDE, tall),
 	}, { pop })
 	local left = 92

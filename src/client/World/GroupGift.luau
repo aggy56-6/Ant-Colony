@@ -21,6 +21,7 @@ local Pace = require(Client.Pace)
 local Facts = require(Client.UI.Facts)
 local Motion = require(Client.UI.Motion)
 local Theme = require(Client.UI.Theme)
+local View = require(Client.UI.View)
 local Ui = require(Client.UI.Ui)
 local GiftPoses = require(script.Parent.GiftPoses)
 local Rig = require(script.Parent.Keepers.Rig)
@@ -37,6 +38,7 @@ local HEARD = 70 -- studs from the camera within which its hops are heard
 local HELLO, MANNERS = 2.6, 14 -- seconds a greeting lasts, and before the next one
 local PARTY, PEEK = 3, 0.8 -- seconds of joy, and of them before the card with the prizes covers it
 
+local BAR = 58 -- real pixels of Roblox's top bar
 local GroupGift = {}
 type Shown = {
 	slot: string,
@@ -199,6 +201,17 @@ local function put(slot: string)
 	}
 end
 
+-- On a phone a sign high up would slide under Roblox's own buttons and our menus.
+local function underBar(gui: BillboardGui): boolean
+	if not View.compact then
+		return false
+	end
+	local camera = Workspace.CurrentCamera :: Camera
+	local handle = gui.Adornee :: BasePart
+	local spot = camera:WorldToViewportPoint(handle.Position + gui.StudsOffsetWorldSpace)
+	return spot.Z > 0 and spot.Y - gui.Size.Y.Offset < BAR
+end
+
 -- Whether it is there at all, and what it says.
 local function look()
 	local me = State.me
@@ -232,7 +245,7 @@ local function look()
 	if s.label.Text ~= text then
 		s.label.Text = text
 	end
-	s.gui.Enabled = not hidden
+	s.gui.Enabled = not hidden and not underBar(s.gui)
 end
 
 -- Eases from one mood to another and notices the player; they alone can see any of this.

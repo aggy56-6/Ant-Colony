@@ -105,14 +105,14 @@ export type Card = {
 function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: () -> ()): Card
 	local compact = View.compact
 	local tall = if compact then View.touch + 4 else 68
-	local wide = if compact then 500 else 470
+	local wide = 470
 	local tone = Theme.tones.honey
 	local pop = Instance.new("UIScale")
 	local root, body = Ui.pressable({
 		Name = "Tip",
 		AnchorPoint = Vector2.new(0.5, 1),
 		-- where the tutorial's card used to be
-		Position = UDim2.new(0.5, 0, 1, if compact then -114 else -122),
+		Position = UDim2.new(0.5, 0, 1, View.dock),
 		Size = UDim2.fromOffset(wide, tall),
 		Selectable = false,
 	}, dismissed)

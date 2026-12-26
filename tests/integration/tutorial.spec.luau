@@ -243,7 +243,7 @@ return {
 		t.eq(w.gui.Guide.Root:FindFirstChild("Skip"), nil)
 		local function menus()
 			local names = {}
-			for _, name in { "Shop", "Quests", "Skills", "Queens", "Allies" } do
+			for _, name in { "Shop", "Quests", "Skills", "Queens" } do
 				if button(hud.Left, name).Visible then
 					table.insert(names, name)
 				end
@@ -263,7 +263,9 @@ return {
 		t.ok(hud.MoreLand.Visible)
 		w.colony:set({ "stats", "play" }, 720)
 		w.h:advance(0.6)
-		t.eq(menus(), "Shop Quests Skills Queens Allies")
+		t.eq(menus(), "Shop Quests Skills Queens")
+		w.h:fire(hud.Left.MoreButton, "Activated")
+		t.ok(hud:FindFirstChild("Allies", true), "the rest is behind one button")
 		t.ok(hud.Ranking.Visible and hud.Message.Visible)
 	end,
 

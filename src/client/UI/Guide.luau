@@ -17,6 +17,7 @@ local Guide = {
 local GOLD = Color3.fromRGB(255, 226, 90)
 local marked: { [string]: GuiObject } = {}
 local drawn: { [GuiObject]: GuiObject } = setmetatable({}, { __mode = "k" }) :: any
+local behind: { [string]: { opener: GuiObject, there: () -> boolean } } = {}
 local SLIM = 48 -- a line of text this low gets a tight ring, and the arrow beside it, off its neighbours
 
 -- Gives a button a name the tutorial can point at. The newest one with a name counts.
@@ -24,6 +25,11 @@ local SLIM = 48 -- a line of text this low gets a tight ring, and the arrow besi
 function Guide.mark(name: string, target: GuiObject, looks: GuiObject?)
 	marked[name] = target
 	drawn[target] = looks or target
+end
+
+-- What is only there once `opener` has been pressed: until then the way leads to that.
+function Guide.behind(name: string, opener: GuiObject, there: () -> boolean)
+	behind[name] = { opener = opener, there = there }
 end
 
 -- What a window should show when it is opened by its button.
@@ -37,21 +43,27 @@ function Guide.looks(target: GuiObject): GuiObject
 	return drawn[target] or target
 end
 
--- The marked thing, if the player can see it right now.
-function Guide.find(name: string): GuiObject?
-	local target = marked[name]
+local function seen(target: GuiObject?): boolean
 	local at: Instance? = target
 	while at do
 		if at:IsA("GuiObject") and not (at :: GuiObject).Visible then
-			return nil
+			return false
 		elseif at:IsA("ScreenGui") then
-			return if (at :: ScreenGui).Enabled then target else nil
+			return (at :: ScreenGui).Enabled
 		elseif at.Name == "Leaving" then
-			return nil
+			return false
 		end
 		at = at.Parent
 	end
-	return nil
+	return false
+end
+-- The marked thing, if the player can see it right now; or else the button it is behind.
+function Guide.find(name: string): GuiObject?
+	local target, way = marked[name], behind[name]
+	if seen(target) then
+		return target
+	end
+	return if way and way.there() and seen(way.opener) then way.opener else nil
 end
 
 -- Where something is, in the virtual pixels of `layer`. What a list has scrolled out of sight does not count: nil when

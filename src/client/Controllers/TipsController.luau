@@ -188,6 +188,7 @@ local function show(tip: Tips.Tip, kind: Tips.Kind)
 	pointer.aim(tip.mark)
 	local step = RunService.RenderStepped:Connect(function()
 		local t = os.clock()
+		pointer.aim(tip.mark) -- what it is about may be behind a button, and come out
 		pointer.step(t)
 		if beacon then
 			beacon.step(t)

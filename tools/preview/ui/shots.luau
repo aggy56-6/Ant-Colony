@@ -391,6 +391,46 @@ local SHOTS = {
 		end,
 	},
 	{
+		"hud_crowd", -- a grown player with everything on at once: owner, deliveries, offer, gift, and the games' news
+		function(w)
+			local notice =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/NoticeController", w.env)
+			w.env.spawn(notice.Start)
+		end,
+		function(me, world, h)
+			boosted(me, world, h)
+			me.stats.play, me.stats.earn, me.settings.tutorial = 5000, 1.2e9, 100
+			me.derived.admin, me.minigames.ready = true, {}
+			me.derived.giftGroup, me.groupGift.readyAt, me.groupGift.count = 77, h.epoch + 900, 3
+			me.spells.readyAt = 0
+		end,
+		bar = 210,
+	},
+	{
+		"hud_more", -- behind "Help & More"
+		function(w)
+			w.h:fire(w.player.PlayerGui.Hud:FindFirstChild("MoreButton", true), "Activated")
+		end,
+		function(me, _, h)
+			me.stats.play, me.stats.earn, me.settings.tutorial = 5000, 1.2e9, 100
+			me.derived.admin = true
+			me.crafting =
+				{ { id = "crumb_pile", doneAt = h.epoch - 10 }, { id = "crumb_pile", doneAt = h.epoch - 5 } }
+		end,
+		bar = 210,
+	},
+	{
+		"hud_new", -- somebody who has just finished the tutorial
+		function() end,
+		function(me, world, h)
+			sheltered(me, world, h)
+			me.stats.play, me.stats.earn, me.settings.tutorial = 60, 900, 100
+			me.buildings, me.research.done, me.queens.owned, me.queens.equipped = {}, {}, {}, {}
+			me.sugar, me.amber = 640, 25
+		end,
+		bar = 210,
+	},
+	{
 		"hud_chat", -- a grey box where Roblox's chat window opens, and its round buttons in the bar
 		function(w)
 			local new, size = w.env.genv.Instance.new, w.h:service("Workspace").CurrentCamera.ViewportSize

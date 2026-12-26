@@ -93,6 +93,12 @@ local function show(news: GamesNotice.News, since: number)
 	}
 end
 
+-- Something more urgent has come up in the same place.
+local function other(): boolean
+	local gui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
+	return if gui and (gui:FindFirstChild("Raid") or gui:FindFirstChild("EventNews")) then true else false
+end
+
 local function think()
 	local now = Clock.now()
 	if not Minigames.unlocked(State.me) then
@@ -103,7 +109,16 @@ local function think()
 	end
 	local s = showing
 	if s then
-		if film or run or Calm.guided or near(s.news) or now - s.since > SHOW then
+		if other() then -- one card at a time: this one comes again
+			if s.news == GamesNotice.GIFT then
+				gift = -1
+			elseif s.news == GamesNotice.OPENED then
+				opened = true
+			else
+				told = -math.huge
+			end
+			put()
+		elseif film or run or Calm.guided or near(s.news) or now - s.since > SHOW then
 			put()
 		elseif s.news == GamesNotice.GIFT and not giftReady(now) then
 			put()

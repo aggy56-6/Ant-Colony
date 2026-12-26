@@ -37,6 +37,7 @@ local Kinds = require(script.Parent.Kinds)
 local Market = require(script.Parent.Market)
 local Model3D = require(script.Parent.Model3D)
 local Motion = require(script.Parent.Motion)
+local More = require(script.Parent.More)
 local Plus = require(script.Parent.Plus)
 local Ranking = require(script.Parent.Ranking)
 local SupercolonyInvites = require(script.Parent.SupercolonyInvites)
@@ -53,7 +54,7 @@ local TIPS = {
 	"Prices change every few minutes. Sell high!",
 	"More land sends you workers and more Sugar!",
 	"Play with friends for +10% Sugar each",
-	"Stuck? Press Help on the left side!",
+	"Stuck? Press Help & More on the left!",
 }
 local TIP_SECONDS = 14
 local function runTip(): string
@@ -124,6 +125,31 @@ local function shelf(radius: number, top: boolean?): Frame
 	}, { Ui.corner(radius), fade })
 end
 
+-- The red badge at a corner; the function sets what it says.
+local function badgeOn(body: Instance, size: number): (string?) -> ()
+	local mark = Ui.label("", size * 0.24, {
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, 2)
+	local badge = Ui.frame({
+		Name = "Badge",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 8, 0, -8),
+		Size = UDim2.fromOffset(size * 0.36, size * 0.36),
+		BackgroundColor3 = Theme.tones.berry.face,
+		Visible = false,
+		ZIndex = 5,
+		Parent = body,
+	}, { Ui.round(), Ui.stroke(3), mark })
+	local throb = Instance.new("UIScale")
+	throb.Parent = badge
+	Motion.pulse(throb, 0.16)
+	return function(value: string?)
+		badge.Visible = value ~= nil
+		mark.Text = value or ""
+	end
+end
+
 -- Square candy tile with an icon that pops out, a label along the bottom and an optional red badge.
 -- Without a tone there is no tile: the icon floats on turning rays, for gifts and offers.
 local function menuButton(
@@ -167,7 +193,7 @@ local function menuButton(
 	end
 	local picture: GuiObject
 	if name == "help" then -- a letter is as clear as a model, and much lighter
-		picture = Ui.label("?", size * 0.78, {
+		picture = Ui.label("?", size * 0.68, {
 			Size = UDim2.fromScale(1, 0.8),
 			TextColor3 = Theme.tones.honey.light,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -184,7 +210,7 @@ local function menuButton(
 		}, 0.09)
 	end
 	if name == "help" then
-		return button, function() end
+		picture.Position = UDim2.fromScale(0, -0.04)
 	elseif toneName then
 		Motion.bob(picture, 2.5)
 	else
@@ -199,26 +225,18 @@ local function menuButton(
 		ZIndex = 4,
 		Parent = body,
 	}, 3)
-	local mark = Ui.label("", size * 0.24, {
-		Size = UDim2.fromScale(1, 1),
-		TextXAlignment = Enum.TextXAlignment.Center,
-	}, 2)
-	local badge = Ui.frame({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 8, 0, -8),
-		Size = UDim2.fromScale(0.36, 0.36),
-		BackgroundColor3 = Theme.tones.berry.face,
-		Visible = false,
-		ZIndex = 5,
-		Parent = body,
-	}, { Ui.round(), Ui.stroke(3), mark })
-	local throb = Instance.new("UIScale")
-	throb.Parent = badge
-	Motion.pulse(throb, 0.16)
-	return button, function(value: string?)
-		badge.Visible = value ~= nil
-		mark.Text = value or ""
+	return button, badgeOn(body, size)
+end
+
+-- Whether one of the small cards over the hotbar is up.
+local function carded(): boolean
+	local gui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
+	for _, name in { "Notice", "EventNews", "Raid", "Tips", "Offers" } do
+		if gui and gui:FindFirstChild(name) then
+			return true
+		end
 	end
+	return false
 end
 
 local Hud = {}
@@ -375,6 +393,8 @@ function Hud.mount(layer: Instance): Hud
 		elseif def then
 			message.Text = `{def.name}: {def.desc}`
 			message.TextColor3 = Color3.fromRGB(255, 230, 150)
+		elseif compact then
+			message.Text = "" -- a phone has no room for hints; the tips say them once
 		else
 			local turn = math.floor((os.clock() - shownAt) / TIP_SECONDS) % (#TIPS + 1)
 			local hourly = if turn == 0 then Economy.hourly(me(), State.world.market.prices) else 0
@@ -391,29 +411,21 @@ function Hud.mount(layer: Instance): Hud
 	end)
 
 	---------------------------------------------------------------- left column
-	-- The left side stays short, so the view stays free. A phone has all nine menus in one block; elsewhere the three
-	-- `small` ones form a slim row under the others.
-	local columns = if compact then 3 else 2
+	-- The left side stays short, so the view stays free: the four menus everybody uses all the time, and one button for
+	-- the rest of them.
 	local gap = if compact then 9 else 12
-	local tile = if compact then math.min(84, (View.height - View.top - 276) / 3) else 104
-	local smallTile = if compact then tile else (tile * 2 - gap) / 3
-	local blockWidth = tile * columns + gap * (columns - 1)
+	local tile = if compact then 84 else 104
+	local blockWidth = tile * 2 + gap
 	local block = Ui.frame(
-		{ Size = UDim2.fromOffset(blockWidth, tile * 3 + gap * 2) },
+		{ Size = UDim2.fromOffset(blockWidth, tile * 2 + gap) },
 		{ Ui.grid(UDim2.fromOffset(tile, tile), gap) }
 	)
-	local slim = if compact
-		then block
-		else Ui.frame({
-			Position = UDim2.fromOffset(0, (tile + gap) * 3),
-			Size = UDim2.fromOffset(blockWidth, smallTile),
-		}, { Ui.list("x", gap) })
 	local left = Ui.frame({
 		Name = "Left",
 		Position = UDim2.fromOffset(MARGIN, View.top + (if compact then 4 else 70)),
-		Size = UDim2.fromOffset(blockWidth, tile * 3 + gap * 2 + (if compact then 0 else gap + smallTile)),
+		Size = UDim2.fromOffset(blockWidth, (tile + gap) * 2 + View.touch),
 		Parent = root,
-	}, if compact then { block } else { block, slim })
+	}, { block })
 	-- While Roblox's chat is open the column waits under it, as large as there is room. A phone has none, so there the
 	-- menus are back once the chat is closed.
 	local leftScale = Instance.new("UIScale")
@@ -437,17 +449,6 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	local ranking = Ranking.mount(trove)
 	ranking.root.Parent = root
-	local menus: { { icon: string, text: string, tone: string, screen: string, small: boolean? } } = {
-		{ icon = "shop", text = "Shop", tone = "honey", screen = "shop" },
-		{ icon = "quests", text = "Quests", tone = "leaf", screen = "quests" },
-		{ icon = "book", text = "Index", tone = "dew", screen = "index", small = true },
-		{ icon = "research", text = "Skills", tone = "dew", screen = "research" },
-		{ icon = "queens", text = "Queens", tone = "berry", screen = "queens" },
-		{ icon = "craft", text = "Craft", tone = "honey", screen = "craft" },
-		{ icon = "settings", text = "Settings", tone = "bark", screen = "settings", small = true },
-		{ icon = "allies", text = "Allies", tone = "leaf", screen = "allies" },
-		{ icon = "supercolony", text = "Clan", tone = "plum", screen = "supercolony", small = true },
-	}
 	-- twenty buttons at once would bury the first goal
 	local LATER: { [string]: number } = {
 		research = 10,
@@ -458,49 +459,93 @@ function Hud.mount(layer: Instance): Hud
 		supercolony = 12,
 	}
 	local badges: { [string]: (string?) -> () } = {}
-	for i, menu in menus do
-		local small = menu.small == true
+	for i, menu in
+		{
+			{ icon = "shop", text = "Shop", tone = "honey", screen = "shop" },
+			{ icon = "quests", text = "Quests", tone = "leaf", screen = "quests" },
+			{ icon = "research", text = "Skills", tone = "dew", screen = "research" },
+			{ icon = "queens", text = "Queens", tone = "berry", screen = "queens" },
+		}
+	do
 		local button, badge = menuButton(
 			menu.icon,
 			menu.text,
-			if small then smallTile else tile,
+			tile,
 			menu.tone,
-			{ LayoutOrder = if small then i + 10 else i, Parent = if small then slim else block },
+			{ LayoutOrder = i, Parent = block },
 			open(menu.screen)
 		)
 		badges[menu.screen] = badge
 		Guide.mark("menu:" .. menu.screen, button)
-		if (LATER[menu.screen] or 9) > 9 then
+		if LATER[menu.screen] then
 			from(LATER[menu.screen], button)
 		end
 	end
-	-- Help is the last of them. A phone's block is full once all nine are there; then it stands beside it.
-	local help = menuButton("help", "Help", smallTile, "berry", {
-		LayoutOrder = 20,
-		Position = UDim2.fromOffset(blockWidth + gap, (tile + gap) * 2),
-		Parent = slim,
-	}, open("settings", "help"))
-	Guide.mark("menu:help", help)
-	if compact then
-		tick(function()
-			local place: Instance = if Facts.met(me()) >= Facts.WHOLE then left else block
-			if help.Parent ~= place then
-				help.Parent = place
-			end
-		end)
-	end
-	-- Only the owner of the game has this one, beside the others; the server checks every wish again.
-	local owner: TextButton? = nil
-	observe("me.derived", function(derived: any)
-		if derived.admin == true and not owner then
-			owner = menuButton("settings", "Owner", smallTile, "berry", {
-				Position = UDim2.fromOffset(blockWidth + gap, if compact then tile + gap else 0), -- a phone has words above
-				Parent = left,
-			}, open("admin"))
-		elseif owner then
-			owner.Visible = derived.admin == true
-		end
+	local more: More.More
+	local moreButton = Ui.button("Help & More", "bark", {
+		Name = "MoreButton",
+		Size = UDim2.fromOffset(blockWidth, View.touch),
+		TextSize = 27,
+		Parent = left,
+	}, function()
+		more.toggle()
 	end)
+	tick(function() -- under the tiles there are
+		moreButton.root.Position = UDim2.fromOffset(0, (tile + gap) * (if stage() >= 10 then 2 else 1))
+	end)
+	Guide.mark("menu:more", moreButton.root)
+	local moreBadge = badgeOn(moreButton.face.Parent :: Frame, 84)
+	local items: { More.Item } = {}
+	for _, menu in
+		{
+			{ icon = "book", text = "Index", tone = "dew", screen = "index" },
+			{ icon = "craft", text = "Craft", tone = "honey", screen = "craft" },
+			{ icon = "allies", text = "Allies", tone = "leaf", screen = "allies" },
+			{ icon = "supercolony", text = "Clan", tone = "plum", screen = "supercolony" },
+			{ icon = "settings", text = "Settings", tone = "bark", screen = "settings" },
+			{ icon = "help", text = "Help", tone = "berry", screen = "help" },
+			-- only the owner of the game has this one; the server checks every wish again
+			{ icon = "settings", text = "Owner", tone = "berry", screen = "admin" },
+		}
+	do
+		table.insert(items, {
+			icon = menu.icon,
+			text = menu.text,
+			tone = menu.tone,
+			screen = menu.screen,
+			free = function()
+				return if menu.screen == "admin"
+					then me().derived.admin == true
+					else stage() >= (LATER[menu.screen] or MENUS)
+			end,
+			press = if menu.screen == "help" then open("settings", "help") else open(menu.screen),
+		})
+	end
+	local moreRows: { (Frame) -> () } = {} -- what a phone keeps in there as well
+	more = More.mount(
+		trove,
+		root,
+		moreButton.root,
+		{ at = Vector2.new(MARGIN + blockWidth + 16, left.Position.Y.Offset), tile = 84, gap = gap },
+		items,
+		menuButton,
+		function()
+			moreBadge(more.total())
+		end,
+		function(panel)
+			for _, row in moreRows do
+				row(panel)
+			end
+		end
+	)
+	tick(function()
+		moreBadge(more.total())
+	end)
+	for _, item in items do
+		badges[item.screen] = function(value)
+			more.badge(item.screen, value)
+		end
+	end
 	local shopBadge, researchBadge, questBadge = badges.shop, badges.research, badges.quests
 	trove:add(SupercolonyInvites.badge(badges.supercolony))
 	local queenBadge, craftBadge, allyBadge = badges.queens, badges.craft, badges.allies
@@ -558,7 +603,7 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Wallet",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, MARGIN, 1, -8),
-		Size = UDim2.fromOffset(420, if compact then 268 else 258),
+		Size = UDim2.fromOffset(420, if compact then 210 else 258),
 		Parent = root,
 	}, { Ui.list("y", if compact then 2 else 6, { VerticalAlignment = Enum.VerticalAlignment.Bottom }) })
 
@@ -613,20 +658,22 @@ function Hud.mount(layer: Instance): Hud
 	local shieldChip: { button: TextButton, label: TextLabel }? = nil
 	local gamesChip: { button: TextButton, label: TextLabel }? = nil -- only there while one of the Ant Games is ready
 	local spellChip: { button: TextButton, label: TextLabel }? = nil -- only when a queen's spell is ready, or nearly
-	-- The way to the next prestige: a slim bar over the chips, on a phone the first of them. There from the moment the whole
-	-- interface is, because everybody asks how far it is.
-	local prestigeChip: { button: TextButton, label: TextLabel, fill: Frame }? = nil
-	local WAY = if compact then 250 else 330
-	local function wayBar()
+	-- The way to the next prestige: a slim bar over the chips. There from the moment the whole interface is, because
+	-- everybody asks how far it is. On a phone it is short, and all of it stands behind "Help & More".
+	type Way = { button: TextButton, label: TextLabel, fill: Frame, long: boolean }
+	local prestigeChip: Way? = nil
+	local prestigeRow: Way? = nil
+	local function wayBar(parent: Instance, order: number, width: UDim, long: boolean): Way
 		local button, body = Ui.pressable({
 			Name = "Prestige",
-			LayoutOrder = if compact then -1 else 0,
-			Size = UDim2.fromOffset(WAY, chipHit),
-			Parent = if compact then chips else purse,
+			LayoutOrder = order,
+			Size = UDim2.new(width, UDim.new(0, chipHit)),
+			Parent = parent,
 		}, open("prestige"))
 		local label = Ui.fit("", if compact then 24 else 23, {
-			Position = UDim2.fromOffset(48, 0),
-			Size = UDim2.new(1, -60, 1, 0),
+			Name = "Way",
+			Position = UDim2.fromOffset(46, 0),
+			Size = UDim2.new(1, -56, 1, 0),
 			ZIndex = 3,
 		}, 3)
 		local fill = Ui.frame({
@@ -655,8 +702,40 @@ function Hud.mount(layer: Instance): Hud
 				label,
 			} :: { any }
 		)
-		Guide.mark("chip:prestige", button)
-		prestigeChip = { button = button, label = label, fill = fill }
+		return { button = button, label = label, fill = fill, long = long }
+	end
+	local function rising(): boolean
+		return Prestige.near(me())
+			or Facts.met(me()) >= Facts.WHOLE
+			or Walkthroughs.current(me()) == Walkthroughs.byId.prestige
+	end
+	local function paintWay(way: Way)
+		local ready = Prestige.ready(me())
+		local share, need = Prestige.share(me()), Prestige.need(me().prestige.level)
+		local pct = Facts.pct(share)
+		way.label.Text = if ready
+			then "You can prestige!"
+			elseif
+				way.long
+			then `Prestige: {Format.short(math.min(Prestige.earned(me()), need))} / {Format.short(
+				need
+			)} ({pct})`
+			else `Prestige {pct}`
+		-- it begins under the picture, so that the least bit of it is round
+		way.fill.Size = UDim2.new(share, 44 * (1 - share), 1, 0)
+		if not way.long then
+			way.button.Size = UDim2.fromOffset(if ready then 250 else 200, chipHit)
+		end
+	end
+	if compact then
+		table.insert(moreRows, function(panel)
+			prestigeRow = nil
+			if rising() then
+				local way = wayBar(panel, 2, UDim.new(1, 0), true)
+				paintWay(way)
+				prestigeRow = way
+			end
+		end)
 	end
 	local boostChips: { [string]: { button: TextButton, label: TextLabel } } = {}
 	local function aboutProtection()
@@ -693,9 +772,7 @@ function Hud.mount(layer: Instance): Hud
 				c = { button = button, label = label }
 				boostChips[boost.key] = c
 			end
-			local tip: any = root:FindFirstChild("Hint")
-			local hinting = compact and tip and tip.Visible -- no room for both
-			c.button.Visible = endsAt ~= nil and not hinting
+			c.button.Visible = endsAt ~= nil
 			c.label.Text = Format.time(math.max(0, (endsAt or 0) - Clock.now()))
 		end
 		local event = State.world.event
@@ -732,25 +809,21 @@ function Hud.mount(layer: Instance): Hud
 		if spellChip then
 			spellChip.label.Text = if rest > 0 then Format.time(math.ceil(rest)) else "Spell!"
 		end
-		local rising = Prestige.near(me())
-			or Facts.met(me()) >= Facts.WHOLE
-			or Walkthroughs.current(me()) == Walkthroughs.byId.prestige
-		if rising and not prestigeChip then
-			wayBar()
-		elseif prestigeChip and not rising then
+		if rising() and not prestigeChip then
+			local way = if compact
+				then wayBar(chips, -1, UDim.new(0, 200), false)
+				else wayBar(purse, 0, UDim.new(0, 330), true)
+			Guide.mark("chip:prestige", way.button)
+			prestigeChip = way
+		elseif prestigeChip and not rising() then
 			prestigeChip.button:Destroy()
 			prestigeChip = nil
 		end
 		if prestigeChip then
-			local ready = Prestige.ready(me())
-			local share, need = Prestige.share(me()), Prestige.need(me().prestige.level)
-			local way = `{Format.short(math.min(Prestige.earned(me()), need))} / {Format.short(need)}`
-			prestigeChip.label.Text = if ready
-				then "You can prestige!"
-				elseif compact then `Prestige: {way}`
-				else `Prestige: {way} ({Facts.pct(share)})`
-			-- it begins under the picture, so that the least bit of it is round
-			prestigeChip.fill.Size = UDim2.new(share, 44 * (1 - share), 1, 0)
+			paintWay(prestigeChip)
+		end
+		if prestigeRow and more.panel() then
+			paintWay(prestigeRow)
 		end
 		local safe = me().derived.protectedUntil
 		if safe and not shieldChip then
@@ -764,15 +837,36 @@ function Hud.mount(layer: Instance): Hud
 		if shieldChip then
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
-		-- a phone has room for four: fair weather can wait
-		eventChip.Visible = known
-			and (not compact or not (gamesChip or spellChip or prestigeChip or safe) or event.id ~= nil)
-		if spellChip and compact then
-			local others = 0
-			for _, c in chips:GetChildren() :: { any } do
-				others += if c:IsA("GuiObject") and c.Name ~= "Spell" and c.Visible then 1 else 0
+		-- Only so many at once, what matters most first: the rest stands in the window it belongs to.
+		eventChip.Visible = known and (event.id ~= nil or not compact)
+		local room = if not compact then 3 elseif carded() then 1 else 2 -- the card reaches over the second
+		local function claim(button: TextButton?)
+			if button and button.Visible then
+				button.Visible = room > 0
+				room -= 1
 			end
-			spellChip.button.Visible = others < 4
+		end
+		for _, c in { gamesChip, spellChip, shieldChip, prestigeChip } :: { any } do
+			c.button.Visible = true
+		end
+		if compact and spellChip and rest > 0 then
+			spellChip.button.Visible = false -- once it is ready
+		end
+		if Walkthroughs.current(me()) == Walkthroughs.byId.night then
+			claim(nightChip) -- the lesson points at it
+			claim(if compact and prestigeChip then prestigeChip.button else nil)
+		else
+			claim(if compact and prestigeChip then prestigeChip.button else nil)
+			claim(if shieldChip then shieldChip.button else nil)
+			claim(if event.id then eventChip else nil)
+			for _, boost in Shop.boosts do
+				local c = boostChips[boost.key]
+				claim(if c then c.button else nil)
+			end
+			claim(if spellChip then spellChip.button else nil)
+			claim(if gamesChip then gamesChip.button else nil)
+			claim(nightChip)
+			claim(if event.id then nil else eventChip)
 		end
 	end)
 
@@ -855,46 +949,64 @@ function Hud.mount(layer: Instance): Hud
 		end)
 	end)
 
-	-- The whole line can be tapped, so the plus itself stays small.
-	local friendRow, friendBody = Ui.pressable({
-		Name = "FriendBoost",
-		LayoutOrder = 4,
-		Size = UDim2.fromOffset(if compact then 218 else 236, if compact then View.touch else 36),
-		Parent = purse,
-	}, function()
-		local player = Players.LocalPlayer :: Player
-		local ok = pcall(function()
-			SocialService:PromptGameInvite(player)
-		end)
-		if not ok then
-			Bridge.toast:Fire("bad", "Invites aren't available right now")
+	-- The whole line can be tapped, so the plus itself stays small. On a phone the thumb stick is there, so it stands
+	-- behind "Help & More".
+	local friendLabel: TextLabel? = nil
+	local function paintFriends()
+		if friendLabel then
+			friendLabel.Text = `Friend Boost: +{math.round((me().derived.friendBoost or 0) * 100)}%`
 		end
-	end)
-	Ui.list("x", 8).Parent = friendBody
-	local friendLabel = Ui.label("", if compact then 21 else 23, {
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromScale(0, 1),
-		TextTruncate = Enum.TextTruncate.None,
-		LayoutOrder = 1,
-		Parent = friendBody,
-	}, 2.5)
-	observe("me.derived.friendBoost", function(value: number)
-		friendLabel.Text = `Friend Boost: +{math.round((value or 0) * 100)}%`
-	end)
-	Ui.frame({
-		Name = "Plus",
-		LayoutOrder = 2,
-		Size = UDim2.fromOffset(34, 34),
-		BackgroundColor3 = Theme.tones.leaf.face,
-		Parent = friendBody,
-	}, {
-		Ui.corner(10),
-		Ui.stroke(3),
-		Ui.label("+", 30, {
-			Size = UDim2.fromScale(1, 0.94),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		}, 2.5),
-	})
+	end
+	local function friendLine(parent: Instance): GuiObject
+		local row, body = Ui.pressable({
+			Name = "FriendBoost",
+			LayoutOrder = 4,
+			Size = UDim2.fromOffset(if compact then 230 else 236, if compact then View.touch else 36),
+			Parent = parent,
+		}, function()
+			local player = Players.LocalPlayer :: Player
+			local ok = pcall(function()
+				SocialService:PromptGameInvite(player)
+			end)
+			if not ok then
+				Bridge.toast:Fire("bad", "Invites aren't available right now")
+			end
+		end)
+		Ui.list("x", 8).Parent = body
+		friendLabel = Ui.label("", if compact then 24 else 23, {
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromScale(0, 1),
+			TextTruncate = Enum.TextTruncate.None,
+			LayoutOrder = 1,
+			Parent = body,
+		}, 2.5)
+		paintFriends()
+		Ui.frame({
+			Name = "Plus",
+			LayoutOrder = 2,
+			Size = UDim2.fromOffset(34, 34),
+			BackgroundColor3 = Theme.tones.leaf.face,
+			Parent = body,
+		}, {
+			Ui.corner(10),
+			Ui.stroke(3),
+			Ui.label("+", 30, {
+				Size = UDim2.fromScale(1, 0.94),
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}, 2.5),
+		})
+		return row
+	end
+	if compact then
+		table.insert(moreRows, function(panel)
+			if Facts.met(me()) >= Facts.WHOLE then
+				friendLine(panel)
+			end
+		end)
+	else
+		from(12, friendLine(purse))
+	end
+	observe("me.derived.friendBoost", paintFriends)
 
 	---------------------------------------------------------------- right column
 	local right = Ui.frame({
@@ -941,7 +1053,9 @@ function Hud.mount(layer: Instance): Hud
 			ring.Visible = on
 		end))
 	end
-	local autoWidth = if compact then 196 else 208
+	-- On a phone the two stand side by side, drawn half as tall as the area to press.
+	local AUTO = 46
+	local autoWidth = if compact then 156 else 208
 	local function buyLand()
 		Bridge.open:Fire(nil)
 		Bridge.buyLand:Fire()
@@ -967,17 +1081,25 @@ function Hud.mount(layer: Instance): Hud
 		Guide.mark("land", moreLand.root)
 		from(10, moreLand.root)
 	end
+	local autoRow = if compact
+		then Ui.frame({
+			Name = "Auto",
+			LayoutOrder = 1,
+			Size = UDim2.new(1, 0, 0, View.touch),
+			Parent = right,
+		}, { Ui.list("x", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
+		else right
 	local autoSell = Ui.button("Auto Sell", "berry", {
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(autoWidth - 24, View.touch),
-		TextSize = 28,
-		Parent = right,
+		TextSize = if compact then 22 else 28,
+		Parent = autoRow,
 	}, open("sell", "auto"))
 	local autoCollect = Ui.button("Auto Collect", "berry", {
 		LayoutOrder = 2,
 		Size = UDim2.fromOffset(autoWidth, View.touch),
-		TextSize = 28,
-		Parent = right,
+		TextSize = if compact then 22 else 28,
+		Parent = autoRow,
 	}, function()
 		if me().passes.auto_collect then
 			Bridge.toast:Fire("good", "Auto Collect is emptying your foragers")
@@ -985,6 +1107,11 @@ function Hud.mount(layer: Instance): Hud
 			Bridge.open:Fire("shop", { pass = "auto_collect" })
 		end
 	end)
+	if compact then
+		for _, button in { autoSell, autoCollect } do
+			(button.face.Parent :: Frame).Size = UDim2.new(1, 0, 0, AUTO)
+		end
+	end
 	local function paintAuto()
 		local data = me()
 		local selling = data.passes.auto_sell == true and (tonumber(data.settings.autoSellAt) or 0) > 0
@@ -1073,7 +1200,7 @@ function Hud.mount(layer: Instance): Hud
 	local gifts = Ui.frame({
 		Name = "Gifts",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, if compact then -MARGIN - 212 else -MARGIN, 0, View.top + 120),
+		Position = UDim2.new(1, -MARGIN, 0, if compact then 158 else View.top + 120), -- a phone: under the goods
 		Size = UDim2.fromOffset(460, 130),
 		Parent = root,
 	}, {
@@ -1082,7 +1209,7 @@ function Hud.mount(layer: Instance): Hud
 			VerticalAlignment = Enum.VerticalAlignment.Top,
 		}),
 	})
-	local giftSize = if compact then 98 else 118
+	local giftSize = if compact then 78 else 118
 	local welcome = menuButton(
 		"gift",
 		"Claim!",
@@ -1097,10 +1224,6 @@ function Hud.mount(layer: Instance): Hud
 	)
 	local daily, dailyBadge =
 		menuButton("calendar", "Daily", giftSize, nil, { LayoutOrder = 3, Parent = gifts }, open("daily"))
-	tick(function()
-		daily.Visible = Daily.ready(me(), Clock.now()) and Facts.met(me()) >= 10
-		dailyBadge("!")
-	end)
 	local starterLive = Store.live("starter_pack") ~= nil
 	local boosts: TextButton? = nil
 	if Store.live("boost_sugar_15") then -- not even built while there is nothing to sell
@@ -1139,17 +1262,22 @@ function Hud.mount(layer: Instance): Hud
 		ZIndex = 6,
 		Parent = starter,
 	}, 3)
-	observe("me.claims", function(claims: any)
-		welcome.Visible = not claims.welcome
-	end)
+	-- A phone shows one of them, what is free first, and none beside a card or the boss bar.
 	tick(function()
 		local left_ = me().createdAt + Shop.STARTER_PACK_WINDOW - Clock.now()
-		local crowded = compact and boss.Visible -- the boss bar needs the room
-		if boosts then
-			boosts.Visible = not crowded
+		local crowded = compact and (boss.Visible or carded())
+		local function show(button: GuiObject, wanted: boolean)
+			button.Visible = wanted and not crowded
+			crowded = crowded or compact and wanted
 		end
-		starter.Visible = not crowded and left_ > 0 and not me().claims.starter_pack and starterLive
+		show(welcome, not me().claims.welcome)
+		show(daily, Daily.ready(me(), Clock.now()) and Facts.met(me()) >= 10)
+		dailyBadge("!")
+		show(starter, left_ > 0 and not me().claims.starter_pack and starterLive)
 		starterTime.Text = Format.time(left_)
+		if boosts then
+			show(boosts, true)
+		end
 	end)
 
 	---------------------------------------------------------------- hotbar
@@ -1384,7 +1512,7 @@ function Hud.mount(layer: Instance): Hud
 	local goalButton, goalBody = Ui.pressable({
 		Name = "Goal",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, below + 34 - (View.touch - TALL) / 2),
+		Position = UDim2.new(0.5, 0, 0, below + (if compact then 0 else 34) - (View.touch - TALL) / 2),
 		Visible = false,
 		Parent = root,
 	}, function()
@@ -1516,9 +1644,18 @@ function Hud.mount(layer: Instance): Hud
 	goalText.Position = UDim2.fromOffset(52, 4)
 	local goalId, most = "", 0
 	local roomy = true -- nothing opened over the goal's place
+	if compact then -- close under the buttons, or under the line about what goes on
+		tick(function()
+			local line = if message.Visible and message.Text ~= "" then 34 else 8
+			goalButton.Position = UDim2.new(0.5, 0, 0, below + line - (View.touch - TALL) / 2)
+		end)
+	end
 	tick(function()
 		local goal = if lesson then nil else Goals.current(me())
-		goalButton.Visible = goal ~= nil and not boss.Visible and roomy
+		goalButton.Visible = goal ~= nil
+			and not boss.Visible
+			and roomy
+			and not (compact and more.panel() ~= nil)
 		if not goal then
 			return
 		end
@@ -1558,7 +1695,6 @@ function Hud.mount(layer: Instance): Hud
 		from(10, landTile, Vector2.new(0, -160))
 	end
 	from(9, chips) -- for new-player protection; the other ones wait, see above
-	from(12, friendRow)
 	from(5, purseRows[2])
 	from(11, autoSell.root)
 	from(11, autoCollect.root)

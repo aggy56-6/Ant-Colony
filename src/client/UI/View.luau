@@ -17,6 +17,7 @@ local View = {
 	windowY = 450, -- its centre
 	least = 1, -- the smallest letters that can still be read here; Ui never asks for less
 	windowZoom = 1, -- on phones everything inside is drawn smaller, so it holds as much as on a desktop
+	dock = -126, -- where a card over the hotbar ends, from the bottom: clear of the names on the buildings there
 	jump = 0, -- virtual height at the bottom right kept free for the jump button
 	jumpSize = 0, -- that button in real pixels; Roblox draws it this big and one and a half times this from the edge
 }

@@ -115,7 +115,7 @@ The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with 
 - No step may ask for what the player can't do: whoever owns it already passes (`done`), and whoever lacks money or finds nothing on the shelf meets a `leave` step first. `walkthroughs.spec` plays every lesson with a very rich and a very poor save.
 - Once on, a lesson is not broken off: windows, films and games only hide it, raid cards and toasts of the kind `war` are held back, and `RaidService` keeps attacks waiting for up to `LESSON` seconds. When it has to wait longer than `SHORT`, or the player left, it sleeps, and asks before it goes on; no answer ends it.
 - Saved in three settings: `walk` (the letter of the one that is on and its last step done by reading), `walksDone`, `walksLater`. Letters are never reused.
-- The Help button on the left (Settings > Help) starts any of them (`Bridge.walk`), and so does pressing a goal with a `walk`. In this mode the dark lets presses through after eight seconds, and "Stop" is always there.
+- Help behind the "Help & More" button on the left (Settings > Help) starts any of them (`Bridge.walk`), and so does pressing a goal with a `walk`. In this mode the dark lets presses through after eight seconds, and "Stop" is always there.
 - To point at something new: `Guide.mark` it. `Guide.wish` tells a window what to show when its button is pressed; `Guide.item` puts a building first on the hotbar.
 - **The first queen.** `royal_court` is cheap and quick on purpose, and `QueenService.giveCourt` gives the Queen's Court once (`claims.queens_court`), also to old saves without one. It is `keep`: never sold, only stashed, and dug before everything else. Where Roblox forbids paid random items (`derived.noInvites`) the lesson is not offered.
 
@@ -161,6 +161,8 @@ There is one limit for each kind of goods, for all a colony has of it: carried, 
 Move mode (the hammer, and a building in the hand) looks like building: the tile grid, `World/RarityOutlines`, and `World/Tags` with name, rarity and kind over each building through the same `Crowding`; the one pointed at or held has a full card. The labels of `World/Stores` rest meanwhile.
 
 Labels over the player's buildings (`World/Labels`, decided five times a second by `World/Stores`) grow and shrink with distance only between two limits. `World/Crowding` picks who shows whole (nearest first), who shrinks to a round picture and who gives way, with some hold so nothing flips. Round pictures show from the whole plot, from above (War Table), and full ones from the market. What can be fetched and is over `Facts.NEAR` of its limit also gets a pillar of light (`World/Glow`, ten at most, moved by TweenService). `walk.sh <dir> <size> colony` draws a grown base.
+
+The screen stays calm (`UI/Hud`): four menus and "Help & More" at the left, whose panel (`UI/More`) is built when it opens and holds the rest; its badges add up on the button. `Guide.find("menu:craft")` leads to that button until the panel is open (`Guide.behind`), so lessons and tips need nothing special. Pills compete for few places, two on a phone, in the order in `Hud`. Cards over the hotbar end at `View.dock`, one at a time, and a phone shows one gift or offer and none beside a card. A new thing on the screen has to fit into one of these.
 
 `UI/Chat` keeps Roblox's chat clear: closed at the start, narrowed to the room beside the top buttons, hidden while a window is open. While it is open the HUD's left column stands under it, smaller; on phones it leaves until the chat is closed.
 
