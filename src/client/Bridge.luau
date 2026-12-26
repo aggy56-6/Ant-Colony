@@ -10,7 +10,6 @@ return {
 	buyLand = Signal.new() :: Signal.Signal<>, -- show purchasable land chunks
 	hammer = Signal.new() :: Signal.Signal<boolean>, -- hammer mode: tapping a building selects it for editing
 	cancel = Signal.new() :: Signal.Signal<>, -- leave any world mode
-	watch = Signal.new() :: Signal.Signal<string?>, -- follow this army from above
 	warCamera = Signal.new() :: Signal.Signal<boolean>, -- overhead view (War Table)
 	aim = Signal.new() :: Signal.Signal<string>, -- aim the spell of this crowned queen, from above
 	watch = Signal.new() :: Signal.Signal<string?>, -- follow this army from above; nil = the one that is under way
