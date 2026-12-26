@@ -223,6 +223,8 @@ Every queen in `Config/Queens` has a spell in `Config/Spells` (a spec insists), 
 - **Server.** `SpellService` turns the parts into moments after `DELAY`; `Combat.prey` asks the same `hostile` as for soldiers sent to the place aimed at, so allies, new players and calm wild colonies are safe by the same rules. An attack on a player asks before it ends one's own protection (`Protection.ENDS`). Called helpers are `conjured`: no barracks, no cap, no land, no reward for beating them.
 - **Client.** `Bridge.aim` starts it. `SpellController` runs the mode in `PlacementController`, so windows, death and Cancel end it like any other, and `CameraController.eagle` borrows the overhead view. The circle is always the middle of the view; a tap brings the view there. `Effects/Casts` shows the warning and the spell to the whole yard from the same parts. Preview: the scene `spells`, the shots `colony_spells` and `spell_aim`.
 
+**Watching an army.** `Bridge.watch` (an army's key, or nil) starts `WatchController`, the mode `watch`: the same view, which follows the biggest group of the army's soldiers (`CameraController.follow`; a drag looks elsewhere for a while). A spell cast from there borrows the view (`WatchController.lend`) and gives it back.
+
 ## Ant Games
 
 The mound beside the Night Market is a hub of small games, open to everybody who has finished the tutorial. `Config/Minigames` holds the games, their cooldowns, the scores for one to five stars and the wheel for each number of stars.
