@@ -121,6 +121,11 @@ return {
 		t.eq(step(), "camp")
 		me.armies["1"] = { target = "twig_1" }
 		t.eq(step(), "march")
+		t.eq(Facts.tutorial(me, world, "1").action, "Watch!")
+		me.derived.soldiers = 0
+		t.eq(step(), "hatch", "all fell: wait for the next ones")
+		me.derived.soldiers = 1
+		t.eq(step(), "march", "who go there by themselves")
 		world.territories.twig_1.owner, me.stats.capture = "7", 1
 		me.derived.workers = 14
 		local camp = Facts.tutorial(me, world, "1")
@@ -134,10 +139,12 @@ return {
 		t.eq(Facts.tutorial(me, world, "1").buy, "seed_cache")
 		me.sugar = 0
 		t.eq(step(), "power", "no Sugar, no shopping")
+		t.ok(Facts.tutorial(me, world, "1").text:find(`Reach {h:shared("Config/Minigames").POWER}`, 1, true))
 		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
-		local aim = h:shared("Config/Minigames").POWER
+		t.eq(step(), "help", "and where Help is")
+		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
 		t.eq(step(), "done")
-		t.ok(Facts.tutorial(me, world, "1").text:find(`Reach {aim} Power`, 1, true), "the aim")
+		t.ok(Facts.tutorial(me, world, "1").text:find("Prestige!", 1, true), "what the game is about")
 		me.stats.power = aim
 		t.eq(Facts.tutorial(me, world, "1").text:find("Power", 1, true), nil, "reached already")
 		me.sugar, me.inventory.seed_cache = 500, 1
@@ -262,9 +269,9 @@ return {
 		me.buildings = { ["3"] = { id = "berry_patch", built = true } }
 		me.derived.output = { ["3"] = { rate = 1, cap = 9, crew = 8, jobs = 12 } }
 		local nook = h:shared("Config/Buildings", env).get("larva_nook")
-		t.eq(Facts.chamber(me, nook), "+6 workers: 50% more goods", "four of the six find a job")
+		t.eq(Facts.chamber(me, nook), "+4 workers: 50% more goods", "all four find a job")
 		me.derived.workerCap = 8
-		t.eq(Facts.chamber(me, nook), "+6 workers. No room! Learn Cosier Chambers")
+		t.eq(Facts.chamber(me, nook), "+4 workers. No room! Learn Cosier Chambers")
 		text, short, words = Facts.workforce(me)
 		t.ok(words:find("Learn Cosier Chambers", 1, true), words)
 	end,

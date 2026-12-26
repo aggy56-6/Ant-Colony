@@ -7,8 +7,8 @@ export type Reward = { buildings: { [string]: number }?, eggs: { [string]: numbe
 
 local Prestige = {
 	-- Sugar from sales since the last prestige that each one asks for, and how many times more every one after the last.
-	-- Skills stay learned and boosts add up, so the same time brings far more. Three bots needed about 9 h of play for the
-	-- first, 12 to 15 h for most and 20 h for the tenth; luck with the shop moves a single one by half.
+	-- Skills stay learned and boosts add up, so the same time brings far more. Four bots needed 8 to 10 h of play for the
+	-- first, one that went on 6 to 17 h for each of the others; luck with the shop moves a single one by half.
 	NEEDS = { 5e9, 3e10, 1.1e11, 5e11, 4e12, 4e13, 2.5e14, 3e15, 1.2e16, 2.5e16 },
 	GROWTH = 1.15, -- a full yard earns evenly, so from there on time grows nearly as fast as the price
 	-- One for each of the first ten levels, paid once
@@ -28,8 +28,8 @@ local Prestige = {
 	HOLD = 2, -- seconds to hold the button
 
 	-- What a level multiplies, again and again, up to `most`
-	SHOP_LUCK = { each = 1.25, most = 20 },
-	QUEEN_LUCK = { each = 1.15, most = 10 },
+	SHOP_LUCK = { each = 1.5, most = 1000 }, -- where that leads: Config/Rarity
+	QUEEN_LUCK = { each = 1.56, most = 86 }, -- the tenth level is the last to add any, or refunds would pay for invites
 	-- What a level adds to 1 or to nothing, for `most` levels
 	INCOME = { each = 0.25, most = 100 },
 	DIGGING = { each = 0.1, most = 20 },

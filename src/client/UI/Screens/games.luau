@@ -16,6 +16,7 @@ local Art = require(UI.Art)
 local Facts = require(UI.Facts)
 local GamePicture = require(UI.GamePicture)
 local Icons = require(UI.Icons)
+local Market = require(UI.Market)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
@@ -64,7 +65,7 @@ local function goal(ctx: Window.Context)
 			TextSize = 30,
 			ZIndex = 3,
 		}, function()
-			Bridge.open:Fire("shop", "barracks")
+			Market.go("shop", "barracks")
 		end).root,
 	})
 end

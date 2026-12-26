@@ -30,8 +30,11 @@ local function boot(before)
 		})
 		h:advance(0.2, 1 / 30)
 	end
+	function w.keeper(name)
+		return if name == "Mantis" then market.Parent.Passes.Mantis else market[name]
+	end
 	function w.look(name, distance)
-		local at = market[name]:GetPivot()
+		local at = w.keeper(name):GetPivot()
 		w.camera.CFrame = C.lookAt(at * V.new(0, 14, -(distance or 45)), at * V.new(0, 9, 0))
 	end
 	function w.sign()
@@ -87,8 +90,8 @@ return {
 		local w = boot()
 		w.night(true)
 		w.h:advance(7, 1 / 30)
-		for _, name in { "Snail", "Beetle", "Queen", "Moth" } do
-			local model = w.market[name]
+		for _, name in { "Snail", "Beetle", "Queen", "Moth", "Mantis" } do
+			local model = w.keeper(name)
 			w.look(name)
 			w.h:advance(0.2, 1 / 30)
 			local before = snapshot(model)
@@ -305,13 +308,16 @@ return {
 		local hand = rig.hinges[rig.index.HandR]
 		t.near((rig.base:PointToObjectSpace(hand.Position) - target).Magnitude, 0, 0.01)
 		-- no pose ever breaks down
-		for _, name in { "Snail", "Beetle", "Queen", "Moth" } do
-			rig = Rig.new(w.market[name])
+		for _, name in { "Snail", "Beetle", "Queen", "Moth", "Mantis" } do
+			rig = Rig.new(w.keeper(name))
 			for i = 0, 400 do
 				local hello = if i % 3 == 0 then i % 100 / 100 else nil
 				Rig.place(rig, Poses[name](rig, i * 0.37, { yaw = math.sin(i), hello = hello }))
 				for _, at in rig.frames do
-					t.ok((at.Position - rig.base.Position).Magnitude < 30, `{name} at {i}`)
+					t.ok(
+						(at.Position - rig.base.Position).Magnitude < (if name == "Mantis" then 45 else 30),
+						`{name} at {i}`
+					)
 				end
 			end
 		end

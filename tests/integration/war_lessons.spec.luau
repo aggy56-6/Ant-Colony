@@ -99,6 +99,38 @@ local function press(w, name)
 end
 
 return {
+	["the first camp of a colony is taken faster, the next one is not"] = function(t)
+		local h = Harness.new({ seed = 3 })
+		h:runScripts("server")
+		h:advance(0.2)
+		local Colonies = h:serverModule("Services/ColonyService")
+		local colonies, took = {}, {}
+		for i, name in { "Ada", "Bo" } do
+			local p = h:join(name, 100 + i)
+			h:advance(1)
+			local colony = Colonies.get(p)
+			colony:give("sugar", 5000)
+			colony:set({ "inventory", "soldier_den" }, 1)
+			t.ok(h:request(p, "Place", "soldier_den", 36, 2, 0))
+			colonies[i] = colony
+		end
+		colonies[2]:set({ "stats", "capture" }, 1)
+		h:advance(30, 0.1)
+		for i, colony in colonies do
+			local camp = "twig_" .. colony.slot
+			t.eq(colony.data.derived.soldiers, 2)
+			t.ok(h:request(colony.player, "SendArmy", "1", camp))
+		end
+		for second = 1, 90 do
+			h:advance(1, 0.1)
+			for i, colony in colonies do
+				if not took[i] and colony.data.derived.conquered > 0 then
+					took[i] = second
+				end
+			end
+		end
+		t.ok(took[1] and took[2] and took[1] + 6 <= took[2], `{took[1]} s and {took[2]} s`)
+	end,
 	["Army is on the hotbar right after the tutorial"] = function(t)
 		local w = boot()
 		t.eq(w.client("UI/Facts").met(w.client("State").me), 9)

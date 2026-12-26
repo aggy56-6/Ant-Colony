@@ -7,6 +7,7 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Harness = require("../../../tests/harness")
+local stall = require("../../../tests/support/stall")
 local arrange = require("../../../tests/support/layout")
 local visit = require("./tree")(Harness)
 local V2, V3 = roblox.Vector2, roblox.Vector3
@@ -175,6 +176,15 @@ local function dismiss(dialog)
 end
 if lesson then
 	h:advance(6, 1 / 30)
+	if lesson == "outpost" then -- an army that can win
+		local own = h:serverModule("Services/ColonyService").get(p)
+		for i = 0, 1 do
+			own:set({ "inventory", "bullet_den" }, 1)
+			h:serverModule("Services/BuildingService").digWild(own, "bullet_den", 26 + i * 24, 20, 0, 1)
+		end
+		h:serverModule("Services/BuildingService").finishDigging(own)
+		h:advance(30, 1 / 10)
+	end
 	client("Bridge").walk:Fire(lesson)
 	local said, waited = "", 0
 	while waited < 120 do
@@ -247,6 +257,12 @@ while h.time - started < 200 do
 				elseif aimed == "confirm" then "_place"
 				elseif aimed and aimed:find("^buy:") or aimed == "sellAll" then "_window"
 				elseif aimed == "home" then "_home"
+				elseif p.PlayerGui:FindFirstChild("ContextBar") and now.key == "march" then (if now.text:find(
+						"You won"
+					)
+					then "_won"
+					elseif now.text:find("More bugs") then "_more"
+					else "_watch")
 				else ""
 		)
 	if name ~= last then
@@ -276,23 +292,12 @@ while h.time - started < 200 do
 		h:advance(0.7, 1 / 30)
 	elseif now.show then
 		press(Guide.find("action"))
-	elseif aimed and now.key ~= "march" then
+	elseif aimed then
 		press(Guide.find(aimed))
+	elseif now.open and not p.PlayerGui.Windows.Root:FindFirstChild("Panel") then
+		stall(h, env, p)
 	elseif now.key == "collect" then
 		h:fire(p.PlayerGui:FindFirstChild("Collect", true), "Activated")
-	elseif now.key == "march" then
-		-- running there: the avatar follows its army
-		local camp = h:shared("Config/Territories", env).byId["twig_" .. slot]
-		local body = p.Character:GetPivot()
-		if (body.Position - camp.position).Magnitude > 25 then
-			local to = camp.position + V3.new(0, 3, 0)
-			local from = body.Position + (to - body.Position).Unit * 30
-			local cf = roblox.CFrame.lookAt(from, V3.new(to.X, from.Y, to.Z))
-			p.Character:PivotTo(cf)
-			local head = from + V3.new(0, 2, 0)
-			local ahead = V3.new(cf.LookVector.X, -0.15, cf.LookVector.Z)
-			camera.CFrame = roblox.CFrame.lookAt(head - ahead.Unit * 28, head)
-		end
 	end
 end
 settle(2)

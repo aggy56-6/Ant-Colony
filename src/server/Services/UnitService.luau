@@ -311,7 +311,7 @@ local function rescan(colony: Colony)
 	for uid, gone in force.barracks do
 		if not (buildings[uid] and buildings[uid].built) then
 			force.barracks[uid] = nil
-			-- a permanent one stands again at once; that must not be a quicker way to a fresh soldier
+			-- a finished one stands again at once; that must not be a quicker way to a fresh soldier
 			force.waits[gone.def.id] = sim.time + (gone.def.spawnInterval or 10)
 			for _, u in table.clone(force.units) do
 				if u.barracks == uid then

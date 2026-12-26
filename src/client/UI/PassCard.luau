@@ -29,7 +29,7 @@ function PassCard.show(layer: Frame, pass: Shop.Pass, text: string, see: () -> (
 	local root = Ui.frame({
 		Name = "Offer",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, if compact then -114 else -122), -- over the hotbar
+		Position = UDim2.new(0.5, 0, 1, View.dock), -- over the hotbar
 		Size = UDim2.fromOffset(wide, tall),
 		BackgroundColor3 = Theme.ink,
 		BackgroundTransparency = 0.12,

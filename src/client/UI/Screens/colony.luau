@@ -27,6 +27,7 @@ local Cards = require(UI.Cards)
 local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
+local March = require(UI.March)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
@@ -160,29 +161,6 @@ local function giveUp(id: string)
 	})
 end
 
--- Marches on, but asks first when that is an attack which ends the player's own protection. `march` gets true if so.
-local function marchOn(targets: { string }, march: (boolean?) -> ())
-	local safe = me().derived.protectedUntil
-	for _, id in targets do
-		local land = State.world.territories[id]
-		-- a place kept for another new player is refused either way
-		if safe and land and not land.protectedUntil and Protection.isAttack(State.world, localId(), id) then
-			Bridge.ask:Fire({
-				title = "End your protection?",
-				icon = "shield",
-				text = "This attacks another player, so your protection ends for good. Then everyone can attack you too.",
-				yes = "Attack!",
-				tone = "berry",
-				onYes = function()
-					march(true)
-				end,
-			})
-			return
-		end
-	end
-	march()
-end
-
 local function full(): boolean
 	return me().derived.conquered >= me().derived.conquerCap
 end
@@ -191,6 +169,9 @@ end
 
 local left = { id = "", at = -100 } -- what was selected when the map was last closed, and when
 local function map(ctx: Window.Context, focus: string?)
+	-- "?pebble_1" only looks at that place: a lesson wants the player to choose it
+	local sight = if focus then focus:match("^%?(.+)$") else nil
+	focus = if sight then nil else focus
 	local mine = Facts.slotOf(State.world, localId())
 	local turn = math.pi - (if mine then ((tonumber(mine) :: number) - 1) * math.pi / 3 else 0) -- own plot at the bottom
 	local cos, sin = math.cos(turn), math.sin(turn)
@@ -364,7 +345,7 @@ local function map(ctx: Window.Context, focus: string?)
 				Parent = holder,
 			}, function(self)
 				if #plan > 0 then
-					marchOn(plan, function(defy)
+					March.on(plan, function(defy)
 						Actions.send(self, function()
 							plan = {}
 							Bridge.sound:Fire("horn")
@@ -377,7 +358,7 @@ local function map(ctx: Window.Context, focus: string?)
 					if squad(key) == 0 then
 						Bridge.toast:Fire("info", "That army has no soldiers yet. Build a barracks!")
 					end
-					marchOn({ target.id }, function(defy)
+					March.on({ target.id }, function(defy)
 						Actions.send(self, function()
 							Bridge.sound:Fire("horn")
 						end, "SendArmy", key, target.id, defy)
@@ -754,6 +735,7 @@ local function map(ctx: Window.Context, focus: string?)
 		selected = id
 		details()
 		paintNodes()
+		Bridge.did:Fire("place", id)
 	end
 	local function addNode(id: string, position: Vector3, icon: string, nodeSize: number)
 		local button, body = Ui.pressable({
@@ -768,6 +750,7 @@ local function map(ctx: Window.Context, focus: string?)
 				choose(id)
 			end
 		end)
+		Guide.mark("place:" .. id, button)
 		local scale = Instance.new("UIScale")
 		scale.Parent = button
 		button.SelectionGained:Connect(function() -- a controller leads the view along
@@ -956,7 +939,10 @@ local function map(ctx: Window.Context, focus: string?)
 		return 0, 14 / whole, whole -- a little lower, for the sign under the player's own base
 	end
 	if View.compact then -- at the place asked for, or at the player's own mound
-		local asked = if focus or again then Facts.target(State.world, selected) else nil
+		local asked = if sight
+			then Facts.target(State.world, sight)
+			elseif focus or again then Facts.target(State.world, selected)
+			else nil
 		local at = if asked
 			then asked.position
 			elseif mine then Territories.plotCFrame(tonumber(mine) :: number).Position
@@ -1369,8 +1355,23 @@ local function armies(ctx: Window.Context)
 				ctx.select("map")
 			end
 		end)
+		local watch = Ui.button("Watch", "dew", {
+			Name = "Watch",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -10, 1, -10),
+			Size = UDim2.new(0.5, -14, 0, View.touch),
+			TextSize = 25,
+			Visible = false,
+			Parent = card,
+		}, function()
+			Bridge.open:Fire(nil)
+			Bridge.watch:Fire(key)
+		end)
 		table.insert(paints, function()
 			local army = me().armies[key]
+			local away = army.target ~= nil and squad(key) > 0
+			watch.root.Visible = away
+			act.root.Size = UDim2.new(if away then 0.5 else 1, if away then -14 else -20, 0, View.touch)
 			if not name:IsFocused() then
 				name.Text = army.name
 			end

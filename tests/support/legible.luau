@@ -104,6 +104,14 @@ return function(h, player, touch)
 					local lost = string.format("%.0f%%", 100 - inside / area(at) * 100)
 					say(if inside == 0 then "hidden" else "clipped", lost, text)
 				end
+				-- words beside a picture grow with what they say: they may still not leave their button
+				local holder = parent
+				while holder and not holder.node.inst._info.isa.GuiButton do
+					holder = holder.parent
+				end
+				if holder and path:find("/Face/", 1, true) and wide > holder.node.w * 1.02 then
+					say("spills", string.format("%.0f of %.0fpx", wide, holder.node.w), text)
+				end
 				thing.text, thing.at = text, cut(at, clip)
 			end
 			table.insert(things, thing)

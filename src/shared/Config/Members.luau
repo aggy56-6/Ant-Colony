@@ -4,6 +4,7 @@
 local Types = require(script.Parent.Parent.Types)
 
 local Members = {
+	SIGN = utf8.char(0xE001), -- Roblox's own Premium symbol, built into every Roblox font
 	AMBER = 25, -- a gift once a UTC day, for whoever claims it
 	INCOME = 0.1,
 	OFFLINE = 0.1,

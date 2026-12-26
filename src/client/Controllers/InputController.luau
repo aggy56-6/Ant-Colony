@@ -10,6 +10,7 @@ local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Facts = require(Client.UI.Facts)
 local Guide = require(Client.UI.Guide)
+local Market = require(Client.UI.Market)
 local Stores = require(Client.World.Stores)
 local PlacementController = require(script.Parent.PlacementController)
 
@@ -87,7 +88,7 @@ function InputController.run(action: string)
 			Bridge.place:Fire(id)
 		end
 	elseif action == "shop" then
-		Bridge.open:Fire("shop")
+		Market.go("shop")
 	elseif action == "map" then
 		Bridge.open:Fire("colony")
 	elseif action == "research" then

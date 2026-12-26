@@ -46,6 +46,7 @@ export type Unit = {
 	nid: number,
 	def: Types.UnitDef,
 	slot: number,
+	army: number, -- 1..4 for soldiers of a barracks
 	mutated: boolean,
 	elite: boolean,
 	hp: number,
@@ -316,6 +317,7 @@ local function add(s: UnitCodec.Spawn, now: number)
 		nid = s.nid,
 		def = def,
 		slot = s.slot,
+		army = s.army,
 		mutated = s.flags % 2 == 1,
 		elite = s.flags // UnitCodec.ELITE % 2 == 1,
 		hp = s.hp,
@@ -907,6 +909,17 @@ function UnitRenderer.near(point: Vector3, radius: number): { number }
 		local dx, dz = u.position.X - point.X, u.position.Z - point.Z
 		if dx * dx + dz * dz <= limit then
 			table.insert(out, nid)
+		end
+	end
+	return out
+end
+-- The living soldiers of one of the player's armies.
+function UnitRenderer.own(army: string): { Unit }
+	local key = tonumber(army)
+	local out: { Unit } = {}
+	for _, u in units do
+		if u.army == key and sides[u.slot] == "mine" then
+			table.insert(out, u)
 		end
 	end
 	return out

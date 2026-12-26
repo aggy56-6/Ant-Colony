@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Types = require(Shared.Types)
 local Rain = require(Shared.Config.Rain)
+local Logic = require(Shared.Logic.Rain)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
@@ -27,7 +28,7 @@ export type Over = {
 	goal: number,
 	top: { Types.RainRow },
 }
-local WIDE, TALL = 430, 92
+local WIDE, TALL = 430, 120
 local SHOUT = 2.2 -- seconds
 local STAY = 14 -- seconds the card at the end waits to be closed
 local MEDALS = { "1st", "2nd", "3rd" }
@@ -43,6 +44,7 @@ type Showing = {
 	fill: Frame,
 	goal: TextLabel,
 	names: TextLabel,
+	worth: TextLabel,
 	shout: TextLabel,
 	shoutPop: UIScale,
 }
@@ -70,7 +72,7 @@ local function build(): Showing
 		{ Name = "Root", Size = UDim2.fromScale(1 / View.scale, 1 / View.scale), Parent = gui },
 		{ zoom }
 	)
-	local top = View.top + (if View.compact then 84 else 118) -- under the next goal
+	local top = (if View.compact then 238 else 262) -- under the next goal
 	local card = Ui.frame({
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -137,6 +139,14 @@ local function build(): Showing
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = card,
 	}, 2.5)
+	local worth = Ui.fit("", 20, {
+		Name = "Worth",
+		Position = UDim2.fromOffset(14, 86),
+		Size = UDim2.new(1, -28, 0, 28),
+		TextColor3 = Theme.spark,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Parent = card,
+	}, 2.5)
 	local shoutPop = Instance.new("UIScale")
 	local shout = Ui.title("", 58, "gold", {
 		Name = "Shout",
@@ -159,13 +169,24 @@ local function build(): Showing
 		fill = fill,
 		goal = goal,
 		names = best,
+		worth = worth,
 		shout = shout,
 		shoutPop = shoutPop,
 	}
 end
 
+-- What the tokens are worth so far, and how many make the next Amber: running on pays.
+function RainCard.worth(count: number): string
+	local amber = Logic.amber(count)
+	return if count <= 0
+		then "More tokens, more Amber!"
+		elseif amber >= Rain.pay.most then `{amber} Amber! That is the most!`
+		else `{amber} Amber so far. Next at {Format.commas(Logic.tokens(amber + 1))} tokens`
+end
+
 local function write(s: Showing)
 	s.own.Text = Format.commas(tokens)
+	s.worth.Text = RainCard.worth(tokens)
 	s.combo.Text = if streak >= 5 then `x{streak}` else ""
 	local left = math.max(0, ends - Clock.now())
 	s.time.Text = Format.time(left)

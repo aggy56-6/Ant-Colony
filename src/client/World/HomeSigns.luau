@@ -14,6 +14,7 @@ local Territories = require(Shared.Config.Territories)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Icons = require(Client.UI.Icons)
+local Members = require(Shared.Config.Members)
 local Theme = require(Client.UI.Theme)
 local Ui = require(Client.UI.Ui)
 local WildBadge = require(Client.UI.WildBadge)
@@ -150,14 +151,15 @@ function HomeSigns.draw(parent: Instance, who: Who)
 		})
 	end
 	if who.member then -- subscribes to Roblox Plus or Premium
-		Icons.view("queens", {
-			Name = "Crown",
+		Ui.fit(Members.SIGN, 90, {
+			Name = "Premium",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.22, 0.14),
 			Size = UDim2.fromScale(0.3, 0.3),
+			TextXAlignment = Enum.TextXAlignment.Center,
 			ZIndex = 6,
 			Parent = parent,
-		})
+		}, 4)
 	end
 	if who.safe then -- a new player other players can't attack yet
 		Icons.view("shield", {

@@ -14,7 +14,6 @@ local Game = require(Shared.Config.Game)
 local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
 local Economy = require(Shared.Logic.Economy)
-local Permanent = require(Shared.Logic.Permanent)
 local Digging = require(Shared.Logic.Digging)
 local Grid = require(Shared.Logic.Grid)
 local Production = require(Shared.Logic.Production)
@@ -36,6 +35,7 @@ local Stores = require(Client.World.Stores)
 local Tags = require(Client.World.Tags)
 local View = require(Client.UI.View)
 local Facts = require(Client.UI.Facts)
+local Selling = require(Client.UI.Selling)
 
 local PRIORITY = 3200 -- above the phone thumbstick (3000) and the overhead view, so grabbing the ghost does nothing else
 local FINGER = 90 -- pixels the ghost floats above a dragging finger, so it stays visible
@@ -51,7 +51,7 @@ local GATE = Vector3.new(0, 0, 16 - Game.PLOT_TILES * Game.TILE / 2) -- just ins
 type Spot = { id: string, x: number, z: number, rot: number }
 type Pending = Spot & { marker: Model }
 export type Session = {
-	name: string, -- "place" | "move" | "land" | "hammer" | "spell"
+	name: string, -- "place" | "move" | "land" | "hammer" | "spell" | "watch"
 	uid: string?, -- the building being moved
 	trove: Trove.Trove,
 	step: (dt: number) -> (),
@@ -716,8 +716,8 @@ end
 
 ---------------------------------------------------------------- quick keys
 
--- Move, stash or sell the building being moved, open, or under the mouse. Selling takes a second press, and so does
--- stashing something that is half dug.
+-- Move, stash or sell the building being moved, open, or under the mouse. Selling a dear one opens the question; a cheap
+-- one takes a second press, and so does stashing something that is half dug.
 function PlacementController.quick(what: string)
 	if not State.ready or Stores.covered() then
 		return
@@ -748,7 +748,12 @@ function PlacementController.quick(what: string)
 	if what == "sell" and def.keep then
 		scold("There is only one of these. Stash it instead!")
 		return
-	elseif what == "sell" or Digging.precious(b, def, Clock.now()) then
+	end
+	local dear = what == "sell" and Facts.dear(State.me, def, 1)
+	local again = if what == "sell"
+		then not dear and Selling.asks(def, 1, true)
+		else Digging.precious(b, def, Clock.now())
+	if again then
 		local first = armed
 		if not first or first.uid ~= id or first.what ~= what or os.clock() - first.at > SURE then
 			armed = { uid = id, what = what :: string, at = os.clock() }
@@ -757,8 +762,7 @@ function PlacementController.quick(what: string)
 			Bridge.toast:Fire(
 				"info",
 				if what == "sell"
-					then (if Permanent.loses(State.me, def.id, 1) then "It's permanent! " else "")
-						.. `Press X again to sell {def.name} for {Facts.payback(def, 1)}`
+					then `Press X again to sell {def.name} for {Facts.payback(def, 1)}`
 					else "Press C again to stash it. Digging starts over next time"
 			)
 			return
@@ -766,7 +770,7 @@ function PlacementController.quick(what: string)
 	end
 	armed = nil
 	local stashed = Facts.stashed(def, b)
-	task.spawn(function()
+	local function go()
 		local ok, reason = Net.request(if what == "sell" then "SellBuilding" else "PickUp", id)
 		if not ok then
 			scold(tostring(reason))
@@ -782,7 +786,14 @@ function PlacementController.quick(what: string)
 			Bridge.sound:Fire("place")
 			Bridge.toast:Fire("good", stashed)
 		end
-	end)
+	end
+	if dear then
+		Selling.ask(def, 1, true, function()
+			task.spawn(go)
+		end)
+	else
+		task.spawn(go)
+	end
 end
 
 -- `moved` = the building being moved, so there is nothing to move and the price is known.
@@ -815,7 +826,11 @@ local function onAction(
 		local grabbed = s.drag ~= nil and (s.drag :: any)(input, state == Enum.UserInputState.Begin)
 		return if grabbed then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
 	end
-	if (name == "WorldRotate" and not s.rotate) or (name == "WorldLand" and not s.land) then
+	if
+		(name == "WorldRotate" and not s.rotate)
+		or (name == "WorldLand" and not s.land)
+		or (name == "WorldConfirm" and not s.tap)
+	then
 		return Enum.ContextActionResult.Pass
 	end
 	if state == Enum.UserInputState.Begin then
@@ -890,11 +905,16 @@ function PlacementController.Init()
 		end
 	end)
 	Bridge.cancel:Connect(exit)
-	Bridge.open:Connect(function(screen)
+	Bridge.open:Connect(function(screen, detail)
 		if
 			screen
 			and session
-			and (session.name == "place" or session.name == "move" or session.name == "spell")
+			and (
+				session.name == "place"
+				or session.name == "move"
+				or session.name == "spell"
+				or session.name == "watch" and detail ~= "spells" -- the choice of spells lies over it
+			)
 		then
 			exit()
 		end

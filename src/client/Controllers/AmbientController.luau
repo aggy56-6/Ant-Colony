@@ -16,6 +16,7 @@ local Boards = require(Client.World.Boards)
 local Butterflies = require(Client.World.Butterflies)
 local Keepers = require(Client.World.Keepers)
 local GameHost = require(Client.World.GameHost)
+local Stalls = require(Client.World.Stalls)
 local Walkers = require(Client.World.Walkers)
 local Weather = require(Client.World.Weather)
 local WishingWell = require(Client.World.WishingWell)
@@ -32,6 +33,7 @@ local function openMarket(market: Instance)
 	Boards.prices(market:WaitForChild("PriceBoard") :: BasePart)
 	Boards.leaders(market:WaitForChild("LeaderBoard") :: BasePart)
 	Keepers.open(market)
+	Stalls.open(market)
 end
 
 -- The yard streams in piece by piece.
@@ -40,6 +42,9 @@ local function arrived(piece: Instance)
 		Weather.addClouds(piece)
 	elseif piece.Name == "Market" then
 		openMarket(piece)
+	elseif piece.Name == "Passes" then
+		piece:WaitForChild("Stall_passes"):WaitForChild("ProximityPrompt")
+		Stalls.open(piece)
 	elseif piece.Name == "Mound" then
 		GameHost.open(piece :: Model)
 	elseif piece.Name == "Well" then
@@ -74,10 +79,11 @@ function AmbientController.Start()
 		local screen = prompt:GetAttribute("Screen")
 		if screen == "well" then
 			WishingWell.open()
-		elseif type(screen) == "string" then
-			Bridge.open:Fire(screen)
+		elseif screen == "games" then
+			Bridge.open:Fire("games")
 		end
 	end)
+	Stalls.Start()
 	Bridge.play:Connect(function(on)
 		ProximityPromptService.Enabled = not on -- the avatar waits right beside the mound's
 	end)

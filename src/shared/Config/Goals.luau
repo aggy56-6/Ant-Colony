@@ -9,7 +9,8 @@ local Rarity = require(script.Parent.Rarity)
 
 export type Goal = {
 	id: string,
-	text: string,
+	text: string, -- what to do, the verb first
+	why: string, -- what it is good for
 	icon: string,
 	open: string, -- screen that helps with it, or "land" to buy some
 	tab: string?,
@@ -53,6 +54,7 @@ local list: { Goal } = {
 	{
 		id = "foragers_4",
 		text = "Build 4 foragers",
+		why = "More goods, more Sugar!",
 		icon = "m:seeds",
 		open = "shop",
 		tab = "foragers",
@@ -63,6 +65,7 @@ local list: { Goal } = {
 	{
 		id = "power", -- opens the Ant Games
 		text = `Reach {Minigames.POWER} Power`,
+		why = "It opens the Ant Games!",
 		icon = "soldier",
 		open = "shop",
 		tab = "barracks",
@@ -73,6 +76,7 @@ local list: { Goal } = {
 	{
 		id = "learn_1",
 		text = "Learn a skill",
+		why = "It makes your ants better!",
 		icon = "research",
 		open = "research",
 		walk = "skills",
@@ -83,6 +87,7 @@ local list: { Goal } = {
 	{
 		id = "uncommon",
 		text = "Build an Uncommon forager",
+		why = "It makes much more!",
 		icon = "m:leaves",
 		open = "shop",
 		tab = "foragers",
@@ -93,6 +98,7 @@ local list: { Goal } = {
 	{
 		id = "queen_1",
 		text = "Get your first queen",
+		why = "She makes your ants stronger!",
 		icon = "queens",
 		open = "queens",
 		walk = "queen",
@@ -106,6 +112,7 @@ local list: { Goal } = {
 	{
 		id = "capture_3",
 		text = "Take 3 places in the yard",
+		why = "More workers, more Sugar!",
 		icon = "flag",
 		open = "colony",
 		walk = "outpost",
@@ -116,6 +123,7 @@ local list: { Goal } = {
 	{
 		id = "quest_1",
 		text = "Finish a daily quest",
+		why = "You get free Amber!",
 		icon = "quests",
 		open = "quests",
 		walk = "quests",
@@ -128,6 +136,7 @@ local list: { Goal } = {
 	{
 		id = "land_1",
 		text = "Buy more land",
+		why = "More room to build!",
 		icon = "shovel",
 		open = "land",
 		walk = "land",
@@ -140,6 +149,7 @@ local list: { Goal } = {
 	{
 		id = "rare",
 		text = "Build a Rare forager",
+		why = "It makes even more!",
 		icon = "m:berry",
 		open = "shop",
 		tab = "foragers",
@@ -150,6 +160,7 @@ local list: { Goal } = {
 	{
 		id = "clan",
 		text = "Join a clan",
+		why = "Play with friends!",
 		side = true,
 		icon = "supercolony",
 		open = "supercolony",
@@ -163,6 +174,7 @@ local list: { Goal } = {
 	{
 		id = "tinker",
 		text = "Build a workshop",
+		why = "Then you can craft!",
 		icon = "craft",
 		open = "shop",
 		tab = "special",
@@ -181,6 +193,7 @@ local list: { Goal } = {
 	{
 		id = "epic",
 		text = "Build an Epic forager",
+		why = "It makes a lot more!",
 		icon = "m:honey",
 		open = "shop",
 		tab = "foragers",
@@ -191,6 +204,7 @@ local list: { Goal } = {
 	{
 		id = "boss",
 		text = "Hit a giant boss",
+		why = "You get a big prize!",
 		icon = "event",
 		open = "colony",
 		need = 1,
@@ -200,6 +214,7 @@ local list: { Goal } = {
 	{
 		id = "legendary",
 		text = "Build a Legendary forager",
+		why = "Only few players have one!",
 		icon = "m:quartz",
 		open = "shop",
 		tab = "foragers",
@@ -210,6 +225,7 @@ local list: { Goal } = {
 	{
 		id = "mythic",
 		text = "Build a Mythic forager",
+		why = "The best there is!",
 		icon = "m:stormglass",
 		open = "shop",
 		tab = "foragers",

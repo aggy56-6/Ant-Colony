@@ -15,6 +15,7 @@ local Mutations = require(Shared.Config.Mutations)
 local Queens = require(Shared.Config.Queens)
 local Quests = require(Shared.Config.Quests)
 local Raids = require(Shared.Config.Raids)
+local Rarity = require(Shared.Config.Rarity)
 local Research = require(Shared.Config.Research)
 local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
@@ -837,9 +838,23 @@ function Facts.sellWarning(
 	count: number,
 	price: string
 ): string
-	return if Permanent.loses(me, def.id, count)
+	local lost = Permanent.loses(me, def.id, count)
+	if count > 1 then
+		return if lost
+			then `{count} x {def.name}, and one is permanent! Sell for {price}? They won't come back.`
+			else `Sell {count} x {def.name} for {price}? They're gone for good.`
+	end
+	return if lost
 		then `{def.name} is permanent! Sell it for {price} and it won't come back.`
 		else `Sell this {def.name} for {price}? It's gone for good.`
+end
+
+-- Whether that many copies are worth a question before they are sold.
+function Facts.dear(me: Types.PlayerState, def: Types.BuildingDef, count: number): boolean
+	local ask = Game.SELL_ASK
+	return Permanent.loses(me, def.id, count)
+		or (table.find(Rarity.order, def.rarity) or 0) >= (table.find(Rarity.order, ask.RARITY) :: number)
+		or def.cost * count > Economy.hourly(me, {}) / 60 * ask.MINUTES
 end
 
 -- What the merchant pays for `count` of a building.
@@ -941,6 +956,7 @@ export type Step = {
 	radius: number?,
 	soft: boolean?, -- nothing has to be done now, so nothing goes dark
 	building: string?, -- own building (uid) it is about
+	last: boolean?, -- so near the end that the way out makes room for the menus
 	give: string?, -- kind of building the server hands out, because the player has none and can't afford one
 }
 
@@ -1040,7 +1056,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = 1,
 			icon = "m:crumbs",
 			kind = "forager",
-			text = "This is your home! Take your first forager. It makes food to sell.",
+			text = "Build the strongest colony in the yard! Start with this forager. It makes food to sell.",
 			place = spare,
 		}
 	elseif foragers == 0 then
@@ -1102,7 +1118,11 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "sell",
 			part = 4,
 			icon = "sugar",
-			text = "Now sell it! You get Sugar. Sugar is your money.",
+			text = "Now sell your goods! Click Sell. You get Sugar, your money.",
+			on = {
+				touch = "Now sell your goods! Tap Sell. You get Sugar, your money.",
+				gamepad = "Now sell your goods! Press Sell. You get Sugar, your money.",
+			},
 			inside = "Sell all your goods!",
 			open = "sell",
 			tab = "sell",
@@ -1139,26 +1159,25 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	local target = if slot then "twig_" .. slot else ""
 	local camp = world.territories[target]
 	if camp and camp.owner == nil and (me.stats.capture or 0) == 0 then
+		local sent = false
 		for _, army in me.armies do
-			if army.target == target then
-				return {
-					key = "march",
-					part = 7,
-					icon = "flag",
-					text = if camp.progress > 0 and camp.contested
-						then "More bugs came! Beat them, then your flag goes up again."
-						elseif camp.progress > 0 then "You won! Your flag goes up. Stay here!"
-						else "Run with your soldiers! Hold Shift.",
-					on = if camp.progress > 0
-						then nil
-						else {
-							touch = "Run with your soldiers! Tap Run.",
-							gamepad = "Run with your soldiers! Click the left stick.",
-						},
-				}
-			end
+			sent = sent or army.target == target
 		end
-		if me.derived.soldiers < 2 then
+		if sent and me.derived.soldiers > 0 then
+			local up = camp.progress > 0
+			local flag = if up and camp.contested
+				then "More bugs came! Beat them, then your flag goes up again."
+				elseif up then "You won! Your flag goes up."
+				else nil
+			return {
+				key = "march",
+				part = 7,
+				icon = "flag",
+				text = flag or "Your soldiers run to the camp. Watch them fight!",
+				inside = flag or "There they go! Later, queens cast spells from up here.", -- while watching
+				action = "Watch!",
+			}
+		elseif me.derived.soldiers < 2 then
 			return {
 				key = "hatch",
 				part = 6,
@@ -1217,7 +1236,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			icon = "shop",
 			kind = "forager",
 			text = if free > 0
-				then `{free} workers have no job. Buy one more forager!`
+				then `{free} {if free == 1 then "worker has" else "workers have"} no job. Buy one more forager!`
 				else "Buy one more forager. You make more!",
 			inside = `Buy a {new.name}!`,
 			open = "shop",
@@ -1230,21 +1249,34 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "power",
 			part = 8,
 			icon = "soldier",
-			text = "This is your Power! More soldiers, more Power.",
+			text = if Minigames.unlocked(me)
+				then "This is your Power! More soldiers, more Power."
+				else `This is your Power! Reach {Minigames.POWER} to play the {Minigames.NAME}. More soldiers, more Power!`,
 			action = "Got it!",
 			lesson = 40,
 			show = "power",
 		}
 	end
+	if read < 45 then
+		return {
+			key = "help",
+			part = 8,
+			icon = "help",
+			text = "Stuck? Open Help here! It shows you how everything works.",
+			action = "Got it!",
+			lesson = 45,
+			last = true,
+			show = "menu:help",
+		}
+	end
 	return {
 		key = "done",
 		part = 8,
-		icon = "trial",
-		text = if Minigames.unlocked(me)
-			then "Make goods, sell them, build more. I will help you again later. Have fun!"
-			else `Reach {Minigames.POWER} Power to play the {Minigames.NAME}! Sell goods and build barracks. Have fun!`,
+		icon = "prestige",
+		text = "How to win: Sell goods → build more → take land → Prestige!",
 		action = "Hold to play!",
 		hold = true,
+		last = true,
 		lesson = Facts.TUTORIAL_DONE,
 	}
 end

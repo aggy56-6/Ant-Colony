@@ -1,5 +1,6 @@
 -- Power: the leaderboard shows it, and the Ant Games open with it, once and for good.
 local Harness = require("../harness")
+local stall = require("../support/stall")
 
 local function boot(before)
 	local h = Harness.new({ bots = false, seed = 4 })
@@ -139,7 +140,10 @@ return {
 			table.insert(opened, `{name}/{tab}`)
 		end)
 		w.h:fire(windows:FindFirstChild("Goal", true):FindFirstChild("Glint", true), "Activated")
-		t.eq(opened, { "shop/barracks" })
+		w.h:advance(1.5)
+		t.eq(opened, { "nil/nil" }, "it leads to the shop's stall")
+		stall(w.h, w.h:env("client", w.p), w.p)
+		t.eq(opened[2], "shop/barracks", "which opens at the barracks")
 		w.h:advance(1)
 		Bridge.open:Fire(nil)
 		t.eq(comes(w, "Ant Games are ready", 10), false, "nobody is sent there yet")

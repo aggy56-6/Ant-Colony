@@ -272,6 +272,8 @@ return {
 	["the real yard: stalls open screens, boards fill, the moth keeps hours"] = function(t)
 		local w = boot({ world = true })
 		local market = w.workspace.World.Market
+		w.World.set({ "nightMarket", "open" }, true)
+		w.h:advance(0.5)
 		local opened = {}
 		w.Bridge.open:Connect(function(screen)
 			table.insert(opened, screen or "none")
@@ -314,9 +316,10 @@ return {
 	["a yard saved into the place is kept"] = function(t)
 		local w = boot()
 		local added = w.workspace.World:GetChildren()
-		t.eq(#added, 2, "only the mound of the challenge and the well, which older yards lack")
-		t.eq(added[1].Name, "Mound")
-		t.eq(added[2].Name, "Well")
+		t.eq(#added, 4, "only what older yards lack")
+		for _, name in { "Mound", "Well", "SolidMounds", "Passes" } do
+			t.ok(w.workspace.World:FindFirstChild(name), name)
+		end
 	end,
 	["six grown colonies stay inside the part budget, nearest in full detail"] = function(t)
 		local w = boot({ bots = false }) -- wild ones would dig on in the same plots

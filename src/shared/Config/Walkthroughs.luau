@@ -40,7 +40,8 @@ export type Step = {
 	icon: string,
 	done: ((Look) -> boolean)?, -- without it, the step is done when its button or `deed` was
 	once: boolean?, -- done for good as soon as it was done once
-	deed: string?, -- what the player has to do, by the names Bridge.did sends
+	deed: Text?, -- what the player has to do, by the names Bridge.did sends
+	skip: ((Look) -> boolean)?, -- there is nothing to do in it, even if nobody read it
 	action: string?,
 	send: { string }?, -- the request that button makes
 	leave: boolean?, -- nothing more can be done now: the lesson sleeps until this is done, then offers to go on
@@ -749,6 +750,16 @@ local night: Walk = {
 	end,
 	steps = {
 		{
+			key = "closed",
+			icon = "night",
+			text = "The Night Market is closed now. I will call you when it opens!",
+			action = "OK!",
+			leave = true,
+			done = function(l)
+				return l.world.nightMarket.open
+			end,
+		},
+		{
 			key = "look",
 			icon = "night",
 			text = "The Night Market opens a few times a day. Press the moon!",
@@ -941,23 +952,54 @@ local function marching(l: Look, id: string): boolean
 end
 
 local garrison = Territories.kinds.PebbleGarrison
+-- Whether this fort is wild and may be taken by this player.
+local function open(l: Look, id: string): boolean
+	local land = l.world.territories[id]
+	return land.owner == nil
+		and (land.protectedUntil == nil or id == "pebble_" .. l.slot)
+		and (l.me.derived.leftLand[id] or 0) <= l.now
+end
+-- The fort of the lesson: the one an army is marching to, one that is theirs, or the nearest wild one, their own first.
+local function fort(l: Look): string
+	local free: string?, own = nil, nil :: string?
+	for i = 0, Game.MAX_PLAYERS - 1 do
+		-- 0, 1, -1, 2, -2, 3: both ways round the yard
+		local step = if i % 2 == 1 then (i + 1) // 2 else -(i // 2)
+		local id = "pebble_" .. ((tonumber(l.slot) :: number) - 1 + step) % Game.MAX_PLAYERS + 1
+		if marching(l, id) then
+			return id
+		elseif l.world.territories[id].owner == l.id then
+			own = own or id
+		elseif not free and open(l, id) then
+			free = id
+		end
+	end
+	return own or free or "pebble_" .. l.slot
+end
+local function mine(l: Look): boolean
+	return l.world.territories[fort(l)].owner == l.id
+end
+local function sender(l: Look): string
+	return "send:" .. (troop(l, fort(l)) or "1")
+end
+
 local outpost: Walk = {
 	id = "outpost",
 	code = "l",
-	ask = "How do I take more land in the yard?",
+	ask = "How do I use my army?",
 	goal = "Take a fort",
-	why = "Your army is strong now. Take a fort! It sends you more workers.",
+	why = "Your army is strong enough to take a fort! I will show you how to send it.",
 	icon = "flag",
 	fight = true,
+	urgent = true, -- the moment they can win it: many never find the Army button
 	ready = function(l)
-		local id = "pebble_" .. l.slot
 		local power = l.me.derived.power
 		return l.met >= 9
-			and stat(l, "capture") >= 1
 			and stat(l, "capture:PebbleGarrison") == 0
-			and l.world.territories[id].owner == nil
 			and l.me.derived.conquered < l.me.derived.conquerCap
 			and power >= Lineup.worth(garrison, garrison.defenders, power)
+			and open(l, fort(l))
+			and troop(l, fort(l)) ~= nil
 	end,
 	steps = {
 		{
@@ -972,54 +1014,91 @@ local outpost: Walk = {
 			leave = true,
 			once = true,
 			done = function(l)
-				local id = "pebble_" .. l.slot
+				local id = fort(l)
 				return marching(l, id)
-					or l.world.territories[id].owner == l.id
+					or mine(l)
 					or troop(l, id) ~= nil and l.me.derived.conquered < l.me.derived.conquerCap
+			end,
+		},
+		{
+			key = "pick",
+			icon = "swarm",
+			text = "Your soldiers wait for orders. Open Army!",
+			inside = "This is the map of the yard. Tap the fort in the light!",
+			open = "colony",
+			detail = function(l)
+				return "?" .. fort(l)
+			end,
+			point = "menu:swarm",
+			press = function(l)
+				return "place:" .. fort(l)
+			end,
+			deed = function(l)
+				return "place:" .. fort(l)
+			end,
+			skip = function(l)
+				return marching(l, fort(l)) or mine(l) or troop(l, fort(l)) == nil
 			end,
 		},
 		{
 			key = "send",
 			icon = "swarm",
-			text = "Send your soldiers to the fort. Open Army!",
-			inside = "Press the green button to send your soldiers!",
+			text = "Now send your soldiers to the fort. Open Army!",
+			inside = "Here you see if you can win. Press the green button to send your soldiers!",
 			open = "colony",
-			detail = function(l)
-				return "pebble_" .. l.slot
-			end,
+			detail = fort,
 			point = "menu:swarm",
-			press = function(l)
-				return "send:" .. (troop(l, "pebble_" .. l.slot) or "1")
-			end,
+			press = sender,
 			once = true,
 			done = function(l)
-				local id = "pebble_" .. l.slot
-				return marching(l, id) or l.world.territories[id].owner == l.id or troop(l, id) == nil
+				return marching(l, fort(l)) or mine(l) or troop(l, fort(l)) == nil
 			end,
 		},
 		{
 			key = "march",
 			icon = "flag",
 			text = function(l)
-				local place = l.world.territories["pebble_" .. l.slot]
+				local place = l.world.territories[fort(l)]
 				return if place.contested and place.progress > 0
 					then "More bugs came! Beat them, then your flag goes up again."
 					else "Run with your soldiers! They beat the guards, then your flag goes up."
 			end,
 			lead = function(l)
-				return Territories.byId["pebble_" .. l.slot].position
+				return Territories.byId[fort(l)].position
 			end,
 			once = true,
 			done = function(l)
-				local id = "pebble_" .. l.slot
-				return not marching(l, id) or l.world.territories[id].owner == l.id
+				return not marching(l, fort(l)) or mine(l)
 			end,
 		},
 		say("why", "worker", function(l)
-			return if l.world.territories["pebble_" .. l.slot].owner == l.id
+			return if mine(l)
 				then `The fort is yours! It sends you {garrison.workers} workers and more Sugar.`
 				else "A fort sends you workers and more Sugar. Get more soldiers and try again!"
-		end, "Got it!"),
+		end),
+		{
+			key = "home",
+			icon = "home",
+			text = "You can call your soldiers back at any time. Open Army!",
+			inside = "Press the red Recall button. Then they run home!",
+			open = "colony",
+			detail = fort,
+			point = "menu:swarm",
+			press = function(l)
+				for _, key in { "1", "2", "3", "4" } do
+					local army = l.me.armies[key]
+					if army and army.target == fort(l) then
+						return "send:" .. key
+					end
+				end
+				return "send:1"
+			end,
+			once = true,
+			done = function(l)
+				return not marching(l, fort(l))
+			end,
+		},
+		say("rule", "swarm", "Send soldiers to a place to guard it, or to take the next one.", "Got it!"),
 	},
 }
 
@@ -1254,13 +1333,13 @@ local prestige: Walk = {
 -- What helps most stands first: the first one that is ready is offered.
 Walkthroughs.list = {
 	defend,
+	outpost,
 	queen,
 	workers,
 	skills,
 	granary,
 	quests,
 	spells,
-	outpost,
 	prices,
 	land,
 	diggers,
@@ -1288,7 +1367,7 @@ function Walkthroughs.at(walk: Walk, l: Look, last: number): number?
 	for i, step in walk.steps do
 		local over = if step.done
 			then step.done(l) or step.once and i <= last or step.leave and i < last
-			else i <= last
+			else i <= last or step.skip ~= nil and step.skip(l)
 		if not over then
 			return i
 		end

@@ -18,19 +18,24 @@ local Rarity = {
 	easy = 600,
 	-- How often a place on the shelves holds an item of this rarity, next to the others.
 	shopWeight = { Uncommon = 45, Rare = 22, Epic = 8 } :: { [string]: number },
-	-- The rest are treasures: at most one comes with a restock, with this chance for a player of that very tier.
+	-- The rest are treasures: at most one comes with a restock. { chance for a player of that very tier without any luck,
+	-- what it never exceeds }. Luck multiplies the chance, and only close to the limit it helps less and less. All luck
+	-- skills make 5.2 and ten prestiges 300 of it: then a Titan comes 1 to 2 times an hour (tests/unit/stock).
 	treasure = {
-		Legendary = 0.2,
-		Mythic = 0.1,
-		Secret = 0.04,
-		Divine = 0.015,
-		Titan = 0.006,
-	} :: { [string]: number },
+		Legendary = { 0.4, 0.35 },
+		Mythic = { 0.125, 0.24 },
+		Secret = { 0.019, 0.2 },
+		Divine = { 0.0055, 0.17 },
+		Titan = { 0.0012, 0.3 },
+	} :: { [string]: { number } },
+	-- Restocks that bring a treasure by chance, at most. When it gets crowded the best rarity keeps its chance and the
+	-- others share what is left.
+	together = 0.8,
 	-- Both times this for what lies one, two, three or more rarities above the tier, or one, two or more below it.
 	-- Uncommon never gains, which thins it out as the others grow.
 	above = { 0.5, 0.2, 0.05 },
 	below = { 1.5, 2 },
-	-- Luck counts as luck ^ power, at most `most`: research, prestige and an event together reach 150.
+	-- For finds up to Epic luck counts as luck ^ power, at most `most`: they come often enough.
 	luck = { power = 0.3, most = 2.5 },
 	-- After at most this many restocks one of this rarity or a better one is sure to come: { while it is the next tier or
 	-- further off, once it is the player's own }. Only restocks the player is here for count.
@@ -44,6 +49,9 @@ local Rarity = {
 		Divine = { 120, 90 },
 		Titan = { 240, 180 },
 	} :: { [string]: { number } },
+	-- A colony lives on its foragers. When no better one than its best was in the shop for so many restocks, and the player
+	-- can pay for one, it is sure to come: { before the first prestige, after it }.
+	better = { 4, 8 },
 	wish = 4, -- times likelier than its neighbours, whenever one of its rarity comes
 	-- How much likelier a treasure is a forager (a colony lives on those), a building the player never had, and one they
 	-- can pay for soon.

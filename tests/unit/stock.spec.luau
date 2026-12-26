@@ -133,9 +133,65 @@ return {
 				t.ok(own > last, "luck helps")
 				last = own
 			end
-			t.ok(last < ROUNDS * 0.65, `{tier}: {last} of {ROUNDS}`)
-			t.ok(rank < 6 or last < ROUNDS / 3, `{tier}: {last} of {ROUNDS}`)
+			t.ok(last < ROUNDS * (Rarity.together + 0.04), `{tier}: {last} of {ROUNDS}`)
 		end
+	end,
+	["Titans come once or twice an hour at prestige 10, and every prestige brings more of them"] = function(
+		t
+	)
+		local each, hour =
+			h:shared("Config/Prestige").SHOP_LUCK.each, 3600 / h:shared("Config/Game").SHOP_RESTOCK
+		local function anything()
+			return true
+		end
+		local SKILLS = 5.2 -- every luck skill
+		for _, tier in { 8, 9 } do -- a Divine colony and a Titan one
+			local last = 0
+			for level = 0, 10 do
+				local chances = Stock.chances(anything, tier, SKILLS * each ^ level)
+				t.ok(chances.Titan > last * 1.1, `prestige {level}`)
+				last = chances.Titan
+				local all = 0
+				for _, chance in chances do
+					all += chance
+				end
+				t.ok(all <= Rarity.together + 1e-6, "not in every restock")
+				if level == 10 then
+					t.ok(last * hour >= 1 and last * hour <= 2, last * hour)
+					t.ok(chances.Legendary > 0.1 and chances.Mythic > 0.1, "the others are not crowded out")
+				end
+			end
+			-- the same out of the shop itself, a wild 1000 restocks
+			local data, roll, titans = colony(Rarity.order[tier]), dice(9), 0
+			data.research.done.unlock_elder = true
+			for _ = 1, 1000 do
+				local new = Stock.restock(data, SKILLS * each ^ 10, 11, 1, roll)
+				titans += if rarest(new.items) == 9 then 1 else 0
+			end
+			t.ok(titans / 1000 * hour > 0.9 and titans / 1000 * hour < 2.5, titans)
+		end
+	end,
+	["a better forager comes within four restocks once it can be paid for, and only then"] = function(t)
+		local data = colony("Epic")
+		data.inventory.pollen_hive = 1 -- the best Rare
+		data.sugar = 1000
+		t.eq(Stock.betterDue(data), nil, "can't pay for one")
+		data.sugar = Buildings.get("honeypot_vault").cost
+		t.eq(#Stock.better(data), 1)
+		for due = Rarity.better[1], 2, -1 do
+			t.eq(Stock.betterDue(data), due)
+			keep(data, Stock.restock(data, 1, 0, 1, unlucky))
+			t.eq(has(data.shop.items, "honeypot_vault"), nil)
+		end
+		t.eq(Stock.betterDue(data), 1)
+		keep(data, Stock.restock(data, 1, 0, 1, unlucky))
+		t.ok(has(data.shop.items, "honeypot_vault"))
+		t.eq(Stock.betterDue(data), nil, "it is here")
+		t.eq(data.shop.since.better, nil)
+		data.shop.items, data.prestige.level = {}, 1
+		t.eq(Stock.betterDue(data), Rarity.better[2], "later the wait is longer")
+		data.inventory.honeypot_vault = 1
+		t.eq(Stock.betterDue(data), nil, "has it now")
 	end,
 	["a beginner soon finds something better than Common"] = function(t)
 		local found, rare = 0, 0

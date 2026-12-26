@@ -134,7 +134,18 @@ return {
 				)
 			end
 			local reach = V.new(p.Size.X, 0, p.Size.Z).Magnitude / 2
-			t.ok(not Layout.inPlot(p.Position, reach), `{p.Parent.Name} at {p.Position} reaches into a plot`)
+			if Layout.inPlot(p.Position, reach) then -- near one: go round its edge
+				for i = 0, 40 do
+					for _, at in { { i / 40, 0 }, { i / 40, 1 }, { 0, i / 40 }, { 1, i / 40 } } do
+						local edge = p.CFrame * V.new((at[1] - 0.5) * p.Size.X, 0, (at[2] - 0.5) * p.Size.Z)
+						t.ok(
+							not Layout.inPlot(edge, 0),
+							`{p.Parent.Name} at {p.Position} reaches into a plot`
+						)
+					end
+				end
+				t.ok(not Layout.inPlot(p.Position, 0), `{p.Parent.Name} at {p.Position} stands in a plot`)
+			end
 			for _, def in Territories.list do
 				if def.kind ~= "Home" then
 					local clear = def.radius * 0.72 -- units take posts within 0.7 of the radius
@@ -202,8 +213,9 @@ return {
 		for _, name in { "PriceBoard", "LeaderBoard" } do
 			local board = t.ok(market:FindFirstChild(name), name)
 			-- the written face looks out at the visitors
-			local out = Territories.MARKET:VectorToObjectSpace(board.CFrame.LookVector)
-			t.ok(out.Z < -0.7, name .. " faces the clearing")
+			local middle = (Territories.MARKET * h:shared("Config/Kiosks").MIDDLE).Position
+			local to = (middle - board.Position) * V.new(1, 0, 1)
+			t.ok(board.CFrame.LookVector:Dot(to.Unit) > 0.9, name .. " faces the clearing")
 		end
 	end,
 	["the yard grows the same everywhere"] = function(t)

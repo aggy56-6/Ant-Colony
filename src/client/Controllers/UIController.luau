@@ -236,6 +236,9 @@ local handlers: { [string]: (any) -> () } = {
 		if def then
 			Bridge.sound:Fire("alarm")
 			Bridge.sound:Fire("horn", 0.7)
+			if Calm.learning() then
+				return -- the card of the tutorial says it
+			end
 			local lead = if data.elite then `, led by an elite {Units.byId[data.unit].name}` else ""
 			local waves = if data.left == 1 then "wave" else "waves"
 			toast(
@@ -391,9 +394,9 @@ function UIController.Start()
 			build() -- so it swings in now, not unseen behind the film
 		end
 	end)
-	-- Aiming a spell needs the whole view; its own bar has all there is to press.
+	-- Aiming a spell or watching an army needs the whole view; its own bar has all there is to press.
 	Bridge.mode:Connect(function(mode: string?)
-		guis.Hud.Enabled = mode ~= "spell" and guis.Windows.Enabled
+		guis.Hud.Enabled = mode ~= "spell" and mode ~= "watch" and guis.Windows.Enabled
 	end)
 	Bridge.play:Connect(function(on: boolean)
 		playing = on

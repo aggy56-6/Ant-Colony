@@ -61,6 +61,7 @@ local PLACE: { [string]: string } = {
 local WIDE = 5 -- place in Rarity.order from which a card is a big one
 local BANNER = 160
 local SECTION = 40 -- at least this much of the list goes to a heading
+local ROBUX, AUTO = 78, 62 -- widths of the smaller buttons beside the price; all else in the row is the price's
 local GOAL_REACH = 4 -- a goal may cost this many times what the player holds
 
 local function codes(ctx: Window.Context)
@@ -446,9 +447,12 @@ local function promises(ctx: Window.Context, height: number, parent: Instance)
 
 	local here: Types.BuildingDef? = nil
 	local rarity: string? = nil
+	local forager = false -- it tells of the better forager
 	local promise, promiseText = half(0, "gift", function()
 		if here then
 			ctx.select(tabOf(here))
+		elseif forager then
+			Bridge.toast:Fire("info", "A forager better than yours is sure to come. Keep your Sugar for it!")
 		elseif rarity then
 			Bridge.toast:Fire(
 				"info",
@@ -473,9 +477,14 @@ local function promises(ctx: Window.Context, height: number, parent: Instance)
 			rank -= if due then 0 else 1
 		end
 		rarity = if due then Rarity.order[rank] else nil
-		promise.Visible = rarity ~= nil
-		if rarity and due then
-			here = onShelf(rank)
+		here = if rarity then onShelf(rank) else nil
+		local better = if here then nil else Stock.betterDue(me)
+		forager = better ~= nil and (due == nil or better <= due)
+		promise.Visible = rarity ~= nil or forager
+		if forager and better then
+			promise.BackgroundColor3 = Ui.shade(Theme.tones.leaf.face, -0.45)
+			promiseText.Text = `Better forager in {Format.time(Stock.wait(me, better, now))}`
+		elseif rarity and due then
 			promise.BackgroundColor3 = Ui.shade(Cards.tint(if here then here.rarity else rarity), -0.45)
 			promiseText.Text = if here
 				then `{here.rarity} is here now!`
@@ -604,7 +613,7 @@ local function department(ctx: Window.Context)
 		local coin = Icons.at("sugar", 34)
 		local buyButton = Ui.button(price(def), "leaf", {
 			LayoutOrder = 1,
-			Size = UDim2.new(1, if product then -92 else 0, 1, 0),
+			Size = UDim2.new(1, if product then -ROBUX - 6 else 0, 1, 0),
 			TextSize = 28,
 			Parent = card.footer,
 		}, function(button)
@@ -636,20 +645,28 @@ local function department(ctx: Window.Context)
 		if product then
 			robux = Store.buildingButton(def, product, {
 				LayoutOrder = 2,
-				Size = UDim2.new(0, 86, 1, 0),
+				Size = UDim2.new(0, ROBUX, 1, 0),
 				TextSize = 26,
 				Parent = card.footer,
 			})
 		end
 		local auto: Ui.Button? = nil
 		if State.me.research.done.auto_buy then
-			buyButton.root.Size = UDim2.new(1, if product then -174 else -82, 1, 0)
-			auto = Ui.button("Auto", "bark", {
-				LayoutOrder = 3,
-				Size = UDim2.new(0, 76, 1, 0),
-				TextSize = 21,
-				Parent = card.footer,
-			}, function(button)
+			local place: Ui.Props
+			if wide then -- the row is only half a card there: it goes on the picture, or the price would be a sliver
+				place = {
+					AnchorPoint = Vector2.new(0, 1),
+					Position = UDim2.new(0, 15, 1, -15),
+					Size = UDim2.fromOffset(84, if View.compact then View.touch else 42),
+					ZIndex = 7,
+					Parent = card.root,
+				}
+			else
+				buyButton.root.Size = UDim2.new(1, -AUTO - 6 - (if product then ROBUX + 6 else 0), 1, 0)
+				place = { LayoutOrder = 3, Size = UDim2.new(0, AUTO, 1, 0), Parent = card.footer }
+			end
+			place.Name, place.TextSize = "Auto", 21
+			auto = Ui.button("Auto", "bark", place, function(button)
 				Actions.send(
 					button,
 					nil,
@@ -659,8 +676,12 @@ local function department(ctx: Window.Context)
 				)
 			end)
 		end
-		-- with Auto and a Robux price beside it there is only room for the price
-		local short: ((number?) -> ())? = if auto and product then nil else Cards.short(buyButton)
+		-- on a phone a Robux price beside it, in half a card or with Auto, leaves only room for the price
+		local short: ((number?) -> ())? = if View.compact
+				and product
+				and (auto or wide)
+			then nil
+			else Cards.short(buyButton)
 		card.root.Parent = grid
 		return function()
 			local me = State.me
@@ -722,6 +743,7 @@ local function department(ctx: Window.Context)
 				robux.setEnabled(not locked and not full) -- sold out does not matter to it
 			end
 			if auto then
+				auto.root.Visible = not (wide and locked) -- the name of the skill stands there
 				auto.setTone(if me.settings["autobuy:" .. def.id] == true then "plum" else "bark")
 			end
 		end

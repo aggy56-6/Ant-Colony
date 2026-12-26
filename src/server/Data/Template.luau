@@ -119,6 +119,12 @@ local migrations: { [number]: (any) -> () } = {
 			end
 		end
 	end,
+	-- Every copy that was finished once stands at once from then on, not only permanent ones.
+	[3] = function(saved)
+		if saved.dug then
+			Permanent.countOrdinary(saved)
+		end
+	end,
 }
 
 -- Keys that hold a fixed set of fields. The others are open-ended maps and lists, where a missing entry means "none".

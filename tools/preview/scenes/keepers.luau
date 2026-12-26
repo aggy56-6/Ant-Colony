@@ -1,5 +1,5 @@
 -- The keepers of the Market Log, posed by the client's own code. Arguments: <what> [frames] [from] [to]
--- Snail, Beetle, Queen or Moth: a strip of idle moments, seconds <from> to <to>; "hello": all four through a greeting;
+-- Snail, Beetle, Queen, Moth or Mantis: a strip of idle moments, seconds <from> to <to>; "hello": all five through a greeting;
 -- "in" / "out": the moth's flight on its pad; "stage": the whole market with the moth <from> seconds into its arrival;
 -- "path": the way in as a string of moths. Strips: render with --cols <frames> --view -0.5,0.3,-1.
 return function(h, env, what, frames, from, to)
@@ -14,6 +14,17 @@ return function(h, env, what, frames, from, to)
 	local out = {}
 	local function time(i)
 		return first + (last - first) * (i - 1) / math.max(1, n - 1)
+	end
+	-- the market, and in it the pass booth's keeper
+	local function stalls()
+		local market = World.market()
+		local folder = g.Instance.new("Folder")
+		World.booth(folder)
+		folder.Passes.Parent = market
+		for _, child in market.Passes:GetChildren() do
+			child.Parent = market
+		end
+		return market
 	end
 	local function pose(market, name, t, hello, phase)
 		local rig = Rig.new(market[name])
@@ -35,7 +46,7 @@ return function(h, env, what, frames, from, to)
 				if
 					own
 					or (
-						at.Y < (if name == "Moth" then 30 else 13)
+						at.Y < (if name == "Moth" then 30 elseif name == "Mantis" then 40 else 13)
 						and size < 30
 						and math.abs(at.X) < reach
 						and math.abs(at.Z) < reach
@@ -50,9 +61,9 @@ return function(h, env, what, frames, from, to)
 		table.insert(out, { label, shot })
 	end
 	if what == "hello" then
-		for _, name in { "Snail", "Beetle", "Queen", "Moth" } do
+		for _, name in { "Snail", "Beetle", "Queen", "Moth", "Mantis" } do
 			for i = 1, n do
-				local market = World.market()
+				local market = stalls()
 				pose(market, name, 1 + i * 0.4, (i - 0.5) / n)
 				cut(market, name, 13, `{name} {i}`)
 			end
@@ -81,7 +92,7 @@ return function(h, env, what, frames, from, to)
 		table.insert(out, { "market", market })
 	else
 		for i = 1, n do
-			local market = World.market()
+			local market = stalls()
 			pose(market, what, time(i))
 			cut(market, what, 13, string.format("%s %.2f", what, time(i)))
 		end

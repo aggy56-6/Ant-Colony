@@ -29,6 +29,8 @@ function Words.steps(shared, Facts)
 				jobs = 0,
 			},
 			research = { done = {} },
+			trial = { score = 0 },
+			minigames = { best = {} },
 			shop = {
 				items = {
 					{ id = "crumb_pile", stock = 1 },

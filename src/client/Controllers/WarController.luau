@@ -143,7 +143,9 @@ local function think()
 	Calm.guided = true
 	if beaten then
 		wave, beaten, Calm.beaten = nil, nil, false
+		Calm.asking = true
 		ask(news.place)
+		Calm.asking = false
 	else
 		wave = nil
 		note(WarLessons.WAVE)

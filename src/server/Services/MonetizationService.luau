@@ -174,7 +174,7 @@ end
 local function grant(colony: Colony, product: Shop.Product)
 	local g = product.grant
 	local name, given = product.name, true
-	colony:give("sugar", Economy.packSugar(colony.data, g.sugar, g.hours), "robux")
+	colony:give("sugar", Economy.paidSugar(colony.data, g, Clock.now()), "robux")
 	colony:give("amber", g.amber or 0, "robux")
 	for id, count in g.buildings or {} :: { [string]: number } do
 		BuildingService.addItem(colony, id, count, true)

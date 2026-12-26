@@ -6,7 +6,7 @@ local Ids = require(script.Parent.ProductIds)
 
 export type Grant = {
 	sugar: number?, -- the least it gives
-	hours: number?, -- or this many hours of the colony's own earnings, when that is more
+	hours: number?, -- or this many hours of the colony's own earnings without bought boosts, when that is more
 	amber: number?,
 	buildings: { [string]: number }?,
 	boosts: { [string]: number }?, -- boost key -> seconds
@@ -165,7 +165,7 @@ local products: { Product } = {
 		desc = "Room for 45 more workers, dug at double speed for an hour.",
 		grant = {
 			sugar = 15000,
-			hours = 1.5,
+			hours = 1,
 			amber = 20,
 			buildings = { clay_flats = 1 },
 			boosts = { dig = 3600 },
@@ -180,7 +180,7 @@ local products: { Product } = {
 		desc = "Four fuzzy Bumblebees, and three hours of every boost.",
 		grant = {
 			sugar = 100000,
-			hours = 6,
+			hours = 4,
 			amber = 200,
 			buildings = { bumble_burrow = 1 },
 			boosts = { sugar = 10800, speed = 10800, dig = 10800 },
@@ -265,7 +265,7 @@ local products: { Product } = {
 		name = "Sugar Pinch",
 		group = "sugar",
 		desc = "",
-		grant = { sugar = 2500, hours = 0.5 },
+		grant = { sugar = 2500, hours = 0.3 },
 	},
 	{
 		key = "sugar_2",
@@ -274,7 +274,7 @@ local products: { Product } = {
 		name = "Sugar Pouch",
 		group = "sugar",
 		desc = "",
-		grant = { sugar = 6000, hours = 1.25 },
+		grant = { sugar = 6000, hours = 0.6 },
 	},
 	{
 		key = "sugar_3",
@@ -283,7 +283,7 @@ local products: { Product } = {
 		name = "Sugar Sack",
 		group = "sugar",
 		desc = "",
-		grant = { sugar = 20000, hours = 4 },
+		grant = { sugar = 20000, hours = 1.75 },
 	},
 	{
 		key = "sugar_4",
@@ -292,7 +292,7 @@ local products: { Product } = {
 		name = "Sugar Barrel",
 		group = "sugar",
 		desc = "",
-		grant = { sugar = 60000, hours = 12 },
+		grant = { sugar = 60000, hours = 4.5 },
 	},
 	{
 		key = "sugar_5",
@@ -301,7 +301,7 @@ local products: { Product } = {
 		name = "Sugar Mountain",
 		group = "sugar",
 		desc = "",
-		grant = { sugar = 200000, hours = 36 },
+		grant = { sugar = 200000, hours = 12 },
 	},
 	{
 		key = "amber_15",
