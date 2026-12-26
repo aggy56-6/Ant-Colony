@@ -168,7 +168,7 @@ local function news(key: string, g: Group, count: number): string
 	local foes =
 		enemies(if there and target then target.position else g.middle, if there then radius else CLOSE)
 	if foes > 0 and g.away then
-		local wild = land ~= nil and land.owner == nil and not (target and target.homeSlot)
+		local wild = land ~= nil and land.owner == nil and def ~= nil and def.kind ~= "Home"
 		return `Fighting! {some(count, "soldier", "soldiers")} left, {if wild
 			then some(foes, "bug", "bugs")
 			else some(foes, "enemy", "enemies")}`
