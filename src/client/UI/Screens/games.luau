@@ -1,6 +1,6 @@
 --!strict
--- The Ant Games: what one can play at the mound, a big card for each game. The first is for whoever has a queen; of the
--- other three one picks one, and then all three rest. Until there is enough Power for them, how far one is stands over them all.
+-- The Ant Games: what one can play at the mound, a card for each game. The large one is the challenge for whoever has a
+-- queen. The other three lie on one tray, because they share a rest: its head says so and holds their one timer. Until there is enough Power for them, how far one is stands over them all.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -10,6 +10,7 @@ local Client = UI.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Minigames = require(Shared.Config.Minigames)
+local Trial = require(Shared.Config.Trial)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Art = require(UI.Art)
@@ -26,6 +27,9 @@ local Window = require(UI.Window)
 local GAP = 10
 local GOAL = 100 -- height of what is said about Power
 local EDGE = 16
+local HEAD = 48 -- of the tray, and the ribbon of the large card
+local TRAY = 10 -- its rim round the cards
+local LARGE = 1.36 -- times as wide as one of the three
 local INKS =
 	{ last_ant = "Legendary", ant_race = "Titan", leaf_catch = "Uncommon", tunnel_dash = "Divine" } :: {
 		[string]: string,
@@ -88,29 +92,65 @@ end
 
 local function build(ctx: Window.Context)
 	local shut = not Minigames.unlocked(State.me)
-	local top = if shut then GOAL + 14 else 40
-	local count = #Minigames.games
-	local width = math.floor((ctx.width - 4 - GAP * (count - 1)) / count)
-	local height = ctx.height - top - 8
-	local function heading(text: string, x: number, span: number)
-		Ui.fit(text, 25, {
-			Position = UDim2.fromOffset(x, 0),
-			Size = UDim2.fromOffset(span, 32),
-			Parent = ctx.body,
-		})
-	end
+	local top = if shut then GOAL + 14 else 0
+	local count = #Minigames.games - 1
+	local tall = ctx.height - top - 8
+	local width = math.floor((ctx.width - 4 - GAP * 2 - TRAY * 2 - GAP * (count - 1)) / (count + LARGE))
+	local large = math.floor(width * LARGE)
+	local trayX = 2 + large + GAP * 2
+	local trayWidth = width * count + GAP * (count - 1) + TRAY * 2
 	if shut then
 		goal(ctx)
-	else
-		heading("For queens", 4, width)
-		heading("Pick one of three! Then they rest.", 4 + width + GAP, ctx.width - width - GAP - 12)
+	end
+	local tray = Ui.frame({
+		Name = "Tray",
+		Position = UDim2.fromOffset(trayX, top),
+		Size = UDim2.fromOffset(trayWidth, tall),
+		Parent = ctx.body,
+	}, {
+		Ui.slab(Theme.ink, 8),
+		Ui.slab(Theme.tones.dew.face:Lerp(Theme.ink, 0.25), 8, { Size = UDim2.new(1, -16, 1, -22) }),
+	})
+	Icons.at("gift", 38, { Position = UDim2.fromOffset(TRAY + 2, 5), ZIndex = 3, Parent = tray })
+	local rule = Ui.fit("Pick 1 of 3, then all 3 rest", 27, {
+		Name = "Rule3",
+		Position = UDim2.fromOffset(TRAY + 48, 5),
+		Size = UDim2.new(1, -TRAY * 2 - 52, 0, 38),
+		TextColor3 = Theme.light,
+		ZIndex = 3,
+		Parent = tray,
+	})
+	if not shut then
+		local rest = Ui.bar(Theme.clay, {
+			Name = "Rest",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -TRAY, 0, 8),
+			Size = UDim2.new(0.5, -TRAY, 0, 32),
+			ZIndex = 3,
+		}, 23)
+		rest.root.Parent = tray
+		local shared = Minigames.games[2]
+		ctx.tick(function()
+			local wait = Minigames.readyAt(State.me.minigames.ready, shared.id) - Clock.now()
+			local resting = wait > 0
+			rest.root.Visible = resting
+			rule.Size = UDim2.new(if resting then 0.5 else 1, -TRAY - 56, 0, 38)
+			if resting then
+				rest.set(1 - math.clamp(wait / shared.cooldown, 0, 1), `All 3 ready in {Format.time(wait)}`)
+			end
+		end)
 	end
 	local first: Ui.Button? = nil
 	for i, game in Minigames.games do
 		local locked = Minigames.locked(game, State.me.queens.owned)
+		local big = i == 1
+		local width = if big then large else width
+		local height = if big then tall else tall - HEAD - TRAY - 6
 		local label = Art.label(INKS[game.id] or "Common", {
 			Name = game.id,
-			Position = UDim2.fromOffset(2 + (i - 1) * (width + GAP), top),
+			Position = if big
+				then UDim2.fromOffset(2, top)
+				else UDim2.fromOffset(trayX + TRAY + (i - 2) * (width + GAP), top + HEAD),
 			Size = UDim2.fromOffset(width, height),
 			Parent = ctx.body,
 		})
@@ -121,8 +161,10 @@ local function build(ctx: Window.Context)
 			what = halves(what)
 		end
 		-- name, what one does, the prize, the record, the button; no record before the first run
-		local below = 46 + words + 8 + 32 + (if shut then 0 else 27 + View.touch + 10)
+		local prize = if big then 44 else 32
+		local below = 46 + words + 8 + prize + (if shut then 0 else 27 + View.touch + 10)
 		local tall = height - EDGE * 2 - below
+		local text = if big then 30 else 22
 		local print = Art.print(INKS[game.id] or "Common", inner, tall, math.floor(tall * 0.2), {
 			Position = UDim2.fromOffset(EDGE, EDGE),
 			ZIndex = 2,
@@ -136,6 +178,23 @@ local function build(ctx: Window.Context)
 			ZIndex = 3,
 			Parent = card,
 		})
+		if big then
+			local ribbon = Ui.frame({
+				Name = "Ribbon",
+				Position = UDim2.fromOffset(EDGE - 8, EDGE + 8),
+				Size = UDim2.fromOffset(math.min(inner, 232), 38),
+				ZIndex = 5,
+				Parent = card,
+			}, { Ui.slab(Theme.labelRed, 5) })
+			Icons.at("trophy", 28, { Position = UDim2.fromOffset(8, 5), ZIndex = 6, Parent = ribbon })
+			Ui.fit("Big challenge", 26, {
+				Position = UDim2.fromOffset(42, 3),
+				Size = UDim2.new(1, -50, 1, -6),
+				TextColor3 = Theme.light,
+				ZIndex = 6,
+				Parent = ribbon,
+			})
+		end
 		local y = EDGE + tall + 9
 		Art.name(game.name, 29, inner, ink, label.tint, {
 			Position = UDim2.fromOffset(EDGE, y),
@@ -157,15 +216,15 @@ local function build(ctx: Window.Context)
 			Parent = card,
 		})
 		local amber = game.reward == "amber"
-		Icons.at(if amber then "amber" else "gift", 28, {
+		Icons.at(if amber then "amber" else "gift", prize - 4, {
 			Position = UDim2.fromOffset(EDGE, y + 5),
 			ZIndex = 4,
 			Parent = card,
 		})
-		Ui.fit(if amber then "Win Amber" else "Spin for a prize", 22, {
+		Ui.fit(if amber then `Up to {Trial.amber(1000, 1)} Amber` else "Spin for a prize", text, {
 			Name = "Prize",
-			Position = UDim2.fromOffset(EDGE + 36, y + 5),
-			Size = UDim2.fromOffset(inner - 36, 28),
+			Position = UDim2.fromOffset(EDGE + prize + 4, y + 5),
+			Size = UDim2.fromOffset(inner - prize - 4, prize - 4),
 			TextColor3 = ink,
 			ZIndex = 4,
 			Parent = card,
@@ -176,7 +235,7 @@ local function build(ctx: Window.Context)
 				else State.me.minigames.best[game.id] or 0
 			Ui.fit(if best > 0 then `Your best: {Format.commas(best)}` else "New for you!", 20, {
 				Name = "Best",
-				Position = UDim2.fromOffset(EDGE, y + 34),
+				Position = UDim2.fromOffset(EDGE, y + prize + 2),
 				Size = UDim2.fromOffset(inner, 25),
 				TextColor3 = Theme.labelRed,
 				ZIndex = 4,
@@ -236,7 +295,8 @@ local function build(ctx: Window.Context)
 				ready = now
 				button.setEnabled(now)
 			end
-			button.setText(if now then "Play" else `Ready in {Format.time(wait)}`)
+			-- the three have their timer over them
+			button.setText(if now then "Play" elseif big then `Ready in {Format.time(wait)}` else "Resting")
 		end)
 		if ready and not first then
 			first = button
