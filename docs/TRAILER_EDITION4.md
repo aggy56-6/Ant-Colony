@@ -1,8 +1,8 @@
 # Trailer, fourth edition
 
-Filmed and cut on December 26, 2026, on the game of PR 17 (`13e8a04`). PR 18 is merged into this branch up to `3920dc8`: nothing
-in it is seen in the film but the 10 Amber for "Learn a skill" (5 in the takes). Its changes to the tunnel game were not in it
-yet; once they are, film `dash` and `tall:dash` again. The third edition
+Filmed and cut on December 26, 2026, on the game of PR 17 (`13e8a04`). PR 18 is merged into this branch up to
+`d27528b`, and what it changes was filmed again: every shot with the main screen as cards, the skill tree and the digging of
+Tunnel Dash. The takes from before are in `slow_pr17`. The third edition
 (`TRAILER_DESKTOP_HANDOFF.md`) stays online until the owner uploads this one. Setup and filming are as described there.
 
 ## Settled with the owner

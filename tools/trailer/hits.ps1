@@ -1,6 +1,6 @@
 # What is heard when: read by cut.ps1, which has $at (the start of every clip), $STRIKE and $SMASH.
 # Effect, when, volume, side (-1 left to 1 right), seconds it swells and fades. The effect is a file in sounds, or one of the
-# game's own.
+# game's own. burrow is the game's too, cut from effects_tunnel.
 # Made with ElevenLabs for the fourth edition: sun, press, spell, shatter, gold, count, rare.
 $hits = @(
 	@('feet', 0.0, 0.5), @('riser', 0.1, 0.4), @('sun', 0.62, 0.9), @('whoosh', 0.86, 0.7), @('whoosh', ($at.build - 0.28), 1),
@@ -19,7 +19,7 @@ $hits = @(
 	@('flag', ($at.flag + 0.02), 0.7), @('capture', ($at.flag + 0.05), 0.9), @('cloth', ($at.market - 0.22), 1),
 	@('travel', $at.market, 0.7), @('coin', ($at.market + 1.0), 0.6, 0.5), @('purchase', ($at.market + 1.3), 0.5), @('fall', ($at.race - 0.62), 0.7), @('whoosh', ($at.race - 0.2), 0.8),
 	@('go', $at.race, 0.9), @('jump', ($at.race + 0.1), 0.9), @('zoom', ($at.race + 0.35), 0.7),
-	@('zoom', ($at.dash + 0.02), 0.9), @('jump', ($at.dash + 0.4), 0.9),
+	@('zoom', ($at.dash + 0.02), 0.6), @('burrow', $at.dash, 1.1), @('burrow', ($at.dash + 0.2), 1.0, -0.2), @('burrow', ($at.dash + 0.4), 1.1, 0.2), @('burrow', ($at.dash + 0.6), 1.0),
 	@('boom', $at.arena, 0.6), @('crowd', $at.arena, 0.6), @('battle', ($at.arena + 0.05), 0.55), @('bolt', ($at.trial + 0.0), 0.55), @('whoosh', ($at.trial + 0.6), 0.8),
 	@('splat', ($at.arena + 0.5), 0.7, 0.4), @('zap', ($at.trial + 0.5), 0.6, -0.4),
 	@('weather', $at.boss, 0.7), @('roar', ($at.boss + 0.1), 1), @('stomp', ($at.boss + 0.28), 1), @('stomp', ($at.boss + 0.64), 1, -0.3), @('battle', ($at.boss + 0.32), 0.45),

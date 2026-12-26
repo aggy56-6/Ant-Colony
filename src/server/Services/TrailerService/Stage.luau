@@ -272,7 +272,10 @@ local scenes: { [string]: Scene } = {
 	arena = { length = 3.4, setup = day },
 	collect = {
 		length = 2.6,
-		setup = day,
+		setup = function(colony)
+			day()
+			muster({ colony }) -- or the Attack button is still grey
+		end,
 		before = function(colony)
 			fill(colony)
 			stand(colony, CFrame.new(-38, 4, -84) * CFrame.Angles(0, math.pi, 0))

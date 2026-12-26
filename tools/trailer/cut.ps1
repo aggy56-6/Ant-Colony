@@ -180,7 +180,7 @@ foreach ($s in $todo) {
 	$filter = "setpts=$pace,$blur,tpad=stop_mode=clone:stop_duration=2,trim=end_frame=$n,setpts=PTS-STARTPTS,$look,setsar=1"
 	$look = '-vf', "`"$filter`""
 	if ($Tall -and $s -eq 'attack') { # the vertical film has no room for the game's buttons: the one that counts is taken from the wide take
-		$look = '-ss', $late, '-i', "`"$Clips\attack.mp4`"", '-filter_complex', "`"[0]$filter[a];[1]$filter,crop=316:100:1140:972,scale=916:-2:flags=lanczos[b];[a][b]overlay=(W-w)/2:H*0.7`""
+		$look = '-ss', $late, '-i', "`"$Clips\attack.mp4`"", '-filter_complex', "`"[0]$filter[a];[1]$filter,crop=306:114:1038:962,scale=916:-2:flags=lanczos[b];[a][b]overlay=(W-w)/2:H*0.7`""
 	}
 	$job = Start-Process ffmpeg -ArgumentList (@('-v', 'error', '-y', '-ss', $late, '-i', "`"$file`"") + $look + @('-an') + $code + "`"$work\$s.mp4`"") -PassThru -NoNewWindow
 	$null = $job.Handle # keeps the exit code readable
