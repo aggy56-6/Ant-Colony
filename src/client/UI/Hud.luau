@@ -522,7 +522,7 @@ function Hud.mount(layer: Instance): Hud
 	ranking.root.Parent = root
 	-- twenty buttons at once would bury the first goal
 	local LATER: { [string]: number } = {
-		research = 10,
+		research = 9,
 		index = 10,
 		prestige = 10, -- what it is all for
 		queens = 11,

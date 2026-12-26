@@ -668,10 +668,9 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 		crew += count
 	end
 	local step = dt / state.kind.captureTime * flagSpeed(leader, crew)
-	local newcomer = if state.wild and state.def.kind == "TwigCamp"
-		then ColonyService.resident(leader)
-		else nil
-	if newcomer and not newcomer.wild and (newcomer.data.stats.capture or 0) == 0 then
+	local colony = if state.wild and state.def.kind == "TwigCamp" then ColonyService.resident(leader) else nil
+	local newcomer = colony ~= nil and not colony.wild and (colony.data.stats.capture or 0) == 0
+	if newcomer then
 		step *= Territories.FIRST_FLAG
 	end
 	local pub = state.pub
@@ -706,7 +705,12 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 	local waves = #state.kind.reinforcements
 	if pub.progress >= 1 then
 		finish(state, leader)
-	elseif state.wild and state.wave < waves and pub.progress >= (state.wave + 1) / (waves + 1) then
+	elseif
+		state.wild
+		and not newcomer
+		and state.wave < waves
+		and pub.progress >= (state.wave + 1) / (waves + 1)
+	then
 		reinforce(state, leader)
 	end
 end

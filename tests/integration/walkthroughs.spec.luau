@@ -122,7 +122,11 @@ return {
 		t.ok(data.research.done.royal_court)
 		t.ok(next(data.queens.owned), "she came")
 		t.eq(#data.queens.equipped, 1, "and wears the crown")
-		t.eq(data.amber, 0, "for free")
+		t.eq(
+			data.amber,
+			h:shared("Config/Goals").byId.learn_1.amber,
+			"for free: only the goal of a first skill has paid"
+		)
 		t.ok(data.claims.queens_court)
 		h:advance(200)
 		t.eq(card(w), nil, "and then there is peace")

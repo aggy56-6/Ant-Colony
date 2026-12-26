@@ -932,8 +932,10 @@ return {
 			local w = boot({ viewport = size })
 			local h, View = w.h, w.client("UI/View")
 			local goal = w.gui.Hud.Root.Hud.Goal
-			local first = h:shared("Config/Goals").list[1]
+			local first = h:shared("Config/Goals").byId.foragers_4 -- one that counts
 			w.colony:set({ "stats", "power" }, 150) -- the next one is still to be reached
+			w.colony:set({ "claims", "goal_learn_1" }, true)
+			h:advance(0.5)
 			local function pile(i)
 				w.colony:set({ "buildings", "g" .. i }, {
 					id = "crumb_pile",
@@ -984,9 +986,9 @@ return {
 				t.eq(w.colony.data.amber, before + first.amber, "it comes by itself, once")
 			end
 			h:advance(0.5)
-			t.ok(w.has("Hud", h:shared("Config/Goals").list[2].text), "a look at the next one")
+			t.ok(w.has("Hud", h:shared("Config/Goals").byId.power.text), "a look at the next one")
 			h:advance(5)
-			t.ok(not w.has("Hud", h:shared("Config/Goals").list[2].text), "then small again")
+			t.ok(not w.has("Hud", h:shared("Config/Goals").byId.power.text), "then small again")
 			t.ok(goal.Visible and w.colony.data.settings.goalSmall)
 			h:assertClean()
 		end

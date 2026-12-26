@@ -162,9 +162,9 @@ return {
 		local Facts, me = setup()
 		me.stats.play = 200
 		t.eq(Facts.met(me), 9)
-		me.claims.goal_foragers_4 = true
-		t.eq(Facts.met(me), 10)
 		me.claims.goal_learn_1 = true
+		t.eq(Facts.met(me), 10)
+		me.claims.goal_foragers_4 = true
 		t.eq(Facts.met(me), 11)
 		me.claims = {}
 		me.stats.play = 600

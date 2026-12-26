@@ -4,7 +4,7 @@ import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { C, ant as shade, antFace, close, cutText, icon as flat, LEAF, light, poly, reseed, ridge, root as rootlet, textW } from "../drafts/kit.mjs";
+import { C, ant as shade, antFace, close, cutText, icon as flat, LEAF, light, line, poly, reseed, ridge, root as rootlet, slab, textW } from "../drafts/kit.mjs";
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../../.."), require = createRequire(import.meta.url), out = join(root, `docs/thumbnails/round-${round}`);
 let chromium;
 for (const p of ["playwright", "/opt/node22/lib/node_modules/playwright"]) try { ({ chromium } = require(p)); break; } catch {}
@@ -44,7 +44,34 @@ const sun = (x, y, r, bands = C.glow, grow) => svg(light(0, 0, 1920, 1080, x, y,
 const cutting = (str, x, y, h, o = {}) => cutText(str, x, y, h, { lip: C.clay, lipH: h * .13, edge: C.ink, edgeW: h * .11, tilt: 4, align: "c", ...o });
 const dark = (from, rough, slope = 0, color = C.ink) => poly(close(ridge(-20, 1960, from, { steps: 9, rough, slope }), 1100), color);
 const slash = (d, w = 26) => `<path d="${d}" stroke="${C.ink}" stroke-width="${w}" fill="none"/>`;
+// round 7: an arrow cut from the same board as the letters. pts: where it bends; it ends in the head
+const cutArrow = (pts, w, fill = C.glow[5], lip = C.rust) => { const [a, b] = pts.slice(-2), k = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / k, (b[1] - a[1]) / k], at = (f, s) => [b[0] + u[0] * f * w - u[1] * s * w, b[1] + u[1] * f * w + u[0] * s * w];
+  const d = `M${pts.map(p => p.join()).join("L")}`, draw = (c, o) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w + o}" stroke-linejoin="miter"/>` + poly([at(-.25, -1.25), at(1.5, .06), at(-.2, 1.2)], c, o ? `stroke="${c}" stroke-width="${o}" stroke-linejoin="miter" stroke-miterlimit="3"` : "");
+  return `<g transform="translate(0 ${w * .1})">${draw(C.ink, w * .62)}</g><g transform="translate(0 ${w * .2})">${draw(lip, 0)}</g>${draw(fill, 0)}`; };
+// the bar over a place that changes hands, in the look of the game's cards: how much of it is taken
+const captureBar = (x, y, w, h, part, mine, foe) => { const flag = (fx, c, l) => line([[fx, y - 26], [fx, y + h + 22]], C.ink, 26) + line([[fx, y - 18], [fx, y + h + 14]], "#a9713f", 12) + poly([[fx + 6, y - 20], [fx + 74, y - 12], [fx + 62, y + 14], [fx + 76, y + 40], [fx + 6, y + 36]], c, `stroke="${C.ink}" stroke-width="14" paint-order="stroke"`) + poly([[fx + 6, y - 20], [fx + 24, y - 18], [fx + 24, y + 37], [fx + 6, y + 36]], l);
+  return slab(x, y, w, h, { fill: C.ink, lip: C.glow[4], lipH: 12, edge: C.ink, edgeW: 9, cut: 12, wob: 3 }) + slab(x + 14, y + 13, (w - 28) * part, h - 26, { fill: mine, cut: 4, wob: 2 }) + slab(x + 14 + (w - 28) * part + 7, y + 13, (w - 28) * (1 - part) - 7, h - 26, { fill: foe, cut: 4, wob: 2 }) + flag(x - 92, mine, "#0f4fb8") + flag(x + w + 26, foe, "#a51414"); };
+// a ragged edge of earth where the ground meets the sky
+const horizon = (top, low, color = C.ink, back = C.rim) => (poly(close(ridge(-20, 1960, top, { steps: 12, rough: 20 }), low), back) + poly(ridge(-20, 1960, top + 30, { steps: 14, rough: 12 }).concat(ridge(-20, 1960, low, { steps: 16, rough: 7 }).reverse()), color));
+const rate = (str, x, y, h, o) => { const all = textW(str + "S", h) - h * .18, w = textW(str, h) + h * .1; return cutting(str, x - all / 2, y, h, { ...o, align: "l" }) + cutting("S", x - all / 2 + w, y + h * .27, h * .73, { ...o, align: "l", lipH: h * .13, edgeW: h * .11 }); };
+// where two blows meet: splinters of light flying up
+const sparks = (x, y) => [[-52, 40, 120, 9], [-20, 60, 175, 12], [8, 50, 215, 13], [38, 60, 150, 10]].map(([a, from, to, w]) => { const t = a * Math.PI / 180, at = (f, q) => [x + Math.sin(t) * f + Math.cos(t) * q, y - Math.cos(t) * f + Math.sin(t) * q];
+  return poly([at(from, -w * .3), at(to * .8, -w), at(to, 0), at(to * .8, w), at(from, w * .3)], C.light, `stroke="${C.ink}" stroke-width="13" paint-order="stroke" stroke-linejoin="miter"`); }).join("");
+// the colony on its hill. hills: colour, height and roughness of each ridge behind it, the last one is the land it stands on
+const SKY = ["#2f93dc", "#4ba5e4", "#6cb8eb", "#93cdf2", "#bce1f7", "#e6f5f6"];
+const KEY = `<svg width="0" height="0"><filter id="key" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 14 -14 0 0 -.4"/></filter></svg>`; // leaves the lawn out of a picture
+const ridges = hills => hills.map(([c, top, rough]) => poly(close(ridge(-20, 1960, top, { steps: 11, rough }), 1100), c)).join("");
+const grow = (behind, hills, ground) => { reseed(19); return behind + svg(ridges(hills)) + clipped("0 440px,1920px 440px,1920px 1080px,0 1080px", ground) + pic("city.back") + pic("city.royal", halo("#ffe9b2", 14)) + pic("city.army") + pic("city.hero", halo("#ffe9b2", 12))
+  + svg(cutting("GROW YOUR", 1335, 665, 104) + cutting("COLONY!", 1335, 805, 178, { fill: "#ffc94a" })); };
 const all = {
+  "r7-1-common-to-titan": [1920, 1080, () => { reseed(41); return sun(1480, 360, 330) + svg(rootlet(120, -10, 210, C.ink) + rootlet(230, -10, 120, C.ink) + poly(close(ridge(-20, 1960, 890, { steps: 13, rough: 26 }), 1100), C.rim)) + pic("climb.titan", halo("#ffe9b2", 14)) + pic("climb.steps") + pic("climb.cast", halo("#ffe9b2", 7))
+      + svg(dark(975, 12) + cutting("COMMON", 385, 480, 122, { fill: "#dfe6ea", lip: "#7d8a93" }) + cutArrow([[765, 565], [930, 548], [1090, 445]], 50, C.light, C.clay) + cutting("TITAN", 680, 65, 250, { fill: "#4be8cb", lip: "#0d7768" })); }],
+  "r7-2-grow": [1920, 1080, () => grow(sun(985, 370, 270, SKY), [["#7fb8a0", 335, 26], ["#5f9f5a", 385, 20], ["#4c8f35", 425, 10]], pic("city.ground", "filter:saturate(.82) brightness(.97)"))],
+  "r7-2-grow-earth": [1920, 1080, () => grow(sun(985, 370, 270), [["#c8743c", 345, 26], ["#b5602f", 395, 18], ["#dc9150", 440, 9]], KEY + pic("city.ground", "filter:url(#key)"))],
+  "r7-3-poor-to-rich": [1920, 1080, () => { reseed(29); return sun(1340, 420, 330, SKY) + svg(ridges([["#7fb8a0", 600, 26], ["#5f9f5a", 655, 18], ["#4c8f35", 700, 9]])) + clipped("0 715px,1920px 715px,1920px 1080px,0 1080px", pic("hive.ground", "filter:saturate(.82) brightness(.97)")) + pic("hive.back") + pic("hive.royal", halo("#ffe9b2", 20)) + pic("hive.army") + pic("hive.hero", halo("#ffe9b2", 13))
+      + clipped("0 0,760px 0,600px 1080px,0 1080px", sun(350, 520, 210, C.moon, .5) + pic("poor.ground") + svg(horizon(520, 580, "#0c1313", "#263c38")) + pic("poor.hero", halo("#f6ecbe", 8))) + svg(slash("M762,-20 L602,1100", 30) + rate("+2/", 340, 70, 180, { fill: "#f6ecbe", lip: "#688770" }) + rate("+4.16B/", 1330, 60, 196, { fill: "#a6dc4c", lip: "#3f6d24" }) + cutArrow([[430, 420], [560, 340], [735, 372]], 44, "#f0512c", "#8c2412")); }],
+  "r7-4-attack": [1920, 1080, () => { reseed(53); return pic("siege") + pic("siege.flag") + pic("siege.lead", halo("#ffe9b2", 9)) + pic("siege.bars")
+      + svg(sparks(1190, 590) + cutting("ATTACK!", 510, 55, 170) + captureBar(165, 300, 525, 62, .42, "#1f7bff", "#eb2a22")); }],
   "r6-1-ant-army": [1920, 1080, () => { reseed(11); return sun(1250, 400, 300) + svg(poly(close(ridge(-20, 1960, 325, { steps: 12, rough: 24 }), 700), C.rim)) + pic("legion.ground") + svg(poly(close(ridge(-20, 1960, 350, { steps: 14, rough: 14 }), 415), C.ink)) + pic("legion.army") + pic("legion.hero", halo("#ffe9b2", 14))
       + svg(cutting("ANT ARMY", 960, 48, 215)); }],
   "r6-2-tiny-to-huge": [1920, 1080, () => { reseed(23); const left = "0 0,700px 0,560px 1080px,0 1080px";
@@ -110,5 +137,5 @@ const wide = have.filter(([n]) => !n.includes("icon")), icons = have.filter(([n]
 const im = (n, w, r = 8) => `<img src="${src[n]}" style="width:${w}px;border-radius:${r}px;display:block">`, row = s => `<div style="display:flex;gap:20px;align-items:flex-end;margin-bottom:24px">${s}</div>`, cap = s => `<div style="color:#bbb;font-size:18px;margin-bottom:10px">${s}</div>`;
 const tall = icons.length > 2 ? 1300 : 1250;
 await snap(1500, tall, `<div style="padding:30px;width:1500px;height:${tall}px"><div style="display:grid;grid-template-columns:710px 710px;gap:20px;margin-bottom:24px">${wide.map(([n]) => im(n, 710, 12)).join("")}</div>`
-  + `<div style="display:flex;gap:40px"><div>${cap(icons.length ? "Icons" : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 205 : 300, 14)).join(""))}</div><div>${cap(`Front-page size: wide at ${round === "6" ? 300 : 150} px`)}${row(wide.map(([n]) => im(n, round === "6" ? 300 : 150)).join(""))}${(icons.length ? cap(`Icons at ${icons.length > 2 ? 118 : 150} px and 64 px`) : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 118 : 150)).join("") + (icons.length > 2 ? `</div><div style="display:flex;gap:20px">` : "") + icons.map(([n]) => im(n, 64)).join(""))}</div></div></div>`, join(out, "contact.png"));
+  + `<div style="display:flex;gap:40px"><div>${cap(icons.length ? "Icons" : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 205 : 300, 14)).join(""))}</div><div>${cap(`Front-page size: wide at ${+round > 5 ? 300 : 150} px`)}${row(wide.map(([n]) => im(n, +round > 5 ? 300 : 150)).join(""))}${(icons.length ? cap(`Icons at ${icons.length > 2 ? 118 : 150} px and 64 px`) : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 118 : 150)).join("") + (icons.length > 2 ? `</div><div style="display:flex;gap:20px">` : "") + icons.map(([n]) => im(n, 64)).join(""))}</div></div></div>`, join(out, "contact.png"));
 await browser.close();

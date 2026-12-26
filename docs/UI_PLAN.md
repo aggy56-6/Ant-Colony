@@ -17,6 +17,7 @@ On phones a window fills the screen and the main screen hides behind it.
 - Buildings and queens are shown as they are. Flat pictures (`UI/Marks`) are for menus and currencies.
 - The middle of the main screen stays free: 20% to 80% of the height.
 - Nothing big and plainly dark: behind things there is light in rings, layers of earth or printed rays (`Art.paper`).
+- The Shop: one large "Best you can buy" (or "Save up for this") on top, then a shelf for each rarity, best in stock first, what is not here today after it and "Not learned yet" last. The row of rarities above the list stays in place and jumps to a shelf.
 - The player's luck stands where it counts: `Cards.luck` in the shop (well included) and at the court.
 - Rarity shows wherever a building, soldier or queen shows: its colour (`Cards.tint`, printed `Theme.prints`) and, where it fits, its word (`Cards.word`).
 - Rewards have an order: what somebody comes back for is large (days 2, 4 and 7), the rest is quiet.
