@@ -94,6 +94,19 @@ Not finished:
 - Never tried with a real controller: the tutorial's darkened screen, the field map's "Go there", the challenge notice, the quest bar's buttons, the Trophies tab.
 - Turning a phone while the field map is open forgets the selected place.
 
+## Interface redesign (drafts, nothing built)
+
+The owner finds that the interface looks like every other Roblox game and wants one in the manner of the loading screen: blocky, no ovals, blunt, not crowded on phones, nothing that looks made by AI. Three directions wait for a choice, in `docs/ui-drafts` and on the Miro board, frame 7:
+- **A Tunnel**: dark cut earth, cream letters, one amber light.
+- **B Underground**: menus are rooms in the ground, ants walk on top; green at night.
+- **C Matchbox**: cream printed labels, two inks for each rarity.
+
+Settled: buildings and queens keep their real 3D models (viewports on computers, pictures on phones); flat icons only for menus and currencies. The middle of the screen stays clear: the owner's screenshot of the first view had Attack, an income line, the base sign and a notice stacked over the base.
+
+Drawn with `tools/preview/drafts`: `kit.mjs` has the cut letters, ant, light and icons, each draft is one file, `render.mjs` says how to run it. Cut letters and crooked edges need a picture sheet in Roblox.
+
+New thumbnails in the same style: `docs/thumbnails/round-6`.
+
 ## How the owner likes to work
 
 - Sends short lists while playing. Everything on a list ships in one pull request; new requests join the open one.

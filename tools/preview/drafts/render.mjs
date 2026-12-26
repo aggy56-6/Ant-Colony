@@ -1,5 +1,6 @@
 // node tools/preview/drafts/render.mjs <draft.mjs> <outDir> [name filter] [--2x]
 // A draft exports `shots`: { name: () => svg(w, h, body, backdrop?) }. Backdrop: .out/backdrop.png (render.mjs --single of the yard).
+// Models: .out/models/<building|queen>_<id>.png, cut out of the fine sheets of docs/PICTURES.md, "Making them again".
 import { mkdirSync, readFileSync, existsSync } from "node:fs"; import { createRequire } from "node:module"; import { resolve, join, dirname } from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url)), top = join(here, "../../.."), require = createRequire(import.meta.url);
 let chromium; for (const p of ["playwright", "/opt/node22/lib/node_modules/playwright"]) try { ({ chromium } = require(p)); break; } catch {}
@@ -9,6 +10,7 @@ const browser = await chromium.launch(), page = await browser.newPage({ deviceSc
 const F = { "Denk One": "denk-one-latin-400-normal", "Oswald": "oswald-latin-700-normal", "Sarpanch": "sarpanch-latin-800-normal", "Roboto Condensed": "roboto-condensed-latin-800-normal" };
 await page.route("http://d/**", r => { const u = decodeURIComponent(new URL(r.request().url()).pathname); if (u === "/") return r.fulfill({ contentType: "text/html", body: "<!doctype html><style>" + Object.keys(F).map(f => `@font-face{font-family:"${f}";src:url("/f/${f}.woff2")}`).join("") + "body{margin:0}svg{display:block}</style><body>" });
   if (u.startsWith("/f/")) { const f = u.slice(3, -6); return r.fulfill({ contentType: "font/woff2", body: readFileSync(join(here, "../node_modules/@fontsource", f.toLowerCase().replace(/ /g, "-"), "files", F[f] + ".woff2")) }); }
+  if (u.startsWith("/m/")) return r.fulfill({ contentType: "image/png", body: readFileSync(join(top, ".out/models", u.slice(3))) });
   const b = join(top, ".out/backdrop.png"); return existsSync(b) ? r.fulfill({ contentType: "image/png", body: readFileSync(b) }) : r.abort(); });
 await page.goto("http://d/");
 for (const [name, make] of Object.entries(shots)) { if (!name.includes(filter)) continue; const s = make(); await page.setViewportSize({ width: s.w, height: s.h });

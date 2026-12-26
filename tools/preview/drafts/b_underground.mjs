@@ -1,6 +1,6 @@
 // UI draft B, "Underground": the screen is a cut through the ground. Places hang from roots at the top, menus are rooms in
 // the earth at the bottom, and the middle belongs to the game.
-import { C, svg, slab, cutText, textW, say, ant, icon, poly, line, ridge, close, rnd, reseed, light } from "./kit.mjs";
+import { C, svg, slab, cutText, textW, say, ant, icon, poly, line, ridge, close, rnd, reseed, light, model } from "./kit.mjs";
 const DAY = { ink: C.ink, rim: C.rim, wall: "#be6632", room: "#f2a453", sign: C.light, lip: C.clay, hot: "#c43a1c", ants: C.ink, glow: "#fbd193", deep: "#2a1a1a", goal: C.rust, dark: "#6d2210" };
 const NIGHT = { ink: C.night, rim: "#263c38", wall: "#57756a", room: "#96be8c", sign: "#f6ecbe", lip: "#688770", hot: "#c43a1c", ants: C.night, glow: "#d5e0ae", deep: "#1a2725", goal: C.leaf, dark: "#1f4229" };
 const rect = (x, y, w, h, f, o = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" opacity="${o}"/>`;
@@ -47,10 +47,10 @@ function phone(p, night) {
 }
 
 // A window: the ground has risen. The earth, the title standing on it, the money and the way out.
-function risen(title, p, seed) { reseed(seed); const top = ridge(0, 812, 54, { steps: 10, rough: 3 }), after = 124 + textW(title, 36);
-  return rect(0, 0, 812, 375, "#140e12", 0.45) + earth(top, 375, 9, p) + cutText(title, 124, 15, 36, { fill: p.sign, lip: p.lip, edge: p.ink, edgeW: 4 }) +
+function risen(title, p, seed, h = 36, amber) { reseed(seed); const top = ridge(0, 812, 54, { steps: 10, rough: 3 }), after = 124 + textW(title, h);
+  return rect(0, 0, 812, 375, "#140e12", 0.45) + earth(top, 375, 9, p) + cutText(title, 124, 51 - h, h, { fill: p.sign, lip: p.lip, edge: p.ink, edgeW: 4 }) +
     ghost(6, 6, 104, 34, "Roblox") + [[after + 40, .1], [after + 78, .5]].map(([x, f]) => ant(x, at(top, x) - 2, .1, p.ants, { step: f })).join("") +
-    icon("sugar", 640, 17, 26, C.light, p.lip) + cutText("1.28M", 672, 20, 21, { fill: p.sign, edge: p.ink, edgeW: 3 }) + slab(758, 4, 46, 44, { fill: p.hot, cut: 5 }) + icon("close", 770, 15, 22, C.light); }
+    (amber ? icon("amber", 662, 18, 25, "#e78f42", "#c25a2a", p.sign) : icon("sugar", 640, 17, 26, C.light, p.lip)) + cutText(amber ?? "1.28M", amber ? 694 : 672, 20, 21, { fill: p.sign, edge: p.ink, edgeW: 3 }) + slab(758, 4, 46, 44, { fill: p.hot, cut: 5 }) + icon("close", 770, 15, 22, C.light); }
 const hexa = (x, y, r, c, hole) => poly([0, 1, 2, 3, 4, 5].map(i => [x + r * Math.sin(i * Math.PI / 3), y - r * Math.cos(i * Math.PI / 3)]), c) + rect(x - r * .3, y - r * .3, r * .6, r * .6, hole);
 
 function shop(p) {
@@ -58,14 +58,14 @@ function shop(p) {
   const tabs = [["pollen", "Foragers"], ["house", "Chambers"], ["nest", "Barracks"], ["crown", "Special"], ["toadstool", "Decor"], ["lock", "Passes"]];
   s += tunnel(119, 84, 10, 262, p);
   tabs.forEach(([n, l], i) => { const y = 64 + i * 51.5, on = i === 0; s += tunnel(106, y + 17, on ? 44 : 16, 11, p) + room(8, y, 102, 46, p, on ? {} : { inside: p.deep, wall: p.rim }) + icon(n, 17, y + 11, 24, on ? p.ink : p.room, on ? p.room : p.deep, p.wall) + say(l, 47, y + 28, 13, { fill: on ? p.ink : C.light }); });
-  const cards = [["kiln", "MUD KILN", "Rare", "Needs 12 workers", "11.8K Sugar/min", "180K", "49", "2 left"], ["jar", "HONEYPOT VAULT", "Epic", "Makes Honey", "", "2.4M", "99", ""], ["pollen", "POLLEN WORKS", "Rare", "Makes Pollen", "", "95K", "49", ""]];
-  const LIT = { Rare: ["#57756a", "#96be8c", "#d5e0ae"], Epic: ["#7b2417", "#cf5230", "#f2a453"] };
-  let x = 146; cards.forEach(([n, name, rar, a, b, price, rb, left], i) => { const w = i ? 196 : 244, [wall, inside, hi] = LIT[rar], y = 66, h = 186, cx = x + w / 2, S = i ? 84 : 112, k = w / 244;
+  const cards = [["mud_kiln", "MUD KILN", "Rare", "Needs 12 workers", "11.8K Sugar/min", "180K", "49", "2 left"], ["honeypot_vault", "HONEYPOT VAULT", "Epic", "Makes Honey", "", "2.4M", "99", ""], ["pollen_hive", "POLLEN WORKS", "Rare", "Makes Pollen", "", "95K", "49", ""]];
+  const LIT = { Rare: ["#24406b", "#3f7ab8", "#9cc8e4"], Epic: ["#432a60", "#7f4fa8", "#cbaadf"] };
+  let x = 146; cards.forEach(([n, name, rar, a, b, price, rb, left], i) => { const w = i ? 196 : 244, [wall, inside, hi] = LIT[rar], y = 66, h = 186, cx = x + w / 2, S = 144, k = w / 244;
     if (i) s += rect(x - 12, 200, 16, 22, p.wall);
     s += room(x, y, w, h, p, { inside, wall, cut: 20, t: 4 }) + poly([[cx - 40 * k, y + 5], [cx + 36 * k, y + 5], [cx + 92 * k, y + h - 26], [cx - 92 * k, y + h - 26]], hi);
     s += poly([[x + 5, y + h - 28], [x + w * .4, y + h - 33], [x + w - 5, y + h - 27], [x + w - 6, y + h - 14], [x + w - 20, y + h - 4], [x + 20, y + h - 4], [x + 6, y + h - 14]], p.ink);
-    s += icon(n, cx - S / 2, y + h - 32 - S * (n === "pollen" ? .87 : .94), S, p.ink, hi, inside) + ant(x + 34, y + h - 29, .1, p.ink, { step: .3 }) + ant(x + w - 32, y + h - 28, .1, p.ink, { step: .7, flip: true });
-    s += say(rar, x + 18, y + 24, 14, { fill: p.ink }) + (left ? say(left, x + w - 18, y + 24, 14, { fill: p.ink, align: "r" }) : "");
+    s += model("building_" + n, cx - S / 2, y + h - 18 - S, S) + (i ? "" : ant(x + 30, y + h - 29, .1, p.ink, { step: .3 }) + ant(x + w - 28, y + h - 28, .1, p.ink, { step: .7, flip: true }));
+    s += say(rar, x + 18, y + 24, 14) + (left ? say(left, x + w - 18, y + 24, 14, { align: "r" }) : "");
     if (b) s += say(b, cx, y + h - 11, 13, { align: "c", fill: C.light });
     s += cutText(name, x + 4, 264, i ? 14 : 20, { fill: C.light, tilt: 1.5 }) + say(a, x + 4, 303, 13, { fill: p.room });
     const bw = w - 78; s += slab(x, 314, bw, 46, { fill: C.light, lip: p.lip, lipH: 4 }) + icon("sugar", x + 10, 324, 25, p.ink, p.lip) + cutText(price, x + 42, 327, 19, { fill: p.ink, tilt: 1 });
@@ -108,7 +108,26 @@ function desktop(p) {
   let x = 22; const y = 968, h = 104; s += tunnel(60, 1010, 1800, 18, p) + tunnel(790, 932, 18, 50, p) + tunnel(1560, 932, 18, 50, p);
   [["shop", "Shop"], ["quests", "Quests"], ["skills", "Skills"], ["prestige", "Prestige 62%"], ["worker", "More"]].forEach(([n, l], i) => { const w = i === 3 ? 144 : 110; s += menu(n, l, x, y, w, h, p, { size: 20, t: 5 }); if (i === 1) s += badge("13", x + w + 6, y - 12, 19, p); x += w + 10; });
   x += 30; ["stash Stash", "move Move", "army Army"].forEach(q => { const [n, l] = q.split(" "); s += menu(n, l, x, y, 112, h, p, { size: 20, t: 5, inside: p.glow }); x += 122; }); x += 30;
-  [["nest", "Wasp Nest", 1], ["jar", "Honeypot", 1], ["granary", "Granary", 1], ["toadstool", "Toadstool", 4], ["pollen", "Pollen", 2], ["kiln", "Mud Kiln", 1]].forEach(([n, l, c], i) => { s += room(x, y, 124, h, p, { inside: p.deep, t: 4 }) + icon(n, x + 32, y + 12, 58, C.light, p.deep, p.room) + say(l, x + 62, y + 93, 19, { align: "c" }) + say("x" + c, x + 114, y + 28, 19, { align: "r", fill: p.room }) + say(String(i + 1), x + 12, y + 28, 19, { fill: p.wall }); x += 134; });
+  [["wasp_nest", "Wasp Nest", 1], ["honeypot_vault", "Honeypot", 1], ["granary", "Granary", 1], ["toadstool", "Toadstool", 4], ["pollen_hive", "Pollen", 2], ["mud_kiln", "Mud Kiln", 1]].forEach(([n, l, c], i) => { s += room(x, y, 124, h, p, { inside: p.deep, t: 4 }) + poly([[x + 44, y + 5], [x + 80, y + 5], [x + 104, y + 74], [x + 20, y + 74]], p.wall) + model("building_" + n, x + 25, y + 4, 74) + say(l, x + 62, y + 93, 19, { align: "c" }) + say("x" + c, x + 114, y + 28, 19, { align: "r", fill: p.room }) + say(String(i + 1), x + 12, y + 28, 19, { fill: p.room }); x += 134; });
   return svg(W, H, s, true);
 }
-export const shots = { b_hud_phone: () => phone(DAY), b_hud_phone_night: () => phone(NIGHT, true), b_shop_phone: () => shop(DAY), b_prestige_phone: () => prestige(DAY), b_hud_desktop: () => desktop(DAY) };
+// The Queen's Court: her chamber on the left, and the deeper the layer of earth, the rarer the queens that sleep in it.
+function queens(p) {
+  let s = risen("QUEEN'S COURT", p, 14, 30, "342") + tunnel(119, 84, 10, 262, p);
+  [["crown", "Invite"], ["worker", "My Queens"], ["stash", "Eggs"]].forEach(([n, l], i) => { const y = 66 + i * 64, on = !i; s += tunnel(106, y + 21, on ? 44 : 16, 11, p) + room(8, y, 102, 54, p, on ? {} : { inside: p.deep, wall: p.rim }) + (i === 2 ? poly([[24, y + 15], [31, y + 15], [39, y + 28], [38, y + 36], [32, y + 41], [23, y + 41], [17, y + 36], [16, y + 28]], p.room) : icon(n, 15, y + 16, 22, on ? p.ink : p.room, on ? p.room : p.deep, p.wall)) + say(l, i === 1 ? 40 : 45, y + 32, i === 1 ? 12.5 : 13, { fill: on ? p.ink : C.light }); });
+  const x = 146, y = 66, w = 326, h = 218, cx = x + w / 2;
+  s += room(x, y, w, h, p, { inside: "#3f7ab8", wall: "#24406b", cut: 22, t: 5 }) + poly([[cx - 60, y + 6], [cx + 52, y + 6], [cx + 122, y + h - 44], [cx - 122, y + h - 44]], "#9cc8e4");
+  s += poly([[x + 6, y + h - 46], [x + 120, y + h - 52], [x + 230, y + h - 48], [x + w - 7, y + h - 53], [x + w - 7, y + h - 24], [x + w - 27, y + h - 5], [x + 26, y + h - 5], [x + 7, y + h - 24]], p.ink);
+  s += model("queen_marigold", cx - 86, y + 9, 172, 170) + say("Rare", x + 20, y + 27, 15) + ant(x + 38, y + h - 49, .12, p.ink, { step: .3 }) + ant(x + w - 36, y + h - 51, .12, p.ink, { step: .7, flip: true });
+  s += cutText("MARIGOLD", x + 16, y + h - 35, 17, { tilt: 1 }) + say("the Stateswoman", x + w - 18, y + h - 20, 15, { fill: p.room, align: "r" });
+  s += slab(146, 300, 176, 52, { fill: C.light, lip: p.lip, lipH: 5 }) + cutText("INVITE", 158, 319, 16, { fill: p.ink, tilt: 1 }) + icon("amber", 233, 315, 23, "#e78f42", "#c25a2a", p.ink) + cutText("125", 266, 317, 19, { fill: p.ink, tilt: 1 });
+  s += say("Epic or better", 334, 314, 14) + say("within 3 invites", 334, 331, 14) + say("She stays with you", 334, 352, 12, { fill: p.room }) + say("for ever", 334, 366, 12, { fill: p.room });
+  const L = [["Common", "42%", "#5d5654"], ["Uncommon", "29%", "#3b6a36"], ["Rare", "18%", "#2f639c"], ["Epic", "7.3%", "#6f439a"], ["Legendary", "2.6%", "#a8621a", ["thorn", .3], ["goldie", .36]], ["Mythic", "0.7%", "#a8304a", ["aurora", .36]], ["Secret", "0.28%", "#3a3a4c", ["tempest", .26]], ["Divine", "0.1%", "#8a6a1c", ["solstice", .32, 7]], ["Titan", "0.02%", "#17695f", ["primordia", .36, 6]]];
+  let ly = 64; const X = 490, W = 314; for (const [n, v, c, ...qs] of L) { const H = qs.length ? 38 : 26, sag = rnd(-2, 2);
+    s += poly([[X + rnd(0, 4), ly], [X + 100, ly + sag], [X + 220, ly - sag], [X + W - rnd(0, 4), ly], [X + W - rnd(0, 4), ly + H - 3], [X + 200, ly + H - 3 + sag], [X + 90, ly + H - 3 - sag], [X + rnd(0, 4), ly + H - 3]], c);
+    s += say(n, X + 14, ly + H / 2 + 4, 15) + cutText(v, X + W - 14, ly + H / 2 - 8, 13, { align: "r", tilt: 1 });
+    qs.forEach(([q, f, up = 0], i) => { const bx = X + 112 + i * 56 + (qs.length === 1 ? 28 : 0), id = "q" + q; s += `<clipPath id="${id}"><rect x="${bx}" y="${ly + 1}" width="52" height="${H - 5}"/></clipPath><g clip-path="url(#${id})">${rect(bx, ly, 52, H, C.light, .22)}${model("queen_" + q, bx + 26 - 82 * f, ly + 17 - 37 - up, 82, 98, 'style="overflow:visible"')}</g>`; });
+    ly += H; }
+  return svg(812, 375, s, true);
+}
+export const shots = { b_hud_phone: () => phone(DAY), b_hud_phone_night: () => phone(NIGHT, true), b_shop_phone: () => shop(DAY), b_prestige_phone: () => prestige(DAY), b_queens_phone: () => queens(DAY), b_hud_desktop: () => desktop(DAY) };

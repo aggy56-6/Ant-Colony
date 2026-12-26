@@ -112,4 +112,7 @@ const I = {
 };
 export const icons = Object.keys(I);
 export const icon = (name, x, y, s, a = C.light, b = C.ink, c = "#e78f42") => `<g transform="translate(${x} ${y}) scale(${s / 100})">${I[name](a, b, c)}</g>`;
+// The game's own model of a building or queen, "building_mud_kiln" or "queen_thorn", inside a box, standing on its lower edge.
+// Computers show it in a viewport, phones as a picture (docs/PICTURES.md); here always the picture, from .out/models.
+export const model = (name, x, y, w, h = w, extra = "") => `<image href="/m/${name}.png" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet" ${extra}/>`;
 export const svg = (w, h, body, backdrop) => ({ w, h, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${backdrop ? `<image href="/backdrop.png" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>` : ""}${body}</svg>` });

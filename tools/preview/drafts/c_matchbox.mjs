@@ -1,7 +1,8 @@
 // UI direction C, "Matchbox": printed labels and tickets, two inks on cream paper, bars made of matches.
-import { svg, slab, poly, line, cutText, textW, say, icon, reseed, rnd } from "./kit.mjs";
+import { svg, slab, poly, line, cutText, textW, say, icon, model, reseed, rnd } from "./kit.mjs";
 const PAPER = "#f6e2b0", SHADE = "#d8bd84", INK = "#1d1512", GROUND = "#17100e", CLAY = "#b5432a", DARK = "#6b2413", PALE = "#e3cb93", STICK = "#a87a45";
-const PAIR = { Common: [INK, "#a08a62"], Rare: ["#15433f", "#6da394"], Epic: ["#43214b", "#ad7da6"], Legendary: ["#6b2413", "#d58b41"] };
+const PAIR = { Common: [INK, "#a08a62"], Rare: ["#15433f", "#6da394"], Epic: ["#43214b", "#ad7da6"], Legendary: ["#6b2413", "#d58b41"],
+  Uncommon: ["#2f4a22", "#93a563"], Mythic: ["#74203a", "#cf8090"], Secret: ["#26324f", "#8795b5"], Divine: ["#6a4a0c", "#d3ac45"], Titan: ["#0f3a36", "#c2683c"] };
 const T = (s, x, y, h, o = {}) => cutText(s, x, y, h, { fill: INK, tilt: 2, ...o });
 const S = (s, x, y, size, o = {}) => say(s, x, y, size, { fill: INK, ...o });
 const box = (x, y, w, h, fill, extra = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
@@ -41,11 +42,11 @@ function hudPhone() { reseed(11); let s = roblox() + touch();
   s += attack(660, 162, 144, 46) + paper(738, 218, 66, 46) + print("run", 761, 224, 20, PAIR.Rare) + S("Run", 771, 259, 13, { align: "c" });
   return svg(812, 375, s + roll(166, 310, 66, 57, MENU), true); }
 
-function label(x, y, w, h, d) { const p = PAIR[d.rarity], m = x + w / 2, py = y + 48, ph = 92, t = Math.min(17, 17 * (w - 30) / textW(d.name, 17)); let s = paper(x, y, w, h, { lip: p[1] }) + ruled(x, y, w, h, p[0], .8);
+function label(x, y, w, h, d) { const p = PAIR[d.rarity], m = x + w / 2, py = y + 48, ph = d.fact ? 117 : 132, t = Math.min(17, 17 * (w - 30) / textW(d.name, 17)); let s = paper(x, y, w, h, { lip: p[1] }) + ruled(x, y, w, h, p[0], .8);
   reseed(d.price.length * 97); s += T(d.name, m + 1.5, y + 15.5, t, { align: "c", fill: p[1], tilt: 0 }) + T(d.name, m, y + 14, t, { align: "c", fill: p[0], tilt: 0 });
-  s += S(d.rarity, x + 15, y + 46, 12, { fill: p[0] }) + S(d.left, x + w - 15, y + 46, 12, { fill: CLAY, align: "r" });
-  s += rays(x + 12, py + 3, w - 24, ph, m, py + 60, 14, p[1]) + gon(m, py + 54, 44, 10, PAPER) + box(x + 12, py + ph - 8, w - 24, 11, p[0]) + icon(d.icon, m - 33, py + 15, 72, p[1], p[1], p[1]) + icon(d.icon, m - 36, py + 13, 72, p[0], PAPER, p[1]);
-  s += S(d.a, x + 15, y + 163, 13, { fill: p[0] }) + S(d.b, x + 15, y + 180, 13, { fill: p[0] });
+  s += S(d.rarity, x + 15, y + 46, 12, { fill: p[0] }) + S(d.left ?? "", x + w - 15, y + 46, 12, { fill: CLAY, align: "r" });
+  s += rays(x + 12, py + 3, w - 24, ph, m, py + 66, 14, p[1]) + box(x + 12, py + ph - 26, w - 24, 29, p[0]) + model(d.model, m - 66, py - 1, 132, ph - 1);
+  if (d.fact) s += S(d.fact, m, y + 184, 13, { fill: p[0], align: "c" });
   const by = y + h - 58, rw = 62, sw = w - 30 - rw; s += slab(x + 12, by, sw, 45, { fill: p[0], cut: 3, wob: 1 }) + icon("sugar", x + 20, by + 13, 19, PAPER, p[1], PAPER) + T(d.price, x + 25 + sw / 2, by + 15, 15, { fill: PAPER, align: "c" });
   return s + rule(x + w - 11 - rw, by + 1, rw - 2, 43, p[0], 2) + robux(x + w - 5 - rw, by + 14, 17, p[0], PAPER) + T(d.robux, x + w - 21, by + 16, 13, { fill: p[0], align: "r" }); }
 const dim = `<rect width="812" height="375" fill="#120b09" opacity=".62"/>`;
@@ -54,7 +55,8 @@ function shop() { reseed(23); const X = 122, W = 684; let s = dim + roblox();
   s += T("SHOP", X + 6, 14, 27, { fill: PAPER, tilt: 4 }) + S("New stock in 3:04", X + 104, 33, 15, { fill: PAPER }) + icon("sugar", 548, 16, 21, PAPER, "#c9a662", PAPER) + T("1.28M", 576, 19, 16, { fill: PAPER }) + icon("amber", 658, 18, 18, "#d58b41", "#8a4a22", PAPER) + T("342", 682, 19, 16, { fill: PAPER }) + shut(760, 4);
   const tw = W / 6; ["Foragers", "Chambers", "Barracks", "Special", "Decor", "Passes"].forEach((t, i) => { const on = !i, x = X + i * tw, y = on ? 53 : 57; s += poly([[x + 7, y], [x + tw - 9, y + 1], [x + tw - 2, y + 10], [x + tw - 2, 104], [x + 1, 104], [x + 1, y + 9]], on ? PAPER : "#a98f5f") + S(t, x + tw / 2 - 1, 84, 16, { align: "c" }); });
   s += slab(X - 4, 100, W + 8, 271, { fill: GROUND, cut: 4, wob: 1.2 }) + box(X, 100, W, 4, PAPER) + `<clipPath id="shelf"><rect x="${X}" y="100" width="${W}" height="271"/></clipPath><g clip-path="url(#shelf)">`;
-  [{ name: "MUD KILN", rarity: "Rare", icon: "kiln", left: "2 left", a: "Needs 12 workers", b: "11.8K Sugar/min", price: "180K", robux: "49" }, { name: "HONEYPOT VAULT", rarity: "Epic", icon: "jar", left: "1 left", a: "Needs 30 workers", b: "96K Sugar/min", price: "2.4M", robux: "99" }, { name: "POLLEN WORKS", rarity: "Rare", icon: "pollen", left: "3 left", a: "Needs 10 workers", b: "7.2K Sugar/min", price: "95K", robux: "49" }, { name: "CRUMB PILE", rarity: "Common", icon: "pebble", left: "9 left", a: "Needs 2 workers", b: "120 Sugar/min", price: "500", robux: "5" }]
+  [{ name: "MUD KILN", rarity: "Rare", model: "building_mud_kiln", left: "2 left", fact: "12 workers, 11.8K Sugar/min", price: "180K", robux: "49" }, { name: "HONEYPOT VAULT", rarity: "Epic", model: "building_honeypot_vault", price: "2.4M", robux: "99" },
+    { name: "POLLEN WORKS", rarity: "Rare", model: "building_pollen_hive", price: "95K", robux: "49" }, { name: "CRUMB PILE", rarity: "Common", model: "building_crumb_pile", price: "", robux: "5" }]
     .forEach((d, i) => { s += label(X + 8 + i * 212, 111, 204, 248, d); });
   return svg(812, 375, s + "</g>", true); }
 
@@ -70,15 +72,29 @@ function prestige() { reseed(5); const X = 122, Y = 8, W = 630, H = 354, [a, b] 
   s += slab(cx, Y + 282, cw, 52, { fill: PALE, cut: 4, wob: 1.4 }) + rule(cx + 5, Y + 287, cw - 10, 42, "#7a5c33", 1.6) + T("NOT YET", cx + cw / 2, Y + 298, 20, { fill: "#7a5c33", align: "c" });
   return svg(812, 375, s + shut(760, 8), true); }
 
+function queens() { reseed(41); const X = 122, W = 684, [a, b] = PAIR.Rare; let s = dim + roblox();
+  s += T("QUEEN'S COURT", X + 6, 14, 27, { fill: PAPER, tilt: 4 }) + icon("amber", 658, 18, 18, "#d58b41", "#8a4a22", PAPER) + T("342", 682, 19, 16, { fill: PAPER }) + shut(760, 4);
+  const tw = W / 3; ["Invite", "My Queens", "Eggs"].forEach((t, i) => { const on = !i, x = X + i * tw, y = on ? 53 : 57; s += poly([[x + 7, y], [x + tw - 9, y + 1], [x + tw - 2, y + 10], [x + tw - 2, 104], [x + 1, 104], [x + 1, y + 9]], on ? PAPER : "#a98f5f") + S(t, x + tw / 2 - 1, 84, 17, { align: "c" }); });
+  s += slab(X - 4, 100, W + 8, 271, { fill: GROUND, cut: 4, wob: 1.2 }) + box(X, 100, W, 4, PAPER);
+  const x = X + 8, y = 111, w = 340, h = 248; s += paper(x, y, w, h, { lip: b }) + ruled(x, y, w, h, a, .8) + rays(x + 12, y + 12, 164, h - 24, x + 94, y + 110, 16, b) + box(x + 12, y + 192, 164, h - 204, a) + model("queen_marigold", x + 12, y + 18, 164, 212);
+  const c = x + 188; s += T("MARIGOLD", c + 1.5, y + 21.5, 19, { fill: b, tilt: 0 }) + T("MARIGOLD", c, y + 20, 19, { fill: a, tilt: 0 }) + S("the Stateswoman", c, y + 60, 16, { fill: a }) + S("Rare", c, y + 80, 14, { fill: CLAY }) + box(c, y + 90, w - 204, 1.6, a);
+  s += S("She stays with", c, y + 113, 15, { fill: a }) + S("you for ever", c, y + 131, 15, { fill: a }) + S("Epic or better", c, y + 158, 14, { fill: CLAY }) + S("within 3 invites", c, y + 174, 14, { fill: CLAY });
+  s += slab(c - 2, y + 184, w - 200, 48, { fill: a, cut: 3, wob: 1 }) + T("INVITE", c + 6, y + 200, 15, { fill: PAPER }) + icon("amber", c + 73, y + 200, 16, "#d58b41", "#8a4a22", PAPER) + T("125", c + 131, y + 200, 15, { fill: PAPER, align: "r" });
+  // The chances: a sheet of nine stamps, each with a queen of that rarity.
+  [["Common", "42%", "nettle"], ["Uncommon", "29%", "fern"], ["Rare", "18%", "marigold"], ["Epic", "7.3%", "umbra"], ["Legendary", "2.6%", "thorn"], ["Mythic", "0.7%", "aurora"], ["Secret", "0.28%", "tempest"], ["Divine", "0.1%", "solstice"], ["Titan", "0.02%", "primordia"]].forEach(([n, v, q], i) => { const sw = 104, sh = 79, l = x + w + 8 + i % 3 * (sw + 5), t = y + Math.floor(i / 3) * (sh + 5.5), p = PAIR[n];
+    s += slab(l, t, sw, sh, { fill: PAPER, cut: 3, wob: .8 }) + rays(l + 5, t + 5, sw - 10, 47, l + sw / 2, t + 32, 12, p[1]) + `<clipPath id="q${i}"><rect x="${l + 5}" y="${t + 5}" width="${sw - 10}" height="47"/></clipPath><g clip-path="url(#q${i})">` + model("queen_" + q, l + 12, t + (i > 6 ? -13 : i > 5 ? -6 : 5), sw - 24, 92) + "</g>" + rule(l + 5, t + 5, sw - 10, sh - 10, p[0], 1.6) + box(l + 5, t + 51, sw - 10, sh - 56, p[0])
+      + S(n, l + 9, t + 68, 12, { fill: PAPER }) + S(v, l + sw - 9, t + 68, 13, { fill: PAPER, align: "r" }); });
+  return svg(812, 375, s, true); }
+
 function hudDesktop() { reseed(31); let s = strip(700, 16, [150, 220, 150], 66, 28) + goal(24, 66, 400, 96, 1.9);
   s += paper(1512, 16, 384, 248) + ruled(1512, 16, 384, 248, INK, 1) + T("COLONIES", 1536, 38, 24) + S("Sugar", 1872, 60, 18, { align: "r", fill: "#7a5c33" });
   [["KoalaKing", "170M", PAIR.Epic[0]], ["pixelbee", "1.7M", "#c07a24"], ["Maple", "1.28M", CLAY], ["Rowan_22", "170K", PAIR.Rare[0]]].forEach(([n, v, c], i) => { const y = 76 + i * 43, me = i === 2, f = me ? PAPER : INK; if (me) s += slab(1526, y, 356, 40, { fill: INK, cut: 3, wob: 1 });
     s += T(String(i + 1), 1538, y + 11, 18, { fill: f }) + poly([[1572, y + 7], [1596, y + 10], [1590, y + 20], [1597, y + 30], [1572, y + 31]], c) + S(n, 1608, y + 28, 22, { fill: f }) + S(v, 1872, y + 28, 22, { fill: f, align: "r" }); });
   s += paper(24, 876, 330, 186) + ruled(24, 876, 330, 186, INK, 1) + print("sugar", 46, 898, 54, [INK, "#c9a662"]) + T("1.28M", 114, 905, 42) + print("amber", 50, 970, 28, PAIR.Legendary) + S("342", 90, 993, 25) + S("7.3K/20.5K", 332, 993, 22, { align: "r" }) + matches(46, 1008, 286, 32, 18, 7);
   s += roll(376, 966, 82, 96, MENU, { pic: 44, word: 17, keys: ["", "", "", "", "1", "2", "3", ""] });
-  [["Wasp Nest", "nest", "Epic", 1], ["Honeypot", "jar", "Epic", 1], ["Granary", "granary", "Rare", 1], ["Toadstool", "toadstool", "Common", 4], ["Mud Kiln", "kiln", "Rare", 2]].forEach(([n, ic, r, c], i) => { const w = 116, x = 1056 + i * 122, y = 920, p = PAIR[r];
-    s += paper(x, y, w, 142, { lip: p[1] }) + rule(x + 6, y + 6, w - 12, 130, p[0], 2) + rays(x + 10, y + 10, w - 20, 88, x + w / 2, y + 66, 12, p[1]) + gon(x + w / 2, y + 60, 36, 9, PAPER) + print(ic, x + w / 2 - 28, y + 34, 56, p) + box(x + 10, y + 91, w - 20, 7, p[0]) + S(n, x + w / 2, y + 124, 18, { align: "c", fill: p[0] })
+  [["Wasp Nest", "wasp_nest", "Epic", 1], ["Honeypot", "honeypot_vault", "Epic", 1], ["Granary", "granary", "Rare", 1], ["Toadstool", "toadstool", "Common", 4], ["Mud Kiln", "mud_kiln", "Rare", 2]].forEach(([n, ic, r, c], i) => { const w = 116, x = 1056 + i * 122, y = 920, p = PAIR[r];
+    s += paper(x, y, w, 142, { lip: p[1] }) + rule(x + 6, y + 6, w - 12, 130, p[0], 2) + rays(x + 10, y + 10, w - 20, 88, x + w / 2, y + 66, 12, p[1]) + box(x + 10, y + 82, w - 20, 18, p[0]) + model("building_" + ic, x + 12, y + 14, w - 24, 84) + S(n, x + w / 2, y + 124, 18, { align: "c", fill: p[0] })
       + box(x + 6, y + 6, 24, 24, p[0]) + S(String(i + 4), x + 18, y + 25, 18, { fill: PAPER, align: "c" }) + box(x + w - 38, y + 7, 31, 23, PAPER) + S("x" + c, x + w - 11, y + 25, 18, { fill: p[0], align: "r" }); });
   s += paper(1690, 908, 206, 154) + ruled(1690, 908, 206, 154, INK, 1); [["worker", "Workers", "38/45"], ["army", "Soldiers", "11/22"], ["shovel", "Diggers", "4 free"]].forEach(([ic, n, v], i) => { const y = 924 + i * 42; s += print(ic, 1706, y + 3, 26, PAIR.Legendary) + S(n, 1740, y + 24, 19) + S(v, 1880, y + 24, 19, { align: "r", fill: CLAY }); });
   return svg(1920, 1080, s + attack(1636, 806, 260, 84), true); }
-export const shots = { c_hud_phone: hudPhone, c_shop_phone: shop, c_prestige_phone: prestige, c_hud_desktop: hudDesktop };
+export const shots = { c_hud_phone: hudPhone, c_shop_phone: shop, c_prestige_phone: prestige, c_queens_phone: queens, c_hud_desktop: hudDesktop };
