@@ -59,9 +59,19 @@ function Games.start(trove: Trove.Trove, id: string, tall: boolean): ((number) -
 			end
 		end
 		local gui = (Players.LocalPlayer :: Player):FindFirstChild("PlayerGui")
-		local hint = gui and gui:FindFirstChild("Hint", true)
+		local game_ = gui and gui:FindFirstChild("MiniGame")
+		local hint = game_ and game_:FindFirstChild("Hint", true)
 		if hint and hint:IsA("GuiObject") then
 			(hint :: GuiObject).Visible = false
+		end
+		for _, label in if game_ then game_:GetDescendants() else {} do -- nor what it teaches on the way
+			if label:IsA("TextLabel") and (label.Text == "Water!" or label.Text == "Hold to fly over it") then
+				label.TextTransparency = 1
+				local edge = label:FindFirstChildWhichIsA("UIStroke")
+				if edge then
+					edge.Transparency = 1
+				end
+			end
 		end
 	end
 	return clean, function()

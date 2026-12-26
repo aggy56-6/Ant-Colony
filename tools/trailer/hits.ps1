@@ -1,8 +1,9 @@
 # What is heard when: read by cut.ps1, which has $at (the start of every clip), $STRIKE and $SMASH.
 # Effect, when, volume, side (-1 left to 1 right), seconds it swells and fades. The effect is a file in sounds, or one of the
 # game's own.
+# Made with ElevenLabs for the fourth edition: sun, press, spell, shatter, gold.
 $hits = @(
-	@('feet', 0.0, 0.5), @('riser', 0.1, 0.5), @('whoosh', 0.86, 0.9), @('learn', 1.0, 0.5), @('whoosh', ($at.build - 0.28), 1),
+	@('feet', 0.0, 0.5), @('riser', 0.1, 0.4), @('sun', 0.62, 0.9), @('whoosh', 0.86, 0.7), @('whoosh', ($at.build - 0.28), 1),
 	@('boom', $at.build, 0.4), @('place', ($at.build + 0.42), 1), @('dig', ($at.build + 0.45), 0.6), @('place', ($at.build + 0.96), 1),
 	@('whoosh', ($at.grow - 0.28), 1), @('whoosh2', ($at.grow - 0.05), 0.5),
 	@('collect', ($at.grow + 0.5), 0.45, -0.5), @('collect', ($at.grow + 1.05), 0.45, -0.4), @('coin', ($at.grow + 1.5), 0.45), @('whoosh2', ($at.collect - 0.22), 0.8),
@@ -10,7 +11,8 @@ $hits = @(
 	@('tree', $at.tree_colony, 0.8), @('hover', ($at.tree_colony + 0.42), 0.8), @('whoosh', ($at.tree_colony + 0.48), 0.8), @('learn', ($at.tree_colony + 0.8), 0.6),
 	@('crack', ($STRIKE - 1.0), 0.9), @('riser', ($STRIKE - 1.05), 0.45), @('bolt', $STRIKE, 1.0), @('boom', $STRIKE, 0.5),
 	@('power', ($STRIKE + 0.15), 0.8), @('wings', ($STRIKE + 0.35), 0.45), @('queen', ($STRIKE + 0.45), 0.8), @('cheer', ($STRIKE + 0.6), 0.5), @('zap', ($STRIKE + 0.9), 0.4, 0.6),
-	@('tree', $at.tree_swarm, 0.8), @('hover', ($at.tree_swarm + 0.42), 0.8), @('whoosh', ($at.tree_swarm + 0.45), 0.8), @('horn', ($at.attack - 0.05), 0.9), @('march', ($at.attack - 0.3), 0.8), @('place', ($at.attack + 0.15), 0.9), @('whoosh2', $at.watch, 0.7), @('power', ($at.watch + 0.5), 0.7), @('bolt', ($at.watch + 0.9), 0.6),
+	@('tree', $at.tree_swarm, 0.8), @('hover', ($at.tree_swarm + 0.42), 0.8), @('whoosh', ($at.tree_swarm + 0.45), 0.8), @('march', ($at.attack - 0.2), 0.6), @('press', $PRESS, 1.1), @('horn', ($PRESS + 0.06), 0.9), @('march', ($PRESS + 0.2), 0.9), @('whoosh2', ($at.watch - 0.08), 0.7),
+	@('spell', $SPELL, 1.0), @('boom', $SPELL, 0.5), @('zap', ($SPELL + 0.55), 0.5, 0.4), @('bolt', ($SPELL + 0.95), 0.5),
 	@('whoosh', ($at.clash - 0.12), 0.7), @('slam', $at.clash, 0.8), @('boom', $at.clash, 0.5), @('battle', $at.clash, 0.7), @('bite', ($at.clash + 0.3), 0.8, -0.4), @('spit', ($at.clash + 0.6), 0.7, 0.5),
 	@('splat', ($at.clash + 0.9), 0.8, -0.3),
 	@('flag', ($at.flag + 0.02), 0.7), @('capture', ($at.flag + 0.05), 0.9), @('cloth', ($at.market - 0.22), 1),
@@ -22,7 +24,7 @@ $hits = @(
 	@('weather', $at.boss, 0.7), @('roar', ($at.boss + 0.1), 1), @('stomp', ($at.boss + 0.28), 1), @('stomp', ($at.boss + 0.64), 1, -0.3), @('battle', ($at.boss + 0.32), 0.45),
 	@('slash', ($at.boss + 0.88), 0.7, -0.4), @('bite', ($at.boss + 0.96), 0.7, -0.3), @('splat', ($at.boss + 1.16), 0.6), @('slash', ($at.boss + 1.36), 0.7, 0.4), @('spit', ($at.boss + 1.48), 0.6, 0.4),
 	@('smash', $SMASH, 1.1), @('boom', $SMASH, 0.8), @('slam', $SMASH, 0.7), @('crack', ($SMASH + 0.17), 0.9),
-	@('smash', $at.prestige, 0.8), @('power', ($at.prestige + 0.15), 0.9), @('reward', ($at.prestige + 0.45), 0.6), @('riser', ($at.empire - 1.05), 0.5), @('whoosh', ($at.empire - 0.28), 1),
+	@('shatter', ($at.prestige - 0.62), 1.0), @('smash', $at.prestige, 0.6), @('power', ($at.prestige + 0.2), 0.7), @('riser', ($BURST - 1.1), 0.7), @('gold', ($BURST - 0.12), 1.0), @('boom', $BURST, 0.6), @('whoosh', ($at.empire - 0.28), 1),
 	@('whoosh2', ($at.empire - 0.05), 0.6), @('march', ($at.empire + 0.1), 0.4), @('boom', ($at.empire + 0.3), 0.6), @('reward', ($at.empire + 0.6), 0.9), @('heal', ($at.empire + 1.35), 0.5)
 )
 # the workers of Acts.luau go by at these seconds of the 4, left and right in turn; each comes nearer and fades again

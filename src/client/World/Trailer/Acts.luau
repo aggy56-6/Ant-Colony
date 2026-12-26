@@ -9,6 +9,8 @@ local Territories = require(Shared.Config.Territories)
 local Ants = require(Shared.Models.Ants)
 local Trove = require(Shared.Util.Trove)
 local Bridge = require(Client.Bridge)
+local BuildingRenderer = require(Client.Controllers.BuildingRenderer)
+local PrestigeFilm = require(Client.World.PrestigeFilm)
 local ContextBar = require(Client.World.ContextBar)
 local Pointer = require(Client.World.Pointer)
 local Stores = require(Client.World.Stores)
@@ -18,6 +20,7 @@ local Play = require(script.Parent.Play)
 local Storm = require(script.Parent.Storm)
 local Tree = require(script.Parent.Tree)
 local Shots = require(script.Parent.Shots)
+local Press = require(script.Parent.Press)
 
 export type Act = {
 	layers: { [string]: number }, -- interface layers left on, and how much larger than life
@@ -36,6 +39,7 @@ export type Act = {
 
 local ARROW = "rbxasset://textures/Cursors/KeyboardMouse/ArrowFarCursor.png"
 local V = Vector3.new
+local GOLDEN = 1.2 -- seconds of the film of a prestige that are over when its take starts
 
 type Aim = { t: number, at: Vector3 }
 local HAND: { Aim } = { -- on the ground of the plot
@@ -143,10 +147,9 @@ local acts: { [string]: Act } = {
 		show = 0.3, -- not over the crumb the camera comes out of
 		hide = 2.05,
 		start = function(trove, plot, screen)
-			-- the player's savings and Friend Boost stay out of the film
+			-- the player's savings stay out of the film
 			local layer = (screen.Parent :: Instance):FindFirstChild("Hud")
-			local friend = layer and layer:FindFirstChild("FriendBoost", true)
-			local purse = friend and friend.Parent :: any
+			local purse = layer and layer:FindFirstChild("Wallet", true) :: any
 			if purse then
 				purse.Visible = false
 				trove:add(function()
@@ -244,6 +247,69 @@ local acts: { [string]: Act } = {
 			return Play.start(trove, plot, { V(-38, 0, -84), V(-38, 0, 10), V(-30, 0, 30) })
 		end,
 		cues = { { at = 0.35, run = collect }, { at = 1.1, run = collect }, { at = 1.8, run = collect } },
+	},
+	attack = { -- the big button is pressed and the army goes where it says
+		layers = { Hud = 1 },
+		play = true,
+		camera = true,
+		start = function(trove, plot, screen)
+			local run = Play.start(trove, plot, { V(0, 0, -118), V(0, 0, -300) }, Press.AT + 0.15)
+			local press = Press.start(trove, screen)
+			return function(t: number)
+				run(t)
+				press(t)
+			end
+		end,
+		cues = { { at = Press.AT, run = Press.order } },
+	},
+	watch = { -- what the game shows while a queen's spell lands
+		layers = { ContextBar = 1 },
+		start = function(trove)
+			ContextBar.show("mode", "Thunderhead!", {
+				{ text = "Back", key = "Q", pad = "B", tone = "bark", run = function() end },
+			}, true)
+			trove:add(function()
+				ContextBar.hide("mode")
+			end)
+			return function() end
+		end,
+		cues = {},
+	},
+	prestige = { -- the best part of the game's own film of a prestige
+		layers = {},
+		camera = true,
+		start = function(trove, plot)
+			local views = BuildingRenderer.mine() :: any
+			local ghosts = PrestigeFilm.ghosts(views, false)
+			local folder = trove:add(Instance.new("Folder"))
+			folder.Name = "Prestige"
+			folder.Parent = Workspace
+			local play = PrestigeFilm.stage(plot, ghosts, 1, folder, false)
+			-- the yard is empty behind the copies, as it is after a prestige
+			local there: { [Model]: Instance } = {}
+			local function empty()
+				for _, view in views do
+					local model = view.model :: Model?
+					if model and model.Parent then
+						there[model] = there[model] or model.Parent :: Instance
+						model.Parent = nil :: any
+					end
+				end
+			end
+			trove:add(function()
+				for model, parent in there do
+					model.Parent = parent
+				end
+			end)
+			return function(t: number)
+				empty()
+				play(t + GOLDEN)
+				local view, fov = PrestigeFilm.view(plot, CFrame.identity, 60, t + GOLDEN)
+				local camera = Workspace.CurrentCamera :: Camera
+				camera.CFrame, camera.FieldOfView = view, fov
+			end
+		end,
+		cues = {},
 	},
 	send = {
 		layers = { Hud = 1 },

@@ -26,6 +26,7 @@ local ColonyService = require(Services.ColonyService)
 local EventService = require(Services.EventService)
 local TerritoryService = require(Services.TerritoryService)
 local ProtectionService = require(Services.ProtectionService)
+local SpellService = require(Services.SpellService)
 local UnitService = require(Services.UnitService)
 type Colony = ColonyService.Colony
 type Unit = Combat.Unit
@@ -290,6 +291,44 @@ local scenes: { [string]: Scene } = {
 		end,
 		lead = 1,
 	},
+	attack = {
+		length = 2.2,
+		setup = function(colony)
+			day()
+			TerritoryService.release("stump_" .. colony.slot)
+			muster({ colony })
+		end,
+		before = function(colony)
+			stand(colony, CFrame.new(0, 4, -118))
+			line(colony, plot(colony) * CFrame.new(0, 0, -172), 9, 5, nil)
+		end,
+		lead = 1.5, -- the button hears that the army is at home
+	},
+	watch = {
+		length = 2.8,
+		setup = function(colony)
+			day()
+			muster({ colony, enemy(colony) })
+			colony:set({ "queens", "owned", "tempest" }, 1)
+			colony:set({ "queens", "equipped" }, { "tempest" })
+			colony:set({ "spells" }, { readyAt = 0, cast = 0 })
+		end,
+		before = function(colony)
+			local foe = enemy(colony)
+			local fort = "stump_" .. colony.slot
+			TerritoryService.suspend(fort, true)
+			local middle = plot(colony) * CFrame.new(0, 0, -467)
+			line(colony, middle * CFrame.new(-4, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), 8, 4.6, fort)
+			line(foe, middle * CFrame.new(10, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), 8, 4.6, fort)
+			local at = (middle * CFrame.new(20, 0, 0)).Position
+			local ok, why = SpellService.cast(colony, "tempest", at.X, at.Z, true)
+			if not ok then
+				warn("Trailer: no spell: " .. tostring(why))
+			end
+		end,
+		lead = 1.3, -- it lands 1.5 seconds after it is cast
+	},
+	prestige = { length = 4.2, setup = day, before = fill },
 	march = { length = 1.3 },
 	clash = {
 		length = 2.7,

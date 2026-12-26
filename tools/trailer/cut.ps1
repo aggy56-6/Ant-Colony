@@ -22,7 +22,7 @@ $made = $Keep -and (Test-Path "$work\made")
 $d, $b = 0.508, 0.4
 $take = [ordered]@{
 	crumb = 1.6; build = 5 * $d; grow = 5 * $d; collect = 2 * $d; tree_colony = 1.26; storm = 8 * $d - 1.26
-	tree_swarm = 3 * $b; attack = 2 * $b; watch = 4 * $b; clash = 2 * $b; flag = 2 * $b; market = 5 * $b; race = 2 * $b; dash = 2 * $b
+	tree_swarm = 3 * $b; attack = 3 * $b; watch = 4 * $b; clash = 2 * $b; flag = 2 * $b; market = 5 * $b; race = 2 * $b; dash = 2 * $b
 	arena = 2 * $b; trial = 2 * $b; boss = 8 * $b; prestige = 5 * $b; empire = 2.2
 }
 $stand = @{ attack = 'send'; watch = 'march'; prestige = 'grow' }
@@ -31,8 +31,8 @@ function Find-Clip($s) {
 	if (-not (Test-Path "$Clips\$pre$s.mp4") -and $stand[$s]) { $s = $stand[$s] }
 	"$Clips\$pre$s.mp4"
 }
-$full = @{ crumb = 2.5; collect = 2.2; clash = 2.7; attack = 2; watch = 3; race = 1.2; dash = 1.2; arena = 2.6; trial = 2.4 } # seconds the whole clip would take at the pace it is shown; the others are shown whole
-$skip = @{ trial = 0.2; crumb = 0.255; arena = 0.25; prestige = 0.1 } # the part of a clip left out at its start
+$full = @{ crumb = 2.5; collect = 2.2; clash = 2.7; attack = 2.2; watch = 2.4; race = 1.2; dash = 1.2; arena = 2.6; trial = 2.4 } # seconds the whole clip would take at the pace it is shown; the others are shown whole
+$skip = @{ trial = 0.2; crumb = 0.255; arena = 0.25 } # the part of a clip left out at its start
 # seconds of the slow clips at whose start and end the filmed veil of crumbs, dirt or dust still covers the picture
 $veiled = @{ crumb = 0, 0; build = 0.8, 1.05; grow = 0.8, 0; boss = 0, 1.05; empire = 1.35, 0 }
 if ($Tall) { $veiled.grow = 1.35, 0 } # there it goes past the edge for longer
@@ -53,16 +53,18 @@ $grade = @{
 	boss = "curves=all='0/0 0.15/0.18 0.5/0.48 1/0.95',eq=saturation=1.02,colorbalance=bh=0.02"
 	arena = "curves=all='0/0 0.5/0.42 0.8/0.66 1/0.92',eq=saturation=1.08"
 	trial = "curves=all='0/0 0.5/0.42 0.8/0.66 1/0.92',eq=saturation=1.08"
-	prestige = 'eq=saturation=0.45:contrast=1.08,colorbalance=rm=0.28:gm=0.08:bm=-0.3:rh=0.15:bh=-0.25'
 	market = 'eq=gamma=1.25:contrast=1.04:saturation=1.08'
 }
-$SMASH = $at.boss + 2.41 # the Mantis hits the ground
+$SMASH = $at.boss + 2.11 # the Mantis hits the ground
 $STRIKE = $at.storm - $LAY + 1.1 * ($take.storm + 2 * $LAY) / 3.4 # the lightning
+$PRESS = $at.attack - $LAY + 0.7 / 2.2 * $full.attack # the Attack button goes down (Press.luau); the clip starts in its chamber
+$SPELL = $at.watch + 0.2 / 2.8 * $full.watch # the spell lands: 1.5 s after the cast, 0.2 s into the take (Stage.luau)
+$BURST = $at.prestige + 3.3 / 4.2 * $take.prestige # the star bursts (PrestigeFilm.luau)
 $words = @( # picture, from, to, height of its middle
 	@('build', ($at.build + 1.5), ($at.grow - 0.1), 0.76),
 	@('grow', ($at.grow + 0.4), ($at.collect - 0.1), 0.76),
 	@('hatch', ($STRIKE + 0.25), ($at.tree_swarm - 0.05), 0.8),
-	@('fight', ($at.watch + 0.3), ($at.flag - 0.05), 0.76),
+	@('fight', ($at.watch + 0.1), ($at.flag - 0.05), 0.76),
 	@('prosper', ($at.market + 0.5), ($at.race - 0.4), 0.76),
 	@('compete', ($at.race + 0.34), ($at.arena - 0.05), 0.88),
 	@('survive', ($at.arena + 0.1), ($at.boss - 0.1), 0.76),
@@ -175,7 +177,11 @@ foreach ($s in $todo) {
 	$look = if ($tree[$s]) { 'null' } elseif ($grade[$s]) { $grade[$s] } else { 'eq=contrast=1.04:saturation=1.06' }
 	while (@($running | Where-Object { -not $_.HasExited }).Count -ge 4) { Start-Sleep -Milliseconds 100 }
 	$filter = "setpts=$pace,$blur,tpad=stop_mode=clone:stop_duration=2,trim=end_frame=$n,setpts=PTS-STARTPTS,$look,setsar=1"
-	$job = Start-Process ffmpeg -ArgumentList (@('-v', 'error', '-y', '-ss', $late, '-i', "`"$file`"", '-vf', "`"$filter`"", '-an') + $code + "`"$work\$s.mp4`"") -PassThru -NoNewWindow
+	$look = '-vf', "`"$filter`""
+	if ($Tall -and $s -eq 'attack') { # the vertical film has no room for the game's buttons: the one that counts is taken from the wide take
+		$look = '-ss', $late, '-i', "`"$Clips\attack.mp4`"", '-filter_complex', "`"[0]$filter[a];[1]$filter,crop=316:100:1140:972,scale=916:-2:flags=lanczos[b];[a][b]overlay=(W-w)/2:H*0.7`""
+	}
+	$job = Start-Process ffmpeg -ArgumentList (@('-v', 'error', '-y', '-ss', $late, '-i', "`"$file`"") + $look + @('-an') + $code + "`"$work\$s.mp4`"") -PassThru -NoNewWindow
 	$null = $job.Handle # keeps the exit code readable
 	$running += $job
 }

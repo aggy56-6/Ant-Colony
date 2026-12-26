@@ -1,16 +1,16 @@
-# Trailer, fourth edition: plan and preparation
+# Trailer, fourth edition
 
-Written on December 26, 2026. The third edition (`TRAILER_DESKTOP_HANDOFF.md`) stays online until this one is ready.
-**Film nothing until the owner says the new interface is merged into the game.** Setup and filming are as described there.
+Filmed and cut on December 26, 2026, on the game of PR 17 (`13e8a04`, open at that time). The third edition
+(`TRAILER_DESKTOP_HANDOFF.md`) stays online until the owner uploads this one. Setup and filming are as described there.
 
 ## Settled with the owner
 
 - Look: the cut letters, dark earth and amber light of the loading screen and the new interface, for words and transitions.
 - The Attack button and the view of the army from above are the main new things to show. No Amber Rain, raids or lessons.
 - Drawn transitions of our own; plain cuts for the Ant Games and other very short clips.
-- ElevenLabs may be used; list what was made with it. None was used for the rough cut.
+- ElevenLabs may be used; list what was made with it.
 
-## The film: 29.56 s, lengths in `cut.ps1`
+## The film: 29.96 s, lengths in `cut.ps1`
 
 | From | Scene | Seen | Way into it |
 | --- | --- | --- | --- |
@@ -21,28 +21,34 @@ Written on December 26, 2026. The third edition (`TRAILER_DESKTOP_HANDOFF.md`) s
 | 7.70 | tree_colony | skill tree | through the chamber |
 | 8.96 | storm | the storm queen hatches | through the chamber |
 | 11.76 | tree_swarm | skill tree | through the chamber |
-| 12.96 | attack | **new take**: Attack is pressed, the army leaves | through the chamber |
-| 13.76 | watch | **new take**: the army from above, a queen's spell lands | cut |
-| 15.36 | clash, flag (16.16) | the fight, the flag | cut |
-| 16.96 | market | the Night Market in the new bowl, ending above the hole of the Ant Games | the flag's cloth |
-| 18.96 | race, dash (19.76) | Ant Games | down the hole (`tunnel`), then a cut |
-| 20.56 | arena, trial (21.36) | Last Ant Standing | cuts |
-| 22.16 | boss | the Mantis, smash at 24.57 | cut |
-| 25.36 | prestige | **new take**: the colony turns to gold (`World/PrestigeFilm`) | the picture cracks (`shatter`) |
-| 27.36 | empire | the yard, the name fills with light | a star (`star`) |
+| 12.96 | attack | Attack is pressed at 13.24, the army leaves | through the chamber |
+| 14.16 | watch | the army from above, a queen's Thunderhead lands at 14.33 | cut |
+| 15.76 | clash, flag (16.56) | the fight, the flag | cut |
+| 17.36 | market | the Night Market and its bowl, ending above the hole of the Ant Games | the flag's cloth |
+| 19.36 | race, dash (20.16) | Ant Games | down the hole (`tunnel`), then a cut |
+| 20.96 | arena, trial (21.76) | Last Ant Standing | cuts |
+| 22.56 | boss | the Mantis, smash at 24.67 | cut |
+| 25.76 | prestige | the colony turns to gold, the star bursts at 27.33 (`World/PrestigeFilm`) | the picture cracks (`shatter`) |
+| 27.76 | empire | the yard, the name fills with light | a star (`star`) |
 
-## What is ready
+## Where things are
 
+- On the laptop only, in `Videos\AntColony_Trailer\edition4`: `final` (the four videos), `slow` (the takes in slow motion:
+  with them the film can be cut again without filming), `raw`, `drawn` (words and transitions), `sounds_new` (all versions
+  of the new sounds). The takes of the third edition are untouched in `Videos\AntColony_Trailer\slow`.
+- New sounds from ElevenLabs, in `tools/trailer/sounds`: sun, press, spell, shatter, gold.
 - `tools/trailer/draw.ps1` draws the words, opening, end card and transitions (`draw/draw.mjs`; letters and ant are
-  `draw/kit.mjs`, copied from `tools/preview/drafts` of the interface drafts). They are kept in
-  `Videos\AntColony_Trailer\edition4\drawn`. `captions.ps1` is only for the third edition.
-- `cut.ps1 -Captions <that folder>` cuts the fourth edition; `-Keep` makes trying things out quicker. To cut the third
-  edition again, use commit `2f84403`. A scene without its take is shown with an old clip and marked in the picture.
+  `draw/kit.mjs`, copied from `tools/preview/drafts`). `captions.ps1` is only for the third edition.
+- `cut.ps1 -Clips <slow> -Captions <drawn>` cuts it; `-Keep` makes trying things out quicker. To cut the third edition
+  again, use commit `2f84403`.
 
-## To do once the game is merged
+## Filming again
 
-1. Merge the game into `trailer` (never the other way), run the trailer tests, and read the new changelogs.
-2. Write the scenes `attack`, `watch` and `prestige`; aim the market's camera at the new bowl.
-3. The skill tree move finds its chambers by colour and place: check `Tree.luau` and `$tree` if the tree looks different.
-4. Build a fresh place and film all scenes, wide and tall. Set `$SMASH`, `$STRIKE` and `hits.ps1` by the new takes.
-5. New sounds for the sun, the spell, the cracks and the star.
+- The view in Studio has to be about 16:9 and at least 1200 wide, or `film.ps1` refuses: maximise the window, turn on
+  View > Full Screen, fold the ribbon with a double click on its tab, and leave only the Explorer open. That gave 1244 x 655.
+- If PR 17 changes before it is merged: merge it into `trailer` (never the other way), look at which scenes show the change,
+  and film only those again, wide and `tall:`. Trees with `-Rate 0.23`.
+- `$SMASH`, `$STRIKE`, `$PRESS`, `$SPELL` and `$BURST` in `cut.ps1` are moments in these takes; compare them after filming
+  `boss`, `storm`, `attack`, `watch` or `prestige` again.
+- The vertical film has no game buttons; the Attack button in it is cut out of the wide take of `attack` (`cut.ps1`), so film
+  both, and check the place of the button when the interface moves.

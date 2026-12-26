@@ -101,6 +101,21 @@ return {
 		film("send", function()
 			return p.PlayerGui.Hud.Enabled
 		end)
+		film("attack", function()
+			for _, army in colony.data.armies do
+				if army.target then
+					return p.PlayerGui.Hud.Enabled
+				end
+			end
+			return false
+		end)
+		film("watch", function()
+			return colony.data.spells.cast > 0 and p.PlayerGui.ContextBar.Enabled
+		end)
+		film("prestige", function()
+			local gold = yard:FindFirstChild("Prestige")
+			return gold and #gold:GetDescendants() > 150
+		end)
 		film("arena", function()
 			return yard:FindFirstChild("Trial") and p.PlayerGui.Trial.Enabled
 		end)

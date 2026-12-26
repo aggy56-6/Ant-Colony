@@ -4,7 +4,7 @@
 # Needs Studio open on the copy (Workspace attribute Trailer = true) with Rojo connected, and ffmpeg.
 param(
 	[string]$Out,
-	[string[]]$Scenes = @('crumb', 'build', 'grow', 'collect', 'tree_colony', 'storm', 'tree_swarm', 'send', 'march', 'clash', 'flag', 'market', 'race', 'catch', 'dash', 'arena', 'trial', 'boss', 'empire'),
+	[string[]]$Scenes = @('crumb', 'build', 'grow', 'collect', 'tree_colony', 'storm', 'tree_swarm', 'attack', 'watch', 'clash', 'flag', 'market', 'race', 'dash', 'arena', 'trial', 'boss', 'prestige', 'empire'),
 	[double]$Rate = 0.25,
 	[string]$Quality = 'Level21',
 	[string]$Place = "105332462357544" # or the name of a place file open in Studio
@@ -40,6 +40,11 @@ foreach ($scene in $Scenes) {
 	$calls += Lua "local w, n, t = workspace, 0, os.clock() while w:GetAttribute('TrailerStage') and os.clock() - t < 100 do game:GetService('RunService').RenderStepped:Wait() n += 1 end return string.format('FILM $s %.0f fps live, %.0f fps in the film, %.0f s', n / (os.clock() - t), n / (os.clock() - t) / $speed, os.clock() - t)"
 	$calls += Record $false
 }
+# A view that is small or has the wrong shape would be stretched and cut: nothing is filmed then.
+$look = Lua "local v = workspace.CurrentCamera.ViewportSize return string.format('FILM view %d x %d', v.X, v.Y)" 'Edit'
+if ((Send @($look) 'view') -notmatch 'FILM view (\d+) x (\d+)') { throw 'no view in Studio' }
+$wide, $high = [int]$Matches[1], [int]$Matches[2]
+if ($wide -lt 1200 -or $wide / $high -lt 1.7 -or $wide / $high -gt 2.05) { throw "the view is $wide x $high. Close Studio's panels until it is at least 1200 wide and about 16:9" }
 try { $log = Send $calls 'film' }
 finally {
 	$null = Send @((Lua "settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic return 'quality back'"), (Play $false), (Install 'false'), @{ name = 'get_console_output'; arguments = @{ studio_id = 'AUTO' } }) 'after'

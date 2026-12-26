@@ -13,8 +13,8 @@ local STRIDE = 16 -- studs a second the running animation is made for
 
 local Play = {}
 
--- Runs along `path` (on the ground of the plot). The camera is this step's own.
-function Play.start(trove: Trove.Trove, plot: CFrame, path: { Vector3 }): (number) -> ()
+-- Runs along `path` (on the ground of the plot), from the second `off` on. The camera is this step's own.
+function Play.start(trove: Trove.Trove, plot: CFrame, path: { Vector3 }, off: number?): (number) -> ()
 	local player = Players.LocalPlayer :: Player
 	local last: CFrame? = nil
 	local aim = 2
@@ -69,8 +69,11 @@ function Play.start(trove: Trove.Trove, plot: CFrame, path: { Vector3 }): (numbe
 		end
 		local pace = tonumber(Workspace:GetAttribute("FilmRate")) or 1
 		body.WalkSpeed = SPEED * pace
-		dress(character, body, pace)
-		body:Move(if way.Magnitude > 1 then way.Unit else Vector3.zero)
+		local going = t >= (off or 0)
+		if going then
+			dress(character, body, pace)
+		end
+		body:Move(if going and way.Magnitude > 1 then way.Unit else Vector3.zero)
 		local facing = if way.Magnitude > 1 then way.Unit else (plot * CFrame.new(path[1])).LookVector
 		local want = CFrame.lookAt(
 			at - facing * BACK + Vector3.new(0, UP, 0),

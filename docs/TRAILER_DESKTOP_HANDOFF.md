@@ -3,6 +3,9 @@
 Written on 24 December 2026, when the work moved from the owner's laptop to the desktop. `TRAILER_HANDOFF.md` is the
 original brief; where the two differ, this file is right.
 
+**This describes the third edition.** The fourth is filmed and cut: its scenes, sounds and files are in `TRAILER_EDITION4.md`.
+Setup and filming below still hold.
+
 ## Paste-in prompt
 
 > Read docs/TRAILER_DESKTOP_HANDOFF.md on the `trailer` branch of the Ant-Colony repository. The third edition of the

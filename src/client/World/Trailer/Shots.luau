@@ -112,6 +112,15 @@ local takes: { Take } = {
 			{ t = 1.3, at = V(0, 8, -64), look = V(0, 6, -130), fov = 74 },
 		},
 	},
+	{ -- the view from above that an army is watched and spells are cast from
+		scene = "watch",
+		frame = "plot",
+		keys = {
+			{ t = 0, at = V(2, 68, -447), look = V(6, 0, -467), fov = 62 },
+			{ t = 1.4, at = V(5, 60, -449), look = V(10, 0, -467), fov = 62 },
+			{ t = 2.8, at = V(9, 54, -451), look = V(13, 0, -467), fov = 62 },
+		},
+	},
 	{
 		scene = "clash",
 		frame = "plot",
@@ -139,11 +148,12 @@ local takes: { Take } = {
 		enter = "cloth",
 		settle = true,
 		keys = {
-			{ t = 0, at = V(20, 88, -140), look = V(56, 16, 0), fov = 66 },
-			{ t = 0.9, at = V(36, 44, -112), look = V(82, 14, -8), fov = 66 },
-			{ t = 1.9, at = V(66, 15, -78), look = V(99, 12, -12), fov = 62 },
-			{ t = 3, at = V(84, 9, -58), look = V(101, 12, -12), fov = 58 }, -- the mound of the Ant Games is on the left
-			{ t = 3.6, at = V(110, 25, -61), look = V(131.5, 9, -50.8), fov = 62 },
+			-- the moth at the left end of the bowl, then past all the stalls to the mound of the Ant Games at the right
+			{ t = 0, at = V(-28, 7, -58), look = V(-76, 14, -41), fov = 60 },
+			{ t = 1.1, at = V(-36, 8, -56), look = V(-76, 13, -41), fov = 58 },
+			{ t = 2, at = V(-14, 20, -84), look = V(-14, 9, 0), fov = 66 },
+			{ t = 2.9, at = V(56, 30, -88), look = V(92, 8, -30), fov = 66 },
+			{ t = 3.55, at = V(116, 31, -66), look = V(131.5, 4, -50.8), fov = 64 },
 			{ t = 3.95, at = V(130.6, 22, -51.4), look = V(131.7, 0, -50.6), fov = 64 },
 			{ t = 4.2, at = V(131.6, 10, -50.8), look = V(131.7, 0, -50.6), fov = 64 }, -- down its shaft
 		},
@@ -226,6 +236,8 @@ local more: { Take } = {
 	own("arena", 2.6),
 	own("collect", 2.6),
 	own("send", 2),
+	own("attack", 2.2),
+	own("prestige", 4.2),
 }
 Shots.more = more
 
