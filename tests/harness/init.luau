@@ -1269,8 +1269,9 @@ ClassMethods.MarketplaceService = {
 	end,
 }
 ClassMethods.AnalyticsService = {
-	LogOnboardingFunnelStepEvent = function(self, _player, step, name)
+	LogOnboardingFunnelStepEvent = function(self, _player, step, name, fields)
 		self._h.funnel = self._h.funnel or {}
+		self._h.funnelDevice = fields and fields.CustomField01
 		table.insert(self._h.funnel, `{step} {name}`)
 	end,
 	LogFunnelStepEvent = function(self, player, funnel, session, step, name, fields)

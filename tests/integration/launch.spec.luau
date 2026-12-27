@@ -127,6 +127,26 @@ return {
 		h:assertClean()
 		h2:assertClean()
 	end,
+	["the onboarding funnel carries the device from its first step on, also for who leaves at once"] = function(
+		t
+	)
+		local h = boot()
+		h.funnel = {}
+		local p = join(h, "A", 1, "tablet")
+		h:advance(2)
+		t.eq(h.funnel, { "1 joined" })
+		t.eq(h.funnelDevice, "tablet")
+		h:leave(p)
+		h:advance(1)
+		t.eq(h.funnel, { "1 joined" }, "once")
+		local q = h:join("B", 2) -- never says what it runs on
+		h:advance(0.5)
+		h:leave(q)
+		h:advance(1)
+		t.eq(h.funnel, { "1 joined", "1 joined" })
+		t.eq(h.funnelDevice, "unknown")
+		h:assertClean()
+	end,
 	["a tutorial played to the end is finished, not skipped"] = function(t)
 		local h, Colonies = boot()
 		local p = join(h, "A", 1)

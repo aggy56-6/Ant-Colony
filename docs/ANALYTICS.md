@@ -30,7 +30,7 @@ Read a funnel from left to right and find the **biggest drop between two bars**.
 | RobuxShop | the Honey Pot and the Shop's Passes tab: opened, looked for 3 seconds, prompt, bought | *looked > prompt*: the offers don't tempt. *prompt > bought*: the price. |
 | ComeBack | Played on 1, 2, 3, 7, 14, 30 different days | Compare with Retention. |
 
-**Break down by** Custom Field 1 (phone, tablet, computer, console) and 2 (how far the colony is). In RobuxShop, open the funnel for people, not sessions, to see how many ever bought.
+**Break down by** Custom Field 1 (phone, tablet, computer, console) and 2 (how far the colony is). Onboarding has only Field 1, and only for players since December 27; FirstMinutes always had both. In RobuxShop, open the funnel for people, not sessions, to see how many ever bought.
 
 Someone who skips the tutorial stops in its funnel at that card, so check TutorialSkipped before you blame the card. Players from before the release count as finished.
 

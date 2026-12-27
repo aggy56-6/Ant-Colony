@@ -348,6 +348,12 @@ local function onWalk(colony: Colony, visit: Visit, value: string): boolean
 	return true
 end
 
+-- What the player plays on; "unknown" until the client has said so.
+function TrackService.device(colony: Colony): string
+	local visit = visits[colony]
+	return if visit then visit.device else "unknown"
+end
+
 -- What a client reports. All of it only colours charts, so a lie harms nobody; the rate limit keeps it small.
 local function report(colony: Colony, kind: string, value: string): (boolean, any?)
 	local visit = visits[colony]
