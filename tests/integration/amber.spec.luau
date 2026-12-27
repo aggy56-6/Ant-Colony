@@ -287,7 +287,7 @@ return {
 		h:request(p, "BuyLand", 1, 0)
 		h:request(p, "BuyLand", 1, 0)
 		h:request(p, "StartResearch", "crowd_1")
-		t.ok(had - c.data.sugar > 16000)
+		t.ok(had - c.data.sugar > h:shared("Config/Research").byId.crowd_1.cost + 1000)
 		t.eq(c.data.stats.spend, had - c.data.sugar)
 		h:assertClean()
 	end,

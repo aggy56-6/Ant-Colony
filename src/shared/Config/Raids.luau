@@ -1,7 +1,7 @@
 --!strict
 -- Who attacks players, how often, how hard, and what it costs or brings. Three things: war parties of wild colonies, wild
--- ants that want their land back, and players who beat another player's base. The first two go for land only, never for
--- a player's own mound. Times are in seconds, strength is
+-- ants that want their land back, and players who beat another player's base. The first two go for land only; a
+-- player's own mound is a goal for wild colonies from the first prestige on (`bold`). Times are in seconds, strength is
 -- UnitService.strength. Nobody under new-player protection or in the tutorial is part of any of it.
 local Types = require(script.Parent.Parent.Types)
 
@@ -39,6 +39,19 @@ local Raids = {
 	SPEED = 19, -- all of a party march alike, so they arrive together
 	STAY = 170, -- after arriving, then they give up
 	KEEP = 75, -- a party guards what it took for this long
+
+	-- Against whoever has prestiged this often, wild colonies come sooner and stronger, and for the mound as well. They
+	-- hold it for `keep` seconds at most, unless they are driven out before.
+	bold = {
+		from = 1,
+		gap = 0.65, -- of the usual time between two raids
+		share = 1.15,
+		pushEvery = 3,
+		pause = 0.6, -- of the usual pause after a loss
+		mound = 0.35, -- how many of the raids go there; all of them while there is no land to take
+		keep = 180,
+		rest = 600, -- seconds of peace right after a prestige
+	},
 
 	TURRET_BITE = 0.06, -- a Thorn Tower takes at least this share of a passing raider's health with each shot
 
@@ -102,15 +115,22 @@ function Raids.richer(level: number): number
 	return 1 + Raids.level.RICHER * (level - 1)
 end
 
+function Raids.isBold(prestige: number): boolean
+	return prestige >= Raids.bold.from
+end
+
 -- Share of a player's strength that a raid has. `losses` = lost in a row; `level` of the colony that sends it, nil for
--- wild ants, who belong to none.
-function Raids.share(size: Size, strength: number, losses: number, level: number?): number
+-- wild ants, who belong to none; `prestige` of the player.
+function Raids.share(size: Size, strength: number, losses: number, level: number?, prestige: number?): number
 	local span = math.log(Raids.HARD_AT / Raids.EASY_AT)
 	local hard = math.clamp(math.log(math.max(1, strength) / Raids.EASY_AT) / span, 0, 1)
 	local mercy = math.max(Raids.MERCY_LEAST, Raids.MERCY ^ losses)
 	return math.min(
 		Raids.MOST,
-		size.share * (1 + Raids.HARDER * hard) * (if level then Raids.rank(level).strength else 1)
+		size.share
+			* (1 + Raids.HARDER * hard)
+			* (if level then Raids.rank(level).strength else 1)
+			* (if Raids.isBold(prestige or 0) then Raids.bold.share else 1)
 	) * mercy
 end
 

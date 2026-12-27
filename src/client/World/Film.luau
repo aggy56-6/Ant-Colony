@@ -25,6 +25,7 @@ export type Script = {
 	titleAt: number,
 	titleY: number?, -- share of the screen from the top
 	skip: string, -- words on the button
+	tap: boolean?, -- a tap or click anywhere skips it too
 	lines: { { from: number, to: number, text: string } },
 	sounds: { { at: number, name: string } },
 	plot: CFrame, -- the film ends at this plot's gate
@@ -39,6 +40,7 @@ local BLINK = 0.3 -- seconds the bars take to close, and to open again
 local EASE = 0.5 -- seconds in which the game's own camera takes over
 local SLOWEST = 1 / 20 -- a hitch slows the film instead of cutting a piece out of it
 local PATIENCE = 2.5 -- lengths after which it ends, however slow the device is
+local WINCE = 0.4 -- seconds in which a tap is still one meant for what was there before
 local PRIORITY = Enum.RenderPriority.Camera.Value + 2 -- over the overhead view
 local playing = false
 
@@ -185,15 +187,13 @@ local function run(show: Script, trove: Trove.Trove, camera: Camera, homeFov: nu
 	local screen = curtain(trove, show, skip)
 	local t, seen, heard = 0, 0, 0
 	trove:add(UserInputService.InputBegan:Connect(function(input: InputObject)
-		local key = input.KeyCode
+		local key, kind = input.KeyCode, input.UserInputType
 		if
-			seen > 0
-			and (
-				key == Enum.KeyCode.Space
-				or key == Enum.KeyCode.Return
-				or key == Enum.KeyCode.ButtonA
-				or key == Enum.KeyCode.ButtonB
-			)
+			show.tap
+				and seen > WINCE
+				and (kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1)
+			or seen > 0
+				and (key == Enum.KeyCode.Space or key == Enum.KeyCode.Return or key == Enum.KeyCode.ButtonA or key == Enum.KeyCode.ButtonB)
 		then
 			skip()
 		end

@@ -15,6 +15,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Daily = require(Shared.Config.Daily)
 local Materials = require(Shared.Config.Materials)
 local Mutations = require(Shared.Config.Mutations)
+local PlayGifts = require(Shared.Config.PlayGifts)
 local Shop = require(Shared.Config.Shop)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
@@ -27,6 +28,7 @@ local AllyRequests = require(UI.AllyRequests)
 local BuildingPanel = require(UI.BuildingPanel)
 local Chat = require(UI.Chat)
 local Facts = require(UI.Facts)
+local GiftClock = require(UI.GiftClock)
 local GroupCard = require(UI.GroupCard)
 local Hud = require(UI.Hud)
 local Loot = require(UI.Loot)
@@ -433,6 +435,24 @@ function UIController.Start()
 				GroupGift.open(true)
 			end)
 		end
+	end)
+	Bridge.playGift:Connect(function(index: number, haul: any)
+		local following: number? = nil -- the claim itself may not have arrived in the state yet
+		for i in PlayGifts.list do
+			if i ~= index and not following and not PlayGifts.claimed(State.me, i) then
+				following = i
+			end
+		end
+		Loot.show(layers.Overlay, {
+			title = "Play gift!",
+			icon = "gift",
+			intro = if haul.eggs
+				then "A queen waits inside! Hatch her at your Queen's Court."
+				elseif following and PlayGifts.ready(State.me, following) then "Another one is ready!"
+				elseif following then `Keep playing! Next gift in {Format.time(GiftClock.left(following))}.`
+				else "That was the last one today. New gifts come tomorrow!",
+			haul = haul,
+		})
 	end)
 	Bridge.daily:Connect(function(index: number, haul: any, have: number?)
 		local intro = "Thanks for coming by today!"

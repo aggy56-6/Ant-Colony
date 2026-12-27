@@ -85,7 +85,7 @@ local defs: { Types.EventDef } = {
 		name = "Lucky Shop",
 		desc = "Rare buildings come more often. Look each time the shop restocks!",
 		chance = 20,
-		duration = 900, -- three restocks, whenever it starts
+		duration = 900, -- five restocks
 		modifiers = {
 			{ stat = "shop.luck", op = "mult", value = 3 },
 			{ stat = "shop.steps", op = "add", value = 1 },

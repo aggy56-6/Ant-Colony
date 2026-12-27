@@ -17,6 +17,7 @@ return {
 	requests = {
 		Ready = { args = {}, rate = 1 },
 		Admin = { args = { T.str(12), T.str(24), T.optional(T.str(200)) }, rate = 4 }, -- what to do, user id, with what. Owner only, see AdminService
+		ShareScreen = { args = { T.bytes(400000) }, rate = 16 }, -- the sender's screen, while the owner watches; see SpectateService
 		-- building
 		Place = { args = { id, tile, tile, T.int(0, 3) }, rate = 12 },
 		Move = { args = { uid, tile, tile, T.int(0, 3) }, rate = 12 },
@@ -56,6 +57,7 @@ return {
 		TakeRain = { args = { T.bytes(64) }, rate = 8 }, -- tokens of the Amber Rain run over, Logic/Rain.encodeIds; result = own tokens
 		RedeemCode = { args = { T.str(24) }, rate = 1 },
 		ClaimDaily = { args = {}, rate = 1 },
+		ClaimPlayGift = { args = { T.int(1, 8) }, rate = 3 }, -- row of Config/PlayGifts; result { index, haul = PlayGifts.Haul }
 		ClaimGroupGift = { args = {}, rate = 1 }, -- beside the gate; result { sugar, prizes, first }, or false and "join"
 		ClaimMember = { args = {}, rate = 1 }, -- today's gift for subscribers; result = Amber
 		ClaimWelcome = { args = {}, rate = 1 },
@@ -144,6 +146,9 @@ return {
 		Effect = {}, -- (name: string, data: any) one-shot visuals, e.g. "sale", "queenRoll", "captured"
 		Units = {}, -- (spawns: buffer?, deaths: buffer?, marks: buffer?) see Net/UnitCodec
 		Rain = {}, -- (new tokens: buffer?, numbers of those taken: buffer?) see Logic/Rain
+		-- Spectating, see SpectateService: "share" with whether to send one's screen; to who watches "watch" with a name,
+		-- "frame" with a buffer of client/Spectate/Codec, "over" with the reason
+		Mirror = {},
 		UnitMoves = { unreliable = true }, -- buffer
 		UnitShots = { unreliable = true }, -- buffer
 	} :: { [string]: { unreliable: boolean? } },

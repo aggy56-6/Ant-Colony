@@ -11,12 +11,16 @@ local Bus = require(script.Parent.Parent.Bus)
 local ColonyService = require(script.Parent.ColonyService)
 local DevService = require(script.Parent.DevService)
 local SocialService = require(script.Parent.SocialService)
+local SpectateService = require(script.Parent.SpectateService)
+local SupercolonyService = require(script.Parent.SupercolonyService)
 type Colony = ColonyService.Colony
 
 -- User ids of others the owner trusts with everything here. Leave empty for the owner alone.
 local TRUSTED: { number } = {}
 local OWNER_RANK = 255 -- of a group, if a group owns the game
 local TOPIC = "OwnerSays"
+local WIPES = "OwnerWipes" -- { ask = user id } to whichever server has them, { done = user id } back
+local GONE = "Your colony starts over. Join again!"
 local BAN_DAYS = 7
 local TRIES = 5
 -- DevService commands the console may use, on the chosen player or on the server
@@ -37,6 +41,7 @@ local COMMANDS = {
 
 local AdminService = {}
 local admins: { [Player]: boolean } = {}
+local wiped: { [string]: boolean } = {} -- another server has done it
 
 -- May yield.
 local function owns(player: Player): boolean
@@ -85,6 +90,74 @@ local function building(text: string): string?
 		end
 	end
 	return nil
+end
+
+local function clan(data: any): string?
+	local own = if type(data) == "table" then data.supercolony else nil
+	return own and own.id
+end
+
+-- For somebody in this server. They have to leave for it, because a yard full of what they had can't be a new player's.
+local function wipeHere(id: string): boolean
+	local colony = ColonyService.byId(id)
+	if not colony then
+		return false
+	end
+	ColonyService.forget(colony)
+	local group = clan(colony.data)
+	colony.player:Kick(GONE)
+	if group then
+		task.spawn(SupercolonyService.drop, group, id)
+	end
+	return true
+end
+
+local function publish(topic: string, message: any): boolean
+	return (pcall(function()
+		MessagingService:PublishAsync(topic, message)
+	end))
+end
+
+-- Yields. Whoever has this name on Roblox, here, in another server or in none, is a new player at their next visit.
+local function wipe(owner: Colony, name: string): (boolean, string)
+	name = name:gsub("%s", ""):gsub("^@", "")
+	if not name:match("^[%w_]+$") then
+		return false, "Type a username, like Builderman"
+	end
+	local found, userId = pcall(function()
+		return Players:GetUserIdFromNameAsync(name)
+	end)
+	if not found or type(userId) ~= "number" then
+		return false, `Nobody is called {name}. Use the username, not the display name`
+	end
+	local id = tostring(userId)
+	if id == owner.id then
+		return false, "That's you! Use Start over instead"
+	elseif wipeHere(id) then
+		return true, `{name} starts over. They have to join again`
+	end
+	wiped[id] = nil
+	publish(WIPES, { ask = id })
+	local old: any = nil
+	local ok = ColonyService.wipe(userId, function()
+		return wiped[id] == true
+	end, function(data)
+		old = data
+	end)
+	local elsewhere = wiped[id] == true
+	wiped[id] = nil
+	if elsewhere then
+		return true, `{name} was in another server and starts over. They have to join again`
+	elseif not ok then
+		return false, `Could not reach the save of {name}. Try again in a minute`
+	elseif old == nil then
+		return true, `{name} has no progress. They are a new player already`
+	end
+	local group = clan(old)
+	if group then
+		SupercolonyService.drop(group, id)
+	end
+	return true, `{name} is a new player at their next visit`
 end
 
 -- What only the console can do. `target` is the chosen player's colony; the result is told to the owner.
@@ -140,6 +213,16 @@ local ACTIONS: { [string]: (owner: Colony, target: Colony, detail: string) -> (b
 		end)
 		return ok, if ok then `{name} can't play for {BAN_DAYS} days` else "Roblox could not do it, try again"
 	end,
+	reset = function(owner, _, detail)
+		return wipe(owner, detail)
+	end,
+	spectate = function(owner, target)
+		return SpectateService.begin(owner.player, target.player)
+	end,
+	unwatch = function(owner)
+		SpectateService.stop(owner.player)
+		return true, "Back in your own yard"
+	end,
 	fresh = function(owner, target)
 		if owner ~= target then
 			return false, "Only for your own colony"
@@ -194,6 +277,20 @@ function AdminService.Start()
 			MessagingService:SubscribeAsync(TOPIC, function(message: any)
 				if type(message.Data) == "string" then
 					tell(message.Data)
+				end
+			end)
+		end)
+	end)
+	task.spawn(function()
+		pcall(function()
+			MessagingService:SubscribeAsync(WIPES, function(message: any)
+				local data = message.Data
+				if type(data) ~= "table" then
+					return
+				elseif type(data.done) == "string" then
+					wiped[data.done] = true
+				elseif type(data.ask) == "string" and wipeHere(data.ask) then
+					publish(WIPES, { done = data.ask })
 				end
 			end)
 		end)

@@ -26,7 +26,7 @@ local STAGES = {
 
 local function stage(s)
 	local data = Template.new(0)
-	local luck, slots = 1, Game.BASE["shop.slots"]
+	local luck, slots = Game.BASE["shop.luck"], Game.BASE["shop.slots"]
 	for _, def in Research.list do
 		if def.cost <= s.learned then
 			data.research.done[def.id] = true

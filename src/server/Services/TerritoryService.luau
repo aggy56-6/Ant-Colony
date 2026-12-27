@@ -10,6 +10,7 @@ local Server = script.Parent.Parent
 
 local Types = require(Shared.Types)
 local Bots = require(Shared.Config.Bots)
+local Raids = require(Shared.Config.Raids)
 local Game = require(Shared.Config.Game)
 local Territories = require(Shared.Config.Territories)
 local Lineup = require(Shared.Logic.Lineup)
@@ -533,10 +534,16 @@ local function capturingElsewhere(here: State, id: string): number
 	return count
 end
 
--- Wild colonies leave alone whoever is new here, and, unless Config/Bots says otherwise, everyone's own mound.
+-- Wild colonies leave alone whoever is new here, and the own mound of everyone who has not prestiged yet.
 local function wildMay(state: State): boolean
 	local owner = state.pub.owner
-	return not (owner and sim.calm[owner]) and (state.def.kind ~= "Home" or Bots.CAPTURE_HOMES)
+	if owner and sim.calm[owner] then
+		return false
+	elseif state.def.kind ~= "Home" or Bots.CAPTURE_HOMES then
+		return true
+	end
+	local host = resident(state)
+	return host ~= nil and not host.wild and not sim.calm[host.id] and Raids.isBold(host.data.prestige.level)
 end
 
 -- nil when this colony may raise a flag here, otherwise the reason to show them.
@@ -550,6 +557,9 @@ local function barred(state: State, id: string): string?
 	end
 	if colony.wild and not wildMay(state) then
 		return "off limits"
+	end
+	if colony.wild and state.def.kind == "Home" then
+		return nil -- it won't stay, so it needs no room for it
 	end
 	if state.left[id] then
 		return "gone" -- its armies were called home; the rest is only passing through
@@ -1085,6 +1095,7 @@ function TerritoryService.Init()
 		syncLeft(colony.id)
 	end)
 	Bus.vacating:Connect(function(colony: Colony)
+		peaks[colony.id] = nil -- whoever starts over is as strong as what they start with
 		for _, state in list do
 			state.army[colony.id] = nil
 			local pub = state.pub

@@ -131,34 +131,35 @@ local function strengths(me: Types.PlayerState): ({ [string]: number }, number)
 	return power, all
 end
 
--- The strongest army that is not in a fight somewhere, and its share of the whole power. Those at home go before those
--- that guard a place. Without one: what to do about it.
-function March.army(
+-- All armies that are not in a fight somewhere, those that guard a place too, the strongest first, and their share of the
+-- whole power. Without one: what to do about it.
+function March.free(
 	me: Types.PlayerState,
 	world: Types.WorldState,
 	id: string,
 	now: number
-): (string?, number, string)
+): ({ string }, number, string)
 	local power, all = strengths(me)
 	if next(power) == nil then
-		return nil, 0, "You need soldiers first. Buy barracks in the Shop and build them!"
+		return {}, 0, "You need soldiers first. Buy barracks in the Shop and build them!"
 	elseif me.derived.soldiers <= 0 then
-		return nil, 0, "Your soldiers are hatching. Try again soon!"
+		return {}, 0, "Your soldiers are hatching. Try again soon!"
 	end
-	local best: string?, most, idle = nil, -1, false
+	local keys, sum = {} :: { string }, 0
 	for key, worth in power do
 		local army = me.armies[key]
-		if not army or army.target and March.may(me, world, id, army.target, now) then
-			continue
-		end
-		local free = army.target == nil
-		if free and not idle or free == idle and worth > most then
-			best, most, idle = key, worth, free
+		if army and not (army.target and March.may(me, world, id, army.target, now)) then
+			table.insert(keys, key)
+			sum += worth
 		end
 	end
-	return best,
-		if best then most / math.max(all, 1) else 0,
-		"All your soldiers are fighting. Call them back in Army first!"
+	table.sort(keys, function(a, b)
+		if power[a] == power[b] then
+			return a < b
+		end
+		return power[a] > power[b]
+	end)
+	return keys, sum / math.max(all, 1), "All your soldiers are fighting. Call them back in Army first!"
 end
 
 -- How an army with this share of the power would do against a wild place.
@@ -221,37 +222,14 @@ function March.plan(
 		local target = Facts.target(world, whither)
 		return { act = "retreat", place = whither, name = if target then target.name else "", keys = out }
 	end
-	local power, all = strengths(me)
-	if next(power) == nil then
+	if next((strengths(me))) == nil then
 		return { act = "soldiers", name = "", keys = {} }
 	elseif me.derived.soldiers <= 0 then
 		return { act = "hatching", name = "", keys = {} }
 	elseif me.derived.conquered >= me.derived.conquerCap then
 		return { act = "full", name = "", keys = {} }
 	end
-	-- those at home; when all of them guard something, the guards
-	local idle, guards = {} :: { string }, {} :: { string }
-	for key in power do
-		local army = me.armies[key]
-		if army then
-			if army.target then
-				table.insert(guards, key)
-			else
-				table.insert(idle, key)
-			end
-		end
-	end
-	local free: { string } = if #idle > 0 then idle else guards
-	table.sort(free, function(a, b)
-		if power[a] == power[b] then
-			return a < b
-		end
-		return power[a] > power[b]
-	end)
-	local whole = 0
-	for _, key in free do
-		whole += power[key] / math.max(all, 1)
-	end
+	local keys, whole = March.free(me, world, id, now)
 
 	local best: Facts.Target?, score = nil, -math.huge
 	local weakest: Facts.Target?, least = nil, math.huge
@@ -300,15 +278,6 @@ function March.plan(
 	elseif not best and chance(me, world, target, whole).level == "bad" then
 		return { act = "weak", place = target.id, name = target.name, keys = {} }
 	end
-	-- as many as it takes, the strongest first
-	local keys, share = {} :: { string }, 0
-	for _, key in free do
-		table.insert(keys, key)
-		share += power[key] / math.max(all, 1)
-		if not world.territories[target.id].owner and chance(me, world, target, share).level == "good" then
-			break
-		end
-	end
 	return { act = "attack", place = target.id, name = target.name, keys = keys }
 end
 
@@ -323,7 +292,10 @@ function March.order(place: string, name: string, keys: { string }, button: Ui.B
 				if i == 1 then
 					March.last = { place = place, at = os.clock() }
 					Bridge.sound:Fire("horn")
-					Bridge.toast:Fire("good", `Your army attacks {name}!`)
+					Bridge.toast:Fire(
+						"good",
+						`{if #keys > 1 then "Your armies attack" else "Your army attacks"} {name}!`
+					)
 					if done then
 						done()
 					end
@@ -343,7 +315,7 @@ function March.back(keys: { string }, button: Ui.Button?, done: (() -> ())?)
 		end, "SendArmy", key)
 	end
 	Bridge.sound:Fire("travel")
-	Bridge.toast:Fire("info", "Your army comes home")
+	Bridge.toast:Fire("info", if #keys > 1 then "Your armies come home" else "Your army comes home")
 end
 
 function March.full()
@@ -389,9 +361,9 @@ function March.offer(
 	elseif me.derived.conquered >= me.derived.conquerCap then
 		return { place = place, name = target.name, act = "full", line = "You can't hold more land" }
 	end
-	local key, share = March.army(me, world, id, now)
+	local keys, share = March.free(me, world, id, now)
 	local odds = "You need soldiers"
-	if key then
+	if #keys > 0 then
 		odds = chance(me, world, target, share).text
 	end
 	return { place = place, name = target.name, act = "attack", line = odds }

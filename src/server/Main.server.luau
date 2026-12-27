@@ -18,6 +18,7 @@ local ORDER = {
 	"QuestService",
 	"DailyService",
 	"MonetizationService",
+	"PlayGiftService",
 	"GoalService",
 	"SocialService",
 	"HourlyService",
@@ -46,6 +47,7 @@ local ORDER = {
 	"TrackService",
 	"BadgeService",
 	"DevService", -- its chat commands exist in Studio only
+	"SpectateService",
 	"AdminService", -- the owner's console
 }
 

@@ -385,6 +385,29 @@ return {
 		w.h:assertClean()
 	end,
 
+	["the Attack button sends every army, guards too"] = function(t)
+		local w = boot({ barracks = { "bullet_den", "bullet_den" } })
+		local March, State = w.client("UI/March"), w.client("State")
+		local mine = table.clone(State.me)
+		mine.derived, mine.stats = table.clone(mine.derived), table.clone(mine.stats)
+		mine.derived.power, mine.derived.conquerCap, mine.derived.soldiers = 1e6, 30, 8
+		mine.stats.capture, mine.stats["capture:PebbleGarrison"] = 1, 0
+		local held = "twig_" .. w.colony.slot
+		w.World.set({ "territories", held, "owner" }, w.id)
+		w.h:advance(0.5)
+		mine.armies, mine.buildings, mine.assign = {}, {}, {}
+		for i = 1, 4 do
+			local key = tostring(i)
+			mine.armies[key] = { name = "Army " .. key, target = if i == 2 then held else nil }
+			mine.buildings["b" .. key] = { id = "bullet_den", built = true }
+			mine.assign["b" .. key] = key
+		end
+		local p = March.plan(mine, State.world, w.id, w.h.epoch + w.h.time, roblox.Vector3.zero)
+		t.eq(p.act, "attack")
+		table.sort(p.keys)
+		t.eq(p.keys, { "1", "2", "3", "4" })
+	end,
+
 	["another colony's land comes last, homes never, and the question about protection stays"] = function(t)
 		local w = boot({ barracks = { "bullet_den", "bullet_den" } })
 		local March, State = w.client("UI/March"), w.client("State")

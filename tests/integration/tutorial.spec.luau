@@ -2,6 +2,7 @@
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
 local arrange = require("../support/layout")
+local Pointer = require("../support/pointer")
 local stall = require("../support/stall")
 local PHONE = roblox.Vector2.new(812, 375)
 local Enum = roblox.Enum
@@ -93,6 +94,7 @@ end
 local function soldiersReady(colony, h)
 	colony.data.stats.play, colony.data.stats.earn = 60, 200
 	colony.data.claims.welcome, colony.data.settings.tutorial = true, 20
+	colony:set({ "inventory", "crumb_pile" }, nil)
 	for i, id in { "crumb_pile", "egg_chamber", "soldier_den" } do
 		colony:set({ "buildings", tostring(700 + i) }, {
 			id = id,
@@ -118,26 +120,39 @@ return {
 		t.eq(w.camera.CameraType, Enum.CameraType.Scriptable)
 		t.eq(w.gui.Hud.Enabled, false, "nothing in front of it")
 		local from = w.camera.CFrame.Position
-		w.h:advance(4, 1 / 30)
+		w.h:advance(3, 1 / 30)
 		t.ok((w.camera.CFrame.Position - from).Magnitude > 100, "the camera travels")
 		t.ok(film(w), "still going")
-		w.h:advance(4.5, 1 / 30)
-		t.eq(film(w), false, "over within eight and a half seconds")
-		t.eq(w.camera.CameraType, Enum.CameraType.Custom)
+		w.h:advance(3.2, 1 / 30)
+		t.eq(film(w), false, "over within six and a half seconds, the last words leaving included")
 		t.eq(w.gui.Hud.Enabled, true)
 		t.eq(w.h:service("Workspace"):FindFirstChild("Cutscene"), nil, "its ants are gone")
+		w.player.Character:FindFirstChildOfClass("Humanoid").MoveDirection = roblox.Vector3.new(0, 0, 1)
+		w.h:advance(0.7, 1 / 30)
+		t.eq(
+			w.camera.CameraType,
+			Enum.CameraType.Custom,
+			"whoever walks has the view, not the first building"
+		)
 		w.h:assertClean()
 	end,
 
 	["the film can be skipped at any moment"] = function(t)
-		for _, at in { 0, 1.5, 5 } do
-			for _, how in { "button", "key" } do
+		for _, at in { 0, 1.5, 4 } do
+			for _, how in { "button", "key", "tap" } do
 				local w = boot({ motion = true })
 				w.h:advance(at, 1 / 30)
 				if how == "button" then
 					w.h:fire(t.ok(button(w.gui.Cutscene, "Skip Intro"), "a Skip button"), "Activated")
-				else
+				elseif how == "key" then
 					w.h:input(Enum.KeyCode.Space, "Begin")
+				else
+					w.h:input(Enum.UserInputType.Touch, "Begin")
+					if at == 0 then
+						t.ok(film(w), "a tap meant for the loading screen")
+						w.h:advance(0.5, 1 / 30)
+						w.h:input(Enum.UserInputType.Touch, "Begin")
+					end
 				end
 				w.h:advance(0.45, 1 / 30) -- the bars close first
 				t.eq(w.gui.Hud.Enabled, true, `{how} at {at}`)
@@ -204,29 +219,26 @@ return {
 		end
 		print("  " .. table.concat(order, ", "))
 		t.ok(reached.done, "finished")
-		t.eq(watched, 1, "watches the fight, from the first press to the end")
+		t.eq(watched, 0, "the view goes along with the army, unasked, to the end")
 		t.eq(sold[1], "sell", "to the market first")
-		t.ok(table.find(sold, "stall"), "the player opens the stall")
+		t.eq(table.find(sold, "stall"), nil, "which opens by itself")
 		t.eq(sold[#sold], "sellAll", "and sold at the merchant")
 		for _, met in
 			{
-				"still",
 				"placeChamber",
-				"whichArmy",
 				"barracks",
-				"hatch",
 				"camp",
-				"learn_conquered",
+				"march",
 				"buyNext",
-				"power",
+				"placeNext",
 			}
 		do
 			t.ok(reached[met], `meets {met}`)
 		end
-		t.ok(reached.still < 15, "the first forager stands still at once")
-		t.ok(reached.gift < 45, "first sale")
-		t.ok(reached.camp < 100, "first army")
-		t.ok(reached.done < 200, "all of it")
+		t.ok(reached.placeChamber < 10, "the first forager stands still at once")
+		t.ok(reached.gift < 25, "first sale")
+		t.ok(reached.camp < 40, "first army")
+		t.ok(reached.done < 75, "all of it")
 		t.eq(me.settings.tutorial, 100, "and it stays finished")
 		t.eq(w.colony.data.stats.capture, 1)
 		t.eq(w.camera.CameraType, Enum.CameraType.Custom, "the view is the player's again")
@@ -236,9 +248,125 @@ return {
 		t.eq(w.gui:FindFirstChild("BeaconArrow"), nil)
 		t.ok(w.gui.Hud.Root.Hud.Goal.Visible, "a goal takes over")
 		t.ok(w.gui.Hud.Root.Hud.Wall.Visible, "with the first menus")
-		t.ok(w.gui.Hud.Root.Hud.Ranking.Visible, "the leaderboard stays, with the Power it told of")
+		t.ok(w.gui.Hud.Root.Hud.Ranking.Visible, "the leaderboard too")
 		t.eq(w.gui.Hud.Root.Hud.Message.Visible, false, "the rest comes later")
 		h:assertClean()
+	end,
+
+	["on the smallest phone real taps lead through all of it, few of them and in under a minute"] = function(
+		t
+	)
+		local size, Touch = roblox.Vector2.new(667, 375), Enum.UserInputType.Touch
+		local w = boot({ viewport = size })
+		local h = w.h
+		local pointer = Pointer.new(h, w.player)
+		local started, taps, order, sent, took = h.time, 0, {}, nil, nil
+		local function tap(target, held)
+			arrange(h, w.player)
+			pointer.look()
+			local at, room = target.AbsolutePosition, target.AbsoluteSize
+			local spot = roblox.Vector2.new(at.X + room.X / 2, at.Y + room.Y / 2)
+			local hit = pointer.at(spot.X, spot.Y)
+			t.ok(
+				hit == target,
+				`{target:GetFullName()}: a finger hits {hit and hit:GetFullName() or "nothing"}`
+			)
+			if held then
+				h:fire(target, "MouseButton1Down")
+			else
+				pointer.press(spot, nil, Touch)
+			end
+			taps += 1
+		end
+		while step(w) and h.time - started < 90 do
+			local now = step(w)
+			if order[#order] ~= now.key then
+				table.insert(order, now.key)
+			end
+			if now.key == "march" and not sent then
+				sent = h.time
+			elseif now.key == "buyNext" and not took then
+				took = h.time - sent
+			end
+			local dialog = w.gui.Overlay:FindFirstChild("Dialog", true)
+			if dialog then
+				tap(button(dialog, "Great!"))
+			elseif now.hold then
+				tap(w.Guide.find("action"), true)
+			elseif w.Guide.aimed then
+				tap(w.Guide.find(w.Guide.aimed))
+			elseif now.key == "collect" and w.gui:FindFirstChild("Collect", true) then
+				h:fire(w.gui:FindFirstChild("Collect", true), "Activated") -- on its building, in the yard
+				taps += 1
+			end
+			h:advance(1.3, 1 / 20) -- to read and to aim
+		end
+		local all = h.time - started
+		print(
+			string.format(
+				"  %d taps, %.0f s, the first fight %.1f s: %s",
+				taps,
+				all,
+				took,
+				table.concat(order, " ")
+			)
+		)
+		t.eq(step(w), nil, "finished")
+		t.ok(taps <= 16, `{taps} taps`)
+		t.ok(all < 60, `{all} s`)
+		t.ok(took > 6 and took < 14, `the first fight takes {took} s`)
+		t.ok(w.colony.data.derived.soldiers >= 1)
+		h:assertClean()
+	end,
+
+	["the first building is in the hand by itself, and any press builds it"] = function(t)
+		for _, kind in { "mouse", "touch", "Gamepad1" } do
+			local w = boot()
+			local h = w.h
+			local own = h:service("UserInputService")
+			own._props.TouchEnabled, own._props.MouseEnabled = kind == "touch", kind ~= "touch"
+			local env = h:env("client", w.player)
+			local Placement =
+				h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/PlacementController", env)
+			h:advance(1)
+			t.eq(Placement.mode(), "place", kind)
+			t.ok(button(w.gui.ContextBar, "Build!") or kind == "Gamepad1", "one big button")
+			for _, text in { "Rotate", "Cancel", "More Land" } do
+				t.eq(button(w.gui.ContextBar, text), nil, text)
+			end
+			local def = h:shared("Config/Buildings", env).byId.crumb_pile
+			w.Bridge.cancel:Fire()
+			h:advance(0.2)
+			t.eq(Placement.mode(), nil)
+			h:advance(1)
+			t.eq(Placement.mode(), "place", "it comes back")
+			-- far off the own land, a slow press: it goes to the nearest free place
+			local body = w.player.Character
+			local camera = h:service("Workspace").CurrentCamera
+			camera.CFrame = roblox.CFrame.lookAt(
+				body:GetPivot().Position + roblox.Vector3.new(0, 40, 0),
+				body:GetPivot().Position + roblox.Vector3.new(500, 0, 20)
+			)
+			if kind == "Gamepad1" then
+				h:input(Enum.KeyCode.ButtonA, "Begin")
+			else
+				local press = if kind == "touch"
+					then Enum.UserInputType.Touch
+					else Enum.UserInputType.MouseButton1
+				local at = roblox.Vector3.new(120, 300, 0)
+				local input = h:input(press, "Begin", at)
+				h:advance(0.8, 1 / 30)
+				h:input(press, "End", at, input)
+			end
+			h:advance(0.6)
+			local n = 0
+			for _, b in w.colony.data.buildings do
+				n += if b.id == def.id then 1 else 0
+			end
+			t.eq(n, 1, kind)
+			t.eq(step(w).key == "place", false, kind)
+			h:assertClean()
+		end
 	end,
 
 	["the first fight is watched from above, and nobody gets stuck in it"] = function(t)
@@ -278,8 +406,7 @@ return {
 		act()
 		h:advance(1.2)
 		t.eq(step(w).key, "march")
-		t.ok(button(w.gui.Guide, "Watch!"))
-		up()
+		t.eq(mode(), "watch", "nobody has to ask for it")
 		t.eq(words(), "There they go! Later, queens cast spells from up here.")
 		for _, other in { "watch:spell", "watch:next", "watch:retreat" } do
 			t.eq(w.Guide.find(other), nil, other)
@@ -304,6 +431,8 @@ return {
 		end
 		h:advance(0.5)
 		t.eq(step(w).key, "hatch")
+		h:advance(3, 1 / 20)
+		t.eq(w.colony.data.derived.soldiers, 2, "the next ones do not keep a beginner waiting")
 		for _ = 1, 40 do
 			h:advance(1)
 			if step(w).key == "march" then
@@ -326,8 +455,17 @@ return {
 			won = won or mode() == "watch" and words() == "You won! Your flag goes up."
 		end
 		t.ok(won, "sees the flag go up")
-		t.eq(step(w).key, "learn_conquered")
+		t.eq(step(w).key, "buyNext")
 		down("taken")
+		h:advance(3)
+		local seen = 0
+		for _, u in sim.units do
+			if u.owner == w.colony.id then
+				seen += 1
+				t.ok(u.speed <= u.def.speed * 1.3, `{u.def.id} runs at {u.speed}, usually {u.def.speed}`)
+			end
+		end
+		t.ok(seen > 0)
 		h:assertClean()
 	end,
 
@@ -336,10 +474,8 @@ return {
 			before = soldiersReady,
 		})
 		local kind = w.camera.CameraType
-		for _ = 1, 2 do
-			w.h:fire(t.ok(w.Guide.find("action")), "Activated")
-			w.h:advance(1.2)
-		end
+		w.h:fire(t.ok(w.Guide.find("action")), "Activated")
+		w.h:advance(1.5)
 		t.eq(w.gui.Hud.Enabled, false, "watching")
 		for _, text in { "Skip tutorial", "Really skip?" } do
 			w.h:fire(t.ok(button(w.gui.Guide, text), text), "Activated")
@@ -359,9 +495,11 @@ return {
 		for _, name in { "Travel", "Wall", "Ranking", "Gifts", "Message", "Goal" } do
 			t.eq(hud[name].Visible, false, name)
 		end
-		t.ok(hud.Wallet.Visible and hud.Hotbar.Visible)
+		t.ok(hud.Wallet.Visible)
+		t.eq(hud.Hotbar.Visible, false, "only one thing to press while the first building is in the hand")
 		w.Bridge.cancel:Fire()
 		w.h:advance(0.4)
+		t.ok(hud.Hotbar.Visible)
 		w.h:fire(t.ok(button(w.gui.Guide.Root, "Skip tutorial")), "Activated")
 		w.h:advance(0.5)
 		t.eq(hud.Wall.Visible, false, "asks first")
@@ -398,6 +536,7 @@ return {
 	["the first digs are quick, the first haul is ready, and only the first"] = function(t)
 		local w = boot()
 		local h, data = w.h, w.colony.data
+		local quick = h:shared("Config/Game").QUICK_DIGS
 		local function place(id, x, z)
 			local ok, uid = h:request(w.player, "Place", id, x, z, 0)
 			t.ok(ok, uid)
@@ -417,14 +556,15 @@ return {
 		h:advance(1.3)
 		t.ok(second.built)
 		t.ok(second.stored < 2, "starts empty")
-		w.colony:set({ "inventory", "crumb_pile" }, 3)
-		place("crumb_pile", 40, 2)
-		place("crumb_pile", 46, 2)
+		w.colony:set({ "inventory", "crumb_pile" }, quick)
+		for i = 4, quick do
+			t.ok(place("crumb_pile", 40 + (i - 4) % 4 * 6, 2 + (i - 4) // 4 * 14))
+		end
 		h:advance(1.3)
-		local sixth = place("crumb_pile", 34, 12)
+		local late = place("crumb_pile", 34, 26)
 		h:advance(0.5)
-		t.ok(sixth.work > 5, "from here on digging takes its time: the catalogue's, shared by five diggers")
-		t.eq(sixth.built, false)
+		t.ok(late.work > 5, "from here on digging takes its time: the catalogue's, shared by five diggers")
+		t.eq(late.built, false)
 	end,
 
 	["the welcome gift comes once, and goals pay in order and once"] = function(t)
@@ -533,12 +673,12 @@ return {
 		end
 		h:request(p, "Place", "crumb_pile", 28, 2, 0)
 		h:advance(2)
-		t.eq(step(), "still")
+		t.eq(step(), "placeChamber")
 		local _, home = h:request(p, "Place", "egg_chamber", 28, 12, 0)
 		h:advance(2)
 		t.eq(step(), "collect")
 		t.ok(h:request(p, "PickUp", home))
-		t.eq(step(), "still", "and asks again")
+		t.eq(step(), "placeChamber", "and wants it back")
 		h:assertClean()
 	end,
 
@@ -649,12 +789,10 @@ return {
 				waited += 1
 				t.ok(waited < 40, `stuck at {now.key}`)
 			end
-			for _, key in
-				{ "place", "still", "placeChamber", "sell", "gift", "whichArmy", "barracks", "camp" }
-			do
+			for _, key in { "place", "placeChamber", "sell", "gift", "barracks", "camp" } do
 				t.ok(lit[key], `{key} shows what to press`)
 			end
-			for _, key in { "learn_conquered", "buyNext", "placeNext", "done" } do
+			for _, key in { "buyNext", "placeNext", "done" } do
 				t.ok(lit[key], `{key} shows what to press`)
 			end
 			h:assertClean()
@@ -664,9 +802,20 @@ return {
 	["a wrong answer explains itself, and after two the right one is pointed out"] = function(t)
 		local w = boot()
 		local h = w.h
-		h:request(w.player, "Place", "crumb_pile", 28, 2, 0)
-		h:advance(2)
-		t.eq(step(w).key, "still")
+		local real = w.Facts.tutorial -- no step asks a question today; a lesson still can
+		w.Facts.tutorial = function(me, ...)
+			return if (me.settings.tutorial or 0) < 10
+				then {
+					key = "still",
+					part = 2,
+					icon = "worker",
+					text = "Who?",
+					answer = "chamber",
+					lesson = 10,
+				}
+				else real(me, ...)
+		end
+		h:advance(0.5)
 		local words = w.gui.Guide.Root.Hint.Plate.Words
 		local ask = words.Text
 		h:fire(w.Guide.find("answer:barracks"), "Activated")
@@ -679,7 +828,7 @@ return {
 		t.eq(w.Guide.aimed, "answer:chamber")
 		h:fire(w.Guide.find("answer:chamber"), "Activated")
 		h:advance(1.6)
-		t.eq(step(w).key, "placeChamber")
+		t.eq(step(w).key, "place")
 		h:assertClean()
 	end,
 
@@ -692,8 +841,10 @@ return {
 		})
 		local h = w.h
 		h:request(w.player, "Place", "crumb_pile", 28, 2, 0)
+		h:request(w.player, "Place", "egg_chamber", 28, 12, 0)
+		w.Bridge.cancel:Fire()
 		h:advance(4, 1 / 30)
-		t.eq(step(w).key, "still")
+		t.eq(step(w).key, "collect")
 		t.eq(w.camera.CameraType, Enum.CameraType.Scriptable)
 		local humanoid = w.player.Character:FindFirstChildOfClass("Humanoid")
 		humanoid.MoveDirection = roblox.Vector3.new(0, 0, 1)
@@ -780,8 +931,6 @@ return {
 		open()
 		again("place")
 		ok("Place", "crumb_pile", 28, 2, 0)
-		again("still")
-		ok("SetSetting", "tutorial", 10)
 		again("placeChamber")
 		ok("Place", "egg_chamber", 28, 12, 0)
 		again("collect")
@@ -791,8 +940,6 @@ return {
 		ok("Sell")
 		again("gift")
 		ok("ClaimWelcome")
-		again("whichArmy")
-		ok("SetSetting", "tutorial", 20)
 		again("barracks")
 		ok("Place", "soldier_den", 36, 12, 0)
 		h:advance(25)
@@ -800,10 +947,12 @@ return {
 		ok("SendArmy", "1", "twig_" .. c.slot)
 		t.eq(key(), "march")
 		h:advance(90)
-		again("learn_conquered")
-		ok("SetSetting", "tutorial", 30)
+		t.ok(
+			Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text
+				:find("The camp sends 10 workers!", 1, true)
+		)
+		again("buyNext")
 		-- land is only held while one is here, so the workers it sent are gone: no talk of free ones
-		t.eq(key(), "buyNext")
 		t.ok(
 			Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text
 				:find("1 worker has no job", 1, true)

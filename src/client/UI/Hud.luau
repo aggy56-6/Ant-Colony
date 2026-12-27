@@ -17,6 +17,7 @@ local Daily = require(Shared.Config.Daily)
 local Events = require(Shared.Config.Events)
 local Goals = require(Shared.Config.Goals)
 local Palette = require(Shared.Config.Palette)
+local PlayGifts = require(Shared.Config.PlayGifts)
 local Shop = require(Shared.Config.Shop)
 local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
@@ -34,6 +35,7 @@ local Chat = require(script.Parent.Chat)
 local Earth = require(script.Parent.Earth)
 local Facts = require(script.Parent.Facts)
 local GamesNotice = require(script.Parent.GamesNotice)
+local GiftClock = require(script.Parent.GiftClock)
 local Goods = require(script.Parent.Goods)
 local Guide = require(script.Parent.Guide)
 local HudParts = require(script.Parent.HudParts)
@@ -138,6 +140,8 @@ function Hud.mount(layer: Instance): Hud
 		Parent = purse,
 	})
 	HudParts.card(purseCard, Theme.soil)
+	local slim = Instance.new("UIScale") -- smaller while the chat is open, or when the three places leave less room
+	slim.Parent = purse
 	local function purseRow(
 		currency: string,
 		x: number,
@@ -194,10 +198,18 @@ function Hud.mount(layer: Instance): Hud
 					Parent = row,
 				})
 			local function follow()
-				local wide =
-					math.min(TextFit.width(label.Text, label.TextSize), label.AbsoluteSize.X / View.scale)
+				local wide = math.min(
+					TextFit.width(label.Text, label.TextSize),
+					label.AbsoluteSize.X / View.scale / slim.Scale
+				)
 				plus.Position = UDim2.new(0, label.Position.X.Offset + math.ceil(wide / 12) * 12 + 14, 0.5, 0)
 			end
+			local area = Vector2.one * (if compact then View.touch else 48)
+			local function grow() -- a finger needs as much room on a smaller wallet
+				plus.Size = UDim2.fromOffset(area.X / slim.Scale, area.Y / slim.Scale)
+			end
+			slim:GetPropertyChangedSignal("Scale"):Connect(grow)
+			grow()
 			label:GetPropertyChangedSignal("Text"):Connect(follow)
 			follow()
 		end
@@ -1011,12 +1023,13 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- what runs out, under the wallet
 	local chipHit = if compact then View.touch else 44 -- the slab stays slim, the area to tap does not
 	local CHIP = if compact then 42 else 38
+	local chipList = Ui.list("x", 8) :: UIListLayout
 	local chips = Ui.frame({
 		Name = "Chips",
 		Position = UDim2.fromOffset(CHIPS.X, CHIPS.Y),
 		Size = UDim2.fromOffset(420, chipHit),
 		Parent = root,
-	}, { Ui.list("x", 8) })
+	}, { chipList })
 	local function chip(
 		order: number,
 		mark: string,
@@ -1088,10 +1101,20 @@ function Hud.mount(layer: Instance): Hud
 		})
 	end
 	tick(function()
-		-- under Roblox's chat while that is open
-		local chat = Chat.bottom()
 		local aside = if lesson and lesson.part < 9 and CHIPS.Y > CEILING then 262 else 0 -- the way out of the tutorial is in the corner
-		chips.Position = UDim2.fromOffset(CHIPS.X + aside, math.max(CHIPS.Y, (chat or 0) + 8))
+		local chat = Chat.bottom()
+		if chat and not compact then -- under Roblox's chat, beside the menus there
+			local x = if wall.Visible then MARGIN + (MENU.X + GAP) * 2 + 8 else CHIPS.X + aside
+			chips.Position = UDim2.fromOffset(x, math.max(CHIPS.Y, chat + 10))
+		else
+			chips.Position = UDim2.fromOffset(CHIPS.X + aside, math.max(CHIPS.Y, (chat or 0) + 8))
+		end
+		chipList.FillDirection = if chat and not compact
+			then Enum.FillDirection.Vertical
+			else Enum.FillDirection.Horizontal
+		chipList.VerticalAlignment = if chat and not compact
+			then Enum.VerticalAlignment.Top
+			else Enum.VerticalAlignment.Center
 		if stage() < 9 then
 			eventChip.Visible, nightChip.Visible = false, false
 			return
@@ -1191,8 +1214,42 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end)
 
+	-- Roblox's chat opens over the corner at the top left. While it does, the wallet stands in the bar over it, right of
+	-- Roblox's buttons, and the menus under it in two columns, down to the goods.
+	local wallFit = Instance.new("UIScale")
+	wallFit.Parent = wall
+	local dodged: number? = nil
 	tick(function()
-		Chat.look(Motion.menu)
+		Chat.look(Motion.menu or more.panel() ~= nil)
+		local chat = Chat.bottom()
+		local floor = View.height + goods.root.Position.Y.Offset - Goods.TALL - 16 -- ants walk on the goods
+		local tall = CEILING - drop
+		local left = if chat then View.bar + 12 else start
+		-- In one bar with the three places it ends before them; on the smallest phones it stands over them meanwhile.
+		local room = if chat and drop > 0
+			then View.width - left - MARGIN
+			else travelX - travelWide / 2 - 10 - left
+		local size = math.min(1, room / purseCard.Size.X.Offset, if chat then View.top / tall else 1)
+		slim.Scale = size
+		purse.Position = if chat
+			then UDim2.fromOffset(left, (View.top - tall * size) / 2)
+			else UDim2.fromOffset(left, drop + tall * (1 - size) / 2)
+		local now = if chat then chat * 4096 + floor else nil
+		if now == dodged then
+			return
+		end
+		dodged = now
+		if compact then
+			return -- a phone has no room under it, so its menus leave (makeRoom)
+		end
+		local columns, count = if chat then 2 else 1, 0
+		for _, button in wall:GetChildren() do
+			count += if button:IsA("GuiObject") then 1 else 0
+		end
+		local need = math.ceil(count / columns) * (MENU.Y + GAP)
+		wallFit.Scale = if chat then math.clamp((floor - chat - 10) / need, 0.6, 1) else 1
+		wall.Size = UDim2.fromOffset((MENU.X + GAP) * columns, 0)
+		wall.Position = UDim2.fromOffset(MARGIN - 4, if chat then chat + 10 else MENU_TOP)
 	end)
 
 	---------------------------------------------------------------- gifts, at the right under the goods
@@ -1208,7 +1265,13 @@ function Hud.mount(layer: Instance): Hud
 	}, {
 		Ui.list(if compact then "x" else "y", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right }),
 	})
-	local function gift(order: number, mark: string, text: string, onPress: () -> ()): TextButton
+	local function gift(
+		order: number,
+		mark: string,
+		text: string,
+		onPress: () -> (),
+		bright: boolean?
+	): TextButton
 		local button = HudParts.button({
 			mark = mark,
 			text = text,
@@ -1216,6 +1279,7 @@ function Hud.mount(layer: Instance): Hud
 			letters = 19,
 			rattles = true,
 			card = true,
+			bright = bright,
 		}, {
 			LayoutOrder = order,
 			Size = UDim2.fromOffset(GIFT.X, GIFT.Y),
@@ -1230,9 +1294,51 @@ function Hud.mount(layer: Instance): Hud
 		end, "ClaimWelcome")
 	end)
 	local daily = gift(3, "calendar", "Daily", open("daily"))
-	local starter = gift(2, "chest", "Starter", open("premium", "deals"))
+	-- One for the minutes played today: counts down, then turns bright, and a press opens it on the spot.
+	local asked: number? = nil -- until the state says it is open, a second press asks for nothing
+	local wrapped = gift(5, "gift", "Claim!", function()
+		local index = PlayGifts.next(me())
+		if index and index ~= asked and PlayGifts.ready(me(), index) then
+			asked = index
+			task.delay(2, function()
+				asked = nil
+			end)
+			Actions.send(nil, function(got: any)
+				Bridge.playGift:Fire(got.index, got.haul)
+			end, "ClaimPlayGift", index)
+		end
+	end, true)
+	wrapped.Name = "PlayGift"
+	local bounce = Instance.new("UIScale")
+	bounce.Parent = wrapped:FindFirstChild("Mark", true)
+	Motion.pulse(bounce, 0.16)
+	local ticking, _, timeLeft = HudParts.button({
+		mark = "gift",
+		text = "",
+		picture = if compact then 34 else 38,
+		letters = 19,
+		card = true,
+	}, {
+		Name = "NextGift",
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(GIFT.X, GIFT.Y),
+		Parent = gifts,
+	}, open("gifts"))
+	local unwrapped: number? = nil -- how many could be opened at the last look
+	tick(function() -- a sound and a word when one is ready
+		local n = 0
+		for index in PlayGifts.list do
+			n += if PlayGifts.ready(me(), index) then 1 else 0
+		end
+		if unwrapped and n > unwrapped then
+			Bridge.sound:Fire("giftready")
+			Bridge.toast:Fire("reward", "Your play gift is ready! Take it.")
+		end
+		unwrapped = n
+	end)
+	local starter = gift(1, "chest", "Starter", open("premium", "deals"))
 	starter.Name = "Starter Pack!"
-	local boosts = if boosting then gift(1, "run", "Boosts", open("premium", "boosts")) else nil
+	local boosts = if boosting then gift(0, "run", "Boosts", open("premium", "boosts")) else nil
 	-- What is free first, and only so many at once: the rest waits behind "More". None beside a card or the boss.
 	tick(function()
 		local ready = Daily.ready(me(), Clock.now()) and Facts.met(me()) >= 10
@@ -1245,7 +1351,14 @@ function Hud.mount(layer: Instance): Hud
 			end
 		end
 		show(welcome, not me().claims.welcome)
+		local following = PlayGifts.next(me())
+		local waits = following ~= nil and PlayGifts.ready(me(), following)
+		show(wrapped, waits)
 		show(daily, ready)
+		show(ticking, following ~= nil and not waits)
+		if following and not waits then
+			timeLeft.Text = Format.time(GiftClock.left(following))
+		end
 		show(starter, starterLeft() > 0)
 		show(boosts, true)
 	end)
@@ -1893,11 +2006,12 @@ function Hud.mount(layer: Instance): Hud
 		root.Visible = not (compact and windowed)
 		ranking.fold(selected or Motion.menu)
 		crowded = selected or (compact and ranking.open())
-		wall.Visible = stage() >= MENUS and not (compact and selected)
+		wall.Visible = stage() >= MENUS and not (compact and (selected or Chat.bottom() ~= nil))
 		-- on the smallest phones it stands under Roblox's buttons, where the building card reaches
 		travel.Visible = stage() >= 4 and not (drop > 0 and selected)
 		works.Visible = not crowded and lesson == nil
-		local bottom = not (compact and selected)
+		-- with a building of the tutorial in the hand there is one button, down there
+		local bottom = not (compact and selected) and not (lesson and mode == "place")
 		hotbar.Visible = bottom
 		if run then
 			run.Visible = bottom

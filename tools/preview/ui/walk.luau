@@ -227,7 +227,7 @@ h:advance(2.6, 1 / 30)
 shot("loading")
 h:advance(2.35, 1 / 30)
 shot("loading_melts")
-for _, at in { 1.2, 2.2, 2.6 } do
+for _, at in { 1, 1.4, 1.8 } do
 	h:advance(at, 1 / 30)
 	shot("film")
 end
@@ -239,7 +239,7 @@ local function press(target)
 	h:fire(target, "MouseButton1Up")
 	h:fire(target, "Activated")
 end
-local last, scene = "", ""
+local last = ""
 local spots = { { 28, 2 }, { 28, 12 }, { 40, 2 }, { 40, 14 }, { 16, 2 }, { 16, 14 } }
 local started = h.time
 while h.time - started < 200 do
@@ -283,12 +283,6 @@ while h.time - started < 200 do
 			end
 		end
 	elseif now.answer then
-		if now.key == "still" and scene ~= "asked" then
-			scene = "asked"
-			press(Guide.find("answer:forager"))
-			settle(0.9)
-			shot("still_wrong_answer")
-		end
 		press(Guide.find("answer:" .. now.answer))
 		settle(0.3)
 		shot(now.key .. "_right_answer")

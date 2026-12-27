@@ -9,10 +9,12 @@ local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
 local Mutations = require(Shared.Config.Mutations)
+local Shop = require(Shared.Config.Shop)
 local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Grid = require(Shared.Logic.Grid)
+local Protection = require(Shared.Logic.Protection)
 local Net = require(Shared.Net)
 local UnitCodec = require(Shared.Net.UnitCodec)
 local Bus = require(Server.Bus)
@@ -139,6 +141,18 @@ local function champion(def: Types.UnitDef): boolean
 	return power ~= nil and power.kind == "champion"
 end
 
+-- The soldiers of the tutorial's own barracks keep nobody waiting before the first camp is taken; all others are as ever.
+local function green(colony: Colony, building: string): boolean
+	return building == Shop.tutorialGive.barracks
+		and not colony.wild
+		and (colony.data.stats.capture or 0) == 0
+		and Protection.learning(colony.data)
+end
+local function pause(colony: Colony, def: Types.BuildingDef): number
+	local usual = def.spawnInterval or 10
+	return if green(colony, def.id) then math.min(usual, Territories.FIRST_HATCH) else usual
+end
+
 local function statsOf(colony: Colony, uid: string, def: Types.UnitDef): Combat.Stats
 	local mutation = Mutations.byId[colony.data.buildings[uid].mutation or ""]
 	local mutated = if mutation then mutation.soldiers else 1
@@ -156,7 +170,8 @@ local function statsOf(colony: Colony, uid: string, def: Types.UnitDef): Combat.
 		hp = health * auraBonus(colony, uid, "unit.hp") * mutated,
 		damage = damage * auraBonus(colony, uid, "unit.damage") * mutated,
 		range = colony:stat("unit.range", def.class, def.range),
-		speed = colony:stat("unit.speed", def.class, def.speed),
+		speed = colony:stat("unit.speed", def.class, def.speed)
+			* (if green(colony, colony.data.buildings[uid].id) then Territories.FIRST_RUN else 1),
 	}
 end
 
@@ -292,7 +307,7 @@ local function hatchAll(now: number)
 						end
 						sim:remove(weakest)
 					end
-					barracks.nextAt = now + (barracks.def.spawnInterval or 10)
+					barracks.nextAt = now + pause(colony, barracks.def)
 					hatch(colony, force, barracks)
 				end
 			end
@@ -655,7 +670,8 @@ sim.onDeath = function(u: Unit, killer: string?)
 			if barracks then
 				barracks.alive -= 1
 				if barracks.nextAt <= sim.time then -- otherwise a replacement is already on its way
-					barracks.nextAt = sim.time + (barracks.def.spawnInterval or 10)
+					barracks.nextAt = sim.time
+						+ pause(ColonyService.resident(u.owner) :: Colony, barracks.def)
 				end
 			end
 		end
@@ -828,6 +844,11 @@ function UnitService.Init()
 end
 
 function UnitService.Start()
+	Bus.metric:Connect(function(colony: Colony, metric: string)
+		if metric == "capture" then -- QuestService started earlier and has counted it, so nobody is `green` any more
+			restat(colony)
+		end
+	end)
 	local simLag, sendLag = 0, 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		simLag = math.min(simLag + dt, STEP * 3) -- after a stall, slow down rather than spiral

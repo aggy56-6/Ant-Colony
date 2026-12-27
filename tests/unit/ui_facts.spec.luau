@@ -85,15 +85,8 @@ return {
 		t.eq(step(), "dig")
 		me.buildings["3"].built = true
 		me.derived.output["3"] = { rate = 0 }
-		t.eq(step(), "still")
-		local ask = Facts.tutorial(me, world, "1")
-		t.eq({ ask.answer, ask.building }, { "chamber", "3" })
-		for _, kind in Facts.kinds do
-			t.ok(kind.id == ask.answer or kind.wrong.still, `{kind.id} is explained`)
-			t.ok(kind.id == "barracks" or kind.wrong.whichArmy, `{kind.id} is explained`)
-		end
-		me.settings.tutorial = ask.lesson
 		t.eq(step(), "placeChamber")
+		t.ok(Facts.tutorial(me, world, "1").text:find("Nobody works there yet! %d+ workers"))
 		me.inventory.egg_chamber = nil
 		me.buildings["4"] = { id = "egg_chamber" }
 		t.eq(step(), "digChamber")
@@ -105,10 +98,8 @@ return {
 		t.eq(step(), "gift")
 		me.claims.welcome = true
 		me.inventory.soldier_den = 1
-		t.eq(step(), "whichArmy")
-		t.eq(Facts.tutorial(me, world, "1").answer, "barracks")
-		me.settings.tutorial = 20
 		t.eq(step(), "barracks")
+		t.ok(Facts.tutorial(me, world, "1").text:find("2 soldiers hatch", 1, true))
 		t.eq(Facts.tutorial(me, world, "1").place, "soldier_den", "the one that wins the first battle")
 		me.inventory = {}
 		t.eq(step(), "give", "sold it, and the shop has none")
@@ -128,25 +119,15 @@ return {
 		t.eq(step(), "march", "who go there by themselves")
 		world.territories.twig_1.owner, me.stats.capture = "7", 1
 		me.derived.workers = 14
-		local camp = Facts.tutorial(me, world, "1")
-		t.eq({ camp.key, camp.point }, { "learn_conquered", "count:workers" })
-		t.ok(camp.text:find("10 more workers! 12 have no job", 1, true), camp.text)
-		me.settings.tutorial = camp.lesson
 		t.eq(step(), "placeNext", "has one to spare")
+		t.ok(Facts.tutorial(me, world, "1").text:find("12 workers have no job", 1, true), "who are free")
 		me.inventory = {}
 		t.eq(step(), "buyNext")
-		t.ok(Facts.tutorial(me, world, "1").text:find("12 workers", 1, true), "who are free")
+		t.ok(Facts.tutorial(me, world, "1").text:find("The camp sends 10 workers!", 1, true))
 		t.eq(Facts.tutorial(me, world, "1").buy, "seed_cache")
 		me.sugar = 0
-		t.eq(step(), "power", "no Sugar, no shopping")
-		t.ok(Facts.tutorial(me, world, "1").text:find(`Reach {h:shared("Config/Minigames").POWER}`, 1, true))
-		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
-		t.eq(step(), "help", "and where Help is")
-		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
-		t.eq(step(), "done")
+		t.eq(step(), "done", "no Sugar, no shopping")
 		t.ok(Facts.tutorial(me, world, "1").text:find("Prestige!", 1, true), "what the game is about")
-		me.stats.power = aim
-		t.eq(Facts.tutorial(me, world, "1").text:find("Power", 1, true), nil, "reached already")
 		me.sugar, me.inventory.seed_cache = 500, 1
 		t.eq(step(), "placeNext", "bought but still in the stash")
 		me.inventory.seed_cache = nil
@@ -185,13 +166,13 @@ return {
 		me.stats.earn, me.claims.welcome = 60, true
 		for read = 0, 90, 10 do
 			me.settings.tutorial = read
-			t.eq(step(), if read < 20 then "whichArmy" else "barracks")
+			t.eq(step(), "barracks")
 		end
 		me.buildings["4"], me.inventory.crumb_pile = { id = "soldier_den", built = true }, 1
 		me.derived.soldiers, me.stats.capture = 2, 1
 		for read = 0, 90, 10 do
 			me.settings.tutorial = read
-			t.eq(step(), if read < 30 then "learn_conquered" else "placeNext")
+			t.eq(step(), "placeNext")
 		end
 	end,
 	["someone who sold their crumb piles is told to buy one"] = function(t)

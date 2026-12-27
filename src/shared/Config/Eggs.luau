@@ -1,6 +1,6 @@
 --!strict
--- Queen eggs: a queen of at least a certain rarity waits inside. They are earned by prestige alone and never sold, so they
--- are no paid random item. The rules are in Logic/Court.eggChances and QueenService.
+-- Queen eggs: a queen of at least a certain rarity waits inside. They are earned by prestige, a first one by an hour of
+-- play (Config/PlayGifts), and never sold, so they are no paid random item. The rules are in Logic/Court.eggChances and QueenService.
 export type Egg = { name: string, least: string, color: Color3 }
 local Eggs = {
 	order = { "silver", "golden", "diamond" },

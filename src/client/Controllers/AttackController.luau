@@ -46,13 +46,13 @@ local function feet(): Vector3?
 end
 
 local function attack(o: March.Offer)
-	local key, _, why = March.army(State.me, State.world, me(), Clock.now())
-	if not key then
+	local keys, _, why = March.free(State.me, State.world, me(), Clock.now())
+	if #keys == 0 then
 		Bridge.sound:Fire("error")
 		Bridge.toast:Fire("info", why)
 		return
 	end
-	March.order(o.place, o.name, { key }, nil, function()
+	March.order(o.place, o.name, keys, nil, function()
 		restUntil = os.clock() + REST
 	end)
 end

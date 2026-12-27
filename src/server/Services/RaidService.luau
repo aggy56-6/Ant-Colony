@@ -1,7 +1,7 @@
 --!strict
 -- Sends enemies to players, so that land is worth guarding: war parties of wild colonies, which march from their mound,
--- and wild ants, which climb out of the ground at a place they want back. A player's own mound is never a goal. Every
--- player has a clock of their own; the Picnic and the Stump Forts have one each while a player holds them. All numbers: Config/Raids and `retake` in
+-- and wild ants, which climb out of the ground at a place they want back. A player's own mound is a goal only once
+-- they have prestiged, and only for war parties. Every player has a clock of their own; the Picnic and the Stump Forts have one each while a player holds them. All numbers: Config/Raids and `retake` in
 -- Config/Territories. What clients show is World.raids.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -102,6 +102,14 @@ local function idleSenders(): { BotService.Sender }
 	return out
 end
 
+local function bold(colony: Colony): boolean
+	return Raids.isBold(colony.data.prestige.level)
+end
+
+local function isHome(place: string): boolean
+	return Territories.byId[place].kind == "Home"
+end
+
 local function crowded(): boolean
 	local n = 0
 	for _, raid in raids do
@@ -170,7 +178,7 @@ local function partyFor(
 	return Lineup.party(
 		Raids.parties[rng:NextInteger(1, #Raids.parties)],
 		most,
-		strength * Raids.share(size, strength, losses, level),
+		strength * Raids.share(size, strength, losses, level, victim.data.prestige.level),
 		air,
 		extras
 	)
@@ -237,13 +245,22 @@ local function strike(colony: Colony, watch: Watch, big: boolean): boolean
 			table.remove(lands, at)
 		end
 	end
-	if #lands == 0 then
+	local senders = idleSenders()
+	local mound = "home_" .. colony.slot
+	local open = bold(colony)
+		and #senders > 0
+		and World.root.territories[mound].owner == nil
+		and not raided(mound)
+		and not TerritoryService.fought(mound)
+	if #lands == 0 and not open then
 		return false
 	end
-	local place = lands[rng:NextInteger(1, #lands)]
+	local place = if open and (#lands == 0 or rng:NextNumber() < Raids.bold.mound)
+		then mound
+		else lands[rng:NextInteger(1, #lands)]
 	local sender: BotService.Sender? = nil
 	local best = math.huge
-	for _, row in idleSenders() do
+	for _, row in senders do
 		local plot = Territories.plotCFrame(tonumber(row.colony.slot) :: number).Position
 		local score = (plot - Territories.byId[place].position).Magnitude + rng:NextNumber(0, 700)
 		if score < best then
@@ -273,6 +290,12 @@ local function close(raid: Raid)
 	end
 	table.remove(raids, at)
 	World.set({ "raids", raid.id }, nil)
+	if raid.won and raid.sender and isHome(raid.place) then
+		if World.root.territories[raid.place].owner == raid.sender.colony.id then
+			TerritoryService.release(raid.place)
+			raid.victim:toast("good", `{raid.by} left your mound. It's yours again!`)
+		end
+	end
 	for _, u in raid.units do
 		if u.alive and raid.sender then
 			sim:order(u, nil)
@@ -287,7 +310,8 @@ local function lost(raid: Raid)
 	local watch = watches[raid.victim]
 	if watch then
 		watch.losses += 1
-		watch.nextAt = math.max(watch.nextAt, Clock.now() + Raids.pause(watch.losses))
+		local pause = Raids.pause(watch.losses) * if bold(raid.victim) then Raids.bold.pause else 1
+		watch.nextAt = math.max(watch.nextAt, Clock.now() + pause)
 	end
 	if raid.sender then
 		BotService.learn(raid.sender.colony.id, Raids.level.win)
@@ -325,7 +349,8 @@ end
 
 local function follow(raid: Raid, now: number)
 	local land = World.root.territories[raid.place]
-	if not raid.won and (BotService.isCalm(raid.victim) or land.owner ~= raid.victim.id) then
+	local theirs = land.owner == raid.victim.id or (isHome(raid.place) and land.owner == nil)
+	if not raid.won and (BotService.isCalm(raid.victim) or not theirs) then
 		close(raid)
 		return
 	end
@@ -376,10 +401,16 @@ local function watch(colony: Colony, now: number)
 	-- nobody loses anything while they are down in the mound
 	if against(colony) >= (if strength >= Raids.TWO_AT then 2 else 1) or MinigameService.playing(colony) then
 		row.nextAt = now + SOON
-	elseif strike(colony, row, (row.count + 1) % Raids.PUSH_EVERY == 0) then
+	elseif
+		strike(
+			colony,
+			row,
+			(row.count + 1) % (if bold(colony) then Raids.bold.pushEvery else Raids.PUSH_EVERY) == 0
+		)
+	then
 		row.count += 1
 		row.held = nil
-		row.nextAt = now + between(Raids.GAP)
+		row.nextAt = now + between(Raids.GAP) * if bold(colony) then Raids.bold.gap else 1
 	else
 		row.nextAt = now + SOON
 	end
@@ -458,7 +489,18 @@ end
 function RaidService.Init()
 	Bus.territoryChanged:Connect(function(id: string, owner: string?, old: string?)
 		for _, raid in table.clone(raids) do
-			if raid.place ~= id or raid.won or old ~= raid.victim.id then
+			if raid.place ~= id or raid.won then
+				continue
+			elseif isHome(id) then
+				-- a mound has no flag of its resident: the first one there is that of whoever took it
+				if raid.sender and owner == raid.sender.colony.id then
+					raid.won = true
+					raid.goesAt = Clock.now() + Raids.bold.keep
+					World.set({ "raids", raid.id }, nil)
+					lost(raid)
+				end
+				continue -- `follow` ends it when somebody else has it
+			elseif old ~= raid.victim.id then
 				continue
 			end
 			local by = World.root.territories[id].capturer
@@ -484,6 +526,11 @@ function RaidService.Init()
 					raid.kills += 1
 				end
 			end
+		end
+	end)
+	Bus.metric:Connect(function(colony: Colony, name: string)
+		if name == "prestige" then
+			watches[colony] = { nextAt = Clock.now() + Raids.bold.rest, count = 0, losses = 0 }
 		end
 	end)
 	Bus.vacating:Connect(function(colony: Colony)

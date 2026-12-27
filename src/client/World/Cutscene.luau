@@ -1,5 +1,5 @@
 --!strict
--- The opening: seven seconds from the Picnic, over the yard and down to the player's own mound, ending exactly where the
+-- The opening: five seconds from the Picnic, over the yard and down to the player's own mound, ending exactly where the
 -- game camera takes over. It only ever plays for a colony that has done nothing yet. World/Film plays it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,28 +14,28 @@ local Film = require(script.Parent.Film)
 type Key = { t: number, at: Vector3, look: Vector3, fov: number }
 
 local Cutscene = {}
-Cutscene.LENGTH = 7
+Cutscene.LENGTH = 5
 local HOLD = 0.3 -- seconds the first picture stands still while the loading screen fades
 
 -- In the plot's own frame: the Picnic is at z = -620, the Twig Camp at -205, the plot's front edge at -96.
 -- Two shots with a cut between them. The last key is added at run time: it depends on where the avatar stands.
 local FEAST: { Key } = {
 	{ t = 0, at = Vector3.new(34, 7, -580), look = Vector3.new(-16, 18, -642), fov = 56 },
-	{ t = 1, at = Vector3.new(22, 16, -566), look = Vector3.new(-12, 17, -636), fov = 60 },
-	{ t = 2, at = Vector3.new(4, 34, -544), look = Vector3.new(-6, 14, -624), fov = 66 },
+	{ t = 0.7, at = Vector3.new(22, 16, -566), look = Vector3.new(-12, 17, -636), fov = 60 },
+	{ t = 1.4, at = Vector3.new(4, 34, -544), look = Vector3.new(-6, 14, -624), fov = 66 },
 }
 local FLIGHT: { Key } = {
-	{ t = 2, at = Vector3.new(-26, 74, -520), look = Vector3.new(0, 14, -300), fov = 72 },
-	{ t = 3.2, at = Vector3.new(-10, 58, -370), look = Vector3.new(0, 8, -200), fov = 82 },
-	{ t = 4.3, at = Vector3.new(4, 30, -226), look = Vector3.new(0, 4, -140), fov = 86 },
-	{ t = 5.4, at = Vector3.new(17, 7, -146), look = Vector3.new(-2, 5, -88), fov = 72 },
+	{ t = 1.4, at = Vector3.new(-26, 74, -520), look = Vector3.new(0, 14, -300), fov = 72 },
+	{ t = 2.25, at = Vector3.new(-10, 58, -370), look = Vector3.new(0, 8, -200), fov = 82 },
+	{ t = 3.05, at = Vector3.new(4, 30, -226), look = Vector3.new(0, 4, -140), fov = 86 },
+	{ t = 3.85, at = Vector3.new(17, 7, -146), look = Vector3.new(-2, 5, -88), fov = 72 },
 }
-local CUT = 2
+local CUT = 1.4
 local LINES = {
-	{ from = 0.25, to = 1.9, text = "A yard full of food..." },
-	{ from = 2.2, to = 4.4, text = "...and it's up for grabs!" },
+	{ from = 0.1, to = 1.35, text = "A yard full of food..." },
+	{ from = 1.5, to = 3.3, text = "...and it's up for grabs!" },
 }
-local TITLE_AT = 5.1
+local TITLE_AT = 3.5
 
 local function spline(a: Vector3, b: Vector3, c: Vector3, d: Vector3, u: number): Vector3
 	return (b * 2 + (c - a) * u + (a * 2 - b * 5 + c * 4 - d) * u * u + (b * 3 - a - c * 3 + d) * u ^ 3) * 0.5
@@ -118,6 +118,7 @@ function Cutscene.play(plot: CFrame, colony: Color3?, covered: (() -> boolean)?)
 		under = (Players.LocalPlayer :: Player).DisplayName .. "'s Mound",
 		titleAt = TITLE_AT,
 		skip = "Skip Intro",
+		tap = true,
 		lines = LINES,
 		sounds = { { at = CUT, name = "horn" }, { at = TITLE_AT, name = "queen" } },
 		plot = plot,

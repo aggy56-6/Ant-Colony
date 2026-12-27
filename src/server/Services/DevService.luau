@@ -13,7 +13,6 @@ local Game = require(Shared.Config.Game)
 local Research = require(Shared.Config.Research)
 local Grid = require(Shared.Logic.Grid)
 local Clock = require(Shared.Util.Clock)
-local Template = require(script.Parent.Parent.Data.Template)
 local Bus = require(script.Parent.Parent.Bus)
 local BonusService = require(script.Parent.BonusService)
 local BotService = require(script.Parent.BotService)
@@ -35,7 +34,6 @@ local function amount(text: string?): number?
 	return if value then value * (SUFFIX[suffix or ""] or 1) else nil
 end
 
-local restarting: { [Colony]: boolean } = {}
 local rushing: { [Colony]: boolean } = {}
 local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string } } = {
 	sugar = {
@@ -80,7 +78,7 @@ local COMMANDS: { [string]: { help: string, run: (Colony, { string }) -> string 
 	fresh = {
 		help = "/fresh (start over at the next join)",
 		run = function(colony)
-			restarting[colony] = true
+			ColonyService.forget(colony)
 			return "Leave and join again to start as a new player"
 		end,
 	},
@@ -259,13 +257,6 @@ end
 function DevService.Start()
 	Bus.leaving:Connect(function(colony: Colony)
 		rushing[colony] = nil
-		if restarting[colony] then
-			restarting[colony] = nil
-			local data: { [string]: any } = colony.data :: any
-			for key, value in Template.new(Clock.now()) :: any do
-				data[key] = value
-			end
-		end
 	end)
 	if not RunService:IsStudio() then
 		return

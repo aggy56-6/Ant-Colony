@@ -9,6 +9,7 @@ local State = require(Client.State)
 local Types = require(Shared.Types)
 local Buildings = require(Shared.Config.Buildings)
 local Daily = require(Shared.Config.Daily)
+local Eggs = require(Shared.Config.Eggs)
 local Rarity = require(Shared.Config.Rarity)
 local Shop = require(Shared.Config.Shop)
 local Units = require(Shared.Config.Units)
@@ -19,6 +20,7 @@ local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
+local EggView = require(script.Parent.EggView)
 local Icons = require(script.Parent.Icons)
 local Kinds = require(script.Parent.Kinds)
 local Model3D = require(script.Parent.Model3D)
@@ -42,6 +44,7 @@ export type Haul = {
 	amber: number?,
 	buildings: { [string]: number }?,
 	boosts: { [string]: number }?,
+	eggs: { [string]: number }?,
 }
 
 local BOOST_TONE = { sugar = "leaf", speed = "honey", dig = "dew" } :: { [string]: string }
@@ -84,6 +87,17 @@ function Loot.cells(haul: Haul): { Cell }
 			table.insert(found, at, Loot.building(def, count))
 		end
 	end
+	for _, kind in Eggs.order do
+		if haul.eggs and haul.eggs[kind] then
+			table.insert(found, {
+				picture = function()
+					return EggView.picture(kind)
+				end,
+				text = Eggs.byId[kind].name,
+				color = Theme.tones.dew.face,
+			})
+		end
+	end
 	if haul.sugar and haul.sugar > 0 then
 		table.insert(found, icon("sugar", "+" .. Format.short(haul.sugar), "leaf"))
 	end
@@ -95,7 +109,13 @@ function Loot.cells(haul: Haul): { Cell }
 		if seconds then
 			table.insert(
 				found,
-				icon(boost.icon, `{boost.name} {seconds // 3600}h`, BOOST_TONE[boost.key] or "plum")
+				icon(
+					boost.icon,
+					if seconds < 3600
+						then `{boost.name} {seconds // 60} min`
+						else `{boost.name} {seconds // 3600}h`,
+					BOOST_TONE[boost.key] or "plum"
+				)
 			)
 		end
 	end

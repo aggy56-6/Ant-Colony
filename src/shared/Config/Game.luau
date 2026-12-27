@@ -20,7 +20,7 @@ local Game = {
 	-- tutorial shows what workers are for.
 	START_INVENTORY = { crumb_pile = 1, egg_chamber = 1, sentry_mound = 1 },
 	-- The first minutes: nobody waits for their first few digs, and the first workers have a haul ready at once.
-	QUICK_DIGS = 5,
+	QUICK_DIGS = 8,
 	QUICK_DIG_TIME = 1,
 	FIRST_HAUL = 40,
 	STASH_ASK = 60, -- digger-seconds of work on an unfinished building above which stashing it asks first
@@ -37,7 +37,7 @@ local Game = {
 		["goods.carry"] = 1, -- times all the room for goods, see CARRY_SECONDS
 		["sell.price"] = 1,
 		["income"] = 1,
-		["workers.cap"] = 150,
+		["workers.cap"] = 200,
 		["workers.mult"] = 1,
 		["workers.bonus"] = 0, -- workers that come from territories; they also raise the cap
 		["majors.chance"] = 0,
@@ -53,7 +53,7 @@ local Game = {
 		["research.slots"] = 1,
 		["craft.slots"] = 1,
 		["craft.speed"] = 1,
-		["shop.luck"] = 1,
+		["shop.luck"] = 1.5,
 		["shop.slots"] = 8, -- finds up to Epic on the shelves, plus every Common item, which never leaves the rotation
 		["shop.steps"] = 1, -- how far each restock brings the promises of Logic/Stock closer
 		["queen.luck"] = 1,
@@ -86,10 +86,10 @@ local Game = {
 	MARKET_MIN = 0.7,
 	MARKET_MAX = 1.5,
 	MARKET_STEP = 0.22, -- largest price change per interval
-	SHOP_RESTOCK = 300, -- seconds; the clock is the same for everyone everywhere
+	SHOP_RESTOCK = 180, -- seconds; the clock is the same for everyone everywhere
 
-	-- Together with the lengths in Config/Events: something every 18 minutes or so, and a boss every 70.
-	EVENT_GAP = 420, -- seconds between event rolls
+	-- Together with the lengths in Config/Events: something every 13 minutes or so, and a boss every 50.
+	EVENT_GAP = 240, -- seconds between event rolls
 	EVENT_CHANCE = 0.8,
 	NIGHT_MARKET_OPEN = 1200,
 	NIGHT_MARKET_CLOSED = 2400,

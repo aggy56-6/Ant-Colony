@@ -34,6 +34,7 @@ return {
 	-- needs none, such as "label" or "key:home". Config/Tips tells which ones count as learned.
 	did = Signal.new() :: Signal.Signal<string, any?>,
 	daily = Signal.new() :: Signal.Signal<number, any, number?>, -- a daily reward was claimed: which day, what came out, how many of a star one has
+	playGift = Signal.new() :: Signal.Signal<number, any>, -- one of Config/PlayGifts was opened: which one, its haul
 	gift = Signal.new() :: Signal.Signal<any>, -- the welcome gift was opened; what was in it
 	open = Signal.new() :: Signal.Signal<string?, any?>, -- open a screen by name (nil closes): "shop" "sell" "inventory" "colony" "research" "queens" "craft" "quests" "settings" "premium" "nightMarket" "allies" "games" "prestige"
 	game = Signal.new() :: Signal.Signal<string>, -- play this one of the Ant Games, standing at the mound

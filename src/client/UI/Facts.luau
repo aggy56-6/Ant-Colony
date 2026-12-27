@@ -5,7 +5,6 @@ local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Goals = require(Shared.Config.Goals)
-local Minigames = require(Shared.Config.Minigames)
 local Bots = require(Shared.Config.Bots)
 local Buildings = require(Shared.Config.Buildings)
 local Challenges = require(Shared.Config.Challenges)
@@ -1015,13 +1014,24 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			end
 		end
 	end
-	local read = tonumber(me.settings.tutorial) or 0
 	local pile = (me.inventory.crumb_pile or 0) > 0
 	spare = if pile then "crumb_pile" else spare
 	local earned = (me.stats.earn or 0) > 0
 	local pileName = if ready then Buildings.get(me.buildings[ready].id).name else "forager"
 	local workers = me.derived.workers or 0
 
+	-- A step with the building already in the hand: the same words, and what builds it on this device.
+	local function hand(key: string, part: number, icon: string, kind: string, id: string, why: string): Step
+		return {
+			key = key,
+			part = part,
+			icon = icon,
+			kind = kind,
+			text = why .. " Click anywhere to build it!",
+			on = { touch = why .. " Tap Build!", gamepad = why .. " Press A to build it!" },
+			place = id,
+		}
+	end
 	-- None of a kind left: buy the cheapest, or get one when there is none on the shelf to pay for.
 	local function missing(key: string, part: number, kind: string, tab: string): Step
 		local about = Facts.kind(kind) :: Kind
@@ -1051,14 +1061,14 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 	end
 
 	if foragers == 0 and spare then
-		return {
-			key = "place",
-			part = 1,
-			icon = "m:crumbs",
-			kind = "forager",
-			text = "Build the strongest colony in the yard! Start with this forager. It makes food to sell.",
-			place = spare,
-		}
+		return hand(
+			"place",
+			1,
+			"m:crumbs",
+			"forager",
+			spare,
+			"Build the strongest colony! Start with this forager. It makes food."
+		)
 	elseif foragers == 0 then
 		return missing("buyForager", 1, "forager", "foragers")
 	elseif not ready and not earned then
@@ -1078,25 +1088,15 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 				kind = "chamber",
 				text = "Here come your workers...",
 			}
-		elseif read < 10 then
-			return {
-				key = "still",
-				part = 2,
-				icon = "worker",
-				text = "Nobody works here! Which one brings workers?",
-				answer = "chamber",
-				lesson = 10,
-				building = ready,
-			}
 		elseif chamber then
-			return {
-				key = "placeChamber",
-				part = 2,
-				icon = "worker",
-				kind = "chamber",
-				text = `Yes! Build it. {Buildings.get(chamber).workers} workers will live here.`,
-				place = chamber,
-			}
+			return hand(
+				"placeChamber",
+				2,
+				"worker",
+				"chamber",
+				chamber,
+				`Nobody works there yet! {Buildings.get(chamber).workers} workers will live in this.`
+			)
 		end
 		return missing("chamber", 2, "chamber", "chambers")
 	elseif not earned and next(me.materials) == nil then
@@ -1135,24 +1135,16 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			text = "Sugar! It buys new buildings. Here is a gift for you!",
 			action = "Open!",
 		}
-	elseif troops < 2 and read < 20 then
-		return {
-			key = "whichArmy",
-			part = 6,
-			icon = "swarm",
-			text = "Bad ants took a camp! Which one makes soldiers?",
-			answer = "barracks",
-			lesson = 20,
-		}
 	elseif troops < 2 and barracks then
-		return {
-			key = "barracks",
-			part = 6,
-			icon = "soldier",
-			kind = "barracks",
-			text = `Yes! Build your {Buildings.get(barracks).name}.`,
-			place = barracks,
-		}
+		local hatches = if squad > 1 then `{squad} soldiers hatch` else "A soldier hatches"
+		return hand(
+			"barracks",
+			6,
+			"soldier",
+			"barracks",
+			barracks,
+			`Bad ants took a camp! {hatches} from this.`
+		)
 	elseif troops < 2 then
 		return missing("buyBarracks", 6, "barracks", "barracks")
 	end
@@ -1191,24 +1183,8 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			key = "camp",
 			part = 7,
 			icon = "swarm",
-			text = "Your soldiers are ready. Take the camp!",
+			text = "Your soldiers are ready. Take the camp back!",
 			action = "Attack!",
-		}
-	elseif read < 30 and (me.stats.capture or 0) > 0 then
-		local sent = Territories.kinds.TwigCamp.workers
-		local idle = math.max(0, workers - (me.derived.jobs or 0))
-		local text = if idle > 0
-			then `The camp gives you {sent} more workers! {idle} have no job. %s your workers.`
-			else `The camp gives you {sent} more workers! %s your workers.`
-		return {
-			key = "learn_conquered",
-			part = 8,
-			icon = "worker",
-			text = text:format("Click"),
-			on = { touch = text:format("Tap"), gamepad = text:format("Press") },
-			lesson = 30,
-			point = "count:workers",
-			deed = "workers",
 		}
 	end
 	local free = workers - (me.derived.jobs or 0)
@@ -1219,54 +1195,35 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 		end
 	end
 	if foragers < 2 and spare then
-		return {
-			key = "placeNext",
-			part = 8,
-			icon = "m:seeds",
-			kind = "forager",
-			text = if free > 0
-				then `Build your {Buildings.get(spare).name}. It gives them a job!`
-				else `Build your {Buildings.get(spare).name}!`,
-			place = spare,
-		}
+		return hand(
+			"placeNext",
+			8,
+			"m:seeds",
+			"forager",
+			spare,
+			if free > 0
+				then `{free} {if free == 1 then "worker has" else "workers have"} no job. This gives them one!`
+				else "One more forager makes more goods!"
+		)
 	elseif foragers < 2 and new then
 		return {
 			key = "buyNext",
 			part = 8,
 			icon = "shop",
 			kind = "forager",
-			text = if free > 0
+			-- what the camp is good for, while it is still theirs
+			text = if camp
+					and camp.owner ~= nil
+					and free > 0
+				then `The camp sends {Territories.kinds.TwigCamp.workers} workers! They need a job. Buy one more forager!`
+				elseif
+					free > 0
 				then `{free} {if free == 1 then "worker has" else "workers have"} no job. Buy one more forager!`
 				else "Buy one more forager. You make more!",
 			inside = `Buy a {new.name}!`,
 			open = "shop",
 			tab = "foragers",
 			buy = new.id,
-		}
-	end
-	if read < 40 then
-		return {
-			key = "power",
-			part = 8,
-			icon = "soldier",
-			text = if Minigames.unlocked(me)
-				then "This is your Power! More soldiers, more Power."
-				else `This is your Power! Reach {Minigames.POWER} to play the {Minigames.NAME}. More soldiers, more Power!`,
-			action = "Got it!",
-			lesson = 40,
-			show = "power",
-		}
-	end
-	if read < 45 then
-		return {
-			key = "help",
-			part = 8,
-			icon = "help",
-			text = "Stuck? Open More, then Help! It shows you how everything works.",
-			action = "Got it!",
-			lesson = 45,
-			last = true,
-			show = "menu:help",
 		}
 	end
 	return {

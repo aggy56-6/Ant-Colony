@@ -95,7 +95,9 @@ return {
 		t.ok(rest.instances < 3500, `the game's own interface has {rest.instances} objects`)
 		t.ok(rest.viewports < 70, `and {rest.viewports} pictures`)
 		-- when all games are ready again, once its news has come and gone
-		h:serverModule("Services/ColonyService").get(y.player):set({ "stats", "play" }, 4000)
+		local colony = h:serverModule("Services/ColonyService").get(y.player)
+		colony:set({ "stats", "play" }, 4000)
+		colony:set({ "playGifts", "seconds" }, 200) -- the first gift is ready all along, or it would come up in between
 		h:advance(1, 1 / 30)
 		t.ok(gui:FindFirstChild("Notice"))
 		h:advance(28, 1 / 10)
@@ -119,6 +121,12 @@ return {
 			end
 			Bridge.open:Fire(nil)
 			h:advance(2, 1 / 10)
+			for _ = 1, 15 do -- news of the yard may come up at any moment, and goes by itself
+				if not gui.Overlay:FindFirstChildWhichIsA("TextLabel", true) then
+					break
+				end
+				h:advance(1, 1 / 10)
+			end
 		end
 		around()
 		local once = { Meter.holds(h, gui.Hud), Meter.holds(h, gui.Overlay) }
@@ -127,7 +135,7 @@ return {
 			local twice = Meter.holds(h, layer)
 			t.eq(twice.instances, once[i].instances)
 			t.eq(twice.handlers, once[i].handlers)
-			t.eq(twice.timers, once[i].timers)
+			t.ok(twice.timers <= once[i].timers, `{twice.timers} timers after {once[i].timers}`) -- one may have run out
 		end
 		t.eq(#gui.Windows:GetDescendants(), 2)
 		t.eq(#h.errors, 0)

@@ -40,13 +40,15 @@ local Selling = require(Client.UI.Selling)
 local PRIORITY = 3200 -- above the phone thumbstick (3000) and the overhead view, so grabbing the ghost does nothing else
 local FINGER = 90 -- pixels the ghost floats above a dragging finger, so it stays visible
 local TAP_TIME, TAP_SLOP = 0.4, 14
+local SLOW_TIME, SLOW_SLOP = 1.2, 24 -- the same for a beginner with their first buildings in hand
 local PLACE_TIMEOUT = 3
 local OUTLINE_EVERY = 0.15 -- seconds between looks at which buildings are near the ghost
 local MARKS, MARKS_SMALL = 28, 12 -- buildings with an outline in move mode, on a computer and on a phone
 local SIGN_EVERY = 0.25
 local REACH_EVERY = 0.1 -- seconds between looks at what the mouse is over
 local TILES = Game.PLOT_TILES
-local GATE = Vector3.new(0, 0, 16 - Game.PLOT_TILES * Game.TILE / 2) -- just inside it, in the frame of the plot
+-- Just inside it, in the frame of the plot, and beside whoever stands there: their own avatar hides what is straight ahead.
+local GATE = Vector3.new(-10, 0, 26 - Game.PLOT_TILES * Game.TILE / 2)
 
 type Spot = { id: string, x: number, z: number, rot: number }
 type Pending = Spot & { marker: Model }
@@ -61,6 +63,7 @@ export type Session = {
 	land: (() -> ())?, -- leave for land mode
 	cancel: (() -> ())?, -- instead of just ending the mode
 	drag: ((input: InputObject, began: boolean) -> boolean)?,
+	spot: Vector3?, -- where a beginner's building began, for the camera
 }
 
 local PlacementController = {}
@@ -68,6 +71,7 @@ local session: Session? = nil
 local pending: { Pending } = {}
 local lastRot = 0
 local selected: string? = nil
+local presses: { [InputObject]: { at: number, position: Vector3 } } = {} -- fingers and mouse buttons that are down
 local lastScold = 0
 local armed: { uid: string, what: string, at: number }? = nil -- a first press of the sell or stash key
 local SURE = 3 -- seconds for the second press
@@ -204,6 +208,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		reach = shown
 	end
 	local outlinedAt = -math.huge
+	local novice = learning() and not uid -- nothing can go wrong with the first buildings
 	BuildingRenderer.showGrid(true)
 	s.trove:add(function()
 		BuildingRenderer.showGrid(false)
@@ -271,10 +276,27 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		local w, d = Grid.footprint(def, rot)
 		x, z = math.clamp(nx, 0, TILES - w), math.clamp(nz, 0, TILES - d)
 	end
+	-- To the nearest place where it can stand; false when there is none near.
+	local function snap(): boolean
+		local nx, nz = Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, x, z, rot, TILES)
+		if nx and nz then
+			x, z = nx, nz
+		end
+		return nx ~= nil
+	end
+	local asked = ""
 	local function aim(ray: Ray)
 		local ground = Pointer.ground(ray)
-		if ground then
-			set(Grid.tileAt(def, rot, plot:PointToObjectSpace(ground)))
+		if not ground then
+			return
+		end
+		local tx, tz = Grid.tileAt(def, rot, plot:PointToObjectSpace(ground))
+		if not novice then
+			set(tx, tz)
+		elseif asked ~= `{tx},{tz}` then
+			asked = `{tx},{tz}`
+			set(tx, tz)
+			snap()
 		end
 	end
 
@@ -285,8 +307,11 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		local size = camera.ViewportSize
 		local ground = Pointer.ground(camera:ViewportPointToRay(size.X / 2, size.Y / 2))
 		local start = if ground then plot:PointToObjectSpace(ground) else Vector3.new(0, 0, -Grid.HALF / 2)
-		if learning() then
-			start = GATE -- a beginner's first buildings stand where they can be seen and tapped from the gate
+		if novice then
+			-- a beginner's first buildings stand where they can be seen and tapped from the gate, unless they look elsewhere
+			local _, seen = camera:WorldToViewportPoint(plot * GATE)
+			local inside = math.max(math.abs(start.X), math.abs(start.Z)) < Grid.HALF
+			start = if seen or not inside then GATE else start
 		end
 		set(Grid.tileAt(def, rot, start))
 		local nx, nz = Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, x, z, rot)
@@ -294,9 +319,13 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			if (ground and (plot:PointToObjectSpace(ground)).Magnitude < Grid.HALF * 1.5) or not ground then
 				Bridge.toast:Fire("info", `No room for it here. {moreLand()}`)
 			end
-		elseif Pointer.kind() == "touch" then -- nothing follows the finger yet, so begin somewhere it can be placed
+		elseif novice or Pointer.kind() == "touch" then -- nothing follows the finger yet, so begin somewhere it can be placed
 			x, z = nx, nz
 		end
+	end
+
+	if novice then
+		s.spot = (plot * Grid.localCFrame(def, x, z, rot)).Position
 	end
 
 	-- With no pointer to follow, step to a free neighbour so tapping Place again keeps working.
@@ -377,6 +406,9 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		if busy then
 			return
 		end
+		if novice and problem() then
+			snap()
+		end
 		local reason = problem()
 		if reason then
 			scold(explain(reason))
@@ -387,16 +419,18 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		end
 	end
 	s.confirm = confirm
-	s.rotate = function()
-		-- turn about the middle of the footprint
-		local w, d = Grid.footprint(def, rot)
-		rot = (rot + 1) % 4
-		lastRot = rot
-		local w2, d2 = Grid.footprint(def, rot)
-		set(math.round(x + (w - w2) / 2), math.round(z + (d - d2) / 2))
-		Bridge.sound:Fire("click")
-		Bridge.did:Fire("rotate")
-	end
+	s.rotate = if novice
+		then nil
+		else function()
+			-- turn about the middle of the footprint
+			local w, d = Grid.footprint(def, rot)
+			rot = (rot + 1) % 4
+			lastRot = rot
+			local w2, d2 = Grid.footprint(def, rot)
+			set(math.round(x + (w - w2) / 2), math.round(z + (d - d2) / 2))
+			Bridge.sound:Fire("click")
+			Bridge.did:Fire("rotate")
+		end
 	s.step = function(dt)
 		if not busy and Pointer.kind() ~= "touch" then
 			aim(Pointer.ray())
@@ -427,17 +461,26 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		if not busy then
 			aim(ray)
 		end
-		if Pointer.kind() ~= "touch" then -- a finger covers what it taps, so touch confirms with the button
+		if novice or Pointer.kind() ~= "touch" then -- a finger covers what it taps, so touch confirms with the button
 			confirm()
 		end
 	end
 
-	s.land = function()
-		startLand(if uid then nil else def.id)
-	end
+	s.land = if novice
+		then nil
+		else function()
+			startLand(if uid then nil else def.id)
+		end
 
 	local finger: InputObject? = nil
 	s.drag = function(input, began)
+		if novice then
+			-- a tap counts wherever it lands, on the ghost and on the thumbstick's side too, which would keep it to itself
+			if began then
+				presses[input] = { at = os.clock(), position = input.Position }
+			end
+			return false
+		end
 		if began then
 			local ground = Pointer.ground(Pointer.rayAt(input.Position))
 			if not ground or finger then
@@ -465,19 +508,21 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		return true
 	end
 
-	local actions: { ContextBar.Action } = {
-		{
-			text = if uid then "Move here" else "Place",
-			noMouse = true,
-			pad = "A",
-			tone = "leaf",
-			mark = "confirm",
-			run = confirm,
-		},
-		{ text = "Rotate", key = "R", pad = "X", tone = "dew", run = s.rotate :: any },
-		{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = exit },
-	}
-	if not learning() then -- one thing at a time while learning
+	local actions: { ContextBar.Action } = if novice
+		then { { text = "Build!", pad = "A", tone = "leaf", mark = "confirm", big = true, run = confirm } }
+		else {
+			{
+				text = if uid then "Move here" else "Place",
+				noMouse = true,
+				pad = "A",
+				tone = "leaf",
+				mark = "confirm",
+				run = confirm,
+			},
+			{ text = "Rotate", key = "R", pad = "X", tone = "dew", run = s.rotate :: any },
+			{ text = "Cancel", key = "Q", pad = "B", tone = "berry", run = exit },
+		}
+	if not novice then -- one thing at a time while learning
 		table.insert(
 			actions,
 			3,
@@ -489,7 +534,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			table.insert(actions, 2 + i, action)
 		end
 	end
-	ContextBar.show("mode", title(), actions, nil, def.rarity)
+	ContextBar.show("mode", title(), actions, novice, if novice then nil else def.rarity)
 	for _, path in { "me.buildings", "me.land", "me.inventory" } do
 		s.trove:add(State.observe(path, function()
 			if uid and not State.me.buildings[uid] then
@@ -847,8 +892,6 @@ local function onAction(
 	return Enum.ContextActionResult.Sink
 end
 
-local presses: { [InputObject]: { at: number, position: Vector3 } } = {}
-
 local function isPointer(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.MouseButton1
 		or input.UserInputType == Enum.UserInputType.Touch
@@ -873,6 +916,19 @@ end
 
 function PlacementController.mode(): string?
 	return if session then session.name else nil
+end
+
+-- Puts a building into the player's hand without a word, for the tutorial. Not while one is on its way to the server.
+function PlacementController.hand(id: string)
+	local def = Buildings.byId[id]
+	if State.ready and def and not session and #pending == 0 and (State.me.inventory[id] or 0) > 0 then
+		startGhost("place", def, nil)
+	end
+end
+
+-- Where that building began.
+function PlacementController.spot(): Vector3?
+	return if session then session.spot else nil
 end
 
 function PlacementController.Init()
@@ -947,10 +1003,11 @@ function PlacementController.Init()
 	UserInputService.InputEnded:Connect(function(input)
 		local press = presses[input]
 		presses[input] = nil
+		local slow = session ~= nil and session.name == "place" and learning()
 		if
 			press
-			and os.clock() - press.at <= TAP_TIME
-			and (input.Position - press.position).Magnitude <= TAP_SLOP
+			and os.clock() - press.at <= (if slow then SLOW_TIME else TAP_TIME)
+			and (input.Position - press.position).Magnitude <= (if slow then SLOW_SLOP else TAP_SLOP)
 		then
 			onTap(input)
 		end

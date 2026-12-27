@@ -26,6 +26,7 @@ local Closeup = require(Client.World.Closeup)
 local Pointer = require(Client.World.Pointer)
 local Stores = require(Client.World.Stores)
 local BuildingRenderer = require(Client.Controllers.BuildingRenderer)
+local PlacementController = require(Client.Controllers.PlacementController)
 
 local THINK = 0.1 -- seconds between looks at the state
 local HOME_REACH = Game.PLOT_TILES * Game.TILE / 2 + 40 -- studs from the plot's centre that still count as home
@@ -39,6 +40,8 @@ local RIGHT = 0.9 -- seconds a right answer stays on the screen
 local HELP = 14 -- seconds, or
 local WRONG = 2 -- wrong answers, after which the arrow shows the right one
 
+local HAND = 0.5 -- seconds before the tutorial puts the building into the hand, or opens the stall one stands at
+local AGAIN = 3 -- before it does so once more, or brings home who is not there
 local LOST_TAB = 1.2 -- seconds in the right window without the thing to press, after which it is opened at the right page
 local SOFT = 8 -- seconds on a step of a walkthrough after which the dark lets presses through
 
@@ -99,6 +102,7 @@ function Escort.run(slot: string, course: Course)
 	local running = false
 
 	local mode: string? = nil
+	local over: string? = nil -- a dialog or a window
 	local step: Facts.Step? = nil
 	local lesson: Lesson.Lesson? = nil
 	local since, wrong, answered = 0, 0, false
@@ -214,6 +218,27 @@ function Escort.run(slot: string, course: Course)
 		return s.press or (if s.buy then "buy:" .. s.buy elseif s.key == "sell" then "sellAll" else nil)
 	end
 
+	-- The tutorial spares a beginner every press that teaches nothing: the building of a step is in their hand by itself,
+	-- and a stall they were brought to opens.
+	local idle, visited, sent = 0, -math.huge, -math.huge
+	local function help(s: Facts.Step)
+		idle = if over or mode then 0 else idle + THINK
+		if idle < HAND then
+			return
+		elseif s.place and atHome() then
+			PlacementController.hand(s.place)
+		elseif s.place and os.clock() - sent > AGAIN then
+			sent = os.clock()
+			Actions.send(nil, nil, "Teleport", "home")
+		elseif s.open and os.clock() - visited > AGAIN then
+			local kiosk = stall(s)
+			if kiosk and Market.at(kiosk.id) then
+				visited = os.clock()
+				Market.visit(kiosk.id)
+			end
+		end
+	end
+
 	-- The button to press now, and the place in the yard to look at or walk to.
 	local function targets(s: Facts.Step): (string?, Beacon.Target?)
 		local function home(): (string?, Beacon.Target?)
@@ -231,7 +256,7 @@ function Escort.run(slot: string, course: Course)
 				nil
 		elseif s.place then
 			if mode == "place" then
-				return if Pointer.kind() == "mouse" then nil else "confirm", nil
+				return if course.walk and Pointer.kind() == "mouse" then nil else "confirm", nil
 			elseif not atHome() then
 				return home()
 			end
@@ -312,7 +337,6 @@ function Escort.run(slot: string, course: Course)
 
 	local bright: string? = nil -- the button in the light
 	local shown: Beacon.Target? = nil
-	local over: string? = nil
 	local laid = "" -- the measures the card was made for
 	local waited = THINK
 
@@ -382,6 +406,9 @@ function Escort.run(slot: string, course: Course)
 				lesson = Lesson.mount(layer, doings, course.leaving, course.parts, course.walk)
 			end
 			over = if course.paused and course.paused() then "dialog" else covering()
+			if not course.walk then
+				help(now)
+			end
 			local button, place = targets(now)
 			local thing = inWindow(now)
 			if over == "window" and now.open == opened and thing then -- on another page of it, perhaps
@@ -406,8 +433,17 @@ function Escort.run(slot: string, course: Course)
 					and atHome()
 				then BuildingRenderer.view(now.building)
 				else nil
-			closeup.aim(if v
-				then {
+			local hand = if mode == "place" and not over then PlacementController.spot() else nil
+			closeup.aim(if hand
+				then { -- between the card at the top and the button, which leave a phone little room
+					key = "hand:" .. now.key,
+					at = hand,
+					tall = 9,
+					slope = 0.75, -- over the posts of the gate
+					centre = 0.64,
+					share = 0.2,
+				}
+				elseif v then {
 					key = now.key,
 					at = v.cframe.Position,
 					tall = v.height + (if v.def.material then LABEL else 5),
@@ -418,7 +454,7 @@ function Escort.run(slot: string, course: Course)
 				}
 				else nil)
 			Stores.only = if v then v.uid else nil
-			if over or mode then
+			if over or mode and not hand then
 				closeup.drop()
 			end
 			arrow.aim(button)
@@ -471,8 +507,15 @@ function Escort.run(slot: string, course: Course)
 		light.step(dt)
 		-- the card's own button may have the arrow on the card, unless the way out hangs there
 		local clear = bright ~= "action" or course.walk
-		arrow.step(t, if lesson and lesson.root.Visible and clear then lesson.box() else nil)
+		local keep = if lesson and lesson.root.Visible and clear then lesson.box() else nil
+		if keep and mode == "place" and not course.walk then
+			keep.h = View.height - 130 - keep.y -- what is about to be built is in between
+		end
+		arrow.step(t, keep)
 		beacon.step(t)
+	end
+	if mode == "place" and not course.walk then
+		Bridge.cancel:Fire() -- skipped with a building in the hand
 	end
 	for _, connection in connections do
 		connection:Disconnect()

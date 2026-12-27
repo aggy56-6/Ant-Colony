@@ -3,6 +3,7 @@
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Bridge = require(script.Parent.Parent.Bridge)
 local Motion = require(script.Parent.Motion)
 local TextFit = require(script.Parent.TextFit)
@@ -391,6 +392,9 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 		size.to(0.9)
 	end)
 	b.MouseButton1Up:Connect(function()
+		if UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
+			blur() -- a lifted finger is nowhere, but Roblox may only say so at the next touch
+		end
 		size.to(if over then 1.07 else 1)
 		size.kick(2.2)
 	end)

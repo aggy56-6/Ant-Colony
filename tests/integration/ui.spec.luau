@@ -1211,6 +1211,127 @@ return {
 			w.h:assertClean()
 		end
 	end,
+	["a finger reaches every button of the main screen, and each does its thing"] = function(t)
+		local Pointer = require("../support/pointer")
+		local V2, Touch = roblox.Vector2, roblox.Enum.UserInputType.Touch
+		for _, size in { V2.new(667, 375), V2.new(844, 390), V2.new(1024, 768) } do
+			local w = boot({ viewport = size, touch = true })
+			w.colony:set({ "stats", "play" }, 2000)
+			w.colony:set({ "inventory" }, { crumb_pile = 1, egg_chamber = 1, soldier_den = 1 })
+			w.h:advance(2)
+			local hud = w.gui.Hud.Root.Hud
+			local pointer = Pointer.new(w.h, w.player)
+			local function shown(inst)
+				while inst and inst ~= hud do
+					if not inst.Visible then
+						return false
+					end
+					inst = inst.Parent
+				end
+				return true
+			end
+			local n = 0
+			for _, button in hud:GetDescendants() do
+				if not button:IsA("GuiButton") or not shown(button) then
+					continue
+				end
+				n += 1
+				local at, room = button.AbsolutePosition, button.AbsoluteSize
+				local x, y = at.X + room.X / 2, at.Y + room.Y / 2
+				local name = `{button:GetFullName()} on {size}`
+				t.ok(x > 0 and y > 0 and x < size.X and y < size.Y, name .. " is on the screen")
+				local hit = pointer.at(x, y)
+				t.ok(hit == button, `{name}: a finger hits {if hit then hit:GetFullName() else "nothing"}`)
+			end
+			t.ok(n >= 15, `{n} buttons on {size}`)
+			local function tap(button)
+				pointer.look()
+				local at, room = button.AbsolutePosition, button.AbsoluteSize
+				local got = pointer.press(V2.new(at.X + room.X / 2, at.Y + room.Y / 2), nil, Touch)
+				t.ok(got == button, `{button:GetFullName()} on {size}`)
+				w.h:advance(1)
+			end
+			for _, name in { "Shop", "Quests", "Skills", "Prestige" } do
+				tap(hud.Wall[name])
+				local panel = t.ok(w.gui.Windows.Root:FindFirstChild("Panel"), `{name} opens on {size}`)
+				tap(panel.Close)
+				t.ok(not w.gui.Windows.Root:FindFirstChild("Panel"), `{name} closes on {size}`)
+			end
+			for _, open in { true, false } do
+				tap(hud.Wall.Rank)
+				t.eq(hud.Ranking.Panel.Visible, open, `the leaderboard on {size}`)
+			end
+			tap(hud.Wall.MoreButton)
+			t.ok(hud.MoreLayer.Visible, `More on {size}`)
+			w.h:assertClean()
+		end
+	end,
+	["the wallet and the chat end where the three places begin, on every screen"] = function(t)
+		for _, size in
+			{
+				PHONE,
+				roblox.Vector2.new(667, 375),
+				roblox.Vector2.new(1180, 820),
+				roblox.Vector2.new(1366, 1024),
+			}
+		do
+			local w = boot({ viewport = size })
+			w.colony:set({ "stats", "play" }, 2000)
+			w.colony:set({ "sugar" }, 999e15)
+			w.colony:set({ "amber" }, 99999)
+			w.h:advance(3)
+			local hud, View = w.gui.Hud.Root.Hud, w.client("UI/View")
+			local purse, travel = hud.Wallet, hud.Travel
+			local begins = travel.Position.X.Offset - travel.Size.X.Offset / 2 - 6
+			local scale = purse:FindFirstChildOfClass("UIScale").Scale
+			local ends = purse.Position.X.Offset + purse.Card.Size.X.Offset * scale
+			t.ok(ends <= begins, `the wallet ends at {ends}, they begin at {begins} on {size}`)
+			t.ok(scale > 0.7, `still easy to read, {scale} on {size}`)
+			local config = w.h:instance("ChatWindowConfiguration", w.h:service("TextChatService"))
+			w.h:service("StarterGui"):SetCore("ChatActive", true)
+			w.h:advance(1)
+			local chat = 8 + math.min(size.X * 0.4, 475) * config.WidthScale
+			if travel.Position.Y.Offset > 10 then -- under Roblox's bar, so beside the chat
+				t.ok(chat <= begins * View.scale, `the chat ends at {chat} on {size}`)
+			end
+			w.h:assertClean()
+		end
+	end,
+	["what stands at the top left makes room for Roblox's chat and comes back"] = function(t)
+		for _, size in { PHONE, roblox.Vector2.new(1366, 768), roblox.Vector2.new(1920, 1080) } do
+			local w = boot({ viewport = size })
+			w.colony:set({ "stats", "play" }, 2000)
+			w.h:advance(2)
+			local View, Chat, hud = w.client("UI/View"), w.client("UI/Chat"), w.gui.Hud.Root.Hud
+			local function stands()
+				local out = {}
+				for _, name in { "Wallet", "Wall", "Chips" } do
+					local at = hud[name].Position
+					out[name] = { at.X.Offset, at.Y.Offset, hud[name].Visible }
+				end
+				return out
+			end
+			local before = stands()
+			w.h:service("StarterGui"):SetCore("ChatActive", true)
+			w.h:advance(1)
+			local bottom = t.ok(Chat.bottom())
+			local purse = hud.Wallet
+			local foot = purse.Position.Y.Offset
+				+ purse.Size.Y.Offset * purse:FindFirstChildOfClass("UIScale").Scale
+			t.ok(foot * View.scale <= 62, `the wallet ends at {foot * View.scale} on {size}`)
+			t.ok(purse.Position.X.Offset >= View.bar, "right of Roblox's buttons")
+			for _, name in { "Wall", "Chips" } do
+				t.ok(not hud[name].Visible or hud[name].Position.Y.Offset >= bottom, `{name} on {size}`)
+			end
+			if size ~= PHONE then
+				t.ok(hud.Wall.Visible, "there is room for the menus under it")
+			end
+			w.h:service("StarterGui"):SetCore("ChatActive", false)
+			w.h:advance(1)
+			t.eq(stands(), before)
+			w.h:assertClean()
+		end
+	end,
 	["the hotbar says what kind of building each one is"] = function(t)
 		local w = boot({ viewport = roblox.Vector2.new(1920, 1080) })
 		w.colony:set({ "inventory" }, { crumb_pile = 1, egg_chamber = 1, soldier_den = 1 })
@@ -1235,9 +1356,13 @@ return {
 			local board = w.gui.Hud.Root.Hud.Ranking
 			t.eq(board.Panel.Rows.Visible and board.Panel.Visible, not phone, "a phone starts with it closed")
 			if phone then
-				h:fire(board:FindFirstChild("RankingButton", true), "Activated")
-				h:advance(0.5)
-				t.ok(board.Panel.Visible and board.Panel.Rows.Visible)
+				local rank = w.gui.Hud.Root.Hud.Wall:FindFirstChild("Rank")
+				t.ok(rank and rank.Visible, "the button with the own place")
+				for _, open in { true, false, true } do
+					h:fire(rank, "Activated")
+					h:advance(0.5)
+					t.eq(board.Panel.Visible and board.Panel.Rows.Visible, open)
+				end
 				local hud = w.gui.Hud.Root.Hud
 				t.ok(not hud.Helpers.Visible and not hud.Gifts.Visible, "what is at the right makes room")
 				arrange(h, w.player)

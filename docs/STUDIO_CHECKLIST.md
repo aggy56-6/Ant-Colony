@@ -144,12 +144,14 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 
 - Walk through a full base, turn the camera and zoom: labels keep a steady size, never lie over each other, don't blink. From the edge of the plot and from the War Table there are round pictures; a tap on one collects.
 - A forager over 80% has a soft gold pillar of light, a full one a stronger orange one, by day and by night; it goes right after collecting. If it is too strong or too weak: `LOOKS` in `World/Glow`.
-- Open Roblox's chat on a computer: the menus move under it, smaller. On a phone they leave until it is closed. Buy starts right of Roblox's round buttons. The chat must not cover Buy or the goal (`UI/Chat` guesses its size until Roblox tells it).
+- Open Roblox's chat on a computer: Sugar and Amber move into the bar beside Roblox's buttons, the menus under the chat in two columns, the timers beside them. On a phone they leave until it is closed. Buy starts right of Roblox's round buttons. The chat must not cover Buy or the goal (`UI/Chat` guesses its size until Roblox tells it).
 - With the chat open, open the Shop: the chat hides and comes back afterwards, also with a half-written message.
 
 ## Owner console and new sounds
 
 - The red Owner button beside the menus (or Settings > Owner console): give yourself Sugar, start an Amber Rain, write to this server. In the published game: it is there for you and for nobody else. "All servers", kick and ban only work in the published game.
+- With a second account in the same published server: Owner console, pick them, "Watch screen". Good: you see their view, their buttons, windows and pointer, and Stop (or Q) brings yours back. Let them open the shop, place something, open the War Table and play an Ant Game. Report: anything that is on their screen and not on yours, a camera that jerks, and anything of your own that stays hidden afterwards.
+- Owner console, "Make somebody a new player", with the second account's username: once while it is in your server, once in another, once offline. Good: at its next visit it gets the opening film and the tutorial.
 - After uploading (`AUDIO.md`): each Ant Game, the events and a boss have their own tune, which starts and stops with them. Report a tune that jumps where it loops, or is too loud: the volumes are in `SoundController`.
 
 ## Walkthroughs

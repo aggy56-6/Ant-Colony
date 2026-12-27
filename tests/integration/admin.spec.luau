@@ -27,7 +27,21 @@ return {
 		t.eq(own.data.derived.admin, true)
 		t.eq(theirs.data.derived.admin, nil)
 		local sugar, amber = theirs.data.sugar, own.data.amber
-		for _, what in { "sugar", "amber", "say", "sayall", "kick", "ban", "event", "fresh", "bring" } do
+		for _, what in
+			{
+				"sugar",
+				"amber",
+				"say",
+				"sayall",
+				"kick",
+				"ban",
+				"event",
+				"fresh",
+				"bring",
+				"reset",
+				"spectate",
+			}
+		do
 			for _, id in { "1", "2" } do
 				local ok, why = h:request(guest, "Admin", what, id, "500")
 				h:advance(1)
@@ -125,5 +139,79 @@ return {
 		h:fire(button(owner), "Activated")
 		h:advance(1)
 		t.ok(owner.PlayerGui.Windows:FindFirstChild("land", true), "the console is open")
+	end,
+	["anybody can be made a new player by username: here, in another server, or in none"] = function(t)
+		local h, come = boot({ fresh = true })
+		local owner = come("Boss", 1)
+		local function ask(name)
+			local ok, text = h:request(owner, "Admin", "reset", "1", name)
+			h:advance(1)
+			return ok, text
+		end
+		local function rich(harness, colonies, name, id)
+			local p = harness:join(name, id)
+			harness:advance(1)
+			harness:request(p, "Ready")
+			colonies.get(p):give("sugar", 1e6)
+			colonies.get(p).data.settings.tutorial = 100
+			return p
+		end
+		local colonies = h:serverModule("Services/ColonyService")
+		local function isNew(harness, theirs, name, id)
+			local p = harness:join(name, id)
+			harness:advance(6)
+			local data = theirs.get(p).data
+			t.ok(data.sugar < 1e4, name)
+			t.eq(data.settings.tutorial, nil)
+			t.eq(p:GetAttribute("Visit"), "first", "the loading screen of a first visit too")
+		end
+
+		-- here
+		local alt = rich(h, colonies, "MyAlt", 2)
+		t.eq((ask("nobody_at_all")), false)
+		t.eq((ask("a-b/c")), false)
+		t.eq((ask("Boss")), false, "not the owner by mistake")
+		t.ok(ask(" @myalt "))
+		t.ok(h.kicked[alt])
+		h:leave(alt)
+		h:advance(5)
+		isNew(h, colonies, "MyAlt", 2)
+
+		-- nowhere
+		local gone = rich(h, colonies, "Gone", 3)
+		h:leave(gone)
+		h:advance(5)
+		h.usernames.gone = 3
+		local ok, text = ask("Gone")
+		t.eq(ok, true, text)
+		isNew(h, colonies, "Gone", 3)
+		h.usernames.never = 9
+		local _, why = ask("Never")
+		t.ok(why:find("already"), why)
+
+		-- in another server
+		local other = Harness.new({ stores = h.stores, topics = h.topics, jobId = "job-2", fresh = true })
+		other.studio = false
+		other:runScripts("server")
+		other:advance(0.5)
+		local far = other:serverModule("Services/ColonyService")
+		local away = rich(other, far, "Away", 4)
+		h.usernames.away = 4
+		local remote = h:service("ReplicatedStorage").Remotes.Admin
+		local done = nil
+		h:_spawn(function()
+			done = table.pack(remote.OnServerInvoke(owner, "reset", "1", "Away"))
+		end)
+		for _ = 1, 80 do
+			h:advance(0.25)
+			other:advance(0.25)
+			if other.kicked[away] and away.Parent then
+				other:leave(away)
+			end
+		end
+		t.ok(other.kicked[away])
+		t.ok(done and done[1], done and done[2])
+		isNew(other, far, "Away", 4)
+		h:assertClean()
 	end,
 }
