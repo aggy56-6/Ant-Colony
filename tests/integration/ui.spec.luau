@@ -1211,6 +1211,61 @@ return {
 			w.h:assertClean()
 		end
 	end,
+	["a finger reaches every button of the main screen, and each does its thing"] = function(t)
+		local Pointer = require("../support/pointer")
+		local V2, Touch = roblox.Vector2, roblox.Enum.UserInputType.Touch
+		for _, size in { V2.new(667, 375), V2.new(844, 390), V2.new(1024, 768) } do
+			local w = boot({ viewport = size, touch = true })
+			w.colony:set({ "stats", "play" }, 2000)
+			w.colony:set({ "inventory" }, { crumb_pile = 1, egg_chamber = 1, soldier_den = 1 })
+			w.h:advance(2)
+			local hud = w.gui.Hud.Root.Hud
+			local pointer = Pointer.new(w.h, w.player)
+			local function shown(inst)
+				while inst and inst ~= hud do
+					if not inst.Visible then
+						return false
+					end
+					inst = inst.Parent
+				end
+				return true
+			end
+			local n = 0
+			for _, button in hud:GetDescendants() do
+				if not button:IsA("GuiButton") or not shown(button) then
+					continue
+				end
+				n += 1
+				local at, room = button.AbsolutePosition, button.AbsoluteSize
+				local x, y = at.X + room.X / 2, at.Y + room.Y / 2
+				local name = `{button:GetFullName()} on {size}`
+				t.ok(x > 0 and y > 0 and x < size.X and y < size.Y, name .. " is on the screen")
+				local hit = pointer.at(x, y)
+				t.ok(hit == button, `{name}: a finger hits {if hit then hit:GetFullName() else "nothing"}`)
+			end
+			t.ok(n >= 15, `{n} buttons on {size}`)
+			local function tap(button)
+				pointer.look()
+				local at, room = button.AbsolutePosition, button.AbsoluteSize
+				local got = pointer.press(V2.new(at.X + room.X / 2, at.Y + room.Y / 2), nil, Touch)
+				t.ok(got == button, `{button:GetFullName()} on {size}`)
+				w.h:advance(1)
+			end
+			for _, name in { "Shop", "Quests", "Skills", "Prestige" } do
+				tap(hud.Wall[name])
+				local panel = t.ok(w.gui.Windows.Root:FindFirstChild("Panel"), `{name} opens on {size}`)
+				tap(panel.Close)
+				t.ok(not w.gui.Windows.Root:FindFirstChild("Panel"), `{name} closes on {size}`)
+			end
+			for _, open in { true, false } do
+				tap(hud.Wall.Rank)
+				t.eq(hud.Ranking.Panel.Visible, open, `the leaderboard on {size}`)
+			end
+			tap(hud.Wall.MoreButton)
+			t.ok(hud.MoreLayer.Visible, `More on {size}`)
+			w.h:assertClean()
+		end
+	end,
 	["the wallet and the chat end where the three places begin, on every screen"] = function(t)
 		for _, size in
 			{
