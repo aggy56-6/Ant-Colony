@@ -1,5 +1,5 @@
 -- lune run tools/prestige [prestiges] [seed]   How long each prestige takes a sensible player who plays four hours a day.
--- Read it after changing Config/Prestige, prices or rates. Aim: 8 to 10 h for the first, then gently more each time, at
+-- Read it after changing Config/Prestige, prices or rates. Aim: 2 to 3 h for the first, then gently more each time, at
 -- most 25 h for the tenth.
 local process = require("@lune/process")
 local Bot = require("../tests/support/bot")

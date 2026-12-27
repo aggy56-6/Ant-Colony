@@ -165,7 +165,8 @@ return {
 			end
 			return n
 		end
-		data.shop.tier = 4 -- an Epic colony
-		t.ok(epics(30) > epics(1) * 1.2)
+		data.shop.tier = 3 -- a Rare colony: Epics are still above it
+		local plain, lucky = epics(1), epics(30)
+		t.ok(lucky > plain * 1.2, `{plain} without luck, {lucky} with it`)
 	end,
 }

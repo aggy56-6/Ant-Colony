@@ -419,7 +419,7 @@ function Lesson.mount(
 			local text = (new.on and new.on[device]) or new.text
 			if situation == "inside" and new.inside then
 				text = new.inside
-			elseif situation == "placing" then
+			elseif situation == "placing" and beside then -- the tutorial says it with the step
 				text = PLACING[device]
 			elseif situation == "away" then
 				text = AWAY

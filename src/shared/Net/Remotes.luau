@@ -57,6 +57,7 @@ return {
 		TakeRain = { args = { T.bytes(64) }, rate = 8 }, -- tokens of the Amber Rain run over, Logic/Rain.encodeIds; result = own tokens
 		RedeemCode = { args = { T.str(24) }, rate = 1 },
 		ClaimDaily = { args = {}, rate = 1 },
+		ClaimPlayGift = { args = { T.int(1, 8) }, rate = 3 }, -- row of Config/PlayGifts; result { index, haul = PlayGifts.Haul }
 		ClaimGroupGift = { args = {}, rate = 1 }, -- beside the gate; result { sugar, prizes, first }, or false and "join"
 		ClaimMember = { args = {}, rate = 1 }, -- today's gift for subscribers; result = Amber
 		ClaimWelcome = { args = {}, rate = 1 },

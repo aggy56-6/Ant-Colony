@@ -20,7 +20,7 @@ Read a funnel from left to right and find the **biggest drop between two bars**.
 | Funnel | Steps | If many stop |
 | --- | --- | --- |
 | Onboarding | joined, first forager, collected, sold, gift, barracks, army, camp, bought, researched, 10 minutes | The FirstMinutes funnel says at which card. Hoped for: 80% sell, 50% take a camp. |
-| FirstMinutes | Every card, from "arrived" to "finished" | *arrived > game_ready*: loading is too slow. *place* or *barracks*: placing is hard, look at phones. *still* or *whichArmy*: the question is not understood. *camp > march*: the war is unclear. |
+| FirstMinutes | Every card, from "arrived" to "finished" | *arrived > game_ready*: loading is too slow. *place* or *barracks*: placing is hard, look at phones. Since December 27 *still*, *whichArmy*, *learn_conquered*, *power* and *help* are no longer shown and count as passed. *camp > march*: the war is unclear. |
 | FirstHour | tutorial over, second forager works, first goal claimed, first skill, second place, 30 minutes, 60 minutes | It says how far people got: whoever reaches a later step counts at the earlier ones too. *tutorial_over > second_forager_works*: after the tutorial they don't know what to do; the goal at the top must be clearer. *first_goal > first_skill*: skills are too dear or not noticed. *30 > 60 minutes*: the middle is slow; look at LastMoments. |
 | FirstWar | barracks, army, place, garrison, well/lab/fort, Picnic | Camps are too hard, or there is no reason to fight. |
 | NightMarket | was here at night, opened the stall, bought, bought five | *opened* low: nobody notices it. *bought* low: too dear or too dull. |

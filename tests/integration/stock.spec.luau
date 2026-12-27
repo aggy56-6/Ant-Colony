@@ -75,7 +75,7 @@ return {
 		local h = boot()
 		local p, c = join(h, "A", 1)
 		local Events = h:serverModule("Services/EventService")
-		local uid = site(h, p, c, "root_tower")
+		local uid = site(h, p, c, "spiral_mound")
 		h:advance(2)
 		local b = c.data.buildings[uid]
 		local left = b.doneAt - now(h)
@@ -115,7 +115,7 @@ return {
 		local before, price = stats(), World.root.market.prices.crumbs
 		local changed = {
 			digging = { "build.speed", 2 },
-			lucky = { "shop.luck", 3 },
+			lucky = { "shop.luck", before["shop.luck"] * 3 },
 			helpers = { "workers.bonus", 40 },
 		}
 		for _, id in { "digging", "lucky", "helpers", "sugar", "shower" } do

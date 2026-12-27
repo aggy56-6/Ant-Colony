@@ -93,12 +93,14 @@ export type Look = {
 	rattles: boolean?,
 	den: boolean?,
 	card: boolean?,
+	bright: boolean?, -- that card is amber: ready to be taken
 }
 -- A flat mark with a word under it, and nothing around it. Returns the button, its badge and the word.
 function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextButton, Badge, TextLabel)
 	local own = table.clone(props)
 	own.Name = own.Name or look.text
 	local button, body = Ui.pressable(own, onPress)
+	local amber = Theme.buttons.honey
 	local tall = look.picture + 3 + look.letters
 	local up = if look.card then -2 else 0 -- a card has a foot
 	local home = -tall / 2 + look.picture / 2 + up
@@ -123,12 +125,20 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 		})
 	end
 	if look.card then
-		HudParts.card(body, Theme.tones[Marks.tone(look.mark)].lip)
+		HudParts.card(body, if look.bright then amber.face else Theme.tones[Marks.tone(look.mark)].lip)
 	end
-	local picture = Marks.at(look.mark, drawn, {
-		Position = UDim2.fromOffset((look.picture - drawn) / 2, (look.picture - drawn) / 2),
-		Parent = hopper,
-	}, if look.den or look.card then Marks.held(look.mark) else Marks.lit(look.mark))
+	local picture = Marks.at(
+		look.mark,
+		drawn,
+		{
+			Position = UDim2.fromOffset((look.picture - drawn) / 2, (look.picture - drawn) / 2),
+			Parent = hopper,
+		},
+		if look.bright
+			then { amber.lip, Theme.light, Theme.light }
+			elseif look.den or look.card then Marks.held(look.mark)
+			else Marks.lit(look.mark)
+	)
 	if look.rattles then
 		picture.AnchorPoint, picture.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 		Motion.rattle(picture)
@@ -149,7 +159,7 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.5, tall / 2 + 2 + up),
 		Size = UDim2.new(1, 4, 0, look.letters + 4),
-		TextColor3 = Theme.light,
+		TextColor3 = if look.bright then amber.text else Theme.light,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.None,
 		ZIndex = 3,

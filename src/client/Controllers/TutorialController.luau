@@ -59,6 +59,14 @@ local function course(slot: string): Escort.Course
 			elseif s.key == "camp" then
 				Actions.send(button, function()
 					Bridge.sound:Fire("horn")
+					local since = os.clock()
+					while not State.me.armies["1"] or not State.me.armies["1"].target do
+						if os.clock() - since > 1 then
+							return
+						end
+						task.wait()
+					end
+					Bridge.watch:Fire("1") -- the first fight is worth seeing, so nobody has to ask for it
 				end, "SendArmy", "1", "twig_" .. slot)
 			elseif s.key == "march" then
 				Bridge.watch:Fire("1")

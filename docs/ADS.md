@@ -2,6 +2,42 @@
 
 Written on December 25, 2026. **1 ad credit = 263 Robux**, about 1 US dollar by card. Turning Robux into credits can't be undone, so buy them step by step. Ads Manager shows today's rate and minimum; trust it over this page.
 
+## The plan now (December 27, 2026)
+
+The first campaign (goal: Plays) ends within half a day. It did its job, it showed where strangers leave, but it buys clicks: of about 312 players who came after the first 178, roughly 36% sold something (75% before), 21% took a camp (38%) and 3% played ten minutes (13%). More of the same would pay for people who leave.
+
+What the first campaign brought until December 27 (Roblox may add plays and playtime for up to 48 hours):
+
+| Thumbnail | Credits | Clicks | Plays | A play | Playtime | Average visit | Credits per hour played |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 06:32AM | 9.98 | 524 | 152 | 0.066 | 2.3 h | 0.9 min | **4.3** |
+| 06:25AM | 9.99 | 506 | 173 | 0.058 | 1.9 h | 0.7 min | **5.3** |
+| 06:31AM | 9.94 | 383 | 112 | 0.089 | 0.6 h | 0.3 min | 16.6 |
+| 06:29AM (off) | 2.93 | 136 | 21 | 0.140 | 0.2 h | 0.5 min | 14.7 |
+| **All** | **32.81** | 1,549 | 458 | 0.072 | 4.9 h | 0.6 min | 6.7 |
+
+The average visit is under a minute, so the first 40 seconds decide. Only 30 of 100 clicks become a play; whether age checks or the game's page lose the others is not known. The third thumbnail is not worth its price: an hour of play costs three to four times as much with it.
+
+| Step | When | What | Spend |
+| --- | --- | --- | --- |
+| 1 | Now | **Do not extend the campaign.** Merge and publish the shorter tutorial before it ends, so its last players test the new version | what is left |
+| 2 | The day after | No ads. Read the funnels for the new version only | 0 |
+| 3. Test | December 29 and 30 | Goal: playtime or engagement, not plays. The two cheapest thumbnails (06:25AM, 06:32AM) | 10 a day = **20** |
+| 4. Grow | January 1 to 4, the end of the holidays | The same, only if step 3 passed | 20 a day = **80** |
+| 5 | From January 5 | At most half of what the game earned that week | |
+
+Step 3 passes when, of at least 100 new players on the new version (before: the 490 until December 26):
+
+| Number | Before | Go on | Stop and fix |
+| --- | --- | --- | --- |
+| Placed the first forager | 70% | 85% | under 75% |
+| Sold | 50% | 70% | under 55% |
+| Took the camp | 27% | 45% | under 30% |
+| Played 10 minutes | 7% | 25% | under 12% |
+| Back the next day | too few to say | 12% | under 8% |
+
+A play that ends after a minute is worth nothing, so from now on compare thumbnails by credits **per hour played**, not per play. Under 2 is good, over 4 means the first minutes are still the problem. The plan below is the first one, for reference.
+
 ## The short answer
 
 **Plan for 150 credits (39,450 Robux) in three steps, and only buy the next step when the last one worked.** Without that much: do step 1 alone, 30 credits (7,890 Robux). It answers the question that matters: do strangers stay?

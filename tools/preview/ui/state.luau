@@ -162,6 +162,11 @@ return function(h, shared)
 		wishes = {},
 		claims = {},
 		daily = { day = now // 86400 - 1, claimed = 3 },
+		playGifts = {
+			day = now // 86400,
+			seconds = 1100,
+			claimed = { ["1"] = "-", ["2"] = "-", ["3"] = "fungus_garden" },
+		},
 		index = {
 			crumb_pile = true,
 			seed_cache = true,

@@ -305,6 +305,8 @@ export type Profile = {
 	codes: { [string]: boolean },
 	claims: { [string]: boolean }, -- one-time rewards
 	daily: { day: number, claimed: number }, -- UTC day of the last calendar claim, claims ever made
+	-- The UTC day, seconds played on it, and what was opened: number of the gift -> building id, kind of egg or PlayGifts.NOTHING
+	playGifts: { day: number, seconds: number, claimed: { [string]: string } },
 	index: { [string]: boolean }, -- building ids ever owned
 	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
 	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded

@@ -46,6 +46,7 @@ Rebirth.fate = {
 	codes = "keep",
 	claims = "some", -- nothing is given twice, but the workshop's levels were bought with Sugar
 	daily = "keep",
+	playGifts = "keep",
 	index = "keep",
 	track = "keep",
 	badges = "keep",

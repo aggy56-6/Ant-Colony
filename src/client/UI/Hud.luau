@@ -17,6 +17,7 @@ local Daily = require(Shared.Config.Daily)
 local Events = require(Shared.Config.Events)
 local Goals = require(Shared.Config.Goals)
 local Palette = require(Shared.Config.Palette)
+local PlayGifts = require(Shared.Config.PlayGifts)
 local Shop = require(Shared.Config.Shop)
 local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
@@ -34,6 +35,7 @@ local Chat = require(script.Parent.Chat)
 local Earth = require(script.Parent.Earth)
 local Facts = require(script.Parent.Facts)
 local GamesNotice = require(script.Parent.GamesNotice)
+local GiftClock = require(script.Parent.GiftClock)
 local Goods = require(script.Parent.Goods)
 local Guide = require(script.Parent.Guide)
 local HudParts = require(script.Parent.HudParts)
@@ -1263,7 +1265,13 @@ function Hud.mount(layer: Instance): Hud
 	}, {
 		Ui.list(if compact then "x" else "y", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right }),
 	})
-	local function gift(order: number, mark: string, text: string, onPress: () -> ()): TextButton
+	local function gift(
+		order: number,
+		mark: string,
+		text: string,
+		onPress: () -> (),
+		bright: boolean?
+	): TextButton
 		local button = HudParts.button({
 			mark = mark,
 			text = text,
@@ -1271,6 +1279,7 @@ function Hud.mount(layer: Instance): Hud
 			letters = 19,
 			rattles = true,
 			card = true,
+			bright = bright,
 		}, {
 			LayoutOrder = order,
 			Size = UDim2.fromOffset(GIFT.X, GIFT.Y),
@@ -1285,9 +1294,51 @@ function Hud.mount(layer: Instance): Hud
 		end, "ClaimWelcome")
 	end)
 	local daily = gift(3, "calendar", "Daily", open("daily"))
-	local starter = gift(2, "chest", "Starter", open("premium", "deals"))
+	-- One for the minutes played today: counts down, then turns bright, and a press opens it on the spot.
+	local asked: number? = nil -- until the state says it is open, a second press asks for nothing
+	local wrapped = gift(5, "gift", "Claim!", function()
+		local index = PlayGifts.next(me())
+		if index and index ~= asked and PlayGifts.ready(me(), index) then
+			asked = index
+			task.delay(2, function()
+				asked = nil
+			end)
+			Actions.send(nil, function(got: any)
+				Bridge.playGift:Fire(got.index, got.haul)
+			end, "ClaimPlayGift", index)
+		end
+	end, true)
+	wrapped.Name = "PlayGift"
+	local bounce = Instance.new("UIScale")
+	bounce.Parent = wrapped:FindFirstChild("Mark", true)
+	Motion.pulse(bounce, 0.16)
+	local ticking, _, timeLeft = HudParts.button({
+		mark = "gift",
+		text = "",
+		picture = if compact then 34 else 38,
+		letters = 19,
+		card = true,
+	}, {
+		Name = "NextGift",
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(GIFT.X, GIFT.Y),
+		Parent = gifts,
+	}, open("gifts"))
+	local unwrapped: number? = nil -- how many could be opened at the last look
+	tick(function() -- a sound and a word when one is ready
+		local n = 0
+		for index in PlayGifts.list do
+			n += if PlayGifts.ready(me(), index) then 1 else 0
+		end
+		if unwrapped and n > unwrapped then
+			Bridge.sound:Fire("giftready")
+			Bridge.toast:Fire("reward", "Your play gift is ready! Take it.")
+		end
+		unwrapped = n
+	end)
+	local starter = gift(1, "chest", "Starter", open("premium", "deals"))
 	starter.Name = "Starter Pack!"
-	local boosts = if boosting then gift(1, "run", "Boosts", open("premium", "boosts")) else nil
+	local boosts = if boosting then gift(0, "run", "Boosts", open("premium", "boosts")) else nil
 	-- What is free first, and only so many at once: the rest waits behind "More". None beside a card or the boss.
 	tick(function()
 		local ready = Daily.ready(me(), Clock.now()) and Facts.met(me()) >= 10
@@ -1300,7 +1351,14 @@ function Hud.mount(layer: Instance): Hud
 			end
 		end
 		show(welcome, not me().claims.welcome)
+		local following = PlayGifts.next(me())
+		local waits = following ~= nil and PlayGifts.ready(me(), following)
+		show(wrapped, waits)
 		show(daily, ready)
+		show(ticking, following ~= nil and not waits)
+		if following and not waits then
+			timeLeft.Text = Format.time(GiftClock.left(following))
+		end
 		show(starter, starterLeft() > 0)
 		show(boosts, true)
 	end)
@@ -1952,7 +2010,8 @@ function Hud.mount(layer: Instance): Hud
 		-- on the smallest phones it stands under Roblox's buttons, where the building card reaches
 		travel.Visible = stage() >= 4 and not (drop > 0 and selected)
 		works.Visible = not crowded and lesson == nil
-		local bottom = not (compact and selected)
+		-- with a building of the tutorial in the hand there is one button, down there
+		local bottom = not (compact and selected) and not (lesson and mode == "place")
 		hotbar.Visible = bottom
 		if run then
 			run.Visible = bottom

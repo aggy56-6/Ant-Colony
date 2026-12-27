@@ -18,6 +18,7 @@ local ORDER = {
 	"QuestService",
 	"DailyService",
 	"MonetizationService",
+	"PlayGiftService",
 	"GoalService",
 	"SocialService",
 	"HourlyService",

@@ -71,13 +71,18 @@ end
 
 -- `boost` = what the wishing well adds: it comes on top, so it helps whoever has all the luck there is.
 function Stock.weight(rarity: string, tier: number, luck: number, boost: number?): number
-	local base = Rarity.shopWeight[rarity] or 0
+	local base, under = Rarity.shopWeight[rarity] or 0, tier - RANK[rarity]
+	local level = Rarity.level
+	if under > 0 then
+		base *= level.below[math.min(under, #level.below)]
+	elseif under == 0 then
+		base *= level.own
+	else
+		base *= near(rarity, tier)
+	end
 	return if rarity == "Uncommon"
 		then base
-		else base
-			* near(rarity, tier)
-			* math.min(Rarity.luck.most, luck ^ Rarity.luck.power)
-			* (1 + (boost or 0))
+		else base * math.min(Rarity.luck.most, luck ^ Rarity.luck.power) * (1 + (boost or 0))
 end
 
 -- Chance that a restock brings a treasure of this rarity, before better ones and promises are looked at.
@@ -255,6 +260,7 @@ function Stock.restock(
 			end
 		end
 	end
+	local soon = data.sugar + Economy.hourly(data, {}) / 6
 	for _ = 1, slots do
 		local rarity = Pick.weighted(Rarity.order, function(r)
 			return if pools[r] and #pools[r] > 0 then Stock.weight(r, tier, luck, boost) else 0
@@ -264,7 +270,8 @@ function Stock.restock(
 		end
 		local pool = pools[rarity]
 		local def = Pick.weighted(pool, function(def)
-			return if def.id == shop.wish then Rarity.wish else 1
+			return (if def.id == shop.wish then Rarity.wish else 1)
+				* (if def.cost <= soon then Rarity.level.means else 1)
 		end, random()) :: Types.BuildingDef
 		table.remove(pool, table.find(pool, def) :: number)
 		add(def)

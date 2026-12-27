@@ -295,12 +295,16 @@ return {
 		t.ok(h:request(p, "FocusDig", uids[3]))
 		t.eq(c.data.digFocus, uids[3])
 		t.ok(b[uids[1]].queued and b[uids[2]].queued, "the others wait")
-		t.near(b[uids[3]].doneAt - (h.epoch + h.time), 300 / 5, 3)
+		t.near(
+			b[uids[3]].doneAt - (h.epoch + h.time),
+			h:shared("Config/Buildings").get("clay_flats").buildTime / 5,
+			1.5
+		)
 		t.ok(h:request(p, "FocusDig", uids[3]), "again")
 		t.eq(c.data.digFocus, nil)
 		t.ok(b[uids[1]].doneAt and b[uids[2]].doneAt, "everyone back to work")
 		t.ok(h:request(p, "FocusDig", uids[2]))
-		h:advance(130)
+		h:advance(20)
 		t.ok(b[uids[2]].built)
 		t.eq(c.data.digFocus, nil, "over when it is dug")
 		t.ok(b[uids[1]].doneAt, "and the others go on")
@@ -312,7 +316,8 @@ return {
 		local p, c = join(h, "A", 1)
 		h:settle(p)
 		local r = c.data.research
-		c.data.sugar = 15000 + 30000
+		local skills = h:shared("Config/Research").byId
+		c.data.sugar = skills.crowd_1.cost + skills.dig_1.cost
 		t.ok(h:request(p, "StartResearch", "crowd_1"))
 		t.eq(h:request(p, "QueueResearch", "crowd_1", true), false, "already under way")
 		t.eq(h:request(p, "QueueResearch", "crowd_3", true), false, "needs crowd_2 first")
@@ -320,8 +325,8 @@ return {
 		t.ok(h:request(p, "QueueResearch", "crowd_2", true), "its need is being learned")
 		t.ok(h:request(p, "QueueResearch", "crowd_3", true), "its need is in the queue")
 		t.eq(h:request(p, "QueueResearch", "dig_1", true), false, "once")
-		t.eq(c.data.sugar, 30000, "waiting costs nothing")
-		h:advance(121)
+		t.eq(c.data.sugar, skills.dig_1.cost, "waiting costs nothing")
+		h:advance(skills.crowd_1.time + 1)
 		t.ok(r.done.crowd_1 and r.active.dig_1)
 		t.eq(r.queue, { "crowd_2", "crowd_3" })
 		t.eq(c.data.sugar, 0)
@@ -341,28 +346,28 @@ return {
 		local h = boot()
 		local p, c = join(h, "A", 1)
 		h:settle(p)
-		c:set({ "inventory", "clay_flats" }, 1) -- 300 s of work
+		c:set({ "inventory", "clay_flats" }, 1)
 		local _, uid = h:request(p, "Place", "clay_flats", 26, 2, 0)
 		c.data.buildings[uid].work = 800 -- long enough for five diggers
 		h:request(p, "Place", "crumb_pile", 38, 2, 0)
 		c.data.sugar = 1e6
-		t.ok(h:request(p, "StartResearch", "crowd_1")) -- 120 s
+		t.ok(h:request(p, "StartResearch", "crowd_1")) -- 48 s
 		t.eq(h:request(p, "StartResearch", "crowd_1"), false, "no double start")
 		t.eq(h:request(p, "StartResearch", "dig_1"), false, "one slot")
-		t.eq(c.data.sugar, 1e6 - 15000)
-		h:advance(30)
+		t.eq(c.data.sugar, 1e6 - h:shared("Config/Research").byId.crowd_1.cost)
+		h:advance(10)
 		local left = c.data.buildings[uid].doneAt - (h.epoch + h.time)
-		local h2, p2, c2 = rejoin(h, p, 60)
+		local h2, p2, c2 = rejoin(h, p, 20)
 		local b = c2.data.buildings[uid]
-		t.near(b.doneAt - (h2.epoch + h2.time), left - 62, 1.5, "digging went on")
+		t.near(b.doneAt - (h2.epoch + h2.time), left - 22, 1.5, "digging went on")
 		t.eq(c2.data.research.done.crowd_1, nil)
-		h2:advance(35, 1)
+		h2:advance(20, 1)
 		t.eq(c2.data.research.done.crowd_1, true)
-		t.eq(c2.data.derived.workerCap, 550)
+		t.eq(c2.data.derived.workerCap, h:shared("Config/Game").BASE["workers.cap"] + 400)
 		local h3, _, c3 = rejoin(h2, p2, 3600)
 		t.ok(c3.data.buildings[uid].built)
 		t.eq(#c3.data.digQueue, 0)
-		t.eq(c3.data.derived.workers, 2 * 3 + 45)
+		t.eq(c3.data.derived.workers, 2 * 3 + h:shared("Config/Buildings").get("clay_flats").workers)
 		h:assertClean()
 		h2:assertClean()
 		h3:assertClean()
@@ -397,8 +402,8 @@ return {
 		h2:advance(20)
 		t.eq(#c2.data.digQueue, 0)
 		-- a hop to another yard costs nobody anything
-		c2:set({ "inventory" }, { clay_flats = 1 })
-		local _, flats = h2:request(p2, "Place", "clay_flats", 26, 14, 0)
+		c2:set({ "inventory" }, { root_tower = 1 })
+		local _, flats = h2:request(p2, "Place", "root_tower", 26, 14, 0)
 		h2:advance(20)
 		local left = c2.data.buildings[flats].doneAt - (h2.epoch + h2.time)
 		local h3, _, c3 = rejoin(h2, p2, 5)
@@ -493,7 +498,7 @@ return {
 		t.ok(h:request(p, "StartResearch", "crowd_1"))
 		local h2, _, c2 = rejoin(h, p, 9 * 3600)
 		local heard = t.ok(c2.data.derived.away)
-		t.near(heard.sugar, c2.data.sugar - (1e6 - 15000), 30)
+		t.near(heard.sugar, c2.data.sugar - (1e6 - h:shared("Config/Research").byId.crowd_1.cost), 30)
 		t.ok(heard.sugar > 0.6 * 7200 * 3 * 0.6, "two hours of crumbs")
 		t.eq(next(heard.goods), nil, "nothing left to sell")
 		t.eq(heard.research, { "crowd_1" })
@@ -596,7 +601,7 @@ return {
 		pass(Shop, "double_workers").id, pass(Shop, "double_sugar").id = 33, 77
 		h.passes["1:33"] = true
 		local p, c = join(h, "A", 1)
-		t.eq(c.data.derived.workerCap, 900)
+		t.eq(c.data.derived.workerCap, (h:shared("Config/Game").BASE["workers.cap"] + 300) * 2)
 		t.eq(c.data.derived.workers, 12, "doubled chambers")
 		h:_fire(h:service("MarketplaceService"), "PromptGamePassPurchaseFinished", p, 77, true)
 		h:advance(5)
@@ -938,7 +943,7 @@ return {
 		end
 		cc:set({ "settings", "tutorial" }, 0)
 		local at = ca.data.shop.restockAt
-		t.eq(at % 300, 0)
+		t.eq(at % h:shared("Config/Game").SHOP_RESTOCK, 0)
 		t.eq(cb.data.shop.restockAt, at)
 		h:advance(at - (h.epoch + h.time) - 0.5, 0.25)
 		t.eq(ca.data.shop.restockAt, at, "not early")

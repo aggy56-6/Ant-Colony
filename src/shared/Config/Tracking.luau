@@ -259,6 +259,7 @@ local Tracking = {
 				return look.me.derived.member
 			end,
 		},
+		{ name = "play gift opened", reached = stat("playGift", 1) },
 	} :: { Step },
 
 	events = {
@@ -300,6 +301,7 @@ local Tracking = {
 		"craft",
 		"daily",
 		"games",
+		"gifts", -- the row for the minutes played today
 		"index",
 		"inventory",
 		"nightMarket",
@@ -357,6 +359,7 @@ local Tracking = {
 		EventService = { sku = "bosses", kind = "Gameplay" },
 		BotService = { sku = "wild_colonies", kind = "Gameplay" },
 		DailyService = { sku = "calendar", kind = "TimedReward" },
+		PlayGiftService = { sku = "play_gifts", kind = "TimedReward" },
 		GroupGiftService = { sku = "group_gift", kind = "TimedReward" },
 		MemberService = { sku = "member_gift", kind = "TimedReward" },
 		ProductionService = { sku = "amber_seeps", kind = "TimedReward" },

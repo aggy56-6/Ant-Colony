@@ -13,6 +13,8 @@ local OFTEN = { -- shown to everybody, or full of their own words
 	"^colony_",
 	"^queens",
 	"^daily",
+	"^gifts",
+	"^hud_gift",
 	"^trial_",
 	"^supercolony",
 	"^premium",

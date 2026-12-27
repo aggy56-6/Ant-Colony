@@ -19,9 +19,11 @@ export type Action = {
 	noMouse: boolean?,
 	mouseOnly: boolean?,
 	mark: string?, -- see Guide.mark
+	big: boolean?, -- the one thing to do: larger than usual
 }
 
 local ABOVE_HOTBAR, LOW = 132, 26
+local BIG = Vector2.new(300, 84)
 local ContextBar = {}
 type Entry = {
 	owner: string,
@@ -77,22 +79,23 @@ local function render()
 	)
 	kind = Pointer.kind()
 
-	local width = 168
+	local width, wide = 168, 0
 	local shown: { Action } = {}
 	for _, action in actions do
 		if not (action.noMouse and kind == "mouse") and (kind == "mouse" or not action.mouseOnly) then
 			table.insert(shown, action)
+			wide += (if action.big then BIG.X else width) + 10
 		end
 	end
-	local row = Ui.frame(
-		{ Size = UDim2.fromOffset(#shown * (width + 10), View.touch), LayoutOrder = 2 },
-		{ Ui.list("x", 10, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) }
-	)
+	local row = Ui.frame({
+		Size = UDim2.fromOffset(wide, if shown[1] and shown[1].big then BIG.Y else View.touch),
+		LayoutOrder = 2,
+	}, { Ui.list("x", 10, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
 	for i, action in shown do
 		local hint = if kind == "mouse" then action.key elseif kind == "gamepad" then action.pad else nil
 		local button = Ui.button(if hint then `{action.text} [{hint}]` else action.text, action.tone, {
-			Size = UDim2.fromOffset(width, View.touch),
-			TextSize = 22,
+			Size = if action.big then UDim2.fromOffset(BIG.X, BIG.Y) else UDim2.fromOffset(width, View.touch),
+			TextSize = if action.big then 38 else 22,
 			LayoutOrder = i,
 			Selectable = false,
 			Parent = row,
@@ -145,6 +148,7 @@ local function render()
 		Visible = kind == "gamepad",
 		Parent = root,
 	}, { Ui.stroke(3) })
+	pill.Visible = not (shown[1] and shown[1].big) -- that button says it all
 	title = label
 	gui = screen
 	screen.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")

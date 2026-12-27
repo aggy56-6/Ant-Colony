@@ -176,7 +176,7 @@ return {
 			local tile = t.ok(hud.Wall:FindFirstChild("Prestige", true))
 			t.eq(tile.Visible, false, "not among the first things")
 			w.colony:set({ "stats", "play" }, 720)
-			w.colony:set({ "stats", "earn" }, 1.2e9)
+			w.colony:set({ "stats", "earn" }, 0.24 * w.h:shared("Config/Prestige").NEEDS[1])
 			w.h:advance(0.6)
 			t.eq(tile.Visible, true)
 			local way = tile:FindFirstChild("Way", true)
@@ -191,13 +191,13 @@ return {
 			end
 			local all = table.concat(words, "|")
 			t.ok(all:find("You start over, but stronger.", 1, true), all)
-			t.ok(all:find("1.2B|of 5B Sugar", 1, true), all)
+			t.ok(all:find("48M|of 200M Sugar", 1, true), all)
 			t.ok(
 				w.gui.Windows:FindFirstChild("Perk3", true)
 					and not w.gui.Windows:FindFirstChild("Perk4", true)
 			)
 			w.client("Bridge").open:Fire(nil)
-			w.colony:set({ "stats", "earn" }, 5e9)
+			w.colony:set({ "stats", "earn" }, w.h:shared("Config/Prestige").NEEDS[1])
 			w.h:advance(0.6)
 			t.eq(way.Text, "Ready!")
 			local said = false
@@ -211,7 +211,7 @@ return {
 
 	["with every goal done the bar shows the way to prestige"] = function(t)
 		local w = boot(function(w)
-			w.data.stats.play, w.data.stats.earn = 1e5, 1.2e9
+			w.data.stats.play, w.data.stats.earn = 1e5, 0.24 * w.h:shared("Config/Prestige").NEEDS[1]
 			local Goals = w.h:shared("Config/Goals")
 			for _, goal in Goals.list do
 				t.ok(#goal.why > 0 and #goal.why <= 32, goal.id)

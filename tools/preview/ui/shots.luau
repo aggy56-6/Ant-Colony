@@ -1427,19 +1427,6 @@ local SHOTS = {
 			}
 		end,
 	},
-	{
-		"tutorial_help", -- the last card but one: where Help is
-		function(w)
-			local tutorial =
-				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/TutorialController", w.env)
-			w.env.spawn(tutorial.Start)
-			w.h:advance(2, 1 / 30)
-		end,
-		function(me)
-			me.settings.tutorial, me.stats.play, me.claims.welcome = 40, 300, true
-			me.stats.capture = 1
-		end,
-	},
 	{ "tutorial_wave", warLesson("reinforcements"), storming },
 	{ "tutorial_beaten", warLesson("beaten"), storming },
 	{ "tutorial_stronger", warLesson("beaten", true), storming },
@@ -1560,6 +1547,63 @@ local SHOTS = {
 	{ "supercolony_perks", screen("supercolony", "perks"), belong },
 	{ "supercolony_quests", screen("supercolony", "quests"), belong },
 	{ "supercolony_find", rivals },
+	{ "gifts", screen("gifts") },
+	{
+		"gifts_ready",
+		screen("gifts"),
+		function(me)
+			me.shop.tier = 2
+			me.queens = { owned = {}, met = {}, equipped = {}, rolls = 0, freeRollUsed = false }
+			me.playGifts.seconds = 3700
+			me.playGifts.claimed["4"] = "-"
+		end,
+	},
+	{
+		"gifts_new", -- somebody on their first day
+		screen("gifts"),
+		function(me)
+			me.shop.tier = 1
+			me.queens = { owned = {}, met = {}, equipped = {}, rolls = 0, freeRollUsed = false }
+			me.derived.output = {}
+			me.playGifts.seconds, me.playGifts.claimed = 60, {}
+		end,
+	},
+	{
+		"hud_gift", -- a play gift to open
+		function() end,
+		function(me)
+			me.stats.play, me.settings.tutorial = 1000, 100
+			me.claims.welcome = true
+			me.playGifts.seconds = 1500
+		end,
+	},
+	{
+		"hud_gift_wait",
+		function() end,
+		function(me, _, h)
+			me.stats.play, me.settings.tutorial = 1000, 100
+			me.claims.welcome = true
+			me.daily = { day = h.epoch // 86400, claimed = 1 }
+		end,
+	},
+	{
+		"loot_gift",
+		function(w)
+			w.Bridge.playGift:Fire(3, { buildings = { fungus_garden = 1 } })
+		end,
+	},
+	{
+		"loot_egg",
+		function(w)
+			w.Bridge.playGift:Fire(6, { eggs = { silver = 1 } })
+		end,
+	},
+	{
+		"loot_boost",
+		function(w)
+			w.Bridge.playGift:Fire(4, { boosts = { sugar = 600 }, amber = 10 })
+		end,
+	},
 	{ "daily", screen("daily") },
 	{
 		"daily_first",
