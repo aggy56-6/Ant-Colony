@@ -324,6 +324,27 @@ local function clockIn(colony: Colony, outputs: { [string]: Types.Output })
 	end
 end
 
+-- Nobody hurries while the player is away: all foragers of a material together need Game.AWAY_SECONDS to fill the room
+-- there is for it, however much that is. Slow work is told as less time at the usual speed.
+local function slacken(colony: Colony, outputs: { [string]: Types.Output })
+	local data, now, extra = colony.data, Clock.now(), colony:stat("offline.room")
+	local rates: { [string]: number } = {}
+	for uid, output in outputs do
+		local material = Buildings.get(data.buildings[uid].id).material :: string
+		rates[material] = (rates[material] or 0) + output.rate
+	end
+	for uid, output in outputs do
+		local b = data.buildings[uid]
+		local material = Buildings.get(b.id).material :: string
+		local idle = now - math.max(b.lastTick, data.lastSeen)
+		if output.rate > 0 and idle > 0 then
+			local room = Economy.limit(data.derived.carry, material) * extra
+			local pace = math.min(1, room / (rates[material] * Game.AWAY_SECONDS))
+			b.lastTick += idle * (1 - pace)
+		end
+	end
+end
+
 -- With both Auto passes goods were sold as they were made, so no limit held them back, for offline.minutes.
 local function sellAway(colony: Colony, outputs: { [string]: Types.Output }): number?
 	local data, now = colony.data, Clock.now()
@@ -398,6 +419,7 @@ local function onOpen(colony: Colony)
 	clockIn(colony, outputs)
 	local carried, sugar = table.clone(data.materials), data.sugar
 	summary.limit = sellAway(colony, outputs)
+	slacken(colony, outputs)
 	for uid, output in outputs do
 		setOutput(colony, uid, output)
 	end

@@ -73,6 +73,7 @@ local Game = {
 	-- A colony has room for this much of every forager's catalogue output, so two make room for twice as many. It covers
 	-- what is carried and what waits in foragers and granaries together: one round always empties everything.
 	CARRY_SECONDS = 1200,
+	AWAY_SECONDS = 4 * 3600, -- away, foragers take it slowly: an empty colony is full after this long, never sooner
 	AWAY_GREET = 60, -- seconds away from which a returning player is welcomed back
 	CARRY_LOOSE = 100, -- at least this much of goods no forager here makes, such as gifts
 	-- Free Sugar is told in minutes of the colony's income. In the first two hours it is at most LEAST minutes and this

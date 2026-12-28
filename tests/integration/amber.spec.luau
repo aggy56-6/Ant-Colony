@@ -135,7 +135,7 @@ return {
 		local h2, _, c2 = later(h, p, 1200)
 		t.eq(c2.data.hourly.hour, c.data.hourly.hour, "the same hour")
 		t.eq(c2.data.hourly.slots[2].claimed, true)
-		t.ok(c2.data.stats.collect > before + 100, "the pass did collect for the time away")
+		t.ok(c2.data.stats.collect > c.data.stats.collect + 50, "the pass did collect for the time away")
 		t.ok(c2.data.hourly.slots[1].progress < before + 30, "but it was no work")
 
 		-- finished, not claimed, and away when the hour ends
