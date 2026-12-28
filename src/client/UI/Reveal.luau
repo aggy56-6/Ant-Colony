@@ -21,6 +21,7 @@ local QueenView = require(script.Parent.QueenView)
 local Scenery = require(script.Parent.Scenery)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
+local Tap = require(script.Parent.Tap)
 local View = require(script.Parent.View)
 
 local Reveal = {}
@@ -326,7 +327,11 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	else
 		trove:add(task.delay(roulette(show, queen), finish))
 	end
-	shade.Activated:Connect(finish) -- tap to skip
+	shade.Activated:Connect(function() -- tap to skip
+		if Tap.fresh() then
+			finish()
+		end
+	end)
 	return close
 end
 return Reveal

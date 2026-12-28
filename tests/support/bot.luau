@@ -4,6 +4,7 @@
 local Harness = require("../harness")
 
 local WAR = {
+	"RivalService", -- a war of its own
 	"UnitService",
 	"ProtectionService", -- it needs the units
 	"RaidService",

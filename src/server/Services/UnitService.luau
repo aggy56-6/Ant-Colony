@@ -12,6 +12,7 @@ local Mutations = require(Shared.Config.Mutations)
 local Shop = require(Shared.Config.Shop)
 local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
+local Clock = require(Shared.Util.Clock)
 local Units = require(Shared.Config.Units)
 local Grid = require(Shared.Logic.Grid)
 local Protection = require(Shared.Logic.Protection)
@@ -151,6 +152,18 @@ end
 local function pause(colony: Colony, def: Types.BuildingDef): number
 	local usual = def.spawnInterval or 10
 	return if green(colony, def.id) then math.min(usual, Territories.FIRST_HATCH) else usual
+end
+-- The bar on the tutorial's card.
+local function showHatching(colony: Colony, barracks: Barracks)
+	if green(colony, barracks.def.id) and barracks.alive < (barracks.def.squad or 1) then
+		local now, wait = Clock.now(), math.max(0, barracks.nextAt - sim.time)
+		local old = colony.data.derived.hatching
+		if not old or math.abs(old.ends - (now + wait)) > 0.5 then
+			colony:derive("hatching", { from = now, ends = now + wait })
+		end
+	elseif colony.data.derived.hatching then
+		colony:derive("hatching", nil)
+	end
 end
 
 local function statsOf(colony: Colony, uid: string, def: Types.UnitDef): Combat.Stats
@@ -310,6 +323,9 @@ local function hatchAll(now: number)
 					barracks.nextAt = now + pause(colony, barracks.def)
 					hatch(colony, force, barracks)
 				end
+				if barracks.def.id == Shop.tutorialGive.barracks then
+					showHatching(colony, barracks)
+				end
 			end
 			colony:derive("soldiers", #force.units)
 		end
@@ -356,7 +372,8 @@ local function rescan(colony: Colony)
 					def = def,
 					unit = Units.byId[def.unit],
 					alive = 0,
-					nextAt = force.waits[def.id] or 0,
+					nextAt = force.waits[def.id]
+						or if green(colony, def.id) then sim.time + pause(colony, def) else 0,
 					mutation = b.mutation,
 				}
 				force.barracks[uid] = barracks
@@ -557,6 +574,15 @@ function UnitService.strength(colony: Colony): (number, number)
 		flying += if def.class == "flying" then worth * squad.hp else 0
 	end
 	return math.sqrt(dps * health), if health > 0 then flying / health else 0
+end
+
+-- Damage per second of a colony's full army.
+function UnitService.fierceness(colony: Colony): number
+	local dps = 0
+	for _, squad in UnitService.squads(colony) do
+		dps += squad.count * squad.damage / Units.byId[squad.unit].cooldown
+	end
+	return dps
 end
 
 -- Combined damage per second of the players' soldiers, and their average health. Bosses are sized by these.

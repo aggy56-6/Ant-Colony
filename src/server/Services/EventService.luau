@@ -10,7 +10,9 @@ local Types = require(Shared.Types)
 local Events = require(Shared.Config.Events)
 local Game = require(Shared.Config.Game)
 local Units = require(Shared.Config.Units)
+local Economy = require(Shared.Logic.Economy)
 local Pick = require(Shared.Logic.Pick)
+local Protection = require(Shared.Logic.Protection)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
@@ -31,6 +33,7 @@ local rng = Random.new()
 local sim = UnitService.sim
 local boss: Unit? = nil
 local bossPaid: { [string]: number } = {} -- damage already reported to the quest metric
+local tiresAt, tired = 0, false -- when the boss starts to lose strength by itself, and whether they were told
 local outposts: { [string]: Outpost } = {}
 local last: string? = nil -- never the same event twice in a row
 
@@ -42,6 +45,16 @@ end
 
 ---------------------------------------------------------------- boss
 
+-- Old enough for a boss, and never saw one.
+local function unmet(colony: Colony, play: number): boolean
+	local stats = colony.data.stats
+	return colony.ready
+		and not Protection.learning(colony.data)
+		and (stats.play or 0) >= play
+		and (stats.bossDamage or 0) == 0
+		and not stats.bossMet
+end
+
 local function summon(unitId: string)
 	local def = Units.byId[unitId]
 	local size = Events.boss
@@ -52,14 +65,57 @@ local function summon(unitId: string)
 		unit = unitId,
 		zone = sim.zones[ARENA],
 		seat = 0,
-		hpScale = math.max(size.minScale, dps * size.seconds / def.hp),
+		hpScale = math.max(size.minScale, dps * Events.bossSeconds(dps) / def.hp),
 		damageScale = math.max(size.minScale, health * size.hit / def.damage),
 	})
 	u.credit = {}
 	boss = u
 	bossPaid = {}
+	local now = Clock.now()
+	tiresAt, tired = now + (World.root.event.endsAt - now) / 2, false
 	local hp = math.ceil(u.hp)
 	World.set({ "boss" }, { unit = unitId, name = def.name, hp = hp, maxHp = hp })
+	for _, colony in ColonyService.all() do
+		if unmet(colony, Events.firstBoss.MEETS) then
+			colony:set({ "stats", "bossMet" }, 1)
+		end
+	end
+end
+
+-- Whoever never won against a boss is hit no harder than alone against one, however strong the others here are.
+local function spare()
+	table.clear(sim.spared)
+	for _, colony in ColonyService.all() do
+		if boss and (colony.data.stats.boss or 0) == 0 then
+			sim.spared[colony.id] = Events.boss.hit
+		end
+	end
+end
+
+-- A fight that somebody who never won one takes part in is always won in the end.
+local function tire(u: Unit, now: number)
+	if now < tiresAt then
+		return
+	end
+	local learner = false
+	for id, total in u.credit :: { [string]: number } do
+		local colony = ColonyService.byId(id)
+		learner = learner or (colony ~= nil and total > 0 and (colony.data.stats.boss or 0) == 0)
+	end
+	if not learner then
+		return
+	end
+	if not tired then
+		tired = true
+		each(function(colony)
+			colony:toast("good", `{u.def.name} is getting tired. Keep hitting it!`)
+		end)
+	end
+	local left = math.max(POLL, World.root.event.endsAt - Events.firstBoss.EARLY - now)
+	u.hp -= u.hp * math.min(1, POLL / left)
+	if u.hp < 1 then
+		sim:remove(u)
+	end
 end
 
 local function reportBossDamage(u: Unit)
@@ -77,20 +133,29 @@ local function rewardBoss(u: Unit)
 	for id, total in u.credit :: { [string]: number } do
 		local colony = ColonyService.byId(id)
 		local share = total / u.maxHp
-		local amber = 0
+		local own = if colony then UnitService.fierceness(colony) else 0
+		local amber = if own > 0 and total >= own * Events.HELPED then Events.bossRewards[1].amber else 0
 		for _, row in Events.bossRewards do
 			if share >= row.share then
 				amber = row.amber
 			end
 		end
 		if colony and amber > 0 then
+			local first, sugar = Events.firstBoss, nil
+			if (colony.data.stats.boss or 0) == 0 then
+				amber += first.amber
+				sugar = Economy.packSugar(colony.data, first.floor, first.minutes / 60)
+				colony:give("sugar", sugar :: number)
+			end
 			colony:give("amber", amber)
 			Bus.metric:Fire(colony, "boss", 1, u.def.id)
 			colony:toast(
 				"reward",
-				`{u.def.name} has fallen! You dealt {math.floor(share * 100 + 0.5)}%: +{amber} Amber`
+				if share < 0.01
+					then `{u.def.name} has fallen! You helped: +{amber} Amber`
+					else `{u.def.name} has fallen! You dealt {math.floor(share * 100 + 0.5)}%: +{amber} Amber`
 			)
-			colony:effect("bossDefeated", { unit = u.def.id, share = share, amber = amber })
+			colony:effect("bossDefeated", { unit = u.def.id, share = share, amber = amber, sugar = sugar })
 		end
 	end
 end
@@ -98,6 +163,7 @@ end
 local function clearBoss()
 	local u = boss
 	boss = nil
+	spare()
 	if u then
 		sim:remove(u)
 		World.set({ "boss" }, nil)
@@ -110,6 +176,7 @@ end
 local function placeOutposts(count: number)
 	local spec = Events.outpost
 	local public: { [string]: Types.EventOutpost } = {}
+	local scale = math.clamp((UnitService.yardStrength()) / spec.full, spec.least, 1)
 	local sector = rng:NextInteger(1, Game.MAX_PLAYERS)
 	for i = 1, count do
 		local id = "outpost_" .. i
@@ -126,6 +193,8 @@ local function placeOutposts(count: number)
 					unit = row.unit,
 					zone = outpost.zone,
 					seat = seat,
+					hpScale = scale,
+					damageScale = scale,
 				})
 				u.credit = outpost.credit
 				table.insert(outpost.units, u)
@@ -229,6 +298,10 @@ local function poll()
 		if u then
 			reportBossDamage(u)
 			if u.alive then
+				spare()
+				tire(u, now)
+			end
+			if u.alive then
 				local hp = math.ceil(u.hp)
 				if (World.root.boss :: any).hp ~= hp then
 					World.set({ "boss", "hp" }, hp)
@@ -250,7 +323,16 @@ local function poll()
 			EventService.finish()
 		end
 	elseif now >= event.nextAt then
-		if rng:NextNumber() < Game.EVENT_CHANCE then
+		local learner = false
+		for _, colony in ColonyService.all() do
+			learner = learner or unmet(colony, Events.firstBoss.AFTER)
+		end
+		if learner then
+			local def = Pick.weighted(Events.list, function(e)
+				return if e.boss and not e.outposts and e.id ~= last then e.chance else 0
+			end, rng:NextNumber())
+			EventService.begin((def :: Types.EventDef).id)
+		elseif rng:NextNumber() < Game.EVENT_CHANCE then
 			local def = Pick.weighted(Events.list, function(e)
 				return if e.id == last then 0 else e.chance
 			end, rng:NextNumber())

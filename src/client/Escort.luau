@@ -1,7 +1,7 @@
 --!strict
 -- Leads a player through a course, step by step: the tutorial, or one of the walkthroughs. The course says what comes next;
 -- this shows it: the card with its sentence or question (UI/Lesson), a light on the one thing to press with the rest
--- darkened, an arrow, a trail in the yard, and a cheer when it is done.
+-- darkened, an arrow, a trail in the yard. A step done gets a soft sound, a real win a cheer.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -206,6 +206,8 @@ function Escort.run(slot: string, course: Course)
 			)
 			Shake.add(if big then 0.5 else 0.25)
 			Bridge.sound:Fire(if big then "purchase" else "step")
+		elseif old.key ~= "invite" then
+			Bridge.sound:Fire("step")
 		end
 	end
 

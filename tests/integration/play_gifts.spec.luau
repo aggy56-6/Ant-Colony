@@ -105,12 +105,11 @@ return {
 			elseif i == 4 then
 				t.ok(c.data.boosts.sugar > h.epoch + h.time, "Double Sugar runs")
 			elseif i == 6 then
-				t.eq(c.data.eggs.silver, 1, "the first queen")
+				t.ok(result.haul.sugar >= 10000, "a bag of Sugar")
 			end
 		end
 		t.eq(PlayGifts.next(c.data), nil)
-		c.data.playGifts.claimed["6"] = nil
-		t.eq(PlayGifts.haul(c.data, 6, {}).eggs, nil, "one egg; after that it is Amber")
+		t.eq(next(c.data.eggs), nil, "the egg comes from the second place in the yard")
 		h:assertClean()
 	end,
 	["nothing counts during the tutorial, and the count is saved"] = function(t)

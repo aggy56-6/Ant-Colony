@@ -867,6 +867,8 @@ function Facts.payback(def: Types.BuildingDef, count: number, bare: boolean?): s
 end
 Facts.TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over or skipped
 Facts.TUTORIAL_PARTS = 8
+Facts.READ = 1.6 -- seconds a big button of the tutorial waits, so that nobody presses it before reading
+local CONQUERED = 50 -- the "tutorial" setting once the card about the first camp was read
 
 -- The three kinds of building a colony lives on, always with the same words, colour and picture. `makes` stands alone
 -- on a card, `role` is the whole sentence.
@@ -941,6 +943,7 @@ export type Step = {
 	buy: string?, -- building id to buy there
 	place: string?, -- building id to put on the plot
 	action: string?, -- label of the card's own button
+	fills: { from: number, ends: number }?, -- a bar along the card, by the clock
 	hold: boolean?, -- that button wants to be held, so nobody presses it before reading
 	answer: string?, -- a question: the kind of building that is right
 	lesson: number?, -- done by an answer or a press: what the "tutorial" setting becomes
@@ -1027,8 +1030,8 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = part,
 			icon = icon,
 			kind = kind,
-			text = why .. " Click anywhere to build it!",
-			on = { touch = why .. " Tap Build!", gamepad = why .. " Press A to build it!" },
+			text = why .. " Click a spot, then Build!",
+			on = { touch = why .. " Tap a spot, then Build!", gamepad = why .. " Press A to build it!" },
 			place = id,
 		}
 	end
@@ -1067,7 +1070,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			"m:crumbs",
 			"forager",
 			spare,
-			"Build the strongest colony! Start with this forager. It makes food."
+			"This is a forager. It makes food you can sell!"
 		)
 	elseif foragers == 0 then
 		return missing("buyForager", 1, "forager", "foragers")
@@ -1077,7 +1080,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			part = 1,
 			icon = "shovel",
 			kind = "forager",
-			text = "Your ants build it...",
+			text = "Your ants dig a tunnel to it...",
 		}
 	elseif not earned and workers == 0 then
 		if chambers > 0 then
@@ -1095,7 +1098,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 				"worker",
 				"chamber",
 				chamber,
-				`Nobody works there yet! {Buildings.get(chamber).workers} workers will live in this.`
+				`It stands still: it needs workers! {Buildings.get(chamber).workers} live in this chamber.`
 			)
 		end
 		return missing("chamber", 2, "chamber", "chambers")
@@ -1143,7 +1146,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			"soldier",
 			"barracks",
 			barracks,
-			`Bad ants took a camp! {hatches} from this.`
+			`Bad ants took a camp! {hatches} from these barracks.`
 		)
 	elseif troops < 2 then
 		return missing("buyBarracks", 6, "barracks", "barracks")
@@ -1157,8 +1160,9 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 		end
 		if sent and me.derived.soldiers > 0 then
 			local up = camp.progress > 0
-			local flag = if up and camp.contested
-				then "More bugs came! Beat them, then your flag goes up again."
+			local flag = if camp.wave
+				then "Reinforcements! More bugs attack while your flag goes up. Beat them too!"
+				elseif up and camp.contested then "More bugs came! Beat them, then your flag goes up again."
 				elseif up then "You won! Your flag goes up."
 				else nil
 			return {
@@ -1175,7 +1179,8 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 				part = 6,
 				icon = "soldier",
 				kind = "barracks",
-				text = `Your soldiers hatch here: {me.derived.soldiers} of 2`,
+				text = `Soldiers hatch one by one. {me.derived.soldiers} of 2 ready!`,
+				fills = me.derived.hatching,
 				building = barracksAt,
 			}
 		end
@@ -1185,6 +1190,21 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			icon = "swarm",
 			text = "Your soldiers are ready. Take the camp back!",
 			action = "Attack!",
+		}
+	end
+	if
+		camp
+		and camp.owner ~= nil
+		and (me.stats.capture or 0) > 0
+		and (tonumber(me.settings.tutorial) or 0) < CONQUERED
+	then
+		return {
+			key = "learn_conquered",
+			part = 7,
+			icon = "flag",
+			text = `The camp is yours! It sends you {Territories.kinds.TwigCamp.workers} workers. More land makes you stronger!`,
+			action = "Got it!",
+			lesson = CONQUERED,
 		}
 	end
 	local free = workers - (me.derived.jobs or 0)
@@ -1215,7 +1235,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			text = if camp
 					and camp.owner ~= nil
 					and free > 0
-				then `The camp sends {Territories.kinds.TwigCamp.workers} workers! They need a job. Buy one more forager!`
+				then `The {Territories.kinds.TwigCamp.workers} new workers need a job. Buy one more forager!`
 				elseif
 					free > 0
 				then `{free} {if free == 1 then "worker has" else "workers have"} no job. Buy one more forager!`

@@ -427,6 +427,7 @@ export type Derived = {
 	employed: number, -- workers at a forager right now
 	soldiers: number,
 	soldierCap: number,
+	hatching: { from: number, ends: number }?, -- the next of a new player's first soldiers, by the clock
 	power: number, -- UnitService.strength: what all barracks together can field
 	diggers: number,
 	diggersBusy: number,
@@ -435,6 +436,7 @@ export type Derived = {
 	drop: AmberDrop?, -- lying on the player's own land right now
 	parted: { [string]: boolean }, -- user ids here who were in one supercolony with the player lately: no trophies
 	protectedUntil: number?, -- see Logic/Protection
+	rival: Rival?, -- the wild colony to beat, while there is one
 	spoils: number?, -- until when every sale brings more, for beating another player's base
 	revenge: { id: string, name: string, place: string, ends: number }?, -- who beat this player's base, and until when hitting back pays more
 	leftLand: { [string]: number }, -- territory id -> when it can be taken again after giving it up
@@ -457,6 +459,9 @@ export type Derived = {
 	supercolony: Supercolony?, -- latest copy of the shared document
 	output: { [string]: Output }, -- by building uid; every built forager, also with nobody at work. Logic/Production.stored turns it into a live count
 }
+
+-- The plot it lives on; `fresh` = the first this player ever had; `late` = its goal no longer holds up the others
+export type Rival = { name: string, slot: string, fresh: boolean, late: boolean }
 
 export type AmberDrop = { id: string, x: number, z: number, amber: number, at: number, gone: number } -- tile; lands and fades
 
@@ -515,6 +520,7 @@ export type PublicTerritory = {
 	capturer: string?, -- owner id currently filling the bar
 	progress: number, -- 0..1
 	contested: boolean,
+	wave: boolean?, -- a new player's first reinforcements are still alive: their flag waits
 	protectedUntil: number?, -- kept for the new player it belongs to; see Logic/Protection
 	defenders: number, -- hostile units left inside
 	bare: boolean?, -- held until a moment ago: free, and its garrison is not back yet

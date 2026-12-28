@@ -14,6 +14,7 @@ local Model3D = require(script.Parent.Parent.Model3D)
 local Motion = require(script.Parent.Parent.Motion)
 local Theme = require(script.Parent.Parent.Theme)
 local Ui = require(script.Parent.Parent.Ui)
+local Tap = require(script.Parent.Parent.Tap)
 local View = require(script.Parent.Parent.View)
 local Shapes = require(script.Parent.Shapes)
 local Worlds = require(script.Parent.Worlds)
@@ -393,6 +394,9 @@ function Chamber.new(
 	end)
 	button.MouseButton1Up:Connect(blur)
 	button.Activated:Connect(function()
+		if not Tap.fresh() then
+			return
+		end
 		if not dragged() then
 			Bridge.sound:Fire("click")
 			Motion.burst(body, Theme.spark)

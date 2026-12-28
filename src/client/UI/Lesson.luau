@@ -17,6 +17,7 @@ local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
+local Clock = require(game:GetService("ReplicatedStorage").Shared.Util.Clock)
 local Buildings = require(game:GetService("ReplicatedStorage").Shared.Config.Buildings)
 
 local HEIGHT = 124
@@ -193,6 +194,18 @@ function Lesson.mount(
 		ZIndex = 2,
 		Parent = plate,
 	})
+	local filled =
+		Ui.frame({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Theme.amber, ZIndex = 5 })
+	local meter = Ui.frame({ -- how long something still takes
+		Name = "Meter",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 116, 1, -14),
+		Size = UDim2.new(1, -140, 0, 20),
+		BackgroundColor3 = Theme.soilDark,
+		Visible = false,
+		ZIndex = 4,
+		Parent = plate,
+	}, { Ui.stroke(3) :: any, filled })
 	-- what kind of building this is about: "FORAGER  Make goods"
 	local tagText = Ui.fit("", 26, {
 		Position = UDim2.fromOffset(12, 3),
@@ -241,7 +254,13 @@ function Lesson.mount(
 		Name = "Skip",
 		AnchorPoint = Vector2.new(if beside then 1 else 0, if beside then 1 else 0),
 		Position = if beside then UDim2.new(1, -8, 0, 6) else UDim2.fromOffset(12, measures.ceiling + 14),
-		Size = UDim2.fromOffset(if #leaving[1] > 12 then 250 else 150, if compact then View.touch else 48),
+		Size = UDim2.fromOffset(
+			if #leaving[1] <= 12
+				then 150
+				elseif beside then 250
+				else math.min(250, (View.width - width) / 2 - 20), -- left of the card
+			if compact then View.touch else 48
+		),
 		TextSize = if beside then 26 else 22,
 		Visible = false,
 		ZIndex = if beside then 0 else 3,
@@ -411,6 +430,10 @@ function Lesson.mount(
 		end
 	end
 	local showing, said = "", ""
+	local function room(new: Facts.Step) -- what the button and the bar leave to the words
+		local right = if new.action and not new.hold then ACT + 14 else 0
+		words.Size = UDim2.new(1, -116 - 22 - right, 1, if new.fills then -56 else -24)
+	end
 	return {
 		root = root,
 		show = function(new: Facts.Step, device: string, situation: Situation?)
@@ -433,6 +456,20 @@ function Lesson.mount(
 				words.Text = text
 			end
 			root.Visible, skip.root.Visible = true, not new.last
+			local fills = new.fills
+			if meter.Visible ~= (fills ~= nil) then
+				meter.Visible = fills ~= nil
+				room(new)
+			end
+			if fills then
+				local share = (Clock.now() - fills.from) / math.max(0.1, fills.ends - fills.from)
+				Ui.tween(
+					filled,
+					0.1,
+					{ Size = UDim2.fromScale(math.clamp(share, 0, 1), 1) },
+					Enum.EasingStyle.Linear
+				)
+			end
 			if not first then
 				if new.action and not new.hold and action.label.Text ~= new.action then
 					action.setText(new.action) -- an invitation counts down
@@ -475,6 +512,7 @@ function Lesson.mount(
 			action.root.Visible = new.action ~= nil
 			action.setText(new.action or "")
 			hold(new.hold == true)
+			Ui.wakes(action, if beside or not new.action then nil else Facts.READ)
 			local own = action.root
 			own.AnchorPoint = Vector2.new(if new.hold then 0.5 else 1, 0.5)
 			own.Position = if new.hold
@@ -483,8 +521,7 @@ function Lesson.mount(
 			own.Size = if new.hold
 				then UDim2.fromOffset(FINISH.X, FINISH.Y)
 				else UDim2.fromOffset(ACT, if compact then 80 else 72)
-			words.Size =
-				UDim2.new(1, -116 - 22 - (if new.action and not new.hold then ACT + 14 else 0), 1, -24)
+			room(new)
 			for i, dot in dots do -- done, now, to come
 				dot.BackgroundColor3 = if i < new.part
 					then Theme.clay

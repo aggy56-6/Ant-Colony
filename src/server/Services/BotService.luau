@@ -32,6 +32,7 @@ type Bot = {
 	builder: Builder.State,
 	war: Warlord.State,
 	target: number, -- the strength its soldiers should have
+	soft: number?, -- never more than this, for the sake of a player whose rival it is
 	homeLostAt: number?,
 	wiped: boolean?, -- its mound fell at the top level: this was its last stand
 }
@@ -163,6 +164,7 @@ local function measure()
 				* bot.temper.strength
 				* Raids.rank(levelOf(bot.name)).strength
 		)
+		bot.target = math.min(bot.target, bot.soft or math.huge)
 	end
 end
 
@@ -536,6 +538,26 @@ function BotService.senders(): { Sender }
 		end
 	end
 	return out
+end
+
+-- Those a player could be sent against right now, for RivalService: nobody's flag flies over their mound.
+export type Host = { id: string, slot: string, name: string, level: number }
+function BotService.hosts(): { Host }
+	local out: { Host } = {}
+	for _, bot in bots do
+		local slot = bot.colony.slot
+		if not bot.wiped and not World.root.territories["home_" .. slot].owner then
+			table.insert(out, { id = bot.colony.id, slot = slot, name = bot.name, level = levelOf(bot.name) })
+		end
+	end
+	return out
+end
+
+-- Keeps every wild colony listed at that strength at most, and the others as strong as ever.
+function BotService.soften(most: { [string]: number })
+	for _, bot in bots do
+		bot.soft = most[bot.colony.id]
+	end
 end
 
 -- Whether wild ones have to leave this player alone, and whether the player could shoot at fliers.

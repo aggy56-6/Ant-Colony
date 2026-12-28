@@ -171,7 +171,7 @@ return {
 		h:input(Enum.KeyCode.H, "Begin")
 		h:input(Enum.KeyCode.H, "End")
 		h:advance(0.5)
-		t.eq(w.tip(), "You got it!")
+		t.eq(w.tip(), "Done!")
 		h:advance(2.5)
 		t.eq(w.tip(), nil)
 		h:advance(3)
@@ -260,7 +260,7 @@ return {
 		t.eq(w.tip(), w.text("smooth", "mouse"))
 		w.h:request(w.player, "SetSetting", "lowDetail", true)
 		w.h:advance(0.6)
-		t.eq(w.tip(), "You got it!")
+		t.eq(w.tip(), "Done!")
 		w.h:assertClean()
 	end,
 

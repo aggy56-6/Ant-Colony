@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Bridge = require(script.Parent.Parent.Bridge)
 local Motion = require(script.Parent.Motion)
+local Tap = require(script.Parent.Tap)
 local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
 local View = require(script.Parent.View)
@@ -399,6 +400,9 @@ function Ui.pressable(props: Props?, onPress: () -> (), sound: string?): (TextBu
 		size.kick(2.2)
 	end)
 	b.Activated:Connect(function()
+		if not Tap.fresh() then
+			return
+		end
 		if sound ~= "" then
 			Bridge.sound:Fire(sound or "click")
 			Motion.burst(b, Theme.spark)
@@ -480,7 +484,9 @@ function Ui.button(
 		if enabled and not busy then
 			onPress(button)
 		elseif not enabled then
-			Bridge.sound:Fire("error")
+			if not face:FindFirstChild("Waking") then
+				Bridge.sound:Fire("error")
+			end
 			button.shake()
 		end
 	end)
@@ -525,6 +531,37 @@ function Ui.button(
 	end
 	paint()
 	return button
+end
+
+-- Grey for so many seconds while it fills up, then ready to be pressed.
+function Ui.wakes(button: Button, seconds: number?)
+	local mine = os.clock()
+	button.root:SetAttribute("Wakes", mine)
+	local old = button.face:FindFirstChild("Waking")
+	if old then
+		old:Destroy()
+	end
+	button.setEnabled(not seconds)
+	if not seconds then
+		return
+	end
+	local fill = Ui.frame({
+		Name = "Waking",
+		Size = UDim2.new(0, 0, 0, 8),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Theme.amber,
+		ZIndex = 3,
+		Parent = button.face,
+	})
+	Ui.tween(fill, seconds, { Size = UDim2.new(1, 0, 0, 8) })
+	task.delay(seconds, function()
+		if button.root.Parent and button.root:GetAttribute("Wakes") == mine then
+			fill:Destroy()
+			button.setEnabled(true)
+			Motion.burst(button.root, Theme.spark)
+		end
+	end)
 end
 
 ---------------------------------------------------------------- surfaces and widgets

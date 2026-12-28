@@ -358,6 +358,7 @@ local Tracking = {
 		RainService = { sku = "amber_rain", kind = "Gameplay" },
 		EventService = { sku = "bosses", kind = "Gameplay" },
 		BotService = { sku = "wild_colonies", kind = "Gameplay" },
+		RivalService = { sku = "rival", kind = "Gameplay" },
 		DailyService = { sku = "calendar", kind = "TimedReward" },
 		PlayGiftService = { sku = "play_gifts", kind = "TimedReward" },
 		GroupGiftService = { sku = "group_gift", kind = "TimedReward" },

@@ -19,7 +19,8 @@ export type Info = {
 	text: string,
 	band: string, -- the word over the name
 	icon: string,
-	unit: string?, -- a boss: its own figure instead of the icon
+	unit: string?, -- a boss or a rival: its own figure instead of the icon
+	color: Color3?, -- of that figure; red if left out
 	tone: string,
 	act: { text: string, press: (Ui.Button) -> () }?,
 }
@@ -43,8 +44,9 @@ local function picture(info: Info, props: Ui.Props): Frame
 	if not unit then
 		return Icons.view(info.icon, props, 0.08)
 	end
-	return Model3D.lazy(`unit:{unit}:{BOSS:ToHex()}`, function()
-		return Ants.build(Ants.keyFor(Units.byId[unit]), BOSS, 1, 3).model
+	local color = info.color or BOSS
+	return Model3D.lazy(`unit:{unit}:{color:ToHex()}`, function()
+		return Ants.build(Ants.keyFor(Units.byId[unit]), color, 1, 3).model
 	end, { outline = 0.05, flat = View.compact }, props)
 end
 

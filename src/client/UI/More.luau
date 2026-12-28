@@ -9,6 +9,7 @@ local HudParts = require(script.Parent.HudParts)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 local Trove = require(game:GetService("ReplicatedStorage").Shared.Util.Trove)
+local Tap = require(script.Parent.Tap)
 local Ui = require(script.Parent.Ui)
 
 export type Item = {
@@ -101,7 +102,11 @@ function More.mount(
 		beside.AutoButtonColor = false
 		beside.Selectable = false
 		beside.Size = UDim2.fromScale(1, 1)
-		beside.Activated:Connect(more.close)
+		beside.Activated:Connect(function()
+			if Tap.fresh() then
+				more.close()
+			end
+		end)
 		beside.Parent = layer
 		local wide = place.cell.X * place.columns
 		local new = Ui.frame({

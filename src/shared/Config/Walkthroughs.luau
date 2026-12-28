@@ -67,6 +67,7 @@ export type Walk = {
 	icon: string,
 	fight: boolean?, -- goes on while there is fighting
 	urgent: boolean?, -- does not wait its turn
+	first: boolean?, -- begins by itself right after the tutorial, without an invitation
 	ready: (Look) -> boolean, -- the moment to offer it
 	steps: { Step },
 }
@@ -338,7 +339,7 @@ local queen: Walk = {
 		if l.me.derived.noInvites or next(l.me.queens.equipped) then
 			return false
 		end
-		return l.met >= 10 and (learned(l, "royal_court") or l.me.sugar >= Research.byId.royal_court.cost)
+		return l.met >= 9 and (learned(l, "royal_court") or l.me.sugar >= Research.byId.royal_court.cost)
 	end,
 	steps = {
 		save1,
@@ -443,6 +444,20 @@ local queen: Walk = {
 				return next(l.me.queens.equipped) ~= nil or next(l.me.queens.owned) == nil
 			end,
 		},
+		{
+			key = "egg", -- from the second place they took
+			icon = "egg",
+			text = "You also have a queen egg! Open Queens.",
+			inside = "Press Hatch and see who is inside!",
+			open = "queens",
+			tab = "eggs",
+			detail = reads("eggs"),
+			point = "menu:queens",
+			press = reads("hatch:" .. Territories.EGG),
+			done = function(l)
+				return (l.me.eggs[Territories.EGG] or 0) == 0
+			end,
+		},
 		say("boost", "queens", function(l)
 			local her = reigns(l)
 			return if her
@@ -471,6 +486,7 @@ local skills: Walk = {
 	goal = "Learn a skill",
 	why = "Your ants can learn! A skill makes your colony better for ever.",
 	icon = "research",
+	first = true,
 	ready = function(l)
 		return l.met >= 9 -- right after the tutorial: it is the first goal
 			and next(l.me.research.done) == nil

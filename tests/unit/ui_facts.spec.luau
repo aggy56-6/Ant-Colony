@@ -86,7 +86,7 @@ return {
 		me.buildings["3"].built = true
 		me.derived.output["3"] = { rate = 0 }
 		t.eq(step(), "placeChamber")
-		t.ok(Facts.tutorial(me, world, "1").text:find("Nobody works there yet! %d+ workers"))
+		t.ok(Facts.tutorial(me, world, "1").text:find("it needs workers! %d+ live in"))
 		me.inventory.egg_chamber = nil
 		me.buildings["4"] = { id = "egg_chamber" }
 		t.eq(step(), "digChamber")
@@ -119,11 +119,14 @@ return {
 		t.eq(step(), "march", "who go there by themselves")
 		world.territories.twig_1.owner, me.stats.capture = "7", 1
 		me.derived.workers = 14
+		t.eq(step(), "learn_conquered", "what the camp is good for")
+		t.ok(Facts.tutorial(me, world, "1").text:find("10 workers", 1, true))
+		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
 		t.eq(step(), "placeNext", "has one to spare")
 		t.ok(Facts.tutorial(me, world, "1").text:find("12 workers have no job", 1, true), "who are free")
 		me.inventory = {}
 		t.eq(step(), "buyNext")
-		t.ok(Facts.tutorial(me, world, "1").text:find("The camp sends 10 workers!", 1, true))
+		t.ok(Facts.tutorial(me, world, "1").text:find("The 10 new workers need a job", 1, true))
 		t.eq(Facts.tutorial(me, world, "1").buy, "seed_cache")
 		me.sugar = 0
 		t.eq(step(), "done", "no Sugar, no shopping")

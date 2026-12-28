@@ -1,13 +1,15 @@
 --!strict
 -- Tells everybody, big and in the middle of the screen, that something has begun in the yard: weather and good times, a
--- boss, the Night Market. It follows the world's state, so whoever joins later is not told what is on already. One at a
+-- boss, the Night Market; and to one player who their rival is. It follows the world's state, so whoever joins later is not told what is on already. One at a
 -- time, each for a few seconds; what can't be shown now waits its turn, and is dropped once it is stale.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Events = require(Shared.Config.Events)
+local Palette = require(Shared.Config.Palette)
 local Territories = require(Shared.Config.Territories)
+local Types = require(Shared.Types)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
@@ -31,6 +33,7 @@ local PICNIC = "picnic"
 type News = {
 	info: EventPopup.Info,
 	sound: string,
+	foot: string?, -- in place of the time left
 	left: () -> number, -- seconds until it is over; 0 = it is
 	came: number,
 }
@@ -148,8 +151,38 @@ local function ofNight(): News
 	}
 end
 
+local function ofRival(rival: Types.Rival): News
+	local plot = State.world.plots[rival.slot]
+	return {
+		info = {
+			title = `{rival.name} wants your land!`,
+			text = "Beat its mound for a big prize!",
+			band = "YOUR RIVAL!",
+			icon = "swarm",
+			unit = "soldier",
+			color = Palette.colony[(plot and plot.color) or 1],
+			tone = "berry",
+			act = {
+				text = "Show me!",
+				press = function()
+					put()
+					Bridge.open:Fire("colony", "home_" .. rival.slot)
+				end,
+			},
+		},
+		sound = "warn",
+		foot = "New goal",
+		left = function()
+			local now = State.me.derived.rival
+			return if now and now.slot == rival.slot and now.name == rival.name then math.huge else 0
+		end,
+		came = os.clock(),
+	}
+end
+
 ---------------------------------------------------------------- what is new
 
+local seenRival: string? = nil
 local seenEvent: string?, seenBoss: string?, seenNight = nil, nil, false
 local function note(tell: boolean)
 	local event, boss, night = State.world.event, State.world.boss, State.world.nightMarket.open
@@ -165,6 +198,13 @@ local function note(tell: boolean)
 	end
 	if tell and night and not seenNight and Facts.met(State.me) >= NIGHT then
 		table.insert(waiting, ofNight())
+	end
+	local rival = State.me.derived.rival
+	if rival and rival.fresh and rival.name ~= seenRival then
+		seenRival = rival.name
+		if tell then
+			table.insert(waiting, ofRival(rival))
+		end
 	end
 	seenEvent, seenBoss, seenNight = eventKey, bossKey, night
 end
@@ -184,7 +224,7 @@ function put()
 end
 
 local function line(news: News): string
-	return `{Format.time(math.max(0, math.ceil(news.left())))} left`
+	return news.foot or `{Format.time(math.max(0, math.ceil(news.left())))} left`
 end
 
 local function show(news: News, ends: number)

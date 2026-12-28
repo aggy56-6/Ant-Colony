@@ -132,7 +132,9 @@ for _, def in defs do
 	table.insert(Events.list, def)
 	Events.byId[def.id] = def
 end
--- Boss rewards by share of damage dealt; everyone above the first threshold gets that row.
+-- Boss rewards by share of damage dealt. The first row is for everyone who took part: that share, or `HELPED` seconds of
+-- what their own whole army deals, which is little beside a giant one. No spell alone gets that far.
+Events.HELPED = 2
 Events.bossRewards = {
 	{ share = 0.02, amber = 15 },
 	{ share = 0.15, amber = 30 },
@@ -146,8 +148,24 @@ Events.outpost = {
 	angle = 0.25,
 	distance = 345,
 	defenders = { { unit = "termite", count = 4 }, { unit = "termite_gunner", count = 2 } },
+	-- in a yard with less than `full` damage per second they are weaker, down to `least` of their health and damage
+	full = 300,
+	least = 0.2,
 }
 -- Bosses are sized to the yard: `seconds` of every soldier's combined damage as health, and a blow worth `hit` of the
--- average soldier's health. minScale keeps an unarmed yard's boss at a share of its Config/Units stats.
-Events.boss = { seconds = 60, hit = 0.25, minScale = 0.02 }
+-- average soldier's health. minScale keeps an unarmed yard's boss at a share of its Config/Units stats. A small army
+-- spends most of its time hatching and marching, so a yard with less than `full` damage per second gets a smaller one,
+-- down to `least` seconds of damage at `small`.
+Events.boss = { seconds = 60, hit = 0.25, minScale = 0.005, least = 25, small = 100, full = 600 }
+-- For players who are new to bosses. Whoever is AFTER seconds old and never met one gets one with the next event (it
+-- counts as met from MEETS on, helped or not), so the first comes before the 45th minute. The first they beat pays more.
+-- Once they have hit it, it gets tired halfway through its stay and is down EARLY seconds before the end.
+Events.firstBoss = { AFTER = 1500, MEETS = 900, amber = 35, floor = 3000, minutes = 5, EARLY = 60 }
+
+-- Health of a boss, in seconds of the yard's combined damage per second.
+function Events.bossSeconds(dps: number): number
+	local size = Events.boss
+	local far = math.log(math.max(1, dps) / size.small) / math.log(size.full / size.small)
+	return size.least + (size.seconds - size.least) * math.clamp(far, 0, 1)
+end
 return Events

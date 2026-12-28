@@ -40,6 +40,7 @@ type State = {
 	army: { [string]: Siege }, -- the most each colony has had ordered here since the flag last lay on the ground
 	wild: boolean, -- not held by anyone since its garrison last stood here
 	wave: number, -- reinforcements sent against the flag now going up
+	waited: number, -- seconds a new player's flag has waited for them
 	leader: string?, -- player moving the flag right now
 	quietFor: number, -- seconds an unheld territory has gone without visitors while short of guards
 	held: number, -- seconds held since the last "hold" metric
@@ -59,6 +60,8 @@ type Force = { dps: number, health: number, flying: number } -- soldiers added u
 local WAR = Territories.war
 local STEP = 0.25
 local REINFORCE_FROM = 26 -- studs outside the circle; inside the leash of the soldiers holding it
+local FIRST_FROM = 12 -- the same for the very first wave of a new player, who is waiting for it
+local FIRST_WAIT = 20 -- seconds that flag waits for them at most, should one get lost
 local HOLD_REPORT = 5 -- seconds between "hold" metrics
 
 local TerritoryService = {}
@@ -83,6 +86,7 @@ for _, def in Territories.list do
 		army = {},
 		wild = true,
 		wave = 0,
+		waited = 0,
 		quietFor = math.huge,
 		held = 0,
 		suspended = false,
@@ -338,12 +342,12 @@ local function besiegers(state: State, leader: string): (number, number)
 	return total, if total > 0 then flying / total else 0
 end
 
-local function reinforce(state: State, leader: string)
+local function reinforce(state: State, leader: string, first: boolean)
 	state.wave += 1
 	local zone = state.zone
 	local wave = Lineup.wave(state.kind, state.wave, besiegers(state, leader))
 	local side = rng:NextNumber(0, 2 * math.pi)
-	local r = zone.radius + REINFORCE_FROM
+	local r = zone.radius + (if first then FIRST_FROM else REINFORCE_FROM)
 	local seat, abreast = 0, 0
 	local best = wave[1]
 	for _, row in wave do
@@ -682,6 +686,17 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 	local newcomer = colony ~= nil and not colony.wild and (colony.data.stats.capture or 0) == 0
 	if newcomer then
 		step *= Territories.FIRST_FLAG
+		-- they are told what a wave is, so the flag does not finish before it has been fought
+		local coming = false
+		for _, posted in state.guards do
+			coming = coming or not posted
+		end
+		coming = coming and state.waited < FIRST_WAIT
+		put(state, "wave", if coming then true else nil)
+		if coming then
+			state.waited += dt
+			return
+		end
 	end
 	local pub = state.pub
 	if pub.owner then
@@ -715,13 +730,8 @@ local function attack(state: State, leader: string, crowd: Crowd, dt: number)
 	local waves = #state.kind.reinforcements
 	if pub.progress >= 1 then
 		finish(state, leader)
-	elseif
-		state.wild
-		and not newcomer
-		and state.wave < waves
-		and pub.progress >= (state.wave + 1) / (waves + 1)
-	then
-		reinforce(state, leader)
+	elseif state.wild and state.wave < waves and pub.progress >= (state.wave + 1) / (waves + 1) then
+		reinforce(state, leader, newcomer)
 	end
 end
 
@@ -752,7 +762,8 @@ local function settle(state: State, dt: number)
 	elseif pub.progress > 0 then
 		put(state, "progress", math.max(0, pub.progress - step))
 	else
-		state.wave = 0
+		state.wave, state.waited = 0, 0
+		put(state, "wave", nil)
 		table.clear(state.army)
 		put(state, "capturer", nil)
 		if state.def.kind == "Home" then

@@ -29,6 +29,7 @@ local function boot(options)
 		h:advance(0.5)
 		local colony = g.Colonies.get(p)
 		h:settle(p)
+		colony.data.research.done.forage_1 = true -- the first lesson is behind them
 		if not new then
 			colony.data.protection = 0
 		end

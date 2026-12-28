@@ -800,6 +800,7 @@ local function eggs(ctx: Window.Context)
 		}, function(button)
 			Actions.send(button, nil, "HatchEgg", kind) -- the server's queenRoll effect shows her
 		end)
+		Guide.mark("hatch:" .. kind, hatch.root)
 		local from: { string } = {}
 		for level, reward in Prestige.ROADMAP do
 			if reward.eggs and reward.eggs[kind] then
@@ -835,7 +836,7 @@ local function eggs(ctx: Window.Context)
 		note.Text = if waiting > 0 and not hasCourt()
 			then "Your egg needs a home. Build your Queen's Court to hatch it!"
 			elseif waiting > 0 then "Tap Hatch and see who is inside!"
-			else "Every egg has a queen inside. Prestige to earn them!"
+			else "Every egg has a queen inside. Prestige brings more eggs!"
 		for _, one in paints do
 			one()
 		end

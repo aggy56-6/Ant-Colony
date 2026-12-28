@@ -244,8 +244,9 @@ return {
 		t.eq(w.camera.CameraType, Enum.CameraType.Custom, "the view is the player's again")
 		t.ok(w.colony.data.derived.soldiers >= 2, "nobody died")
 		h:advance(4)
-		t.eq(w.gui:FindFirstChild("Guide"), nil)
-		t.eq(w.gui:FindFirstChild("BeaconArrow"), nil)
+		t.ok(w.colony.data.claims.first_skill, "enough Sugar for a first skill")
+		t.ok(w.gui:FindFirstChild("Guide"), "which the next lesson leads to at once")
+		t.ok(w.colony.data.settings.walk:find("^b"), w.colony.data.settings.walk)
 		t.ok(w.gui.Hud.Root.Hud.Goal.Visible, "a goal takes over")
 		t.ok(w.gui.Hud.Root.Hud.Wall.Visible, "with the first menus")
 		t.ok(w.gui.Hud.Root.Hud.Ranking.Visible, "the leaderboard too")
@@ -312,14 +313,16 @@ return {
 			)
 		)
 		t.eq(step(w), nil, "finished")
-		t.ok(taps <= 16, `{taps} taps`)
-		t.ok(all < 60, `{all} s`)
-		t.ok(took > 6 and took < 14, `the first fight takes {took} s`)
+		t.ok(taps <= 24, `{taps} taps`)
+		t.ok(all < 75, `{all} s`)
+		t.ok(took > 10 and took < 25, `the first fight takes {took} s`)
 		t.ok(w.colony.data.derived.soldiers >= 1)
 		h:assertClean()
 	end,
 
-	["the first building is in the hand by itself, and any press builds it"] = function(t)
+	["the first building is in the hand by itself, a press puts it somewhere else, and only Build! builds it"] = function(
+		t
+	)
 		for _, kind in { "mouse", "touch", "Gamepad1" } do
 			local w = boot()
 			local h = w.h
@@ -340,6 +343,14 @@ return {
 			t.eq(Placement.mode(), nil)
 			h:advance(1)
 			t.eq(Placement.mode(), "place", "it comes back")
+			local build = kind ~= "Gamepad1" and button(w.gui.ContextBar, "Build!")
+			if build then
+				h:fire(build, "Activated")
+				h:advance(0.1)
+				t.eq(step(w).key, "place", "not before the words can be read")
+				t.eq(Placement.mode(), "place")
+			end
+			h:advance(2)
 			-- far off the own land, a slow press: it goes to the nearest free place
 			local body = w.player.Character
 			local camera = h:service("Workspace").CurrentCamera
@@ -357,6 +368,10 @@ return {
 				local input = h:input(press, "Begin", at)
 				h:advance(0.8, 1 / 30)
 				h:input(press, "End", at, input)
+				h:advance(0.6)
+				t.eq(step(w).key, "place", "a press beside the button builds nothing")
+				t.eq(Placement.mode(), "place")
+				h:fire(t.ok(button(w.gui.ContextBar, "Build!")), "Activated")
 			end
 			h:advance(0.6)
 			local n = 0
@@ -396,6 +411,7 @@ return {
 			t.eq(w.player.Character.HumanoidRootPart.Anchored, false, what)
 		end
 		local function up()
+			h:advance(2) -- to read
 			act()
 			h:advance(0.7, 1 / 30)
 			t.eq(mode(), "watch")
@@ -403,6 +419,7 @@ return {
 			t.ok((Camera.focus() - at).Magnitude < 40, "on the soldiers at once")
 		end
 		t.eq(step(w).key, "camp")
+		h:advance(2)
 		act()
 		h:advance(1.2)
 		t.eq(step(w).key, "march")
@@ -431,7 +448,7 @@ return {
 		end
 		h:advance(0.5)
 		t.eq(step(w).key, "hatch")
-		h:advance(3, 1 / 20)
+		h:advance(9, 1 / 20)
 		t.eq(w.colony.data.derived.soldiers, 2, "the next ones do not keep a beginner waiting")
 		for _ = 1, 40 do
 			h:advance(1)
@@ -455,8 +472,12 @@ return {
 			won = won or mode() == "watch" and words() == "You won! Your flag goes up."
 		end
 		t.ok(won, "sees the flag go up")
-		t.eq(step(w).key, "buyNext")
+		t.eq(step(w).key, "learn_conquered")
 		down("taken")
+		h:advance(1)
+		act()
+		h:advance(0.5)
+		t.eq(step(w).key, "buyNext")
 		h:advance(3)
 		local seen = 0
 		for _, u in sim.units do
@@ -474,6 +495,7 @@ return {
 			before = soldiersReady,
 		})
 		local kind = w.camera.CameraType
+		w.h:advance(2)
 		w.h:fire(t.ok(w.Guide.find("action")), "Activated")
 		w.h:advance(1.5)
 		t.eq(w.gui.Hud.Enabled, false, "watching")
@@ -947,9 +969,11 @@ return {
 		ok("SendArmy", "1", "twig_" .. c.slot)
 		t.eq(key(), "march")
 		h:advance(90)
+		t.eq(key(), "learn_conquered")
+		ok("SetSetting", "tutorial", 50)
 		t.ok(
 			Facts.tutorial(c.data, h:serverModule("World").root, c.slot).text
-				:find("The camp sends 10 workers!", 1, true)
+				:find("The 10 new workers need a job", 1, true)
 		)
 		again("buyNext")
 		-- land is only held while one is here, so the workers it sent are gone: no talk of free ones
@@ -976,6 +1000,7 @@ return {
 		h:advance(0.5)
 		t.eq(step(w).key, "give")
 		t.eq(w.Guide.aimed, "action")
+		h:advance(2)
 		h:fire(w.Guide.find("action"), "Activated")
 		h:advance(0.5)
 		t.eq(data.inventory.crumb_pile, 1)

@@ -38,6 +38,7 @@ local ORDER = {
 	"EventService",
 	"SupercolonyService",
 	"BotService",
+	"RivalService",
 	"RaidService",
 	"SpoilsService",
 	-- presentation and bookkeeping

@@ -165,10 +165,13 @@ return {
 		w.h:assertClean()
 	end,
 
-	["the goal after four foragers is that Power, and pays"] = function(t)
+	["the goal after the first queen is that Power, and pays"] = function(t)
 		local w = boot()
 		w.colony:set({ "claims", "goal_learn_1" }, true)
 		w.colony:set({ "claims", "goal_foragers_4" }, true)
+		for _, id in { "capture_2", "queen_1" } do
+			w.colony:set({ "claims", "goal_" .. id }, true)
+		end
 		w.h:advance(1)
 		t.eq((w.h:request(w.p, "ClaimGoal", "power")), false)
 		w.colony:set({ "stats", "power" }, w.Config.POWER)

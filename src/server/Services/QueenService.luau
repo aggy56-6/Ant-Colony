@@ -8,6 +8,7 @@ local Types = require(Shared.Types)
 local Game = require(Shared.Config.Game)
 local Eggs = require(Shared.Config.Eggs)
 local Queens = require(Shared.Config.Queens)
+local Territories = require(Shared.Config.Territories)
 local Court = require(Shared.Logic.Court)
 local Economy = require(Shared.Logic.Economy)
 local Pick = require(Shared.Logic.Pick)
@@ -68,6 +69,21 @@ local function giveCourt(colony: Colony)
 		BuildingService.addItem(colony, "queens_court", 1)
 		colony:toast("reward", "A free Queen's Court for you! Build it from your hotbar")
 	end
+end
+
+-- The second place somebody takes brings an egg, once. Whoever has several queens already played before this was a gift.
+local function giveEgg(colony: Colony)
+	local data = colony.data
+	if colony.wild or data.claims.second_flag or (data.stats.capture or 0) < Territories.EGG_AT then
+		return
+	end
+	colony:set({ "claims", "second_flag" }, true)
+	local first = next(data.queens.met)
+	if first and next(data.queens.met, first) then
+		return
+	end
+	colony:set({ "eggs", Territories.EGG }, (data.eggs[Territories.EGG] or 0) + 1)
+	colony:toast("reward", "You found a queen egg! Hatch it at your Queen's Court")
 end
 
 -- Settles the guest who is waiting for an answer.
@@ -221,6 +237,11 @@ function QueenService.Start()
 		checkPolicy(colony)
 	end)
 	Bus.researchDone:Connect(giveCourt)
+	Bus.metric:Connect(function(colony: Colony, metric: string)
+		if metric == "capture" then
+			task.defer(giveEgg, colony) -- once it has been counted
+		end
+	end)
 	Bus.leaving:Connect(function(colony: Colony)
 		allowed[colony] = nil
 		applied[colony] = nil

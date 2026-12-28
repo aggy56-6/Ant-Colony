@@ -31,6 +31,19 @@ local function complete(colony: Colony): { string }
 	return due
 end
 
+-- Right after the tutorial comes the first skill, so nobody has to save up for it. Once.
+local function firstSkill(colony: Colony)
+	local data = colony.data
+	if data.claims.first_skill or next(data.research.done) or next(data.research.active) then
+		return
+	end
+	colony:set({ "claims", "first_skill" }, true)
+	local short = Research.byId.forage_1.cost - data.sugar
+	if short > 0 then
+		colony:give("sugar", math.ceil(short))
+	end
+end
+
 local function apply(colony: Colony)
 	local list: { Types.Modifier } = {}
 	for id in colony.data.research.done do
@@ -162,6 +175,7 @@ function ResearchService.finishNow(colony: Colony): boolean
 end
 
 function ResearchService.Start()
+	Bus.tutorialDone:Connect(firstSkill)
 	Bus.joined:Connect(function(colony: Colony)
 		local due = complete(colony)
 		apply(colony)

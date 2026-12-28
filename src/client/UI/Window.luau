@@ -24,6 +24,7 @@ local Plus = require(script.Parent.Plus)
 local Scenery = require(script.Parent.Scenery)
 local TextFit = require(script.Parent.TextFit)
 local Theme = require(script.Parent.Theme)
+local Tap = require(script.Parent.Tap)
 local Ui = require(script.Parent.Ui)
 local View = require(script.Parent.View)
 
@@ -724,7 +725,9 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		end
 	end))
 	shade.Activated:Connect(function(input: InputObject)
-		if not pointer(input) or beside and not Ui.over(panel, input.Position) then
+		if not Tap.fresh() then
+			return -- the tap that opened it
+		elseif not pointer(input) or beside and not Ui.over(panel, input.Position) then
 			Bridge.open:Fire(nil)
 		end
 	end)

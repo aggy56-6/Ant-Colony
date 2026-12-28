@@ -20,6 +20,7 @@ export type Action = {
 	mouseOnly: boolean?,
 	mark: string?, -- see Guide.mark
 	big: boolean?, -- the one thing to do: larger than usual
+	wait: number?, -- seconds until it can be pressed, so that the words are read first
 }
 
 local ABOVE_HOTBAR, LOW = 132, 26
@@ -102,6 +103,7 @@ local function render()
 		}, function()
 			action.run()
 		end)
+		Ui.wakes(button, action.wait)
 		if action.mark then
 			Guide.mark(action.mark, button.root)
 		end

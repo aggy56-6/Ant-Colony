@@ -347,6 +347,25 @@ function Scenes.new()
 		})
 	end
 
+	------------------------------------------------------------ the mound of a player at each stage
+	for stage = 1, shared("Models/ColonyMound").STAGES do
+		scene("colony_mound/" .. stage, {
+			build = function()
+				local mound = Kit.model("Mound")
+				Kit.block(mound, C(0, -5, 0), V(110, 10, 110), MOSS)
+				shared("Models/World/Ground").mound(mound, mound, C(), g.Random.new(stage))
+				local all = { mound }
+				for i = 1, stage do
+					table.insert(all, shared("Models/ColonyMound").build(i, COLONY))
+				end
+				return all
+			end,
+			limit = function()
+				return FAR
+			end,
+		})
+	end
+
 	------------------------------------------------------------ Last Ant Standing: the arena, its fighters, its host
 	local Trial = shared("Models/Trial")
 	scene("trial/arena", {

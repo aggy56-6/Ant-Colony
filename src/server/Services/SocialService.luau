@@ -266,7 +266,12 @@ local function setSetting(colony: Colony, key: string, value: any): (boolean, an
 	if type(value) == "number" then
 		value = math.clamp(value, def.min or -math.huge, def.max or math.huge)
 	end
+	local top = key == "tutorial" and def.max or math.huge
+	local ends = value == top and colony.data.settings[key] ~= value
 	colony:set({ "settings", key }, value)
+	if ends then
+		Bus.tutorialDone:Fire(colony)
+	end
 	return true
 end
 
