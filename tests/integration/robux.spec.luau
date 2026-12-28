@@ -119,7 +119,13 @@ return {
 		h:advance(20)
 		local uid = next(c.data.derived.output)
 		c.data.derived.output[uid].rate = 1000
-		local worth = h:shared("Logic/Economy").packSugar(c.data, 2500, 0.3)
+		c.data.stats.play = 0
+		local Economy = h:shared("Logic/Economy")
+		local worth = math.floor(Economy.hourly(c.data, {}) * 0.3)
+		t.ok(
+			Economy.packSugar(c.data, 2500, 0.3) < worth / 2,
+			"what is paid for is never cut, prizes of a beginner are"
+		)
 		t.ok(worth > 100000)
 		before = c.data.sugar
 		buy(h, Shop, "sugar_1")

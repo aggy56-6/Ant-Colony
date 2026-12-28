@@ -71,6 +71,6 @@ function Daily.sugar(day: Day, data: Types.PlayerState, prices: { [string]: numb
 	if not day.minutes then
 		return 0
 	end
-	return math.floor(math.max(day.least or 0, Economy.hourly(data, prices) / 60 * day.minutes))
+	return Economy.packSugar(data, day.least, day.minutes / 60, prices)
 end
 return Daily

@@ -107,7 +107,6 @@ function Wheel.slices(
 	random: () -> number
 ): { Types.WheelSlice }
 	local prizes = Minigames.wheels[tier]
-	local perMinute = Economy.hourly(data, {}) / 60
 	local rank = Wheel.rank(data)
 	local material, rate = goods(data)
 	local taken: { [string]: boolean } = {}
@@ -124,7 +123,7 @@ function Wheel.slices(
 				id = prize.key,
 			}
 		elseif prize.kind == "goods" and material then
-			local amount = neat(rate * (prize.minutes :: number))
+			local amount = neat(rate * Economy.prizeMinutes(data, prize.minutes :: number))
 			slice = { kind = "goods", chance = prize.chance, amount = amount, id = material }
 		elseif prize.kind == "building" then
 			local id = building(data, rank + (prize.step :: number), rank - 1, taken, random)
@@ -138,7 +137,7 @@ function Wheel.slices(
 			slice = {
 				kind = "sugar",
 				chance = prize.chance,
-				amount = neat(math.max(sugar.least :: number, perMinute * (sugar.minutes :: number))),
+				amount = neat(Economy.packSugar(data, sugar.least, sugar.minutes :: number / 60)),
 			}
 		end
 		table.insert(slices, slice :: Types.WheelSlice)

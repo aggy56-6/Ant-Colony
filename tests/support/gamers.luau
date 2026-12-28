@@ -134,6 +134,13 @@ function think.tunnel_dash(Logic, skill, roll)
 		if ticks > plan.at or plan.to == s.column then
 			return 0
 		end
+		-- a rock is still beside her where she wants to go
+		local over = s.column + (if plan.to < s.column then -1 else 1)
+		for n = s.beside, s.next - 1 do
+			if s.rows[n].cells[over] == "rock" and roll() >= skill.miss then
+				return 0
+			end
+		end
 		rest = 2 + skill.late
 		return if plan.to < s.column then 1 else 2
 	end

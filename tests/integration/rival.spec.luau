@@ -141,6 +141,90 @@ return {
 		end
 	end,
 
+	["a horde waits at the mound, though the army is away; and it fights for the mound even under another flag"] = function(
+		t
+	)
+		local g = boot()
+		local me = g.join(1, 600, { "sentry_mound", "soldier_den" })
+		g.reach(me)
+		g.h:advance(400, 0.25)
+		local rival = t.ok(g.rival(me))
+		local foe, home = g.Colonies.bySlot(rival.slot), "home_" .. rival.slot
+		local sim = g.Units.sim
+		local function keepers()
+			local n = 0
+			for _, u in sim.units do
+				if u.alive and u.keeper and u.owner == foe.id then
+					t.eq(u.zone and u.zone.id, home)
+					n += 1
+				end
+			end
+			return n
+		end
+		t.ok(keepers() >= g.Config.rival.KEEPERS - 2, `{keepers()} at the mound`)
+		-- somebody still protected holds the flag there: the owners fight all the same
+		t.ok(me.data.protection > 0)
+		g.World.set({ "territories", home, "owner" }, me.id)
+		sim.zones[home].owner = me.id
+		local mine, theirs
+		for _, u in sim.units do
+			mine = if u.owner == me.id then u else mine
+			theirs = if u.keeper and u.owner == foe.id then u else theirs
+		end
+		mine.goal = sim.zones[home]
+		t.ok(sim:hostile(mine, theirs) and sim:hostile(theirs, mine))
+		mine.goal = nil
+		t.eq(sim:hostile(mine, theirs), false, "but not at home")
+		g.h:assertClean()
+	end,
+
+	["the army on its way to a wild mound can be watched with one press, whoever sent it"] = function(t)
+		local h = Harness.new({ viewport = roblox.Vector2.new(1366, 768) })
+		h:runScripts("server")
+		h:advance(0.1)
+		h:serverModule("World").set({ "event", "nextAt" }, 1e12)
+		local p = h:join("Nina", 7)
+		h:advance(0.5)
+		h:settle(p)
+		local colony = h:serverModule("Services/ColonyService").get(p)
+		colony.data.research.done.forage_1 = true
+		colony.data.settings.walksDone = "abcdefghijklmnopqrstuvwxyz"
+		local Buildings = h:serverModule("Services/BuildingService")
+		Buildings.addItem(colony, "soldier_den", 1)
+		h:runScripts("client", p)
+		h:advance(2)
+		local Defs = h:shared("Config/Buildings")
+		local def, data = Defs.get("soldier_den"), colony.data
+		local x, z = h:shared("Logic/Grid").nearestFree(Defs.byId, data.land, data.buildings, def, 20, 14, 0)
+		t.ok(h:request(p, "Place", "soldier_den", x, z, 0))
+		Buildings.finishDigging(colony)
+		h:serverModule("Services/BotService").set(1)
+		h:advance(30)
+		local slot
+		for id, plot in h:serverModule("World").root.plots do
+			slot = if plot.wild then id else slot
+		end
+		t.ok(h:request(p, "SendArmy", "1", "home_" .. slot))
+		local watched
+		h:find("StarterPlayer/StarterPlayerScripts/Client/Bridge", h:env("client", p)).watch
+			:Connect(function(key)
+				watched = key
+			end)
+		local action
+		for _ = 1, 20 do
+			h:advance(0.5)
+			local guide = p.PlayerGui:FindFirstChild("Guide")
+			action = guide and guide:FindFirstChild("Action", true)
+			if action and action.Visible then
+				break
+			end
+		end
+		h:fire(t.ok(action, "it is offered"), "Activated")
+		h:advance(1)
+		t.eq(watched, "1")
+		h:assertClean()
+	end,
+
 	["a full server has no rival, and the goal is stepped over"] = function(t)
 		local g = boot()
 		local people = {}

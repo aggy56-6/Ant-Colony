@@ -104,4 +104,59 @@ spec["ant_race: a middling player has company, and Bolt is not the only one to r
 	end
 	t.ok(wins >= 14, `a flawless player won {wins} of 20`)
 end
+
+-- Tunnel Dash with one thing lying in the right column; she hops there once her middle is `past` units beyond it.
+local function hopInto(cell, past)
+	local Logic = h:shared("Logic/Games/tunnel_dash")
+	local s = Logic.new(1)
+	for _, row in s.rows do
+		row.cells, row.worm = { "", "", "" }, 0
+	end
+	local row = s.rows[2]
+	row.cells[3] = cell
+	while s.depth < row.y + past do
+		Logic.step(s, 0)
+	end
+	Logic.step(s, Logic.RIGHT)
+	for _ = 1, 8 do
+		Logic.step(s, 0)
+	end
+	return s
+end
+spec["tunnel_dash: a find is eaten with any part of her body, a rock hurts from the side too"] = function(t)
+	for _, past in { -2000, 0, 1500 } do
+		t.eq(hopInto("seed", past).seeds, 1, `a seed {past} behind her middle`)
+		t.eq(hopInto("gem", past).gems, 1)
+		t.eq(hopInto("rock", past).bumps, 1, `a rock {past} behind her middle`)
+	end
+	t.eq(hopInto("seed", 5000).seeds, 0, "all of her is past it")
+	t.eq(hopInto("rock", 5000).bumps, 0)
+end
+spec["tunnel_dash: nobody has to squeeze between two rows"] = function(t)
+	local Logic = h:shared("Logic/Games/tunnel_dash")
+	for seed = 1, 12 do
+		local s = Logic.new(seed * 7919)
+		while not Logic.done(s) do
+			s.lead = Logic.STUD * 20 -- the mole stays away
+			Logic.step(s, 0)
+		end
+		local free = { [2] = true } -- columns she can be in at a row, turning only where nothing is beside her
+		for i, row in s.rows do
+			local before, now = s.rows[i - 1], {}
+			for from in free do
+				for to = math.max(1, from - 1), math.min(3, from + 1) do
+					local open = row.cells[to] ~= "rock" and (row.worm == 0 or row.worm == to)
+					local side = before
+						and (before.cells[to] == "rock" or before.worm > 0 and before.worm ~= to)
+					if open and (to == from or not side) then
+						now[to] = true
+					end
+				end
+			end
+			-- rocks she broke on the way are gone, which only opens more
+			t.ok(next(now), `seed {seed}: no way through row {i}`)
+			free = now
+		end
+	end
+end
 return spec

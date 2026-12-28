@@ -18,6 +18,7 @@ local Protection = require(Shared.Logic.Protection)
 local Format = require(Shared.Util.Format)
 local Clock = require(Shared.Util.Clock)
 local Builder = require(Server.Bots.Builder)
+local Keepers = require(Server.Bots.Keepers)
 local Warlord = require(Server.Bots.Warlord)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
@@ -31,6 +32,7 @@ type Bot = {
 	temper: Bots.Temper,
 	builder: Builder.State,
 	war: Warlord.State,
+	keepers: Keepers.State,
 	target: number, -- the strength its soldiers should have
 	soft: number?, -- never more than this, for the sake of a player whose rival it is
 	homeLostAt: number?,
@@ -335,6 +337,7 @@ local function arrive(): boolean
 		temper = temper,
 		builder = Builder.new(now),
 		war = Warlord.new(now),
+		keepers = Keepers.new(),
 		target = Bots.LEAST,
 	}
 	Builder.start(colony, bot.builder)
@@ -493,6 +496,21 @@ local function beaten(bot: Bot, now: number): boolean
 	return now - (bot.homeLostAt :: number) >= Bots.MOVED_ON
 end
 
+-- Somebody always stays at the mound.
+local function guard(bot: Bot, now: number)
+	local enemies = false
+	for who in yard.present["home_" .. bot.colony.slot] or {} :: { [string]: number } do
+		enemies = enemies or who ~= bot.colony.id
+	end
+	local count = Bots.keepers.count[levelOf(bot.name)]
+	local strength = bot.target * Bots.keepers.share
+	local soft = bot.soft
+	if soft then
+		count, strength = math.max(count, Bots.rival.KEEPERS), soft * Bots.rival.HORDE
+	end
+	Keepers.step(bot.colony, bot.keepers, count, strength, enemies, now)
+end
+
 local function think()
 	beat += 1
 	populate()
@@ -514,6 +532,7 @@ local function think()
 				nextArrival = now + between(Bots.ARRIVAL_GAP)
 			else
 				task.spawn(Builder.step, bot.colony, bot.temper, bot.builder, bot.target, fliers, now)
+				task.spawn(guard, bot, now)
 				task.spawn(Warlord.step, bot.colony, bot.temper, bot.war, yard, now)
 			end
 		end

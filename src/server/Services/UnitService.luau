@@ -69,6 +69,7 @@ export type Raider = {
 	damageScale: number,
 	speed: number,
 	elite: boolean,
+	keeper: boolean?, -- one that guards its own mound instead
 }
 
 local STEP = 1 / Game.SIM_HZ
@@ -515,7 +516,8 @@ function UnitService.spawnRaider(raider: Raider): Unit
 		seat = raider.seat,
 		home = homeZone(colony),
 		goal = raider.goal,
-		raider = true,
+		raider = not raider.keeper,
+		keeper = raider.keeper,
 	})
 	byNid[nid] = u
 	elites[u] = raider.elite
@@ -687,7 +689,7 @@ sim.onDeath = function(u: Unit, killer: string?)
 	if u.master then
 		return -- it had died before, and that was counted
 	end
-	if u.player and not u.raider then
+	if u.player and not u.raider and not u.keeper then
 		local force = forces[u.owner]
 		if force then
 			table.remove(force.units, table.find(force.units, u) :: number)
@@ -859,7 +861,7 @@ function UnitService.Init()
 			sim:remove(u)
 		end
 		for _, u in sim.units do
-			if (u.master or u.raider) and u.owner == colony.id then
+			if (u.master or u.raider or u.keeper) and u.owner == colony.id then
 				sim:remove(u)
 			end
 		end

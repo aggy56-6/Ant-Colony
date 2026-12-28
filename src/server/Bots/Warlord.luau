@@ -91,6 +91,9 @@ end
 -- Its own land that someone else stands on or is lowering the flag of, and how strong they are.
 local function threatened(colony: Colony, state: State, yard: Yard, now: number): (string?, number)
 	local home = "home_" .. colony.slot
+	if yard.wanted[home] and (state.shun[home] or 0) <= now then
+		return home, 0 -- they are coming: it wants to be there first
+	end
 	for id, land in World.root.territories do
 		if (land.owner == colony.id or id == home) and (state.shun[id] or 0) <= now then
 			local enemies = 0
