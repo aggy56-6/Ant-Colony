@@ -18,7 +18,6 @@ export type Gift = {
 	amber: number?,
 	forager: Pick?,
 	boosts: { [string]: number }?, -- key from Config/Shop.boosts -> seconds
-	egg: string?, -- for somebody who never had a queen; everybody else gets `amber`
 }
 -- What is inside for this player, right now
 export type Haul = {
@@ -36,7 +35,7 @@ local list: { Gift } = {
 	{ at = 15, forager = { above = 0, least = "Uncommon", most = "Epic" } },
 	{ at = 25, boosts = { sugar = 600 }, amber = 10 },
 	{ at = 40, forager = { above = 1, least = "Rare", most = "Epic" } },
-	{ at = 60, egg = "silver", amber = 25 },
+	{ at = 60, minutes = 8, least = 10000, amber = 25 },
 	{ at = 90, minutes = 15, least = 40000, amber = 15 },
 	{ at = 120, forager = { above = 1, least = "Epic", most = "Legendary" }, amber = 20 },
 }
@@ -124,9 +123,6 @@ function PlayGifts.haul(data: Types.PlayerState, index: number, prices: { [strin
 		else
 			haul.amber = (haul.amber or 0) + 15
 		end
-	end
-	if gift.egg and next(data.queens.met) == nil and next(data.eggs) == nil then
-		haul.eggs, haul.amber = { [gift.egg] = 1 }, nil
 	end
 	return haul
 end

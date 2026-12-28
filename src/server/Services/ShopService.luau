@@ -92,12 +92,44 @@ local function findItem(colony: Colony, id: string): Types.ShopItem?
 	return nil
 end
 
+-- The first delivery after the tutorial always brings the cheapest forager better than Common: something to save for.
+local function firstFind(colony: Colony, items: { Types.ShopItem })
+	local data = colony.data
+	if colony.wild or data.claims.first_find or (tonumber(data.settings.tutorial) or 0) < TUTORIAL_DONE then
+		return
+	end
+	colony:set({ "claims", "first_find" }, true)
+	local def: Types.BuildingDef? = nil
+	for _, other in Buildings.list do
+		if
+			other.kind == "forager"
+			and other.rarity == "Uncommon"
+			and Stock.open(data, other)
+			and (not def or other.cost < def.cost)
+		then
+			def = other
+		end
+	end
+	if not def or (data.stats.play or 0) > 3600 then
+		return -- a colony from before this
+	end
+	local found = false
+	for _, item in items do
+		found = found or item.id == def.id
+	end
+	if not found then
+		table.insert(items, { id = def.id, stock = 1 })
+	end
+	colony:toast("good", `Lucky! {def.name} is in the shop. It makes much more!`)
+end
+
 -- `boost` = the luck the yard threw into the wishing well
 local function restock(colony: Colony, boost: number?)
 	local shop = colony.data.shop
 	shop.tier = Stock.tier(colony.data)
 	local slots, steps = math.floor(colony:stat("shop.slots")), math.floor(colony:stat("shop.steps"))
 	local new = Stock.restock(colony.data, colony:stat("shop.luck"), slots, steps, roll, boost)
+	firstFind(colony, new.items)
 	local there = shop.wish ~= nil and findItem(colony, shop.wish) ~= nil
 	colony:set({ "shop" }, {
 		restockAt = nextDelivery(),

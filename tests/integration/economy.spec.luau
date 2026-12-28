@@ -15,6 +15,7 @@ local function boot(options)
 			"ArmyService",
 			"EventService",
 			"BotService",
+			"RivalService",
 			"WorldService",
 			"LeaderboardService",
 			"DevService",

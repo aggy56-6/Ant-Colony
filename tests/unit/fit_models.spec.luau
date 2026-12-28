@@ -25,6 +25,9 @@ return {
 	["the thorns on wild mounds fit together"] = function(t)
 		t.eq(guard({ "wild_mound" }), 4)
 	end,
+	["what a colony builds on its own mound fits together"] = function(t)
+		t.eq(guard({ "colony_mound" }), 5)
+	end,
 	["flags, icons and scenery fit together"] = function(t)
 		t.ok(guard({ "flag", "icon", "scenery" }) > 60)
 	end,

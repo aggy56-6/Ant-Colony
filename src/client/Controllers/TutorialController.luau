@@ -15,20 +15,6 @@ local Motion = require(Client.UI.Motion)
 local Ui = require(Client.UI.Ui)
 local Cutscene = require(Client.World.Cutscene)
 
--- What is called out when a step is finished.
-local CHEERS: { [string]: string } = {
-	place = "Nice!",
-	dig = "Nice!",
-	digChamber = "They work!",
-	collect = "Yum!",
-	sell = "Cha-ching!",
-	hatch = "To arms!",
-	camp = "Charge!",
-	march = "Camp captured!",
-	placeNext = "Great colony!",
-}
-local BIG = { sell = true, march = true, placeNext = true }
-
 local TutorialController = {}
 
 local function course(slot: string): Escort.Course
@@ -76,10 +62,11 @@ local function course(slot: string): Escort.Course
 			return true
 		end,
 		cheer = function(old: Facts.Step, new: Facts.Step?)
-			if not new or new.part < old.part or old.key == "place" and new.key == "dig" then
-				return nil
+			-- only a real win is called out; pressing the right button is no feat
+			if old.key == "march" and new and new.part >= old.part then
+				return "Camp captured!", true
 			end
-			return CHEERS[old.key], BIG[old.key]
+			return nil
 		end,
 	}
 end

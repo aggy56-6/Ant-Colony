@@ -164,6 +164,7 @@ export type Combat = typeof(setmetatable(
 		wild: { [string]: boolean }, -- owners run by the server
 		calm: { [string]: boolean }, -- owners that wild ones leave in peace, unless attacked on their own land
 		shielded: { [string]: boolean }, -- new players: they and other players leave each other alone
+		spared: { [string]: number }, -- owners new to bosses: the most of a soldier's health one blow of a boss takes
 		cells: { [number]: { Unit } },
 		pending: { [number]: { Hit } },
 		widest: number,
@@ -195,6 +196,7 @@ function Combat.new(allies: { [string]: { [string]: boolean } }): Combat
 		wild = {},
 		calm = {},
 		shielded = {},
+		spared = {},
 		cells = {},
 		pending = {},
 		widest = 4,
@@ -522,6 +524,10 @@ end
 local function hurt(self: Combat, v: Unit, amount: number, owner: string, source: Unit?): number
 	if not v.alive then
 		return 0
+	end
+	local most = self.spared[v.owner]
+	if most and source and source.credit and source.def.tier >= BOSS then
+		amount = min(amount, v.maxHp * most)
 	end
 	if v.shield > 0 and v.shieldTill > self.time then
 		local held = min(v.shield, amount)

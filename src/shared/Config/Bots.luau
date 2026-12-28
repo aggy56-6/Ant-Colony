@@ -80,6 +80,22 @@ local Bots = {
 	-- stays free of wild colonies this long, and there is one fewer of them; whoever comes then is a stranger of level I.
 	wiped = { EMPTY = 1800, bonus = { floor = 5000, minutes = 20 } :: Bonus },
 
+	-- The rival: one wild colony of level I or so that a player who never beat one is asked to beat, see RivalService.
+	rival = {
+		AFTER = 600, -- seconds of play before there is one
+		-- Until they have beaten one it is this strong at most, next to their whole army, and weaker with every EASIER
+		-- seconds of play it takes them: a mound is besieged where its soldiers hatch, so an even fight is lost there.
+		SHARE = 0.32,
+		GROWN = { strength = 2000, share = 0.5 }, -- for whoever has an army like that, more than an hour of play brings
+		EASIER = 300,
+		EASING = 0.88,
+		LEAST = 45, -- of strength; about one Guard Ant and a half
+		PATIENCE = 1200, -- seconds the goal stands first in line; then those after it go on without it
+		amber = 40,
+		sugar = { floor = 5000, minutes = 8 } :: Bonus,
+		building = "pebble_mine",
+	},
+
 	tempers = {} :: { Temper },
 	names = {
 		"Amberjaw",

@@ -65,6 +65,7 @@ local function chooseBarracks(most: number, fliers: boolean): Def
 			or not def.shop
 			or def.requires
 			or unit.class == "support"
+			or unit.damage <= 0 -- healers: with a strength of nothing they would be the weakest there is
 			or (Builder.flies(def) and not fliers)
 		then
 			continue
@@ -240,10 +241,11 @@ function Builder.step(
 			state.nextDigAt = now + between(Bots.DIG_GAPS[#Bots.DIG_GAPS].gap)
 			return
 		end
-		done = dig(
-			colony,
-			if kind == "barracks" then chooseBarracks(each, fliers) else choosePlain(colony, kind)
-		)
+		local def = if kind == "barracks" then chooseBarracks(each, fliers) else choosePlain(colony, kind)
+		if def.unit and (plain + Builder.squadStrength(def)) * Bots.DOWNGRADE > target then
+			return -- it would have to go again at once
+		end
+		done = dig(colony, def)
 		if not done then
 			state.turn -= 1 -- there is new land; the same again
 		end

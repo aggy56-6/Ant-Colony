@@ -206,6 +206,9 @@ return {
 			w.State.me.claims[Goals.claimKey(def.id)] = true
 		end
 		w.State.me.claims.welcome = true
+		w.State.me.derived.rival = if goal.id == "rival"
+			then { name = "Gravelback", slot = "2", fresh = false, late = false }
+			else nil
 	end),
 	film("all_events", configured("Events"), function(w, event)
 		w.State.world.event = { id = event.id, endsAt = w.h.epoch + 80000, nextAt = w.h.epoch + 80000 }

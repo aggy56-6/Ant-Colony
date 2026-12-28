@@ -3,7 +3,10 @@
 -- that the player has found out already. Only the client reads this; what was learned is saved in two short settings.
 local Types = require(script.Parent.Parent.Types)
 local Buildings = require(script.Parent.Buildings)
+local Daily = require(script.Parent.Daily)
 local Research = require(script.Parent.Research)
+local Prestige = require(script.Parent.Parent.Logic.Prestige)
+local Clock = require(script.Parent.Parent.Util.Clock)
 
 export type Kind = "mouse" | "touch" | "gamepad"
 -- Text for each device, at most a dozen words; a device without one never gets the tip. `keys` = the key cap to draw.
@@ -18,6 +21,7 @@ export type Tip = {
 	again: string?, -- a second letter: it may come once more
 	icon: string,
 	text: Words,
+	say: ((me: Types.PlayerState) -> string)?, -- on the card in place of `text`, when it is about this player's own things
 	keys: Words?,
 	learn: { string }, -- any of these from Bridge.did, and the player knows it
 	done: ((me: Types.PlayerState) -> boolean)?, -- the same, read off the save
@@ -442,6 +446,33 @@ Tips.list = {
 		mark = "menu:shop",
 	},
 	{
+		id = "tomorrow",
+		code = "F",
+		again = "G",
+		icon = "calendar",
+		text = {
+			mouse = "Come back every day for a free prize: More, then Daily",
+			touch = "Come back every day for a free prize: More, then Daily",
+			gamepad = "Come back every day for a free prize: More, then Daily",
+		},
+		say = function(me)
+			local day = Daily.days[Daily.next(me)]
+			local prize = if day.building
+				then `a free {Buildings.get(day.building).name}`
+				elseif day.minutes then "a big bag of Sugar"
+				else `{day.amber} Amber`
+			return `Come back tomorrow for {prize}!`
+		end,
+		learn = {},
+		done = function(me)
+			return me.daily.claimed > 1
+		end,
+		ready = function(me, seen)
+			-- before most visits end, once today's has been taken
+			return has(seen, "played", 1500) and me.daily.claimed > 0 and not Daily.ready(me, Clock.now())
+		end,
+	},
+	{
 		id = "codes",
 		code = "x",
 		icon = "gift",
@@ -473,6 +504,25 @@ Tips.list = {
 			return me.supercolony.id ~= nil
 		end,
 		mark = "menu:supercolony",
+	},
+	{
+		id = "prestige",
+		code = "H",
+		icon = "prestige",
+		text = {
+			mouse = "Sell a lot to prestige: a new mound and boosts for ever!",
+			touch = "Sell a lot to prestige: a new mound and boosts for ever!",
+			gamepad = "Sell a lot to prestige: a new mound and boosts for ever!",
+		},
+		learn = {},
+		done = function(me)
+			return me.prestige.level > 0
+		end,
+		ready = function(me)
+			local share = Prestige.share(me)
+			return share >= 0.04 and share < 0.9
+		end,
+		mark = "chip:prestige",
 	},
 	-- The game shows or says these at the right moment itself, so they only stand on the list.
 	{

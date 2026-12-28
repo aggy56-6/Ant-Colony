@@ -20,6 +20,7 @@ local function boot(options)
 	end
 	if options.met ~= false then
 		colony:set({ "stats", "play" }, 4000)
+		colony:set({ "research", "done", "forage_1" }, true) -- past the first lesson
 	end
 	if options.tired then
 		for _, game in h:shared("Config/Minigames").games do

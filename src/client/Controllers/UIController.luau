@@ -287,13 +287,29 @@ local handlers: { [string]: (any) -> () } = {
 	end,
 	supercolonyInvite = SupercolonyInvites.add,
 	bossDefeated = function(data)
+		local got: { Popups.Reward } = { { icon = "amber", text = `+{data.amber}` } }
+		if data.sugar then
+			table.insert(got, { icon = "sugar", text = `+{Format.short(data.sugar)}` })
+		end
 		Popups.rewards(
 			layers.Overlay,
 			"Boss down!",
 			"queens",
-			`{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
-			{ { icon = "amber", text = `+{data.amber}` } }
+			if data.share < 0.01
+				then `{Units.byId[data.unit].name} fell. You helped!`
+				else `{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
+			got
 		)
+	end,
+	rivalBeaten = function(data)
+		Popups.rewards(layers.Overlay, "Rival beaten!", "swarm", `You took {data.name}'s mound!`, {
+			{ icon = "sugar", text = `+{Format.short(data.sugar)}` },
+			{ icon = "amber", text = `+{data.amber}` },
+			{
+				icon = `m:{Buildings.get(data.building).material}`,
+				text = Buildings.get(data.building).name,
+			},
+		})
 	end,
 	rainOver = function(over)
 		while playing do -- one of the Ant Games: afterwards

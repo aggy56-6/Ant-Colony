@@ -45,6 +45,11 @@ Classic studs: `studs = "top" | "all" | "inlet"` in a Kit `Look` on parts, none 
 
 The yard may hold 10,000 parts (a test counts them). Parts that only decorate go in a model's `Fine` folder (`Props.fine`), which `DetailController` hides in low-detail mode.
 
+**A player's mound grows with the colony.** The mound behind every plot is part of the yard and never changes; `World/ColonyMounds` adds a piece of `Models/ColonyMound` for each stage of `Config/MoundGrowth` (0, 5, 10, 20, 35 finished buildings), like `World/WildMounds` does with thorns for wild colonies.
+- Every client works it out from `world.plots`, so there is no remote and nothing is saved. Moving changes nothing, and after a loss the size stays for `KEEP` seconds, because things from the Stash are often put back at once. A prestige shrinks it immediately.
+- The owner gets one toast, a sound and some dust for each stage per visit; never in the tutorial, and only once no window, film or game is in front. Reduced motion leaves only the toast and the sound.
+- The pieces stand on the mound's own storeys, so they take no ground, and don't collide or answer rays. Preview: scene `colony_mound`, or `colony_mound yard <stage> <color>`.
+
 ## Fitting pieces together
 Two surfaces that face the same way flicker when they are too close: the further away, the bigger the gap they need (about 0.13 studs from the War Table's furthest zoom, 0.03 from its usual height).
 - Everything flat on the ground takes its height from `Models/World/Layers`; a new carpet or floor gets a name there. Pieces on one layer lie side by side, never across each other.
@@ -108,6 +113,14 @@ The skill tree, called Skills in the game (`Screens/research`, `UI/Tree`) is thr
 The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with the first staffed forager), and the Soldier Den in `Shop.welcomeGift`, without which the first battle is lost. `tests/integration/tutorial.spec.luau` plays it with a player who only does what is lit; `tools/preview/ui/walk.sh <dir> [WxH[t]]` turns that into a picture and the exact words for each step. `FunnelService` reports to Roblox's onboarding funnel, `Tracking.tutorial` each card; never renumber either: a changed funnel gets a new name. Most specs start with workers; `Harness.new({ fresh = true })` starts like a new player.
 
 - The hotbar's tools arrive one by one: `Facts.tools` says how many (Move, Army), and buildings take the free places from slot 2 on, for `Hud` and `InputController` alike.
+
+## The first two hours
+- The end of the tutorial fires `Bus.tutorialDone`: `ResearchService` tops the Sugar up to the price of the first skill (claim `first_skill`), and the `skills` lesson (`first = true`) begins at once, without an invitation.
+- The first delivery after it always has the cheapest Uncommon forager (`ShopService.firstFind`, claim `first_find`).
+- The second place taken (`Territories.EGG_AT`) brings a queen egg, once (`QueenService`, claim `second_flag`); the goal `capture_2` says so, and the `queen` lesson hatches it. Whoever has met two queens gets none.
+- The goal bar shows the reason for a goal and "Next: ..." in turns (`Goals.following`).
+- The tips `tomorrow` (after 25 minutes, names the next daily prize) and `prestige` (at 4% of the way) say what is worth staying for. A tip with `say` speaks about the player's own things.
+- **Only a real win is celebrated.** A finished step or lesson makes a soft sound; the big word is for the first camp.
 
 ## Walkthroughs
 
@@ -335,6 +348,11 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - **Wiped out** (`Bots.wiped`). When a player takes the mound of a colony of level V it is removed at once and its name never returns to that server. Everybody hears who did it. Its plot stays free of wild colonies for half an hour and there is one fewer of them meanwhile; then a stranger of level I may come.
 - **People come first.** `PlayerAdded` makes room before the save has loaded, and `ColonyService` evicts one itself should every plot be taken.
 - On clients the plot has `wild = true` and an owner id that is not a number.
+- **The rival** (`RivalService`, `rival` in `Config/Bots`). After ten minutes of play somebody who never beat a wild colony gets one of those here as a rival: `derived.rival`, a card once (`EventController`), the goal `rival`. Beating it is taking its mound, for Sugar, Amber and a Pebble Mine, once in a life (`stats.rival`); everyone whose rival it was with soldiers on the mound counts. Until then `BotService.soften` keeps it at a third of the player's strength, less the longer it takes: at the mound its soldiers hatch where they fight. It is there only while a wild colony is: in a full server, or when the plot is needed or somebody else takes the mound, it ends without a word and another follows if there is one. The goal's `when` says "skip" meanwhile, and "side" after `PATIENCE`, so nobody is stuck on it. `Goal.fill` puts the name in.
+
+## Bosses
+
+`EventService` sizes a boss by the living soldiers of all players. A strong yard gets 60 s of its damage as health; one under `Events.boss.full` less (`Events.bossSeconds`), and weaker termite outposts, because a small army spends most of its time marching. For somebody who never won (`stats.boss`): no blow takes more than a quarter of a soldier's health (`sim.spared`), the boss tires halfway once they have hit it and falls a minute before it would leave, and the first win pays extra (`Events.firstBoss`). Everyone who dealt 2%, or two seconds of their own army's damage, is paid. Whoever has played 25 minutes and met none (`stats.bossMet`) makes the next event a boss. `first_boss.spec` and `rival.spec` fight with real armies.
 
 ## Raids and spoils
 

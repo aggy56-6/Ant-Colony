@@ -204,7 +204,8 @@ return {
 			barracks = { "soldier_den" },
 			walks = "",
 			before = function(w)
-				w.data.sugar = 30000 -- others are ready too: the queen, the skills
+				w.data.sugar = 30000 -- others are ready too: the queen, the workers
+				w.data.research.done.forage_1 = true -- the very first lesson is behind them
 				w.data.stats.earn = 1e7
 			end,
 		})

@@ -991,9 +991,9 @@ return {
 				t.eq(w.colony.data.amber, before + first.amber, "it comes by itself, once")
 			end
 			h:advance(0.5)
-			t.ok(w.has("Hud", h:shared("Config/Goals").byId.power.text), "a look at the next one")
+			t.ok(w.has("Hud", h:shared("Config/Goals").byId.capture_2.text), "a look at the next one")
 			h:advance(5)
-			t.ok(not w.has("Hud", h:shared("Config/Goals").byId.power.text), "then small again")
+			t.ok(not w.has("Hud", h:shared("Config/Goals").byId.capture_2.text), "then small again")
 			t.ok(goal.Visible and w.colony.data.settings.goalSmall)
 			h:assertClean()
 		end

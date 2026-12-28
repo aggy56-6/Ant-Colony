@@ -146,7 +146,7 @@ type Opening = "invite" | "resume" | "go" -- does it ask first, and what
 -- Runs `walk` until it is over, put off or asleep.
 local function run(walk: Walk, opening: Opening)
 	local began = os.clock()
-	local over, finished = false, false
+	local over = false
 	local stepKey, stepAt = "", os.clock()
 	local awayAt: number? = nil
 	local first = look()
@@ -209,7 +209,7 @@ local function run(walk: Walk, opening: Opening)
 			end
 			local i = Walkthroughs.at(walk, l, last)
 			if not i then
-				over, finished = true, true
+				over = true
 				finish(walk)
 				return nil
 			end
@@ -272,13 +272,8 @@ local function run(walk: Walk, opening: Opening)
 				end
 			end
 		end,
-		cheer = function(old: Facts.Step, new: Facts.Step?)
-			if finished and not new then
-				return "Goal reached!", true
-			elseif not new or new.part <= old.part or old.key == "invite" or old.action then
-				return nil
-			end
-			return "Nice!"
+		cheer = function()
+			return nil
 		end,
 	})
 	if on == walk and not asked then
@@ -296,7 +291,10 @@ local function pick(l: Walkthroughs.Look): Walk?
 	for _, walk in Walkthroughs.list do
 		if
 			walk == asleep
-			or now < (if walk.urgent then urgentAt else nextAt)
+			or now < (if walk.first and next(offeredAt) == nil
+				then 0
+				elseif walk.urgent then urgentAt
+				else nextAt)
 			or notes[Walkthroughs.DONE]:find(walk.code, 1, true)
 		then
 			continue
@@ -362,6 +360,10 @@ local function think()
 		else
 			finish(walk) -- the player has done the rest alone
 		end
+	elseif new and new.first and not Walkthroughs.putOff(State.me, new) then
+		offeredAt[new.id] = now
+		begin(new)
+		run(new, "go")
 	elseif new then
 		Bridge.sound:Fire("invite")
 		Bridge.track:Fire("walk", `{new.id} offered 0`)

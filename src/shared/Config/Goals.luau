@@ -19,6 +19,9 @@ export type Goal = {
 	amber: number,
 	side: boolean?, -- takes others or a lot of Amber, so it never holds up the goals after it
 	have: (me: Types.PlayerState) -> number,
+	-- For what isn't always there: "side" as above, "skip" = stepped over as if it did not exist
+	when: ((me: Types.PlayerState) -> "now" | "side" | "skip")?,
+	fill: ((me: Types.PlayerState) -> (string, string?))?, -- text and tab for this player
 }
 
 local function count(map: { [any]: any }): number
@@ -74,6 +77,31 @@ local list: { Goal } = {
 		have = foragers("Common"),
 	},
 	{
+		id = "capture_2",
+		text = "Take a second place in the yard",
+		why = "You get a free queen egg!",
+		icon = "flag",
+		open = "colony",
+		walk = "outpost",
+		need = 2,
+		amber = 5,
+		have = stat("capture"),
+	},
+	{
+		id = "queen_1",
+		text = "Get your first queen",
+		why = "She makes your ants stronger!",
+		icon = "queens",
+		open = "queens",
+		walk = "queen",
+		need = 1,
+		amber = 25,
+		have = function(me)
+			-- where Roblox allows no invitations nobody may be stuck on this
+			return if me.derived.noInvites then 1 else count(me.queens.met)
+		end,
+	},
+	{
 		id = "power", -- opens the Ant Games
 		text = `Reach {Minigames.POWER} Power`,
 		why = "It opens the Ant Games!",
@@ -96,20 +124,6 @@ local list: { Goal } = {
 		have = foragers("Uncommon"),
 	},
 	{
-		id = "queen_1",
-		text = "Get your first queen",
-		why = "She makes your ants stronger!",
-		icon = "queens",
-		open = "queens",
-		walk = "queen",
-		need = 1,
-		amber = 25,
-		have = function(me)
-			-- where Roblox allows no invitations nobody may be stuck on this
-			return if me.derived.noInvites then 1 else count(me.queens.met)
-		end,
-	},
-	{
 		id = "capture_3",
 		text = "Take 3 places in the yard",
 		why = "More workers, more Sugar!",
@@ -119,6 +133,27 @@ local list: { Goal } = {
 		need = 3,
 		amber = 10,
 		have = stat("capture"),
+	},
+	{ -- only while a wild colony is there for it, see RivalService
+		id = "rival",
+		text = "Beat your rival",
+		why = "It wants your land! Big prize!",
+		icon = "swarm",
+		open = "colony",
+		need = 1,
+		amber = 25,
+		have = stat("rival"),
+		when = function(me)
+			local rival = me.derived.rival
+			return if not rival then "skip" elseif rival.late then "side" else "now"
+		end,
+		fill = function(me)
+			local rival = me.derived.rival
+			if rival then
+				return `Beat {rival.name}'s mound`, "home_" .. rival.slot
+			end
+			return "Beat your rival", nil
+		end,
 	},
 	{
 		id = "quest_1",
@@ -244,17 +279,46 @@ function Goals.claimKey(id: string): string
 	return "goal_" .. id
 end
 
+local function whenOf(goal: Goal, me: Types.PlayerState): string
+	return if goal.when then goal.when(me) elseif goal.side then "side" else "now"
+end
+local function filled(goal: Goal?, me: Types.PlayerState): Goal?
+	if goal and goal.fill then
+		local own = table.clone(goal)
+		own.text, own.tab = goal.fill(me)
+		return own
+	end
+	return goal
+end
+
+-- What comes after this one, so that there is always something to look forward to.
+function Goals.following(me: Types.PlayerState, goal: Goal): Goal?
+	local at = table.find(list, Goals.byId[goal.id])
+	for i = (at or #list) + 1, #list do
+		if
+			whenOf(list[i], me) == "now"
+			and not me.claims[Goals.claimKey(list[i].id)]
+			and list[i].have(me) < list[i].need
+		then
+			return filled(list[i], me)
+		end
+	end
+	return nil
+end
+
 -- The first one not claimed yet, or nil when all are done. A side goal waits until the end, unless it is reached before.
 function Goals.current(me: Types.PlayerState): Goal?
 	local later: Goal? = nil
 	for _, goal in list do
 		if not me.claims[Goals.claimKey(goal.id)] then
-			if not goal.side or goal.have(me) >= goal.need then
-				return goal
+			local when = whenOf(goal, me)
+			if when == "now" or goal.have(me) >= goal.need then
+				return filled(goal, me)
+			elseif when == "side" then
+				later = later or goal
 			end
-			later = later or goal
 		end
 	end
-	return later
+	return filled(later, me)
 end
 return Goals

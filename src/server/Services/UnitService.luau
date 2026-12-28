@@ -576,6 +576,15 @@ function UnitService.strength(colony: Colony): (number, number)
 	return math.sqrt(dps * health), if health > 0 then flying / health else 0
 end
 
+-- Damage per second of a colony's full army.
+function UnitService.fierceness(colony: Colony): number
+	local dps = 0
+	for _, squad in UnitService.squads(colony) do
+		dps += squad.count * squad.damage / Units.byId[squad.unit].cooldown
+	end
+	return dps
+end
+
 -- Combined damage per second of the players' soldiers, and their average health. Bosses are sized by these.
 function UnitService.yardStrength(): (number, number)
 	local dps, health, count = 0, 0, 0

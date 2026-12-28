@@ -41,6 +41,8 @@ return {
 	wallet = Signal.new() :: Signal.Signal<Colony, string, number, string>,
 	purchased = Signal.new() :: Signal.Signal<Colony, string, number>, -- (colony, product or pass key, Robux paid)
 
+	-- (colony), the moment the tutorial is over, played or skipped
+	tutorialDone = Signal.new() :: Signal.Signal<Colony>,
 	-- Counters for quests, stats and analytics, players only: (colony, metric, amount, arg)
 	--   collect(material) build(kind) kill(unit) capture(territoryKind) hold(territoryKind, seconds) earn buy(id)
 	--   research(id) play(seconds) allied(seconds) bossDamage roll(queenId) craft(id) donate

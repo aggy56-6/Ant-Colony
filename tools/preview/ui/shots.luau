@@ -317,6 +317,16 @@ local function only(id)
 	end
 end
 
+local function due(shared, id)
+	for _, t in shared("Config/Tips").list do
+		if t.id == id then
+			t.ready = function()
+				return true
+			end
+		end
+	end
+end
+
 -- A beginner's army at its first fort, and the cards about it
 local function storming(me, world)
 	me.stats.capture, me.stats["capture:TwigCamp"] = 1, 1
@@ -1049,6 +1059,10 @@ local SHOTS = {
 	{ "research_early", screen("research", "Foraging"), learnt(8000, 4000) },
 	{ "research_early_swarm", screen("research", "Swarm"), learnt(8000, 4000) },
 	{ "research_early_colony", screen("research", "Colony"), learnt(12000, 16000) },
+	{ "research_clover", screen("research", "clover_1"), learnt(90000, 6e6, "clover_1") },
+	{ "research_clover_late", screen("research", "clover_2"), learnt(5e7, 6e8, "clover_2") },
+	{ "research_perfume", screen("research", "perfume_1"), learnt(90000, 3e6, "perfume_1") },
+	{ "research_perfume_late", screen("research", "perfume_2"), learnt(2e7, 6e8, "perfume_2") },
 	{ "research_mid_foraging", screen("research", "auto_buy"), learnt(3e6, 6e6) },
 	{ "research_mid_swarm", screen("research", "army_4"), learnt(90000, 3e5, "army_4") },
 	{ "research_mid_colony", screen("research", "mind_2"), learnt(1e6, 3e6, "mind_2") },
@@ -1186,6 +1200,23 @@ local SHOTS = {
 		end,
 	},
 	{ "tip_harvest", tip({ card = 3 }), only("harvest") },
+	{
+		"tip_tomorrow",
+		tip({}),
+		function(me, world, now, shared)
+			only("tomorrow")(me, world, now, shared)
+			due(shared, "tomorrow")
+			me.daily.claimed = 1
+		end,
+	},
+	{
+		"tip_prestige",
+		tip({}, "chip:prestige"),
+		function(me, world, now, shared)
+			only("prestige")(me, world, now, shared)
+			due(shared, "prestige")
+		end,
+	},
 	{ "tip_run", tip({ walked = 30 }, "run"), only("run") },
 	{ "tip_home", tip({ ["Teleport:home"] = 2 }), only("home") },
 	{
@@ -1388,6 +1419,26 @@ local SHOTS = {
 			w.env.spawn(events.Start)
 			w.State.world.event = { id = "mantis", endsAt = w.h.epoch + w.h.time + 900, nextAt = 0 }
 			w.State.world.boss = { unit = "boss_mantis", name = "The Old Mantis", hp = 900, maxHp = 1000 }
+		end,
+	},
+	{
+		"popup_rival",
+		function(w)
+			local events =
+				w.h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/EventController", w.env)
+			w.State.world.event = { endsAt = 0, nextAt = 0 }
+			w.State.world.nightMarket.open = false
+			w.env.spawn(events.Start)
+			w.State.me.derived.rival = { name = "Gravelback", slot = "2", fresh = true, late = false }
+		end,
+	},
+	{
+		"popup_rival_beaten",
+		function(w)
+			w.effect(
+				"rivalBeaten",
+				{ name = "Gravelback", sugar = 480000, amber = 40, building = "pebble_mine" }
+			)
 		end,
 	},
 	{

@@ -86,6 +86,8 @@ return {
 	end,
 	["every window stays within its budget and leaves nothing behind"] = function(t)
 		local y = Yard.new({ warm = 2, players = 1 })
+		-- somebody who knows skills, or the first lesson comes before all news
+		y.h:serverModule("Services/ColonyService").get(y.player):set({ "research", "done", "forage_1" }, true)
 		Yard.client(y)
 		local h, gui = y.h, y.player.PlayerGui
 		local Bridge = y.client("Bridge")

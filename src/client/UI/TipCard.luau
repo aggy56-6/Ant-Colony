@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Tips = require(ReplicatedStorage.Shared.Config.Tips)
 local Bridge = require(script.Parent.Parent.Bridge)
+local State = require(script.Parent.Parent.State)
 local Icons = require(script.Parent.Icons)
 local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
@@ -115,7 +116,7 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 	}, dismissed)
 	pop.Parent = root
 	local size = tall - 16
-	local text = Ui.fit((tip.text :: any)[kind], 24, {
+	local text = Ui.fit(if tip.say then tip.say(State.me) else (tip.text :: any)[kind], 24, {
 		Name = "Words",
 		Position = UDim2.fromOffset(size + 32, 7),
 		Size = UDim2.new(1, -size - 78, 1, -14),
@@ -188,11 +189,9 @@ function TipCard.show(layer: Frame, tip: Tips.Tip, kind: Tips.Kind, dismissed: (
 				ZIndex = 3,
 				Parent = plate,
 			}, 0.08)
-			text.Text = "You got it!"
+			text.Text = "Done!"
 			text.TextColor3 = Theme.good
-			spring.kick(3)
-			Motion.burst(plate, Theme.spark)
-			Bridge.sound:Fire("reward")
+			Bridge.sound:Fire("step")
 		end,
 	}
 end

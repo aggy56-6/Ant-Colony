@@ -1932,6 +1932,7 @@ function Hud.mount(layer: Instance): Hud
 	local goalId, most = "", 0
 	local CHEER, doneAt = 1.5, 0 -- so long it says that it is done, then the Amber comes by itself
 	local windowed = false -- a window covers the goal's place, and on a phone the whole screen
+	local TURN = 14 -- seconds for the reason and what comes next together
 	local roomy = true -- nothing opened over the goal's place
 	tick(function()
 		local goal = if lesson then nil else nextGoal()
@@ -1966,9 +1967,12 @@ function Hud.mount(layer: Instance): Hud
 		if done and os.clock() - doneAt > CHEER and not Motion.menu then
 			claimGoal(goal) -- half of the players never found out that they had to press it
 		end
+		-- what it is for and what comes after it take turns
+		local after = if os.clock() % TURN < TURN / 2 then nil else Goals.following(me(), goal)
+		local why = if after then `Next: {after.text}` else goal.why
 		for _, w in both do
 			w.text.Text = if done then `Done! +{goal.amber} Amber` else goal.text
-			w.why.Text = goal.why
+			w.why.Text = why
 			w.prize.Text = if goal.amber > 0 then `+{goal.amber}` else ""
 			w.count.Text = if goal.amber == 0 then `{have}%` else `{Format.short(have)}/{goal.need}`
 		end

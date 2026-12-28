@@ -127,7 +127,7 @@ return {
 	["a queen: invited by itself, for a little Sugar, with a free court, to her crown"] = function(t)
 		local w = boot({ before = rich })
 		local h, data = w.h, w.data
-		h:advance(60)
+		h:advance(50)
 		t.eq(card(w), nil, "a moment to look around first")
 		local invitation = until_(w, 30, function()
 			return card(w)
@@ -464,7 +464,12 @@ return {
 	end,
 
 	["a fight, a window and an event leave it on; after a long film it asks first"] = function(t)
-		local w = boot({ before = rich })
+		local w = boot({
+			before = function(colony)
+				rich(colony)
+				colony.data.settings.walksDone = "a" -- no queen comes in between
+			end,
+		})
 		w.Bridge.walk:Fire("shield")
 		w.h:advance(3)
 		local first = t.ok(card(w))
