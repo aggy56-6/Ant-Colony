@@ -22,6 +22,9 @@ type News = { place: string, at: number }
 
 local WarController = {}
 local wave: News?, beaten: News? = nil, nil
+local marching: { [string]: string } = {} -- army -> the wild mound it is on its way to, as last seen
+local offer: { key: string, place: string, at: number }? = nil
+local mode: string? = nil
 local shown = "" -- noted here at once, so that nothing comes twice while it travels
 
 local function times(code: string): number
@@ -115,8 +118,52 @@ local function ask(place: string)
 	end
 end
 
+-- A fight for a wild colony's mound is worth seeing, whichever button sent the army there.
+local function march(now: number)
+	for key, army in State.me.armies do
+		local def = if army.target then Territories.byId[army.target] else nil
+		local plot = if def and def.kind == "Home" then State.world.plots[tostring(def.homeSlot)] else nil
+		local place = if plot and plot.wild then army.target else nil
+		if place and marching[key] ~= place and (not offer or offer.place ~= place) then
+			offer = { key = key, place = place, at = now }
+		end
+		marching[key] = place :: any
+	end
+	local new = offer
+	if new and (mode == "watch" or now - new.at > WarLessons.WAIT or not fighting(new.place)) then
+		offer = nil
+	end
+end
+
 local function think()
 	local now = os.clock()
+	march(now)
+	local target = if offer then Facts.target(State.world, offer.place) else nil
+	if offer and target and not Calm.learning() and not Calm.guided and Calm.quiet(true) then
+		local new = offer
+		offer = nil
+		Calm.guided = true
+		local answer = show(
+			{
+				key = "watch",
+				part = 0,
+				icon = "swarm",
+				text = `Your ants march to {target.name}. Watch the fight?`,
+				action = "Watch",
+				soft = true,
+			},
+			"Not now",
+			WarLessons.WATCH,
+			function()
+				return mode ~= "watch" and fighting(new.place)
+			end
+		)
+		Calm.guided = false
+		if answer == "act" then
+			Bridge.watch:Fire(new.key)
+		end
+		return
+	end
 	if Calm.learning() or State.me.settings.tips == false or not WarLessons.early(State.me) then
 		wave, beaten = nil, nil
 	end
@@ -168,6 +215,9 @@ local function think()
 end
 
 function WarController.Init()
+	Bridge.mode:Connect(function(now: string?)
+		mode = now
+	end)
 	Net.on("Effect", function(name: string, data: any)
 		if name == "reinforcements" then
 			wave = { place = data.territory, at = os.clock() }

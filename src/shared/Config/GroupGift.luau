@@ -21,8 +21,8 @@ return {
 		hours = 0.5,
 		prizes = {
 			{ amber = 75 },
-			{ building = "pebble_mine" },
-			{ boost = "sugar", seconds = 1800 },
+			{ building = "aphid_ranch" },
+			{ boost = "sugar", seconds = 900 },
 		} :: { Prize },
 	},
 	later = {

@@ -726,7 +726,7 @@ local function run(t, minutes, seed)
 		end
 		local soldiers = {}
 		for _, u in Units.sim.units do
-			if u.alive and u.player then
+			if u.alive and u.player and not u.keeper then
 				soldiers[u.owner] = (soldiers[u.owner] or 0) + 1
 			end
 		end

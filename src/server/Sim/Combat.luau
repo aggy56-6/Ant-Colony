@@ -21,6 +21,7 @@ export type Zone = {
 	region: number, -- units posted here never chase further than this from the centre
 	watch: number, -- they start fights inside this distance; marchers detour just outside it
 	owner: string?, -- who controls it; its marchers may pass straight through
+	host: string?, -- the wild colony that lives there, whoever's flag flies
 	safeFor: string?, -- while set, no other player can fight this zone's guards, or this owner inside it
 	awakeUntil: number, -- tick until which its guards need simulating
 }
@@ -85,6 +86,7 @@ export type Unit = {
 	fadesAt: number,
 	raised: number, -- how many of its own are up now, or about to get up
 	raider: boolean, -- came to attack somebody: from no barracks, and Thorn Towers bite it hard
+	keeper: boolean, -- belongs to a wild colony\'s mound and never leaves it; it has no barracks
 	sentX: number, -- last values sent to clients, owned by UnitService
 	sentZ: number,
 	sentHp: number,
@@ -110,6 +112,7 @@ export type Spec = {
 	master: Unit?,
 	fadesAt: number?,
 	raider: boolean?,
+	keeper: boolean?,
 	conjured: boolean?,
 }
 export type Turret = {
@@ -364,6 +367,7 @@ function Combat.spawn(self: Combat, spec: Spec): Unit
 		fadesAt = spec.fadesAt or 0,
 		raised = 0,
 		raider = spec.raider == true,
+		keeper = spec.keeper == true,
 	}
 	self.units[u.index] = u
 	enter(self.cells, u, cellOf(u.x, u.z))
@@ -439,6 +443,12 @@ local function shelter(u: Unit): string?
 	return if safe and (u.guard or u.owner == safe) then safe else nil
 end
 
+-- Whoever is sent to a wild colony's land, or to its mound even once the flag there is another one, wants that fight.
+local function came(u: Unit, wild: string): boolean
+	local goal = u.goal
+	return goal ~= nil and (goal.owner == wild or goal.host == wild)
+end
+
 local function hostile(self: Combat, a: Unit, b: Unit): boolean
 	if a.owner == b.owner then
 		return false
@@ -454,10 +464,10 @@ local function hostile(self: Combat, a: Unit, b: Unit): boolean
 			return false
 		end
 		if self.wild[a.owner] then
-			if self.calm[b.owner] and not (b.goal and b.goal.owner == a.owner) then
+			if self.calm[b.owner] and not came(b, a.owner) then
 				return false
 			end
-		elseif self.wild[b.owner] and self.calm[a.owner] and not (a.goal and a.goal.owner == b.owner) then
+		elseif self.wild[b.owner] and self.calm[a.owner] and not came(a, b.owner) then
 			return false
 		end
 	end

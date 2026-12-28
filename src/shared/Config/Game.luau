@@ -75,6 +75,9 @@ local Game = {
 	CARRY_SECONDS = 1200,
 	AWAY_GREET = 60, -- seconds away from which a returning player is welcomed back
 	CARRY_LOOSE = 100, -- at least this much of goods no forager here makes, such as gifts
+	-- Free Sugar is told in minutes of the colony's income. In the first two hours it is at most LEAST minutes and this
+	-- share of the time played, see Economy.prizeMinutes.
+	PRIZES = { LEAST = 1, SHARE = 0.15, GROWN = 120 },
 	SELL_BACK = 0.1, -- share of cost returned when a building is sold
 	SELL_ASK = { -- what is dear enough that selling it asks first
 		RARITY = "Legendary", -- this rarity or a better one

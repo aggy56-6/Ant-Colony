@@ -12,6 +12,7 @@ local WarLessons = {
 	FRESH = 10, -- the card about a wave comes no later than this
 	WAIT = 40, -- the question waits so long for a quiet moment
 	READ = 9, -- a card that only says something stays
+	WATCH = 12, -- the offer to watch an army on its way to a wild colony's mound
 	ASK = 25, -- no answer for so long means: keep attacking
 }
 

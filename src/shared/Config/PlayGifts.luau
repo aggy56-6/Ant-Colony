@@ -114,7 +114,7 @@ function PlayGifts.haul(data: Types.PlayerState, index: number, prices: { [strin
 	local gift = list[index]
 	local haul: Haul = { amber = gift.amber, boosts = gift.boosts }
 	if gift.minutes then
-		haul.sugar = math.floor(math.max(gift.least or 0, Economy.hourly(data, prices) / 60 * gift.minutes))
+		haul.sugar = Economy.packSugar(data, gift.least, gift.minutes / 60, prices)
 	end
 	if gift.forager then
 		local id = forager(data, index, gift.forager)

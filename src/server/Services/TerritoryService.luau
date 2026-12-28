@@ -163,6 +163,8 @@ local function syncZone(state: State)
 		owner = if host then host.id else nil
 	end
 	state.zone.owner = owner
+	local lives = if state.def.kind == "Home" then resident(state) else nil
+	state.zone.host = if lives and lives.wild then lives.id else nil
 	local safe = keptFor(state)
 	local before = state.zone.safeFor
 	state.zone.safeFor = if safe then safe.id else nil

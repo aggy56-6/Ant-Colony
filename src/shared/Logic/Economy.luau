@@ -7,6 +7,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Materials = require(Shared.Config.Materials)
 local Shop = require(Shared.Config.Shop)
 local Production = require(script.Parent.Production)
+local Clock = require(Shared.Util.Clock)
 
 local Economy = {}
 
@@ -84,12 +85,8 @@ function Economy.waitingWorth(data: Types.PlayerState, now: number): number
 	return total
 end
 
--- Sugar for something paid for with Robux. A boost that runs out in minutes must not double hours of income.
-function Economy.paidSugar(
-	data: Types.PlayerState,
-	grant: { sugar: number?, hours: number? },
-	now: number
-): number
+-- How many times the boosts running now multiply the income. They run out in minutes, so they must not count for hours.
+local function boosted(data: Types.PlayerState, now: number): number
 	local times = 1
 	for _, boost in Shop.boosts do
 		for _, m in boost.modifiers do
@@ -98,12 +95,36 @@ function Economy.paidSugar(
 			end
 		end
 	end
-	return Economy.packSugar(data, grant.sugar, (grant.hours or 0) / times)
+	return times
 end
 
--- Sugar for a prize: a share of what this colony earns at normal prices, so it stays useful, but never below its floor.
-function Economy.packSugar(data: Types.PlayerState, floor: number?, hours: number?): number
-	return math.max(floor or 0, math.floor(Economy.hourly(data, {}) * (hours or 0)))
+-- Sugar for something paid for with Robux.
+function Economy.paidSugar(
+	data: Types.PlayerState,
+	grant: { sugar: number?, hours: number? },
+	now: number
+): number
+	local hours = (grant.hours or 0) / boosted(data, now)
+	return math.max(grant.sugar or 0, math.floor(Economy.hourly(data, {}) * hours))
+end
+
+-- The minutes of income a prize really pays. A colony a few minutes old would be handed several times all it ever earned
+-- and skip what comes next, so prizes grow with the time played.
+function Economy.prizeMinutes(data: Types.PlayerState, minutes: number): number
+	local rule, play = Game.PRIZES, (data.stats.play or 0) / 60
+	return if play >= rule.GROWN then minutes else math.min(minutes, rule.LEAST + play * rule.SHARE)
+end
+
+-- Sugar for a prize: a share of what this colony earns, so it stays useful, but never below its floor.
+function Economy.packSugar(
+	data: Types.PlayerState,
+	floor: number?,
+	hours: number?,
+	prices: { [string]: number }?
+): number
+	local minutes = Economy.prizeMinutes(data, (hours or 0) * 60)
+	local hourly = Economy.hourly(data, prices or {}) / boosted(data, Clock.now())
+	return math.max(floor or 0, math.floor(hourly / 60 * minutes))
 end
 
 function Economy.sellBack(def: Types.BuildingDef): (number, number) -- sugar, amber

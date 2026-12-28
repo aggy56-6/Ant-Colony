@@ -184,7 +184,10 @@ return {
 			return n
 		end
 		t.eq({ sugar(1, 0), sugar(5, 0), sugar(7, 0) }, { 1500, 20000, 40000 })
+		c.data.stats.play = 7200
 		t.eq({ sugar(1, 3e6), sugar(5, 3e6), sugar(7, 3e6) }, { 1e6, 3e6, 6e6 })
+		c.data.stats.play = 600
+		t.eq({ sugar(1, 3e6), sugar(7, 3e6) }, { 125000, 125000 }, "ten minutes old: a few minutes of income")
 		h:assertClean()
 	end,
 	["index: old saves are filled in, a full page raises income once and for good"] = function(t)
