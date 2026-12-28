@@ -52,7 +52,10 @@ local function back(h, gap, options)
 		loading = true, -- the real loading screen, which the greeting has to wait for
 	})
 	h2:serverModule("Bus").joined:Connect(function(colony)
-		colony:setSource("test", { { stat = "workers.bonus", op = "add", value = 100 } })
+		colony:setSource("test", {
+			{ stat = "workers.bonus", op = "add", value = 100 },
+			{ stat = "forage.rate", op = "mult", value = options.speed or 1 },
+		})
 	end)
 	local p = h2:join("Maple", 7)
 	if options.late then
@@ -123,7 +126,7 @@ return {
 	end,
 	["everyone who returns is greeted, however fast or slow their client is"] = function(t)
 		for _, late in { 0, 0.5, 5 } do
-			local w = back(visit(pile), 3 * HOUR, { late = if late > 0 then late else nil })
+			local w = back(visit(pile), 5 * HOUR, { late = if late > 0 then late else nil })
 			t.ok(w.find("Welcome back!"), `client {late} s after the colony`)
 			t.ok(w.find("+720"), "a full pile")
 			w.h:assertClean()
@@ -135,7 +138,7 @@ return {
 				pile(h, p, c)
 				c:set({ "settings", "tutorial" }, if tutorial > 0 then tutorial else nil)
 			end)
-			local w = back(h, HOUR)
+			local w = back(h, 5 * HOUR)
 			t.ok(w.find("Welcome back!"), `tutorial {tutorial}`)
 			w.press("Claim!")
 			t.ok(not w.find("Welcome back!"), "then the tutorial has the floor again")
@@ -221,7 +224,7 @@ return {
 		w.h:assertClean()
 	end,
 	["unclaimed goods wait: closed, disconnected and back again"] = function(t)
-		local first = back(visit(pile), HOUR)
+		local first = back(visit(pile), 5 * HOUR)
 		first.h:input(roblox.Enum.KeyCode.ButtonB, "Begin")
 		first.h:advance(0.5)
 		t.ok(not first.find("Welcome back!"), "closed")
@@ -294,8 +297,32 @@ return {
 		t.eq(long.data.derived.away.limit, 4 * HOUR)
 		t.ok(long.data.derived.away.sugar > w.data.derived.away.sugar * 1.5)
 	end,
+	["away, the ants take four hours to fill the room, however much of it there is"] = function(t)
+		local function crumbs(seconds, room, pass)
+			local w = back(
+				visit(function(h, p, c)
+					pile(h, p, c)
+					if pass then
+						c.data.passes.night_shift = true
+					end
+				end),
+				seconds,
+				{ speed = 3 }
+			)
+			t.near(w.data.derived.output[next(w.data.derived.output)].rate, 1.8, 0.01, "three times as fast")
+			local got = w.data.derived.away
+			t.near(got.goods.crumbs, room, 25, `{seconds / HOUR} h`)
+			return got.full
+		end
+		t.ok(not crumbs(HOUR, 180))
+		t.ok(not crumbs(2 * HOUR, 360))
+		t.ok(crumbs(4.1 * HOUR, 720))
+		t.ok(crumbs(24 * HOUR, 720))
+		t.ok(not crumbs(2 * HOUR, 720, true), "the Night Shift pass brings twice as much in the same time")
+		t.ok(crumbs(4.1 * HOUR, 1440, true))
+	end,
 	["a forager that stands still says why"] = function(t)
-		local w = back(visit(pile), HOUR)
+		local w = back(visit(pile), 5 * HOUR)
 		w.press("Claim!")
 		w.press("Later")
 		local v = w.h:find(

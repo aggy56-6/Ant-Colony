@@ -457,12 +457,12 @@ return {
 		c:set({ "inventory" }, { clay_pit = 1 })
 		local _, uid = h:request(p, "Place", "clay_pit", 26, 0, 0)
 		local left = c.data.buildings[uid].doneAt - (h.epoch + h.time)
-		local h2, _, c2 = rejoin(h, p, left + 98)
+		local h2, _, c2 = rejoin(h, p, left + 1198)
 		local b = c2.data.buildings[uid]
 		t.ok(b.built)
 		local stored = h2:shared("Logic/Production")
 			.stored(b, c2.data.derived.output[uid], h2.epoch + h2.time)
-		t.near(stored, 0.6 * 100, 2)
+		t.near(stored, 0.6 * 1200 / 12, 2, "a twelfth of the usual speed: four hours for twenty minutes")
 		h2:assertClean()
 	end,
 	["a chamber dug offline does not backdate its workers"] = function(t)
@@ -479,11 +479,11 @@ return {
 		c:set({ "inventory", "clay_flats" }, 1)
 		h:request(p, "Place", "clay_flats", 26, 14, 0)
 		local left = c.data.buildings["6"].doneAt - (h.epoch + h.time)
-		local h2, _, c2 = rejoin(h, p, left + 48)
+		local h2, _, c2 = rejoin(h, p, left + 598)
 		local out = c2.data.derived.output["5"]
 		t.eq(out.crew, 2, "third forager is staffed now")
 		local stored = h2:shared("Logic/Production").stored(c2.data.buildings["5"], out, h2.epoch + h2.time)
-		t.near(stored, 0.6 * 50, 2, "only since the chamber was finished")
+		t.near(stored, 0.6 * 600 / 12, 2, "only since the chamber was finished")
 	end,
 	["who comes back is welcomed with everything the time away brought"] = function(t)
 		local h = boot()
@@ -1014,10 +1014,10 @@ return {
 		c.data.hourly.slots = {} -- a finished one would pay as well
 		h:settle(p)
 
-		local h2, _, c2 = rejoin(h, p, 3600)
-		t.eq(c2.data.amber, 20)
+		local h2, _, c2 = rejoin(h, p, 5 * 3600)
+		t.eq(c2.data.amber, 40)
 		local summary = t.ok(c2.data.derived.away)
-		t.eq(summary.amber, 20)
+		t.eq(summary.amber, 40)
 		t.eq(summary.goods.crumbs + c2.data.materials.crumbs, 720, "with what was carried already")
 		t.ok(summary.full, "no room for more")
 		t.eq(summary.limit, nil, "nothing was cut off")
