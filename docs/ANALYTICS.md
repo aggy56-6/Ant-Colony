@@ -20,7 +20,7 @@ Read a funnel from left to right and find the **biggest drop between two bars**.
 | Funnel | Steps | If many stop |
 | --- | --- | --- |
 | Onboarding | joined, first forager, collected, sold, gift, barracks, army, camp, bought, researched, 10 minutes | The FirstMinutes funnel says at which card. Hoped for: 80% sell, 50% take a camp. |
-| FirstMinutes | Every card, from "arrived" to "finished" | *arrived > game_ready*: loading is too slow. *place* or *barracks*: placing is hard, look at phones. Since December 27 *still*, *whichArmy*, *learn_conquered*, *power* and *help* are no longer shown and count as passed. *camp > march*: the war is unclear. |
+| FirstMinutes | Every card, from "arrived" to "finished" | *arrived > game_ready*: loading is too slow. *place* or *barracks*: placing is hard, look at phones. Since December 27 *still*, *whichArmy*, *power* and *help* are no longer shown and count as passed. *camp > march*: the war is unclear. |
 | FirstHour | tutorial over, second forager works, first goal claimed, first skill, second place, 30 minutes, 60 minutes | It says how far people got: whoever reaches a later step counts at the earlier ones too. *tutorial_over > second_forager_works*: after the tutorial they don't know what to do; the goal at the top must be clearer. *first_goal > first_skill*: skills are too dear or not noticed. *30 > 60 minutes*: the middle is slow; look at LastMoments. |
 | FirstWar | barracks, army, place, garrison, well/lab/fort, Picnic | Camps are too hard, or there is no reason to fight. |
 | NightMarket | was here at night, opened the stall, bought, bought five | *opened* low: nobody notices it. *bought* low: too dear or too dull. |
@@ -50,7 +50,7 @@ Someone who skips the tutorial stops in its funnel at that card, so check Tutori
 | LeftWhileLoading | seconds waited | |
 | Prestiged | the level reached | hours played in all, device |
 
-**Where do people quit?** SessionEnd, count, broken down by Custom Field 1. "tutorial_dig" is a card, "research" an open window, "at home" just walking, "idle" two minutes without a touch, "loading" never got in. Filter on Custom Field 3 = "2 1 to 5 min" to see only those who left early: that list is your to-do list.
+**Where do people quit?** (Analytics > Explore) SessionEnd, count, broken down by Custom Field 1. "tutorial_dig" is a card, "research" an open window, "at home" just walking, "idle" two minutes without a touch, "loading" never got in. Filter on Custom Field 3 = "2 1 to 5 min" to see only those who left early: that list is your to-do list.
 
 **What drove them away?** LastMoments, count, by Custom Field 1, filtered to visits under 5 minutes. "not enough Sugar": things are too dear, or it is unclear how to earn. "stores full": they don't know that they must sell. "lost land", "attacked": the wild colonies are too rough. "was refused": the game said no to something; Custom Field 2 is the last thing that did work. "nothing": boredom or no goal, so look at where they were in SessionEnd.
 
@@ -71,3 +71,5 @@ Sugar and Amber, in and out, with where from ("sales", "bosses", "sold_queens", 
 
 ## For whoever changes the code
 Names are in `src/shared/Config/Tracking.luau`. After the release only add steps at the end; to change a funnel, give it a new name. Roblox takes at most 10 funnels (**all 10 used**; before the release NightMarket is the one to give up for another) and 100 event names (14 used). New one-time moments go into `Tracking.milestones`: they cost no name.
+
+**By device, December 26** (joined 24 to 26): stuck at the first building 13% on computers, 38% on phones, 35% on tablets; left during the first fight 23, 38 and 24%; finished 17, 5 and 7%. Three of four players are on touch screens.

@@ -148,7 +148,7 @@ return {
 	["marker auras and research change living soldiers; copies of a marker don't stack"] = function(t)
 		local g = boot(1)
 		g.build(1, "soldier_den", 16, 2)
-		g.h:advance(1)
+		g.h:advance(6)
 		local unit
 		for _, u in g.Units.sim.units do
 			if u.player then
@@ -185,8 +185,8 @@ return {
 		t.eq(g.metrics["1:capture:TwigCamp"], 1)
 		t.eq(
 			(g.metrics["1:kill:worker_guard"] or 0) + (g.metrics["1:kill:soldier"] or 0),
-			2,
-			"two on guard, and nobody comes to help at the very first camp"
+			4,
+			"two on guard, two that came to help"
 		)
 		g.h:advance(12)
 		t.ok(g.metrics["1:hold:TwigCamp"] >= 10)

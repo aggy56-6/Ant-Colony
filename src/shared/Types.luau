@@ -427,6 +427,7 @@ export type Derived = {
 	employed: number, -- workers at a forager right now
 	soldiers: number,
 	soldierCap: number,
+	hatching: { from: number, ends: number }?, -- the next of a new player's first soldiers, by the clock
 	power: number, -- UnitService.strength: what all barracks together can field
 	diggers: number,
 	diggersBusy: number,
@@ -515,6 +516,7 @@ export type PublicTerritory = {
 	capturer: string?, -- owner id currently filling the bar
 	progress: number, -- 0..1
 	contested: boolean,
+	wave: boolean?, -- a new player's first reinforcements are still alive: their flag waits
 	protectedUntil: number?, -- kept for the new player it belongs to; see Logic/Protection
 	defenders: number, -- hostile units left inside
 	bare: boolean?, -- held until a moment ago: free, and its garrison is not back yet

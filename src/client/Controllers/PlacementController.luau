@@ -35,6 +35,7 @@ local Stores = require(Client.World.Stores)
 local Tags = require(Client.World.Tags)
 local View = require(Client.UI.View)
 local Facts = require(Client.UI.Facts)
+local Tap = require(Client.UI.Tap)
 local Selling = require(Client.UI.Selling)
 
 local PRIORITY = 3200 -- above the phone thumbstick (3000) and the overhead view, so grabbing the ghost does nothing else
@@ -209,6 +210,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 	end
 	local outlinedAt = -math.huge
 	local novice = learning() and not uid -- nothing can go wrong with the first buildings
+	local born = os.clock()
 	BuildingRenderer.showGrid(true)
 	s.trove:add(function()
 		BuildingRenderer.showGrid(false)
@@ -406,7 +408,9 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		if busy then
 			return
 		end
-		if novice and problem() then
+		if novice and os.clock() - born < Facts.READ then
+			return -- the button is not lit yet, and this may be a key
+		elseif novice and problem() then
 			snap()
 		end
 		local reason = problem()
@@ -432,7 +436,8 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			Bridge.did:Fire("rotate")
 		end
 	s.step = function(dt)
-		if not busy and Pointer.kind() ~= "touch" then
+		-- a beginner's stays where it was put until they click another spot
+		if not busy and Pointer.kind() ~= "touch" and not (novice and Pointer.kind() == "mouse") then
 			aim(Pointer.ray())
 		end
 		draw()
@@ -461,7 +466,9 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		if not busy then
 			aim(ray)
 		end
-		if novice or Pointer.kind() ~= "touch" then -- a finger covers what it taps, so touch confirms with the button
+		if novice then
+			Bridge.sound:Fire("click") -- only its button builds a beginner's
+		elseif Pointer.kind() ~= "touch" then -- a finger covers what it taps, so touch confirms with the button
 			confirm()
 		end
 	end
@@ -509,7 +516,17 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 	end
 
 	local actions: { ContextBar.Action } = if novice
-		then { { text = "Build!", pad = "A", tone = "leaf", mark = "confirm", big = true, run = confirm } }
+		then {
+			{
+				text = "Build!",
+				pad = "A",
+				tone = "leaf",
+				mark = "confirm",
+				big = true,
+				wait = Facts.READ,
+				run = confirm,
+			},
+		}
 		else {
 			{
 				text = if uid then "Move here" else "Place",
@@ -885,6 +902,8 @@ local function onAction(
 			s.land()
 		elseif name == "WorldRotate" and s.rotate then
 			s.rotate()
+		elseif name == "WorldConfirm" and s.name == "place" and s.confirm and learning() then
+			s.confirm() -- the same as Build!
 		elseif name == "WorldConfirm" and s.tap then
 			s.tap(Pointer.ray())
 		end
@@ -996,7 +1015,7 @@ function PlacementController.Init()
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if input.KeyCode == Enum.KeyCode.Escape then
 			exit() -- the Roblox menu always claims Escape, so it arrives as processed
-		elseif not processed and isPointer(input) then
+		elseif not processed and isPointer(input) and not Tap.echo(input) then
 			presses[input] = { at = os.clock(), position = input.Position }
 		end
 	end)

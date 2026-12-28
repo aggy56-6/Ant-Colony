@@ -8,6 +8,10 @@ local PHONE = roblox.Vector2.new(812, 375)
 
 local function boot(options)
 	local h = Harness.new(options)
+	if options and options.touch then
+		local own = h:service("UserInputService")._props
+		own.TouchEnabled, own.MouseEnabled, own.KeyboardEnabled = true, false, false
+	end
 	h:runScripts("server")
 	h:advance(0.1)
 	local p = h:join("Maple", 7)
@@ -1264,6 +1268,68 @@ return {
 			tap(hud.Wall.MoreButton)
 			t.ok(hud.MoreLayer.Visible, `More on {size}`)
 			w.h:assertClean()
+		end
+	end,
+	["a tap that arrives twice still counts once, and a real second tap counts"] = function(t)
+		local Pointer = require("../support/pointer")
+		local V2, V3, Kind = roblox.Vector2, roblox.Vector3, roblox.Enum.UserInputType
+		for _, echo in { "press", "click" } do
+			for _, size in { V2.new(667, 375), V2.new(1024, 768) } do
+				local w = boot({ viewport = size, touch = true })
+				w.colony:set({ "stats", "play" }, 2000)
+				w.h:advance(2)
+				local hud, h = w.gui.Hud.Root.Hud, w.h
+				local env = h:env("client", w.player)
+				local Placement =
+					h:find("StarterPlayer/StarterPlayerScripts/Client/Controllers/PlacementController", env)
+				local pointer = Pointer.new(h, w.player)
+				local running, ran = false, 0
+				w.Bridge.sprinting:Connect(function(on)
+					running, ran = on, ran + 1
+				end)
+				local function tap(button, once)
+					pointer.look()
+					local at, room = button.AbsolutePosition, button.AbsoluteSize
+					local spot = V2.new(at.X + room.X / 2, at.Y + room.Y / 2)
+					t.ok(pointer.press(spot, nil, Kind.Touch) == button, button:GetFullName())
+					if once then
+						return
+					end
+					h:advance(if echo == "click" then 0.3 else 0)
+					if echo == "press" and button.Parent then
+						h:fire(button, "Activated", h:input(Kind.Touch, "End", V3.new(spot.X, spot.Y, 0)), 1)
+					elseif echo == "click" then
+						pointer.look()
+						pointer.press(spot, nil, Kind.MouseButton1) -- on whatever lies there now
+					end
+					h:advance(1)
+				end
+				local function panel()
+					return w.gui.Windows.Root:FindFirstChild("Panel")
+				end
+				local name = `{echo} on {size}`
+				for _, tool in { "Stash", "Army" } do
+					tap(hud.Hotbar[tool])
+					tap(t.ok(panel(), `{tool} stays open, {name}`).Close)
+					t.eq(panel(), nil, `{tool} closes, {name}`)
+				end
+				tap(hud.Hotbar.Move)
+				t.eq(Placement.mode(), "hammer", name)
+				w.Bridge.cancel:Fire()
+				h:advance(1)
+				tap(hud.Wall.MoreButton)
+				t.ok(hud:FindFirstChild("MoreLayer"), `More stays open, {name}`)
+				tap(hud.MoreLayer.Beside, true)
+				h:advance(1)
+				tap(t.ok(hud:FindFirstChild("Run"), "Run"))
+				t.eq(running, true, `runs, {name}`)
+				t.eq(ran, 1)
+				tap(hud.Run, true)
+				h:advance(0.15)
+				tap(hud.Run, true) -- two quick taps of a real finger
+				t.eq(ran, 3, name)
+				h:assertClean()
+			end
 		end
 	end,
 	["the wallet and the chat end where the three places begin, on every screen"] = function(t)

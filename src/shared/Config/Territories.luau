@@ -11,9 +11,9 @@ local Territories = {
 	kinds = {} :: { [string]: Types.TerritoryKindDef },
 	PLOT_DISTANCE = 620, -- plot centre to world centre
 	WORLD_RADIUS = 900,
-	FIRST_FLAG = 8, -- times faster goes the flag of a colony that never took a place, over a camp; no wave comes either
+	FIRST_FLAG = 5, -- times faster goes the flag of a colony that never took a place, over a camp; it waits for the wave
 	FIRST_RUN = 2.2, -- times faster run its soldiers until then, during the tutorial
-	FIRST_HATCH = 1, -- seconds between them meanwhile
+	FIRST_HATCH = 4, -- seconds each of them takes meanwhile, one after the other, with a bar that fills up
 	MARKET = CFrame.new(), -- set below; faces the centre
 	MOUND = CFrame.new(), -- the way down to the challenge, beside the Night Market; faces who comes from the stalls
 }

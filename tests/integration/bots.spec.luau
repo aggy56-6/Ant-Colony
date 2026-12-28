@@ -566,7 +566,7 @@ return {
 		t.ok(me.data.sugar >= sugar + g.Config.MOUND_BONUS.floor)
 		t.eq(me.data.stats.capture, 1, "counts like any capture")
 		g.h:advance(g.Config.MOVED_ON + 5)
-		t.eq(g.Colonies.resident(foe.id), nil)
+		t.ok(g.Colonies.resident(foe.id) ~= foe, "gone; the next one may be there already, under the same id")
 		t.eq(g.World.root.territories[home].owner, nil)
 		g.h:advance(150)
 		t.eq(#g.wild(), 1, "somebody else moves in")
