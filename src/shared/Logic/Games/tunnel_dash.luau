@@ -11,7 +11,7 @@ export type Row = {
 	y: number, -- how deep
 	cells: { Cell }, -- left, middle, right
 	worm: number, -- the column a worm keeps out of, 0 = no worm here
-	met: boolean,
+	hit: boolean, -- she has run into its worm
 }
 export type State = {
 	tick: number,
@@ -25,7 +25,9 @@ export type State = {
 	held: number,
 	rows: { Row }, -- every one so far; there are always some ahead of her
 	next: number, -- the first she has not met
+	beside: number, -- the first her body has not left behind; equal to `next` when she is between two
 	way: number, -- the column of the last row that is free for sure
+	late: boolean, -- and whether she may still be in the one before
 	seeds: number,
 	gems: number,
 	bumps: number,
@@ -48,7 +50,9 @@ local BUMP = whole(Config.bump * TICKS)
 local LEAD, SHARE = Config.mole.most * STUD, whole(Config.mole.share * 1000)
 local END = Config.seconds * TICKS
 local CRAWL = whole(Config.hard.crawl * TICKS)
-local MOUTH = 2200 -- units ahead of her middle where things are met
+-- Things are met along her whole body: from this far ahead of her middle to this far behind it. A find is eaten when any
+-- part of her touches it, so within GRASP of its middle sideways.
+local MOUTH, REAR, GRASP = 2200, 4000, 5000
 
 local Tunnel = { TICKS = TICKS, STUD = STUD, LEFT = LEFT, RIGHT = RIGHT, COLUMN = COLUMN }
 
@@ -64,10 +68,16 @@ local function dig(s: State)
 	local gap = whole(Config.rows.from * STUD) - whole((Config.rows.from - Config.rows.to) * far)
 	local y = if last then last.y + gap else whole(Config.rows.first * STUD)
 	local hard = Config.hard
-	s.way = math.clamp(s.way + throw(s, 3) - 1, 1, 3)
+	local was = s.way
+	local turn = throw(s, 3) - 1
+	s.way = if s.late then was else math.clamp(was + turn, 1, 3)
+	-- When the row before bars the way over, she can only turn once she is past it: then she may come through this one
+	-- in the old column too, and the way stays where it is for one more row.
+	local late = last ~= nil and s.way ~= was and (last.cells[s.way] == "rock" or last.worm > 0)
+	s.late = late
 	local cells: { Cell } = { "", "", "" }
 	local worm = 0
-	if far >= hard.worm * 1000 and throw(s, 10) < hard.worms then
+	if far >= hard.worm * 1000 and throw(s, 10) < hard.worms and not late then
 		worm = s.way
 	elseif throw(s, 10) < hard.rock + far * 3 // 1000 then
 		local two = far >= hard.two * 1000 and throw(s, 10) < hard.twos
@@ -75,6 +85,10 @@ local function dig(s: State)
 		local n = 0
 		for column = 1, 3 do
 			if column ~= s.way then
+				if late and column == was then
+					n += 1
+					continue
+				end
 				if two or n == first then
 					cells[column] = "rock"
 				end
@@ -92,7 +106,7 @@ local function dig(s: State)
 	elseif throw(s, 5) < 3 then
 		cells[s.way] = "seed"
 	end
-	table.insert(s.rows, { y = y, cells = cells, worm = worm, met = false })
+	table.insert(s.rows, { y = y, cells = cells, worm = worm, hit = false })
 end
 
 function Tunnel.new(seed: number, _entry: any?): State
@@ -108,7 +122,9 @@ function Tunnel.new(seed: number, _entry: any?): State
 		held = 0,
 		rows = {},
 		next = 1,
+		beside = 1,
 		way = 2,
+		late = false,
 		seeds = 0,
 		gems = 0,
 		bumps = 0,
@@ -136,22 +152,33 @@ end
 
 local function silence() end
 
-local function meet(s: State, row: Row, tell: Listen)
+-- A row that is somewhere along her body. `front`: her jaws have only just got to it.
+local function meet(s: State, row: Row, front: boolean, tell: Listen)
+	for column, cell in row.cells do
+		if (cell == "seed" or cell == "gem") and math.abs(s.x - (column - 2) * COLUMN) <= GRASP then
+			if cell == "seed" then
+				s.seeds += 1
+			else
+				s.gems += 1
+			end
+			row.cells[column] = ""
+			tell(cell, column, row.y, "")
+		end
+	end
 	local column = math.clamp((s.x + COLUMN + COLUMN // 2) // COLUMN + 1, 1, 3)
-	local cell = row.cells[column]
-	if cell == "seed" then
-		s.seeds += 1
-		row.cells[column] = ""
-		tell("seed", column, row.y, "")
-	elseif cell == "gem" then
-		s.gems += 1
-		row.cells[column] = ""
-		tell("gem", column, row.y, "")
-	elseif cell == "rock" or row.worm > 0 and Tunnel.worm(row, s.tick) == column then
+	local rock = row.cells[column] == "rock"
+	-- a worm that crawls into her side does nothing; turning into it does
+	local turning = s.x ~= (s.column - 2) * COLUMN
+	local worm = row.worm > 0 and not row.hit and (front or turning) and Tunnel.worm(row, s.tick) == column
+	if rock or worm then
 		s.bumps += 1
 		s.stun, s.speed = BUMP, 0
-		row.cells[column] = ""
-		tell("bump", column, row.y, if cell == "rock" then "rock" else "worm")
+		if rock then
+			row.cells[column] = ""
+		else
+			row.hit = true
+		end
+		tell("bump", column, row.y, if rock then "rock" else "worm")
 	end
 end
 
@@ -187,11 +214,15 @@ function Tunnel.step(s: State, input: number, listen: Listen?): boolean
 	end
 	s.depth += s.speed
 	s.lead = math.min(LEAD, s.lead + s.speed - usual * SHARE // 1000)
+	while s.rows[s.beside].y < s.depth - REAR do
+		s.beside += 1
+	end
+	for n = s.beside, s.next - 1 do
+		meet(s, s.rows[n], false, tell)
+	end
 	while s.rows[s.next].y <= s.depth + MOUTH do
-		local row = s.rows[s.next]
-		row.met = true
 		s.next += 1
-		meet(s, row, tell)
+		meet(s, s.rows[s.next - 1], true, tell)
 	end
 	while s.rows[#s.rows].y < s.depth + VIEW do
 		dig(s)

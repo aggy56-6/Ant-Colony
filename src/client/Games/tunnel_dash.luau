@@ -429,12 +429,6 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 			if one.y + 4 < gone then
 				shown[id] = nil
 				giveBack(one.kind, one.model)
-			elseif one.kind == "rock" then
-				-- she has passed it and turns in behind it: her tail brings it down
-				if one.row.met and one.y > depth - 5 and math.abs(x - one.x) < COLUMN / 2 + 1 then
-					crush(one)
-					chunks(at(one.x, 2, one.y), STONE, 5, 9)
-				end
 			elseif one.kind == "worm" then
 				if not one.left then
 					one.column = Logic.worm(one.row, s.tick)
