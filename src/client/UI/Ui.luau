@@ -51,7 +51,9 @@ Ui.apply = apply
 
 function Ui.tween(inst: Instance, seconds: number, goal: Props, style: Enum.EasingStyle?): Tween?
 	if GuiService.ReducedMotionEnabled then
-		apply(inst, goal)
+		for key, value in goal do -- not `apply`: without a Parent among its props it takes the thing off the screen
+			(inst :: any)[key] = value
+		end
 		return nil
 	end
 	local tween = TweenService:Create(

@@ -38,6 +38,9 @@ end
 
 local function build(ctx: Window.Context)
 	local top = 42
+	-- Upright there are two beside each other, each with its picture beside its words.
+	local upright = View.upright
+	local ACROSS = if upright then 2 else ACROSS
 	local timer = Ui.fit("", 26, { Size = UDim2.new(1, 0, 0, 34), Parent = ctx.body })
 	local holder = Ui.frame({
 		Position = UDim2.fromOffset(2, top),
@@ -69,7 +72,10 @@ local function build(ctx: Window.Context)
 			Size = UDim2.fromOffset(width, height),
 			Parent = holder,
 		}, true)
-		local root, inner = label.root, width - EDGE * 2
+		local root = label.root
+		local pic = if upright then math.floor(width * 0.44) else width - EDGE * 2 -- width of the picture
+		local left = if upright then EDGE + pic + 10 else EDGE -- of the words
+		local inner = width - left - EDGE
 		local function word(
 			text: string,
 			size: number,
@@ -86,34 +92,44 @@ local function build(ctx: Window.Context)
 				Parent = root,
 			})
 		end
-		word(GiftClock.name(index), 25, EDGE + 3, EDGE - 2, inner * 0.5, Theme.labelRed)
+		word(
+			GiftClock.name(index),
+			25,
+			left + 3,
+			EDGE - 2,
+			if upright then inner - 3 else inner * 0.5,
+			Theme.labelRed
+		)
 		if def then
-			local rarity = word(def.rarity, 22, EDGE + inner * 0.45, EDGE, inner * 0.55 - 3, label.ink)
+			local rarity = if upright
+				then word(def.rarity, 21, left + 3, EDGE + 28, inner - 3, label.ink)
+				else word(def.rarity, 22, EDGE + inner * 0.45, EDGE, inner * 0.55 - 3, label.ink)
 			rarity.Name = "Rarity"
-			rarity.TextXAlignment = Enum.TextXAlignment.Right
+			rarity.TextXAlignment = if upright then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
 		end
 		local foot = if ready then View.touch + 6 else 0
 		local more = if cells[2] and not ready then 27 else 0
-		local at = EDGE + 33
-		local tall = height - at - EDGE - foot - more - 33
-		local print = Art.print(inks, inner, tall, math.floor(tall * 0.22), {
+		local at = if upright then EDGE else EDGE + 33
+		local tall = if upright then height - EDGE * 2 else height - at - EDGE - foot - more - 33
+		local print = Art.print(inks, pic, tall, math.floor(tall * 0.22), {
 			Position = UDim2.fromOffset(EDGE, at),
 			ZIndex = 2,
 			Parent = root,
 		}, false)
-		local size = math.min(inner, math.floor(tall * 0.96))
+		local size = math.min(pic, math.floor(tall * 0.96))
+		local middle = EDGE + pic / 2
 		if def then
-			Loot.portrait(def, root, UDim2.fromOffset(width / 2, at + tall / 2 - 2), size + 10, 3)
+			Loot.portrait(def, root, UDim2.fromOffset(middle, at + tall / 2 - 2), size + 10, 3)
 		else
 			Ui.apply(first.picture(), {
 				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromOffset(width / 2, at + tall - 3),
+				Position = UDim2.fromOffset(middle, at + tall - 3),
 				Size = UDim2.fromOffset(size, size),
 				ZIndex = 3,
 				Parent = root,
 			})
 		end
-		local under = at + tall + 3
+		local under = if upright then EDGE + (if def then 53 else 30) else at + tall + 3
 		local others: { string } = {}
 		for i = 2, #cells do
 			table.insert(others, cells[i].text)
@@ -121,16 +137,20 @@ local function build(ctx: Window.Context)
 		local text = if ready and #others > 0
 			then `{first.text}, {table.concat(others, ", ")}`
 			else first.text
-		word(text, 23, EDGE + 2, under, inner - 4, label.ink)
+		local what = word(text, 23, left + 2, under, inner - 4, label.ink)
+		if upright and ready and #others > 0 then -- all of it on two lines, over the button
+			what.Size = UDim2.fromOffset(inner - 4, 54)
+			what.TextYAlignment = Enum.TextYAlignment.Top
+		end
 		if more > 0 then
-			word(table.concat(others, ", "), 21, EDGE + 2, under + 28, inner - 4, Theme.ink)
+			word(table.concat(others, ", "), 21, left + 2, under + 28, inner - 4, Theme.ink)
 		end
 		if taken then
-			local wide = math.min(inner - 10, 142)
+			local wide = math.min(pic - 10, 142)
 			Ui.frame({
 				Name = "Stamp",
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(width / 2, at + tall / 2),
+				Position = UDim2.fromOffset(middle, at + tall / 2),
 				Size = UDim2.fromOffset(wide, 40),
 				BackgroundColor3 = Theme.label,
 				Rotation = -11,
@@ -149,7 +169,7 @@ local function build(ctx: Window.Context)
 			Ui.button("CLAIM", "honey", {
 				Name = "Glint",
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, EDGE, 1, -EDGE),
+				Position = UDim2.new(0, left, 1, -EDGE),
 				Size = UDim2.fromOffset(inner, View.touch),
 				TextSize = 30,
 				ZIndex = 6,

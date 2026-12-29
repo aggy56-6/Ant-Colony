@@ -375,6 +375,7 @@ local function build(stage: Stage.Stage, first: Logic.State): Stage.Scene<Logic.
 			local focus = at(middle + 11, 3.4, 1)
 			return CFrame.lookAt(focus + Vector3.new(-9, 13, 33) * wide, focus), focus
 		end,
+		widest = 3, -- the next stone has to be seen in time
 		fov = function()
 			return 46 + (if Motion.still() then 0 else 7 * rush)
 		end,

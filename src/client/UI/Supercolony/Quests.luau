@@ -73,8 +73,8 @@ local function chest(
 	end).setEnabled(blocked == nil)
 	return Ui.fit("", 20, {
 		TextColor3 = Theme.textDim,
-		Position = UDim2.new(0, left, 1, -50),
-		Size = UDim2.new(1, -left - 420, 0, 25),
+		Position = if View.upright then UDim2.fromOffset(left, 46) else UDim2.new(0, left, 1, -50),
+		Size = UDim2.new(1, -left - (if View.upright then 200 else 420), 0, if View.upright then 46 else 25),
 		ZIndex = 4,
 		Parent = card,
 	})
@@ -87,7 +87,9 @@ local function list(page: Frame, doc: Types.Supercolony, width: number, top: num
 		Size = UDim2.new(1, 0, 1, -top),
 		Parent = page,
 	}, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
-	local rowHeight = View.touch + 14
+	local upright = View.upright -- two lines for what to do, and the prize beside the bar
+	local rowHeight = View.touch + (if upright then 38 else 14)
+	local edge = if upright then 140 else 190
 	for i, quest in Config.quests(week) do
 		local progress = if doc.week.id == week then doc.week.progress[quest.id] or 0 else 0
 		local done = progress >= quest.target
@@ -99,7 +101,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number, top: num
 		local bar = Art.meter(if done then Theme.soilLight else Theme.light, {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, left, 1, -12),
-			Size = UDim2.new(1, -left - 190, 0, 34),
+			Size = UDim2.new(1, -left - edge, 0, 34),
 		}, 20)
 		bar.set(progress / quest.target, if done then "Done!" else `{amount(progress)} / {target}`)
 		Ui.card({
@@ -111,14 +113,16 @@ local function list(page: Frame, doc: Types.Supercolony, width: number, top: num
 			Art.hole(KINDS[quest.metric] or "quests", rowHeight, rowHeight, if done then "stone" else nil) :: GuiObject,
 			Ui.fit(string.format(quest.text, target), 26, {
 				Position = UDim2.fromOffset(left, 7),
-				Size = UDim2.new(1, -left - 360, 0, 31),
+				Size = if upright
+					then UDim2.new(1, -left - 14, 0, rowHeight - 58)
+					else UDim2.new(1, -left - 360, 0, 31),
 				TextColor3 = if done then Theme.textDim else Theme.text,
 			}) :: GuiObject,
 			bar.root,
 			Ui.fit(`+{Format.commas(quest.xp)} XP`, 28, {
 				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -16, 0.5, 0),
-				Size = UDim2.fromOffset(150, 32),
+				Position = if upright then UDim2.new(1, -14, 1, -29) else UDim2.new(1, -16, 0.5, 0),
+				Size = UDim2.fromOffset(edge - 40 + (if upright then 14 else 0), 32),
 				TextXAlignment = Enum.TextXAlignment.Right,
 				TextColor3 = if done then Theme.textDim else Theme.amber,
 			}),
@@ -132,7 +136,7 @@ return function(ctx: Window.Context)
 	Common.pages(ctx, function(page, doc)
 		note = nil
 		if doc then
-			local height = View.touch + 36
+			local height = View.touch + (if View.upright then 76 else 36)
 			blocked = Logic.chestBlocked(doc, Common.uid(), State.me.supercolony.chestWeek, Clock.now())
 			note = chest(page, doc, ctx.width, height, blocked)
 			list(page, doc, ctx.width, height + 14)

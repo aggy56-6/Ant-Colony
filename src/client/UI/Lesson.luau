@@ -21,6 +21,9 @@ local Clock = require(game:GetService("ReplicatedStorage").Shared.Util.Clock)
 local Buildings = require(game:GetService("ReplicatedStorage").Shared.Config.Buildings)
 
 local HEIGHT = 124
+local SLIM = 88 -- the strip
+local WAY = 150 -- wide is the way out beside it
+local ARROW = 165 -- the arrow over something needs so much, its bounce included
 local HOLD = 1.1 -- seconds
 local TAPS = 3 -- presses that count as a hold, for whoever can't hold
 local HELD = "Keep holding!"
@@ -38,7 +41,9 @@ local STALL: { [string]: string } = {
 	gamepad = "Press X to talk to the shopkeeper!",
 }
 
-export type Spot = "low" | "top" | "bottom" -- over the hotbar, under the top buttons, at the very bottom
+-- Over the hotbar; under the top buttons; and as a slim strip with the way out beside it: at the top edge while the view is
+-- what matters, or in a window, off its title and what there is to press.
+export type Spot = "low" | "top" | "edge" | "window"
 -- What the player is busy with, which changes the words: the window the step is about, putting the building down, or being
 -- somewhere else than home, or standing before the stall that has the window.
 export type Situation = "inside" | "placing" | "away" | "stall" | "more"
@@ -157,7 +162,9 @@ function Lesson.mount(
 	local measures = HudParts.measure()
 	local width = math.min(if compact then 730 else 800, View.width - 40)
 	local ACT = 220
-	local TAG = math.min(400, width - 92 - parts * 30 - 60) -- it ends before the blocks
+	-- the way out hangs on the card where the corner is taken, or where there is no room beside the card
+	local hanging = beside or (View.width - width) / 2 < 150
+	local TAG = math.min(400, width - 92 - (if hanging then 270 else parts * 30 + 60)) -- it ends before that, or the blocks
 	local FINISH = Vector2.new(430, 100) -- the last button, under the card and all by itself
 	local root = Ui.frame({
 		Name = "Hint",
@@ -188,6 +195,8 @@ function Lesson.mount(
 		Parent = plate,
 	})
 	Motion.bob(icon, 3)
+	local shrink = Instance.new("UIScale")
+	shrink.Parent = icon
 	local words = Ui.fit("", 40, {
 		Name = "Words",
 		Position = UDim2.fromOffset(116, 14),
@@ -225,7 +234,7 @@ function Lesson.mount(
 	local dotRow = Ui.frame({
 		Name = "Dots",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -24, if beside then 1 else 0, 0),
+		Position = UDim2.new(1, -24, if hanging then 1 else 0, 0),
 		Size = UDim2.fromOffset(parts * 30, 26),
 		ZIndex = 4,
 		Parent = root,
@@ -252,19 +261,16 @@ function Lesson.mount(
 	local asked = -math.huge
 	local skip = Ui.button(leaving[1], "bark", {
 		Name = "Skip",
-		AnchorPoint = Vector2.new(if beside then 1 else 0, if beside then 1 else 0),
-		Position = if beside then UDim2.new(1, -8, 0, 6) else UDim2.fromOffset(12, measures.ceiling + 14),
 		Size = UDim2.fromOffset(
 			if #leaving[1] <= 12
 				then 150
-				elseif beside then 250
+				elseif hanging then (if View.upright then 200 else 250)
 				else math.min(250, (View.width - width) / 2 - 20), -- left of the card
 			if compact then View.touch else 48
 		),
-		TextSize = if beside then 26 else 22,
+		TextSize = if hanging then 26 else 22,
 		Visible = false,
-		ZIndex = if beside then 0 else 3,
-		Parent = if beside then root else layer,
+		Parent = root,
 	}, function(button)
 		if not leaving[2] or os.clock() - asked < SURE then
 			doings.skip()
@@ -281,8 +287,9 @@ function Lesson.mount(
 		end)
 	end)
 	HudParts.rim(skip)
-	local over = if beside then (if compact then View.touch else 48) - 6 else 24 -- how far things reach up over the card
+	local over = if hanging then (if compact then View.touch else 48) - 6 else 24 -- how far things reach up over the card
 	local step: Facts.Step? = nil
+	local tagged = false -- there is something to say about the kind, or the goal
 	local action: Ui.Button
 	action = Ui.button("", "leaf", {
 		Name = "Action",
@@ -410,29 +417,68 @@ function Lesson.mount(
 	-- under the cards at the top, and under the goal there once the tutorial is over
 	local TOP = measures.ceiling + (if beside then measures.goal + 20 else 14)
 	local goal = at
-	-- At the very bottom, over a window, nothing sticks up out of the card, where the window has its tabs: what the goal is
-	-- and the way out stand at its sides.
-	local SIDE = 170
-	local leaning = false
-	local function lean(on: boolean)
-		on = on and (View.width - width) / 2 >= SIDE
-		if on == leaning then
-			return
-		end
-		leaning = on
-		tag.AnchorPoint = Vector2.new(if on then 1 else 0, 0)
-		tag.Position = if on then UDim2.fromOffset(-6, HEIGHT - 72) else UDim2.fromOffset(92, -22)
-		tag.Size = if on then UDim2.fromOffset(SIDE - 12, 68) else UDim2.fromOffset(TAG, 38)
-		tagText.TextWrapped = on
-		if beside then
-			skip.root.AnchorPoint = if on then Vector2.new(0, 1) else Vector2.new(1, 1)
-			skip.root.Position = if on then UDim2.new(1, 6, 1, 0) else UDim2.new(1, -8, 0, 6)
-		end
-	end
+	local slim, wide = false, 0
+	local usual = skip.root.Size
 	local showing, said = "", ""
 	local function room(new: Facts.Step) -- what the button and the bar leave to the words
 		local right = if new.action and not new.hold then ACT + 14 else 0
-		words.Size = UDim2.new(1, -116 - 22 - right, 1, if new.fills then -56 else -24)
+		local left = if slim then 86 else 116
+		words.Position = UDim2.fromOffset(left, if slim then 10 else 14)
+		words.Size =
+			UDim2.new(1, -left - 22 - right, 1, (if slim then -18 else -24) - (if new.fills then 32 else 0))
+		meter.Position = UDim2.new(0, left, 1, if slim then -8 else -14)
+	end
+	-- The strip has nothing sticking out of it but the way out, and in the yard the kind of building under it.
+	local function shape(on: boolean, across: number): boolean
+		if on == slim and across == wide then
+			return false
+		end
+		slim, wide = on, across
+		root.Size = UDim2.fromOffset(across, if on then SLIM else HEIGHT)
+		shrink.Scale = if on then 0.68 else 1
+		dotRow.Visible = not on
+		-- upright the arrow to the card's button needs the room over its right end, so the way out hangs at the left
+		local left = hanging and View.upright
+		tag.Position = if on
+			then UDim2.fromOffset(12, SLIM - 6)
+			else UDim2.fromOffset(if left then usual.X.Offset + 20 else 92, -22)
+		local out = skip.root
+		out.Parent = if on or hanging then root else layer
+		out.ZIndex = if on or not hanging then 3 else 0
+		out.AnchorPoint = if on
+			then Vector2.new(0, 0.5)
+			elseif left then Vector2.new(0, 1)
+			elseif hanging then Vector2.new(1, 1)
+			else Vector2.zero
+		out.Position = if on
+			then UDim2.new(1, 12, 0.5, 0)
+			elseif left then UDim2.fromOffset(8, 6)
+			elseif hanging then UDim2.new(1, -8, 0, 6)
+			else UDim2.fromOffset(12, measures.ceiling + 14)
+		out.Size = if on then UDim2.fromOffset(WAY, usual.Y.Offset) else usual
+		if step then
+			room(step)
+		end
+		return true
+	end
+	shape(false, width)
+	-- Where the strip goes: its left end, its top and its width.
+	local function strip(spot: Spot, clear: Guide.Box?): (number, number, number)
+		local out = WAY + 12
+		local free = View.width - View.bar - 24 - out -- beside Roblox's buttons
+		local up = spot == "edge" and free >= 430
+		local w = math.min(width, if up then free else View.width - 24 - out)
+		local x = (View.width - w - out) / 2
+		if up then
+			return math.max(View.bar + 12, x), 8, w
+		elseif spot == "edge" then
+			return x, View.top + 8, w
+		end
+		local y = View.height - SLIM - 16
+		if clear and Guide.overlaps({ x = x, y = y - 10, w = w + out, h = SLIM + 26 }, clear) then
+			y = math.max(View.top + 8, clear.y - SLIM - ARROW)
+		end
+		return x, y, w
 	end
 	return {
 		root = root,
@@ -480,7 +526,7 @@ function Lesson.mount(
 			local kind = Facts.kind(new.kind)
 			local tone = Theme.tones[if kind then kind.tone else "honey"]
 			edge.BackgroundColor3 = tone.face
-			tag.Visible = kind ~= nil or new.goal ~= nil
+			tagged = kind ~= nil or new.goal ~= nil
 			if new.goal then
 				tag.BackgroundColor3 = Theme.tones.leaf.lip
 				tagText.Text = `GOAL: {new.goal}`
@@ -520,7 +566,7 @@ function Lesson.mount(
 				else UDim2.new(1, -14, 0.5, 4)
 			own.Size = if new.hold
 				then UDim2.fromOffset(FINISH.X, FINISH.Y)
-				else UDim2.fromOffset(ACT, if compact then 80 else 72)
+				else UDim2.fromOffset(ACT, if compact then 74 else 72)
 			room(new)
 			for i, dot in dots do -- done, now, to come
 				dot.BackgroundColor3 = if i < new.part
@@ -542,15 +588,23 @@ function Lesson.mount(
 			showing = ""
 		end,
 		place = function(spot: Spot, clear: Guide.Box?)
+			local thin = (spot == "edge" or spot == "window") and not row.Visible and not (step and step.hold)
+			tag.Visible = tagged and not (thin and spot == "window")
 			local low = View.height - measures.ground - HEIGHT - 18
-			local x = 0
-			-- a question stands at the top, so that what it asks about can be seen between it and the answers
-			local y = if row.Visible or spot == "top"
-				then TOP + over
-				elseif step and step.hold then View.height * 0.46
-				elseif spot == "bottom" then View.height - HEIGHT - 18
-				else low
-			if clear and not row.Visible and spot ~= "bottom" then
+			local x, y, new = 0, 0, false
+			if thin then
+				local left, top, across = strip(spot, clear)
+				new = shape(true, across)
+				x, y = View.width / 2 - left - across / 2, top
+			else
+				new = shape(false, width)
+				-- a question stands at the top, so that what it asks about can be seen between it and the answers
+				y = if row.Visible or spot == "top"
+					then TOP + over
+					elseif step and step.hold then View.height * 0.46
+					else low
+			end
+			if clear and not row.Visible and not thin then
 				-- beside what it would cover, or over it with room for the arrow; else to the other end
 				local left = (View.width - width) / 2
 				local mine = { x = left, y = y - over, w = width, h = HEIGHT + over + 10 }
@@ -565,16 +619,12 @@ function Lesson.mount(
 						elseif spot == "low" then TOP + over
 						else low
 				end
-			elseif clear and spot == "bottom" then
-				local mine = { x = (View.width - width) / 2, y = y - over, w = width, h = HEIGHT + over }
-				if Guide.overlaps(mine, clear) then -- the thing to press is down there: over the window's title instead
-					y = over + 6
-				end
 			end
-			lean(spot == "bottom" and y > View.height / 2)
-			if not beside then -- over a window it leaves the tabs alone
-				local corner = if spot == "bottom" then 8 else measures.ceiling + 14
-				skip.root.Position = UDim2.fromOffset(12, corner)
+			if new then -- the other form comes in from the nearest edge, not across the view
+				goalX, goal = x, y
+				shift.set(x)
+				slide.set(if y < View.height / 2 then -HEIGHT * 2 else View.height + HEIGHT)
+				slide.to(y)
 			end
 			if math.abs(x - goalX) > 1 then
 				goalX = x
@@ -586,16 +636,21 @@ function Lesson.mount(
 			end
 		end,
 		box = function(): Guide.Box
-			local wing, up = if leaning then SIDE else 0, if leaning then 0 else over
+			local up = if slim then 0 else over
 			return {
-				x = (View.width - width) / 2 - aside - wing,
+				x = (View.width - wide) / 2 - aside,
 				y = at - up,
-				w = width + wing * 2,
-				h = HEIGHT + up + 4,
+				w = wide + (if slim then WAY + 12 else 0),
+				h = (if slim then SLIM else HEIGHT) + up + 4,
 			}
 		end,
 		plate = function(): Guide.Box
-			return { x = (View.width - width) / 2 - aside, y = at + 6, w = width, h = HEIGHT - 12 }
+			return {
+				x = (View.width - wide) / 2 - aside,
+				y = at + 6,
+				w = wide,
+				h = (if slim then SLIM else HEIGHT) - 12,
+			}
 		end,
 		shake = function()
 			bump.kick(3)

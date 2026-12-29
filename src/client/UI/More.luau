@@ -18,6 +18,8 @@ export type Item = {
 	screen: string,
 	free: () -> boolean, -- whether the player has got that far
 	press: () -> (),
+	say: (() -> string)?, -- its word, when that changes
+	guide: string?, -- what lessons call it, if not "menu:" and the screen
 }
 export type Place = {
 	corner: Vector2, -- its top left one
@@ -140,18 +142,18 @@ function More.mount(
 		for i, item in shown do
 			local button, set = HudParts.button({
 				mark = item.mark,
-				text = item.text,
+				text = if item.say then item.say() else item.text,
 				picture = place.look.picture,
 				letters = place.look.letters,
 				den = true,
-			}, { LayoutOrder = i, Parent = grid }, function()
+			}, { Name = item.text, LayoutOrder = i, Parent = grid }, function()
 				more.close()
 				item.press()
 			end)
 			first = first or button
 			setters[item.screen] = set
 			set(waiting[item.screen])
-			Guide.mark("menu:" .. item.screen, button)
+			Guide.mark(item.guide or "menu:" .. item.screen, button)
 		end
 		extra(new)
 		Motion.arrive(new, Vector2.new(-60, 0))
@@ -162,7 +164,7 @@ function More.mount(
 	end
 	-- whoever is sent to one of these is sent to the button first
 	for _, item in items do
-		Guide.behind("menu:" .. item.screen, opener, item.free)
+		Guide.behind(item.guide or "menu:" .. item.screen, opener, item.free)
 	end
 	trove:add(Bridge.open:Connect(more.close))
 	trove:add(Bridge.mode:Connect(more.close))

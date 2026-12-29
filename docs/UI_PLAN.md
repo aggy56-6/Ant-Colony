@@ -10,6 +10,8 @@ A screen names its `style`, `UI/Window` draws the rest.
 
 On phones a window fills the screen and the main screen hides behind it.
 
+On a phone held upright (`View.upright`) every window has the same shape: its header below Roblox's buttons, the content over the whole width, the tabs in a row at the foot, under the thumb (index cards stay on top of their box). What stands side by side elsewhere stands one under the other there, cards go two to a row, dialogs are 600 wide. A new screen needs both: `if View.upright then ... else <the usual>`, and a look at `360x800t` and `375x667t`.
+
 ## Rules
 - Flat colours from `UI/Theme` only. No gradients, gloss, glow, wallpaper, rounded corners. `Ui.round` is for light alone.
 - One cream button on a card or screen: what to do. Everything else is dark; Robux dark red; what leaves or destroys rust. See `Theme.buttons`.
@@ -25,13 +27,17 @@ On phones a window fills the screen and the main screen hides behind it.
 - No boxes in boxes. A name needs no plate and a number no pill.
 
 ## The main screen
-- No bars from edge to edge: each group is a small card of its own (`HudParts.card`, a dark rim round earth or the dark tone of what it is about) and the yard shows between them.
-- Top: wallet, one block of Buy / My Mound / Sell with the goal hanging from it, leaderboard. Left edge: the menus, one column, on a phone two that end over the thumbstick, with the player's rank as the sixth. Right edge: More Land, Auto Sell, Auto Collect on top of each other. Bottom: the goods over the counts (on a phone the goods are beside Sell), tools and buildings, Attack, Run.
+- It stands in the way of the game, so it is small, at the edges and without boxes: a mark on a small plate with a dark edge (`bare` in `HudParts.button`, `HudParts.note`) and outlined words straight on the yard. Slabs are for what one presses all the time: Buy / My Mound / Sell and Attack, only as wide as their words. Only a computer has cards, for the goods, the counts, the leaderboard and the hotbar.
+- What one sees is slim, what one can press is not: 44 real pixels on a phone (`View.touch`, `HudParts.slim`).
+- On its side: Buy / My Mound / Sell in Roblox's row right after its buttons, the wallet at the other end. Under it one line with the goal, as long as its words, and the reason or what comes next in small letters. Left edge: one column of menus that ends over the thumbstick; four fit, so Quests moves behind More when Prestige comes, and the leaderboard is always there. Up to two notes on what runs out beside it. Right edge: goods, More Land, Auto Sell, Auto Collect, one gift. Bottom: tools, buildings and Attack between the thumbs, Run beside the jump button.
+- Upright: the wallet beside Roblox's buttons, the three places in a row of their own, the same columns at the sides. The hotbar and Run stand over the thumbs, Attack between them.
+- A computer has the same with more room: the wallet on the left, the counts at the bottom left.
+- `tests/integration/ui.spec` holds phones to it: no button over the middle, the thumbstick, the jump button or Roblox's buttons.
 - Nothing of ours lies where Roblox has its own buttons: `View.bar` is their width. Roblox says 0 at the very start, so a usual width stands in, and the interface is built anew once the real one is known.
 - A building on the hotbar shows its key, model, rarity, count, name and kind (`Kinds.tag`).
 - What the interface before the redesign told a player, the new one tells too: compare with commit `a915e9f` before dropping anything.
-- `HudParts.measure()` says how far the cards reach (`ceiling`, `ground`); lessons and notices keep clear of that.
-- Over a window the lesson's goal and "Later" stand beside the card, not on the window's tabs. Its blocks have a light outline within a dark one.
+- `HudParts.measure()` says how far all this reaches (`ceiling`, `goal`, `ground`) and `View.dock` where a card over the hotbar ends; lessons and notices keep clear of that.
+- In a window the lesson is a slim strip with the way out beside it, off the title, the first row and the thing to press. Its blocks have a light outline within a dark one.
 
 ## Exceptions the owner asked for
 - The skill tree keeps its own worlds, bright colours and moving backgrounds.

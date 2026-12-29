@@ -99,12 +99,23 @@ local function build(ctx: Window.Context)
 	local large = math.floor(width * LARGE)
 	local trayX = 2 + large + GAP * 2
 	local trayWidth = width * count + GAP * (count - 1) + TRAY * 2
+	-- Upright the cards lie under each other: the picture at the left, the words beside it, and the button after them.
+	local upright = View.upright
+	local bigTall, small = 0, 0
+	if upright then
+		local room = ctx.height - top - GAP - HEAD - TRAY - 14
+		small = math.clamp(math.floor((room - 270) / 3) - GAP, 146, 190)
+		bigTall = math.clamp(room - (small + GAP) * 3 - 8, 220, 330)
+		trayX, trayWidth, width, large = 2, ctx.width - 4, ctx.width - 4 - TRAY * 2, ctx.width - 4
+		tall = HEAD + (small + GAP) * 3 + TRAY
+	end
+	local trayY = if upright then top + bigTall + GAP + 6 else top
 	if shut then
 		goal(ctx)
 	end
 	local tray = Ui.frame({
 		Name = "Tray",
-		Position = UDim2.fromOffset(trayX, top),
+		Position = UDim2.fromOffset(trayX, trayY),
 		Size = UDim2.fromOffset(trayWidth, tall),
 		Parent = ctx.body,
 	}, {
@@ -146,34 +157,59 @@ local function build(ctx: Window.Context)
 		local big = i == 1
 		local width = if big then large else width
 		local height = if big then tall else tall - HEAD - TRAY - 6
+		if upright then
+			height = if big then bigTall else small
+		end
 		local label = Art.label(INKS[game.id] or "Common", {
 			Name = game.id,
 			Position = if big
 				then UDim2.fromOffset(2, top)
+				elseif upright then UDim2.fromOffset(
+					trayX + TRAY,
+					trayY + HEAD + (i - 2) * (small + GAP)
+				)
 				else UDim2.fromOffset(trayX + TRAY + (i - 2) * (width + GAP), top + HEAD),
 			Size = UDim2.fromOffset(width, height),
 			Parent = ctx.body,
 		})
 		local card, ink, inner = label.root, label.ink, width - EDGE * 2
+		local left, art = EDGE, inner -- where the words begin, and the width of the picture
+		local across = inner -- of the button
+		local spot = UDim2.new(0.5, 0, 1, -EDGE)
+		if upright then
+			art = if big then 236 else math.min(height - EDGE * 2, 136)
+			left = EDGE + art + 14
+			inner = width - left - EDGE
+			across = inner
+			spot = UDim2.new(0, left + inner / 2, 1, -EDGE)
+			if not big and not shut then
+				across = 128
+				inner -= across + 12
+				spot = UDim2.new(1, -EDGE - across / 2, 0.5, View.touch / 2)
+			end
+		end
 		local what = if locked and not shut then "Get a queen to play this game!" else game.what
 		local words = math.clamp(Ui.room(what, inner), 50, 72)
-		if TextFit.lines(what, 22, inner * TextFit.WIDE) == 2 then
+		local lines = TextFit.lines(what, 22, inner * TextFit.WIDE)
+		if lines == 2 then
 			what = halves(what)
+		elseif upright and lines == 1 then
+			words = 30
 		end
 		-- name, what one does, the prize, the record, the button; no record before the first run
 		local prize = if big then 44 else 32
 		local below = 46 + words + 8 + prize + (if shut then 0 else 27 + View.touch + 10)
-		local tall = height - EDGE * 2 - below
+		local tall = height - EDGE * 2 - (if upright then 0 else below)
 		local text = if big then 30 else 22
-		local print = Art.print(INKS[game.id] or "Common", inner, tall, math.floor(tall * 0.2), {
+		local print = Art.print(INKS[game.id] or "Common", art, tall, math.floor(tall * 0.2), {
 			Position = UDim2.fromOffset(EDGE, EDGE),
 			ZIndex = 2,
 			Parent = card,
 		})
-		local side = math.min(inner, tall)
+		local side = math.min(art, tall)
 		GamePicture.view(game.id, {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0, EDGE + tall - 2),
+			Position = UDim2.fromOffset(EDGE + art / 2, EDGE + tall - 2),
 			Size = UDim2.fromOffset(side, side),
 			ZIndex = 3,
 			Parent = card,
@@ -182,7 +218,7 @@ local function build(ctx: Window.Context)
 			local ribbon = Ui.frame({
 				Name = "Ribbon",
 				Position = UDim2.fromOffset(EDGE - 8, EDGE + 8),
-				Size = UDim2.fromOffset(math.min(inner, 232), 38),
+				Size = UDim2.fromOffset(math.min(art, 232), 38),
 				ZIndex = 5,
 				Parent = card,
 			}, { Ui.slab(Theme.labelRed, 5) })
@@ -196,13 +232,17 @@ local function build(ctx: Window.Context)
 			})
 		end
 		local y = EDGE + tall + 9
+		if upright then -- in the middle of what the button leaves
+			local used = if big then below else below - (if shut then 0 else View.touch + 10)
+			y = math.max(EDGE - 2, math.floor((height - used) / 2))
+		end
 		Art.name(game.name, 29, inner, ink, label.tint, {
-			Position = UDim2.fromOffset(EDGE, y),
+			Position = UDim2.fromOffset(left, y),
 			Parent = card,
 		})
 		Ui.fit(what, 22, {
 			Name = "What",
-			Position = UDim2.fromOffset(EDGE, y + 38),
+			Position = UDim2.fromOffset(left, y + 38),
 			Size = UDim2.fromOffset(inner, words),
 			TextColor3 = if locked and not shut then Theme.labelRed else Theme.ink,
 			TextYAlignment = Enum.TextYAlignment.Top,
@@ -211,19 +251,19 @@ local function build(ctx: Window.Context)
 		})
 		y += 40 + words
 		Art.rule(ink, {
-			Position = UDim2.fromOffset(EDGE, y),
+			Position = UDim2.fromOffset(left, y),
 			Size = UDim2.fromOffset(inner, 2),
 			Parent = card,
 		})
 		local amber = game.reward == "amber"
 		Icons.at(if amber then "amber" else "gift", prize - 4, {
-			Position = UDim2.fromOffset(EDGE, y + 5),
+			Position = UDim2.fromOffset(left, y + 5),
 			ZIndex = 4,
 			Parent = card,
 		})
 		Ui.fit(if amber then `Up to {Trial.amber(1000, 1)} Amber` else "Spin for a prize", text, {
 			Name = "Prize",
-			Position = UDim2.fromOffset(EDGE + prize + 4, y + 5),
+			Position = UDim2.fromOffset(left + prize + 4, y + 5),
 			Size = UDim2.fromOffset(inner - prize - 4, prize - 4),
 			TextColor3 = ink,
 			ZIndex = 4,
@@ -235,7 +275,7 @@ local function build(ctx: Window.Context)
 				else State.me.minigames.best[game.id] or 0
 			Ui.fit(if best > 0 then `Your best: {Format.commas(best)}` else "New for you!", 20, {
 				Name = "Best",
-				Position = UDim2.fromOffset(EDGE, y + prize + 2),
+				Position = UDim2.fromOffset(left, y + prize + 2),
 				Size = UDim2.fromOffset(inner, 25),
 				TextColor3 = Theme.labelRed,
 				ZIndex = 4,
@@ -257,8 +297,8 @@ local function build(ctx: Window.Context)
 			local way = Ui.button(if none then "Queens only" else "Get a queen", INKS[game.id] or "print", {
 				Name = "Glint",
 				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, -EDGE),
-				Size = UDim2.fromOffset(inner, View.touch),
+				Position = spot,
+				Size = UDim2.fromOffset(across, View.touch),
 				TextSize = 28,
 				ZIndex = 5,
 				Parent = card,
@@ -274,8 +314,8 @@ local function build(ctx: Window.Context)
 		button = Ui.button("Play", INKS[game.id] or "print", {
 			Name = "Glint",
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -EDGE),
-			Size = UDim2.fromOffset(inner, View.touch),
+			Position = spot,
+			Size = UDim2.fromOffset(across, View.touch),
 			TextSize = 32,
 			ZIndex = 5,
 			Parent = card,

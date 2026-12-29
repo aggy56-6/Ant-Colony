@@ -29,13 +29,56 @@ local OFTEN = { -- shown to everybody, or full of their own words
 	"^shop_codes",
 }
 
+local UPRIGHT = { 375, 667, true } -- a phone held upright: 640 virtual pixels wide, and the shortest there is
+local WINDOWS = { -- what fills all of it, with everything at its longest
+	"^shop$",
+	"^shop_codes",
+	"^live_shop_passes",
+	"^sell",
+	"^all_craft",
+	"^all_quests",
+	"^all_index",
+	"^all_settings",
+	"^all_premium",
+	"^all_research",
+	"^all_queens",
+	"^all_armies",
+	"^all_land",
+	"^all_spells",
+	"^all_allies",
+	"^supercolony$",
+	"^supercolony_[fmpqw]",
+	"^prestige$",
+	"^prestige_[lm]",
+	"^prestige_roadmap",
+	"^daily",
+	"^gifts$",
+	"^gifts_ready",
+	"^games_menu",
+	"^trial_play",
+	"^trial_wave",
+	"^trial_cards",
+	"^trial_pause",
+}
+
+local MAIN = { -- the main screen upright, alone and under tips, lessons and dialogs
+	"hud$",
+	"^hud_protected",
+	"^hud_gift",
+	"^trial_door",
+	"^tip_",
+	"^tutorial_",
+}
+
 local LARGE = { 1920, 1080, false } -- a computer: letters may not shrink below 14 pixels there
 
 local judged = {} -- every pattern below
 local function check(patterns, size)
 	size = size or PHONE
-	for _, pattern in patterns do
-		table.insert(judged, pattern)
+	if size ~= UPRIGHT then -- `rest` still looks at the usual layout of those
+		for _, pattern in patterns do
+			table.insert(judged, pattern)
+		end
 	end
 	return function(t)
 		local wrong, n = {}, 0
@@ -68,7 +111,7 @@ local function check(patterns, size)
 	end
 end
 
--- What the others leave out: dialogs, results, boards and signs. Only colours are judged there.
+-- What the others leave out: dialogs, results, boards and signs. Only colours are judged there, and whether a finger can press.
 local function rest(t)
 	local wrong = {}
 	for _, shot in shots.list do
@@ -77,12 +120,16 @@ local function rest(t)
 			seen = seen or shot[1]:find(pattern) ~= nil
 		end
 		for _, f in if seen then {} else readings(shot, PHONE) do
-			if f.kind == "faint" then
+			if f.kind == "faint" or f.kind == "deaf" then
 				table.insert(wrong, `"{f.text}" ({f.much}) at {f.path} on the screen "{shot[1]}"`)
 			end
 		end
 	end
-	t.eq(table.concat(wrong, "\n  "), "", "too close in colour to what is behind it")
+	t.eq(
+		table.concat(wrong, "\n  "),
+		"",
+		"too close in colour to what is behind it, or a button with something Active in it"
+	)
 end
 
 return {
@@ -142,5 +189,7 @@ return {
 		"^well_card",
 		"^gift_notice",
 	}, LARGE),
+	["the windows on a phone held upright"] = check(WINDOWS, UPRIGHT),
+	["the main screen, tips and lessons on a phone held upright"] = check(MAIN, UPRIGHT),
 	["the screens as they are most of the time"] = check(OFTEN),
 }

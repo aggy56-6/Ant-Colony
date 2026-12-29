@@ -73,8 +73,9 @@ function MutationTable.explain(layer: Instance): () -> ()
 		{ "clock", `Free once it is built. {Facts.poolPace(POOL)}` },
 		{ "yes", Facts.POOL_KEEPS },
 	}
-	local tall = if View.compact then 50 else 40
-	local width = if View.compact then 720 else 640
+	local upright = View.upright
+	local tall = if upright then 60 elseif View.compact then 50 else 40
+	local width = if upright then 600 elseif View.compact then 720 else 640
 	local top = 12
 	local height = top + #lines * (tall + 6) + MutationTable.height() + 8
 	local body, footer, close, ink =

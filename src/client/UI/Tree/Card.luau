@@ -39,14 +39,21 @@ export type Card = {
 local PAD = 12
 
 local Card = {}
-function Card.new(parent: Instance, branch: string, jump: (string) -> (), close: () -> ()): Card
+-- With `across` it lies over the foot of the tree, that wide, instead of at its right.
+function Card.new(
+	parent: Instance,
+	branch: string,
+	jump: (string) -> (),
+	close: () -> (),
+	across: number?
+): Card
 	local world = Worlds.list[branch]
-	local width = if View.compact then 350 else 300
+	local width = across or (if View.compact then 350 else 300)
 	local root = Ui.frame({
 		Name = "Card",
 		Active = true,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 12),
+		AnchorPoint = if across then Vector2.new(0, 1) else Vector2.new(1, 0),
+		Position = if across then UDim2.new(0, 12, 1, -12) else UDim2.new(1, -12, 0, 12),
 		BackgroundColor3 = world.tone.lip:Lerp(world.deep, 0.5),
 		Visible = false,
 		ZIndex = 6,
@@ -133,7 +140,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		y = hero + 10
 
 		local desc = if rare then `{def.desc} ({rare.rarity})` else def.desc
-		local lines = if #desc > 26 then 2 else 1
+		local lines = if #desc > (if across then 48 else 26) then 2 else 1
 		local size = if View.compact then 27 else 24
 		Ui.body(desc, size, {
 			Position = UDim2.fromOffset(PAD + 4, y),
@@ -303,7 +310,7 @@ function Card.new(parent: Instance, branch: string, jump: (string) -> (), close:
 		root.Visible = id ~= nil
 		card.refresh()
 		if fresh then
-			Motion.arrive(root, Vector2.new(70, 0))
+			Motion.arrive(root, if across then Vector2.new(0, 70) else Vector2.new(70, 0))
 		end
 	end
 	return card

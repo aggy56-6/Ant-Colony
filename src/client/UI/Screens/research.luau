@@ -34,14 +34,18 @@ local function build(ctx: Window.Context)
 
 	local overlays: { GuiObject } = {}
 	local world = Worlds.list[ctx.tab]
+	local upright = View.upright
 	local nest: Nest.Nest
 	local card: Card.Card
+	local function low(): number -- what the card covers at the foot
+		return if upright and card.root.Visible then card.root.Size.Y.Offset + 12 else 0
+	end
 	local chosen: string? = start
 	local function choose(id: string?)
 		chosen = id
 		nest.select(id)
-		nest.canvas.inset(if id then card.width + 12 else 0)
 		card.show(id)
+		nest.canvas.inset(if id and not upright then card.width + 12 else 0, low())
 		if id then
 			nest.look(id)
 			card.focus()
@@ -62,12 +66,16 @@ local function build(ctx: Window.Context)
 		if held and button and UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
 			GuiService.SelectedObject = button
 		end
-	end)
+	end, if upright then width - 24 else nil)
+	if upright then -- so the nest knows how tall it is
+		card.show(start)
+	end
 	nest = Nest.new({
 		parent = stage,
 		width = width,
 		height = height,
-		inset = card.width + 12,
+		inset = if upright then 0 else card.width + 12,
+		low = low(),
 		trove = ctx.trove,
 		later = ctx.later,
 		branch = ctx.tab,
@@ -104,7 +112,7 @@ local function build(ctx: Window.Context)
 
 	local controls = Controls.new(stage, nest.canvas, function()
 		nest.home()
-	end, false, world.tone.lip)
+	end, upright, world.tone.lip)
 
 	local line = Line.new(stage, ctx.tab, View.touch + 20, visit)
 	overlays = { card.root, controls, line.strip, line.busy }
@@ -115,6 +123,11 @@ local function build(ctx: Window.Context)
 		nest.refresh()
 		card.refresh()
 		line.refresh()
+		if upright then -- the learning at the left, these at the right
+			controls.AnchorPoint = Vector2.new(1, 0)
+			controls.Position = UDim2.new(1, -12, 0, Line.top(line.strip))
+			nest.canvas.inset(0, low())
+		end
 	end
 	ctx.observe("me.research", refresh)
 	ctx.observe("me.derived.researchSlots", refresh)

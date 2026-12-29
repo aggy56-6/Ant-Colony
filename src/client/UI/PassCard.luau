@@ -20,7 +20,7 @@ local PassCard = {}
 function PassCard.show(layer: Frame, pass: Shop.Pass, text: string, see: () -> (), refuse: () -> ()): () -> ()
 	local compact = View.compact
 	local tall = if compact then View.touch + 34 else 104
-	local wide = if compact then 680 else 640
+	local wide = if View.upright then View.width - 24 elseif compact then 680 else 640
 	local side = if compact then View.touch else 44
 	local pop: any = Instance.new("UIScale")
 	local words = tall + 6

@@ -6,6 +6,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Game = require(Shared.Config.Game)
@@ -35,12 +36,17 @@ local SPREAD = 12 -- studs around a place that soldiers there may stand
 local CLOSE = 22 -- studs at which enemies on the way mean a fight
 local LAST = 2.5 -- seconds the last line stays
 local MOST_ARMIES = 4
+-- The first army of all runs to a camp close by. The view goes there ahead of it, so that the fight is seen whole, in the
+-- middle of what the card at the top and the buttons at the bottom leave.
+local AHEAD, THERE = 90, 40 -- studs from the camp where the view begins to turn to it, and has arrived
+local CENTRE = 0.47 -- how far down the screen that middle is
 
 local WatchController = {}
 type Unit = UnitRenderer.Unit
 type Group = { members: { Unit }, middle: Vector3, away: boolean }
 type Watch = { army: string, at: () -> Vector3 }
 local watching: Watch? = nil
+local fighting = false
 
 local function plot(): CFrame?
 	local slot = Facts.slotOf(State.world, tostring((Players.LocalPlayer :: Player).UserId))
@@ -167,6 +173,8 @@ local function news(key: string, g: Group): string
 	local land = if target and there then State.world.territories[target.id] else nil
 	local foes =
 		enemies(if there and target then target.position else g.middle, if there then radius else CLOSE)
+	-- between two bugs of the same place it is still that fight
+	fighting = g.away and (foes > 0 or there and fighting)
 	if foes > 0 and g.away then
 		local wild = land ~= nil and land.owner == nil and def ~= nil and def.kind ~= "Home"
 		return `Fighting! {if wild then some(foes, "bug", "bugs") else some(foes, "enemy", "enemies")} left`
@@ -186,6 +194,24 @@ end
 
 local function leave()
 	Bridge.cancel:Fire()
+end
+
+-- What the middle of the view is on, for soldiers there.
+local function framed(key: string, soldiers: Vector3): Vector3
+	if not Calm.learning() then
+		return soldiers
+	end
+	local target = goal(key)
+	local at = soldiers
+	if target then
+		local camp = flat(target.position)
+		local far = (camp - soldiers).Magnitude
+		at = soldiers:Lerp(camp, math.clamp((AHEAD - far) / (AHEAD - THERE), 0, 1))
+	end
+	local camera = Workspace.CurrentCamera :: Camera
+	local up = flat(camera.CFrame.UpVector)
+	local open = 2 * math.tan(math.rad(camera.FieldOfView) / 2) * (CameraController.zoom() or FIRST)
+	return if up.Magnitude > 0.1 then at - up.Unit * (0.5 - CENTRE) * open else at
 end
 
 -- A single queen casts at once; of several the player picks one in the window they know, over the view.
@@ -243,8 +269,8 @@ function WatchController.watch(wanted: string?, zoom: number?)
 			return middle
 		end,
 	}
-	watching = mine
-	CameraController.eagle(middle, zoom or (if Calm.learning() then FIRST else START))
+	watching, fighting = mine, false
+	CameraController.eagle(framed(key, middle), zoom or (if Calm.learning() then FIRST else START))
 	GuiService.SelectedObject = nil :: any -- the button that was pressed is gone, or a gamepad would go on in it
 	s.trove:add(function()
 		if watching == mine then
@@ -385,7 +411,7 @@ function WatchController.watch(wanted: string?, zoom: number?)
 		if n > 0 then
 			middle = middle:Lerp(sum / n, 1 - math.exp(-EASE * dt))
 		end
-		CameraController.follow(middle)
+		CameraController.follow(framed(key, middle))
 	end
 	local function bind(name: string, run: () -> (), ...: Enum.KeyCode)
 		ContextActionService:BindActionAtPriority(name, function(_name, state)
@@ -408,6 +434,11 @@ function WatchController.watch(wanted: string?, zoom: number?)
 		Bridge.sound:Fire("travel")
 		Bridge.did:Fire("watch", key)
 	end
+end
+
+-- Whether the soldiers one watches are in a fight.
+function WatchController.fighting(): boolean
+	return watching ~= nil and fighting
 end
 
 -- For a spell that is about to take the view: where the army is, and how to come back to it. Nil when nobody watches.

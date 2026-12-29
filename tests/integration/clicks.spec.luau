@@ -5,7 +5,7 @@ local Pointer = require("../support/pointer")
 
 local V2, Enum = roblox.Vector2, roblox.Enum
 local CLIENT = "StarterPlayer/StarterPlayerScripts/Client/"
-local SIZES = { V2.new(1366, 768), V2.new(812, 375) }
+local SIZES = { V2.new(1366, 768), V2.new(812, 375), V2.new(375, 667) }
 
 local function boot(viewport)
 	local h = Harness.new({ viewport = viewport })
@@ -53,6 +53,7 @@ return {
 	["an empty spot in a window never closes it, one beside it does"] = function(t)
 		for _, size in SIZES do
 			local w = boot(size)
+			local whole = size.Y > size.X -- on an upright phone nothing is beside a window: its X closes it
 			for _, module in w.h:service("StarterPlayer").StarterPlayerScripts.Client.UI.Screens:GetChildren() do
 				local name = module.Name
 				local tabs = w.client("UI/Screens/" .. name).tabs or { {} }
@@ -73,7 +74,7 @@ return {
 					for i, at in { empty[1], empty[#empty // 2] } do
 						pointer.press(at)
 						t.ok(panel.Parent and panel.Name == "Panel", what .. ": a click inside closed it")
-						if i == 1 and tab == tabs[1] then
+						if i == 1 and tab == tabs[1] and not whole then
 							pointer.press(at, beside)
 							pointer.press(beside, at)
 							t.ok(
@@ -83,10 +84,16 @@ return {
 						end
 					end
 				end
-				local beside = V2.new(4, size.Y - 4)
-				t.eq(Pointer.new(w.h, w.player).press(beside).Name, "Shade", name)
+				local pointer = Pointer.new(w.h, w.player)
+				if whole then
+					local close = w.windows.Panel:FindFirstChild("Close", true)
+					local out = close.AbsolutePosition + close.AbsoluteSize / 2
+					t.eq(pointer.press(out).Name, "Close", name)
+				else
+					t.eq(pointer.press(V2.new(4, size.Y - 4)).Name, "Shade", name)
+				end
 				w.h:advance(0.5)
-				t.eq(w.windows:FindFirstChild("Panel"), nil, name .. ": a click beside it closes it")
+				t.eq(w.windows:FindFirstChild("Panel"), nil, name .. ": closed")
 			end
 			w.h:assertClean()
 		end

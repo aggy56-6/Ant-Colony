@@ -30,7 +30,8 @@ return function(ctx: Window.Context)
 		Size = UDim2.new(1, 0, 1, -View.touch - 12),
 		Parent = ctx.body,
 	}, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
-	local rowHeight = View.touch + 26
+	local upright = View.upright -- the strength it asks for has a line of its own
+	local rowHeight = View.touch + (if upright then 38 else 26)
 
 	local function note(order: number, text: string)
 		Art.section(text, nil, {
@@ -52,7 +53,7 @@ return function(ctx: Window.Context)
 		Ui.button(text, if s.open then "leaf" else "dew", {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(166, View.touch),
+			Size = UDim2.fromOffset(if upright then 146 else 166, View.touch),
 			Parent = card,
 		}, function(button)
 			Actions.send(button, function(how: any)
@@ -69,7 +70,10 @@ return function(ctx: Window.Context)
 	local function row(order: number, s: Types.SupercolonySummary, place: number?)
 		local textLeft = rowHeight + (if place then 62 else 6)
 		local detail = `{s.members} / {s.size} members`
-		if s.minStrength > 0 then
+		local yours, belongs = State.me.supercolony.id == s.id, State.me.supercolony.id ~= nil
+		local taken = if not upright then 196 elseif yours then 100 elseif belongs then 14 else 170
+		local lift = if upright and s.minStrength > 0 then 16 else 0
+		if s.minStrength > 0 and not upright then
 			detail ..= `, strength {Format.short(s.minStrength)}`
 		end
 		local card = Art.row(
@@ -80,15 +84,23 @@ return function(ctx: Window.Context)
 			{ LayoutOrder = order, Parent = listing },
 			{
 				Ui.fit(`[{s.tag}] {s.name}`, 28, {
-					Position = UDim2.new(0, textLeft, 0.5, -34),
-					Size = UDim2.new(1, -textLeft - 196, 0, 32),
+					Position = UDim2.new(0, textLeft, 0.5, -34 - lift),
+					Size = UDim2.new(1, -textLeft - taken, 0, 32),
 				}) :: GuiObject,
 				Common.tally(s.trophies, detail, {
-					Position = UDim2.new(0, textLeft, 0.5, 2),
-					Size = UDim2.new(1, -textLeft - 196, 0, 25),
+					Position = UDim2.new(0, textLeft, 0.5, 2 - lift),
+					Size = UDim2.new(1, -textLeft - taken, 0, 25),
 				}),
 			}
 		)
+		if lift > 0 then
+			Ui.fit(`Needs strength {Format.short(s.minStrength)}`, 21, {
+				Position = UDim2.new(0, textLeft, 0.5, 16),
+				Size = UDim2.new(1, -textLeft - taken, 0, 25),
+				TextColor3 = Theme.textDim,
+				Parent = card,
+			})
+		end
 		if place then
 			Ui.fit(tostring(place), 34, {
 				AnchorPoint = Vector2.new(0, 0.5),
@@ -103,7 +115,7 @@ return function(ctx: Window.Context)
 			Ui.fit("Yours", 24, {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -20, 0.5, 0),
-				Size = UDim2.fromOffset(150, 28),
+				Size = UDim2.fromOffset(if upright then 76 else 150, 28),
 				TextXAlignment = Enum.TextXAlignment.Right,
 				TextColor3 = Theme.good,
 				Parent = card,

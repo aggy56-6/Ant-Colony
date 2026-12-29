@@ -15,6 +15,7 @@ local SHORTEST = 3 -- seconds: the ant has to reach the light
 local LONGEST = 40 -- past this the game is shown whatever happened
 local SLOW = 12 -- from when on it says that it takes a little longer
 local FADE = 0.6
+local SLIM = 1.3 -- a screen this much taller than wide gets the upright layout
 local PATIENCE = 1.5 -- seconds it waits, in the dark, for the server to say which visit this is
 local rgb = Color3.fromRGB
 local INK = rgb(20, 14, 18)
@@ -529,8 +530,8 @@ local function glow(x: number, y: number, radii: { number }, shades: { Color3 })
 		)
 	end
 end
--- A scene is drawn once, counting from the middle of the screen, and returns what moves it.
-type March = (progress: number, clock: number) -> ()
+-- A scene is drawn once, counting from the middle of the screen, and returns what moves it and says where the ant is.
+type March = (progress: number, clock: number) -> number
 local scenes: { [string]: () -> March } = {}
 
 -- Daylight comes in at the right, the earth lets a tunnel through.
@@ -604,6 +605,7 @@ function scenes.Tunnel(): March
 	earth(OVER, false, wall, 2)
 	earth(FLOOR, true, INK, 6)
 	earth(ROOF, false, INK, 6)
+	block(layer, -60, -1500, 340, 2000, INK, 6) -- a wedge the roof leaves open, high enough that only upright screens see it
 	strand(-560, -60, 1.4, 0.12, 110, 12, INK, 6, 6)
 	strand(-520, -60, 1.5, -0.14, 70, 8, INK, 6, 6)
 	strand(-60, -90, 1.2, 0.2, 80, 12, INK, 6, 6)
@@ -616,10 +618,12 @@ function scenes.Tunnel(): March
 		table.insert(file, makeAnt(0.34, wall, 3, wall))
 	end
 	return function(progress: number, clock: number)
-		put(big, -500 + 1060 * progress, near, clock)
+		local x = -500 + 1060 * progress
+		put(big, x, near, clock)
 		for i, a in file do
 			put(a, 380 + 330 * progress + i * 130, distant, clock)
 		end
+		return x
 	end
 end
 
@@ -660,10 +664,12 @@ function scenes.Moonlight(): March
 		table.insert(file, makeAnt(0.32, mist, 3, mist, if i == 2 then LEAF else nil))
 	end
 	return function(progress: number, clock: number)
-		put(big, -540 + 800 * progress, near, clock)
+		local x = -540 + 800 * progress
+		put(big, x, near, clock)
 		for i, a in file do
 			put(a, 210 + 330 * progress + i * 120, distant, clock)
 		end
+		return x
 	end
 end
 
@@ -675,6 +681,7 @@ local progress = 0
 local returning = false
 local march: March? = nil
 local uncovered = 0
+local ant = 0 -- where it is in the scene
 local function step()
 	local t = os.clock() - started
 	local ready = player:GetAttribute("ClientReady") == true
@@ -685,13 +692,25 @@ local function step()
 		safe = gui.AbsoluteSize
 	end
 	local aside = room.AbsolutePosition + safe / 2 - gui.AbsolutePosition - gui.AbsoluteSize / 2
-	layer.Position = UDim2.new(0.5, aside.X, 0.5, aside.Y)
+	local middle = UDim2.new(0.5, aside.X, 0.5, aside.Y)
 	local swell = if leaving and not still
 		then 1 + 0.12 * math.min(1, (os.clock() - leaving) / FADE) ^ 2
 		else 1
-	local size = math.min(safe.X / 1560, safe.Y / 860)
-	scale.Scale, titleScale.Scale = size * swell, size * swell * 0.88
-	title.Position = layer.Position + UDim2.fromOffset(-436 * size * swell, -250 * size * swell)
+	local upright = safe.Y > safe.X * SLIM
+	if upright then -- the name over the picture, and the picture goes along with the ant
+		local size = safe.X / 720
+		scale.Scale, titleScale.Scale = size * swell, safe.X / 780 * swell
+		local low = safe.Y * 0.08
+		layer.Position = middle + UDim2.fromOffset(-ant * size * swell, low)
+		title.Position = middle - UDim2.fromOffset(0, safe.Y * 0.2 * swell)
+		status.Position = UDim2.new(0.5, ant - 310, 0.5, (safe.Y / 2 - low) / size - 90)
+	else
+		local size = math.min(safe.X / 1560, safe.Y / 860)
+		scale.Scale, titleScale.Scale = size * swell, size * swell * 0.88
+		layer.Position = middle
+		title.Position = middle + UDim2.fromOffset(-436 * size * swell, -250 * size * swell)
+		status.Position = UDim2.new(0.5, -700, 0.5, 385)
+	end
 
 	-- as far as the time says, but never full before the game is there
 	local far = math.min(1, t / SHORTEST)
@@ -705,7 +724,7 @@ local function step()
 		uncovered = t
 	end
 	if march then
-		march(progress, if still then 0 else t)
+		ant = march(progress, if still then 0 else t)
 		cover.BackgroundTransparency = math.min(1, (t - uncovered) / 0.3)
 	end
 	-- who leaves early still sees the name full
@@ -718,7 +737,9 @@ local function step()
 end
 step()
 local loop = RunService.RenderStepped:Connect(step)
-local playerGui = player:WaitForChild("PlayerGui")
+local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
+-- Phones may be held either way. StarterGui says so too, but this also reaches a place that was published without it.
+playerGui.ScreenOrientation = Enum.ScreenOrientation.Sensor
 room.Parent, gui.Parent = playerGui, playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 

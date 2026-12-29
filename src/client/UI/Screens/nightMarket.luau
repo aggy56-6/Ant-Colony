@@ -27,10 +27,17 @@ local function build(ctx: Window.Context)
 				else Game.NIGHT_MARKET_CLOSED)
 	end)
 	-- Every power is a sentence, and it has to be readable on a phone too.
-	local columns = if View.compact then 3 else 4
+	local upright = View.upright
+	local columns = if upright then 2 elseif View.compact then 3 else 4
+	local top = if upright then Cards.LINE + 8 else 0
 	local cell = Cards.width(ctx.width - 4, columns)
 	local height = if View.compact then ctx.height - 14 else math.min(ctx.height - 14, 470)
+	if upright then -- two rows, or as much of the second as there is room for
+		height = math.clamp(math.floor((ctx.height - top - Cards.gap - 14) / 2), 450, 560)
+	end
 	local grid = Ui.scroll({
+		Position = UDim2.fromOffset(0, top),
+		Size = UDim2.new(1, 0, 1, -top),
 		Parent = ctx.body,
 	}, { Ui.grid(UDim2.fromOffset(cell, height), Cards.gap), Ui.pad(0, 0, 6, 0) })
 	local closed = Art.empty(

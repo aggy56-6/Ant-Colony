@@ -106,7 +106,10 @@ local function world(x: number, y: number, z: number): Vector3
 end
 
 function View.camera(focus: Vector3): CFrame
-	return CFrame.lookAt(focus + LOOK, focus)
+	local screen = (Workspace.CurrentCamera :: Camera).ViewportSize
+	-- higher up on an upright screen: it shows so little to the sides that enemies would come out of nowhere
+	local far = math.clamp(screen.Y / math.max(1, screen.X), 1, 1.6)
+	return CFrame.lookAt(focus + LOOK * far, focus)
 end
 
 function View.new(colour: Color3, entry: Logic.Entry): View

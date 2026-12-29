@@ -37,6 +37,7 @@ export type Options = {
 	width: number,
 	height: number,
 	inset: number, -- pixels at the right that the card covers to begin with
+	low: number?, -- and at the foot
 	trove: Trove.Trove,
 	later: (() -> ()) -> (),
 	branch: string,
@@ -445,7 +446,7 @@ function Nest.new(o: Options): Nest
 		return if c then c.button else nil
 	end
 
-	canvas.inset(o.inset)
+	canvas.inset(o.inset, o.low)
 	local at = Layout.places[o.start]
 	if not Motion.still() then
 		growing = 0

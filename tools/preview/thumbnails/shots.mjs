@@ -3,6 +3,13 @@
 // shift: moves the picture without turning the camera, in frames (0.3 = the middle lands 30 % further left).
 const BLUE = ["#1f8dff", "#7fd0ff", "#d8f3ff"], INK = "#160d12";
 export const shots = {
+  // round 8: the swarm
+  stampede: { set: "stampede", eye: [0, 34, -92], look: [0, 21, 0], fov: 42, span: 100, sun: [.5, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.08,
+    outline: { hero: [.14, INK], army: [.1, INK], giants: [.18, INK], fliers: [.12, INK] }, rim: { "*": ["#fff0b0", .6] }, cut: ["ground", "giants", "army", "fliers", "hero"] },
+  clash: { set: "clash", eye: [0, 40, -92], look: [0, 14, 10], fov: 41, span: 90, sun: [.3, 1, -.8], sky: BLUE, sat: 1.2, exposure: 1.06,
+    outline: { lead: [.15, INK], flung: [.1, INK], army: [.09, INK] }, rim: { "*": ["#fff0b0", .6] }, cut: ["ground", "army", "flung", "lead"], fog: ["#cfeefa", 190, 600] },
+  pour: { set: "pour", eye: [0, 25, -96], look: [0, 22, 0], shift: [-.14, 0], fov: 38, span: 90, sun: [.6, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.08,
+    outline: { hero: [.14, INK], army: [.09, INK], hill: [.2, INK] }, rim: { "*": ["#fff0b0", .6] }, cut: ["ground", "hill", "army", "hero"] },
   // icons, round 1: put together by icons.mjs
   facepoor: { set: "facepoor", shift: [0, .045], eye: [0, 2, -9.2], look: [0, 2.35, -1], fov: 27, span: 8, sun: [.5, 1, -.9], sky: BLUE, sat: 1.1, rim: { "*": ["#cfe4ff", .6] }, outline: { hero: [.05, INK] }, cut: ["hero"], size: [1024, 1024] },
   facerich: { set: "facerich", shift: [0, .045], eye: [0, 2, -9.2], look: [0, 2.35, -1], fov: 27, span: 8, sun: [.5, 1, -.9], sky: BLUE, sat: 1.3, exposure: 1.08, rim: { "*": ["#fff0a0", 1] }, outline: { hero: [.05, INK] }, cut: ["hero"], size: [1024, 1024] },

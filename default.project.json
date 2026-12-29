@@ -11,6 +11,9 @@
     "ServerScriptService": {
       "Server": { "$path": "src/server" }
     },
+    "StarterGui": {
+      "$properties": { "ScreenOrientation": "Sensor" }
+    },
     "StarterPlayer": {
       "$properties": {
         "CameraMaxZoomDistance": 160,

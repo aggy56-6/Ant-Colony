@@ -1825,6 +1825,220 @@ return function(h, env, set)
 				{ state = { moving = 1, gait = i * 0.37, alert = 1 } }
 			)
 		end
+	elseif set == "stampede" then
+		-- round 8: every kind of fighter there is, running at the camera: small ones in front, giants behind, fliers above
+		lawn(rgb(112, 190, 62))
+		local function one(name, key, scale, x, y, z, o)
+			local turn = -x * 0.006
+			o = o or {}
+			o.state = o.state or { moving = 1, gait = (x * 0.137 + z * 0.071) % 1, alert = 1, fly = o.fly }
+			o.brow, o.browUp = o.brow or 0.36, o.browUp or 0.7
+			o.eye, o.big, o.turn = o.eye or 1.6, o.big or 1.3, o.turn or 0.7
+			o.aim = o.aim or V(x * 0.5, y + 10, -100)
+			ant(name, key, o.color or RED, scale, C(x, y, z) * A(o.pitch or 0, turn, 0), o)
+		end
+		local front = {
+			-- key, scale, x, z, mouth, colour
+			{ "spitter", 3.9, 33, -16, "grin", GREEN },
+			{ "bullet", 3.7, 19, -20, "grit", RED },
+			{ "soldier", 4.8, 0, -25, "grin", RED },
+			{ "velvet", 3.7, -19, -20, "grit", RED },
+			{ "medic", 3.9, -33, -16, "grin", BLUE },
+		}
+		for _, f in front do
+			one(
+				"hero",
+				f[1],
+				f[2],
+				f[3],
+				if f[3] == 0 then 2.5 else 0,
+				f[4],
+				{ mouth = f[5], color = f[6], part = 0.3, chin = 0.2 }
+			)
+		end
+		local crowd = {
+			{ "ant", 3, RED },
+			{ "drummer", 3, GOLD },
+			{ "beetle", 2.7, BLUE },
+			{ "soldier", 3, RED },
+			{ "ladybird", 2.7, RED },
+			{ "spitter", 3, GREEN },
+			{ "cricket", 2.6, GREEN },
+			{ "bullet", 2.8, RED },
+			{ "weevil", 2.7, PURPLE },
+			{ "medic", 3, BLUE },
+			{ "bombardier", 2.7, GOLD },
+			{ "velvet", 2.7, RED },
+			{ "termite", 2.9, GOLD },
+		}
+		for row = 0, 19 do
+			for i = -7 - row, 7 + row do
+				local x = i * 8.6 + (row % 2) * 4.3 + rng:NextNumber(-0.7, 0.7)
+				local c = crowd[(i * 5 + row * 3) % #crowd + 1]
+				one(
+					"army",
+					c[1],
+					c[2],
+					x,
+					0,
+					row * 11 + math.max(0, row - 9) * 7,
+					{ color = c[3], lod = if row > 6 then 3 else 1 }
+				)
+			end
+		end
+		local giants = {
+			{ "stag", 9, 60, 62, 8 },
+			{ "mantis", 7.5, 31, 66, 1 },
+			{ "centipede", 9, 0, 74, 3 },
+			{ "hercules", 8.5, -32, 64, 8 },
+			{ "spider", 8, -63, 62, 8 },
+		}
+		for _, b in giants do
+			one(
+				"giants",
+				b[1],
+				b[2],
+				b[3],
+				b[5],
+				b[4],
+				{ eye = 1.45, big = 1.2, state = { attack = 0.25, moving = 1, gait = 0.2 }, mouth = "grit" }
+			)
+		end
+		local fliers = {
+			{ "wasp", 2.9, 55, 43.5, 10, GOLD },
+			{ "alate", 3, 54, 33, 24, RED },
+			{ "bumblebee", 2.9, -52, 36, 24, GOLD },
+			{ "dragonfly", 2.9, -56, 44, 10, BLUE },
+		}
+		for _, f in fliers do
+			one("fliers", f[1], f[2], f[3], f[4], f[5], { color = f[6], fly = true, pitch = 0.1 })
+		end
+	elseif set == "clash" then
+		-- round 8: two hordes run into each other. +X is the left of the picture
+		lawn(rgb(112, 190, 62))
+		dirt("ground", 0, 20, 34, rgb(196, 146, 90))
+		local function one(group, key, side, scale, at, o)
+			o.team = if side > 0 then 0.62 else 0.35
+			o.brow, o.browUp, o.eye, o.big = o.brow or 0.4, 0.7, 1.65, o.big or 1.35
+			o.aim = o.aim or V(at.X - side * 40, 12, -60)
+			o.turn = o.turn or 0.6
+			ant(group, key, if side > 0 then BLUE else RED, scale, at, o)
+		end
+		for row = 0, 15 do
+			for i = 0, 13 + math.floor(row / 2) do
+				for side = -1, 1, 2 do
+					local x = side * (9 + i * 6.8 + (row % 2) * 3) + rng:NextNumber(-0.8, 0.8)
+					local z = -14 + row * 8.5
+					if row < 3 and i < 4 - row then
+						continue -- room for the two who lead
+					end
+					one(
+						"army",
+						if (i + row) % 9 == 4 then "beetle" else "soldier",
+						side,
+						2.4,
+						C(x, 0, z) * A(0, side * 0.95, 0),
+						{
+							state = { moving = 1, gait = i * 0.37 + row * 0.21, alert = 1 },
+							lod = if row > 6 then 3 else 1,
+						}
+					)
+				end
+			end
+		end
+		-- thrown up where they meet
+		for i, f in
+			{
+				{ 4, 19, 10, 1 },
+				{ -7, 23, 16, -1 },
+				{ 13, 24, 24, -1 },
+				{ -19, 20, 20, 1 },
+				{ -31, 17, 30, 1 },
+				{ 27, 18, 24, -1 },
+			}
+		do
+			one("flung", "soldier", f[4], 2.7, C(f[1], f[2], f[3]) * A(i * 0.5, i * 1.3, f[1] * 0.12), {
+				state = { moving = 1, gait = i * 0.4 },
+				mouth = "gasp",
+				brow = -0.4,
+				turn = 0.5,
+				aim = V(f[1], 10, -70),
+			})
+		end
+		one("lead", "soldier", 1, 6, C(16, -1, -22) * A(0, 0.75, 0), {
+			state = { attack = 0.3, alert = 1 },
+			mouth = "grin",
+			part = 0.35,
+			chin = 0.2,
+			turn = 0.75,
+			aim = V(-14, 14, -66),
+		})
+		one("lead", "soldier", -1, 6, C(-16, -1, -22) * A(0, -0.75, 0), {
+			state = { attack = 0.3, alert = 1 },
+			mouth = "grit",
+			part = 0.35,
+			chin = 0.2,
+			turn = 0.75,
+			aim = V(14, 14, -66),
+		})
+	elseif set == "pour" then
+		-- round 8: the colony pours over its hill and down to the camera
+		lawn(rgb(112, 190, 62))
+		local function height(x, z)
+			local far = math.sqrt((x / 1.25) ^ 2 + (z - 70) ^ 2)
+			return math.max(0, 42 * (1 - far / 78))
+		end
+		for i = 0, 24 do
+			local r = 78 * (1 - i / 25)
+			Kit.block(
+				group("hill"),
+				C(0, i * 1.68 - 1.4, 70) * A(0, i * 0.4, 0),
+				V(r * 1.7, 2, r * 1.4),
+				flat(
+					if i % 2 == 0 then rgb(170, 104, 58) else rgb(150, 88, 48),
+					{ material = g.Enum.Material.Ground }
+				)
+			)
+		end
+		for row = 0, 21 do
+			local z = -20 + row * 5
+			for i = -15, 15 do
+				local x = i * 5.6 + (row % 2) * 2.8 + rng:NextNumber(-0.8, 0.8)
+				local y = height(x, z)
+				ant(
+					"army",
+					if (i * 3 + row) % 8 == 0 then "soldier" else "worker",
+					RED,
+					2,
+					C(x, y + 0.6, z) * A(if y > 0 then -0.35 else 0, x * 0.012, 0),
+					{
+						state = { moving = 1, gait = i * 0.29 + row * 0.43, alert = 1 },
+						brow = -0.1,
+						mouth = if row < 6 then "grin" else nil,
+						eye = 1.7,
+						big = 1.35,
+						team = 0.3,
+						turn = 0.7,
+						aim = V(x * 0.5, 14, -90),
+						lod = if row > 9 then 3 else 1,
+					}
+				)
+			end
+		end
+		ant(
+			"hero",
+			"worker",
+			RED,
+			5.2,
+			C(-6, 1.5, -34) * A(0, 0.15, 0),
+			mood(GLAD, {
+				state = {},
+				team = 0.3,
+				crown = 0.9,
+				wide = 0.6,
+				aim = V(3, 12, -84),
+			})
+		)
 	end
 	return out
 end

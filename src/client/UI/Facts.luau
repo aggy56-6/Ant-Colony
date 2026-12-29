@@ -936,6 +936,7 @@ export type Step = {
 	text: string, -- one short sentence or two; the light shows where
 	on: { [string]: string }?, -- other words for a device, by Pointer.kind()
 	inside: string?, -- other words once the window it is about is open
+	fight: string?, -- other words while the soldiers one watches are fighting
 	icon: string,
 	kind: string?, -- the kind of building it is about, see Facts.kinds
 	open: string?, -- screen it happens in, and its tab
@@ -1170,7 +1171,9 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 				part = 7,
 				icon = "flag",
 				text = flag or "Your soldiers run to the camp. Watch them fight!",
-				inside = flag or "There they go! Later, queens cast spells from up here.", -- while watching
+				-- while watching
+				inside = flag or "There they go! They run to the camp.",
+				fight = if flag then nil else "Now they fight! Beat all the bugs to take the camp.",
 				action = "Watch!",
 			}
 		elseif me.derived.soldiers < 2 then
@@ -1215,6 +1218,8 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 		end
 	end
 	if foragers < 2 and spare then
+		local jobs = Buildings.get(spare).jobs or 1
+		local whom = if free == 1 then "it" elseif jobs >= free then "them" else `{jobs} of them`
 		return hand(
 			"placeNext",
 			8,
@@ -1222,7 +1227,7 @@ function Facts.tutorial(me: Types.PlayerState, world: Types.WorldState, slot: st
 			"forager",
 			spare,
 			if free > 0
-				then `{free} {if free == 1 then "worker has" else "workers have"} no job. This gives them one!`
+				then `{free} {if free == 1 then "worker has" else "workers have"} no job. This forager gives {whom} work!`
 				else "One more forager makes more goods!"
 		)
 	elseif foragers < 2 and new then

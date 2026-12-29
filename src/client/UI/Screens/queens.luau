@@ -64,11 +64,17 @@ local FACES = {
 
 -- The chances: a small label for each rarity, and behind each of them its queens. Every chance the server draws from can
 -- be read here. Returns what writes them down again.
-local function chances(ctx: Window.Context, width: number, height: number, choose: (string) -> ()): () -> ()
+local function chances(
+	ctx: Window.Context,
+	width: number,
+	top: number,
+	height: number,
+	choose: (string) -> ()
+): () -> ()
 	local LUCK = if View.compact then 42 else 38
 	Cards.luck(ctx, "queen", LUCK, {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -2, 0, 0),
+		Position = UDim2.new(1, -2, 0, top),
 		Size = UDim2.fromOffset(width, LUCK),
 		Parent = ctx.body,
 	})
@@ -76,7 +82,7 @@ local function chances(ctx: Window.Context, width: number, height: number, choos
 	local board = Ui.frame({
 		Name = "Ground", -- keeps the labels from tilting: turned pictures would not be cut at their edge
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -2, 0, LUCK + GAP),
+		Position = UDim2.new(1, -2, 0, top + LUCK + GAP),
 		Size = UDim2.fromOffset(width, height),
 		Parent = ctx.body,
 	})
@@ -214,6 +220,9 @@ local function chances(ctx: Window.Context, width: number, height: number, choos
 			local STRIP = if View.compact then 36 else 32
 			local w, h = wide - 14, tall - 14
 			local size = math.floor(w * 0.92)
+			if View.upright then -- the label is low there
+				size = math.min(size, math.floor((h - STRIP) * 1.3))
+			end
 			local print = Art.print(rarity, w, h, STRIP, {
 				Position = UDim2.fromOffset(7, 7),
 				ZIndex = 2,
@@ -248,7 +257,10 @@ local function chances(ctx: Window.Context, width: number, height: number, choos
 					Name = "Sure",
 					AnchorPoint = Vector2.new(1, 0),
 					Position = UDim2.fromScale(1, 0),
-					Size = UDim2.fromOffset(if View.compact then 84 else 76, if View.compact then 26 else 23),
+					Size = if View.upright
+						then UDim2.fromOffset(104, 26)
+						elseif View.compact then UDim2.fromOffset(84, 26)
+						else UDim2.fromOffset(76, 23),
 					BackgroundColor3 = Theme.label,
 					ZIndex = 5,
 					Parent = print,
@@ -276,9 +288,12 @@ local function chances(ctx: Window.Context, width: number, height: number, choos
 end
 
 local function court(ctx: Window.Context)
-	local tall = ctx.height - 6
-	local boardWidth = math.floor(ctx.width * 0.43)
-	local wide = ctx.width - boardWidth - GAP - 4
+	-- Upright the chances are under her label, not beside it.
+	local upright = View.upright
+	local full = ctx.height - 6
+	local tall = if upright then math.max(460, math.floor(full * 0.46)) else full
+	local boardWidth = if upright then ctx.width - 4 else math.floor(ctx.width * 0.43)
+	local wide = if upright then ctx.width - 4 else ctx.width - boardWidth - GAP - 4
 	local pic = math.floor(wide * 0.47)
 	local picTall = tall - EDGE * 2
 	local floor = math.floor(picTall * 0.2)
@@ -431,7 +446,8 @@ local function court(ctx: Window.Context)
 		answer(1, Queens.byId[shown].rarity, true), answer(2, "paper", false, Icons.at("amber", 28))
 	buttons = { roll, keep }
 
-	local write = chances(ctx, boardWidth, tall, function(id)
+	local under = if upright then tall + GAP + 4 else 0
+	local write = chances(ctx, boardWidth, under, full - under, function(id)
 		picked = true
 		present(id)
 	end)
@@ -688,26 +704,31 @@ end
 
 -- Eggs from prestige. Always shown, so that everybody sees what there is to earn.
 local function eggs(ctx: Window.Context)
+	-- Upright they lie under each other, with the egg and its button on the left and the words on the right.
+	local upright = View.upright
+	local top = if upright then 82 else 38
 	local note = Ui.fit("", 24, {
-		Size = UDim2.new(1, -300, 0, 32),
+		Size = UDim2.new(1, if upright then 0 else -300, 0, 32),
 		Parent = ctx.body,
 	})
-	Cards.luck(ctx, "queen", 34, {
+	Cards.luck(ctx, "queen", if upright then 38 else 34, {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -2, 0, -2),
-		Size = UDim2.fromOffset(280, 34),
+		Position = UDim2.new(1, -2, 0, if upright then 38 else -2),
+		Size = if upright then UDim2.new(1, -2, 0, 38) else UDim2.fromOffset(280, 34),
 		Parent = ctx.body,
 	})
 	local share = math.floor((ctx.width - 26) / 3.3) -- the best egg has the largest label
 	local at = 0
-	local tall = ctx.height - 46
+	local tall = if upright then math.floor((ctx.height - top - 32) / 3) else ctx.height - 46
 	local paints: { () -> () } = {}
 	for i, kind in Eggs.order do
 		local egg = Eggs.byId[kind]
-		local wide = if i == #Eggs.order then ctx.width - 2 - at else share
+		local wide = if upright then ctx.width - 2 elseif i == #Eggs.order then ctx.width - 2 - at else share
 		local label = Art.label(INKS[kind], {
 			Name = kind,
-			Position = UDim2.fromOffset(at, 38),
+			Position = if upright
+				then UDim2.fromOffset(0, top + (i - 1) * (tall + 12))
+				else UDim2.fromOffset(at, 38),
 			Size = UDim2.fromOffset(wide, tall),
 			Parent = ctx.body,
 		})
@@ -716,17 +737,19 @@ local function eggs(ctx: Window.Context)
 		local ROW = if View.compact then 24 else 23
 		local odds = ROW * 4
 		local foot = View.touch + EDGE + 8
-		local picture = tall - foot - odds - 78 - EDGE
-		local inner = wide - EDGE * 2
-		local print = Art.print(INKS[kind], inner, picture, math.floor(picture * 0.22), {
+		local picture = if upright then tall - foot - EDGE else tall - foot - odds - 78 - EDGE
+		local shown = if upright then 230 else wide - EDGE * 2 -- width of the picture
+		local beside = if upright then shown + 16 else 0 -- where the words begin
+		local inner = wide - EDGE * 2 - beside
+		local print = Art.print(INKS[kind], shown, picture, math.floor(picture * 0.22), {
 			Position = UDim2.fromOffset(EDGE, EDGE),
 			ZIndex = 2,
 			Parent = card,
 		})
 		local place = {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0, EDGE + picture - 5),
-			Size = UDim2.fromOffset(math.min(inner, picture), picture - 4),
+			Position = UDim2.fromOffset(EDGE + shown / 2, EDGE + picture - 5),
+			Size = UDim2.fromOffset(math.min(shown, picture), picture - 4),
 			ZIndex = 3,
 			Parent = card,
 		}
@@ -740,11 +763,11 @@ local function eggs(ctx: Window.Context)
 			ZIndex = 5,
 			Parent = print,
 		})
-		local top = EDGE + picture + 6
+		local top = if upright then math.floor((tall - odds - 69) / 2) else EDGE + picture + 6
 		local function line(text: string, size: number, y: number, h: number, color: Color3)
 			Ui.fit(text, size, {
-				Position = UDim2.fromOffset(EDGE + 2, top + y),
-				Size = UDim2.new(1, -EDGE * 2 - 4, 0, h),
+				Position = UDim2.fromOffset(EDGE + beside + 2, top + y),
+				Size = UDim2.fromOffset(inner - 4, h),
 				TextColor3 = color,
 				TextXAlignment = Enum.TextXAlignment.Center,
 				ZIndex = 4,
@@ -754,8 +777,8 @@ local function eggs(ctx: Window.Context)
 		line(egg.name, 28, 0, 32, ink)
 		line(`{egg.least} or better!`, 22, 32, 26, Theme.labelRed)
 		Art.rule(ink, {
-			Position = UDim2.fromOffset(EDGE, top + 63),
-			Size = UDim2.new(1, -EDGE * 2, 0, 2),
+			Position = UDim2.fromOffset(EDGE + beside, top + 63),
+			Size = UDim2.fromOffset(inner, 2),
 			Parent = card,
 		})
 		-- the chance of each rarity, down two columns
@@ -772,7 +795,7 @@ local function eggs(ctx: Window.Context)
 		for n, rarity in coming do
 			local column = (n - 1) // half
 			local w = math.floor(inner / 2) - 8
-			local x, y = EDGE + 2 + column * (inner / 2 + 4), top + 69 + (n - 1) % half * ROW
+			local x, y = EDGE + beside + 2 + column * (inner / 2 + 4), top + 69 + (n - 1) % half * ROW
 			Ui.fit(rarity, 19, {
 				Position = UDim2.fromOffset(x, y),
 				Size = UDim2.fromOffset(w - 62, ROW),
@@ -791,9 +814,9 @@ local function eggs(ctx: Window.Context)
 		end
 		local hatch = Ui.button("", INKS[kind], {
 			Name = "Hatch",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -EDGE),
-			Size = UDim2.new(1, -EDGE * 2, 0, View.touch),
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, EDGE, 1, -EDGE),
+			Size = UDim2.fromOffset(shown, View.touch),
 			TextSize = 28,
 			ZIndex = 5,
 			Parent = card,

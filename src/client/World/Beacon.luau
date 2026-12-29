@@ -95,8 +95,9 @@ return function(parent: Instance): Beacon
 			local over = Vector3.new(to.at.X, to.height + 3 + 1.6 * beat, to.at.Z)
 			frames[DOTS + 2] = CFrame.new(over)
 			-- the strip of the interface would leave only its tip in sight
+			local measures = HudParts.measure()
 			local spot = (Workspace.CurrentCamera :: Camera):WorldToViewportPoint(over)
-			gui.Enabled = spot.Z < 0 or spot.Y > (HudParts.measure().ceiling + 20) * View.scale
+			gui.Enabled = spot.Z < 0 or spot.Y > (measures.ceiling + measures.goal + 20) * View.scale
 			local character = (Players.LocalPlayer :: Player).Character
 			local feet = if character then character:GetPivot().Position else ground
 			local from = Vector3.new(feet.X, 0.7, feet.Z)

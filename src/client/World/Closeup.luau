@@ -6,11 +6,20 @@ local Workspace = game:GetService("Workspace")
 local Motion = require(script.Parent.Parent.UI.Motion)
 
 local THERE, BACK = 0.9, 0.45 -- seconds
+local STILL = 0.6 -- seconds of standing after which it comes back
 local WALKED, JUMPED = 0.1, 25 -- of the stick; studs in one frame, which is a teleport
 
 -- `centre`, `share`: where in the height of the screen the place goes, and how much of it, as the card leaves the rest.
--- `slope`: how steeply it looks down, in radians.
-export type Target = { key: string, at: Vector3, tall: number, centre: number, share: number, slope: number }
+-- `slope`: how steeply it looks down, in radians. `again`: it comes back once the player stands still again.
+export type Target = {
+	key: string,
+	at: Vector3,
+	tall: number,
+	centre: number,
+	share: number,
+	slope: number,
+	again: boolean?,
+}
 export type Closeup = { aim: (Target?) -> (), step: (number) -> (), drop: () -> () }
 
 return function(): Closeup
@@ -19,6 +28,7 @@ return function(): Closeup
 	local refused: string? = nil -- the player walked off; not again for the same place
 	local from, home, away = CFrame.identity, CFrame.identity, false
 	local stood = Vector3.zero
+	local rested = 0 -- seconds since the last step
 	local time = 0
 
 	local function drop()
@@ -60,6 +70,10 @@ return function(): Closeup
 			local feet = character:GetPivot().Position
 			local walks = humanoid.MoveDirection.Magnitude > WALKED
 			local to = target
+			rested = if walks then 0 else rested + dt
+			if to and to.again and refused == to.key and rested > STILL then
+				refused = nil
+			end
 			if
 				shown
 				and (camera.CameraType ~= Enum.CameraType.Scriptable or (feet - stood).Magnitude > JUMPED)

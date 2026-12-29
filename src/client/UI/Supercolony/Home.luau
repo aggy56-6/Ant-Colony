@@ -60,7 +60,7 @@ local function head(ctx: Window.Context, doc: Types.Supercolony, parent: Instanc
 		Size = UDim2.new(1, -HEAD - 24, 0, 40),
 		ZIndex = 3,
 		Parent = card,
-	}, { Ui.list("x", 24) })
+	}, { Ui.list("x", if View.upright then 12 else 24) })
 	local me = doc.members[Common.uid()]
 	local facts = {
 		{ "role", Common.roleName[if me then me.role else "member"] },
@@ -382,13 +382,18 @@ return function(ctx: Window.Context)
 		refresh = nil
 		if doc then
 			head(ctx, doc, page, ctx.width)
+			local upright = View.upright -- one under the other
+			local tops = { HEAD + GAP + 5, HEAD + GAP * 2 + 5 + 252 }
 			local function half(i: number): Frame
 				local card = Art.banner({
-					width = math.floor((ctx.width - 10 - GAP) / 2),
-					height = ctx.height - HEAD - GAP - 10,
+					width = if upright then ctx.width - 10 else math.floor((ctx.width - 10 - GAP) / 2),
+					height = if upright then (if i == 1 then 252 else 286) else ctx.height - HEAD - GAP - 10,
 				})
 				card.Position = UDim2.new(1 - i % 2, if i == 1 then 5 else -5, 0, HEAD + GAP + 5)
 				card.AnchorPoint = Vector2.new(1 - i % 2, 0)
+				if upright then
+					card.AnchorPoint, card.Position = Vector2.zero, UDim2.fromOffset(5, tops[i])
+				end
 				card.Parent = page
 				-- the controls sit on a sheet of their own, above the picture
 				return Ui.frame({ Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = card })
@@ -404,14 +409,19 @@ return function(ctx: Window.Context)
 			})
 		else
 			local left = math.floor(ctx.width * 0.4)
+			local upright = View.upright -- the welcome over the form, not beside it
+			local tall = if upright then View.touch + 200 else ctx.height - 10
+			if upright then
+				left = ctx.width - 10
+			end
 			local welcome = Ui.card({
 				Position = UDim2.fromOffset(5, 5),
-				Size = UDim2.new(0, left, 1, -10),
+				Size = UDim2.fromOffset(left, tall),
 				BackgroundColor3 = Art.earth,
 				Parent = page,
 			})
 			answers(ctx, welcome)
-			local floor = ctx.height - 40 -- a clan on its way
+			local floor = tall - 30 -- a clan on its way
 			Ui.frame({
 				Position = UDim2.fromOffset(0, floor),
 				Size = UDim2.new(1, 0, 1, -floor),
@@ -422,12 +432,16 @@ return function(ctx: Window.Context)
 				Earth.ant(welcome, left * (0.2 + i * 0.27), floor, if i == 2 then 46 else 34, nil, 2)
 			end
 			local form = Ui.card({
-				Position = UDim2.fromOffset(left + GAP + 5, 5),
-				Size = UDim2.new(1, -left - GAP - 10, 1, -10),
+				Position = if upright
+					then UDim2.fromOffset(5, tall + GAP + 5)
+					else UDim2.fromOffset(left + GAP + 5, 5),
+				Size = if upright
+					then UDim2.new(0, left, 1, -tall - GAP - 10)
+					else UDim2.new(1, -left - GAP - 10, 1, -10),
 				BackgroundColor3 = Art.earth,
 				Parent = page,
 			})
-			founding(form, ctx.width - left - GAP - 10)
+			founding(form, if upright then left else ctx.width - left - GAP - 10)
 		end
 	end)
 	ctx.tick(function()

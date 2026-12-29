@@ -3,6 +3,7 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
@@ -175,8 +176,28 @@ end
 
 UIController.welcome = welcome -- for the previews and tests
 
+-- The list with the most to scroll in the open window, and how much that is, in real pixels.
+local function longest(): (ScrollingFrame?, number)
+	local best: ScrollingFrame?, most = nil, 0
+	for _, inst in layers.Windows:GetDescendants() do
+		if inst:IsA("ScrollingFrame") then
+			local list = inst :: ScrollingFrame
+			local more = list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y
+			if more > most then
+				best, most = list, more
+			end
+		end
+	end
+	return best, most
+end
+
 local function build()
 	local reopen, tab = openName, if window then window.tab() else nil
+	local read = 0 -- how far down its list the open window was, 0..1
+	if window then
+		local list, most = longest()
+		read = if list then list.CanvasPosition.Y / most else 0
+	end
 	if window then
 		window.close(true)
 	end
@@ -194,6 +215,16 @@ local function build()
 	if reopen then
 		open(reopen, tab)
 	end
+	if window and read > 0 then
+		local again = window
+		task.spawn(function()
+			RunService.Heartbeat:Wait() -- a list only knows how long it is once it was laid out
+			local list, most = longest()
+			if window == again and list then
+				list.CanvasPosition = Vector2.new(list.CanvasPosition.X, read * most)
+			end
+		end)
+	end
 	if away then
 		welcome(away)
 	end
@@ -203,7 +234,7 @@ end
 
 -- During the tutorial only what went wrong is said here: the card has the floor.
 local function toast(kind: string, text: string)
-	if kind == "war" and Calm.guided then
+	if kind == "war" and Calm.guided or kind == "reward" and Calm.opening() then
 		return -- nobody is called away from a lesson
 	elseif playing then
 		Bridge.aside:Fire(kind, text)
@@ -366,7 +397,11 @@ function UIController.Init()
 	newGui("Windows", 10)
 	newGui("Overlay", 20)
 	Bridge.toast:Connect(toast)
-	Net.on("Toast", toast)
+	Net.on("Toast", function(kind: string, text: string)
+		if kind == "bad" or not Calm.opening() then -- news of the yard; what answers a press comes from Bridge.toast
+			toast(kind, text)
+		end
+	end)
 	Net.on("Effect", function(name: string, data: any)
 		local handler = handlers[name]
 		if handler and hud then
@@ -408,6 +443,14 @@ function UIController.Start()
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resized)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(resized) -- Roblox's buttons came, or grew
 
+	-- The view alone, for whoever aims or watches; and a beginner with a building in the hand has one thing to press.
+	local busy: string? = nil
+	local function clear()
+		guis.Hud.Enabled = busy ~= "spell"
+			and busy ~= "watch"
+			and not (busy == "place" and Calm.learning())
+			and guis.Windows.Enabled
+	end
 	Bridge.cinema:Connect(function(on: boolean)
 		for _, name in { "Hud", "Windows", "Overlay" } do
 			guis[name].Enabled = not on
@@ -418,7 +461,8 @@ function UIController.Start()
 	end)
 	-- Aiming a spell or watching an army needs the whole view; its own bar has all there is to press.
 	Bridge.mode:Connect(function(mode: string?)
-		guis.Hud.Enabled = mode ~= "spell" and mode ~= "watch" and guis.Windows.Enabled
+		busy = mode
+		clear()
 	end)
 	Bridge.play:Connect(function(on: boolean)
 		playing = on

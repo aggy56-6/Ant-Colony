@@ -17,6 +17,10 @@ local function join(h, name, id, device)
 	h:advance(1.5)
 	return p, h:serverModule("Services/ColonyService").get(p)
 end
+-- Past the first minutes, in which badges only wait.
+local function grown(c)
+	c.data.settings.tutorial, c.data.stats.play = 100, 3600
+end
 local function again(h, options)
 	options = options or {}
 	options.stores = h.stores
@@ -421,6 +425,45 @@ return {
 	end,
 
 	---------------------------------------------------------------- badges
+	["badges wait for the end of the first minutes, come one by one, and outlast leaving"] = function(t)
+		local h, Colonies = boot()
+		for i, badge in h:shared("Config/Badges") do
+			badge.id = 500 + i
+		end
+		local p = join(h, "A", 1)
+		local c = Colonies.get(p)
+		for _, metric in { "collect", "earn", "capture" } do
+			h:serverModule("Bus").metric:Fire(c, metric, 1)
+		end
+		h:advance(60, 1)
+		t.eq(h.badgeCalls, 0, "Roblox's notice would lie over the buttons")
+		h:leave(p)
+		h:advance(2)
+		local h2, Colonies2 = again(h)
+		for i, badge in h2:shared("Config/Badges") do
+			badge.id = 500 + i
+		end
+		local p2 = join(h2, "A", 1)
+		local c2 = Colonies2.get(p2)
+		h2:advance(30, 1)
+		t.eq(h2.badgeCalls, 0, "still learning")
+		t.ok(h2:request(p2, "SetSetting", "tutorial", 100))
+		h2:advance(20, 1)
+		t.eq(h2.badgeCalls, 0, "the first skill lesson")
+		c2:set({ "settings", "walksLater" }, "b") -- put off
+		local calls, last = 0, -math.huge
+		for _ = 1, 60 do
+			h2:advance(0.5)
+			if h2.badgeCalls > calls then
+				t.eq(h2.badgeCalls, calls + 1)
+				t.ok(h2.time - last > 5, `{h2.time - last} s apart`)
+				calls, last = h2.badgeCalls, h2.time
+			end
+		end
+		t.eq(c2.data.badges, { first_forager = true, first_sale = true, first_camp = true })
+		h:assertClean()
+		h2:assertClean()
+	end,
 	["a badge is awarded once, remembered, and given to older saves"] = function(t)
 		local h, Colonies = boot()
 		for i, badge in h:shared("Config/Badges") do
@@ -428,6 +471,7 @@ return {
 		end
 		local p = join(h, "A", 1)
 		local c = Colonies.get(p)
+		grown(c)
 		h:advance(10)
 		t.eq(h.badgeCalls, 0, "nothing earned yet")
 		h:serverModule("Bus").metric:Fire(c, "earn", 2e6)
@@ -458,6 +502,7 @@ return {
 		h.badgesFail = true
 		local p = join(h, "A", 1)
 		local c = Colonies.get(p)
+		grown(c)
 		h:serverModule("Bus").metric:Fire(c, "earn", 5)
 		h:advance(60, 1)
 		t.eq(h.badgeCalls, 1)
@@ -480,6 +525,7 @@ return {
 			t.ok(#badge.name <= 50 and #badge.desc <= 200)
 		end
 		local p, c = join(h, "A", 1)
+		grown(c)
 		local Buildings = h:shared("Config/Buildings")
 		for _, def in Buildings.list do
 			c:set({ "index", def.id }, true)

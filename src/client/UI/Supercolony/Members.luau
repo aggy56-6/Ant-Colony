@@ -35,20 +35,21 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 		trophies: number?
 	): Frame
 		local left = rowHeight + 12
-		local room = left + 10 + buttons * STEP
+		local under = View.upright and buttons > 1 -- they have a line of their own then
+		local room = left + 10 + (if under then 0 else buttons * STEP)
 		local place: Ui.Props = {
-			Position = UDim2.new(0, left, 0.5, 2),
+			Position = UDim2.fromOffset(left, rowHeight / 2 + 2),
 			Size = UDim2.new(1, -room, 0, 25),
 		}
 		return Ui.card({
 			LayoutOrder = order,
-			Size = UDim2.fromOffset(width - 16, rowHeight),
+			Size = UDim2.fromOffset(width - 16, rowHeight + (if under then View.touch + 10 else 0)),
 			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		}, {
 			Art.hole(role[1], rowHeight, rowHeight, role[2]) :: GuiObject,
 			Ui.fit(name, 27, {
-				Position = UDim2.new(0, left, 0.5, -31),
+				Position = UDim2.fromOffset(left, rowHeight / 2 - 31),
 				Size = UDim2.new(1, -room, 0, 31),
 			}) :: GuiObject,
 			if trophies
@@ -57,6 +58,17 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 		})
 	end
 	local function place(parent: Frame, slot: number): Ui.Props
+		local tall = parent.Size.Y.Offset
+		if tall > rowHeight then
+			local wide = (width - 16 - 36) / 3
+			return {
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -10 - (slot - 1) * (wide + 8), 1, -10),
+				Size = UDim2.fromOffset(wide, View.touch),
+				TextSize = 25,
+				Parent = parent,
+			}
+		end
 		return {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -10 - (slot - 1) * STEP, 0.5, 0),

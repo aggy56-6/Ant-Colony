@@ -127,6 +127,9 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			panel:Destroy()
 		end
 		panel, closePanel = nil, nil
+		if shelf then
+			shelf.Visible = true
+		end
 		GuiService.SelectedObject = nil :: any
 	end
 
@@ -242,11 +245,13 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			redness.Transparency = 1 - math.clamp(value, 0, 0.6)
 		end)
 
+		-- upright the top bar's height belongs to Roblox's buttons, so everything starts below it
+		local top = if View.upright then View.top else 0
 		local wide, tall = if View.compact then 430 else 480, if View.compact then 40 else 36
 		health = Ui.bar(Theme.level.ok, {
 			Name = "Health",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 14, 0, 14),
+			Position = UDim2.new(0.5, 14, 0, top + 14),
 			Size = UDim2.fromOffset(wide, tall),
 			Parent = hud,
 		}, if View.compact then 25 else 22)
@@ -258,7 +263,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		})
 		local row = Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, tall + 26),
+			Position = UDim2.new(0.5, 0, 0, top + tall + 26),
 			Size = UDim2.fromOffset(500, 36),
 			Parent = hud,
 		}, { Ui.list("x", 10, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
@@ -280,7 +285,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 
 		shelf = Ui.frame({
 			Name = "Upgrades",
-			Position = UDim2.fromOffset(16, View.top + 14),
+			Position = UDim2.fromOffset(16, if View.upright then top + tall + 116 else View.top + 14),
 			Size = UDim2.fromOffset(300, 160),
 			Parent = hud,
 		}, { Ui.grid(UDim2.fromOffset(50, 50), 6) })
@@ -328,7 +333,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			Name = "Banner",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.31),
-			Size = UDim2.fromOffset(820, 140),
+			Size = UDim2.fromOffset(if View.upright then View.width - 40 else 820, 140),
 			Visible = false,
 			Parent = hud,
 		}, { bannerScale :: any, bannerTitle, bannerText })
@@ -341,7 +346,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		newsLabel = Ui.fit("", 24, {
 			Name = "News",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, tall + 70),
+			Position = UDim2.new(0.5, 0, 0, top + tall + 70),
 			Size = UDim2.fromOffset(560, 30),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Visible = false,
@@ -445,6 +450,13 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		end
 		local from = os.clock()
 		local width, height = if View.compact then 270 else 262, if View.compact then 306 else 320
+		local across = View.upright -- one under the other, each with its picture at the left
+		if across then
+			width, height = 580, 190
+			shelf.Visible = false -- the cards need its place, and say the levels themselves
+		end
+		local gap = 24
+		local whole = if across then #offer * (height + gap) - gap else height
 		local shade = Ui.frame({
 			Name = "Cards",
 			Size = UDim2.fromScale(1, 1),
@@ -459,17 +471,23 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		Ui.fit("Pick an upgrade!", 52, {
 			TextColor3 = Theme.light,
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 0.53, -height / 2 - 14),
-			Size = UDim2.fromOffset(700, 62),
+			Position = UDim2.new(0.5, 0, 0.53, -whole / 2 - 14),
+			Size = UDim2.fromOffset(if across then 600 else 700, 62),
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = shade,
 		})
 		local row = Ui.frame({
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.53),
-			Size = UDim2.fromOffset(#offer * (width + 24), height),
+			Size = UDim2.fromOffset(if across then width else #offer * (width + gap), whole),
 			Parent = shade,
-		}, { Ui.list("x", 24, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) })
+		}, {
+			Ui.list(
+				if across then "y" else "x",
+				gap,
+				{ HorizontalAlignment = Enum.HorizontalAlignment.Center }
+			),
+		})
 		local inks = { "Legendary", "Rare", "Epic" }
 		local first: TextButton? = nil
 		for i, id in offer do
@@ -486,9 +504,15 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 				end
 			end)
 			local EDGE = 17
-			local inner = width - EDGE * 2
+			local inner = if across then 170 else width - EDGE * 2
 			local label = Art.label(inks[i], { Name = "Face", Size = UDim2.fromScale(1, 1), Parent = body })
-			local tall = height - EDGE * 2 - 134
+			local tall = height - EDGE * 2 - (if across then 0 else 134)
+			local left, under = EDGE, EDGE + tall
+			local room = inner
+			if across then
+				left, under = EDGE + inner + 16, EDGE + 8
+				room = width - left - EDGE
+			end
 			local print = Art.print(inks[i], inner, tall, 36, {
 				Position = UDim2.fromOffset(EDGE, EDGE),
 				ZIndex = 2,
@@ -496,15 +520,15 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			})
 			Icons.view(upgrade.icon, {
 				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 0, EDGE + tall - 8),
+				Position = UDim2.fromOffset(EDGE + inner / 2, EDGE + tall - 8),
 				Size = UDim2.fromOffset(tall - 16, tall - 16),
 				ZIndex = 3,
 				Parent = label.root,
 			}, 0.05)
 			local function line(text: string, size: number, y: number, h: number, color: Color3)
 				Ui.fit(text, size, {
-					Position = UDim2.fromOffset(EDGE, EDGE + tall + y),
-					Size = UDim2.fromOffset(inner, h),
+					Position = UDim2.fromOffset(left, under + y),
+					Size = UDim2.fromOffset(room, h),
 					TextColor3 = color,
 					TextXAlignment = Enum.TextXAlignment.Center,
 					ZIndex = 3,
@@ -569,7 +593,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		local function show()
 			local title = if o.record and o.score > 0 then "New record!" else "Well fought!"
 			local body, footer, close, ink = Popups.dialog(root, title, "mandibles", 262, nil, {
-				width = 640,
+				width = if View.upright then 600 else 640,
 				at = Vector2.new(0.5, 0.35),
 				spin = 0.012,
 			})

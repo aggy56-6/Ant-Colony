@@ -11,6 +11,7 @@ local Buildings = require(Shared.Config.Buildings)
 local Events = require(Shared.Config.Events)
 local Game = require(Shared.Config.Game)
 local Territories = require(Shared.Config.Territories)
+local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Grid = require(Shared.Logic.Grid)
 local Pick = require(Shared.Logic.Pick)
 local Clock = require(Shared.Util.Clock)
@@ -18,7 +19,6 @@ local Bus = require(Server.Bus)
 local Every = require(Server.Every)
 local World = require(Server.World)
 local ColonyService = require(script.Parent.ColonyService)
-local HourlyService = require(script.Parent.HourlyService)
 type Colony = ColonyService.Colony
 
 local TRIES = 40 -- spots looked at for each drop
@@ -129,12 +129,9 @@ local function step(colony: Colony)
 		if now >= drop.gone then
 			clear(colony)
 		end
-	elseif
-		now >= due
-		and today(colony).drops < Bonus.drops.perDay
-		and not raining()
-		and not HourlyService.learning(colony)
-	then
+	elseif Walkthroughs.opening(colony.data) then
+		nextAt[colony] = math.max(due, now + Bonus.drops.after)
+	elseif now >= due and today(colony).drops < Bonus.drops.perDay and not raining() then
 		if not BonusService.drop(colony) then
 			clear(colony)
 		end

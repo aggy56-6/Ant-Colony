@@ -41,6 +41,8 @@ local EASE = 0.5 -- seconds in which the game's own camera takes over
 local SLOWEST = 1 / 20 -- a hitch slows the film instead of cutting a piece out of it
 local PATIENCE = 2.5 -- lengths after which it ends, however slow the device is
 local WINCE = 0.4 -- seconds in which a tap is still one meant for what was there before
+local WIDER, WIDEST = 1.35, 100 -- on an upright screen: how much more a view takes in, and the most degrees
+local LAND = 1.5 -- seconds before the end in which it goes back to the game's own
 local PRIORITY = Enum.RenderPriority.Camera.Value + 2 -- over the overhead view
 local playing = false
 
@@ -213,7 +215,12 @@ local function run(show: Script, trove: Trove.Trove, camera: Camera, homeFov: nu
 		camera.CameraType = Enum.CameraType.Scriptable -- a spawning avatar takes it back
 		-- asked every time: the avatar may only arrive while the film is running
 		local home = CameraController.arrival(show.plot)
-		camera.CFrame, camera.FieldOfView = show.view(home, homeFov, math.min(t, show.length))
+		local at, fov = show.view(home, homeFov, math.min(t, show.length))
+		if View.upright then
+			local wide = math.min(WIDEST, math.deg(2 * math.atan(math.tan(math.rad(fov) / 2) * WIDER)))
+			fov += (wide - fov) * math.clamp((show.length - t) / LAND, 0, 1)
+		end
+		camera.CFrame, camera.FieldOfView = at, fov
 		move(t)
 		screen.step(t)
 	end
