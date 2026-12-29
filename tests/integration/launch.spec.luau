@@ -425,7 +425,7 @@ return {
 	end,
 
 	---------------------------------------------------------------- badges
-	["badges wait for the end of the first minutes, come one by one, and are not lost by leaving"] = function(t)
+	["badges wait for the end of the first minutes, come one by one, and outlast leaving"] = function(t)
 		local h, Colonies = boot()
 		for i, badge in h:shared("Config/Badges") do
 			badge.id = 500 + i

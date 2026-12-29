@@ -327,6 +327,10 @@ return {
 		end
 		t.ok(signs["Acorn Camp"], "its sign")
 		t.eq(signs["New here: safe for now"], nil)
+		local camp = w.h:shared("Config/Territories").byId.twig_1.position
+		for _, d in w.h:service("Workspace"):GetDescendants() do
+			t.ok(d.Name ~= "Shield" or (d.Position - camp).Magnitude > 5, "no dome over the fight")
+		end
 		w.h:assertClean()
 	end,
 }

@@ -504,7 +504,11 @@ function Escort.run(slot: string, course: Course)
 					share = if now.answer then 0.26 else 0.38,
 				}
 				else nil)
-			Stores.only = if v then v.uid else nil
+			-- the label of a neighbour would lie on the building in the hand; only the chamber's step is about one
+			Stores.only = if v
+				then v.uid
+				elseif hand and now.kind ~= "chamber" and not course.walk then ""
+				else nil
 			if over or mode and not hand then
 				closeup.drop()
 			end

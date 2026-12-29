@@ -43,6 +43,13 @@ function TerritoryLabel.gives(kind: Types.TerritoryKindDef): string
 	return table.concat(parts, "  ")
 end
 
+-- A camp that is closed to all others is there for its own newcomer to take: nothing tells them that it is safe.
+function TerritoryLabel.sought(def: Types.TerritoryDef, base: string?, plots: Plots): boolean
+	local mine = tostring((Players.LocalPlayer :: Player).UserId)
+	local plot = plots[Protection.slotOf(def) or ""]
+	return def.kind ~= "Home" and base ~= mine and plot ~= nil and plot.owner == mine
+end
+
 local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plots: Plots, now: number): Text?
 	local def = Territories.byId[id]
 	local function plotOf(owner: string?): Types.PublicPlot?
@@ -97,10 +104,7 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 			and pub.defenders > 0
 		then "As strong as the best colony here"
 		else TerritoryLabel.gives(kind)
-	-- not for its own newcomer, who is sent there to take it
-	local ours = plots[Protection.slotOf(def) or ""]
-	local target = def.kind ~= "Home" and goal.base ~= mine and ours ~= nil and ours.owner == mine
-	if pub.protectedUntil and not target then
+	if pub.protectedUntil and not TerritoryLabel.sought(def, goal.base, plots) then
 		gives = Protection.sign(pub.protectedUntil, now)
 	end
 	return { title = title, holder = holder, color = color, gives = gives, bar = bar, fill = goal.fill }

@@ -124,8 +124,11 @@ return {
 		t.eq(s.gives, "+40 workers  +20% sales  +5% research")
 		s = text("twig_3", { progress = 0, contested = false, defenders = 2 })
 		t.eq(s.holder, "2 guards")
-		s = text("twig_1", { progress = 0, contested = false, defenders = 0, protectedUntil = 165 })
-		t.eq(s.gives, "New here: safe for 2 min")
+		local closed = { progress = 0, contested = false, defenders = 0, protectedUntil = 165 }
+		t.eq(text("twig_2", closed).gives, "New here: safe for 2 min")
+		t.eq(text("twig_1", closed).gives, "+10 workers  +5% sales", "their own to take: not safe from them")
+		closed.owner = "42"
+		t.eq(text("twig_1", closed).gives, "New here: safe for 2 min", "once it is theirs")
 		t.eq(
 			text("home_4", { progress = 0, contested = false, defenders = 0 }),
 			nil,
