@@ -81,7 +81,6 @@ local function yard(ctx: Window.Context)
 						-- upright a long one takes a second line
 						Position = UDim2.fromOffset(left, rowHeight / 2 + (if View.upright then -8 else 3)),
 						Size = UDim2.new(1, -left - taken, 0, if View.upright then 50 else 26),
-						TextWrapped = View.upright,
 					}
 				),
 			}

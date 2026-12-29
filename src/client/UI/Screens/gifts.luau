@@ -139,7 +139,6 @@ local function build(ctx: Window.Context)
 			else first.text
 		local what = word(text, 23, left + 2, under, inner - 4, label.ink)
 		if upright and ready and #others > 0 then -- all of it on two lines, over the button
-			what.TextWrapped = true
 			what.Size = UDim2.fromOffset(inner - 4, 54)
 			what.TextYAlignment = Enum.TextYAlignment.Top
 		end

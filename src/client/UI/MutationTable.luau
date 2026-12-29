@@ -88,7 +88,6 @@ function MutationTable.explain(layer: Instance): () -> ()
 			TextColor3 = ink,
 			Position = UDim2.fromOffset(44, y),
 			Size = UDim2.new(1, -44, 0, tall),
-			TextWrapped = upright,
 			Parent = body,
 		})
 	end

@@ -680,7 +680,6 @@ local function build(ctx: Window.Context)
 		local wide = if View.compact then 300 else 250
 		local ends = facts(page, ground + 20, if upright then ctx.width else ctx.width - wide - 20)
 		Ui.fit("You start over, but stronger. Queens, skills and Amber stay. Buildings and Sugar go.", 23, {
-			TextWrapped = upright,
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 2, 1, -6),
 			Size = if upright then UDim2.new(1, -4, 0, 56) else UDim2.new(1, -wide - 24, 0, 30),

@@ -126,7 +126,6 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 			TextColor3 = Theme.ink,
 			Position = UDim2.fromOffset(0, side + 108),
 			Size = UDim2.new(1, 0, 0, if View.upright then 56 else 28),
-			TextWrapped = View.upright,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
 		}
