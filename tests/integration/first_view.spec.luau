@@ -312,6 +312,24 @@ return {
 		h:assertClean()
 	end,
 
+	["the arrow to the card's button does not lie on the way out"] = function(t)
+		for _, size in PHONES do
+			local w = boot({ viewport = size, before = built(SOLDIERS) })
+			w.h:advance(2)
+			arrange(w.h, w.player)
+			w.h:advance(0.3, 1 / 20)
+			arrange(w.h, w.player)
+			t.eq(w.Guide.aimed, "action")
+			local guide = w.gui.Guide.Root
+			local arrow, skip = box(guide.Arrow), box(guide:FindFirstChild("Skip", true))
+			t.ok(
+				guide.Arrow.Visible and not meet(arrow, skip),
+				`{size}: arrow {show(arrow)}, skip {show(skip)}`
+			)
+			w.h:assertClean()
+		end
+	end,
+
 	["the camp a beginner is sent to does not say it is safe"] = function(t)
 		local w = boot({ viewport = PHONES[1], before = built(SOLDIERS) })
 		t.ok(w.State.world.territories.twig_1.protectedUntil, "it is closed to others")

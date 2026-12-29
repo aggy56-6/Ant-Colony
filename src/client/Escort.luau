@@ -573,7 +573,7 @@ function Escort.run(slot: string, course: Course)
 		closeup.step(dt)
 		light.step(dt)
 		-- the card's own button may have the arrow on the card, unless the way out hangs there
-		local clear = bright ~= "action" or course.walk or View.upright
+		local clear = bright ~= "action" or course.walk and not View.upright
 		local keep = if lesson and lesson.root.Visible and clear then lesson.box() else nil
 		if keep and mode == "place" and not course.walk then
 			keep.h = View.height - 130 - keep.y -- what is about to be built is in between

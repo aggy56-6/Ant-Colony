@@ -264,7 +264,7 @@ function Lesson.mount(
 		Size = UDim2.fromOffset(
 			if #leaving[1] <= 12
 				then 150
-				elseif hanging then 250
+				elseif hanging then (if View.upright then 200 else 250)
 				else math.min(250, (View.width - width) / 2 - 20), -- left of the card
 			if compact then View.touch else 48
 		),
@@ -437,16 +437,22 @@ function Lesson.mount(
 		root.Size = UDim2.fromOffset(across, if on then SLIM else HEIGHT)
 		shrink.Scale = if on then 0.68 else 1
 		dotRow.Visible = not on
-		tag.Position = if on then UDim2.fromOffset(12, SLIM - 6) else UDim2.fromOffset(92, -22)
+		-- upright the arrow to the card's button needs the room over its right end, so the way out hangs at the left
+		local left = hanging and View.upright
+		tag.Position = if on
+			then UDim2.fromOffset(12, SLIM - 6)
+			else UDim2.fromOffset(if left then usual.X.Offset + 20 else 92, -22)
 		local out = skip.root
 		out.Parent = if on or hanging then root else layer
 		out.ZIndex = if on or not hanging then 3 else 0
 		out.AnchorPoint = if on
 			then Vector2.new(0, 0.5)
+			elseif left then Vector2.new(0, 1)
 			elseif hanging then Vector2.new(1, 1)
 			else Vector2.zero
 		out.Position = if on
 			then UDim2.new(1, 12, 0.5, 0)
+			elseif left then UDim2.fromOffset(8, 6)
 			elseif hanging then UDim2.new(1, -8, 0, 6)
 			else UDim2.fromOffset(12, measures.ceiling + 14)
 		out.Size = if on then UDim2.fromOffset(WAY, usual.Y.Offset) else usual
