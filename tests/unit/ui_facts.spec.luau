@@ -124,6 +124,7 @@ return {
 		me.settings.tutorial = Facts.tutorial(me, world, "1").lesson
 		t.eq(step(), "placeNext", "has one to spare")
 		t.ok(Facts.tutorial(me, world, "1").text:find("12 workers have no job", 1, true), "who are free")
+		t.ok(Facts.tutorial(me, world, "1").text:find("gives 2 of them work!", 1, true), "not one for all")
 		me.inventory = {}
 		t.eq(step(), "buyNext")
 		t.ok(Facts.tutorial(me, world, "1").text:find("The 10 new workers need a job", 1, true))

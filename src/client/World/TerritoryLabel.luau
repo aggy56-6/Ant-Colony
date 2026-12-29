@@ -97,7 +97,10 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 			and pub.defenders > 0
 		then "As strong as the best colony here"
 		else TerritoryLabel.gives(kind)
-	if pub.protectedUntil then
+	-- not for its own newcomer, who is sent there to take it
+	local ours = plots[Protection.slotOf(def) or ""]
+	local target = def.kind ~= "Home" and goal.base ~= mine and ours ~= nil and ours.owner == mine
+	if pub.protectedUntil and not target then
 		gives = Protection.sign(pub.protectedUntil, now)
 	end
 	return { title = title, holder = holder, color = color, gives = gives, bar = bar, fill = goal.fill }

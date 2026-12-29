@@ -27,6 +27,7 @@ local Pointer = require(Client.World.Pointer)
 local Stores = require(Client.World.Stores)
 local BuildingRenderer = require(Client.Controllers.BuildingRenderer)
 local PlacementController = require(Client.Controllers.PlacementController)
+local WatchController = require(Client.Controllers.WatchController)
 
 local THINK = 0.1 -- seconds between looks at the state
 local HOME_REACH = Game.PLOT_TILES * Game.TILE / 2 + 40 -- studs from the plot's centre that still count as home
@@ -43,6 +44,10 @@ local WRONG = 2 -- wrong answers, after which the arrow shows the right one
 local HAND = 0.5 -- seconds before the tutorial puts the building into the hand, or opens the stall one stands at
 local AGAIN = 3 -- before it does so once more, or brings home who is not there
 local LOST_TAB = 1.2 -- seconds in the right window without the thing to press, after which it is opened at the right page
+local BRING = 4 -- seconds the game has to bring a beginner home and put the building into their hand, before it says so
+local RUSH = 80 -- pixels a second; what moves faster is on its way to its place
+local REST = 0.1 -- seconds it has to lie still
+local LATE = 1.5 -- seconds after which that no longer matters
 local SOFT = 8 -- seconds on a step of a walkthrough after which the dark lets presses through
 
 export type Course = {
@@ -241,6 +246,15 @@ function Escort.run(slot: string, course: Course)
 		end
 	end
 
+	-- The game itself is about to bring them home, or to hand them the building: nothing to say or to press until then.
+	local function bringing(s: Facts.Step): boolean
+		return not course.walk
+			and since < BRING
+			and mode == nil
+			and over ~= "dialog"
+			and (s.place ~= nil or s.building ~= nil and not atHome())
+	end
+
 	-- The button to press now, and the place in the yard to look at or walk to.
 	local function targets(s: Facts.Step): (string?, Beacon.Target?)
 		local function home(): (string?, Beacon.Target?)
@@ -249,7 +263,9 @@ function Escort.run(slot: string, course: Course)
 			end
 			return nil, { at = plot.Position, height = 14, radius = 12 } -- the button is not there yet
 		end
-		if mode == "spell" then
+		if bringing(s) then
+			return nil, nil
+		elseif mode == "spell" then
 			return "spell:cast", nil
 		elseif mode == "watch" then
 			return nil, nil -- no light: the interface is away, and the bar says it all
@@ -342,6 +358,36 @@ function Escort.run(slot: string, course: Course)
 	local laid = "" -- the measures the card was made for
 	local waited = THINK
 
+	-- A light and an arrow on something that is still sliding in point at nothing. So they wait until it has come to rest in
+	-- view, once for every thing.
+	local target: GuiObject?, last: Guide.Box? = nil, nil
+	local found, rested, calm = 0, 0, true
+	local function settle(dt: number)
+		local button = if bright then Guide.find(bright) else nil
+		if button ~= target then
+			target, last, found, rested, calm = button, nil, 0, 0, button == nil
+		end
+		if calm or not button then
+			return
+		end
+		found += dt
+		local box = Guide.box(layer, button)
+		local before = last
+		last = box
+		if not box then
+			calm = true -- in a list, which brings it into view
+		elseif before then
+			local gone = math.abs(box.x - before.x) + math.abs(box.y - before.y)
+			local inView = box.x > -8
+				and box.y > -8
+				and box.x + box.w < View.width + 8
+				and box.y + box.h < View.height + 8
+			rested = if inView and gone <= RUSH * dt then rested + dt else 0
+			calm = rested >= REST
+		end
+		calm = calm or found > LATE
+	end
+
 	-- Another window than the one the step is about: the player is busy with something else.
 	local function astrayNow(s: Facts.Step): boolean
 		return course.walk and over == "window" and opened ~= s.open
@@ -349,7 +395,9 @@ function Escort.run(slot: string, course: Course)
 	-- What to leave bright, how dark the rest is, and whether the dark takes presses.
 	local function lighting(s: Facts.Step): (Guide.Box?, number, boolean)
 		local strict = since < (if course.walk then SOFT else PATIENCE)
-		if over == "dialog" or mode or s.soft or s.lead or astrayNow(s) then
+		if not calm or bringing(s) then
+			return nil, 0, false
+		elseif over == "dialog" or mode or s.soft or s.lead or astrayNow(s) then
 			return nil, 0, false -- a question has its own shade, and building needs the whole view
 		elseif s.answer or s.hold then
 			return if s.building then sight(s.building) else nil, if s.building then DUSK else DARK, strict
@@ -444,6 +492,7 @@ function Escort.run(slot: string, course: Course)
 					slope = 0.75, -- over the posts of the gate
 					centre = 0.64,
 					share = 0.2,
+					again = true, -- whoever walks sees where they go, and then the building again
 				}
 				elseif v then {
 					key = now.key,
@@ -462,13 +511,14 @@ function Escort.run(slot: string, course: Course)
 			arrow.aim(button)
 			beacon.aim(if over then nil else place)
 			local card = lesson :: Lesson.Lesson
-			if over == "dialog" or astrayNow(now) then
+			if over == "dialog" or astrayNow(now) or bringing(now) then
 				card.hide()
 			else
 				local words = now
 				if mode == "watch" and now.action then -- its button has been pressed: only the words are left
 					words = table.clone(now)
 					words.key, words.action = now.key .. ":watch", nil
+					words.inside = if WatchController.fighting() and now.fight then now.fight else now.inside
 				end
 				card.show(
 					words,
@@ -484,11 +534,21 @@ function Escort.run(slot: string, course: Course)
 						elseif now.point and Guide.tucked(now.point) then "more"
 						else nil
 				)
-				local spot: Lesson.Spot = if over then "bottom" elseif mode then "top" else "low"
+				-- without the interface the edge of the screen is free
+				local bare = mode == "watch" or mode == "spell" or mode == "place" and not course.walk
+				local spot: Lesson.Spot = if over
+					then "window"
+					elseif bare then "edge"
+					elseif mode then "top"
+					else "low"
 				-- the close-up already leaves room for the card where it is
 				local close = v ~= nil
 					and (Workspace.CurrentCamera :: Camera).CameraType == Enum.CameraType.Scriptable
-				local clear = if mode or close or button == "action" then nil else light.hole()
+				local own = if over and button and button ~= "action" then Guide.find(button) else nil
+				local clear = if own
+					then Guide.box(layer, own) -- also while the light is still waiting
+					elseif mode or close or button == "action" then nil
+					else light.hole()
 				card.place(spot, clear)
 			end
 			if Pointer.kind() == "gamepad" and not GuiService.SelectedObject and not mode then
@@ -502,18 +562,19 @@ function Escort.run(slot: string, course: Course)
 				end
 			end
 		end
+		settle(dt)
 		if step then
 			light.aim(lighting(step))
 		end
 		closeup.step(dt)
 		light.step(dt)
 		-- the card's own button may have the arrow on the card, unless the way out hangs there
-		local clear = bright ~= "action" or course.walk
+		local clear = bright ~= "action" or course.walk or View.upright
 		local keep = if lesson and lesson.root.Visible and clear then lesson.box() else nil
 		if keep and mode == "place" and not course.walk then
 			keep.h = View.height - 130 - keep.y -- what is about to be built is in between
 		end
-		arrow.step(t, keep)
+		arrow.step(t, keep, not calm)
 		beacon.step(t)
 	end
 	if mode == "place" and not course.walk then

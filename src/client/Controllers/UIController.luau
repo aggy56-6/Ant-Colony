@@ -203,7 +203,7 @@ end
 
 -- During the tutorial only what went wrong is said here: the card has the floor.
 local function toast(kind: string, text: string)
-	if kind == "war" and Calm.guided then
+	if kind == "war" and Calm.guided or kind == "reward" and Calm.opening() then
 		return -- nobody is called away from a lesson
 	elseif playing then
 		Bridge.aside:Fire(kind, text)
@@ -366,7 +366,11 @@ function UIController.Init()
 	newGui("Windows", 10)
 	newGui("Overlay", 20)
 	Bridge.toast:Connect(toast)
-	Net.on("Toast", toast)
+	Net.on("Toast", function(kind: string, text: string)
+		if kind == "bad" or not Calm.opening() then -- news of the yard; what answers a press comes from Bridge.toast
+			toast(kind, text)
+		end
+	end)
 	Net.on("Effect", function(name: string, data: any)
 		local handler = handlers[name]
 		if handler and hud then
@@ -408,6 +412,14 @@ function UIController.Start()
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resized)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(resized) -- Roblox's buttons came, or grew
 
+	-- The view alone, for whoever aims or watches; and a beginner with a building in the hand has one thing to press.
+	local busy: string? = nil
+	local function clear()
+		guis.Hud.Enabled = busy ~= "spell"
+			and busy ~= "watch"
+			and not (busy == "place" and Calm.learning())
+			and guis.Windows.Enabled
+	end
 	Bridge.cinema:Connect(function(on: boolean)
 		for _, name in { "Hud", "Windows", "Overlay" } do
 			guis[name].Enabled = not on
@@ -418,7 +430,8 @@ function UIController.Start()
 	end)
 	-- Aiming a spell or watching an army needs the whole view; its own bar has all there is to press.
 	Bridge.mode:Connect(function(mode: string?)
-		guis.Hud.Enabled = mode ~= "spell" and mode ~= "watch" and guis.Windows.Enabled
+		busy = mode
+		clear()
 	end)
 	Bridge.play:Connect(function(on: boolean)
 		playing = on

@@ -125,7 +125,8 @@ return {
 		t.ok(film(w), "still going")
 		w.h:advance(3.2, 1 / 30)
 		t.eq(film(w), false, "over within six and a half seconds, the last words leaving included")
-		t.eq(w.gui.Hud.Enabled, true)
+		t.eq(w.gui.Windows.Enabled, true)
+		t.eq(w.gui.Hud.Enabled, false, "the first building is in the hand already, with one thing to press")
 		t.eq(w.h:service("Workspace"):FindFirstChild("Cutscene"), nil, "its ants are gone")
 		w.player.Character:FindFirstChildOfClass("Humanoid").MoveDirection = roblox.Vector3.new(0, 0, 1)
 		w.h:advance(0.7, 1 / 30)
@@ -424,7 +425,7 @@ return {
 		h:advance(1.2)
 		t.eq(step(w).key, "march")
 		t.eq(mode(), "watch", "nobody has to ask for it")
-		t.eq(words(), "There they go! Later, queens cast spells from up here.")
+		t.eq(words(), "There they go! They run to the camp.")
 		for _, other in { "watch:spell", "watch:next", "watch:retreat" } do
 			t.eq(w.Guide.find(other), nil, other)
 		end

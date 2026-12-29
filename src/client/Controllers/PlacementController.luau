@@ -64,7 +64,7 @@ export type Session = {
 	land: (() -> ())?, -- leave for land mode
 	cancel: (() -> ())?, -- instead of just ending the mode
 	drag: ((input: InputObject, began: boolean) -> boolean)?,
-	spot: Vector3?, -- where a beginner's building began, for the camera
+	spot: Vector3?, -- where a beginner's building is, for the camera
 }
 
 local PlacementController = {}
@@ -443,6 +443,9 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		draw()
 		ghost.step(dt)
 		local at = plot * Grid.localCFrame(def, x, z, rot)
+		if novice then
+			s.spot = at.Position
+		end
 		if tags then
 			tags.carry(def, at, bulk.Y)
 		end
@@ -945,7 +948,7 @@ function PlacementController.hand(id: string)
 	end
 end
 
--- Where that building began.
+-- Where that building is now.
 function PlacementController.spot(): Vector3?
 	return if session then session.spot else nil
 end
