@@ -312,6 +312,41 @@ return {
 		h:assertClean()
 	end,
 
+	["the card after the fight comes to rest whole, arrow and frame wait for its button"] = function(t)
+		for _, size in { PHONES[1], PHONES[3] } do
+			local w = boot({ viewport = size, motion = true, before = built(SOLDIERS) })
+			local h = w.h
+			h:advance(2)
+			w.press("action")
+			for _ = 1, 400 do
+				if w.step().key == "learn_conquered" then
+					break
+				end
+				h:advance(0.1, 1 / 30)
+			end
+			t.eq(w.step().key, "learn_conquered")
+			local guide, first, last = w.gui.Guide.Root, nil, nil
+			for i = 1, 90 do
+				arrange(h, w.player) -- in every frame, as Roblox does
+				h:advance(1 / 30, 1 / 30)
+				arrange(h, w.player)
+				local button = w.Guide.find("action")
+				if guide.Ring.Visible or guide.Arrow.Visible then
+					local ring, own = box(guide.Ring), box(button)
+					first = first or i
+					local off = math.abs(ring.x + ring.w / 2 - own.x - own.w / 2)
+						+ math.abs(ring.y + ring.h / 2 - own.y - own.h / 2)
+					t.ok(off < 6, `{size}, frame {i}: frame {show(ring)}, button {show(own)}`)
+					t.ok(own.y + own.h <= size.Y, `{size}, frame {i}: button {show(own)} is in view`)
+				end
+				last = box(t.ok(w.card()))
+			end
+			t.ok(first and first < 60, `{size}: pointed at from frame {first}`)
+			t.ok(last.y > 0 and last.y + last.h <= size.Y, `{size}: the card rests at {show(last)}`)
+			h:assertClean()
+		end
+	end,
+
 	["the arrow to the card's button does not lie on the way out"] = function(t)
 		for _, size in PHONES do
 			local w = boot({ viewport = size, before = built(SOLDIERS) })
