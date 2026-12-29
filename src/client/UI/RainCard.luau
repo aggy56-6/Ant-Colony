@@ -75,10 +75,10 @@ local function build(): Showing
 	)
 	-- at the left, under what runs out: the middle stays free for the rain itself
 	local measures = HudParts.measure()
-	local top = measures.ceiling + (if View.compact then 92 else 64)
+	local top = measures.ceiling + (if View.upright then 160 elseif View.compact then 92 else 64)
 	local card = Ui.frame({
 		Name = "Card",
-		Position = UDim2.fromOffset(14, top),
+		Position = UDim2.fromOffset(if View.compact then 100 else 14, top), -- a phone has its menus at the edge
 		Size = UDim2.fromOffset(WIDE, TALL),
 		Parent = layer,
 	}, { Ui.slab(Theme.ink, 7) })
@@ -146,7 +146,12 @@ local function build(): Showing
 		TextColor3 = Theme.light,
 		Name = "Shout",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, measures.ceiling + measures.goal + 90),
+		Position = UDim2.new(
+			0.5,
+			0,
+			0,
+			measures.ceiling + measures.goal + (if View.upright then 260 else 70)
+		),
 		Size = UDim2.fromOffset(760, 70),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,

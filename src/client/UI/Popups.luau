@@ -12,6 +12,7 @@ local Trove = require(ReplicatedStorage.Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Chat = require(script.Parent.Chat)
 local Earth = require(script.Parent.Earth)
+local HudParts = require(script.Parent.HudParts)
 local Icons = require(script.Parent.Icons)
 local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
@@ -54,10 +55,17 @@ end
 
 export type Toasts = { show: (string, string) -> () }
 function Popups.toasts(layer: Instance): Toasts
+	local measures = HudParts.measure()
 	local holder = Ui.frame({
 		Name = "Toasts",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, if View.compact then 176 else 186),
+		-- under the line that says what is going on
+		Position = UDim2.new(
+			0.5,
+			0,
+			0,
+			measures.ceiling + measures.goal + (if View.upright then 114 elseif View.compact then 36 else 44)
+		),
 		Size = UDim2.fromOffset(620, 0),
 		ZIndex = 20,
 		Parent = layer,

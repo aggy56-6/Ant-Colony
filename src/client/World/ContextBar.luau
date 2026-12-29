@@ -85,8 +85,15 @@ local function render()
 	for _, action in actions do
 		if not (action.noMouse and kind == "mouse") and (kind == "mouse" or not action.mouseOnly) then
 			table.insert(shown, action)
-			wide += (if action.big then BIG.X else width) + 10
 		end
+	end
+	width = math.min(width, math.floor((View.width - 14) / math.max(1, #shown)) - 10) -- an upright phone is narrow
+	for _, action in shown do
+		wide += (if action.big then BIG.X else width) + 10
+	end
+	local low, high = -LOW, -ABOVE_HOTBAR
+	if View.upright and View.jump > 0 then -- over the two thumbs
+		low, high = -math.ceil(View.thumbs / View.scale) - 6, View.dock
 	end
 	local row = Ui.frame({
 		Size = UDim2.fromOffset(wide, if shown[1] and shown[1].big then BIG.Y else View.touch),
@@ -136,7 +143,7 @@ local function render()
 	end
 	Ui.frame({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, if top.low then -LOW else -ABOVE_HOTBAR),
+		Position = UDim2.new(0.5, 0, 1, if top.low then low else high),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.new(),
 		Parent = root,

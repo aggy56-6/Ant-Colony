@@ -9,29 +9,34 @@ local View = require(script.Parent.View)
 local HudParts = {}
 
 export type Measures = {
-	drop: number, -- the top cards are so much lower, where Roblox's own buttons leave no room beside them
-	start: number, -- where its content begins, right of those
-	ceiling: number, -- where those end
-	goal: number, -- how high the goal is that stands under them
-	ground: number, -- how high the cards at the bottom reach
+	drop: number, -- the three places to go are so much lower, on an upright phone, where Roblox's buttons fill the row
+	start: number, -- where our part of the row begins, right of those
+	ceiling: number, -- where the row ends
+	goal: number, -- how high the line with the goal and its reason is that stands under it
+	bar: number, -- how high the tools at the bottom are
+	low: number, -- how far their foot is from the edge: upright they stand over the two thumbs
+	ground: number, -- how high all of it at the bottom reaches
 }
 local MARGIN = 14
 -- Where the cards are on this screen; cards and lessons keep clear of it.
 function HudParts.measure(): Measures
 	local compact = View.compact
-	local taken = View.bar + 12
-	local drop = if View.width - taken < 984 then View.top else 0
+	local drop = if View.upright then View.top else 0
+	local bar = if compact then View.touch + 4 else 104
+	local low = if View.upright and View.jump > 0 then math.ceil(View.thumbs / View.scale) else 4
 	return {
 		drop = drop,
-		start = if drop > 0 then MARGIN else math.max(MARGIN, taken),
-		ceiling = drop + (if compact then 82 else 74),
-		goal = if compact then 56 else 62,
-		ground = if compact then 114 else 130,
+		start = math.max(MARGIN, View.bar + 14),
+		ceiling = drop + (if View.upright then View.touch elseif compact then View.top else 68),
+		goal = if compact then 62 else 68,
+		bar = bar,
+		low = low,
+		ground = low + bar + 6,
 	}
 end
 
 -- A card of its own: a slab with a dark rim that fills `parent`, behind what that holds. `color`: Theme.soil, or the dark
--- tone of what it is about. Nothing on the main screen lies in a bar from edge to edge, the yard shows between the cards.
+-- tone of what it is about. Few things on the main screen have one, none on a phone: see `bare` below.
 -- It may lie in a button, so nothing of it may be Active: on a touch screen Roblox gives a tap to the topmost Active
 -- thing, and a button with such a frame in it never hears of it. A mouse still gets through, so a computer hides that.
 function HudParts.card(parent: GuiObject, color: Color3): Frame
@@ -50,7 +55,12 @@ function HudParts.panel(parent: GuiObject, color: Color3)
 	parent.Active = true
 end
 
--- The same dark rim round a button that stands by itself in front of the yard.
+-- Makes the slab of a button lower than the area one can press.
+function HudParts.slim(button: Ui.Button, tall: number)
+	(button.face.Parent :: Frame).Size = UDim2.new(1, 0, 0, tall)
+end
+
+-- A dark rim round a button that stands by itself in front of the yard.
 function HudParts.rim(button: Ui.Button)
 	Ui.slab(Theme.ink, 7, {
 		Name = "Rim",
@@ -91,7 +101,8 @@ function HudParts.badge(body: Instance, at: UDim2): Badge
 end
 
 -- `rattles`: something to claim, which shakes now and then. `den`: its mark stands in a lit
--- hole. `card`: all of it lies on a card in its colour.
+-- hole. `card`: all of it lies on a card in its colour. `bare`: it stands in front of the yard without one, so only the
+-- mark has a small plate and the word an outline.
 export type Look = {
 	mark: string,
 	text: string,
@@ -100,9 +111,10 @@ export type Look = {
 	rattles: boolean?,
 	den: boolean?,
 	card: boolean?,
-	bright: boolean?, -- that card is amber: ready to be taken
+	bare: boolean?,
+	bright: boolean?, -- that card or plate is amber: ready to be taken
 }
--- A flat mark with a word under it, and nothing around it. Returns the button, its badge and the word.
+-- A flat mark with a word under it. Returns the button, its badge and the word.
 function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextButton, Badge, TextLabel)
 	local own = table.clone(props)
 	own.Name = own.Name or look.text
@@ -131,6 +143,26 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 			Parent = body,
 		})
 	end
+	if look.bare then
+		drawn -= 10
+		local tone = Theme.tones[Marks.tone(look.mark)].lip
+		Ui.slab(Theme.ink, 4, { -- its dark edge, so that it stands out from grass and sky alike
+			Name = "Rim",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0.5, -tall / 2 + 1),
+			Size = UDim2.fromOffset(look.picture + 10, look.picture - 6),
+			ZIndex = 1,
+			Parent = body,
+		})
+		Ui.slab(if look.bright then amber.face else tone, 4, {
+			Name = "Plate",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0.5, -tall / 2 + 4),
+			Size = UDim2.fromOffset(look.picture + 4, look.picture - 12),
+			ZIndex = 1,
+			Parent = body,
+		})
+	end
 	if look.card then
 		HudParts.card(body, if look.bright then amber.face else Theme.tones[Marks.tone(look.mark)].lip)
 	end
@@ -143,7 +175,7 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 		},
 		if look.bright
 			then { amber.lip, Theme.light, Theme.light }
-			elseif look.den or look.card then Marks.held(look.mark)
+			elseif look.den or look.card or look.bare then Marks.held(look.mark)
 			else Marks.lit(look.mark)
 	)
 	if look.rattles then
@@ -166,12 +198,12 @@ function HudParts.button(look: Look, props: Ui.Props, onPress: () -> ()): (TextB
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.5, tall / 2 + 2 + up),
 		Size = UDim2.new(1, 4, 0, look.letters + 4),
-		TextColor3 = if look.bright then amber.text else Theme.light,
+		TextColor3 = if look.bright and look.card then amber.text else Theme.light,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.None,
 		ZIndex = 3,
 		Parent = body,
-	})
+	}, if look.bare then 3 else nil)
 	local corner = if look.card
 		then UDim2.fromOffset(14, 10)
 		else UDim2.new(0.5, -look.picture / 2, 0.5, -tall / 2 + 5)
@@ -213,6 +245,48 @@ function HudParts.chip(
 			mark,
 			tall - 15,
 			{ Position = UDim2.fromOffset(9, 7), ZIndex = 2 },
+			if color then { color, Theme.ink, Theme.light } else Marks.held(mark)
+		),
+		words,
+	})
+	return button, words
+end
+
+-- The same without the slab, for a phone: the mark on a small plate and outlined words.
+function HudParts.note(
+	mark: string,
+	wide: number,
+	hit: number,
+	onPress: () -> (),
+	color: Color3?
+): (TextButton, TextLabel)
+	local TALL = 30
+	local button, body = Ui.pressable({ Size = UDim2.fromOffset(wide, hit) }, onPress)
+	local words = Ui.fit("", 20, {
+		Position = UDim2.fromOffset(TALL + 5, 1),
+		Size = UDim2.new(1, -TALL - 9, 1, -2),
+		TextColor3 = Theme.light,
+		ZIndex = 2,
+	}, 3)
+	Ui.frame({
+		Name = "Plate",
+		Size = UDim2.new(1, 0, 0, TALL),
+		Parent = body,
+	}, {
+		Ui.slab(Theme.ink, 4, {
+			Name = "Rim",
+			Position = UDim2.fromOffset(4, 4),
+			Size = UDim2.fromOffset(TALL - 8, TALL - 8),
+		}) :: GuiObject,
+		Ui.slab(Theme.tones[Marks.tone(mark)].lip, 3, {
+			Name = "Den",
+			Position = UDim2.fromOffset(6, 6),
+			Size = UDim2.fromOffset(TALL - 12, TALL - 12),
+		}),
+		Marks.at(
+			mark,
+			TALL - 11,
+			{ Position = UDim2.fromOffset(5.5, 5.5), ZIndex = 2 },
 			if color then { color, Theme.ink, Theme.light } else Marks.held(mark)
 		),
 		words,
