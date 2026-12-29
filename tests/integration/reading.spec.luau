@@ -61,6 +61,15 @@ local WINDOWS = { -- what fills all of it, with everything at its longest
 	"^trial_pause",
 }
 
+local MAIN = { -- the main screen upright, alone and under tips, lessons and dialogs
+	"hud$",
+	"^hud_protected",
+	"^hud_gift",
+	"^trial_door",
+	"^tip_",
+	"^tutorial_",
+}
+
 local LARGE = { 1920, 1080, false } -- a computer: letters may not shrink below 14 pixels there
 
 local judged = {} -- every pattern below
@@ -181,5 +190,6 @@ return {
 		"^gift_notice",
 	}, LARGE),
 	["the windows on a phone held upright"] = check(WINDOWS, UPRIGHT),
+	["the main screen, tips and lessons on a phone held upright"] = check(MAIN, UPRIGHT),
 	["the screens as they are most of the time"] = check(OFTEN),
 }
