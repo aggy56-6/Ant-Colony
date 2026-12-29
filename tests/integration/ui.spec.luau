@@ -1,6 +1,7 @@
 -- The real interface on a live headless server: every screen, the main buttons, and nothing left behind.
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
+local deaf = require("../support/deaf")
 local stall = require("../support/stall")
 
 local arrange = require("../support/layout")
@@ -134,6 +135,7 @@ local function tour(t, w)
 			t.ok(w.panel(), `{name}/{tab.id} did not open`)
 			t.ok(#w.panel().Paper.Content:GetDescendants() > 0, `{name}/{tab.id} is empty`)
 			w.h:advance(0.15)
+			t.eq(table.concat(deaf(w.gui), "\n"), "", "buttons a finger cannot press")
 		end
 		w.press("Windows", "Close")
 		t.eq(w.panel(), nil, name .. " did not close")
@@ -1221,6 +1223,7 @@ return {
 		for _, size in { V2.new(667, 375), V2.new(844, 390), V2.new(1024, 768) } do
 			local w = boot({ viewport = size, touch = true })
 			w.colony:set({ "stats", "play" }, 2000)
+			w.colony:set({ "settings", "tips" }, false) -- no lesson darkens the screen meanwhile
 			w.colony:set({ "inventory" }, { crumb_pile = 1, egg_chamber = 1, soldier_den = 1 })
 			w.h:advance(2)
 			local hud = w.gui.Hud.Root.Hud
@@ -1234,6 +1237,11 @@ return {
 				end
 				return true
 			end
+			local IDS = {
+				["Crumb Pile"] = "crumb_pile",
+				["Egg Chamber"] = "egg_chamber",
+				["Soldier Den"] = "soldier_den",
+			}
 			local n = 0
 			for _, button in hud:GetDescendants() do
 				if not button:IsA("GuiButton") or not shown(button) then
@@ -1244,7 +1252,7 @@ return {
 				local x, y = at.X + room.X / 2, at.Y + room.Y / 2
 				local name = `{button:GetFullName()} on {size}`
 				t.ok(x > 0 and y > 0 and x < size.X and y < size.Y, name .. " is on the screen")
-				local hit = pointer.at(x, y)
+				local hit = pointer.at(x, y, true)
 				t.ok(hit == button, `{name}: a finger hits {if hit then hit:GetFullName() else "nothing"}`)
 			end
 			t.ok(n >= 15, `{n} buttons on {size}`)
@@ -1254,6 +1262,64 @@ return {
 				local got = pointer.press(V2.new(at.X + room.X / 2, at.Y + room.Y / 2), nil, Touch)
 				t.ok(got == button, `{button:GetFullName()} on {size}`)
 				w.h:advance(1)
+			end
+			t.eq(table.concat(deaf(w.gui), "\n"), "", "buttons a finger cannot press")
+			-- every one of them acts at one tap: quick, slow, and with a finger that slips a little
+			local acted = {}
+			for _, signal in { "place", "hammer", "sprint", "buyLand", "toast", "open" } do
+				w.Bridge[signal]:Connect(function(value)
+					table.insert(acted, `{signal} {value}`)
+				end)
+			end
+			local function acts(button, wanted)
+				for _, how in { "quick", "slow", "slips" } do
+					table.clear(acted)
+					w.h:advance(1)
+					pointer.look()
+					local at, room = button.AbsolutePosition, button.AbsoluteSize
+					local from = V2.new(at.X + room.X / 2, at.Y + room.Y / 2)
+					local to = if how == "slips" then from + V2.new(4, 5) else from
+					pointer.press(from, to, Touch, if how == "slow" then 0.7 else nil)
+					t.ok(
+						table.find(acted, wanted),
+						`{button:GetFullName()} on {size}, {how}: wanted {wanted}, got {table.concat(
+							acted,
+							", "
+						)}`
+					)
+					w.Bridge.cancel:Fire()
+					w.Bridge.open:Fire(nil)
+					w.h:advance(1)
+				end
+			end
+			acts(hud.Hotbar.Stash, "open inventory")
+			acts(hud.Hotbar.Move, "hammer true")
+			acts(hud.Hotbar.Army, "open colony")
+			acts(hud.Run, "sprint nil")
+			acts(hud.Helpers.MoreLand, "buyLand nil")
+			acts(hud.Helpers.AutoSell, "open sell")
+			acts(hud.Helpers.AutoCollect, "open shop")
+			for _, button in hud.Gifts:GetChildren() do
+				if button:IsA("GuiButton") and button.Visible then
+					table.clear(w.sent)
+					table.clear(acted)
+					pointer.look()
+					local middle = button.AbsolutePosition + button.AbsoluteSize / 2
+					pointer.press(middle, nil, Touch)
+					w.h:advance(0.3)
+					t.ok(#w.sent + #acted > 0, `{button:GetFullName()} on {size} does nothing`)
+					for _, prize in w.gui.Overlay.Root:GetChildren() do
+						if prize.Name ~= "Toasts" then
+							prize:Destroy()
+						end
+					end
+					break
+				end
+			end
+			for _, button in hud.Hotbar:GetChildren() do
+				if button:IsA("GuiButton") and not table.find({ "Stash", "Move", "Army" }, button.Name) then
+					acts(button, "place " .. IDS[button.Name])
+				end
 			end
 			for _, name in { "Shop", "Quests", "Skills", "Prestige" } do
 				tap(hud.Wall[name])
@@ -1319,7 +1385,8 @@ return {
 				h:advance(1)
 				tap(hud.Wall.MoreButton)
 				t.ok(hud:FindFirstChild("MoreLayer"), `More stays open, {name}`)
-				tap(hud.MoreLayer.Beside, true)
+				pointer.look() -- the panel itself lies over its middle
+				t.eq(pointer.press(V2.new(size.X * 0.6, size.Y - 6), nil, Kind.Touch).Name, "Beside", name)
 				h:advance(1)
 				tap(t.ok(hud:FindFirstChild("Run"), "Run"))
 				t.eq(running, true, `runs, {name}`)

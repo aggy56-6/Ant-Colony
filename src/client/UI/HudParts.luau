@@ -32,8 +32,10 @@ end
 
 -- A card of its own: a slab with a dark rim that fills `parent`, behind what that holds. `color`: Theme.soil, or the dark
 -- tone of what it is about. Nothing on the main screen lies in a bar from edge to edge, the yard shows between the cards.
+-- It may lie in a button, so nothing of it may be Active: on a touch screen Roblox gives a tap to the topmost Active
+-- thing, and a button with such a frame in it never hears of it. A mouse still gets through, so a computer hides that.
 function HudParts.card(parent: GuiObject, color: Color3): Frame
-	local rim = Ui.slab(Theme.ink, 6, { Name = "Rim", Active = true, Parent = parent })
+	local rim = Ui.slab(Theme.ink, 6, { Name = "Rim", Parent = parent })
 	local inner = Ui.slab(color, 5, {
 		Position = UDim2.fromOffset(8, 8),
 		Size = UDim2.new(1, -16, 1, -19), -- lower at the foot, like the buttons
@@ -41,6 +43,11 @@ function HudParts.card(parent: GuiObject, color: Color3): Frame
 	})
 	rim.LayoutOrder, inner.LayoutOrder = -2, -1
 	return inner
+end
+-- The same behind something one only reads: a tap on it is not a tap on the yard. Never inside a button.
+function HudParts.panel(parent: GuiObject, color: Color3)
+	HudParts.card(parent, color)
+	parent.Active = true
 end
 
 -- The same dark rim round a button that stands by itself in front of the yard.

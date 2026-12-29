@@ -139,7 +139,7 @@ function Hud.mount(layer: Instance): Hud
 		ZIndex = 0,
 		Parent = purse,
 	})
-	HudParts.card(purseCard, Theme.soil)
+	HudParts.panel(purseCard, Theme.soil)
 	local slim = Instance.new("UIScale") -- smaller while the chat is open, or when the three places leave less room
 	slim.Parent = purse
 	local function purseRow(
@@ -1376,7 +1376,7 @@ function Hud.mount(layer: Instance): Hud
 			ZIndex = 2,
 			Parent = root,
 		})
-		HudParts.card(board, Theme.soil)
+		HudParts.panel(board, Theme.soil)
 		local column = Ui.frame({
 			Position = UDim2.fromOffset(14, 12),
 			Size = UDim2.new(1, -26, 1, -24),

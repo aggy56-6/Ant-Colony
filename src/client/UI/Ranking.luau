@@ -142,7 +142,7 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 		ZIndex = 2,
 		Parent = root,
 	})
-	HudParts.card(panel, Theme.soil)
+	HudParts.panel(panel, Theme.soil)
 	-- its head is a band in the colour of the cup
 	Ui.slab(Theme.tones.honey.lip, 5, {
 		Name = "Head",
