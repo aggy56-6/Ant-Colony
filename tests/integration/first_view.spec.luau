@@ -312,7 +312,7 @@ return {
 		h:assertClean()
 	end,
 
-	["the card after the fight comes to rest whole, and the arrow and the frame wait for its button"] = function(t)
+	["the card after the fight comes to rest whole, arrow and frame wait for its button"] = function(t)
 		for _, size in { PHONES[1], PHONES[3] } do
 			local w = boot({ viewport = size, motion = true, before = built(SOLDIERS) })
 			local h = w.h
