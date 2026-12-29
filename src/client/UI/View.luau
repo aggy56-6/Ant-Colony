@@ -8,6 +8,7 @@ local TOPBAR = 58 -- real pixels used by the Roblox top bar
 local BUTTONS = 164 -- real pixels its menu and chat buttons take at the left, while Roblox has not said yet
 local LEGIBLE = 9 -- real pixels; a phone's are fine enough to read letters this high
 local FINGER = 44 -- real pixels a thumb needs
+local THUMBS = 128 -- real pixels the thumbstick reaches up from the lower edge, a little more than the jump button
 local UPRIGHT = 640 -- virtual width of a phone held upright
 local WIDEST = 620 -- real pixels; what is wider and upright is a tablet and has room for the usual layout
 local SLIM = 1.3 -- at least this much taller than wide
@@ -27,6 +28,7 @@ local View = {
 	least = 1, -- the smallest letters that can still be read here; Ui never asks for less
 	windowZoom = 1, -- on phones everything inside is drawn smaller, so it holds as much as on a desktop
 	dock = -126, -- where a card over the hotbar ends, from the bottom: clear of the names on the buildings there
+	thumbs = THUMBS,
 	jump = 0, -- virtual height at the bottom right kept free for the jump button
 	jumpSize = 0, -- that button in real pixels; Roblox draws it this big and one and a half times this from the edge
 }
@@ -68,8 +70,12 @@ function View.update(size: Vector2): boolean
 	View.upright = upright
 	View.touch = if compact then 74 else 54
 	View.jump = jump
+	View.dock = -126
 	if upright then
 		View.touch = math.max(View.touch, math.ceil(FINGER / scale))
+		if jump > 0 then -- the hotbar stands over the thumbs there, see HudParts.measure
+			View.dock = -math.ceil(THUMBS / scale) - View.touch - 24
+		end
 		View.windowWidth = View.width
 		View.windowHeight = View.height
 		View.windowY = View.height / 2
