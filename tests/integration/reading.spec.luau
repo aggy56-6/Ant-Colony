@@ -102,7 +102,7 @@ local function check(patterns, size)
 	end
 end
 
--- What the others leave out: dialogs, results, boards and signs. Only colours are judged there.
+-- What the others leave out: dialogs, results, boards and signs. Only colours are judged there, and whether a finger can press.
 local function rest(t)
 	local wrong = {}
 	for _, shot in shots.list do
@@ -111,12 +111,16 @@ local function rest(t)
 			seen = seen or shot[1]:find(pattern) ~= nil
 		end
 		for _, f in if seen then {} else readings(shot, PHONE) do
-			if f.kind == "faint" then
+			if f.kind == "faint" or f.kind == "deaf" then
 				table.insert(wrong, `"{f.text}" ({f.much}) at {f.path} on the screen "{shot[1]}"`)
 			end
 		end
 	end
-	t.eq(table.concat(wrong, "\n  "), "", "too close in colour to what is behind it")
+	t.eq(
+		table.concat(wrong, "\n  "),
+		"",
+		"too close in colour to what is behind it, or a button with something Active in it"
+	)
 end
 
 return {

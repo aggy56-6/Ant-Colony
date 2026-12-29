@@ -142,7 +142,7 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 		ZIndex = 2,
 		Parent = root,
 	})
-	HudParts.card(panel, Theme.soil)
+	HudParts.panel(panel, Theme.soil)
 	-- its head is a band in the colour of the cup
 	Ui.slab(Theme.tones.honey.lip, 5, {
 		Name = "Head",
@@ -222,6 +222,9 @@ function Ranking.mount(trove: Trove.Trove, ceiling: number): Ranking
 		local open = (isOpen or forced) and not folded
 		local tall = HEAD + (if open then rowsShown * rowHeight + 12 else 0)
 		power.Visible = open
+		if open then
+			Guide.mark("ranking", button) -- on a phone the way here had the name until now
+		end
 		panel.Visible = open or not compact
 		list.Visible = open
 		sign.Text = if open then "-" else "+"

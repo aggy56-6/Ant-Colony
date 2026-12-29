@@ -1,7 +1,9 @@
 -- Shows one of the previewer's shots (tools/preview/ui/shots) at one size and collects what cannot be read on it, each
 -- place once with its longest words.
+-- Also names every button that a finger cannot press ("deaf").
 --   readings(shot, { width, height, touch }) -> { { kind, much, text, path, shot, count } }
 local shots = require("../../tools/preview/ui/shots")
+local deaf = require("./deaf")
 local legible = require("./legible")
 
 -- These lay signs from the world out flat, where their size on the screen means nothing: only their colours count.
@@ -12,8 +14,12 @@ return function(shot, size)
 	local w = shots.stage(shot, size, true)
 	local list, seen = {}, {}
 	while w.frame() do
-		for _, f in legible(w.h, w.player, size[3]) do
-			if flat and f.kind ~= "faint" then
+		local all = legible(w.h, w.player, size[3])
+		for _, path in deaf(w.player.PlayerGui) do
+			table.insert(all, { kind = "deaf", much = "to a finger", text = "", path = path })
+		end
+		for _, f in all do
+			if flat and f.kind ~= "faint" and f.kind ~= "deaf" then
 				continue
 			end
 			local key = f.kind .. (f.path:gsub("%d+", ""))

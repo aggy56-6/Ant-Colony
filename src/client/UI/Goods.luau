@@ -31,17 +31,22 @@ type Slot = {
 local TILE, GAP, EDGE = 52, 4, 13
 local MORE = 34
 local Goods = {}
-Goods.TALL = 84
-Goods.WIDE = EDGE * 2 + 2 * (TILE + GAP) + 116 -- on a phone, which shows two and says less
+Goods.TALL = 84 -- the card on a computer
+Goods.LINE = 46 -- on a phone, which shows two, says less and has no card
 
 function Goods.mount(trove: Trove.Trove): Goods
 	local compact = View.compact
 	local shownMost = if compact then 2 else 4
-	local TELLS = if compact then 116 else 178
+	local TELLS = if compact then 118 else 178
+	local TILE = if compact then 42 else TILE
+	local EDGE = if compact then 0 else EDGE
+	local HIGH = if compact then Goods.LINE else Goods.TALL
+	local OUTLINE = if compact then 3 else nil
+	local HIT = if compact then View.touch else Goods.TALL
 	local level = "ok"
 	local root, body = Ui.pressable({
 		Name = "Goods",
-		Size = UDim2.fromOffset(Goods.WIDE, Goods.TALL),
+		Size = UDim2.fromOffset(200, HIT),
 		Visible = false,
 	}, function()
 		local stash = Facts.stash(State.me)
@@ -52,12 +57,15 @@ function Goods.mount(trove: Trove.Trove): Goods
 		end
 		Market.go("sell") -- no room for more: straight to where they are sold
 	end)
+	body.Size = UDim2.new(1, 0, 0, HIGH) -- in the middle of what one can press
 	-- the brightest card there is: this is what all the digging is for
 	local TONE = Theme.tones.honey
-	local ground = HudParts.card(body, TONE.face)
+	local ground = if compact
+		then Ui.frame({ Name = "Ground", Parent = body })
+		else HudParts.card(body, TONE.face)
 	local shelf = Ui.frame({
 		Name = "Shelf",
-		Position = UDim2.fromOffset(EDGE, 12),
+		Position = UDim2.fromOffset(EDGE, if compact then 2 else 12),
 		Size = UDim2.new(1, -EDGE * 2, 0, TILE),
 		ZIndex = 2,
 		Parent = body,
@@ -72,12 +80,12 @@ function Goods.mount(trove: Trove.Trove): Goods
 		Visible = false,
 		Parent = shelf,
 	})
-	local worth = Ui.fit("", 23, {
+	local worth = Ui.fit("", if compact then 18 else 23, {
 		Name = "Worth",
-		Size = UDim2.new(1, 0, 0, 25),
+		Size = UDim2.new(1, 0, 0, if compact then 21 else 25),
 		TextColor3 = Theme.ink,
-	})
-	local held = Ui.fit("", 20, {
+	}, OUTLINE)
+	local held = Ui.fit("", if compact then 17 else 20, {
 		Name = "Held",
 		Position = UDim2.fromOffset(4, 0),
 		Size = UDim2.new(1, -8, 1, 0),
@@ -98,7 +106,7 @@ function Goods.mount(trove: Trove.Trove): Goods
 			Name = "Stores",
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 1),
-			Size = UDim2.new(1, 0, 0, 25),
+			Size = UDim2.new(1, 0, 0, if compact then 20 else 25),
 			BackgroundColor3 = Theme.ink,
 		}, { fill :: any, held, size }),
 	})
@@ -190,7 +198,7 @@ function Goods.mount(trove: Trove.Trove): Goods
 		more.Text = `+{extra}`
 		root.Size = UDim2.fromOffset(
 			EDGE * 2 + math.min(#list, shownMost) * (TILE + GAP) + (if more.Visible then MORE else 0) + TELLS,
-			Goods.TALL
+			HIT
 		)
 
 		local stash = Facts.stash(State.me)
@@ -206,7 +214,7 @@ function Goods.mount(trove: Trove.Trove): Goods
 			then tone.lip
 			elseif stash.level == "near" then Theme.rust
 			else Theme.clay
-		local ink = if full then Theme.light else Theme.ink
+		local ink = if full or compact then Theme.light else Theme.ink
 		worth.TextColor3, more.TextColor3 = ink, ink
 		if stash.level ~= level then
 			if stash.level ~= "ok" then

@@ -1,6 +1,7 @@
 -- The real interface on a live headless server: every screen, the main buttons, and nothing left behind.
 local roblox = require("@lune/roblox")
 local Harness = require("../harness")
+local deaf = require("../support/deaf")
 local stall = require("../support/stall")
 
 local arrange = require("../support/layout")
@@ -134,6 +135,7 @@ local function tour(t, w)
 			t.ok(w.panel(), `{name}/{tab.id} did not open`)
 			t.ok(#w.panel().Paper.Content:GetDescendants() > 0, `{name}/{tab.id} is empty`)
 			w.h:advance(0.15)
+			t.eq(table.concat(deaf(w.gui), "\n"), "", "buttons a finger cannot press")
 		end
 		w.press("Windows", "Close")
 		t.eq(w.panel(), nil, name .. " did not close")
@@ -1259,9 +1261,12 @@ return {
 	["a finger reaches every button of the main screen, and each does its thing"] = function(t)
 		local Pointer = require("../support/pointer")
 		local V2, Touch = roblox.Vector2, roblox.Enum.UserInputType.Touch
-		for _, size in { V2.new(667, 375), V2.new(844, 390), V2.new(1024, 768) } do
+		for _, size in
+			{ V2.new(667, 375), V2.new(844, 390), V2.new(1024, 768), V2.new(375, 667), V2.new(390, 844) }
+		do
 			local w = boot({ viewport = size, touch = true })
 			w.colony:set({ "stats", "play" }, 2000)
+			w.colony:set({ "settings", "tips" }, false) -- no lesson darkens the screen meanwhile
 			w.colony:set({ "inventory" }, { crumb_pile = 1, egg_chamber = 1, soldier_den = 1 })
 			w.h:advance(2)
 			local hud = w.gui.Hud.Root.Hud
@@ -1275,6 +1280,11 @@ return {
 				end
 				return true
 			end
+			local IDS = {
+				["Crumb Pile"] = "crumb_pile",
+				["Egg Chamber"] = "egg_chamber",
+				["Soldier Den"] = "soldier_den",
+			}
 			local n = 0
 			for _, button in hud:GetDescendants() do
 				if not button:IsA("GuiButton") or not shown(button) then
@@ -1285,7 +1295,7 @@ return {
 				local x, y = at.X + room.X / 2, at.Y + room.Y / 2
 				local name = `{button:GetFullName()} on {size}`
 				t.ok(x > 0 and y > 0 and x < size.X and y < size.Y, name .. " is on the screen")
-				local hit = pointer.at(x, y)
+				local hit = pointer.at(x, y, true)
 				t.ok(hit == button, `{name}: a finger hits {if hit then hit:GetFullName() else "nothing"}`)
 			end
 			t.ok(n >= 15, `{n} buttons on {size}`)
@@ -1296,20 +1306,178 @@ return {
 				t.ok(got == button, `{button:GetFullName()} on {size}`)
 				w.h:advance(1)
 			end
+			t.eq(table.concat(deaf(w.gui), "\n"), "", "buttons a finger cannot press")
+			-- every one of them acts at one tap: quick, slow, and with a finger that slips a little
+			local acted = {}
+			for _, signal in { "place", "hammer", "sprint", "buyLand", "toast", "open" } do
+				w.Bridge[signal]:Connect(function(value)
+					table.insert(acted, `{signal} {value}`)
+				end)
+			end
+			local function acts(button, wanted)
+				for _, how in { "quick", "slow", "slips" } do
+					table.clear(acted)
+					w.h:advance(1)
+					pointer.look()
+					local at, room = button.AbsolutePosition, button.AbsoluteSize
+					local from = V2.new(at.X + room.X / 2, at.Y + room.Y / 2)
+					local to = if how == "slips" then from + V2.new(4, 5) else from
+					pointer.press(from, to, Touch, if how == "slow" then 0.7 else nil)
+					t.ok(
+						table.find(acted, wanted),
+						`{button:GetFullName()} on {size}, {how}: wanted {wanted}, got {table.concat(
+							acted,
+							", "
+						)}`
+					)
+					w.Bridge.cancel:Fire()
+					w.Bridge.open:Fire(nil)
+					w.h:advance(1)
+				end
+			end
+			acts(hud.Hotbar.Stash, "open inventory")
+			acts(hud.Hotbar.Move, "hammer true")
+			acts(hud.Hotbar.Army, "open colony")
+			acts(hud.Run, "sprint nil")
+			acts(hud.Helpers.MoreLand, "buyLand nil")
+			acts(hud.Helpers.AutoSell, "open sell")
+			acts(hud.Helpers.AutoCollect, "open shop")
+			for _, button in hud.Gifts:GetChildren() do
+				if button:IsA("GuiButton") and button.Visible then
+					table.clear(w.sent)
+					table.clear(acted)
+					pointer.look()
+					local middle = button.AbsolutePosition + button.AbsoluteSize / 2
+					pointer.press(middle, nil, Touch)
+					w.h:advance(0.3)
+					t.ok(#w.sent + #acted > 0, `{button:GetFullName()} on {size} does nothing`)
+					for _, prize in w.gui.Overlay.Root:GetChildren() do
+						if prize.Name ~= "Toasts" then
+							prize:Destroy()
+						end
+					end
+					break
+				end
+			end
+			for _, button in hud.Hotbar:GetChildren() do
+				if button:IsA("GuiButton") and not table.find({ "Stash", "Move", "Army" }, button.Name) then
+					acts(button, "place " .. IDS[button.Name])
+				end
+			end
 			for _, name in { "Shop", "Quests", "Skills", "Prestige" } do
-				tap(hud.Wall[name])
+				if hud.Wall[name].Visible then
+					tap(hud.Wall[name])
+				else -- a phone on its side has no room for all of them
+					t.eq(name, "Quests")
+					tap(hud.Wall.MoreButton)
+					tap(hud.MoreLayer:FindFirstChild(name, true))
+				end
 				local panel = t.ok(w.gui.Windows.Root:FindFirstChild("Panel"), `{name} opens on {size}`)
 				tap(panel.Close)
 				t.ok(not w.gui.Windows.Root:FindFirstChild("Panel"), `{name} closes on {size}`)
 			end
 			for _, open in { true, false } do
-				tap(hud.Wall.Rank)
+				tap(hud.Wall.MoreButton)
+				tap(hud.MoreLayer:FindFirstChild("Rank", true))
 				t.eq(hud.Ranking.Panel.Visible, open, `the leaderboard on {size}`)
 			end
 			tap(hud.Wall.MoreButton)
 			t.ok(hud.MoreLayer.Visible, `More on {size}`)
 			w.h:assertClean()
 		end
+	end,
+	["a phone's main screen leaves the middle, the thumbs and Roblox's buttons alone"] = function(t)
+		local V2 = roblox.Vector2
+		for _, size in
+			{
+				V2.new(667, 375),
+				V2.new(812, 375),
+				V2.new(874, 402),
+				V2.new(360, 640),
+				V2.new(375, 667),
+				V2.new(390, 844),
+			}
+		do
+			for _, bar in { 164, if size.X > size.Y then 202 else 190 } do
+				local w = boot({ viewport = size, touch = true })
+				w.h:service("GuiService").TopbarInset = roblox.Rect.new(bar, 0, size.X, 58)
+				w.colony:set({ "stats", "play" }, 5000)
+				w.colony:set({ "sugar" }, 999e15)
+				w.colony:set({ "amber" }, 99999)
+				w.colony:set({ "materials", "honey" }, 20)
+				w.colony:set({ "inventory" }, { crumb_pile = 1, egg_chamber = 1, soldier_den = 1 })
+				w.h:advance(3)
+				arrange(w.h, w.player)
+				local free = { -- left, top, right, bottom
+					["the middle"] = { size.X * 0.25, size.Y * 0.34, size.X * 0.75, size.Y * 0.7 },
+					["the thumbstick"] = { 60, size.Y - 126, 126, size.Y - 36 },
+					["the jump button"] = { size.X - 105, size.Y - 91, size.X - 35, size.Y - 21 },
+					["Roblox's buttons"] = { 0, 0, bar, 52 },
+				}
+				local n = 0
+				local function look(inst)
+					if not inst:IsA("GuiObject") or not inst.Visible then
+						return
+					end
+					if inst:IsA("GuiButton") then
+						n += 1
+						local at, room = inst.AbsolutePosition, inst.AbsoluteSize
+						local name = `{inst:GetFullName()} on {size}, bar {bar}`
+						t.ok(at.X >= -1 and at.X + room.X <= size.X + 1, name .. " is on the screen")
+						for what, box in free do
+							t.ok(
+								at.X + room.X <= box[1] + 1
+									or at.X >= box[3] - 1
+									or at.Y + room.Y <= box[2] + 1
+									or at.Y >= box[4] - 1,
+								`{name} lies over {what}`
+							)
+						end
+						return
+					end
+					for _, child in inst:GetChildren() do
+						look(child)
+					end
+				end
+				for _, child in w.gui.Hud.Root.Hud:GetChildren() do
+					look(child)
+				end
+				t.ok(n >= 14, `{n} buttons`)
+				w.h:assertClean()
+			end
+		end
+	end,
+	["turning the phone moves the main screen to its other layout and back"] = function(t)
+		local V2 = roblox.Vector2
+		local w = boot({ viewport = V2.new(844, 390), touch = true })
+		w.colony:set({ "stats", "play" }, 5000)
+		w.colony:set({ "inventory" }, { crumb_pile = 1 })
+		w.h:advance(3)
+		local View = w.client("UI/View")
+		for _, size in { V2.new(844, 390), V2.new(390, 844), V2.new(844, 390) } do
+			w.h.viewport = size
+			w.gui.Hud._props.AbsoluteSize = nil -- what arrange measured before
+			w.h:service("GuiService").TopbarInset = roblox.Rect.new(164, 0, size.X, 58)
+			w.h:fire(w.gui.Hud, "#AbsoluteSize")
+			w.h:advance(2)
+			arrange(w.h, w.player)
+			local layers = 0
+			for _, child in w.gui.Hud.Root:GetChildren() do
+				layers += if child.Name == "Hud" then 1 else 0
+			end
+			t.eq(layers, 1, `one main screen on {size}`)
+			local hud = w.gui.Hud.Root.Hud
+			t.eq(View.upright, size.Y > size.X)
+			t.eq(hud.Wall.Quests.Visible, View.upright, "there is room for one more menu upright")
+			local run, stash = hud.Run, hud.Hotbar.Stash
+			t.eq(
+				run.AbsolutePosition.Y < size.Y - 126,
+				View.upright,
+				`Run is over the thumbs upright, {run.AbsolutePosition} on {size}`
+			)
+			t.eq(stash.AbsolutePosition.Y < size.Y - 126, View.upright, "and so are the tools")
+		end
+		w.h:assertClean()
 	end,
 	["a tap that arrives twice still counts once, and a real second tap counts"] = function(t)
 		local Pointer = require("../support/pointer")
@@ -1360,7 +1528,8 @@ return {
 				h:advance(1)
 				tap(hud.Wall.MoreButton)
 				t.ok(hud:FindFirstChild("MoreLayer"), `More stays open, {name}`)
-				tap(hud.MoreLayer.Beside, true)
+				pointer.look() -- the panel itself lies over its middle
+				t.eq(pointer.press(V2.new(size.X * 0.6, size.Y - 6), nil, Kind.Touch).Name, "Beside", name)
 				h:advance(1)
 				tap(t.ok(hud:FindFirstChild("Run"), "Run"))
 				t.eq(running, true, `runs, {name}`)
@@ -1378,6 +1547,7 @@ return {
 			{
 				PHONE,
 				roblox.Vector2.new(667, 375),
+				roblox.Vector2.new(375, 667),
 				roblox.Vector2.new(1180, 820),
 				roblox.Vector2.new(1366, 1024),
 			}
@@ -1389,18 +1559,32 @@ return {
 			w.h:advance(3)
 			local hud, View = w.gui.Hud.Root.Hud, w.client("UI/View")
 			local purse, travel = hud.Wallet, hud.Travel
-			local begins = travel.Position.X.Offset - travel.Size.X.Offset / 2 - 6
+			local begins = travel.Position.X.Offset - travel.Size.X.Offset / 2
+			local over = begins + travel.Size.X.Offset
 			local scale = purse:FindFirstChildOfClass("UIScale").Scale
-			local ends = purse.Position.X.Offset + purse.Card.Size.X.Offset * scale
-			t.ok(ends <= begins, `the wallet ends at {ends}, they begin at {begins} on {size}`)
+			local from = purse.Position.X.Offset
+			local ends = from + purse.Size.X.Offset * scale
+			if View.upright then
+				t.ok(purse.Position.Y.Offset + purse.Size.Y.Offset * scale <= travel.Position.Y.Offset)
+			elseif View.compact then -- at the other end of the row
+				t.ok(from >= over, `the wallet begins at {from}, they end at {over} on {size}`)
+			else
+				t.ok(ends <= begins, `the wallet ends at {ends}, they begin at {begins} on {size}`)
+			end
+			t.ok(
+				from >= 0 and ends <= View.width,
+				`the wallet lies on the screen, {from} to {ends} on {size}`
+			)
 			t.ok(scale > 0.7, `still easy to read, {scale} on {size}`)
 			local config = w.h:instance("ChatWindowConfiguration", w.h:service("TextChatService"))
 			w.h:service("StarterGui"):SetCore("ChatActive", true)
 			w.h:advance(1)
 			local chat = 8 + math.min(size.X * 0.4, 475) * config.WidthScale
-			if travel.Position.Y.Offset > 10 then -- under Roblox's bar, so beside the chat
-				t.ok(chat <= begins * View.scale, `the chat ends at {chat} on {size}`)
-			end
+			local top = travel.Position.Y.Offset * View.scale
+			t.ok(
+				chat <= begins * View.scale or top + travel.Size.Y.Offset * View.scale <= 62 or View.upright,
+				`the chat ends at {chat} on {size}`
+			)
 			w.h:assertClean()
 		end
 	end,
@@ -1463,9 +1647,11 @@ return {
 			local board = w.gui.Hud.Root.Hud.Ranking
 			t.eq(board.Panel.Rows.Visible and board.Panel.Visible, not phone, "a phone starts with it closed")
 			if phone then
-				local rank = w.gui.Hud.Root.Hud.Wall:FindFirstChild("Rank")
-				t.ok(rank and rank.Visible, "the button with the own place")
 				for _, open in { true, false, true } do
+					h:fire(w.gui.Hud.Root.Hud.Wall.MoreButton, "Activated")
+					h:advance(0.5)
+					local rank = t.ok(w.gui.Hud.Root.Hud.MoreLayer:FindFirstChild("Rank", true))
+					t.eq(rank:FindFirstChild("Word", true).Text, "Rank #2", "the own place")
 					h:fire(rank, "Activated")
 					h:advance(0.5)
 					t.eq(board.Panel.Visible and board.Panel.Rows.Visible, open)

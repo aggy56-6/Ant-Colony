@@ -546,11 +546,17 @@ return {
 		t.eq(menus(), "Shop Quests Skills", "the first goal is about a skill")
 		w.colony:set({ "claims", "goal_learn_1" }, true)
 		w.h:advance(0.6)
-		t.eq(menus(), "Shop Quests Skills Prestige", "what it is all for")
+		t.eq(
+			menus(),
+			"Shop Skills Prestige",
+			"what it is all for; a phone keeps Quests behind More from here on"
+		)
+		t.eq(w.Guide.find("menu:quests").Name, "MoreButton")
 		w.colony:set({ "stats", "play" }, 720)
 		w.h:advance(0.6)
-		t.eq(menus(), "Shop Quests Skills Prestige")
+		t.eq(menus(), "Shop Skills Prestige")
 		w.h:fire(hud:FindFirstChild("MoreButton", true), "Activated")
+		t.ok(hud.MoreLayer:FindFirstChild("Quests", true))
 		t.ok(hud:FindFirstChild("Allies", true), "the rest is behind one button")
 		t.ok(hud:FindFirstChild("MoreLand", true), "on a phone the shovel too")
 		t.ok(hud.Ranking.Visible and hud.Message.Visible)
