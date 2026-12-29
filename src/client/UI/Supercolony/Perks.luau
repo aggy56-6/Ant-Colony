@@ -26,7 +26,11 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 	local _, note, funds = Art.section("", nil, { Parent = page })
 	funds.Text = `{Format.short(doc.funds)} shared Sugar`
 	note.Text = if leads then "You may spend it" else "The council decides"
-	local rowHeight = View.touch + 34
+	local upright = View.upright -- what it does may take two lines
+	local picture = View.touch + 34
+	local rowHeight = if upright then picture + 24 else picture
+	local taken = if upright then 176 else 216 -- by the button
+	local lift = if upright then 18 else 0
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 42),
 		Size = UDim2.new(1, 0, 1, -42),
@@ -35,26 +39,26 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 	for i, perk in Config.perks do
 		local level = doc.research[perk.id] or 0
 		local cost = perk.costs[level + 1]
-		local left = rowHeight + 14
+		local left = picture + 14
 		local card = Ui.card({
 			LayoutOrder = i,
 			Size = UDim2.fromOffset(width - 16, rowHeight),
 			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		}, {
-			Art.hole(perk.icon, rowHeight, rowHeight) :: GuiObject,
+			Art.hole(perk.icon, picture, rowHeight) :: GuiObject,
 			Ui.fit(perk.name, 28, {
-				Position = UDim2.new(0, left, 0.5, -40),
-				Size = UDim2.new(1, -left - 216, 0, 32),
+				Position = UDim2.new(0, left, 0.5, -40 - lift),
+				Size = UDim2.new(1, -left - taken, 0, 32),
 			}) :: GuiObject,
 			Ui.fit(if level > 0 then `{perk.desc} per level, now {total(perk, level)}` else perk.desc, 21, {
 				TextColor3 = if level > 0 then Theme.good else Theme.textDim,
-				Position = UDim2.new(0, left, 0.5, -7),
-				Size = UDim2.new(1, -left - 216, 0, 25),
+				Position = UDim2.new(0, left, 0.5, -7 - lift),
+				Size = UDim2.new(1, -left - taken, 0, if upright then 50 else 25),
 			}),
 		})
 		local pips = Ui.frame({
-			Position = UDim2.new(0, left + 2, 0.5, 22),
+			Position = UDim2.new(0, left + 2, 0.5, if upright then 36 else 22),
 			Size = UDim2.fromOffset(300, 14),
 			Parent = card,
 		}, { Ui.list("x", 8) })
@@ -69,7 +73,7 @@ local function list(page: Frame, doc: Types.Supercolony, width: number)
 		local buy = Ui.button(if cost then Format.short(cost) else "Complete", "bark", {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(186, View.touch),
+			Size = UDim2.fromOffset(taken - 30, View.touch),
 			TextSize = 26,
 			Parent = card,
 		}, function(button)

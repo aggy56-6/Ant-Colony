@@ -50,6 +50,11 @@ local function yard(ctx: Window.Context)
 		local left = rowHeight + 14
 		local sure = isAlly and ending == id
 		local taken = if sure then 528 else 350 -- by the buttons
+		-- Upright two buttons have a line of their own under the names; a single one leaves them more room.
+		local under = View.upright and (isAlly or asked) and id ~= me
+		if View.upright then
+			taken = if under then 14 elseif id == me then 14 elseif plot.wild then rowHeight + 10 else 186
+		end
 		local row = Art.row(
 			color,
 			ctx.width - 16,
@@ -58,7 +63,7 @@ local function yard(ctx: Window.Context)
 			{ LayoutOrder = order, Parent = listing },
 			{
 				Ui.fit(plot.name or "Colony", 28, {
-					Position = UDim2.new(0, left, 0.5, -33),
+					Position = UDim2.fromOffset(left, rowHeight / 2 - 33),
 					Size = UDim2.new(1, -left - taken, 0, 32),
 				}) :: GuiObject,
 				Ui.fit(
@@ -73,12 +78,15 @@ local function yard(ctx: Window.Context)
 							elseif isAlly then Theme.good
 							elseif asked then Theme.tones.honey.light
 							else Theme.textDim,
-						Position = UDim2.new(0, left, 0.5, 3),
+						Position = UDim2.fromOffset(left, rowHeight / 2 + 3),
 						Size = UDim2.new(1, -left - taken, 0, 26),
 					}
 				),
 			}
 		)
+		if under then
+			row.Size += UDim2.fromOffset(0, View.touch + 8)
+		end
 		local level = WildBadge.level(plot)
 		if level then
 			WildBadge.build(level, {
@@ -93,6 +101,17 @@ local function yard(ctx: Window.Context)
 			return
 		end
 		local function at(slot: number): Ui.Props
+			if under then
+				local count = if sure then 3 else 2
+				local wide = (ctx.width - 16 - 20 - 8 * (count - 1)) / count
+				return {
+					AnchorPoint = Vector2.new(1, 1),
+					Position = UDim2.new(1, -10 - (slot - 1) * (wide + 8), 1, -8),
+					Size = UDim2.fromOffset(wide, View.touch),
+					TextSize = 26,
+					Parent = row,
+				}
+			end
 			return {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -10 - (slot - 1) * 168, 0.5, 0),
@@ -112,12 +131,16 @@ local function yard(ctx: Window.Context)
 			end).setTint(if name == "BreakAlly" then "berry" else "leaf")
 		end
 		if sure then
-			Ui.checkbox("Tell them", tell, {
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -346, 0.5, 0),
-				Size = UDim2.fromOffset(176, View.touch),
-				Parent = row,
-			}, function(on)
+			local place = at(3)
+			if not under then
+				place = {
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -346, 0.5, 0),
+					Size = UDim2.fromOffset(176, View.touch),
+					Parent = row,
+				}
+			end
+			Ui.checkbox("Tell them", tell, place, function(on)
 				tell = on
 			end)
 			Ui.button("Keep", "bark", at(2), function()
@@ -217,6 +240,10 @@ local function send(ctx: Window.Context)
 	end
 	local target = targets[1]
 	local tabs = Ui.frame({ Size = UDim2.new(1, 0, 0, View.touch), Parent = ctx.body }, { Ui.list("x", 10) })
+	local upright = View.upright
+	local wide = if upright -- all of them side by side
+		then math.min(260, (ctx.width - 10 * (#targets - 1)) / #targets)
+		else 260
 	local buttons: { Ui.Button } = {}
 	local function paintTargets()
 		for i, button in buttons do
@@ -226,7 +253,7 @@ local function send(ctx: Window.Context)
 	for i, plot in targets do
 		buttons[i] = Ui.button(plot.name or "Ally", "bark", {
 			LayoutOrder = i,
-			Size = UDim2.fromOffset(260, View.touch),
+			Size = UDim2.fromOffset(wide, View.touch),
 			Parent = tabs,
 		}, function()
 			target = plot
@@ -249,6 +276,7 @@ local function send(ctx: Window.Context)
 		Parent = ctx.body,
 	}, { Ui.list("y", 8), Ui.pad(5, 5, 8, 5) })
 	local rowHeight = View.touch + 14
+	local STEP = if upright then 96 else 116 -- from one share to the next
 	type Row = { root: Frame, amount: TextLabel }
 	local rows: { [string]: Row } = {}
 	ctx.observe("me.materials", function(held: { [string]: number })
@@ -265,7 +293,9 @@ local function send(ctx: Window.Context)
 			if not row then
 				local amount = Ui.fit("", 26, {
 					TextColor3 = Theme.sugar,
-					Position = UDim2.new(0.38, 0, 0.5, -13),
+					Position = if upright
+						then UDim2.new(0, rowHeight + 14, 0.5, 4)
+						else UDim2.new(0.38, 0, 0.5, -13),
 					Size = UDim2.fromOffset(110, 26),
 				})
 				local root = Art.row(
@@ -276,8 +306,10 @@ local function send(ctx: Window.Context)
 					{ LayoutOrder = -def.order, Parent = listing },
 					{
 						Ui.fit(def.name, 26, {
-							Position = UDim2.new(0, rowHeight + 14, 0.5, -15),
-							Size = UDim2.new(0.38, -rowHeight - 20, 0, 30),
+							Position = UDim2.new(0, rowHeight + 14, 0.5, if upright then -31 else -15),
+							Size = if upright
+								then UDim2.new(1, -rowHeight - 24 - STEP * #SHARES, 0, 30)
+								else UDim2.new(0.38, -rowHeight - 20, 0, 30),
 						}) :: GuiObject,
 						amount,
 					}
@@ -288,8 +320,8 @@ local function send(ctx: Window.Context)
 						if share == 1 then "leaf" else "bark",
 						{
 							AnchorPoint = Vector2.new(1, 0.5),
-							Position = UDim2.new(1, -8 - (#SHARES - i) * 116, 0.5, 0),
-							Size = UDim2.fromOffset(108, View.touch),
+							Position = UDim2.new(1, -8 - (#SHARES - i) * STEP, 0.5, 0),
+							Size = UDim2.fromOffset(STEP - 8, View.touch),
 							Parent = root,
 						},
 						function(button)

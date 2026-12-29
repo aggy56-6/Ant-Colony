@@ -206,6 +206,12 @@ local function map(ctx: Window.Context, focus: string?)
 	local cos, sin = math.cos(turn), math.sin(turn)
 	local sideWidth = if View.compact then 400 else 380
 	local mapWidth = ctx.width - sideWidth - 14
+	local mapHeight = ctx.height
+	local upright = View.upright -- the details lie under the map there
+	if upright then
+		sideWidth = math.clamp(math.floor(ctx.height * 0.5), 440, 540)
+		mapWidth, mapHeight = ctx.width, ctx.height - sideWidth - 12
+	end
 	-- all of it on a big screen; on phones and tablets it starts bigger, or the places would be too small to tap
 	local size = if View.compact then math.max(mapWidth, math.min(ctx.height * 2.4, 1250)) else ctx.height
 	local perStud = size / 2 / MAP_REACH
@@ -221,7 +227,7 @@ local function map(ctx: Window.Context, focus: string?)
 	end
 
 	-- It lies on a canvas like the skill tree's: (0, 0) is the Picnic, and at zoom 1 everything is as big as built here.
-	local whole = math.min(mapWidth, ctx.height) / size * 0.92 -- the zoom that shows all of it
+	local whole = math.min(mapWidth, mapHeight) / size * 0.92 -- the zoom that shows all of it
 	local overlays: { GuiObject } = {}
 	local tapped: (Vector2) -> ()
 	local moved: () -> ()
@@ -230,7 +236,7 @@ local function map(ctx: Window.Context, focus: string?)
 		name = "Map",
 		lesson = "yard",
 		width = mapWidth,
-		height = ctx.height,
+		height = mapHeight,
 		trove = ctx.trove,
 		bounds = { left = -size * SLACK, right = size * SLACK, top = -size * SLACK, bottom = size * SLACK },
 		least = whole,
@@ -256,7 +262,7 @@ local function map(ctx: Window.Context, focus: string?)
 		Parent = ctx.body,
 	}, {})
 	Ui.frame({ -- thick enough to cover the corners, which are cut off square
-		Size = UDim2.fromOffset(mapWidth, ctx.height),
+		Size = UDim2.fromOffset(mapWidth, mapHeight),
 		ZIndex = 4,
 		Parent = ctx.body,
 	}, { Ui.stroke(7, Theme.ink) })
@@ -316,9 +322,9 @@ local function map(ctx: Window.Context, focus: string?)
 	---------------------------------------------------------------- details
 
 	local side = Ui.card({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0, sideWidth, 1, 0),
+		AnchorPoint = if upright then Vector2.new(0, 1) else Vector2.new(1, 0),
+		Position = if upright then UDim2.fromScale(0, 1) else UDim2.fromScale(1, 0),
+		Size = if upright then UDim2.new(1, 0, 0, sideWidth) else UDim2.new(0, sideWidth, 1, 0),
 		BackgroundColor3 = Art.earth,
 		Parent = ctx.body,
 	})
@@ -772,7 +778,7 @@ local function map(ctx: Window.Context, focus: string?)
 		button.SelectionGained:Connect(function() -- a controller leads the view along
 			local at, x, y, zoom = nodes[id].at, canvas.at()
 			local off = (at - Vector2.new(x, y)):Abs() * zoom + Vector2.one * nodeSize
-			if off.X > mapWidth / 2 or off.Y > ctx.height / 2 then
+			if off.X > mapWidth / 2 or off.Y > mapHeight / 2 then
 				canvas.glide(at.X, at.Y)
 			end
 		end)
@@ -1013,7 +1019,7 @@ local function map(ctx: Window.Context, focus: string?)
 		local ahead = if advised and not asked then nodes[advised] else nil
 		if ahead then -- the player's mound and where to go next, if both fit
 			local way = ahead.at - from
-			from += way * math.min(0.5, ctx.height * 0.36 / math.max(1, way.Magnitude))
+			from += way * math.min(0.5, mapHeight * 0.36 / math.max(1, way.Magnitude))
 		end
 		canvas.place(from.X, from.Y, 1)
 	else
@@ -1200,7 +1206,7 @@ local function map(ctx: Window.Context, focus: string?)
 		end
 		local x, y, zoom = canvas.at()
 		local off = (node.at - Vector2.new(x, y)):Abs() * zoom
-		local away = off.X > mapWidth / 2 - 40 or off.Y > ctx.height / 2 - 40 or zoom < LESSON_ZOOM * 0.6
+		local away = off.X > mapWidth / 2 - 40 or off.Y > mapHeight / 2 - 40 or zoom < LESSON_ZOOM * 0.6
 		local wrong = not choose_ and selected ~= now
 		if canvas.dragged() or not (away or wrong) then
 			strayed = 0
@@ -1225,7 +1231,7 @@ local function map(ctx: Window.Context, focus: string?)
 	if hasTable then
 		local overhead = Ui.button("Overhead", "bark", {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 12, 1, -12),
+			Position = UDim2.fromOffset(12, mapHeight - 12),
 			Size = UDim2.fromOffset(136, View.touch),
 			TextSize = 23,
 			ZIndex = 5,
@@ -1250,9 +1256,16 @@ local function land(ctx: Window.Context)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = ctx.body,
 	}, 3)
+	-- Upright the hint has its own line, and the buttons of a place are under its name.
+	local upright = View.upright
+	local top = if upright then 76 else 40
+	if upright then
+		hint.AnchorPoint, hint.Position = Vector2.zero, UDim2.fromOffset(4, 38)
+		hint.Size, hint.TextXAlignment = UDim2.new(1, -8, 0, 30), Enum.TextXAlignment.Left
+	end
 	local listing = Ui.scroll({
-		Position = UDim2.fromOffset(0, 40),
-		Size = UDim2.new(1, 0, 1, -40),
+		Position = UDim2.fromOffset(0, top),
+		Size = UDim2.new(1, 0, 1, -top),
 		Parent = ctx.body,
 	}, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
 	local empty =
@@ -1263,14 +1276,14 @@ local function land(ctx: Window.Context)
 	local function addRow(id: string)
 		local target = Facts.target(State.world, id) :: Facts.Target
 		local kind = target.kind :: Types.TerritoryKindDef
-		local room = rowHeight + 24 + wide * 2 + 18
+		local room = rowHeight + 24 + (if upright then 0 else wide * 2 + 18)
 		local status = Ui.fit("", 21, {
 			TextColor3 = Theme.textDim,
 			Position = UDim2.fromOffset(rowHeight + 14, rowHeight / 2 + 4),
 			Size = UDim2.new(1, -room, 0, 25),
 		})
 		local weakest = Ui.fit("Weakest", 20, {
-			Position = UDim2.new(1, -room + rowHeight - 86, 0, 12),
+			Position = UDim2.new(1, if upright then -110 else -room + rowHeight - 86, 0, 12),
 			Size = UDim2.fromOffset(96, 24),
 			TextColor3 = Theme.amber,
 			TextXAlignment = Enum.TextXAlignment.Right,
@@ -1290,7 +1303,7 @@ local function land(ctx: Window.Context)
 				weakest,
 			}
 		)
-		Ui.button("Show", "bark", {
+		local show = Ui.button("Show", "bark", {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -18 - wide, 0.5, 0),
 			Size = UDim2.fromOffset(wide, View.touch),
@@ -1298,8 +1311,9 @@ local function land(ctx: Window.Context)
 			Parent = root,
 		}, function()
 			Bridge.open:Fire("colony", id)
-		end).setTint("dew")
-		Ui.button("Give up", "bark", {
+		end)
+		show.setTint("dew")
+		local drop = Ui.button("Give up", "bark", {
 			Name = "GiveUp",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -10, 0.5, 0),
@@ -1308,7 +1322,16 @@ local function land(ctx: Window.Context)
 			Parent = root,
 		}, function()
 			giveUp(id)
-		end).setTint("berry")
+		end)
+		drop.setTint("berry")
+		if upright then
+			root.Size += UDim2.fromOffset(0, View.touch + 10)
+			for i, button in { show, drop } do
+				button.root.AnchorPoint = Vector2.new(0, 1)
+				button.root.Position = UDim2.new((i - 1) / 2, if i == 1 then 10 else 4, 1, -10)
+				button.root.Size = UDim2.new(0.5, -14, 0, View.touch)
+			end
+		end
 		rows[id] = { root = root, weakest = weakest, status = status }
 	end
 	local function paint()
@@ -1361,11 +1384,19 @@ end
 local function armies(ctx: Window.Context)
 	local gap = 14
 	local cardHeight = 118 + View.touch + 10
-	local top = Ui.frame(
-		{ Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 0, cardHeight), Parent = ctx.body },
-		{ Ui.list("x", gap) }
-	)
-	local width = (ctx.width - 10 - gap * 3) / 4
+	-- Upright the armies stand two by two, and everything scrolls together.
+	local upright = View.upright
+	local page: GuiObject = if upright then Ui.scroll({ Parent = ctx.body }) else ctx.body
+	local across = if upright then ctx.width - 16 else ctx.width
+	local width = if upright then (across - 10 - gap) / 2 else (ctx.width - 10 - gap * 3) / 4
+	local topHeight = if upright then cardHeight * 2 + gap else cardHeight
+	local top = Ui.frame({
+		Position = UDim2.fromOffset(5, 5),
+		Size = if upright then UDim2.fromOffset(across - 10, topHeight) else UDim2.new(1, -10, 0, cardHeight),
+		Parent = page,
+	}, {
+		if upright then Ui.grid(UDim2.fromOffset(width, cardHeight), gap) else Ui.list("x", gap),
+	})
 	local paints: { () -> () } = {}
 	for i, key in ARMIES do
 		local open = i <= me().derived.armySlots and me().armies[key] ~= nil
@@ -1519,24 +1550,27 @@ local function armies(ctx: Window.Context)
 		end)
 	end
 
-	Art.section("Barracks", nil, { Position = UDim2.fromOffset(0, cardHeight + 14), Parent = ctx.body })
+	Art.section("Barracks", nil, { Position = UDim2.fromOffset(0, topHeight + 14), Parent = page })
 	local rowHeight = View.touch + 14
 	local columns = if ctx.width > 1000 then 2 else 1
 	local rowWidth = (ctx.width - 24 - 14 * (columns - 1)) / columns
-	local listing = Ui.scroll({
-		Position = UDim2.fromOffset(0, cardHeight + 52),
-		Size = UDim2.new(1, 0, 1, -cardHeight - 52),
-		Parent = ctx.body,
-	}, {
-		Ui.grid(UDim2.fromOffset(rowWidth, rowHeight), 14),
+	local lines = {
+		Ui.grid(UDim2.fromOffset(rowWidth, rowHeight), 14) :: any,
 		Ui.pad(5),
-	})
+	}
+	local listing: GuiObject = if upright
+		then Ui.frame({ Position = UDim2.fromOffset(0, topHeight + 52), Parent = page }, lines)
+		else Ui.scroll({
+			Position = UDim2.fromOffset(0, cardHeight + 52),
+			Size = UDim2.new(1, 0, 1, -cardHeight - 52),
+			Parent = ctx.body,
+		}, lines)
 	local empty = Ui.fit("Build a Sentry Mound or a Soldier Den to raise your first army.", 26, {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, cardHeight + 90),
+		Position = UDim2.new(0.5, 0, 0, topHeight + 90),
 		Size = UDim2.new(0.8, 0, 0, 60),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = ctx.body,
+		Parent = page,
 	}, 3)
 	type Row = { root: Frame, paint: () -> () }
 	local rows: { [string]: Row } = {}
@@ -1590,10 +1624,12 @@ local function armies(ctx: Window.Context)
 	end
 	local function paint()
 		local any = false
+		local count = 0
 		for uid, b in me().buildings do
 			local def = Buildings.byId[b.id]
 			if def.unit then
 				any = true
+				count += 1
 				rows[uid] = rows[uid] or addRow(uid, def)
 				rows[uid].paint()
 			end
@@ -1605,6 +1641,9 @@ local function armies(ctx: Window.Context)
 			end
 		end
 		empty.Visible = not any
+		if upright then
+			listing.Size = UDim2.new(1, 0, 0, count * (rowHeight + 14) + 10)
+		end
 		for _, fn in paints do
 			fn()
 		end
@@ -1659,6 +1698,11 @@ local function spells(ctx: Window.Context)
 	local buttonWidth = if View.compact then 190 else 210
 	local wing = 168
 	local room = width - wing - buttonWidth - 48
+	local upright = View.upright -- the wait and the button are under everything else
+	local foot = if upright then View.touch + 18 else 0
+	if upright then
+		room = width - wing - 32
+	end
 	local paints: { () -> () } = {}
 	for i, id in crowned do
 		local queen, spell = Queens.byId[id], Spells.byQueen[id]
@@ -1666,7 +1710,7 @@ local function spells(ctx: Window.Context)
 		local height = math.max(wing, 52 + 30 + words + 46)
 		local card = Ui.card({
 			LayoutOrder = i,
-			Size = UDim2.fromOffset(width, height),
+			Size = UDim2.fromOffset(width, height + foot),
 			BackgroundColor3 = Art.earth,
 			Parent = listing,
 		})
@@ -1674,7 +1718,7 @@ local function spells(ctx: Window.Context)
 			Position = UDim2.fromOffset(8, 8),
 			Parent = card,
 		})
-		Ui.frame({ Size = UDim2.new(0, wing, 1, 0), ZIndex = 3, Parent = card }, {
+		Ui.frame({ Size = UDim2.new(0, wing, 1, -foot), ZIndex = 3, Parent = card }, {
 			Icons.queen(id, {
 				Position = UDim2.fromOffset(4, 4),
 				Size = UDim2.new(1, -8, 1, -8),
@@ -1703,7 +1747,7 @@ local function spells(ctx: Window.Context)
 		})
 		local facts = Ui.frame({
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, left, 1, -8),
+			Position = UDim2.new(0, left, 1, -8 - foot),
 			Size = UDim2.fromOffset(room, 34),
 			Parent = card,
 		}, { Ui.list("x", 8) })
@@ -1720,15 +1764,19 @@ local function spells(ctx: Window.Context)
 			)
 		end
 		local bar = Art.meter(Theme.amber, {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -14, 0.5, -View.touch / 2 - 10),
-			Size = UDim2.fromOffset(buttonWidth, 40),
+			AnchorPoint = if upright then Vector2.new(0, 0.5) else Vector2.new(1, 0.5),
+			Position = if upright
+				then UDim2.new(0, 12, 1, -View.touch / 2 - 12)
+				else UDim2.new(1, -14, 0.5, -View.touch / 2 - 10),
+			Size = UDim2.fromOffset(if upright then width / 2 - 24 else buttonWidth, 40),
 			Parent = card,
 		}, 22)
 		local button = Ui.button("Cast!", if i == 1 then "leaf" else "bark", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -14, 0.5, 22),
-			Size = UDim2.fromOffset(buttonWidth, View.touch + 6),
+			AnchorPoint = Vector2.new(1, if upright then 1 else 0.5),
+			Position = if upright then UDim2.new(1, -10, 1, -10) else UDim2.new(1, -14, 0.5, 22),
+			Size = if upright
+				then UDim2.new(0.5, -6, 0, View.touch + 2)
+				else UDim2.fromOffset(buttonWidth, View.touch + 6),
 			TextSize = 30,
 			Parent = card,
 		}, function()
@@ -1770,7 +1818,8 @@ local function digs(ctx: Window.Context)
 	}, { Ui.list("y", 14), Ui.pad(5, 5, 8, 5) })
 	local empty =
 		Art.empty(nil, "shovel", "No digs under way. Place something from your stash!", { Parent = ctx.body })
-	local rowHeight = View.touch + 26
+	local upright = View.upright -- how rare it is stands under the name
+	local rowHeight = View.touch + (if upright then 50 else 26)
 	type Row = { root: Frame, first: Ui.Button, bar: Ui.Bar, crew: Frame, def: Types.BuildingDef }
 	local rows: { [string]: Row } = {}
 	local function paintBars()
@@ -1822,10 +1871,12 @@ local function digs(ctx: Window.Context)
 						}) :: GuiObject,
 						Cards.word(def.rarity, 23, {
 							TextColor3 = Ui.shade(Cards.tint(def.rarity), 0.55),
-							Position = UDim2.fromOffset(
-								rowHeight + 30 + TextFit.width(def.name, 27) / TextFit.WIDE,
-								11
-							),
+							Position = if upright
+								then UDim2.fromOffset(rowHeight + 14, 39)
+								else UDim2.fromOffset(
+									rowHeight + 30 + TextFit.width(def.name, 27) / TextFit.WIDE,
+									11
+								),
 							Size = UDim2.fromOffset(110, 26),
 						}),
 						crewed,

@@ -38,14 +38,15 @@ end
 
 -- The count, the way to the next member limit and the place in the rankings. Returns what keeps the last line current.
 local function head(ctx: Window.Context, doc: Types.Supercolony, page: Frame, height: number): () -> ()
-	local left, right = height + 14, 200
+	local upright = View.upright -- the place in the rankings is under the count then
+	local left, right = height + 14, if upright then 180 else 200
 	local card = Art.banner({ width = ctx.width - 10, height = height })
 	card.Position = UDim2.fromOffset(5, 5)
 	card.Parent = page
 	Art.hole("trophy", height, height, nil, { ZIndex = 4, Parent = card })
 	Ui.fit(`{Format.commas(doc.trophies)} trophies`, 34, {
 		Position = UDim2.fromOffset(left, 8),
-		Size = UDim2.new(0.5, -left, 0, 40),
+		Size = if upright then UDim2.new(1, -left - right, 0, 40) else UDim2.new(0.5, -left, 0, 40),
 		TextColor3 = Theme.amber,
 		ZIndex = 4,
 		Parent = card,
@@ -65,16 +66,16 @@ local function head(ctx: Window.Context, doc: Types.Supercolony, page: Frame, he
 	)
 	local note = Ui.fit("", 21, {
 		TextColor3 = Theme.textDim,
-		Position = UDim2.new(0.5, 0, 0, 14),
-		Size = UDim2.new(0.5, -right, 0, 28),
-		TextXAlignment = Enum.TextXAlignment.Right,
+		Position = if upright then UDim2.fromOffset(left, 50) else UDim2.new(0.5, 0, 0, 14),
+		Size = if upright then UDim2.new(1, -left - right, 0, 28) else UDim2.new(0.5, -right, 0, 28),
+		TextXAlignment = if upright then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
 		ZIndex = 4,
 		Parent = card,
 	})
 	Ui.button("Rankings", "dew", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -14, 0.5, 0),
-		Size = UDim2.fromOffset(164, View.touch),
+		Size = UDim2.fromOffset(if upright then 152 else 164, View.touch),
 		ZIndex = 4,
 		Parent = card,
 	}, function()
@@ -107,19 +108,34 @@ local function facts(list: { Config.Fact }, y: number, parent: Instance)
 	end
 end
 
-local function ways(page: Frame, y: number, width: number)
-	Art.section("How to win them", nil, {
-		Position = UDim2.fromOffset(0, y),
-		Size = UDim2.fromOffset(width, 36),
-		Parent = page,
-	}, 224)
-	local listing = Ui.scroll({
-		Position = UDim2.fromOffset(0, y + SECTION),
-		Size = UDim2.new(0, width, 1, -y - SECTION),
-		Parent = page,
-	}, { Ui.list("y", 14), Ui.pad(5, 14, 8, 5) })
+-- Upright both lists are one under the other in the same scroll `flow`, which starts with the one of this yard.
+local function listOf(flow: ScrollingFrame, order: number, title: string, width: number): Frame
+	Art.section(title, nil, { LayoutOrder = order, Size = UDim2.fromOffset(width, 36), Parent = flow }, 224)
+	return Ui.frame({ LayoutOrder = order + 1, Size = UDim2.fromOffset(width, 0), Parent = flow }, {
+		Ui.list("y", 14),
+	})
+end
+
+local function ways(page: Frame, y: number, width: number, flow: ScrollingFrame?)
+	local tallest = 0
+	local listing: GuiObject
+	if flow then
+		listing = listOf(flow, 10, "How to win them", width)
+	else
+		Art.section("How to win them", nil, {
+			Position = UDim2.fromOffset(0, y),
+			Size = UDim2.fromOffset(width, 36),
+			Parent = page,
+		}, 224)
+		listing = Ui.scroll({
+			Position = UDim2.fromOffset(0, y + SECTION),
+			Size = UDim2.new(0, width, 1, -y - SECTION),
+			Parent = page,
+		}, { Ui.list("y", 14), Ui.pad(5, 14, 8, 5) })
+	end
 	local function card(order: number, icon: string, title: string, list: { Config.Fact })
 		local tall = 58 + #list * FACT
+		tallest += tall + 14
 		local plate = Ui.card({
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, tall),
@@ -138,6 +154,9 @@ local function ways(page: Frame, y: number, width: number)
 		card(i, way.icon, way.title, way.facts)
 	end
 	card(100, "gift", "What they are for", Config.uses)
+	if flow then
+		listing.Size = UDim2.fromOffset(width, tallest)
+	end
 end
 
 -- One thing to win trophies from: a bar for what is left today, or a note why there is nothing right now.
@@ -209,18 +228,23 @@ end
 type Row = { root: Frame, bar: Ui.Bar, key: string }
 
 -- Returns what keeps the list current.
-local function yard(page: Frame, x: number, y: number, width: number): () -> ()
-	Art.section("In this yard now", nil, {
-		Position = UDim2.fromOffset(x, y),
-		Size = UDim2.fromOffset(width, 36),
-		Parent = page,
-	}, 224)
-	local listing = Ui.scroll({
-		Position = UDim2.fromOffset(x, y + SECTION),
-		Size = UDim2.new(0, width, 1, -y - SECTION),
-		Parent = page,
-	}, { Ui.list("y", 14), Ui.pad(5, 14, 8, 5) })
-	local rowWidth, rowHeight = width - 18, View.touch + 26
+local function yard(page: Frame, x: number, y: number, width: number, flow: ScrollingFrame?): () -> ()
+	local listing: GuiObject
+	if flow then
+		listing = listOf(flow, 1, "In this yard now", width)
+	else
+		Art.section("In this yard now", nil, {
+			Position = UDim2.fromOffset(x, y),
+			Size = UDim2.fromOffset(width, 36),
+			Parent = page,
+		}, 224)
+		listing = Ui.scroll({
+			Position = UDim2.fromOffset(x, y + SECTION),
+			Size = UDim2.new(0, width, 1, -y - SECTION),
+			Parent = page,
+		}, { Ui.list("y", 14), Ui.pad(5, 14, 8, 5) })
+	end
+	local rowWidth, rowHeight = if flow then width else width - 18, View.touch + 26
 	local quiet = Ui.frame({
 		Name = "Quiet",
 		Size = UDim2.new(1, 0, 0, 68),
@@ -283,8 +307,10 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 	return function()
 		quiet.Visible = #TrophyHunt.rivals() == 0
 		local here: { [string]: boolean } = {}
+		local long = if quiet.Visible then 68 + 14 else 0
 		for i, entry in entries() do
 			here[entry.id] = true
+			long += rowHeight + 14
 			-- A battle takes several a second: only the bar moves, the button stays under the player's thumb.
 			local key = `{entry.title} {entry.note} {entry.go}`
 			local old = rows[entry.id]
@@ -301,6 +327,9 @@ local function yard(page: Frame, x: number, y: number, width: number): () -> ()
 				row.root:Destroy()
 				rows[id] = nil
 			end
+		end
+		if flow then
+			listing.Size = UDim2.fromOffset(width, long)
 		end
 	end
 end
@@ -339,10 +368,22 @@ return function(ctx: Window.Context)
 			Common.empty(ctx, page, "trophy", "Supercolonies win trophies from rivals, land and bosses.")
 			return
 		end
-		local height = View.touch + 36
+		local height = View.touch + (if View.upright then 62 else 36)
 		local y = height + 14
 		local width = math.floor(ctx.width * 0.44)
 		local note = head(ctx, doc, page, height)
+		if View.upright then
+			local flow = Ui.scroll({
+				Position = UDim2.fromOffset(0, y),
+				Size = UDim2.new(1, 0, 1, -y),
+				Parent = page,
+			}, { Ui.list("y", 6), Ui.pad(0, 5, 8, 5) })
+			ways(page, y, ctx.width - 24, flow)
+			paints = { note, yard(page, 0, y, ctx.width - 24, flow) }
+			soon()
+			askPlace(doc, soon)
+			return
+		end
 		ways(page, y, width)
 		paints = { note, yard(page, width + GAP, y, ctx.width - width - GAP) }
 		soon()

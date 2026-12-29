@@ -115,13 +115,22 @@ local function line(
 	sends: { { text: string, tone: string, what: string, sure: ((string) -> string)? } }
 )
 	local wide = 190
-	local row = Ui.frame({ LayoutOrder = order, Size = UDim2.new(1, -4, 0, View.touch), Parent = parent })
-	local box = Ui.input(hint, { Size = UDim2.new(1, -#sends * (wide + GAP), 1, 0), Parent = row })
+	local under = View.upright and #sends > 1 -- the box needs the whole line then
+	local tall = if under then View.touch * 2 + GAP else View.touch
+	local row = Ui.frame({ LayoutOrder = order, Size = UDim2.new(1, -4, 0, tall), Parent = parent })
+	local box = Ui.input(hint, {
+		Size = UDim2.new(1, if under then 0 else -#sends * (wide + GAP), 0, View.touch),
+		Parent = row,
+	})
 	for i, send in sends do
 		local button = Ui.button(send.text, send.tone, {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -(#sends - i) * (wide + GAP), 0, 0),
-			Size = UDim2.new(0, wide, 1, 0),
+			Position = if under
+				then UDim2.new(i / #sends, 0, 0, View.touch + GAP)
+				else UDim2.new(1, -(#sends - i) * (wide + GAP), 0, 0),
+			Size = if under
+				then UDim2.new(1 / #sends, if i > 1 then -GAP else 0, 0, View.touch)
+				else UDim2.fromOffset(wide, View.touch),
 			Parent = row,
 		}, function(button)
 			if box.Text == "" then

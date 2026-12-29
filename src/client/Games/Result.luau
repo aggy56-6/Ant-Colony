@@ -60,18 +60,31 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 	local game, spin = Minigames.byId[outcome.game], outcome.spin
 	local size = math.min(392, View.height - View.touch - 62 - 34 - 76)
 	local wide = 330 -- of the words beside the wheel
+	-- Upright the words stand under the wheel, with room for what it brings.
+	local upright = View.upright
+	local PRIZE = 380
+	if upright then
+		size = math.min(392, View.height - View.touch - 62 - 34 - 76 - PRIZE)
+		wide = 500
+	end
+	local function below(tall: number): UDim2 -- where words that tall stand
+		return UDim2.fromOffset(0, size + 14 + (PRIZE - tall) / 2)
+	end
 	local body, footer, close, ink = Popups.dialog(
 		layer,
 		if outcome.record and outcome.score > 0
 			then "New record!"
 			else (PRAISE[outcome.tier] or "Out already?"),
 		"trial",
-		if spin then size + 6 else 200,
+		if spin then size + 6 + (if upright then PRIZE + 8 else 0) else 200,
 		nil,
 		{
-			width = if spin then size + wide + 96 else 560,
+			width = if spin and not upright then size + wide + 96 else 560,
 			-- the light of the wheel falls over the whole sheet
-			at = if spin then Vector2.new((size / 2 + 18) / (size + wide + 72), 0.42) else nil,
+			at = if not spin
+				then nil
+				elseif upright then Vector2.new(0.5, 0.27)
+				else Vector2.new((size / 2 + 18) / (size + wide + 72), 0.42),
 			spin = 0.012,
 		}
 	)
@@ -81,6 +94,9 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		Size = if spin then UDim2.new(1, -size - 30, 1, 0) else UDim2.fromScale(1, 1),
 		Parent = body,
 	})
+	if spin and upright then
+		side.Position, side.Size = below(240), UDim2.new(1, 0, 0, PRIZE)
+	end
 	local function line(text: string, letters: number, y: number, tall: number, name: string): TextLabel
 		return Ui.label(text, letters, {
 			Name = name,
@@ -133,19 +149,22 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 		"Hint"
 	)
 	local wheel = Wheel.new(spin.slices, size, { Position = UDim2.fromOffset(6, 6), Parent = body })
+	if upright then
+		wheel.root.AnchorPoint, wheel.root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 6)
+	end
 	local slice = spin.slices[spin.index]
 
 	-- What came out: usually the slice itself, or Sugar for something there was no room for.
 	local function reveal(given: { Types.WheelSlice })
 		hint:Destroy()
-		side.Position = UDim2.fromOffset(size + 30, 0) -- the prize needs the room
+		side.Position = if upright then below(PRIZE) else UDim2.fromOffset(size + 30, 0) -- the prize needs the room
 		Ui.clear(footer)
 		Ui.apply(
 			Ui.list("x", 14, { HorizontalAlignment = Enum.HorizontalAlignment.Center }) :: any,
 			{ Parent = footer }
 		)
 		line("You won:", 26, 164, 30, "Won")
-		local tall = size - 200
+		local tall = if upright then PRIZE - 200 else size - 200
 		local shown: any = if #given > 0 then given else { slice }
 		local each = math.min(230, math.floor((wide - 10 * (#shown - 1)) / #shown))
 		local placed: string? = nil
