@@ -33,7 +33,7 @@ On a phone held upright (`View.upright`) every window has the same shape: its he
 - A building on the hotbar shows its key, model, rarity, count, name and kind (`Kinds.tag`).
 - What the interface before the redesign told a player, the new one tells too: compare with commit `a915e9f` before dropping anything.
 - `HudParts.measure()` says how far the cards reach (`ceiling`, `ground`); lessons and notices keep clear of that.
-- Over a window the lesson's goal and "Later" stand beside the card, not on the window's tabs. Its blocks have a light outline within a dark one.
+- In a window the lesson is a slim strip with the way out beside it, off the title, the first row and the thing to press. Its blocks have a light outline within a dark one.
 
 ## Exceptions the owner asked for
 - The skill tree keeps its own worlds, bright colours and moving backgrounds.

@@ -245,7 +245,8 @@ function Guide.light(layer: Frame, missed: () -> ()): Light
 end
 
 -- `avoid`: a part of the screen the arrow must not lie on.
-export type Pointer = { aim: (string?) -> boolean, step: (number, Box?) -> () }
+-- `wait`: the thing is still on its way to its place.
+export type Pointer = { aim: (string?) -> boolean, step: (number, Box?, boolean?) -> () }
 type Way = { sign: string, x: number, y: number }
 -- One arrow for the whole tutorial. `aim` returns whether there was something to point at.
 -- `small`: a hint nobody has to follow, so it takes less room and leaves a gamepad's selection alone.
@@ -293,12 +294,12 @@ function Guide.pointer(layer: Frame, small: boolean?): Pointer
 			end
 			return found ~= nil
 		end,
-		step = function(t: number, avoid: Box?)
+		step = function(t: number, avoid: Box?, wait: boolean?)
 			local inst = target
 			local box = if inst and inst:IsDescendantOf(Players.LocalPlayer :: Player)
 				then Guide.box(layer, inst)
 				else nil
-			if not box then
+			if not box or wait then
 				hide()
 				return
 			end
