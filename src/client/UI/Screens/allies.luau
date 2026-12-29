@@ -63,7 +63,7 @@ local function yard(ctx: Window.Context)
 			{ LayoutOrder = order, Parent = listing },
 			{
 				Ui.fit(plot.name or "Colony", 28, {
-					Position = UDim2.fromOffset(left, rowHeight / 2 - 33),
+					Position = UDim2.fromOffset(left, rowHeight / 2 - (if View.upright then 42 else 33)),
 					Size = UDim2.new(1, -left - taken, 0, 32),
 				}) :: GuiObject,
 				Ui.fit(
@@ -78,8 +78,10 @@ local function yard(ctx: Window.Context)
 							elseif isAlly then Theme.good
 							elseif asked then Theme.tones.honey.light
 							else Theme.textDim,
-						Position = UDim2.fromOffset(left, rowHeight / 2 + 3),
-						Size = UDim2.new(1, -left - taken, 0, 26),
+						-- upright a long one takes a second line
+						Position = UDim2.fromOffset(left, rowHeight / 2 + (if View.upright then -8 else 3)),
+						Size = UDim2.new(1, -left - taken, 0, if View.upright then 50 else 26),
+						TextWrapped = View.upright,
 					}
 				),
 			}

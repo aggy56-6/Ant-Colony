@@ -46,10 +46,14 @@ local WINDOWS = { -- what fills all of it, with everything at its longest
 	"^all_land",
 	"^all_spells",
 	"^all_allies",
-	"^supercolony",
-	"^prestige",
+	"^supercolony$",
+	"^supercolony_[fmpqw]",
+	"^prestige$",
+	"^prestige_[lm]",
+	"^prestige_roadmap",
 	"^daily",
-	"^gifts",
+	"^gifts$",
+	"^gifts_ready",
 	"^games_menu",
 	"^trial_play",
 	"^trial_wave",
@@ -62,8 +66,10 @@ local LARGE = { 1920, 1080, false } -- a computer: letters may not shrink below 
 local judged = {} -- every pattern below
 local function check(patterns, size)
 	size = size or PHONE
-	for _, pattern in patterns do
-		table.insert(judged, pattern)
+	if size ~= UPRIGHT then -- `rest` still looks at the usual layout of those
+		for _, pattern in patterns do
+			table.insert(judged, pattern)
+		end
 	end
 	return function(t)
 		local wrong, n = {}, 0
