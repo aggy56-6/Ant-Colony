@@ -1,11 +1,16 @@
 --!strict
--- Screen metrics. The interface is laid out in virtual pixels: 1600x900 on a desktop, about 1353x625 on a phone.
+-- Screen metrics. The interface is laid out in virtual pixels: 1600x900 on a desktop, about 1353x625 on a phone, and
+-- 640 wide on a phone held upright.
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
 local TOPBAR = 58 -- real pixels used by the Roblox top bar
 local BUTTONS = 164 -- real pixels its menu and chat buttons take at the left, while Roblox has not said yet
 local LEGIBLE = 9 -- real pixels; a phone's are fine enough to read letters this high
+local FINGER = 44 -- real pixels a thumb needs
+local UPRIGHT = 640 -- virtual width of a phone held upright
+local WIDEST = 620 -- real pixels; what is wider and upright is a tablet and has room for the usual layout
+local SLIM = 1.3 -- at least this much taller than wide
 local View = {
 	scale = 1,
 	width = 1600,
@@ -13,6 +18,7 @@ local View = {
 	top = 48, -- virtual height of the top bar
 	bar = 164, -- virtual width of Roblox's own buttons in it, from the left: nothing of ours may lie there
 	compact = false, -- controls grow so they stay at least 44 real pixels
+	upright = false, -- a phone held upright, so also compact: narrow and tall, windows fill all of it
 	touch = 54, -- standard control height
 	-- The largest window: the middle of the screen, with the menus and counters around it left in sight.
 	windowWidth = 1060,
@@ -30,7 +36,11 @@ function View.update(size: Vector2): boolean
 	local scale = math.clamp(math.min(size.X / 1600, size.Y / 900), 0.6, 2)
 	-- Portrait phones are narrower than the smallest layout, so shrink rather than clip.
 	scale = math.min(scale, size.X / 1180)
-	local compact = scale < 0.815
+	local upright = size.X <= WIDEST and size.Y >= size.X * SLIM
+	if upright then
+		scale = size.X / UPRIGHT
+	end
+	local compact = upright or scale < 0.815
 	local jump = 0
 	if UserInputService.TouchEnabled then
 		View.jumpSize = if math.min(size.X, size.Y) <= 500 then 70 else 120
@@ -44,6 +54,7 @@ function View.update(size: Vector2): boolean
 	local bar = math.ceil((if taken > 0 then taken else BUTTONS) / scale)
 	local changed = scale ~= View.scale
 		or compact ~= View.compact
+		or upright ~= View.upright
 		or jump ~= View.jump
 		or size.X / scale ~= View.width
 		or size.Y / scale ~= View.height
@@ -54,9 +65,17 @@ function View.update(size: Vector2): boolean
 	View.top = TOPBAR / scale
 	View.bar = bar
 	View.compact = compact
+	View.upright = upright
 	View.touch = if compact then 74 else 54
 	View.jump = jump
-	if compact then
+	if upright then
+		View.touch = math.max(View.touch, math.ceil(FINGER / scale))
+		View.windowWidth = View.width
+		View.windowHeight = View.height
+		View.windowY = View.height / 2
+		View.windowZoom = 1
+		View.least = math.ceil(LEGIBLE / scale)
+	elseif compact then
 		-- all of a phone but its rim: a window is a place of its own there
 		View.windowWidth = math.min(1220, View.width - 24)
 		View.windowHeight = math.min(View.height - 20, 760)
