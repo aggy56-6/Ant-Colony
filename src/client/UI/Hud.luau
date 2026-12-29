@@ -1995,9 +1995,10 @@ function Hud.mount(layer: Instance): Hud
 		gem.Position = UDim2.new(1, prizeAt, 0.5, 0)
 		whyLabel.Visible = not reached and now == "open"
 		for _, w in both do
-			local wide = if reached then -36 else -24 - countWide - FOLD - (if pays then PRIZE else 0)
+			-- The room the words have in the longest line: a box that changed with every goal would be fitted late.
+			local room = travelWide - 36 - countWide - FOLD - (if pays then PRIZE else 0)
 			w.text.Position = UDim2.fromOffset(14, 2)
-			w.text.Size = UDim2.new(1, wide, 1, -6)
+			w.text.Size = if reached then UDim2.new(1, -36, 1, -6) else UDim2.new(0, room, 1, -6)
 			w.text.TextXAlignment = if reached then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 			w.text.Visible = reached or now == "open"
 			w.prize.Visible = pays
