@@ -74,7 +74,7 @@ local ROW = { "Uncommon", "Mythic", "Rare", "Legendary", "Epic", "Titan" }
 local GAP = 14
 local WALL = 4 -- the den's wall, outside of it
 
-local Cards = { gap = GAP }
+local Cards = { gap = GAP, LINE = 40 }
 
 function Cards.tint(rarity: string): Color3
 	return TINT[rarity] or Rarity.color[rarity]
@@ -167,6 +167,9 @@ end
 -- Where the title of a window ends, from the left edge of its body. `rail`: has it tabs?
 function Cards.beside(ctx: Window.Context, rail: boolean, title: string): number
 	local wide = ctx.width + (if rail then 208 else 36)
+	if View.upright then -- its own buttons are over the title there
+		return Letters.width(title, 42) + 18
+	end
 	local corner = 28
 	if View.compact and View.jump > 0 then -- Roblox's own buttons push it aside, see Window
 		corner =
@@ -247,8 +250,16 @@ function Cards.strip(icon: string?, color: Color3, height: number, props: Ui.Pro
 	return strip
 end
 
--- One line in the sky, between the title and the money.
+-- One line in the sky, between the title and the money. Upright there is no sky to spare: it is the first line of the
+-- body, `Cards.LINE` high, and the caller keeps that free.
 function Cards.sky(ctx: Window.Context, rail: boolean, title: string, icon: string, color: Color3): Strip
+	if View.upright then
+		return Cards.strip(icon, color, Cards.LINE, {
+			Name = "Sky",
+			Size = UDim2.new(1, -2, 0, Cards.LINE),
+			Parent = ctx.body,
+		}, 22)
+	end
 	local left = Cards.beside(ctx, rail, title)
 	local right = ctx.width + 12 - 378
 	return Cards.strip(icon, color, 40, {
@@ -260,13 +271,14 @@ function Cards.sky(ctx: Window.Context, rail: boolean, title: string, icon: stri
 	})
 end
 -- A clock there. `read` gives its words and how far it is, 0 to 1.
-function Cards.clock(ctx: Window.Context, rail: boolean, title: string, read: () -> (string, number))
+function Cards.clock(ctx: Window.Context, rail: boolean, title: string, read: () -> (string, number)): Strip
 	local strip = Cards.sky(ctx, rail, title, "clock", Theme.tones.dew.lip)
 	ctx.tick(function()
 		local text, share = read()
 		strip.label.Text = text
 		strip.fill(share)
 	end)
+	return strip
 end
 
 -- A second line on a buy button for what cannot be paid yet: how much is missing. Nil takes it away.

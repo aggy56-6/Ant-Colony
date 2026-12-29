@@ -40,7 +40,7 @@ export type Canvas = {
 	place: (number, number, number) -> (), -- be there at once, in the middle of what is not covered
 	glide: (number, number, number?) -> (), -- go there
 	zoom: (number, Vector2?) -> (), -- times this, around a point of the screen or the middle
-	inset: (number) -> (), -- pixels at the right that something covers
+	inset: (number, number?) -> (), -- pixels at the right, and at the foot, that something covers
 	dragged: () -> boolean, -- a click now belongs to a drag
 }
 
@@ -61,7 +61,7 @@ function Canvas.new(o: Options): Canvas
 	-- A zoom keeps one point of the ground under one point of the view.
 	local pin: { ground: Vector2, view: Vector2, zoom: number }? = nil
 	local stick = Vector2.zero
-	local cover = 0
+	local cover, low = 0, 0
 	local running, moved = false, false
 
 	local fingers: { [InputObject]: Vector2 } = {} -- where each was last
@@ -89,7 +89,7 @@ function Canvas.new(o: Options): Canvas
 	end
 	local function kept(px: number, py: number, z: number): (number, number)
 		local left, right = range(o.bounds.left, o.bounds.right, o.width, cover, z)
-		local top, bottom = range(o.bounds.top, o.bounds.bottom, o.height, 0, z)
+		local top, bottom = range(o.bounds.top, o.bounds.bottom, o.height, low, z)
 		return math.clamp(px, left, right), math.clamp(py, top, bottom)
 	end
 	local function over(): (number, number)
@@ -188,7 +188,7 @@ function Canvas.new(o: Options): Canvas
 		return x, y, zoom
 	end
 	function canvas.place(px, py, z)
-		x, y = kept(px + cover / 2 / z, py, z)
+		x, y = kept(px + cover / 2 / z, py + low / 2 / z, z)
 		zoom, vx, vy, goal, pin = z, 0, 0, nil, nil
 		apply()
 	end
@@ -198,7 +198,7 @@ function Canvas.new(o: Options): Canvas
 			return
 		end
 		local to = z or zoom
-		px, py = kept(px + cover / 2 / to, py, to)
+		px, py = kept(px + cover / 2 / to, py + low / 2 / to, to)
 		goal, pin = { x = px, y = py, zoom = to }, nil
 		wake()
 	end
@@ -209,7 +209,7 @@ function Canvas.new(o: Options): Canvas
 	end
 	function canvas.zoom(factor, around)
 		Bridge.did:Fire(o.lesson)
-		local from = if around then toView(around) else Vector2.new(-cover / 2, 0)
+		local from = if around then toView(around) else Vector2.new(-cover / 2, -low / 2)
 		local old = pin
 		local want = math.clamp((if old then old.zoom else zoom) * factor, o.least, o.most)
 		local under = Vector2.new(x + from.X / zoom, y + from.Y / zoom)
@@ -225,8 +225,8 @@ function Canvas.new(o: Options): Canvas
 			wake()
 		end
 	end
-	function canvas.inset(pixels)
-		cover = pixels
+	function canvas.inset(pixels, foot)
+		cover, low = pixels, foot or 0
 	end
 	function canvas.dragged()
 		return dragging or os.clock() - endedAt < AFTER

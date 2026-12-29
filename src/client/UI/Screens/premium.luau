@@ -51,10 +51,18 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 	local star = table.remove(cells, 1) :: Loot.Cell
 	local def = star.def :: Types.BuildingDef
 	local LOW = 44
+	-- Upright the name has the line over the pieces, and the button stands under all of it.
+	local upright = View.upright
+	local PIECES = 54 -- where they begin
+	local foot = 0
+	if upright then
+		LEFT, HEIGHT, PIECES = math.floor(width * 0.36), 286, 100
+		foot = View.touch + 10
+	end
 	local card = Ui.frame({
 		Name = product.key,
 		LayoutOrder = order,
-		Size = UDim2.fromOffset(width, HEIGHT),
+		Size = UDim2.fromOffset(width, HEIGHT + foot),
 		Parent = list,
 	}, {
 		Art.den(Cards.tint(def.rarity), LEFT - 8, HEIGHT - 8, LOW, { Position = UDim2.fromOffset(4, 4) }) :: any,
@@ -96,14 +104,24 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 	local FLAG = 150
 	local title = Ui.fit(product.name, if order == 1 then 46 else 38, {
 		Position = UDim2.fromOffset(X, 0),
-		Size = UDim2.new(1, -X - FLAG - (if product.once then 250 else 20), 0, 50),
+		Size = UDim2.new(
+			1,
+			-X
+				- (
+					if upright
+						then (if product.once then 150 else 0)
+						else FLAG + (if product.once then 250 else 20)
+				),
+			0,
+			50
+		),
 		TextColor3 = Theme.light,
 		Parent = card,
 	})
 	local clock = Ui.fit("", 24, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -4, 0, 4),
-		Size = UDim2.fromOffset(230, 40),
+		Size = UDim2.fromOffset(if upright then 140 else 230, 40),
 		TextColor3 = Theme.tones.honey.light,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = card,
@@ -116,15 +134,15 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 	})
 	local flag = Ui.frame({
 		Name = "Saves",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 5),
+		AnchorPoint = Vector2.new(if upright then 0 else 1, 0),
+		Position = if upright then UDim2.fromOffset(X, 54) else UDim2.new(1, 0, 0, 5),
 		Size = UDim2.fromOffset(FLAG, 38),
 		Visible = false,
 		Parent = card,
 	}, { Ui.slab(Theme.amber, 5) :: any, flagText })
 	title.Name = "Title"
 
-	local base = HEIGHT - View.touch
+	local base = if upright then HEIGHT + 14 else HEIGHT - View.touch
 	local GAP = 8
 	local cellWidth = math.min(220, math.floor((width - X - GAP * (#cells - 1)) / #cells))
 	for i, cell in cells do
@@ -133,8 +151,8 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 			cell.text,
 			cell.color,
 			cellWidth,
-			base - 54 - 14,
-			{ Position = UDim2.fromOffset(X + (i - 1) * (cellWidth + GAP), 54), Parent = card }
+			base - PIECES - 14,
+			{ Position = UDim2.fromOffset(X + (i - 1) * (cellWidth + GAP), PIECES), Parent = card }
 		)
 		local function corner(text: string, right: boolean)
 			Cards.tag(text, 16, cell.color, {
@@ -145,7 +163,9 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 			})
 		end
 		if cell.def then
-			corner(cell.def.rarity, false)
+			if not upright or cellWidth >= 96 or (cell.count or 1) == 1 then -- else the count takes its place
+				corner(cell.def.rarity, false)
+			end
 			if cellWidth >= 96 then
 				Kinds.tag(
 					cell.def,
@@ -162,13 +182,15 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 	-- Shown only when every part of the pack is on sale by itself and together they really cost more.
 	local apart, apartText = Art.strike("", if compact then 26 else 22, {
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -BUTTON - 20, 1, -4),
+		Position = if upright then UDim2.new(1, -4, 0, 96) else UDim2.new(1, -BUTTON - 20, 1, -4),
 		Visible = false,
 		Parent = card,
 	})
 	local caption = Ui.label("One by one", 19, {
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -BUTTON - 16, 1, if compact then -36 else -30),
+		Position = if upright
+			then UDim2.new(1, 0, 0, 70)
+			else UDim2.new(1, -BUTTON - 16, 1, if compact then -36 else -30),
 		Size = UDim2.fromOffset(120, 21),
 		TextColor3 = Theme.textDim,
 		TextXAlignment = Enum.TextXAlignment.Right,
@@ -176,8 +198,8 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 		Parent = card,
 	})
 	Ui.fit(product.desc, if compact then 23 else 20, {
-		Position = UDim2.fromOffset(X, base),
-		Size = UDim2.new(1, -X - BUTTON - 146, 0, View.touch),
+		Position = UDim2.fromOffset(if upright then 6 else X, if upright then HEIGHT + 10 else base),
+		Size = UDim2.new(1, if upright then -BUTTON - 22 else -X - BUTTON - 146, 0, View.touch),
 		TextColor3 = Theme.tones.honey.light,
 		Parent = card,
 	})
@@ -190,7 +212,9 @@ local function bundle(ctx: Window.Context, list: Instance, order: number, produc
 			apart.Visible, caption.Visible = true, true
 			flagText.Text = `SAVE {math.floor((1 - together / robux) * 100)}%`
 			flag.Visible = true
-			clock.Position = UDim2.new(1, -FLAG - 14, 0, 4)
+			if not upright then
+				clock.Position = UDim2.new(1, -FLAG - 14, 0, 4)
+			end
 		end)
 	end
 	local button = Store.button(product, {
@@ -227,7 +251,9 @@ local function boosts(ctx: Window.Context, list: Instance)
 	local compact = View.compact
 	local width = ctx.width - 18
 	local function row(count: number): (Frame, number, number)
-		local height = if compact then ctx.height - 30 else math.floor((ctx.height - 26) / 2)
+		local height = if compact and not View.upright
+			then ctx.height - 30
+			else math.floor((ctx.height - 32) / 2)
 		return Ui.frame(
 			{ Size = UDim2.fromOffset(width, height), Parent = list },
 			{ Ui.list("x", Cards.gap) }
@@ -332,6 +358,12 @@ local function packs(ctx: Window.Context, currency: string)
 	end
 	local height = math.min(ctx.height - strip, 480)
 	local cell = math.floor((ctx.width - GAP * (#list - 1)) / (#list + 0.4))
+	-- Upright they stand two by two, and the best one across the foot.
+	local upright = View.upright
+	if upright then
+		cell = math.floor((ctx.width - GAP - 4) / 2)
+		height = math.min(math.floor((ctx.height - strip - GAP * 2) / 3), 400)
+	end
 	for i, product in list do
 		local best = i == #list
 		local heap = Ui.frame()
@@ -352,7 +384,7 @@ local function packs(ctx: Window.Context, currency: string)
 			color = Cards.tint(SIZES[i] or "Titan"),
 			name = "",
 			line = if more > 0 then `+{more}% extra` else "",
-			width = if best then ctx.width - (cell + GAP) * (#list - 1) else cell,
+			width = if best then ctx.width - (if upright then 4 else (cell + GAP) * (#list - 1)) else cell,
 			height = height,
 			size = if best then 0.9 else 0.8 + i * 0.03,
 		})
@@ -362,8 +394,9 @@ local function packs(ctx: Window.Context, currency: string)
 			card.setWall(Theme.amber)
 		end
 		card.root.Name = product.key
-		card.root.Position =
-			UDim2.fromOffset((i - 1) * (cell + GAP), math.floor((ctx.height - strip - height) / 2))
+		card.root.Position = if upright
+			then UDim2.fromOffset((i - 1) % 2 * (cell + GAP), (i - 1) // 2 * (height + GAP))
+			else UDim2.fromOffset((i - 1) * (cell + GAP), math.floor((ctx.height - strip - height) / 2))
 		card.root.Parent = ctx.body
 		Store.button(product, { Size = UDim2.fromScale(1, 1), TextSize = 32, Parent = card.footer })
 		local function paint()

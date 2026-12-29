@@ -228,6 +228,13 @@ end
 local function promises(ctx: Window.Context, row: Frame)
 	local LUCK = if View.compact then 0 else 0.27 -- of the row; phones show it beside the title
 	local PART = (1 - LUCK) / 2
+	if View.upright then -- or on a line of its own, where the title has no room beside it
+		Cards.luck(ctx, "shop", NEWS - 6, {
+			Position = UDim2.fromOffset(0, NEWS),
+			Size = UDim2.new(1, 0, 0, NEWS - 6),
+			Parent = row,
+		})
+	end
 	if LUCK > 0 then
 		Cards.luck(ctx, "shop", NEWS - 6, {
 			Position = UDim2.fromScale(1 - LUCK, 0),
@@ -238,7 +245,7 @@ local function promises(ctx: Window.Context, row: Frame)
 	local function half(x: number, icon: string, onPress: () -> ()): Cards.Strip
 		local _, body = Ui.pressable({
 			Position = UDim2.fromScale(x, 0),
-			Size = UDim2.fromScale(PART, 1),
+			Size = UDim2.new(PART, 0, 0, NEWS),
 			Parent = row,
 		}, onPress)
 		return Cards.strip(icon, Theme.tones.bark.lip, NEWS - 6, {
@@ -351,7 +358,10 @@ local function header(ctx: Window.Context, beginner: boolean)
 	local HIGH = if View.compact then 64 else 40
 	local row = Ui.frame({
 		Name = "Header",
-		Position = UDim2.fromOffset(Cards.beside(ctx, true, "SHOP"), if View.compact then -92 else -80),
+		Position = UDim2.fromOffset(
+			Cards.beside(ctx, true, "SHOP"),
+			if View.upright then -View.touch - 14 elseif View.compact then -92 else -80
+		),
 		Size = UDim2.fromOffset(500, HIGH),
 		Parent = ctx.body,
 	}, { Ui.list("x", 6) })
@@ -401,7 +411,7 @@ local function header(ctx: Window.Context, beginner: boolean)
 		end)
 	end
 	paint()
-	if View.compact and not beginner then
+	if View.compact and not beginner and not View.upright then
 		Cards.luck(
 			ctx,
 			"shop",
@@ -821,7 +831,8 @@ type Group = { key: string, defs: { Types.BuildingDef }, stocked: number, y: num
 
 local function department(ctx: Window.Context)
 	local kind = KIND[ctx.tab]
-	local compact = View.compact
+	local compact, upright = View.compact, View.upright
+	local tell = if upright then NEWS * 2 else NEWS -- height of the promises
 	local about = Facts.kind(kind)
 	local beginner = Facts.tutorial(State.me, State.world, nil) ~= nil
 	header(ctx, beginner)
@@ -829,7 +840,19 @@ local function department(ctx: Window.Context)
 	-- What stays in place over the list: the ways to the shelves, or for beginners what this is all about.
 	local BAR = if compact then 64 else 42
 	local REAL = View.scale * View.windowZoom -- a list scrolls in real pixels
-	local bar = Ui.frame({ Name = "Jumps", Size = UDim2.new(1, -18, 0, BAR), Parent = ctx.body })
+	local WAY = 112 -- the least a rarity needs there; upright they are drawn along when they do not fit
+	local bar: any = Ui.frame({ Name = "Jumps", Size = UDim2.new(1, -18, 0, BAR), Parent = ctx.body })
+	if upright and not beginner then
+		bar:Destroy()
+		bar = Ui.scroll({
+			Name = "Jumps",
+			Size = UDim2.new(1, -2, 0, BAR),
+			AutomaticCanvasSize = Enum.AutomaticSize.None,
+			ScrollingDirection = Enum.ScrollingDirection.X,
+			ScrollBarThickness = 0,
+			Parent = ctx.body,
+		})
+	end
 	local list = Ui.scroll({
 		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		Position = UDim2.fromOffset(0, BAR),
@@ -839,7 +862,7 @@ local function department(ctx: Window.Context)
 	local room = ctx.height - BAR
 	local news: Frame? = nil
 	if not beginner then -- one thing at a time for them
-		local row = Ui.frame({ Name = "News", Size = UDim2.new(1, -18, 0, NEWS), Parent = list })
+		local row = Ui.frame({ Name = "News", Size = UDim2.new(1, -18, 0, tell), Parent = list })
 		promises(ctx, row)
 		news = row
 	elseif about then
@@ -857,7 +880,7 @@ local function department(ctx: Window.Context)
 		end
 	end
 	local GAP = Cards.gap
-	local columns = if compact then 3 else 4
+	local columns = if upright then 2 elseif compact then 3 else 4
 	local width = ctx.width - 18
 	local cell = math.floor((width - GAP * (columns - 1)) / columns)
 	local lines = Cards.lines(texts, cell)
@@ -902,14 +925,14 @@ local function department(ctx: Window.Context)
 			return rank(a) > rank(b)
 		end)
 		local y = if top then BIG + GAP else 0
-		local function tell()
+		local function inform()
 			if news then
 				news.Position = UDim2.fromOffset(0, y)
-				y += NEWS + 8
+				y += tell + 8
 			end
 		end
 		if not compact then
-			tell()
+			inform()
 		end
 		for i, group in groups do
 			table.sort(group.defs, function(a, b)
@@ -923,7 +946,7 @@ local function department(ctx: Window.Context)
 			end
 			y += math.ceil(#group.defs / columns) * (height + GAP) + 6
 			if i == 1 and compact then -- the first view of a phone belongs to the shelves
-				tell()
+				inform()
 			end
 		end
 		return y
@@ -950,12 +973,20 @@ local function department(ctx: Window.Context)
 		return key
 	end
 	local lit = ""
+	local begins: { [string]: number } = {} -- where each of them is along the bar
 	local function light()
 		local key = current()
 		if key ~= lit then
 			lit = key
 			for name, paint in chips do
 				paint(name == key)
+			end
+			if upright and begins[key] then
+				Ui.tween(
+					bar,
+					0.25,
+					{ CanvasPosition = Vector2.new(math.max(0, begins[key] - WAY) * REAL, 0) }
+				)
 			end
 		end
 	end
@@ -993,8 +1024,13 @@ local function department(ctx: Window.Context)
 			if compact then 168 else 132,
 			math.floor((width - (if locked then LOCK + 10 else 0) - (n - 1) * 10) / math.max(1, n))
 		)
+		if upright then
+			each = math.max(each, WAY)
+			bar.CanvasSize = UDim2.fromOffset(n * (each + 10) + (if locked then LOCK else -10), 0)
+		end
 		local x = 0
 		for _, way in ways do
+			begins[way.key] = x
 			local wide = if way.key == LOCKED then LOCK else each
 			local _, body = Ui.pressable({
 				Name = "Jump_" .. way.key,

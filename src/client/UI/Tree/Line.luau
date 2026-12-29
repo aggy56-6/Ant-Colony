@@ -23,13 +23,21 @@ export type Line = {
 
 local HEADING = 128
 local Line = {}
+local ABOVE = 32 -- upright: the heading has a line of its own
+-- How far what is at the top has to make way for the strip, which is there upright.
+function Line.top(strip: Frame): number
+	return if View.upright and strip.Visible then strip.Size.Y.Offset + 24 else 12
+end
 -- `left` is where the strip begins.
 function Line.new(parent: Instance, branch: string, left: number, pick: (string) -> ()): Line
+	local upright = View.upright
 	local strip = Ui.frame({
 		Name = "UpNext",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, left, 1, -12),
-		Size = UDim2.new(1, -left - 12, 0, View.touch + 8),
+		AnchorPoint = Vector2.new(0, if upright then 0 else 1),
+		Position = if upright then UDim2.fromOffset(12, 12) else UDim2.new(0, left, 1, -12),
+		Size = if upright
+			then UDim2.new(1, -24, 0, ABOVE + View.touch + 8)
+			else UDim2.new(1, -left - 12, 0, View.touch + 8),
 		Active = true,
 		BackgroundColor3 = Theme.ink,
 		Visible = false,
@@ -38,14 +46,14 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 	}, { Ui.stroke(4) })
 	Ui.floor(strip)
 	local inLine = Ui.frame({
-		Position = UDim2.fromOffset(HEADING + 14, 4),
-		Size = UDim2.new(1, -HEADING - 18, 1, -8),
+		Position = if upright then UDim2.fromOffset(6, ABOVE + 4) else UDim2.fromOffset(HEADING + 14, 4),
+		Size = if upright then UDim2.new(1, -6, 1, -ABOVE - 8) else UDim2.new(1, -HEADING - 18, 1, -8),
 		Parent = strip,
 	}, { Ui.list("x", 6) })
 	Ui.fit("Up next", 24, {
 		Name = "Heading",
 		Position = UDim2.fromOffset(12, 5),
-		Size = UDim2.new(0, HEADING - 6, 0.5, -5),
+		Size = if upright then UDim2.fromOffset(200, 28) else UDim2.new(0, HEADING - 6, 0.5, -5),
 		Parent = strip,
 	})
 	local reason = Ui.fit("", 18, {
@@ -54,6 +62,10 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 		Size = UDim2.new(0, HEADING - 6, 0.5, -6),
 		Parent = strip,
 	})
+	if upright then
+		reason.Position, reason.Size = UDim2.new(1, -262, 0, 5), UDim2.fromOffset(250, 28)
+		reason.TextXAlignment = Enum.TextXAlignment.Right
+	end
 
 	local rowHeight = if View.compact then 68 else 46
 	local busy = Ui.frame({
@@ -147,6 +159,7 @@ function Line.new(parent: Instance, branch: string, left: number, pick: (string)
 		end
 		lineKey = key
 		strip.Visible = #line > 0
+		busy.Position = UDim2.fromOffset(12, Line.top(strip))
 		reason.Text = if waits then "Waiting for Sugar" else `{#line} of {Game.RESEARCH_QUEUE}`
 		reason.TextColor3 = if waits then Theme.amber else Theme.textDim
 		Ui.clear(inLine)

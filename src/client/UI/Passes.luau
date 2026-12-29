@@ -43,7 +43,12 @@ function Passes.build(ctx: Window.Context, title: string)
 	local width = ctx.width - 18
 	local cell = math.floor((width - GAP * (columns - 1)) / columns)
 	local height = if View.compact then 430 else 290
-	local list = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 24), Ui.pad(0, 0, 8, 0) })
+	local top = if View.upright then Cards.LINE + 8 else 0
+	local list = Ui.scroll({
+		Position = UDim2.fromOffset(0, top),
+		Size = UDim2.new(1, 0, 1, -top),
+		Parent = ctx.body,
+	}, { Ui.list("y", 24), Ui.pad(0, 0, 8, 0) })
 	local texts: { string } = {}
 	for i, pass in Shop.passes do
 		texts[i] = pass.desc

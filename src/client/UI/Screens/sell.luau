@@ -269,10 +269,14 @@ local function build(ctx: Window.Context)
 		buildingsTab(ctx)
 		return
 	end
-	Cards.clock(ctx, true, "MARKET LOG", function()
+	local upright = View.upright
+	local clock = Cards.clock(ctx, true, "MARKET LOG", function()
 		local left = State.world.market.nextAt - Clock.now()
 		return `Prices move in {Format.time(left)}`, 1 - left / Game.MARKET_INTERVAL
 	end)
+	if upright then -- beside what the stores hold
+		clock.root.Position, clock.root.Size = UDim2.new(0.5, 4, 0, 0), UDim2.new(0.5, -6, 0, 36)
+	end
 	local footer = View.touch + 14
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 42),
@@ -281,7 +285,7 @@ local function build(ctx: Window.Context)
 	}, { Ui.list("y", 8), Ui.pad(4, 0, 8, 4) })
 	local held = Cards.strip("stash", Theme.tones.bark.lip, 36, {
 		Position = UDim2.fromOffset(2, 0),
-		Size = UDim2.new(1, -4, 0, 36),
+		Size = if upright then UDim2.new(0.5, -6, 0, 36) else UDim2.new(1, -4, 0, 36),
 		Parent = ctx.body,
 	}, 22)
 	ctx.tick(function()
@@ -340,22 +344,28 @@ local function build(ctx: Window.Context)
 	local function newRow(def: typeof(Materials.list[1])): Row
 		local left = rowHeight + 34
 		local size = rowHeight - 10
+		-- Upright the price stands over the worth, between the name and the button.
+		local middle = if upright then ctx.width - 16 - left - 166 else 0
+		local split = left + math.floor(middle * 0.6)
+		local names = if upright then UDim2.fromOffset(split - left - 8, 0) else UDim2.new(0.42, -left, 0, 0)
 		local function words(size: number, color: Color3, props: Ui.Props): TextLabel
 			return Ui.apply(Ui.fit("", size, { TextColor3 = color }), props)
 		end
 		local amount = words(SMALL, Theme.textDim, {
 			Position = UDim2.fromOffset(left, rowHeight / 2 - 4),
-			Size = UDim2.new(0.42, -left, 0, SMALL + 4),
+			Size = names + UDim2.fromOffset(0, SMALL + 4),
 		})
 		local trend = words(26, Theme.textDim, {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.43, 0.5),
-			Size = UDim2.new(0.17, 0, 0, 34),
+			Position = if upright then UDim2.new(0, split, 0.5, -20) else UDim2.fromScale(0.43, 0.5),
+			Size = if upright then UDim2.fromOffset(left + middle - split, 32) else UDim2.new(0.17, 0, 0, 34),
 		})
 		local worth = words(32, Theme.light, {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0.6, 38, 0.5, 0),
-			Size = UDim2.new(0.4, -212, 0, 38),
+			Position = if upright then UDim2.new(0, split + 32, 0.5, 13) else UDim2.new(0.6, 38, 0.5, 0),
+			Size = if upright
+				then UDim2.fromOffset(left + middle - split - 32, 32)
+				else UDim2.new(0.4, -212, 0, 38),
 		})
 		local color = Art.muted(def.color)
 		local fill = Ui.frame({ BackgroundColor3 = Ui.shade(color, 0.25), ZIndex = 2 })
@@ -367,7 +377,7 @@ local function build(ctx: Window.Context)
 			Ui.slab(Ui.shade(color, -0.58), 6) :: any,
 			Ui.frame({ -- how full of it the stores are
 				Position = UDim2.new(0, left, 1, -11),
-				Size = UDim2.new(0.42, -left - 10, 0, 5),
+				Size = names + UDim2.fromOffset(if upright then 0 else -10, 5),
 				BackgroundColor3 = Ui.shade(color, -0.75),
 			}, { fill }),
 			Art.den(color, rowHeight + 12, rowHeight - 8, 16, { Position = UDim2.fromOffset(4, 4) }) :: GuiObject,
@@ -379,16 +389,15 @@ local function build(ctx: Window.Context)
 			}),
 			Ui.fit(def.name, 29, {
 				Position = UDim2.fromOffset(left, rowHeight / 2 - 38),
-				Size = UDim2.new(0.42, -left, 0, 33),
+				Size = names + UDim2.fromOffset(0, 33),
 				TextColor3 = Theme.light,
 			}),
 			amount,
 			trend,
-			Marks.at(
-				"sugar",
-				28,
-				{ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.6, 0.5) }
-			),
+			Marks.at("sugar", 28, {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = if upright then UDim2.new(0, split, 0.5, 13) else UDim2.fromScale(0.6, 0.5),
+			}),
 			worth,
 		})
 		local one = Ui.button("Sell", "dew", {

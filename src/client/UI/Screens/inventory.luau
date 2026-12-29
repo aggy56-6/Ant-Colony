@@ -221,13 +221,19 @@ local function newTile(
 	}
 end
 
+-- Upright the plate lies under the list: a picture, its words beside it, and all buttons in one row.
+local FACTS = 214
+local function lying(): number
+	return FACTS + 10 + View.touch
+end
 -- What the picked building is, what it does and what can be done with it. Returns how to bring it up to date.
 local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
+	local upright = View.upright
 	local root = Ui.frame({
 		Name = "Details",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0, side(), 1, 0),
+		AnchorPoint = if upright then Vector2.new(0, 1) else Vector2.new(1, 0),
+		Position = if upright then UDim2.fromScale(0, 1) else UDim2.fromScale(1, 0),
+		Size = if upright then UDim2.new(1, 0, 0, lying()) else UDim2.new(0, side(), 1, 0),
 		Parent = parent,
 	})
 	local shown = ""
@@ -272,26 +278,28 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 
 		-- from the bottom up: buttons, then as many facts as fit under a picture of a decent size
 		local buttons = View.touch * 2 + 8
-		local room = ctx.height - buttons - 10 - 46
-		local inner = side()
+		local room = if upright then FACTS - 40 else ctx.height - buttons - 10 - 46
+		local shown = if upright then 228 else side() -- width of the picture
+		local x = if upright then shown + 12 else 0 -- where the words begin
+		local inner = if upright then ctx.width - x else shown
 		local tall: { number }, facts, used = {}, 0, 0
 		for i, chip in chips do
 			local height = math.clamp(Ui.room(chip.text, inner - 44) + 6, 29, 90)
-			if used + height + 3 > room - 150 then
+			if used + height + 3 > room - (if upright then 0 else 150) then
 				break
 			end
 			tall[i], facts = height, i
 			used += height + 3
 		end
-		local deep = math.min(room - used, inner)
-		local size = math.min(deep - 20, inner - 20)
-		Art.den(Cards.tint(def.rarity), inner - 8, deep - 8, 24, {
+		local deep = if upright then FACTS else math.min(room - used, inner)
+		local size = math.min(deep - 20, shown - 20)
+		Art.den(Cards.tint(def.rarity), shown - 8, deep - 8, 24, {
 			Position = UDim2.fromOffset(4, 4),
 			Parent = root,
 		})
 		Model3D.building(def.id, Cards.colonyColor(), {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromOffset(inner / 2, deep - 14),
+			Position = UDim2.fromOffset(shown / 2, deep - 14),
 			Size = UDim2.fromOffset(size, size),
 			ZIndex = 3,
 			Parent = root,
@@ -302,15 +310,15 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 			Parent = root,
 		})
 		Ui.fit(def.name, 32, {
-			Position = UDim2.fromOffset(2, deep + 4),
+			Position = UDim2.fromOffset(x + 2, if upright then 0 else deep + 4),
 			Size = UDim2.fromOffset(inner - 4, 36),
 			TextColor3 = Theme.light,
 			Parent = root,
 		})
-		local down = deep + 42
+		local down = if upright then 40 else deep + 42
 		for i = 1, facts do
 			Ui.frame({
-				Position = UDim2.fromOffset(0, down),
+				Position = UDim2.fromOffset(x, down),
 				Size = UDim2.fromOffset(inner, tall[i]),
 				Parent = root,
 			}, {
@@ -325,10 +333,17 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 
 		local sells = not def.keep and (tonumber(me.settings.tutorial) or 0) >= Facts.TUTORIAL_DONE
 		local half = if sells then (inner - 8) / 2 else inner
+		local place = UDim2.new(0, 0, 1, -View.touch - 8)
+		local wide, pin = inner, 0
+		if upright then
+			half = math.floor(ctx.width * 0.27)
+			wide = ctx.width - (half + 8) * (if sells then 2 else 1)
+			place, pin = UDim2.fromScale(0, 1), wide + 8
+		end
 		Ui.button("Place", "leaf", {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 0, 1, -View.touch - 8),
-			Size = UDim2.fromOffset(inner, View.touch),
+			Position = place,
+			Size = UDim2.fromOffset(wide, View.touch),
 			TextSize = 30,
 			Parent = root,
 		}, function()
@@ -337,7 +352,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 		end)
 		Ui.button(if pinned then "Pinned" else "Pin", if pinned then "honey" else "bark", {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
+			Position = UDim2.new(0, pin, 1, 0),
 			Size = UDim2.fromOffset(half, View.touch),
 			TextSize = 24,
 			Parent = root,
@@ -365,7 +380,9 @@ end
 
 -- One shelf for each kind of building, under a line with its name and how many are there.
 local function buildingsTab(ctx: Window.Context)
-	local listWidth = ctx.width - side() - GAP
+	local upright = View.upright
+	local below = if upright then lying() + GAP else 0 -- kept free for the plate
+	local listWidth = if upright then ctx.width else ctx.width - side() - GAP
 	local room = listWidth - 24 -- beside the scroll bar
 	local columns = math.max(2, math.floor((room + GAP) / (if View.compact then 182 else 150)))
 	local width = math.floor((room - GAP * (columns - 1)) / columns)
@@ -375,7 +392,7 @@ local function buildingsTab(ctx: Window.Context)
 		{ Ui.list("x", 4) }
 	)
 	local back = Ui.frame({
-		Size = UDim2.new(0, listWidth, 1, 0),
+		Size = UDim2.new(0, listWidth, 1, -below),
 		Parent = ctx.body,
 	})
 	local list = Ui.scroll({
@@ -446,7 +463,7 @@ local function buildingsTab(ctx: Window.Context)
 		local tall = if many then View.touch else 0
 		filters.Size = UDim2.fromOffset(listWidth, tall)
 		local top = if many then tall + 8 else 0
-		back.Position, back.Size = UDim2.fromOffset(0, top), UDim2.new(0, listWidth, 1, -top)
+		back.Position, back.Size = UDim2.fromOffset(0, top), UDim2.new(0, listWidth, 1, -top - below)
 		if not many then
 			return
 		end
