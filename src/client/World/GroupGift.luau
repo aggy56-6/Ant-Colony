@@ -15,6 +15,7 @@ local Net = require(Shared.Net)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Particles = require(Client.Effects.Particles)
 local Pace = require(Client.Pace)
@@ -219,7 +220,7 @@ local function look()
 	if
 		not slot
 		or me.derived.giftGroup == nil
-		or (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE
+		or Calm.opening() -- it would pop up right beside a beginner who is being shown something
 	then
 		remove()
 		return

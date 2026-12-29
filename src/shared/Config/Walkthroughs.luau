@@ -76,6 +76,7 @@ local Walkthroughs = {
 	FIRST = 75, -- seconds after the tutorial, or after joining, before the first one
 	GAP = 270, -- between the end of one and the next
 	URGENT = 60, -- the same for an urgent one
+	OPENING = 480, -- seconds played after which nothing waits any more for the first lesson to begin
 	LATER = 600, -- after "Later"; it comes back once
 	INVITE = 10, -- seconds until an invitation starts by itself
 	SHORT = 45, -- seconds of waiting that a lesson stays on the screen for
@@ -1433,6 +1434,29 @@ function Walkthroughs.putOff(me: Types.PlayerState, walk: Walk): boolean
 end
 
 -- What the save says about the lesson that is on, or sleeping.
+-- Whether the first minutes still have the floor: the tutorial, and the lesson that begins by itself after it. Until that
+-- has ended nothing else may ask for attention. Never for longer than OPENING, whatever keeps the lesson from coming.
+function Walkthroughs.opening(me: Types.PlayerState): boolean
+	local settings = me.settings
+	if (tonumber(settings.tutorial) or 0) < 100 then
+		return true
+	end
+	local now = tostring(settings[Walkthroughs.NOW] or "")
+	local over = tostring(settings[Walkthroughs.DONE] or "") .. tostring(settings[Walkthroughs.PUT_OFF] or "")
+	for _, walk in Walkthroughs.list do
+		if walk.first then
+			return now:match("^(%a)%d+$") == walk.code
+				or me.claims.first_skill ~= nil
+					and settings.tips ~= false
+					and not over:find(walk.code, 1, true)
+					and not now:find(walk.code, 1, true)
+					and next(me.research.done) == nil
+					and next(me.research.active) == nil
+					and (me.stats.play or 0) < Walkthroughs.OPENING
+		end
+	end
+	return false
+end
 function Walkthroughs.note(walk: Walk?, last: number, sleeping: boolean?): string
 	return if walk then `{walk.code}{last}{if sleeping then "-" else ""}` else ""
 end

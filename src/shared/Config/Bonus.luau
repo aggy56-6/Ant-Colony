@@ -5,6 +5,7 @@ return {
 	drops = {
 		perDay = 20,
 		first = { 60, 150 }, -- seconds after joining, at random between the two
+		after = 30, -- at least so many seconds after the first lessons
 		gap = { 180, 360 }, -- after one was picked up or faded
 		stay = 150, -- seconds before it fades
 		reach = 40, -- studs from the player to the drop

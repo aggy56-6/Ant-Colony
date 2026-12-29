@@ -309,7 +309,7 @@ export type Profile = {
 	playGifts: { day: number, seconds: number, claimed: { [string]: string } },
 	index: { [string]: boolean }, -- building ids ever owned
 	track: { [string]: number }, -- analytics: steps of each funnel in Config/Tracking that were sent
-	badges: { [string]: boolean }, -- keys from Config/Badges that Roblox has awarded
+	badges: { [string]: boolean }, -- keys from Config/Badges: true = Roblox has awarded it, false = earned in the first minutes, to be awarded after them
 	supercolony: SupercolonyMembership,
 	-- stats.earn and stats.build when it was last done, and the levels whose reward was handed out; see Logic/Prestige
 	prestige: { level: number, earned: number, built: number, paid: number },

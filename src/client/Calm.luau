@@ -3,10 +3,12 @@
 -- minigame, no fight. Tips and walkthroughs ask it.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Client = script.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Facts = require(Client.UI.Facts)
+local Walkthroughs = require(ReplicatedStorage.Shared.Config.Walkthroughs)
 
 local Calm = {
 	guided = false, -- a walkthrough or a lesson of the war has the floor
@@ -31,6 +33,11 @@ end)
 
 function Calm.learning(): boolean
 	return (tonumber(State.me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE
+end
+
+-- The same, and the first lesson that follows by itself: nothing else asks for attention meanwhile.
+function Calm.opening(): boolean
+	return Walkthroughs.opening(State.me)
 end
 
 -- A window, a question, a prize or the welcome back: anything over the game but the small notices. The news of the
