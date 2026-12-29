@@ -51,6 +51,16 @@ In `docs/thumbnails/round-6/`: cut block letters, the banded sun and dark ground
 
 In `docs/thumbnails/round-7/`: Common to Titan and +2/s to +4.16B/s keep their old scenes with the new background, letters and arrow. "Grow your colony!" is rebuilt, by day (`r7-2-grow`) and all in earth colours (`r7-2-grow-earth`): sky, hills and ground of one picture must belong together, an orange sky over a green lawn did not. "Attack!" is new: the game's own Acorn Camp from above, with the ants larger and more strongly tinted than in the game so that the two sides read at a small size. The bar on top and the splinters are drawn on.
 
+## Round 8: the swarm
+
+In `docs/thumbnails/round-8/`, more pictures of a huge number of ants, as the owner asked. The number of ants is symbolic in all three.
+
+| File | Reason to click | Words | In the game |
+| --- | --- | --- | --- |
+| `r8-1-charge` | So many kinds of fighters | CHARGE! | Units a colony can hatch, and a termite (`Config/Units`) |
+| `r8-2-ant-war` | A big battle | ANT WAR! | Two colonies' armies |
+| `r8-3-one-to-thousand` | From one to a colony | 1, 1,000 | Growing the colony |
+
 ## What they are built on
 
 - **One big thing and one face.** 83% of the 1,000 most played games build the main picture around one large object; 46% of 905 charted games show a clear expression, 72% a character.
