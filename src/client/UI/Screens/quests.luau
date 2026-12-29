@@ -88,35 +88,42 @@ type Track = {
 	press: (Ui.Button) -> (),
 }
 local ASIDE = 190 -- the button at the right
+local ICON = 100 -- the picture at the left of a slab on an upright phone, which is taller than wide there
+-- Height of the slab, and of a quest: upright the words have a line for themselves.
+local function slab(): number
+	return View.touch + (if View.upright then 52 else 30)
+end
+local function tallOf(): number
+	return View.touch + (if View.upright then 54 else 24)
+end
 -- The slab at the top of a tab: what all of it together pays.
 local function track(ctx: Window.Context, parent: Instance, height: number, t: Track)
 	local card = Art.banner({ width = ctx.width - 10, height = height })
 	card.Position = UDim2.fromOffset(5, 4)
 	card.Parent = parent
 	local left = 18
+	local upright = View.upright
+	local wide = if upright then ICON else height
 	local picture = t.picture
 	if picture then
-		left = height + 26
-		Ui.apply(
-			Art.den(if t.rarity then Cards.tint(t.rarity) else Theme.bands[4], height, height - 16, 12),
-			{
-				Position = UDim2.fromOffset(12, 8),
-				Parent = card,
-			}
-		)
+		left = wide + 26
+		Ui.apply(Art.den(if t.rarity then Cards.tint(t.rarity) else Theme.bands[4], wide, height - 16, 12), {
+			Position = UDim2.fromOffset(12, 8),
+			Parent = card,
+		})
 		Ui.apply(picture, {
 			Position = UDim2.fromOffset(12, 6),
-			Size = UDim2.fromOffset(height, height - 18),
+			Size = UDim2.fromOffset(wide, height - 18),
 			ZIndex = 4,
 			Parent = card,
 		})
 	else
-		left = height + 14
-		Art.hole(t.icon, height, height, nil, { ZIndex = 4, Parent = card })
+		left = wide + 14
+		Art.hole(t.icon, wide, height, nil, { ZIndex = 4, Parent = card })
 	end
 	Ui.fit(t.title, 32, {
 		Position = UDim2.fromOffset(left, 8),
-		Size = UDim2.new(1, -left - ASIDE - 230, 0, 38),
+		Size = UDim2.new(1, -left - ASIDE - (if upright then 0 else 230), 0, 38),
 		TextColor3 = Theme.amber,
 		ZIndex = 4,
 		Parent = card,
@@ -154,15 +161,16 @@ local function track(ctx: Window.Context, parent: Instance, height: number, t: T
 end
 
 -- Amber and how much of it, ending at `right` pixels from the right edge.
-local function pay(card: Frame, amber: number, right: number)
+local function pay(card: Frame, amber: number, right: number, y: UDim?)
+	local middle = y or UDim.new(0.5, 0)
 	Marks.at("amber", 30, {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -right - 52, 0.5, 0),
+		Position = UDim2.new(UDim.new(1, -right - 52), middle),
 		Parent = card,
 	})
 	Ui.fit(tostring(amber), 28, {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -right, 0.5, 0),
+		Position = UDim2.new(UDim.new(1, -right), middle),
 		Size = UDim2.fromOffset(44, 32),
 		Parent = card,
 	})
@@ -183,7 +191,9 @@ type Row = {
 -- One quest: its picture, words, a thin bar, Amber and a button. Returns the bar.
 local function row(parent: Instance, r: Row): Ui.Bar
 	local ready, over = r.state == "ready", r.state == "claimed"
-	local left = r.height + 14
+	local upright = View.upright
+	local wide = if upright then ICON else r.height
+	local left = wide + 14
 	local bar = Art.meter(if ready then Theme.amber elseif over then Theme.soilLight else Theme.light, {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, left, 1, -14),
@@ -195,10 +205,10 @@ local function row(parent: Instance, r: Row): Ui.Bar
 		BackgroundColor3 = Art.earth,
 		Parent = parent,
 	}, {
-		Art.hole(r.icon, r.height, r.height, if over then "stone" else r.tone) :: GuiObject,
+		Art.hole(r.icon, wide, r.height, if over then "stone" else r.tone) :: GuiObject,
 		Ui.fit(r.text, 26, {
-			Position = UDim2.new(0, left, 0, (r.height - 74) / 2),
-			Size = UDim2.new(1, -left - 422, 0, 32),
+			Position = UDim2.new(0, left, 0, if upright then 8 else (r.height - 74) / 2),
+			Size = UDim2.new(1, -left - (if upright then 12 else 422), 0, 32),
 			TextColor3 = if over then Theme.textDim else Theme.text,
 		}) :: GuiObject,
 		bar.root,
@@ -210,7 +220,7 @@ local function row(parent: Instance, r: Row): Ui.Bar
 			Name = "Tier",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromOffset(0, r.height),
-			Size = UDim2.fromOffset(r.height, tall),
+			Size = UDim2.fromOffset(wide, tall),
 			BackgroundColor3 = if over then Theme.tones.stone.lip else tone.lip,
 			BackgroundTransparency = 0,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -218,10 +228,11 @@ local function row(parent: Instance, r: Row): Ui.Bar
 			Parent = card,
 		})
 	end
-	pay(card, r.amber, 182)
+	local middle = if upright then UDim.new(1, -View.touch / 2 - 8) else UDim.new(0.5, 0)
+	pay(card, r.amber, 182, middle)
 	local place = {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
+		Position = UDim2.new(UDim.new(1, -12), middle),
 		Size = UDim2.fromOffset(150, View.touch),
 		Parent = card,
 	} :: Ui.Props
@@ -242,12 +253,13 @@ end
 
 -- A line in the corner of the top slab, and the list below it. Returns the line, the list and where the list starts.
 local function under(ctx: Window.Context, height: number): (TextLabel, ScrollingFrame, number)
+	local upright = View.upright
 	local line = Ui.fit("", 21, {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -ASIDE - 24, 0, 16),
-		Size = UDim2.fromOffset(220, 26),
+		Position = UDim2.new(1, -ASIDE - 24, 0, if upright then 50 else 16),
+		Size = UDim2.fromOffset(if upright then ctx.width - ASIDE - 24 - ICON - 19 else 220, 26),
 		TextColor3 = Theme.textDim,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		TextXAlignment = if upright then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
 		ZIndex = 6,
 		Parent = ctx.body,
 	})
@@ -267,7 +279,7 @@ end
 ---------------------------------------------------------------- daily
 
 local function daily(ctx: Window.Context)
-	local height = View.touch + 30
+	local height = slab()
 	local head = Ui.frame({ Size = UDim2.new(1, 0, 0, height), Parent = ctx.body })
 	local reset, listing = under(ctx, height)
 	ctx.tick(function()
@@ -304,7 +316,7 @@ local function daily(ctx: Window.Context)
 		})
 	end
 
-	local rowHeight = View.touch + 24
+	local rowHeight = tallOf()
 	local bars: { [number]: Ui.Bar } = {}
 	local function paintBar(i: number)
 		local slot = State.me.quests.slots[i]
@@ -415,7 +427,7 @@ end
 ---------------------------------------------------------------- hourly
 
 local function hourly(ctx: Window.Context)
-	local height = View.touch + 30
+	local height = slab()
 	local head = Ui.frame({ Size = UDim2.new(1, 0, 0, height), Parent = ctx.body })
 	local reset, listing, top = under(ctx, height)
 	ctx.tick(function()
@@ -423,8 +435,13 @@ local function hourly(ctx: Window.Context)
 		reset.Text = `New quests in {Format.time(left)}`
 		reset.TextColor3 = if left < 300 then Theme.tones.honey.light else Theme.textDim
 	end)
-	local tall =
-		math.clamp(math.floor((ctx.height - top - 20) / Hourly.COUNT) - GAP, View.touch + 24, View.touch + 40)
+	local tall = if View.upright
+		then tallOf()
+		else math.clamp(
+			math.floor((ctx.height - top - 20) / Hourly.COUNT) - GAP,
+			View.touch + 24,
+			View.touch + 40
+		)
 	local bars: { Ui.Bar } = {}
 	local function paint()
 		local mine = State.me.hourly
@@ -543,7 +560,7 @@ local function challenge(
 			}) :: GuiObject,
 			Ui.body(Facts.challengeText(c, step), 21, {
 				Position = UDim2.fromOffset(left, 40),
-				Size = UDim2.new(1, -left - 12, 0, 26),
+				Size = UDim2.new(1, -left - (if View.upright and ready then 178 else 12), 0, 26),
 				TextColor3 = Theme.textDim,
 			}),
 		})
@@ -594,11 +611,15 @@ local function challenge(
 end
 
 local function lifetime(ctx: Window.Context)
-	local height = View.touch + 30
+	local height = slab()
 	local head = Ui.frame({ Size = UDim2.new(1, 0, 0, height), Parent = ctx.body })
 	local top = height + 10
-	local width = math.floor((ctx.width - 22 - GAP) / 2)
-	local tall = if View.compact then View.touch + 70 else 126
+	local upright = View.upright -- one under the other there, and lower
+	local width = if upright then ctx.width - 24 else math.floor((ctx.width - 22 - GAP) / 2)
+	local tall = View.touch + (if upright then 48 else 70)
+	if not View.compact then
+		tall = 126
+	end
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, top),
 		Size = UDim2.new(1, 0, 1, -top),
@@ -657,7 +678,7 @@ local function lifetime(ctx: Window.Context)
 		return (table.find(Challenges.list, a) :: number) < (table.find(Challenges.list, b) :: number)
 	end)
 	paintHead()
-	local seen = 2 * math.ceil((ctx.height - top) / (tall + GAP))
+	local seen = (if upright then 1 else 2) * math.ceil((ctx.height - top) / (tall + GAP))
 	for i, c in order do
 		local function add()
 			local card = challenge(ctx, listing, c, width, tall)

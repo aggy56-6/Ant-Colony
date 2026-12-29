@@ -22,27 +22,35 @@ local Window = require(UI.Window)
 local GAP = 10
 local PER_ROW = 5
 local HEAD = 40
+local LYING = 350 -- the chosen one on an upright phone, with the prize of its page
 
 local function build(ctx: Window.Context)
-	local sideWidth = if View.compact then 340 else 310
-	local listWidth = ctx.width - sideWidth - 14
+	-- Upright the chosen one lies across the top, its picture beside its words, and the pages are below.
+	local upright = View.upright
+	local sideWidth = if upright then ctx.width elseif View.compact then 340 else 310
+	local listWidth = if upright then ctx.width else ctx.width - sideWidth - 14
+	local top = if upright then LYING + 8 else 0
 	local seen = State.me.index
 
-	local total = Ui.fit("", 26, { Size = UDim2.fromOffset(240, 32), Parent = ctx.body })
+	local total = Ui.fit("", 26, {
+		Position = UDim2.fromOffset(0, top),
+		Size = UDim2.fromOffset(240, 32),
+		Parent = ctx.body,
+	})
 	local bar = Ui.bar(Theme.light, {
-		Position = UDim2.fromOffset(250, 6),
+		Position = UDim2.fromOffset(250, top + 6),
 		Size = UDim2.fromOffset(listWidth - 268, 20),
 		Parent = ctx.body,
 	})
 	local list = Ui.scroll({
-		Position = UDim2.fromOffset(0, HEAD),
-		Size = UDim2.new(0, listWidth, 1, -HEAD),
+		Position = UDim2.fromOffset(0, top + HEAD),
+		Size = UDim2.new(0, listWidth, 1, -top - HEAD),
 		Parent = ctx.body,
 	}, { Ui.list("y", 12), Ui.pad(2, 4, 12, 4) })
 	local side = Ui.frame({
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0, sideWidth, 1, 0),
+		Size = if upright then UDim2.new(1, 0, 0, LYING) else UDim2.new(0, sideWidth, 1, 0),
 		Parent = ctx.body,
 	})
 
@@ -50,7 +58,7 @@ local function build(ctx: Window.Context)
 		Ui.clear(side)
 		local known = State.me.index[def.id] == true
 		local wide, pageSize, EDGE = sideWidth - 4, 118, 17
-		local tall = ctx.height - pageSize - GAP - 8
+		local tall = (if upright then LYING else ctx.height) - pageSize - GAP - 8
 		local label = Art.label(page.id, { Size = UDim2.fromOffset(wide, tall), Parent = side })
 		local ink = label.ink
 		local fact = if known
@@ -58,10 +66,15 @@ local function build(ctx: Window.Context)
 			elseif def.prestige then `Prestige {def.prestige}`
 			else "Not in your colony yet"
 		local kind = Kinds.of(def)
-		local inner = wide - EDGE * 2
+		local picture = tall - EDGE * 2
+		local shown = if upright then picture + 40 else wide - EDGE * 2 -- width of the picture
+		local beside = if upright then shown + 16 else 0 -- where the words begin
+		local inner = wide - EDGE * 2 - beside
 		local room = math.max(27, Ui.room(fact, inner))
-		local picture = tall - EDGE * 2 - 76 - room
-		local print = Art.print(page.id, inner, picture, math.floor(picture * 0.24), {
+		if not upright then
+			picture -= 76 + room
+		end
+		local print = Art.print(page.id, shown, picture, math.floor(picture * 0.24), {
 			Position = UDim2.fromOffset(EDGE, EDGE),
 			ZIndex = 2,
 			Parent = label.root,
@@ -76,22 +89,23 @@ local function build(ctx: Window.Context)
 			ZIndex = 5,
 			Parent = print,
 		})
-		Kinds.tag(def, inner, {
+		Kinds.tag(def, shown, {
 			Position = UDim2.fromOffset(EDGE, EDGE + 34),
 			ZIndex = 5,
 			Parent = label.root,
 		})
-		local size = math.min(inner, picture - 6)
+		local size = math.min(shown, picture - 6)
 		Model3D.building(def.id, Cards.colonyColor(), {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromOffset(EDGE + inner / 2, EDGE + picture - 4),
+			Position = UDim2.fromOffset(EDGE + shown / 2, EDGE + picture - 4),
 			Size = UDim2.fromOffset(size, size),
 			ZIndex = 3,
 			Parent = label.root,
 		}, { zoom = 1.08, silhouette = not known })
+		local base = if upright then math.floor((picture - 80 - room) / 2) else picture
 		local function line(text: string, letters: number, y: number, h: number, color: Color3)
 			Ui.fit(text, letters, {
-				Position = UDim2.fromOffset(EDGE, EDGE + picture + y),
+				Position = UDim2.fromOffset(EDGE + beside, EDGE + base + y),
 				Size = UDim2.fromOffset(inner, h),
 				TextColor3 = color,
 				TextXAlignment = Enum.TextXAlignment.Center,
@@ -138,7 +152,7 @@ local function build(ctx: Window.Context)
 		local _, tint = Art.inks(page.id)
 		local found = Index.found(page, seen)
 		allFound += found
-		local cell = math.floor((listWidth - 24 - GAP * (PER_ROW - 1)) / PER_ROW)
+		local cell = math.floor((listWidth - (if upright then 28 else 24) - GAP * (PER_ROW - 1)) / PER_ROW)
 		local tall = cell + 6
 		local rows = math.ceil(#page.items / PER_ROW)
 		local section = Ui.frame({

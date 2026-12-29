@@ -25,6 +25,8 @@ local STAR = 1.75 -- how much wider the two special days are than an ordinary on
 -- Row and place of the first six days: the special ones stand on opposite sides, the seventh fills the right edge.
 local ROWS = { { 1, 2, 3 }, { 4, 5, 6 } }
 local QUIET = "Plain" -- the inks of an ordinary day
+local WIDER = 2.4 -- the same as STAR on an upright phone, where the seventh lies across the foot
+local FINALE = 1.15 -- and is that much taller than a row
 
 -- The next day worth coming back for, after `today` when that waits already, and in how many days it can be claimed.
 local function special(me: any, ready: boolean): (number, number)
@@ -64,9 +66,15 @@ end
 local function build(ctx: Window.Context)
 	local top = 42
 	local last = #Daily.days
-	local lastWidth = math.floor(ctx.width * 0.26)
-	local ordinary = math.floor((ctx.width - 6 - lastWidth - GAP * 3) / (2 + STAR))
-	local height = math.floor((ctx.height - top - GAP - 12) / 2)
+	local upright = View.upright
+	local star = if upright then WIDER else STAR
+	local lastWidth = if upright then ctx.width - 6 else math.floor(ctx.width * 0.26)
+	local ordinary = if upright
+		then math.floor((ctx.width - 6 - GAP * 2) / (2 + star))
+		else math.floor((ctx.width - 6 - lastWidth - GAP * 3) / (2 + STAR))
+	local height = if upright
+		then math.floor((ctx.height - top - GAP * 2 - 12) / (2 + FINALE))
+		else math.floor((ctx.height - top - GAP - 12) / 2)
 	local timer = Ui.fit("", 26, { Size = UDim2.new(1, 0, 0, 34), Parent = ctx.body })
 	local holder = Ui.frame({
 		Position = UDim2.fromOffset(2, top),
@@ -209,8 +217,11 @@ local function build(ctx: Window.Context)
 			local inner, high = width - EDGE * 2, tall - EDGE * 2
 			local foot = if now then View.touch + 8 else 0
 			-- the seventh is a poster with the words below, the others have them at the side
-			local picWide = if big then inner else math.floor(inner * 0.56)
-			local picTall = if big then high - 164 - foot else high
+			local poster = big and not upright
+			local picWide = if poster
+				then inner
+				else math.floor(inner * (if upright and not big then 0.48 else 0.56))
+			local picTall = if poster then high - 164 - foot else high
 			local floor = 32
 			local print = Art.print(def.rarity, picWide, picTall, floor, {
 				Position = UDim2.fromOffset(EDGE, EDGE),
@@ -225,9 +236,10 @@ local function build(ctx: Window.Context)
 				3,
 				instead ~= nil
 			)
-			local left = if big then EDGE else EDGE + picWide + 14
+			local left = if poster then EDGE else EDGE + picWide + 14
 			local room = width - left - EDGE - 2
-			local at = if big then EDGE + picTall + 7 else EDGE
+			local at = if poster then EDGE + picTall + 7 else EDGE
+			local step = if upright and tall < 280 then 27 else 33 -- a line of its name
 			local function line(text: string, size: number, h: number, color: Color3)
 				Ui.fit(text, size, {
 					Position = UDim2.fromOffset(left, at),
@@ -259,12 +271,14 @@ local function build(ctx: Window.Context)
 						Parent = card,
 					})
 					letters:SetAttribute("Text", def.name) -- both lines are one name
-					at += 33
+					at += step
 				end
 			end
 			at += 3
 			if big then
-				line(def.desc, 21, 27, Theme.ink)
+				if poster or EDGE + high - at - foot > 62 then
+					line(def.desc, 21, 27, Theme.ink)
+				end
 				at += 2
 				local extra = Ui.frame({
 					Name = "Extra",
@@ -335,7 +349,7 @@ local function build(ctx: Window.Context)
 			local x, y = 0, (row - 1) * (height + GAP)
 			for _, i in days do
 				if Daily.days[i].star then
-					local width = math.floor(ordinary * STAR)
+					local width = math.floor(ordinary * star)
 					great(i, x, y, width, height)
 					x += width + GAP
 				else
@@ -344,7 +358,11 @@ local function build(ctx: Window.Context)
 				end
 			end
 		end
-		great(last, ctx.width - 6 - lastWidth, 0, lastWidth, height * 2 + GAP)
+		if upright then
+			great(last, 0, (height + GAP) * 2, lastWidth, math.floor(height * FINALE))
+		else
+			great(last, ctx.width - 6 - lastWidth, 0, lastWidth, height * 2 + GAP)
+		end
 	end
 	ctx.observe("me.daily", paint)
 	ctx.observe("me.inventory", paint) -- how much of a set one has

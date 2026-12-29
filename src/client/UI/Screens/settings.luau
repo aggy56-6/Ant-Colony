@@ -29,7 +29,10 @@ local function current(key: string): any
 end
 
 local function general(ctx: Window.Context)
-	local rowHeight = math.max(View.touch + 20, math.floor((ctx.height - 8) / 5) - 12)
+	local upright = View.upright
+	local rowHeight = if upright
+		then View.touch + 24
+		else math.max(View.touch + 20, math.floor((ctx.height - 8) / 5) - 12)
 	local listing = Ui.scroll({ Parent = ctx.body }, { Ui.list("y", 14), Ui.pad(4, 6, 6, 4) })
 	local left = rowHeight + 14
 	local order = 0
@@ -43,7 +46,7 @@ local function general(ctx: Window.Context)
 		}, {
 			Art.hole(icon, rowHeight, rowHeight) :: GuiObject,
 			Ui.fit(title, 28, {
-				Position = UDim2.new(0, left, 0.5, -31),
+				Position = UDim2.new(0, left, 0.5, if hint == "" then -16 else -31),
 				Size = UDim2.new(1, -left - room, 0, 32),
 			}),
 			Ui.fit(hint, 22, {
@@ -55,18 +58,23 @@ local function general(ctx: Window.Context)
 	end
 	local function volume(key: string, icon: string, title: string, hint: string)
 		local room = View.touch * 2 + 270
-		local card = row(icon, title, hint, room)
+		local meter = 200
+		if upright then -- the words move aside for as long as it takes
+			meter = 120
+			room = View.touch * 2 + meter + 38
+		end
+		local card = row(icon, title, if upright then "" else hint, room)
 		local level = Art.meter(Theme.light, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(1, -room / 2, 0.5, -4),
-			Size = UDim2.fromOffset(200, 44),
+			Size = UDim2.fromOffset(meter, 44),
 			Parent = card,
 		}, 24)
 		for _, side in { -1, 1 } do
 			local button = Ui.button("", "dew", {
 				Name = if side < 0 then "Less" else "More",
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(1, -room / 2 + side * (View.touch / 2 + 116), 0.5, 0),
+				Position = UDim2.new(1, -room / 2 + side * (View.touch / 2 + meter / 2 + 16), 0.5, 0),
 				Size = UDim2.fromOffset(View.touch, View.touch),
 				Parent = card,
 			}, function()
@@ -126,15 +134,18 @@ local function identity(ctx: Window.Context)
 	local me = State.me
 	local name, color, emblem = me.identity.name, me.identity.color, me.identity.emblem
 	local canRename = me.passes.custom_colony == true
-	local flagWidth = 310
+	-- Upright the flag flies over the choices, with its button beside it.
+	local upright = View.upright
+	local flagWidth = if upright then ctx.width - 10 else 310
 	local clothHeight = math.min(180, ctx.height - View.touch - 110)
-	local preview = Art.banner({ width = flagWidth, height = ctx.height - 10 })
+	local flagHeight = if upright then clothHeight + 86 else ctx.height - 10
+	local preview = Art.banner({ width = flagWidth, height = flagHeight })
 	preview.Position = UDim2.fromOffset(5, 5)
 	preview.Parent = ctx.body
 	Ui.frame({
 		Name = "Pole",
 		Position = UDim2.fromOffset(32, 14),
-		Size = UDim2.new(0, 14, 1, -View.touch - 40),
+		Size = UDim2.new(0, 14, 1, if upright then -28 else -View.touch - 40),
 		BackgroundColor3 = Theme.tones.bark.face,
 		ZIndex = 3,
 		Parent = preview,
@@ -156,15 +167,17 @@ local function identity(ctx: Window.Context)
 	})
 	local title = Ui.fit(name, 32, {
 		Position = UDim2.fromOffset(56, clothHeight + 32),
-		Size = UDim2.new(1, -72, 0, 38),
+		Size = if upright then UDim2.fromOffset(220, 38) else UDim2.new(1, -72, 0, 38),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 4,
 		Parent = preview,
 	})
 
 	local area = Ui.scroll({
-		Position = UDim2.fromOffset(flagWidth + 14, 0),
-		Size = UDim2.new(1, -flagWidth - 14, 1, 0),
+		Position = if upright
+			then UDim2.fromOffset(0, flagHeight + 16)
+			else UDim2.fromOffset(flagWidth + 14, 0),
+		Size = if upright then UDim2.new(1, 0, 1, -flagHeight - 16) else UDim2.new(1, -flagWidth - 14, 1, 0),
 		Parent = ctx.body,
 	}, { Ui.list("y", 8), Ui.pad(4, 6, 6, 4) })
 	Art.section("Colony name", nil, { LayoutOrder = 1, Parent = area })
@@ -192,7 +205,7 @@ local function identity(ctx: Window.Context)
 	end)
 
 	local ACROSS = 5
-	local swatchWidth = math.floor((ctx.width - flagWidth - 50) / ACROSS) - 10
+	local swatchWidth = math.floor((ctx.width - (if upright then 0 else flagWidth) - 50) / ACROSS) - 10
 	local swatch = if View.compact
 		then View.touch
 		else math.clamp(math.floor((ctx.height - View.touch - 180) / 4) - 10, 44, 76)
@@ -261,8 +274,8 @@ local function identity(ctx: Window.Context)
 	end
 	Ui.button("Save flag", "leaf", {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -12),
-		Size = UDim2.new(1, -24, 0, View.touch + 4),
+		Position = UDim2.new(0, if upright then 306 else 12, 1, if upright then -20 else -12),
+		Size = UDim2.new(1, if upright then -326 else -24, 0, View.touch + 4),
 		TextSize = 28,
 		ZIndex = 5,
 		Parent = preview,
@@ -286,7 +299,8 @@ local function tips(ctx: Window.Context)
 	end
 	local _, _, count = Art.section("", nil, { Parent = ctx.body })
 	local gap, tall = 14, 82
-	local grid = Ui.grid(UDim2.fromOffset(math.floor((ctx.width - 24 - gap) / 2), tall), gap)
+	local wide = if View.upright then ctx.width - 24 else math.floor((ctx.width - 24 - gap) / 2)
+	local grid = Ui.grid(UDim2.fromOffset(wide, tall), gap)
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 44),
 		Size = UDim2.new(1, 0, 1, -44),
@@ -350,7 +364,7 @@ local function help(ctx: Window.Context)
 	Bridge.did:Fire("help")
 	Art.section("What do you want to know?", nil, { Parent = ctx.body })
 	local gap, tall = 14, View.touch + 16
-	local wide = math.floor((ctx.width - 24 - gap) / 2)
+	local wide = if View.upright then ctx.width - 24 else math.floor((ctx.width - 24 - gap) / 2)
 	local listing = Ui.scroll({
 		Position = UDim2.fromOffset(0, 44),
 		Size = UDim2.new(1, 0, 1, -44),

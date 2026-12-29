@@ -54,10 +54,12 @@ local function affordable(recipe: Types.RecipeDef): boolean
 end
 
 local function build(ctx: Window.Context)
+	local upright = View.upright -- there the benches lie under each other
 	local benchHeight = View.touch + 8
+	local benchRoom = if upright then benchHeight * MAX_BENCHES + 8 else benchHeight
 	local benches = Ui.frame(
-		{ Size = UDim2.new(1, 0, 0, benchHeight), Parent = ctx.body },
-		{ Ui.list("x", 16) }
+		{ Size = UDim2.new(1, 0, 0, benchRoom), Parent = ctx.body },
+		{ if upright then Ui.list("y", 8) else Ui.list("x", 16) }
 	)
 	type Bench = { title: TextLabel, bar: Ui.Bar, claim: Ui.Button }
 	local slots: { Bench } = {}
@@ -79,7 +81,7 @@ local function build(ctx: Window.Context)
 		local open = i <= State.me.derived.craftSlots
 		local card = Ui.frame({
 			LayoutOrder = i,
-			Size = UDim2.new(0.5, -8, 1, 0),
+			Size = if upright then UDim2.new(1, 0, 0, benchHeight) else UDim2.new(0.5, -8, 1, 0),
 			Parent = benches,
 		}, {
 			Ui.slab(if open then Theme.tones.honey.lip else Theme.tones.stone.face, 6) :: any,
@@ -143,8 +145,8 @@ local function build(ctx: Window.Context)
 	local columns = if ctx.width < 800 then 2 else 3
 	local width = ctx.width - 18
 	local cell = math.floor((width - GAP * (columns - 1)) / columns)
-	local room = ctx.height - benchHeight - 14
-	local height = if View.compact then math.max(400, room - 16) else 340
+	local room = ctx.height - benchRoom - 14
+	local height = if upright then 440 elseif View.compact then math.max(400, room - 16) else 340
 	local LINE = if View.compact then 33 else 29
 	local most = 0
 	for _, recipe in Recipes.list do
@@ -158,8 +160,8 @@ local function build(ctx: Window.Context)
 	end
 	local DOES = if View.compact then 27 else 23 -- what it is good for
 	local list = Ui.scroll({
-		Position = UDim2.fromOffset(0, benchHeight + 14),
-		Size = UDim2.new(1, 0, 1, -benchHeight - 14),
+		Position = UDim2.fromOffset(0, benchRoom + 14),
+		Size = UDim2.new(1, 0, 1, -benchRoom - 14),
 		Parent = ctx.body,
 	}, { Ui.grid(UDim2.fromOffset(cell, height), GAP), Ui.pad(0, 0, 8, 0) })
 

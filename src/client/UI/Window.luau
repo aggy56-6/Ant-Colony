@@ -75,6 +75,10 @@ local HEADER = 72
 local RAIL = 172 -- the rooms on the left of a shop
 local FOOT = 92 -- the ground below a tunnel, with the tabs in it
 local CARDS = 58 -- index cards
+-- Upright: Sugar and Amber lie beside Roblox's buttons, the title and the X under them, and tabs are squares with
+-- their picture over the word. Those of a shop are in the ground too: a shaft on the left would take a third of it.
+local STACK = 90 -- such a tab
+local SIDE = 8 -- beside the content
 local ROBLOX = 116 -- real pixels that Roblox's own buttons take at the top left of a phone
 local PAD = 12
 local TICK = 0.25
@@ -82,8 +86,16 @@ local PER_FRAME = 3 -- jobs of `later` done in one frame
 local DIM = 0.45
 local DEEP = 0.22 -- behind a matchbox, whose head has no ground of its own
 local LEAVE = 0.18 -- seconds to drop out of sight
+local function head(): number
+	return if View.upright then View.top + View.touch + 10 else HEADER
+end
 local function room(style: Style, tabs: boolean): Room
-	if style == "shop" then
+	if View.upright then
+		if style == "matchbox" then
+			return { left = SIDE, top = head() + (if tabs then STACK else 0) + 8, right = SIDE, bottom = SIDE }
+		end
+		return { left = SIDE, top = head() + 6, right = SIDE, bottom = if tabs then STACK + 26 else 16 }
+	elseif style == "shop" then
 		return { left = if tabs then RAIL + 12 else 12, top = HEADER + 12, right = 12, bottom = 12 }
 	elseif style == "matchbox" then
 		return { left = 10, top = HEADER + (if tabs then CARDS else 0) + 10, right = 10, bottom = 10 }
@@ -188,12 +200,12 @@ local STONES =
 	{ { 0.05, 0.1, 30 }, { 0.44, 0.05, 20 }, { 0.93, 0.17, 34 }, { 0.68, 0.36, 24 }, { 0.3, 0.45, 32 } }
 local MORE_STONES =
 	{ { 0.985, 0.6, 26 }, { 0.1, 0.72, 24 }, { 0.55, 0.8, 34 }, { 0.8, 0.94, 28 }, { 0.25, 0.95, 22 } }
-local function strata(panel: Frame, width: number, height: number)
-	local x, wide, tall = 12, width - 24, height - HEADER - 14
+local function strata(panel: Frame, width: number, height: number, header: number)
+	local x, wide, tall = 12, width - 24, height - header - 14
 	local each = tall / #STRATA
 	local ground = Ui.frame({
 		Name = "Ground",
-		Position = UDim2.fromOffset(x, HEADER),
+		Position = UDim2.fromOffset(x, header),
 		Size = UDim2.fromOffset(wide, tall),
 		Parent = panel,
 	})
@@ -266,6 +278,8 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	frameTrove:add(shade)
 
 	local style: Style = screen.style or "tunnel"
+	local upright = View.upright
+	local HEADER = head()
 	local around = room(style, #tabs > 0)
 	local bodyWidth, bodyHeight = width - around.left - around.right, height - around.top - around.bottom
 
@@ -281,7 +295,10 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	Ui.floor(panel) -- or clicks inside would reach the shade
 
 	if style == "matchbox" then
-		local top = around.top - 10
+		local top = around.top - (if upright then 8 else 10)
+		if upright then -- it fills the screen, so its head needs a ground: the yard would shine through the words
+			Ui.slab(Theme.ink, 16, { Name = "Earth", Parent = panel })
+		end
 		Ui.slab(Theme.ink, 8, {
 			Name = "Tray",
 			Position = UDim2.fromOffset(8, top + 8),
@@ -323,7 +340,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		Ui.slab(Theme.ink, 16, { Name = "Earth", Parent = panel })
 	end
 	if style == "shop" then
-		strata(panel, width, height)
+		strata(panel, width, height, HEADER)
 		local sky = Ui.frame({
 			Name = "Sky",
 			Position = UDim2.fromOffset(0, 16),
@@ -341,7 +358,15 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		if not View.compact then
 			Earth.march(sky, 20, width - 90, HEADER - 18, { 15, 15, 17 })
 		end
-		if #tabs > 0 then
+		if #tabs > 0 and upright then
+			Ui.frame({
+				Name = "Shaft",
+				Position = UDim2.new(0, 12, 1, -around.bottom + 4),
+				Size = UDim2.new(1, -24, 0, 6),
+				BackgroundColor3 = Theme.clay,
+				Parent = panel,
+			})
+		elseif #tabs > 0 then
 			Ui.frame({
 				Name = "Shaft",
 				Position = UDim2.fromOffset(RAIL - 8, HEADER),
@@ -351,7 +376,8 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			})
 		end
 	elseif style == "tunnel" and not screen.bare then
-		local x, y, wide, tall = 14, HEADER, width - 28, height - HEADER - around.bottom + 6
+		local side = if upright then SIDE else 14
+		local x, y, wide, tall = side, HEADER, width - side * 2, height - HEADER - around.bottom + 6
 		Earth.light(
 			{ Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide, tall), Parent = panel },
 			Vector2.new(0.86, 0.42),
@@ -364,31 +390,33 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	end
 
 	-- On a phone Roblox's own buttons lie over the top left corner.
-	local corner = 28
-	if View.compact and View.jump > 0 then
+	local corner = if upright then 20 else 28
+	if View.compact and View.jump > 0 and not upright then
 		corner = math.max(corner, (ROBLOX / View.scale - (View.width - width * zoom) / 2) / zoom)
 	end
 	local purses = 0
+	local pocket = if upright then width - View.bar - 24 else WALLET
 	local wallet = Ui.frame({
 		Name = "Purses",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -(View.touch + 30), 0, 4),
-		Size = UDim2.fromOffset(WALLET, HEADER - 4),
+		Position = if upright then UDim2.new(1, -14, 0, 0) else UDim2.new(1, -(View.touch + 30), 0, 4),
+		Size = UDim2.fromOffset(pocket, if upright then View.top else HEADER - 4),
 		ZIndex = 4,
 		Parent = panel,
-	}, { Ui.list("x", 18, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
-	local space = width - corner - WALLET - View.touch - 44
+	}, { Ui.list("x", if upright then 12 else 18, { HorizontalAlignment = Enum.HorizontalAlignment.Right }) })
+	local space = width - corner - (if upright then 0 else WALLET) - View.touch - 44
+	local ceiling = if upright then View.top else 0 -- of the title
 	if Letters.can(screen.title) then
 		Letters.row(screen.title, math.min(42, 42 * space / Letters.width(screen.title, 42)), {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromOffset(corner, HEADER / 2),
+			Position = UDim2.fromOffset(corner, (ceiling + HEADER) / 2),
 			ZIndex = 6,
 			Parent = panel,
 		})
 	else
 		Ui.title(screen.title, 46, "gold", {
-			Position = UDim2.fromOffset(corner, 10),
-			Size = UDim2.fromOffset(space, HEADER - 18),
+			Position = UDim2.fromOffset(corner, ceiling + 10),
+			Size = UDim2.fromOffset(space, HEADER - ceiling - 18),
 			ZIndex = 6,
 			Parent = panel,
 		})
@@ -400,7 +428,8 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		pill.Parent = wallet
 		if Plus.wanted(State.me) then
 			local spot = Ui.frame({ LayoutOrder = 3, Size = UDim2.fromOffset(20, 32), Parent = pill })
-			Plus.button(currency :: any, 18, Vector2.new(66, HEADER), {
+			local hit = if upright then Vector2.new(View.touch, View.top) else Vector2.new(66, HEADER)
+			Plus.button(currency :: any, 18, hit, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				Parent = spot,
@@ -515,7 +544,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 		if down ~= 0 then
 			Motion.arrive(
 				content,
-				if style == "shop"
+				if style == "shop" and not upright
 					then Vector2.new(0, if down > 0 then 60 else -60)
 					else Vector2.new(if down > 0 then 60 else -60, 0)
 			)
@@ -558,9 +587,9 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	Bridge.sound:Fire("open")
 	if #tabs > 0 then
 		local gap = if style == "tunnel" then 6 else 8
-		local down = style == "shop"
+		local down = style == "shop" and not upright
 		local least = View.touch -- what a thumb still hits
-		local picture = if down then 40 elseif style == "tunnel" then 50 else 38
+		local picture = if down then 40 elseif style == "tunnel" and not upright then 50 else 38
 		local lengths: { number } = {}
 		local place, long
 		if down then
@@ -570,6 +599,18 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 				lengths[i] = tall
 			end
 			place = { Position = UDim2.fromOffset(12, HEADER + 14), Size = UDim2.fromOffset(RAIL - 20, long) }
+		elseif upright then
+			gap, long = 6, width - 24
+			local wide = math.max(least, (long - gap * (#tabs - 1)) / #tabs)
+			for i = 1, #tabs do
+				lengths[i] = wide
+			end
+			place = {
+				Position = if style == "matchbox"
+					then UDim2.fromOffset(12, HEADER)
+					else UDim2.new(0, 12, 1, -STACK - 10),
+				Size = UDim2.fromOffset(long, STACK),
+			}
 		else
 			long = width - (if style == "tunnel" then 48 else 12)
 			local total = gap * (#tabs - 1)
@@ -597,13 +638,28 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 				else { Position = UDim2.fromOffset(6, HEADER), Size = UDim2.fromOffset(long, CARDS) }
 		end
 		place = Ui.apply(place :: any, { Name = "Tabs", ZIndex = 5, Parent = panel } :: any)
-		local crowded = down and (least + gap) * #tabs - gap > long -- more rooms than a phone has height for: they scroll
+		local crowded = (down or upright) and (least + gap) * #tabs - gap > long + 1 -- more than a phone has room for: they scroll
 		local list = Ui.list(if down then "y" else "x", gap)
+		if crowded and upright then
+			local canvas = {
+				ScrollingDirection = Enum.ScrollingDirection.X,
+				AutomaticCanvasSize = Enum.AutomaticSize.None,
+				CanvasSize = UDim2.fromOffset((least + gap) * #tabs - gap, 0),
+			}
+			Ui.apply(place :: any, canvas :: any)
+		end
 		local rail: any = if crowded then Ui.scroll(place, { list }) else Ui.frame(place, { list })
 		if crowded then
 			rail.ScrollBarThickness = 0
 			reveal = function(at: number)
 				local top = (at - 1) * (least + gap)
+				if upright then
+					local real = View.scale * zoom
+					local left =
+						math.clamp(rail.CanvasPosition.X / real, math.max(0, top + least - long), top)
+					rail.CanvasPosition = Vector2.new(left * real, 0)
+					return
+				end
 				rail.CanvasPosition =
 					Vector2.new(0, math.clamp(rail.CanvasPosition.Y, math.max(0, top + least - long), top))
 			end
@@ -624,11 +680,11 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			local bright, dull =
 				t.tint or tone.light, if t.tint then t.tint:Lerp(Theme.ink, 0.62) else tone.lip
 			local slab = Ui.slab(dull, 7)
-			local left = picture + (if ground then 18 else 12)
-			local words = Ui.fit(t.label, 24, {
-				Position = UDim2.fromOffset(left, 6),
-				Size = UDim2.new(1, -left - 6, 1, -12),
-				TextXAlignment = Enum.TextXAlignment.Left,
+			local left = if upright then 4 else picture + (if ground then 18 else 12)
+			local words = Ui.fit(t.label, if upright then 20 else 24, {
+				Position = if upright then UDim2.new(0, 3, 1, -38) else UDim2.fromOffset(left, 6),
+				Size = if upright then UDim2.new(1, -6, 0, 34) else UDim2.new(1, -left - 6, 1, -12),
+				TextXAlignment = if upright then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
 				ZIndex = 2,
 			})
 			local plate = Ui.frame(
@@ -637,7 +693,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			)
 			local hop = Instance.new("UIScale")
 			local den: Frame?
-			if ground then -- its picture stands in a lit hole
+			if ground and not upright then -- its picture stands in a lit hole
 				den = Ui.slab(bright:Lerp(Theme.ink, 0.35), 5, {
 					Name = "Den",
 					Position = UDim2.fromOffset(11, 9),
@@ -648,7 +704,9 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			end
 			local drawing = Icons.at(t.icon, picture, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0, 7 + picture / 2, 0.5, 0),
+				Position = if upright
+					then UDim2.new(0.5, 0, 0, 6 + picture / 2)
+					else UDim2.new(0, 7 + picture / 2, 0.5, 0),
 				ZIndex = 2,
 				Parent = plate,
 			})
@@ -657,26 +715,26 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 			if t.done then
 				line = Ui.frame({
 					Name = "Done",
-					Position = UDim2.new(0, left, 1, -11),
-					Size = UDim2.new(1, -left - 14, 0, 5),
+					Position = UDim2.new(0, if upright then 10 else left, 1, if upright then -8 else -11),
+					Size = UDim2.new(1, if upright then -20 else -left - 14, 0, 5),
 					BackgroundColor3 = Theme.ink,
 					ZIndex = 2,
 					Parent = plate,
 				}, { Ui.frame({ Name = "Fill", BackgroundColor3 = bright, ZIndex = 2 }) })
-				words.Size -= UDim2.fromOffset(0, 8)
+				words.Size -= UDim2.fromOffset(0, if upright then 5 else 8)
 			end
 			button.Parent = rail
 			local note = t.note
 			if note then
 				frameTrove:add(State.observe(note.path, function()
-					words.Text = `{t.label}  {note.text()}`
+					words.Text = if upright then `{t.label} {note.text()}` else `{t.label}  {note.text()}`
 					if line and t.done then
 						(line :: any).Fill.Size = UDim2.fromScale(math.clamp(t.done(), 0, 1), 1)
 					end
 				end))
 			end
 			if t.mark then
-				frameTrove:add(mark(plate, words, down, t.mark))
+				frameTrove:add(mark(plate, words, down or upright, t.mark))
 			end
 			local rise = Motion.spring(button, 0, 3, 0.4, function(value)
 				if down then
@@ -705,7 +763,7 @@ function Window.open(layer: Instance, screen: Screen, tab: string?, detail: any?
 	local close = Ui.button("X", if style == "tunnel" then "dew" else "berry", {
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, if View.compact then 2 else 10),
+		Position = UDim2.new(1, -10, 0, if upright then View.top + 4 elseif View.compact then 2 else 10),
 		Size = UDim2.fromOffset(View.touch, View.touch),
 		TextSize = 32,
 		ZIndex = 7,
