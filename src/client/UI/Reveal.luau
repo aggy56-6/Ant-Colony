@@ -189,7 +189,12 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		beams(shade, queen.rarity)
 		local WIDE, TALL, EDGE = 800, 440, 20
 		local pic, picTall, floor = 360, TALL - 40, 84
-		local left = EDGE + pic + 22
+		local left, down = EDGE + pic + 22, 0
+		if View.upright then -- the words go under the picture
+			WIDE, pic = 600, 560
+			left, down = EDGE + 4, picTall + 6
+			TALL = down + 340 + View.touch + EDGE
+		end
 		local room = WIDE - left - EDGE - 8
 		local label = Art.label(queen.rarity, {
 			Name = "Result",
@@ -215,21 +220,21 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			Parent = card,
 		}, (pic + 20) / (picTall - 30), "enter")
 		Art.name(queen.rarity, 30, room, Theme.labelRed, label.tint, {
-			Position = UDim2.fromOffset(left, EDGE + 6),
+			Position = UDim2.fromOffset(left, down + EDGE + 6),
 			Parent = card,
 		})
 		Art.rule(label.ink, {
-			Position = UDim2.fromOffset(left, 68),
+			Position = UDim2.fromOffset(left, down + 68),
 			Size = UDim2.fromOffset(room, 2),
 			Parent = card,
 		})
 		Art.name(queen.name, 46, room, label.ink, label.tint, {
-			Position = UDim2.fromOffset(left, 86),
+			Position = UDim2.fromOffset(left, down + 86),
 			Parent = card,
 		})
 		local function line(text: string, size: number, y: number, h: number, color: Color3)
 			Ui.fit(text, size, {
-				Position = UDim2.fromOffset(left, y),
+				Position = UDim2.fromOffset(left, down + y),
 				Size = UDim2.fromOffset(room, h),
 				TextColor3 = color,
 				TextYAlignment = Enum.TextYAlignment.Top,
@@ -239,7 +244,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		end
 		line(queen.title, 28, 146, 34, label.ink)
 		Art.rule(label.ink, {
-			Position = UDim2.fromOffset(left, 190),
+			Position = UDim2.fromOffset(left, down + 190),
 			Size = UDim2.fromOffset(room, 2),
 			Parent = card,
 		})

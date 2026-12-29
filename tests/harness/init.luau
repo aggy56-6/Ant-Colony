@@ -380,6 +380,8 @@ function Mock.__index(inst, key)
 			return inst:GetPivot()
 		elseif key == "AbsoluteSize" then
 			return inst._h.viewport
+		elseif class == "ScrollingFrame" and (key == "AbsoluteCanvasSize" or key == "AbsoluteWindowSize") then
+			return inst._h.viewport -- nothing to scroll, until tests/support/layout knows better
 		elseif key == "AbsolutePosition" then
 			return roblox.Vector2.zero
 		elseif key == "ViewportSize" then

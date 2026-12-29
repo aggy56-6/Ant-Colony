@@ -246,11 +246,15 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	local nothing = #tiles == 0
 	local notes = Welcome.notes(summary, nothing)
 
-	local width = 740
+	local width = if View.upright then 600 else 740
 	local perRow = (width - 48 + GAP) // (TILE + GAP)
 	local rows = if nothing
 		then 0
-		else math.clamp(math.ceil(#tiles / perRow), 1, if View.compact then 1 else 2)
+		else math.clamp(
+			math.ceil(#tiles / perRow),
+			1,
+			if View.compact and not View.upright then 1 else 2
+		)
 	local prizeAt = 34
 	local gridAt = prizeAt + 106
 	local gridTall = if rows == 0 then 0 else rows * (TALL + GAP) + 2

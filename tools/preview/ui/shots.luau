@@ -13,7 +13,8 @@ local visit = require("./tree")(Harness)
 
 local out, filter, only = process.args[1], process.args[2] or "", process.args[3]
 local bare = process.args[4] == "bare"
-local ALL = "1920x1080,1366x768,1100x620,960x540,1024x768t,844x390t,812x375t,667x375t" -- the ones without t include small Studio windows
+local ALL =
+	"1920x1080,1366x768,1100x620,960x540,1024x768t,844x390t,812x375t,667x375t,390x844t,375x667t,360x800t" -- the ones without t include small Studio windows
 local SIZES = {}
 for w, h, touch in (if only == "all" then ALL else only or "1920x1080,812x375t"):gmatch("(%d+)x(%d+)(t?)") do
 	table.insert(SIZES, { tonumber(w), tonumber(h), touch == "t" })

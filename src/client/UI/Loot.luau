@@ -346,7 +346,8 @@ export type Shown = {
 function Loot.show(layer: Instance, what: Shown): () -> ()
 	local cells = Loot.cells(what.haul)
 	local wide, tall = 152, 128
-	local perRow = if #cells > 4 then 4 else math.max(1, #cells)
+	local most = if View.upright then 3 else 4
+	local perRow = if #cells > most then most else math.max(1, #cells)
 	if #cells <= 2 then -- one thing alone deserves the room
 		wide, tall = 230, 164
 	end
@@ -363,7 +364,7 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 		what.icon,
 		gridAt + gridTall + (if tomorrow then TEASER + 14 else 0),
 		nil,
-		{ width = 720, print = inks, at = Vector2.new(0.5, 0.3), spin = 0.012 }
+		{ width = if View.upright then 600 else 720, print = inks, at = Vector2.new(0.5, 0.3), spin = 0.012 }
 	)
 	Ui.fit(what.intro, 23, {
 		TextColor3 = ink,

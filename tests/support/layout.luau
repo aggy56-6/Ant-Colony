@@ -259,6 +259,8 @@ local function settle(node: Node, x: number, y: number)
 	inst._props.AbsolutePosition, inst._props.AbsoluteSize = V2.new(node.x, node.y), V2.new(node.w, node.h)
 	x, y = node.x, node.y
 	if node.canvas then
+		inst._props.AbsoluteCanvasSize = V2.new(node.canvas[1], node.canvas[2])
+		inst._props.AbsoluteWindowSize = V2.new(node.w, node.h)
 		local at = get(inst, "CanvasPosition")
 		x -= math.clamp(at.X, 0, node.canvas[1] - node.w)
 		y -= math.clamp(at.Y, 0, node.canvas[2] - node.h)

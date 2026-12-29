@@ -147,7 +147,7 @@ local function build(): Showing
 		Name = "Shout",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0, measures.ceiling + measures.goal + 90),
-		Size = UDim2.fromOffset(760, 70),
+		Size = UDim2.fromOffset(math.min(760, View.width - 30), 70),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,
 		Parent = layer,

@@ -125,7 +125,8 @@ local function picker(body: Frame, chosen: string, choose: (string) -> ())
 			Name = "Army",
 			TextColor3 = Theme.ink,
 			Position = UDim2.fromOffset(0, side + 108),
-			Size = UDim2.new(1, 0, 0, 28),
+			Size = UDim2.new(1, 0, 0, if View.upright then 56 else 28),
+			TextWrapped = View.upright,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Parent = body,
 		}
@@ -161,10 +162,11 @@ function Door.open(enter: (string) -> ())
 		gui:Destroy()
 	end
 	close = shut
-	local body, footer, fold = Popups.dialog(root, Config.NAME, "trial", 316, nil, {
-		width = 680,
-		at = Vector2.new(0.2, 0.35),
-	})
+	local body, footer, fold =
+		Popups.dialog(root, Config.NAME, "trial", if View.upright then 344 else 316, nil, {
+			width = if View.upright then 600 else 680,
+			at = Vector2.new(0.2, 0.35),
+		})
 	drop = fold
 	local size = UDim2.fromOffset(220, View.touch)
 	Ui.button("Not now", "paper", { Name = "Back", LayoutOrder = 1, Size = size, Parent = footer }, shut)

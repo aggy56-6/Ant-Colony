@@ -61,7 +61,8 @@ local function build(): Card
 	local plate = Ui.frame({
 		Name = "Plate",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 14),
+		-- upright it is as wide as the screen, so Roblox's own buttons would lie on it
+		Position = UDim2.new(0.5, 0, 0, if View.upright then View.top + 6 else 14),
 		Size = UDim2.fromOffset(WIDE, TALL),
 		Parent = root,
 	}, { Ui.slab(Theme.ink, 9) })
@@ -125,10 +126,11 @@ local function build(): Card
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = root,
 	}, 3)
+	local narrow = View.upright
 	local sugar = Ui.button("", "leaf", {
 		Name = "Sugar",
 		LayoutOrder = 1,
-		Size = UDim2.fromOffset(280, tall),
+		Size = UDim2.fromOffset(if narrow then 240 else 280, tall),
 		TextSize = 32,
 		Parent = row,
 	}, function()
@@ -140,7 +142,7 @@ local function build(): Card
 		amber = Ui.button(tostring(Config.AMBER), "honey", {
 			Name = "Amber",
 			LayoutOrder = 2,
-			Size = UDim2.fromOffset(190, tall),
+			Size = UDim2.fromOffset(if narrow then 180 else 190, tall),
 			TextSize = 32,
 			Parent = row,
 		}, function()
@@ -150,7 +152,7 @@ local function build(): Card
 	Ui.button("Leave", "bark", {
 		Name = "Leave",
 		LayoutOrder = 3,
-		Size = UDim2.fromOffset(170, tall),
+		Size = UDim2.fromOffset(if narrow then 150 else 170, tall),
 		TextSize = 29,
 		Parent = row,
 	}, function()

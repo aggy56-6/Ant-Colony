@@ -243,6 +243,7 @@ local function build(stage: Stage.Stage, _: Logic.State): Stage.Scene<Logic.Stat
 		listen = listen,
 		draw = draw,
 		camera = camera,
+		widest = 3.6, -- both ends of the ground, on the narrowest phone too
 		fov = function()
 			return 46
 		end,

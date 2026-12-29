@@ -3,6 +3,7 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
@@ -175,8 +176,27 @@ end
 
 UIController.welcome = welcome -- for the previews and tests
 
+-- The list with the most to scroll in the open window, and how much that is, in real pixels.
+local function longest(): (ScrollingFrame?, number)
+	local best: ScrollingFrame?, most = nil, 0
+	for _, list in layers.Windows:GetDescendants() do
+		if list:IsA("ScrollingFrame") then
+			local more = list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y
+			if more > most then
+				best, most = list, more
+			end
+		end
+	end
+	return best, most
+end
+
 local function build()
 	local reopen, tab = openName, if window then window.tab() else nil
+	local read = 0 -- how far down its list the open window was, 0..1
+	if window then
+		local list, most = longest()
+		read = if list then list.CanvasPosition.Y / most else 0
+	end
 	if window then
 		window.close(true)
 	end
@@ -193,6 +213,16 @@ local function build()
 	toasts = Popups.toasts(layers.Overlay)
 	if reopen then
 		open(reopen, tab)
+	end
+	if window and read > 0 then
+		local again = window
+		task.spawn(function()
+			RunService.Heartbeat:Wait() -- a list only knows how long it is once it was laid out
+			local list, most = longest()
+			if window == again and list then
+				list.CanvasPosition = Vector2.new(list.CanvasPosition.X, read * most)
+			end
+		end)
 	end
 	if away then
 		welcome(away)
