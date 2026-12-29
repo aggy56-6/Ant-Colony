@@ -1433,7 +1433,6 @@ function Walkthroughs.putOff(me: Types.PlayerState, walk: Walk): boolean
 	return noted(me, Walkthroughs.PUT_OFF, walk)
 end
 
--- What the save says about the lesson that is on, or sleeping.
 -- Whether the first minutes still have the floor: the tutorial, and the lesson that begins by itself after it. Until that
 -- has ended nothing else may ask for attention. Never for longer than OPENING, whatever keeps the lesson from coming.
 function Walkthroughs.opening(me: Types.PlayerState): boolean
@@ -1457,6 +1456,7 @@ function Walkthroughs.opening(me: Types.PlayerState): boolean
 	end
 	return false
 end
+-- What the save says about the lesson that is on, or sleeping.
 function Walkthroughs.note(walk: Walk?, last: number, sleeping: boolean?): string
 	return if walk then `{walk.code}{last}{if sleeping then "-" else ""}` else ""
 end
