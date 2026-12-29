@@ -127,6 +127,9 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 			panel:Destroy()
 		end
 		panel, closePanel = nil, nil
+		if shelf then
+			shelf.Visible = true
+		end
 		GuiService.SelectedObject = nil :: any
 	end
 
@@ -450,6 +453,7 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 		local across = View.upright -- one under the other, each with its picture at the left
 		if across then
 			width, height = 580, 190
+			shelf.Visible = false -- the cards need its place, and say the levels themselves
 		end
 		local gap = 24
 		local whole = if across then #offer * (height + gap) - gap else height

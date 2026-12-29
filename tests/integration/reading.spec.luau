@@ -29,6 +29,34 @@ local OFTEN = { -- shown to everybody, or full of their own words
 	"^shop_codes",
 }
 
+local UPRIGHT = { 375, 667, true } -- a phone held upright: 640 virtual pixels wide, and the shortest there is
+local WINDOWS = { -- what fills all of it, with everything at its longest
+	"^shop$",
+	"^shop_codes",
+	"^live_shop_passes",
+	"^sell",
+	"^all_craft",
+	"^all_quests",
+	"^all_index",
+	"^all_settings",
+	"^all_premium",
+	"^all_research",
+	"^all_queens",
+	"^all_armies",
+	"^all_land",
+	"^all_spells",
+	"^all_allies",
+	"^supercolony",
+	"^prestige",
+	"^daily",
+	"^gifts",
+	"^games_menu",
+	"^trial_play",
+	"^trial_wave",
+	"^trial_cards",
+	"^trial_pause",
+}
+
 local LARGE = { 1920, 1080, false } -- a computer: letters may not shrink below 14 pixels there
 
 local judged = {} -- every pattern below
@@ -142,5 +170,6 @@ return {
 		"^well_card",
 		"^gift_notice",
 	}, LARGE),
+	["the windows on a phone held upright"] = check(WINDOWS, UPRIGHT),
 	["the screens as they are most of the time"] = check(OFTEN),
 }

@@ -150,6 +150,7 @@ return {
 				roblox.Vector2.new(932, 430),
 				roblox.Vector2.new(1920, 1080),
 				roblox.Vector2.new(1366, 768),
+				roblox.Vector2.new(375, 667),
 			}
 		do
 			local w = boot({ viewport = size })
@@ -174,6 +175,46 @@ return {
 	end,
 	["every screen and tab opens and closes"] = function(t)
 		tour(t, boot())
+	end,
+	["and on a phone held upright"] = function(t)
+		tour(t, boot({ viewport = roblox.Vector2.new(375, 667) }))
+	end,
+	["a phone that is turned keeps its window, the tab and the place in the list"] = function(t)
+		local size = roblox.Vector2.new(812, 375)
+		local w = boot({ viewport = size })
+		w.open("shop", "barracks")
+		w.h:advance(1)
+		local function list()
+			arrange(w.h, w.player) -- as Roblox does before every picture
+			local best, most = nil, 0
+			for _, d in w.gui.Windows:GetDescendants() do
+				if d:IsA("ScrollingFrame") then
+					local more = d.AbsoluteCanvasSize.Y - d.AbsoluteWindowSize.Y
+					if more > most then
+						best, most = d, more
+					end
+				end
+			end
+			return t.ok(best, "a list"), most
+		end
+		local before, most = list()
+		before.CanvasPosition = roblox.Vector2.new(0, most / 2)
+		local place = nil
+		place = w.h:service("RunService").Heartbeat:Connect(function()
+			arrange(w.h, w.player)
+		end)
+		for _, turned in { roblox.Vector2.new(size.Y, size.X), size } do
+			w.h.viewport = turned
+			w.h:fire(w.gui.Hud, "#AbsoluteSize")
+			w.h:advance(1)
+			t.eq(w.client("UI/View").upright, turned.Y > turned.X)
+			t.ok(w.panel(), "the window is still there")
+			local now, room = list()
+			t.ok(now ~= before, "drawn anew")
+			t.near(now.CanvasPosition.Y / room, 0.5, 0.1)
+		end
+		place:Disconnect()
+		w.h:assertClean()
 	end,
 	["animation ends with the screen it belongs to, and LB and RB change tabs"] = function(t)
 		local w = boot({ motion = true })

@@ -5,6 +5,7 @@ Everything so far was tested without the real engine. Go in this order. For anyt
 **Open it**
 1. Follow `docs/STUDIO_SETUP.md` up to the map command. Good: no errors, and the yard stands in Workspace > World.
 2. Turn on Game Settings > Security > *Enable Studio Access to API Services*. Saves need both.
+   Also look at StarterGui > ScreenOrientation: it has to say Sensor. If it does not, set it and publish.
 3. Press Play. Good: the loading screen stays about five seconds and can be read (Forage, Sell, Grow, Conquer), then melts into the opening film (7 seconds: the Picnic, a flight over the yard, down to your mound). The film ends behind your avatar without a jump, the bars leave and the first card comes up; Output has no red lines. Press Play again and skip it halfway: the bars close and open again at your mound, never a hard cut. To see it again after that, type `/fresh` in the chat and rejoin.
 
 **First five minutes**

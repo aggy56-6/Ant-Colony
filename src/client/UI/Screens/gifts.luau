@@ -137,7 +137,12 @@ local function build(ctx: Window.Context)
 		local text = if ready and #others > 0
 			then `{first.text}, {table.concat(others, ", ")}`
 			else first.text
-		word(text, 23, left + 2, under, inner - 4, label.ink)
+		local what = word(text, 23, left + 2, under, inner - 4, label.ink)
+		if upright and ready and #others > 0 then -- all of it on two lines, over the button
+			what.TextWrapped = true
+			what.Size = UDim2.fromOffset(inner - 4, 54)
+			what.TextYAlignment = Enum.TextYAlignment.Top
+		end
 		if more > 0 then
 			word(table.concat(others, ", "), 21, left + 2, under + 28, inner - 4, Theme.ink)
 		end

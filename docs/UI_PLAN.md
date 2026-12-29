@@ -10,6 +10,8 @@ A screen names its `style`, `UI/Window` draws the rest.
 
 On phones a window fills the screen and the main screen hides behind it.
 
+On a phone held upright (`View.upright`) every window has the same shape: its header below Roblox's buttons, the content over the whole width, the tabs in a row at the foot, under the thumb. What stands side by side elsewhere stands one under the other there, cards go two to a row, dialogs are 600 wide. A new screen needs both: `if View.upright then ... else <the usual>`, and a look at `360x800t` and `375x667t`.
+
 ## Rules
 - Flat colours from `UI/Theme` only. No gradients, gloss, glow, wallpaper, rounded corners. `Ui.round` is for light alone.
 - One cream button on a card or screen: what to do. Everything else is dark; Robux dark red; what leaves or destroys rust. See `Theme.buttons`.
