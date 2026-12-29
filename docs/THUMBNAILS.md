@@ -53,13 +53,13 @@ In `docs/thumbnails/round-7/`: Common to Titan and +2/s to +4.16B/s keep their o
 
 ## Round 8: the swarm
 
-In `docs/thumbnails/round-8/`, more pictures of a huge number of ants, as the owner asked. The number of ants is symbolic in all three.
+In `docs/thumbnails/round-8/`, more pictures of a huge number of ants, as the owner asked. No words, as the owner asked. The number of ants is symbolic in all three.
 
 | File | Reason to click | Words | In the game |
 | --- | --- | --- | --- |
-| `r8-1-charge` | So many kinds of fighters | CHARGE! | Units a colony can hatch, and a termite (`Config/Units`) |
-| `r8-2-ant-war` | A big battle | ANT WAR! | Two colonies' armies |
-| `r8-3-one-to-thousand` | From one to a colony | 1, 1,000 | Growing the colony |
+| `r8-1-charge` | So many kinds of fighters | none | Units a colony can hatch, and a termite (`Config/Units`) |
+| `r8-2-ant-war` | A big battle | none | Two colonies' armies |
+| `r8-3-one-to-thousand` | From one to a colony | none | Growing the colony |
 
 ## What they are built on
 

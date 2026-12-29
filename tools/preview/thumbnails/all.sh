@@ -1,6 +1,6 @@
 #!/bin/bash
 # all.sh <samples> <scale> [shots...]   Export the sets and render them to .out/thumbs/. For the final pictures:
-#   all.sh 24 1 stampede clash pour poor && ROUND=8 node compose.mjs && python3 compress.py 8   -> docs/thumbnails/round-8/
+#   all.sh 24 1 stampede poor && all.sh 24 1.2 clash pour && ROUND=8 node compose.mjs && python3 compress.py 8   -> docs/thumbnails/round-8/
 #   all.sh 24 1 climb city poor hive siege && ROUND=7 node compose.mjs && python3 compress.py 7   -> docs/thumbnails/round-7/
 #   all.sh 24 1 legion tiny towers ladder first && ROUND=6 node compose.mjs && python3 compress.py 6   -> docs/thumbnails/round-6/
 #   all.sh 32 1 fall noob pov iconbroke iconking iconscream iconqueen iconvenom && ROUND=5 node compose.mjs && python3 compress.py 5   -> docs/thumbnails/round-5/
