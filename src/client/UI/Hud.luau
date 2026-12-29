@@ -1479,7 +1479,11 @@ function Hud.mount(layer: Instance): Hud
 		tick(function() -- the gift is the last of that column, or beside it where the jump button begins
 			local rows = 0
 			for _, child in works:GetChildren() do
-				rows += if works.Visible and child:IsA("GuiObject") and child.Visible then 1 else 0
+				rows += if works.Visible
+						and child:IsA("GuiObject")
+						and (child :: GuiObject).Visible
+					then 1
+					else 0
 			end
 			gifts.Position = if rows < most
 				then UDim2.new(1, -EDGE, 0, BESIDE + rows * (HELPER.Y + GAP))

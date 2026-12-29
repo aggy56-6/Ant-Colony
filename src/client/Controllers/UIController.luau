@@ -179,8 +179,9 @@ UIController.welcome = welcome -- for the previews and tests
 -- The list with the most to scroll in the open window, and how much that is, in real pixels.
 local function longest(): (ScrollingFrame?, number)
 	local best: ScrollingFrame?, most = nil, 0
-	for _, list in layers.Windows:GetDescendants() do
-		if list:IsA("ScrollingFrame") then
+	for _, inst in layers.Windows:GetDescendants() do
+		if inst:IsA("ScrollingFrame") then
+			local list = inst :: ScrollingFrame
 			local more = list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y
 			if more > most then
 				best, most = list, more

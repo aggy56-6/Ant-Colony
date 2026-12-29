@@ -38,7 +38,7 @@ end
 -- The same, and the first lesson that follows by itself: nothing else asks for attention meanwhile.
 -- Also while the save is still on its way: whether this is a beginner is not known then.
 function Calm.opening(): boolean
-	return State.me == nil or Walkthroughs.opening(State.me)
+	return not State.ready or Walkthroughs.opening(State.me)
 end
 
 -- A window, a question, a prize or the welcome back: anything over the game but the small notices. The news of the

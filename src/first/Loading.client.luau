@@ -737,7 +737,7 @@ local function step()
 end
 step()
 local loop = RunService.RenderStepped:Connect(step)
-local playerGui = player:WaitForChild("PlayerGui")
+local playerGui = player:WaitForChild("PlayerGui") :: PlayerGui
 -- Phones may be held either way. StarterGui says so too, but this also reaches a place that was published without it.
 playerGui.ScreenOrientation = Enum.ScreenOrientation.Sensor
 room.Parent, gui.Parent = playerGui, playerGui
