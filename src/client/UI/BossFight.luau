@@ -122,7 +122,7 @@ function BossFight.bar(wide: number, tall: number): (TextButton, () -> ())
 	local button, body = Ui.pressable({
 		Name = "Boss",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Size = UDim2.fromOffset(wide, math.max(tall + WAY + 4, if compact then View.touch - 8 else 0)),
+		Size = UDim2.fromOffset(wide, math.max(tall + WAY + 4, if compact then View.touch else 0)),
 		Visible = false,
 	}, BossFight.join)
 	Ui.frame({

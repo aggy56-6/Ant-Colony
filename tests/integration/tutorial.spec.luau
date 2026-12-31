@@ -515,7 +515,7 @@ return {
 		local w = boot()
 		w.h:advance(1)
 		local hud = w.gui.Hud.Root.Hud
-		for _, name in { "Travel", "Wall", "Ranking", "Gifts", "Message", "Goal" } do
+		for _, name in { "Travel", "Wall", "Ranking", "Gifts", "MessageGround", "Goal" } do
 			t.eq(hud[name].Visible, false, name)
 		end
 		t.ok(hud.Wallet.Visible)

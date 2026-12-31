@@ -446,15 +446,22 @@ function Hud.mount(layer: Instance): Hud
 	local goalTall = if compact then 42 else 46 -- the line itself; the reason stands under it
 	local under = if upright then BESIDE else CEILING + measures.goal + 3
 	local messageSize = if compact then 23 else 25
-	local messageWide = if upright then 420 elseif compact then 580 else 620
+	local messageWide = if upright then 420 elseif compact then 600 else 620
 	local message = Ui.fit("", messageSize, {
 		Name = "Message",
-		BackgroundColor3 = Theme.ink,
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(travelX, under),
-		Size = UDim2.fromOffset(messageWide, 30),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(messageWide, if upright then 52 else 30),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = root,
+		-- on a dark ground of its own, only as wide as its words: labels of buildings lie behind it
+		Parent = Ui.frame({
+			Name = "MessageGround",
+			AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundColor3 = Theme.ink,
+			BackgroundTransparency = 0.15,
+			Visible = false,
+			Parent = root,
+		}),
 	}, 3)
 	local boss, paintBoss = BossFight.bar(travelWide - 12, goalTall - 6)
 	boss.Position = UDim2.fromOffset(travelX, CEILING + 2)
@@ -547,11 +554,11 @@ function Hud.mount(layer: Instance): Hud
 		else
 			message.Text = "" -- hints are the tips' business, which say them once
 		end
-		-- on a dark ground of its own, only as long as its words: labels of buildings lie behind it
 		local wide = TextFit.width(message.Text, messageSize) / TextFit.WIDE + 24
-		message.Position = UDim2.fromOffset(travelX, if boss.Visible then under + 24 else under)
-		message.BackgroundTransparency = if message.Text == "" then 1 else 0.15
-		message.Size =
+		local ground = message.Parent :: Frame
+		ground.Visible = message.Text ~= "" and message.Visible
+		ground.Position = UDim2.fromOffset(travelX, if boss.Visible then under + 24 else under)
+		ground.Size =
 			UDim2.fromOffset(math.min(wide, messageWide), if upright and wide > messageWide then 52 else 30)
 	end)
 
