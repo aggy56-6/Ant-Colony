@@ -194,6 +194,10 @@ return {
 		t.ok(w.find("Your ants will not win there yet"))
 		w.press("Stay home")
 		t.eq(sent, 0)
+		w.client("Calm").guided = true
+		go(camp)
+		t.eq(sent, 1, "a lesson that leads there is not held up")
+		w.client("Calm").guided, sent = false, 0
 		go(camp)
 		w.press("Attack anyway")
 		t.eq(sent, 1)

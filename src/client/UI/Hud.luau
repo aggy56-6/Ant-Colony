@@ -523,12 +523,7 @@ function Hud.mount(layer: Instance): Hud
 				and not (State.world.boss and p.place == March.BOSS_PLACE)
 				and Facts.odds(me(), Territories.kinds[(kind :: any).kind], land.guards).level == "bad"
 			fightLine.Text = look[2]
-				or (
-					if p.act == "weak"
-						then `to beat {p.name}`
-						elseif lost then `{p.name}: too strong`
-						else p.name
-				)
+				or (if p.act == "weak" then `to beat {p.name}` elseif lost then "Too strong!" else p.name)
 		end)
 	end
 
@@ -1209,6 +1204,9 @@ function Hud.mount(layer: Instance): Hud
 				end
 				local button, label = chip(3 + i, Marks.of(boost.icon) or "run", open("premium", "boosts"))
 				label.TextColor3 = Theme.amber
+				if not compact then
+					button.Size = UDim2.fromOffset(196, chipHit) -- it says of what, too
+				end
 				c = { button = button, label = label }
 				boostChips[boost.key] = c
 			end

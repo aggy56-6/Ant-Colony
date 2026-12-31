@@ -13,6 +13,7 @@ local Protection = require(Shared.Logic.Protection)
 local Format = require(Shared.Util.Format)
 local Types = require(Shared.Types)
 local Bridge = require(Client.Bridge)
+local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Actions = require(script.Parent.Actions)
 local Facts = require(script.Parent.Facts)
@@ -53,7 +54,14 @@ function March.on(targets: { string }, march: (boolean?) -> ())
 		local land = State.world.territories[id]
 		local wild = target and target.kind and target.kind.kind ~= "Home" and land and not land.owner
 		-- a boss is everybody's, and hardly anybody's match
-		if not wild or sure[id] or State.world.boss and id == March.BOSS_PLACE then
+		-- a lesson leads there itself: a question would only stand in its way
+		if
+			not wild
+			or sure[id]
+			or Calm.guided
+			or Calm.learning()
+			or State.world.boss and id == March.BOSS_PLACE
+		then
 			continue
 		end
 		local odds = Facts.odds(State.me, (target :: any).kind, land.guards)
