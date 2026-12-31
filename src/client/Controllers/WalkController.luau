@@ -267,11 +267,13 @@ local function run(walk: Walk, opening: Opening)
 						over = true
 						sleep(walk)
 					elseif i > last then
-						last = i
-						keep()
+						if not (s.send and s.done) then
+							last = i
+							keep()
+						end
 						if s.send then
 							Actions.send(nil, function()
-								Bridge.sound:Fire("travel")
+								Bridge.sound:Fire(if s.done then "reward" else "travel")
 							end, table.unpack(s.send))
 						end
 					end
