@@ -22,7 +22,7 @@ local Buildings = require(game:GetService("ReplicatedStorage").Shared.Config.Bui
 
 local HEIGHT = 124
 local SLIM = 88 -- the strip
-local TABS = 92 -- the tabs of a window on an upright phone, at the bottom: they stay in view
+local TABS = 100 -- the tabs of a window on an upright phone, at the bottom: they stay in view
 local WAY = 150 -- wide is the way out beside it
 local ARROW = 165 -- the arrow over something needs so much, its bounce included
 local HOLD = 1.1 -- seconds

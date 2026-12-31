@@ -19,6 +19,7 @@ local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Actions = require(Client.UI.Actions)
 local Facts = require(Client.UI.Facts)
+local March = require(Client.UI.March)
 local Motion = require(Client.UI.Motion)
 local ContextBar = require(Client.World.ContextBar)
 local CameraController = require(script.Parent.CameraController)
@@ -171,8 +172,8 @@ end
 -- the first bugs that fall prove nothing: more of them come than it can beat.
 local said, saidAt = "", 0
 local function verdict(at: Vector3, radius: number, target: Facts.Target?): string
-	if Calm.learning() then
-		return "" -- the first camp cannot be lost
+	if Calm.learning() or target and target.id == March.BOSS_PLACE and State.world.boss then
+		return "" -- the first camp cannot be lost, and nobody has to beat a boss alone
 	elseif os.clock() - saidAt < STEADY then
 		return said
 	end
@@ -214,7 +215,7 @@ local function news(key: string, g: Group): string
 	if foes > 0 and g.away then
 		local wild = land ~= nil and land.owner == nil and def ~= nil and def.kind ~= "Home"
 		local at = if there and target then target.position else g.middle
-		return `Fighting! {if wild then some(foes, "bug", "bugs") else some(foes, "enemy", "enemies")} left{verdict(
+		return `Fighting! {if wild then some(foes, "bug", "bugs") else some(foes, "enemy", "enemies")} left.{verdict(
 			at,
 			if there then radius else CLOSE,
 			if there then target else nil

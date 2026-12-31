@@ -184,5 +184,6 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Open the Night Market, the shop and the Stash five times each and scroll at once. Report: any list that doesn't move.
 - Play the Ant Race. Good: some ants are always near you, and you can still win.
 - Last Ant Standing with helpers: you hear their bites. Group gift: a chime and a card with Teleport when it is ready, a thump at each hop, a cheer when it opens.
+- Placing and moving a building, on a phone both ways: the view goes above your land, a drag or a tap moves the building, on another building the first button says "Free spot" and one press moves it, afterwards the thumbstick works again. With a mouse and with a controller: walking works while placing, a press on a taken spot moves the building to the nearest free one.
 - More Land, on a phone both ways: the view goes above the plot, all green patches are in view with their price, a tap buys, Done brings the view back.
 - While a boss is there, tap its bar: it asks, sends every free army, and the next tap shows the fight.

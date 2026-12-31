@@ -57,7 +57,8 @@ function Crowding.arrange(
 	half: number?
 ): { [string]: string }
 	local out: { [string]: string } = {}
-	local taken: { Box } = if bars then table.clone(bars) else {}
+	local taken: { Box } = {}
+	local fixed: { Box } = bars or {}
 	local function cut(item: Item): boolean
 		return half ~= nil and math.abs(item.x) < half and math.abs(item.x) + item.wide / 2 > half
 	end
@@ -68,7 +69,7 @@ function Crowding.arrange(
 	for _, item in items do
 		if wholes > 0 and item.whole and not cut(item) then
 			local at = box(item, item.wide, item.tall)
-			if free(at, taken, if item.was == "whole" then HOLD else 1) then
+			if free(at, fixed, 1) and free(at, taken, if item.was == "whole" then HOLD else 1) then
 				out[item.key] = "whole"
 				table.insert(taken, at)
 				wholes -= 1
@@ -80,7 +81,7 @@ function Crowding.arrange(
 		for _, item in items do
 			if dots > 0 and item.urgent == urgent and not out[item.key] then
 				local at = box(item, item.dot, item.dot)
-				if free(at, taken, if item.was then HOLD else 1) then
+				if free(at, fixed, 1) and free(at, taken, if item.was then HOLD else 1) then
 					out[item.key] = "dot"
 					table.insert(taken, at)
 					dots -= 1

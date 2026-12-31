@@ -60,6 +60,8 @@ return {
 			{ a = "dot" },
 			"half of it would be cut off"
 		)
+		local kept = { item("a", 0, 20, { y = 60, was = "whole" }) }
+		t.eq(arrange(kept, 8, 8, bar)["a"], "dot", "not a bit of it, whatever showed before")
 		t.eq(arrange({ item("a", 140, 20, { y = 80 }) }, 8, 8, nil, 200), { a = "whole" })
 	end,
 	["every building has a kind"] = function(t)
