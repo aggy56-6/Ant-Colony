@@ -512,7 +512,12 @@ return {
 				end
 			end
 			for i, id in { "queens_court", "tinker_burrow", "granary", "soldier_den" } do
-				data.buildings["900" .. i] = {
+				-- and everybody can see it, or no lesson could point at it
+				h:serverModule("World").set(
+					{ "plots", colony.slot, "buildings", "900" .. i },
+					{ id = id, x = 2 + i * 7, z = 40, rot = 0, built = true }
+				)
+				colony:set({ "buildings", "900" .. i }, {
 					id = id,
 					x = 2 + i * 7,
 					z = 40,
@@ -521,7 +526,7 @@ return {
 					stored = 0,
 					lastTick = 0,
 					worker = false,
-				}
+				})
 			end
 			data.claims.queens_court = true
 			data.queens.freeRollUsed = true

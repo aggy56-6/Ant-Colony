@@ -623,9 +623,17 @@ local stockGranary, buyGranary, placeGranary = build(
 	"Put the Granary in the middle of your foragers!"
 )
 local GRANARY = Buildings.get("granary")
--- The free one: once, for whoever never had any. BuildingService asks the same.
+-- The free one: once, for whoever never had any and has none now. BuildingService asks the same.
 function Walkthroughs.freeGranary(me: Types.Profile): boolean
-	return not me.claims.granary and not me.index.granary
+	if me.claims.granary or me.index.granary then
+		return false
+	end
+	for _, b in me.buildings do
+		if b.id == "granary" then
+			return false -- the server refuses it then, and the lesson would wait for ever
+		end
+	end
+	return true
 end
 local function toGive(l: Look): boolean
 	return Walkthroughs.freeGranary(l.me)
