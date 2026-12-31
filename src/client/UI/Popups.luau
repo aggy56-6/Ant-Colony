@@ -16,6 +16,7 @@ local HudParts = require(script.Parent.HudParts)
 local Icons = require(script.Parent.Icons)
 local Marks = require(script.Parent.Marks)
 local Motion = require(script.Parent.Motion)
+local Tap = require(script.Parent.Tap)
 local TextFit = require(script.Parent.TextFit)
 local Scenery = require(script.Parent.Scenery)
 local Theme = require(script.Parent.Theme)
@@ -26,7 +27,31 @@ local TOAST_SECONDS = 3.5
 local TOAST_MAX = 3
 local TOAST_TEXT = 20
 local TOAST_WIDE, TOAST_SLIM = 560, 370 -- beside the open chat of a phone
+local SLIP = 0.4 -- seconds in which a tap beside a new dialog was meant for what it covers
 local Popups = {}
+
+-- The dialogs that are open, the topmost last: `back` is what its X, a tap beside it, B and Escape do.
+local stack: { { shade: GuiObject, back: () -> () } } = {}
+local function top(): { shade: GuiObject, back: () -> () }?
+	for i = #stack, 1, -1 do
+		if stack[i].shade:IsDescendantOf(game) then
+			return stack[i]
+		end
+		table.remove(stack, i) -- its layer went: a turned phone
+	end
+	return nil
+end
+function Popups.busy(): boolean
+	return top() ~= nil
+end
+-- Leaves the topmost dialog; false if there is none.
+function Popups.back(): boolean
+	local open = top()
+	if open then
+		open.back()
+	end
+	return open ~= nil
+end
 
 local toneOf: { [string]: { color: Color3, mark: string } } = {
 	info = { color = Theme.light, mark = "army" },
@@ -171,6 +196,8 @@ export type Dialog = {
 	print: Art.Inks?, -- the two inks of the sheet, honey-coloured if not given
 	at: Vector2?, -- where its rays come from
 	spin: number?, -- turns them: for something that was won
+	firm: boolean?, -- a tap beside it does nothing: it follows a game in which one taps all the time
+	back: (() -> ())?, -- what leaving it does, if closing it alone is not enough; every dialog can be left
 }
 -- A small dialog over everything: one large printed label under a lit head. Returns its body, a footer for buttons, a
 -- close function and the ink. Everything in it is written on paper: letters in the returned ink (or
@@ -221,7 +248,7 @@ function Popups.dialog(
 			else Icons.view(icon, { Size = UDim2.fromOffset(44, 44) }, 0.08)) :: any,
 		Ui.fit(title, 35, {
 			Position = UDim2.fromOffset(50, 0),
-			Size = UDim2.new(1, -54, 1, 0),
+			Size = UDim2.new(1, -54 - 46, 1, 0),
 			TextColor3 = Theme.light,
 		}),
 	})
@@ -274,6 +301,30 @@ function Popups.dialog(
 		body,
 		footer,
 	})
+	local leave: () -> ()
+	local _, corner = Ui.pressable({
+		Name = "Close",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -38, 0, 36),
+		Size = UDim2.fromOffset(View.touch, View.touch),
+		ZIndex = 5,
+		Parent = dialog,
+	}, function()
+		leave()
+	end)
+	Ui.frame({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(46, 46),
+		Parent = corner,
+	}, {
+		Ui.slab(Theme.buttons.berry.face, 5) :: GuiObject,
+		Ui.label("X", 27, {
+			Size = UDim2.fromScale(1, 1),
+			TextColor3 = Theme.light,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}),
+	})
 	Ui.floor(dialog)
 	Motion.bob(head:FindFirstChildWhichIsA("GuiObject") :: GuiObject, 2)
 	Motion.arrive(dialog, Vector2.new(0, -70))
@@ -286,12 +337,26 @@ function Popups.dialog(
 	local function close()
 		if not closed then
 			closed = true
+			for i, entry in stack do
+				if entry.shade == (shade :: GuiObject) then
+					table.remove(stack, i)
+					break
+				end
+			end
 			trove:clean()
 			if onClosed then
 				onClosed()
 			end
 		end
 	end
+	leave = own.back or close
+	table.insert(stack, { shade = shade :: GuiObject, back = leave })
+	local born = os.clock()
+	shade.Activated:Connect(function()
+		if Tap.fresh() and not own.firm and os.clock() - born > SLIP then
+			leave()
+		end
+	end)
 	return body, footer, close, sheet.ink
 end
 
@@ -307,7 +372,7 @@ export type Question = {
 	icon: string,
 	yes: string,
 	no: string?, -- instead of "Cancel"
-	tone: string?,
+	tone: string?, -- of the yes; "berry": it gives something up
 	picture: ((Ui.Props) -> ())?, -- draws what it is about beside the words
 	check: string?, -- a box to tick; `onYes` is told whether it was
 	onYes: (boolean) -> (),
@@ -347,17 +412,24 @@ function Popups.confirm(layer: Instance, q: Question): () -> ()
 		Parent = body,
 	})
 	local size = UDim2.fromOffset(220, View.touch)
-	local no = Ui.button(q.no or "Cancel", "paper", { LayoutOrder = 1, Size = size, Parent = footer }, close)
+	-- Where the yes gives something up, the button that stands out, and stands where one presses without reading, is no.
+	local loses = q.tone == "berry"
+	local no = Ui.button(
+		q.no or "Cancel",
+		if loses then "print" else "paper",
+		{ LayoutOrder = if loses then 3 else 1, Size = size, Parent = footer },
+		close
+	)
 	local yes = Ui.button(
 		q.yes,
-		if q.tone and q.tone ~= "leaf" then q.tone else "print",
+		if loses then "paper" elseif q.tone and q.tone ~= "leaf" then q.tone else "print",
 		{ LayoutOrder = 2, Size = size, Parent = footer },
 		function()
 			close()
 			q.onYes(ticked)
 		end
 	)
-	Popups.selectOnGamepad(if q.no then no else yes)
+	Popups.selectOnGamepad(if q.no or loses then no else yes)
 	return close
 end
 

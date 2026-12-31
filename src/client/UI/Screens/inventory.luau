@@ -360,7 +360,7 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 			togglePin(def.id)
 		end, Marks.at("army", 24, nil, if pinned then { Theme.ink, Theme.amber, Theme.clay } else nil))
 		if sells then
-			Ui.button("Sell", "berry", {
+			Ui.button("Remove", "bark", {
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.fromScale(1, 1),
 				Size = UDim2.fromOffset(half, View.touch),
@@ -370,10 +370,10 @@ local function plate(ctx: Window.Context, parent: Instance): (Def?) -> ()
 				Selling.ask(def, 1, false, function()
 					Actions.send(button, function()
 						Bridge.sound:Fire("sell")
-						Bridge.toast:Fire("reward", `Sold {def.name} for {Facts.payback(def, 1)}`)
+						Bridge.toast:Fire("reward", Facts.removed(def.name, def, 1))
 					end, "SellItem", def.id, 1)
 				end)
-			end, Marks.at("sugar", 24))
+			end, Marks.at("close", 20))
 		end
 	end
 end

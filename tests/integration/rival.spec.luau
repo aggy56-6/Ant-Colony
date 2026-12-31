@@ -76,6 +76,36 @@ local function after(g, me) -- which goal comes next, and which one is announced
 end
 
 return {
+	["an army that is sent to a mound stays by the flag instead of chasing every ant to the gate"] = function(t)
+		local g = boot()
+		g.Bots.set(3)
+		g.h:advance(200)
+		local dens = table.create(6, "soldier_den")
+		local me, p = g.join(1, 1000, dens)
+		me.data.stats.rival = 1
+		g.h:advance(300)
+		local slot: string? = nil
+		for i = 1, 6 do
+			local colony = g.Colonies.bySlot(tostring(i))
+			slot = if colony and colony.wild then tostring(i) else slot
+		end
+		local home = "home_" .. t.ok(slot)
+		t.ok(g.h:request(p, "SendArmy", "1", home))
+		local zone, took = g.Units.sim.zones[home], 0
+		while g.World.root.territories[home].owner ~= me.id and took < 200 do
+			g.h:advance(5)
+			took += 5
+			local flag = g.World.root.territories[home].progress
+			for _, u in g.Units.sim.units do
+				local far = math.sqrt((u.x - zone.x) ^ 2 + (u.z - zone.z) ^ 2)
+				if u.alive and u.owner == me.id and u.target and flag > 0 and far < 125 then
+					t.ok(far < zone.radius + 50, `chases {math.floor(far)} studs from the flag`)
+				end
+			end
+		end
+		t.ok(took < 200, "it was fought there for ten minutes and more")
+		g.h:assertClean()
+	end,
 	["a rival comes after ten minutes of play; the goal has its name and leads to its mound"] = function(t)
 		local g = boot()
 		local me = g.join(1, 450)

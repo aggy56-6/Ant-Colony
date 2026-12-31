@@ -34,11 +34,11 @@ function Selling.ask(def: Types.BuildingDef, count: number, used: boolean?, sell
 	end
 	local permanent = Permanent.loses(State.me, def.id, count)
 	Bridge.ask:Fire({
-		title = "Sell it?",
-		icon = "sell",
+		title = if count > 1 then "Remove buildings?" else "Remove building?",
+		icon = "no",
 		text = Facts.sellWarning(State.me, def, count, Facts.payback(def, count)),
-		yes = "Sell",
-		no = "Keep",
+		yes = "Remove",
+		no = if count > 1 then "Keep them" else "Keep it",
 		tone = "berry",
 		picture = function(props: Ui.Props)
 			local color = Cards.tint(def.rarity)

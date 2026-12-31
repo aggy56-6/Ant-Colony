@@ -2,6 +2,7 @@
 -- Owns the ScreenGuis: mounts the HUD, opens one screen at a time, and shows toasts, dialogs and server effects.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
@@ -52,6 +53,7 @@ for _, module in UI.Screens:GetChildren() do
 	screens[module.Name] = (require :: any)(module)
 end
 
+local THINK = 0.25 -- seconds between two looks at what waits
 local UIController = {}
 local guis: { [string]: ScreenGui } = {}
 local layers: { [string]: Frame } = {} -- scaled roots inside each ScreenGui
@@ -89,6 +91,23 @@ local function newLayer(name: string)
 		Size = UDim2.fromScale(1 / View.scale, 1 / View.scale),
 		Parent = guis[name],
 	}, { scale })
+end
+
+-- Cards that come by themselves, in the order they came: one at a time, each when the way is clear (Calm.free).
+local waiting: { () -> () } = {}
+local function soon(show: () -> ())
+	if #waiting == 0 and not playing and Calm.free() then
+		show()
+	else
+		table.insert(waiting, show)
+	end
+end
+local function think()
+	-- behind a window or a card nothing of the yard can be used, by key neither
+	ProximityPromptService.Enabled = window == nil and not Popups.busy()
+	if #waiting > 0 and not playing and Calm.free() then
+		(table.remove(waiting, 1) :: () -> ())()
+	end
 end
 
 local function closePanel()
@@ -171,7 +190,9 @@ local function greet()
 	while gui:FindFirstChild("Loading") do
 		task.wait(0.2)
 	end
-	welcome(summary)
+	soon(function()
+		welcome(summary)
+	end)
 end
 
 UIController.welcome = welcome -- for the previews and tests
@@ -322,31 +343,34 @@ local handlers: { [string]: (any) -> () } = {
 		if data.sugar then
 			table.insert(got, { icon = "sugar", text = `+{Format.short(data.sugar)}` })
 		end
-		Popups.rewards(
-			layers.Overlay,
-			"Boss down!",
-			"queens",
-			if data.share < 0.01
-				then `{Units.byId[data.unit].name} fell. You helped!`
-				else `{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
-			got
-		)
+		soon(function()
+			Popups.rewards(
+				layers.Overlay,
+				"Boss down!",
+				"queens",
+				if data.share < 0.01
+					then `{Units.byId[data.unit].name} fell. You helped!`
+					else `{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
+				got
+			)
+		end)
 	end,
 	rivalBeaten = function(data)
-		Popups.rewards(layers.Overlay, "Rival beaten!", "swarm", `You took {data.name}'s mound!`, {
-			{ icon = "sugar", text = `+{Format.short(data.sugar)}` },
-			{ icon = "amber", text = `+{data.amber}` },
-			{
-				icon = `m:{Buildings.get(data.building).material}`,
-				text = Buildings.get(data.building).name,
-			},
-		})
+		soon(function()
+			Popups.rewards(layers.Overlay, "Rival beaten!", "swarm", `You took {data.name}'s mound!`, {
+				{ icon = "sugar", text = `+{Format.short(data.sugar)}` },
+				{ icon = "amber", text = `+{data.amber}` },
+				{
+					icon = `m:{Buildings.get(data.building).material}`,
+					text = Buildings.get(data.building).name,
+				},
+			})
+		end)
 	end,
 	rainOver = function(over)
-		while playing do -- one of the Ant Games: afterwards
-			task.wait(0.5)
-		end
-		RainCard.result(layers.Overlay, over)
+		soon(function()
+			RainCard.result(layers.Overlay, over)
+		end)
 	end,
 	prestige = function(data)
 		Bridge.open:Fire(nil)
@@ -485,12 +509,14 @@ function UIController.Start()
 				end
 			end
 		end
-		Popups.rewards(layers.Overlay, "Free gift!", "gift", "All yours. Welcome to the yard!", items)
+		Popups.rewards(layers.Overlay, "Free gift!", "gift", "Amber is for queens! Goals and quests bring more.", items)
 	end)
 	Bridge.groupGift:Connect(function(got: any)
 		if got then
-			GroupCard.reward(layers.Overlay, got)
-		else
+			soon(function()
+				GroupCard.reward(layers.Overlay, got)
+			end)
+		elseif not Calm.covered(true) then
 			GroupCard.ask(layers.Overlay, function()
 				GroupGift.open(true)
 			end)
@@ -546,11 +572,21 @@ function UIController.Start()
 	Bridge.ask:Connect(function(question: Popups.Question)
 		Popups.confirm(layers.Overlay, question)
 	end)
+	task.spawn(function()
+		while true do
+			task.wait(THINK)
+			think()
+		end
+	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject)
 		if playing then
 			return
+		elseif input.KeyCode == Enum.KeyCode.Escape then
+			Popups.back() -- Roblox's menu opens as well
 		elseif input.KeyCode == Enum.KeyCode.ButtonB then
-			if window then
+			if Popups.back() then
+				return -- what is on top goes first
+			elseif window then
 				Bridge.open:Fire(nil)
 			elseif GuiService.SelectedObject then
 				GuiService.SelectedObject = nil :: any -- back to walking around

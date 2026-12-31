@@ -827,7 +827,7 @@ function PlacementController.quick(what: string)
 			Bridge.toast:Fire(
 				"info",
 				if what == "sell"
-					then `Press X again to sell {def.name} for {Facts.payback(def, 1)}`
+					then `Press X again to lose your {def.name} for {Facts.payback(def, 1)}`
 					else "Press C again to stash it. Digging starts over next time"
 			)
 			return
@@ -846,7 +846,7 @@ function PlacementController.quick(what: string)
 		end
 		if what == "sell" then
 			Bridge.sound:Fire("sell")
-			Bridge.toast:Fire("reward", `Sold {def.name} for {Facts.payback(def, 1)}`)
+			Bridge.toast:Fire("reward", Facts.removed(def.name, def, 1))
 		else
 			Bridge.sound:Fire("place")
 			Bridge.toast:Fire("good", stashed)
@@ -864,12 +864,12 @@ end
 -- `moved` = the building being moved, so there is nothing to move and the price is known.
 quickKeys = function(moved)
 	local list: { ContextBar.Action } = {}
-	for _, key in { { "Move", "F", "dew" }, { "Stash", "C", "bark" }, { "Sell", "X", "berry" } } do
+	for _, key in { { "Move", "F", "dew" }, { "Stash", "C", "bark" }, { "Remove", "X", "berry" } } do
 		if not moved or key[1] ~= "Move" then
 			local function run()
-				PlacementController.quick(key[1]:lower())
+				PlacementController.quick(if key[1] == "Remove" then "sell" else key[1]:lower())
 			end
-			local text = if moved and key[1] == "Sell" then `Sell for {Facts.payback(moved, 1)}` else key[1]
+			local text = if moved and key[1] == "Remove" then Facts.removes(moved, 1) else key[1]
 			table.insert(list, { text = text, key = key[2], tone = key[3], mouseOnly = true, run = run })
 		end
 	end

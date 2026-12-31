@@ -96,11 +96,12 @@ local function finish(walk: Walk)
 	note(Walkthroughs.DONE, walk)
 	rest(walk)
 end
--- "Later" works once: whoever says it twice knows where Help is.
-local function putOff(walk: Walk)
+-- "Later" works once: whoever says it twice knows where Help is. "Stop" (`forGood`) works at once: from then on what the
+-- lesson was about opens its window, see Walkthroughs.known.
+local function putOff(walk: Walk, forGood: boolean?)
 	Bridge.track:Fire("walk", `{walk.id} put_off {if on == walk then last else 0}`)
 	note(
-		if notes[Walkthroughs.PUT_OFF]:find(walk.code, 1, true)
+		if forGood or notes[Walkthroughs.PUT_OFF]:find(walk.code, 1, true)
 			then Walkthroughs.DONE
 			else Walkthroughs.PUT_OFF,
 		walk
@@ -187,7 +188,12 @@ local function run(walk: Walk, opening: Opening)
 			end
 			if opening ~= "go" then
 				local left = math.ceil(Walkthroughs.INVITE - (now - began))
-				if left > 0 then
+				if Calm.covered(true) then
+					offeredAt[walk.id] = nil -- a window is open now: the invitation comes again after it
+					over = true
+					nextAt = math.max(nextAt, now + Walkthroughs.INVITE)
+					return nil
+				elseif left > 0 then
 					return {
 						key = "invite",
 						part = 0,
@@ -243,7 +249,7 @@ local function run(walk: Walk, opening: Opening)
 		end,
 		leave = function()
 			over = true
-			putOff(walk)
+			putOff(walk, on == walk)
 		end,
 		learn = function(step: Facts.Step)
 			if step.key == "invite" then

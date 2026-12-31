@@ -29,6 +29,7 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Actions = require(script.Parent.Actions)
+local BossFight = require(script.Parent.BossFight)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Chat = require(script.Parent.Chat)
@@ -168,6 +169,21 @@ function Hud.mount(layer: Instance): Hud
 	observe("me.amber", function(value: number)
 		amberLabel.Text = if value < 1e5 then Format.commas(value) else Format.short(value)
 	end)
+	-- What the two are for, for whoever wonders and presses them.
+	for currency, label in { amber = amberLabel, sugar = sugarLabel } :: { [string]: TextLabel } do
+		Ui.pressable({
+			Name = "About",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0, 0.5),
+			Size = UDim2.new(1, -12, 0, if compact then View.touch else 48),
+			ZIndex = 3,
+			Parent = label.Parent,
+		}, function()
+			Bridge.did:Fire("about:" .. currency)
+			Bridge.toast:Fire("info", Facts.ABOUT[currency])
+		end)
+	end
+	Guide.mark("amber", amberLabel.Parent :: GuiObject)
 	-- The + right behind each number, built once the tutorial is some minutes back. It moves in steps, so a rolling
 	-- counter does not make it tremble.
 	local offered = false
@@ -417,14 +433,14 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- message line and boss, where the next goal hangs
 	local goalTall = if compact then 42 else 46 -- the line itself; the reason stands under it
 	local under = if upright then BESIDE else CEILING + measures.goal + 3
-	local message = Ui.fit("", if compact then 23 else 25, {
+	local messageSize = if compact then 23 else 25
+	local messageWide = if upright then 420 elseif compact then 560 else 620
+	local message = Ui.fit("", messageSize, {
 		Name = "Message",
+		BackgroundColor3 = Theme.ink,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromOffset(travelX, under),
-		Size = UDim2.fromOffset(
-			if upright then 420 elseif compact then 560 else 620,
-			if upright then 52 else 30
-		),
+		Size = UDim2.fromOffset(messageWide, 30),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Parent = root,
 	}, 3)
@@ -433,35 +449,66 @@ function Hud.mount(layer: Instance): Hud
 		Size = UDim2.fromScale(0, 1),
 		BackgroundColor3 = Theme.tones.berry.face,
 	})
+	-- as wide as the three places, in the line where the goal is; under the bar, on the same dark ground, the way to it
+	local bossTall, wayTall = goalTall - 6, 22
+	local LEFT = if compact then 128 else 150 -- for its strength and the time it stays
 	local bossName = Ui.fit("", if compact then 28 else 32, {
+		Name = "BossName",
 		Position = UDim2.fromOffset(18, 3),
-		Size = UDim2.new(1, -110, 1, -6),
+		Size = UDim2.new(1, -LEFT - 24, 1, -6),
 		TextColor3 = Theme.light,
 		ZIndex = 3,
 	})
-	-- as wide as the three places, in the line where the goal is
-	local bossLeft = Ui.label("", if compact then 26 else 30, {
-		Size = UDim2.new(1, -18, 1, 0),
+	local bossLeft = Ui.fit("", if compact then 24 else 27, {
+		Name = "BossLeft",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -14, 0, 3),
+		Size = UDim2.new(0, LEFT, 1, -6),
 		TextColor3 = Theme.light,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 3,
 	})
-	local boss = Ui.frame({
+	local bossWay = Ui.fit("", 19, {
+		Name = "BossWay",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -1),
+		Size = UDim2.new(1, -20, 0, wayTall),
+		TextColor3 = Theme.light,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+	})
+	local boss, bossBody = Ui.pressable({
 		Name = "Boss",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(travelX, CEILING + 4),
-		Size = UDim2.fromOffset(travelWide - 12, goalTall - 6),
-		BackgroundColor3 = Theme.soil,
+		Position = UDim2.fromOffset(travelX, CEILING + 2),
+		Size = UDim2.fromOffset(travelWide - 12, math.max(bossTall + wayTall + 4, if compact then View.touch - 8 else 0)),
 		Visible = false,
 		Parent = root,
-	}, { Ui.stroke(4) :: any, bossFill, bossName, bossLeft })
-	observe("world.boss", function(b: any)
+	}, BossFight.join)
+	Ui.frame({
+		Name = "Plate",
+		Position = UDim2.fromOffset(0, 2),
+		Size = UDim2.new(1, 0, 0, bossTall + wayTall),
+		BackgroundColor3 = Theme.ink,
+		Parent = bossBody,
+	}, {
+		Ui.stroke(4) :: any,
+		Ui.frame(
+			{ Name = "Bar", Size = UDim2.new(1, 0, 0, bossTall), BackgroundColor3 = Theme.soil },
+			{ bossFill :: any, bossName, bossLeft }
+		),
+		bossWay,
+	})
+	tick(function()
+		local b = State.world.boss
 		boss.Visible = b ~= nil
 		if b then
 			local share = b.hp / b.maxHp
 			bossName.Text = b.name
 			bossFill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
-			bossLeft.Text = `{math.ceil(share * 100)}%`
+			local left = math.max(0, State.world.event.endsAt - Clock.now())
+			bossLeft.Text = `{math.ceil(share * 100)}%  {Format.time(left)}`
+			bossWay.Text = BossFight.line()
 		end
 	end)
 	local mySlot = Facts.slotOf(State.world, localId)
@@ -513,7 +560,14 @@ function Hud.mount(layer: Instance): Hud
 		fight.setTone(if p.act == "hatching" then "stone" else "dew")
 		fight.setTint(WAR[p.act] or "leaf", p.act == "attack")
 		fightLine.TextColor3 = if p.act == "attack" then Theme.light else Theme.textDim
-		fightLine.Text = look[2] or (if p.act == "weak" then `to beat {p.name}` else p.name)
+		local kind = if p.act == "retreat" then Territories.byId[p.place :: string] else nil
+		local land = if kind and kind.kind ~= "Home" then State.world.territories[kind.id] else nil
+		local lost = land ~= nil -- they go on fighting there until they are called back, so it says how that goes
+			and land.owner == nil
+			and not (State.world.boss and p.place == March.BOSS_PLACE)
+			and Facts.odds(me(), Territories.kinds[(kind :: any).kind], land.guards).level == "bad"
+		fightLine.Text = look[2]
+			or (if p.act == "weak" then `to beat {p.name}` elseif lost then `{p.name}: too strong` else p.name)
 	end)
 
 	tick(function()
@@ -532,12 +586,16 @@ function Hud.mount(layer: Instance): Hud
 			end
 			message.Text = "Your mound is under attack!"
 			message.TextColor3 = Theme.bad
-		elseif def then
+		elseif def and not State.world.boss then -- the boss has its bar, which says it all
 			message.Text = `{def.name}: {def.desc}`
 			message.TextColor3 = Theme.light
 		else
 			message.Text = "" -- hints are the tips' business, which say them once
 		end
+		-- on a dark ground of its own, only as long as its words: labels of buildings lie behind it
+		local wide = TextFit.width(message.Text, messageSize) / TextFit.WIDE + 24
+		message.BackgroundTransparency = if message.Text == "" then 1 else 0.15
+		message.Size = UDim2.fromOffset(math.min(wide, messageWide), if upright and wide > messageWide then 52 else 30)
 	end)
 
 	---------------------------------------------------------------- the menus, at the left edge
@@ -1070,6 +1128,15 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- what runs out, under the wallet
 	local chipHit = if compact then View.touch else 44 -- the slab stays slim, the area to tap does not
 	local CHIP, NOTE = 38, 104
+	-- On its side a phone has these between the menus and the line with the goal or the boss: never over that. Where there
+	-- is only room for one, on a small computer, they stand one under the other.
+	local between = if compact and not upright then travelX - travelWide / 2 + 6 - CHIPS.X else math.huge
+	local stacked = between < 2 * 94
+	if not stacked then
+		NOTE = math.min(NOTE, math.floor(between / 2) - 2)
+	elseif View.jump == 0 then
+		chipHit = 40 -- a mouse needs no more
+	end
 	local chipList = Ui.list("x", if compact then 2 else 8) :: UIListLayout
 	local chips = Ui.frame({
 		Name = "Chips",
@@ -1160,12 +1227,9 @@ function Hud.mount(layer: Instance): Hud
 		else
 			chips.Position = UDim2.fromOffset(CHIPS.X + aside, math.max(CHIPS.Y, (chat or 0) + 8))
 		end
-		chipList.FillDirection = if chat and not compact
-			then Enum.FillDirection.Vertical
-			else Enum.FillDirection.Horizontal
-		chipList.VerticalAlignment = if chat and not compact
-			then Enum.VerticalAlignment.Top
-			else Enum.VerticalAlignment.Center
+		local down = stacked or chat and not compact
+		chipList.FillDirection = if down then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal
+		chipList.VerticalAlignment = if down then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center
 		if stage() < 9 then
 			eventChip.Visible, nightChip.Visible = false, false
 			return
@@ -1183,7 +1247,8 @@ function Hud.mount(layer: Instance): Hud
 				boostChips[boost.key] = c
 			end
 			c.button.Visible = endsAt ~= nil
-			c.label.Text = Format.time(math.max(0, (endsAt or 0) - Clock.now()))
+			local left = Format.time(math.max(0, (endsAt or 0) - Clock.now()))
+			c.label.Text = if compact then `2x {left}` else `{boost.name} {left}`
 		end
 		local event = State.world.event
 		eventLabel.Text = Format.time((if event.id then event.endsAt else event.nextAt) - Clock.now())
@@ -1232,7 +1297,8 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- Only so many at once, what matters most first: the rest stands in the window it belongs to.
-		eventChip.Visible = known and (event.id ~= nil or not compact)
+		-- the time a boss stays is on its bar
+		eventChip.Visible = known and (event.id ~= nil or not compact) and State.world.boss == nil
 		local room = if not compact then 3 elseif carded() then 1 else 2
 		if handsChip and handsChip.Visible then
 			room -= 1

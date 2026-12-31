@@ -10,6 +10,7 @@ local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
 local Lineup = require(Shared.Logic.Lineup)
 local Protection = require(Shared.Logic.Protection)
+local Format = require(Shared.Util.Format)
 local Types = require(Shared.Types)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
@@ -17,13 +18,17 @@ local Actions = require(script.Parent.Actions)
 local Facts = require(script.Parent.Facts)
 local Ui = require(script.Parent.Ui)
 
-local March = {}
+local March = {
+	BOSS_PLACE = "picnic", -- where a boss sits, see EventService
+}
+local sure: { [string]: boolean } = {} -- places too strong for this colony that the player wants to attack all the same
 
 local function localId(): string
 	return tostring((Players.LocalPlayer :: Player).UserId)
 end
 
--- Marches on, but asks first when that is an attack which ends the player's own protection. `march` gets true if so.
+-- Marches on, but asks first when that is an attack which ends the player's own protection (`march` gets true if so), and
+-- once for each wild place that is far too strong.
 function March.on(targets: { string }, march: (boolean?) -> ())
 	local safe = State.me.derived.protectedUntil
 	for _, id in targets do
@@ -38,6 +43,33 @@ function March.on(targets: { string }, march: (boolean?) -> ())
 				tone = "berry",
 				onYes = function()
 					march(true)
+				end,
+			})
+			return
+		end
+	end
+	for _, id in targets do
+		local target = Facts.target(State.world, id)
+		local land = State.world.territories[id]
+		local wild = target and target.kind and target.kind.kind ~= "Home" and land and not land.owner
+		-- a boss is everybody's, and hardly anybody's match
+		if not wild or sure[id] or State.world.boss and id == March.BOSS_PLACE then
+			continue
+		end
+		local odds = Facts.odds(State.me, (target :: any).kind, land.guards)
+		if odds.level == "bad" then
+			Bridge.ask:Fire({
+				title = `{odds.text}!`,
+				icon = "swarm",
+				text = `Your power is {Format.short(State.me.derived.power)}, {(target :: any).name} has {Format.short(
+					math.ceil(odds.need)
+				)}. Your ants will not win there yet.`,
+				yes = "Attack anyway",
+				no = "Stay home",
+				tone = "berry",
+				onYes = function()
+					sure[id] = true
+					march()
 				end,
 			})
 			return
@@ -344,7 +376,9 @@ function March.offer(
 		return { place = place, name = target.name, act = "retreat", line = "Your army was sent here" }
 	end
 	local kind, land = target.kind, world.territories[place]
-	if not kind then
+	if world.boss and place == March.BOSS_PLACE then
+		return { place = place, name = world.boss.name, act = "attack", line = "Everybody who helps wins Amber!" }
+	elseif not kind then
 		return { place = place, name = target.name, act = "attack", line = `{target.defenders} termites left` }
 	elseif land.owner or kind.kind == "Home" then
 		local owner = land.owner or world.plots[tostring(target.homeSlot)].owner

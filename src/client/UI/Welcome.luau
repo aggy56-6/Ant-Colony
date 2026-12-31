@@ -409,11 +409,6 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	trove:add(UserInputService.LastInputTypeChanged:Connect(function()
 		Popups.selectOnGamepad(main)
 	end))
-	trove:add(UserInputService.InputBegan:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.ButtonB then
-			close()
-		end
-	end))
 	trove:add(body.Destroying:Connect(function() -- closed, or its whole layer went: a turned phone
 		trove:clean()
 	end))

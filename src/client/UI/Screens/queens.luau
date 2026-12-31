@@ -648,6 +648,7 @@ local function collection(ctx: Window.Context)
 					then `She gives up her crown and leaves for {price} Amber.`
 					else `She leaves your court for {price} Amber.`,
 				yes = "Sell",
+				no = "Keep her",
 				tone = "berry",
 				onYes = sold,
 			})

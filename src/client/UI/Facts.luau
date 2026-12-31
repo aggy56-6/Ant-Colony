@@ -294,6 +294,22 @@ function Facts.odds(me: Types.PlayerState, kind: Types.TerritoryKindDef, guards:
 	error("the last row fits everyone")
 end
 
+-- What the two currencies are for and where they come from, in one line.
+Facts.ABOUT = {
+	amber = "Amber invites queens and buys special buildings. You get it for goals, quests, gifts and bosses!",
+	sugar = "Sugar buys buildings, land and skills. Collect your goods and sell them to get more!",
+} :: { [string]: string }
+
+function Facts.hasBarracks(me: Types.PlayerState): boolean
+	for _, b in me.buildings do
+		local def = Buildings.byId[b.id]
+		if def and def.unit and b.built then
+			return true
+		end
+	end
+	return false
+end
+
 -- "2x Centipede, elite", one line per species, the strongest first.
 export type Guard = { unit: Types.UnitDef, count: number, elite: boolean }
 function Facts.guards(list: { Types.Posting }): { Guard }
@@ -840,12 +856,12 @@ function Facts.sellWarning(
 	local lost = Permanent.loses(me, def.id, count)
 	if count > 1 then
 		return if lost
-			then `{count} x {def.name}, and one is permanent! Sell for {price}? They won't come back.`
-			else `Sell {count} x {def.name} for {price}? They're gone for good.`
+			then `{count} x {def.name}, and one is permanent! You lose them for good and get only {price}.`
+			else `You lose {count} x {def.name} for good and get only {price}.`
 	end
 	return if lost
-		then `{def.name} is permanent! Sell it for {price} and it won't come back.`
-		else `Sell this {def.name} for {price}? It's gone for good.`
+		then `{def.name} is permanent! You lose it for good and get only {price}.`
+		else `You lose your {def.name} for good and get only {price}.`
 end
 
 -- Whether that many copies are worth a question before they are sold.
@@ -864,6 +880,13 @@ function Facts.payback(def: Types.BuildingDef, count: number, bare: boolean?): s
 		return Format.short((if amber > 0 then amber else sugar) * count)
 	end
 	return if amber > 0 then `{Format.short(amber * count)} Amber` else `{Format.short(sugar * count)} Sugar`
+end
+-- A building is never "sold" on a button: "Sell" is what one does with goods, and the tutorial teaches that it makes money.
+function Facts.removes(def: Types.BuildingDef, count: number): string
+	return `Remove +{Facts.payback(def, count, true)}`
+end
+function Facts.removed(name: string, def: Types.BuildingDef, count: number): string
+	return `Removed {name}: +{Facts.payback(def, count)}`
 end
 Facts.TUTORIAL_DONE = 100 -- value of the "tutorial" setting once it is over or skipped
 Facts.TUTORIAL_PARTS = 8

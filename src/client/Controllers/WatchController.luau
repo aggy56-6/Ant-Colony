@@ -181,6 +181,11 @@ local function news(key: string, g: Group): string
 	elseif not target then
 		return if g.away then "Walking home" else "At home, waiting for your orders"
 	elseif not there then
+		-- the first ones may be at it while the rest, or the newly hatched, are still on their way
+		local ahead = State.world.territories[target.id]
+		if ahead and ahead.capturer == me and ahead.owner ~= me and ahead.progress > 0 then
+			return `Your flag at {target.name}: {math.floor(ahead.progress * 100)}%. More ants are coming!`
+		end
 		return `Marching to {target.name}`
 	elseif land and land.capturer == me and land.owner ~= me and land.progress > 0 then
 		return `Your flag goes up: {math.floor(land.progress * 100)}%`
