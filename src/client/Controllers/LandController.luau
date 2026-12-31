@@ -19,9 +19,11 @@ function LandController.Start()
 	while true do
 		task.wait(THINK)
 		local now = os.clock()
+		local offer = State.me.derived.landBack
+		Calm.land = offer ~= nil and shown == 0 and not showing
 		if
 			showing
-			or State.me.derived.landBack == nil
+			or offer == nil
 			or shown >= TIMES
 			or Calm.opening()
 			or Calm.guided

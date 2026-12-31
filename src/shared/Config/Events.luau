@@ -132,14 +132,19 @@ for _, def in defs do
 	table.insert(Events.list, def)
 	Events.byId[def.id] = def
 end
--- Boss rewards by share of damage dealt. The first row is for everyone who took part: that share, or `HELPED` seconds of
--- what their own whole army deals, which is little beside a giant one. No spell alone gets that far.
-Events.HELPED = 2
-Events.bossRewards = {
-	{ share = 0.02, amber = 15 },
-	{ share = 0.15, amber = 30 },
-	{ share = 0.35, amber = 60 },
-}
+-- What a fallen boss pays each player: `base` for helping, and up to `most` more by damage dealt, in full from a share of
+-- `full` of its health on. Helping = `effort` seconds of what one's own whole army deals: the same for a small army as
+-- for a giant one, and more than a token hit. The most that army was worth during the fight counts, so hiding barracks
+-- changes nothing.
+Events.bossShare = { base = 15, most = 45, full = 0.35, effort = 5 }
+-- `share` of the boss's health, `effort` in seconds of the own army. 0 = not enough to be paid.
+function Events.bossAmber(share: number, effort: number): number
+	local pay = Events.bossShare
+	if effort < pay.effort then
+		return 0
+	end
+	return pay.base + math.floor(pay.most * math.min(1, share / pay.full) + 0.5)
+end
 Events.outpostAmber = 10
 -- Termite outposts sit between the axes, clear of every territory. angle is in sectors past an axis.
 Events.outpost = {

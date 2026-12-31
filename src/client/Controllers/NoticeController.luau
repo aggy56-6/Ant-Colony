@@ -128,7 +128,7 @@ local function think()
 		end
 		return
 	end
-	if film or run or mode ~= nil or Calm.opening() then
+	if film or run or mode ~= nil or Calm.opening() or Calm.land then
 		return
 	end
 	local news: GamesNotice.News? = nil

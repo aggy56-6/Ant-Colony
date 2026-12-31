@@ -25,9 +25,23 @@ local function joined(): string?
 	return March.armiesAt(State.me, PLACE)[1]
 end
 
--- The line under its name: where it is and what a press does.
+-- A share of its health in words: a small one is no zero.
+function BossFight.share(share: number): string
+	return if share < 0.01 then "under 1%" else Facts.pct(share)
+end
+
+-- The line under its name: what the player's own ants have done and won so far, or where it is and what a press does.
 function BossFight.line(): string
-	return if joined()
+	local mine = State.me.derived.bossShare
+	local there = joined() ~= nil
+	if mine then
+		return if mine.amber == 0
+			then "Keep hitting it to win Amber!"
+			else `You dealt {BossFight.share(mine.share)}: {mine.amber} Amber!{if there
+				then ""
+				else " Go back for more"}`
+	end
+	return if there
 		then "Your ants are after it! Tap to watch"
 		else `At {Territories.byId[PLACE].name}. Tap to join the fight!`
 end

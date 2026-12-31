@@ -169,6 +169,7 @@ return {
 				t.ok(ok, why)
 				g.h:advance(2)
 				t.eq(next(me.data.landBack.held), nil)
+				g.h:advance(2)
 			end
 			if how ~= "week" and how ~= "short" then
 				t.eq(me.data.derived.landBack, nil, how)

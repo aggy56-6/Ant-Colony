@@ -462,6 +462,7 @@ return {
 			rich(me, world, h, shared_)
 			world.event.id, world.event.endsAt = "termites", world.event.nextAt
 			world.boss = { unit = "boss_mantis", name = "The Old Mantis", hp = 61, maxHp = 100 }
+			me.derived.bossShare = { share = 0.888, amber = 60 }
 		end,
 	},
 	{ "all_shop_foragers", opens("shop", "foragers"), stocked },
@@ -567,7 +568,10 @@ return {
 	{
 		"all_notes", -- a boss, somebody asking to be an ally, an invitation
 		function(w)
-			w.effect("bossDefeated", { unit = "boss_mantis", share = 0.888, amber = 88888 })
+			w.effect(
+				"bossDefeated",
+				{ unit = "boss_mantis", share = 0.888, amber = 88888, first = 35, sugar = 1e17 }
+			)
 			w.effect("allyRequest", { from = "2" })
 		end,
 		rich,

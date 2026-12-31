@@ -37,8 +37,10 @@ function LandBack.about(place: Place): string
 	elseif place.state ~= "free" then
 		return WHY[place.state]
 	end
-	local gives = TerritoryLabel.gives(Territories.kinds[Territories.byId[place.id].kind])
-	return if place.was then `Like {Territories.byId[place.was].name}: {gives}` else gives
+	if place.was then
+		return `Instead of {Territories.byId[place.was].name}`
+	end
+	return TerritoryLabel.gives(Territories.kinds[Territories.byId[place.id].kind])
 end
 
 local function row(place: Place, wide: number, order: number): Frame
@@ -130,8 +132,8 @@ function LandBack.open(layer: Instance, closed: (boolean, boolean?) -> ())
 
 	local function draw(offer: Types.LandOffer)
 		words.Text = if offer.free > 0
-			then "Land goes free when you leave. Nobody owns this now, so it can be yours again, without a fight!"
-			else "Land goes free when you leave, and it is not free any more. Your soldiers can win it back!"
+			then "Your land went free while you were away. Nobody owns this now: take it back without a fight!"
+			else "Your land went free while you were away, and it has gone to others. Your soldiers can win it back!"
 		for _, child in list:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()

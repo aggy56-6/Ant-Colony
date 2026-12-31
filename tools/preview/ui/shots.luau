@@ -1434,6 +1434,24 @@ local SHOTS = {
 		end,
 	},
 	{
+		"boss_share",
+		function() end,
+		function(me, world, h)
+			world.event = { id = "mantis", endsAt = h.epoch + h.time + 400, nextAt = 0 }
+			world.boss = { unit = "boss_mantis", name = "The Old Mantis", hp = 610, maxHp = 1000 }
+			me.derived.bossShare = { share = 0.124, amber = 31 }
+		end,
+	},
+	{
+		"boss_won",
+		function(w)
+			w.effect(
+				"bossDefeated",
+				{ unit = "boss_mantis", share = 0.234, amber = 45, first = 35, sugar = 48000 }
+			)
+		end,
+	},
+	{
 		"popup_rival_beaten",
 		function(w)
 			w.effect(
@@ -1905,6 +1923,39 @@ local SHOTS = {
 				quests = 6,
 				limit = 7200,
 			})
+		end,
+	},
+	{
+		"land_back",
+		function(w)
+			w.State.me.derived.landBack = {
+				free = 4,
+				ends = 0,
+				places = {
+					{ id = "picnic", state = "boss" },
+					{ id = "stump_1", state = "free" },
+					{ id = "flower_2", state = "free" },
+					{ id = "dew_2", state = "taken", by = "Commander_Longshanks" },
+					{ id = "pebble_2", was = "pebble_5", state = "free" },
+					{ id = "twig_1", state = "free" },
+					{ id = "twig_4", state = "lost" },
+				},
+			}
+			w.Bridge.landBack:Fire(function() end)
+		end,
+	},
+	{
+		"land_gone",
+		function(w)
+			w.State.me.derived.landBack = {
+				free = 0,
+				ends = 0,
+				places = {
+					{ id = "stump_1", state = "taken", by = "pixelbee" },
+					{ id = "home_3", state = "home" },
+				},
+			}
+			w.Bridge.landBack:Fire(function() end)
 		end,
 	},
 	{

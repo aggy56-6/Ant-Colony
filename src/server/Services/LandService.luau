@@ -74,15 +74,12 @@ local function look(colony: Colony, till: number): Types.LandOffer
 			offer.free += 1
 		end
 		if why ~= "yours" and why ~= "left" then
-			table.insert(
-				offer.places,
-				{
-					id = id,
-					was = if was ~= id and was ~= "" then was else nil,
-					state = why :: string,
-					by = by,
-				}
-			)
+			table.insert(offer.places, {
+				id = id,
+				was = if was ~= id and was ~= "" then was else nil,
+				state = why :: string,
+				by = by,
+			})
 		end
 	end
 	return offer
@@ -110,7 +107,11 @@ end
 
 local function step(colony: Colony)
 	local saved, now = colony.data.landBack, Clock.now()
-	if not colony.ready or next(saved.offer) == nil or now < saved.nextAt then
+	if next(saved.offer) == nil then -- nothing to say, or a prestige has just thrown it away
+		ends[colony] = nil
+		colony:derive("landBack", nil)
+		return
+	elseif not colony.ready or now < saved.nextAt then
 		return
 	elseif Walkthroughs.opening(colony.data) then
 		return -- nobody could look at it yet
