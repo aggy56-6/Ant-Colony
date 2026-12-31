@@ -33,6 +33,7 @@ local Facts = require(UI.Facts)
 local GiftClock = require(UI.GiftClock)
 local GroupCard = require(UI.GroupCard)
 local Hud = require(UI.Hud)
+local LandBack = require(UI.LandBack)
 local Loot = require(UI.Loot)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
@@ -509,7 +510,13 @@ function UIController.Start()
 				end
 			end
 		end
-		Popups.rewards(layers.Overlay, "Free gift!", "gift", "Amber is for queens! Goals and quests bring more.", items)
+		Popups.rewards(
+			layers.Overlay,
+			"Free gift!",
+			"gift",
+			"Amber is for queens! Goals and quests bring more.",
+			items
+		)
 	end)
 	Bridge.groupGift:Connect(function(got: any)
 		if got then
@@ -521,6 +528,9 @@ function UIController.Start()
 				GroupGift.open(true)
 			end)
 		end
+	end)
+	Bridge.landBack:Connect(function(closed: () -> ())
+		LandBack.open(layers.Overlay, closed)
 	end)
 	Bridge.playGift:Connect(function(index: number, haul: any)
 		local following: number? = nil -- the claim itself may not have arrived in the state yet

@@ -481,7 +481,10 @@ function Hud.mount(layer: Instance): Hud
 		Name = "Boss",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromOffset(travelX, CEILING + 2),
-		Size = UDim2.fromOffset(travelWide - 12, math.max(bossTall + wayTall + 4, if compact then View.touch - 8 else 0)),
+		Size = UDim2.fromOffset(
+			travelWide - 12,
+			math.max(bossTall + wayTall + 4, if compact then View.touch - 8 else 0)
+		),
 		Visible = false,
 		Parent = root,
 	}, BossFight.join)
@@ -567,7 +570,9 @@ function Hud.mount(layer: Instance): Hud
 			and not (State.world.boss and p.place == March.BOSS_PLACE)
 			and Facts.odds(me(), Territories.kinds[(kind :: any).kind], land.guards).level == "bad"
 		fightLine.Text = look[2]
-			or (if p.act == "weak" then `to beat {p.name}` elseif lost then `{p.name}: too strong` else p.name)
+			or (
+				if p.act == "weak" then `to beat {p.name}` elseif lost then `{p.name}: too strong` else p.name
+			)
 	end)
 
 	tick(function()
@@ -595,7 +600,8 @@ function Hud.mount(layer: Instance): Hud
 		-- on a dark ground of its own, only as long as its words: labels of buildings lie behind it
 		local wide = TextFit.width(message.Text, messageSize) / TextFit.WIDE + 24
 		message.BackgroundTransparency = if message.Text == "" then 1 else 0.15
-		message.Size = UDim2.fromOffset(math.min(wide, messageWide), if upright and wide > messageWide then 52 else 30)
+		message.Size =
+			UDim2.fromOffset(math.min(wide, messageWide), if upright and wide > messageWide then 52 else 30)
 	end)
 
 	---------------------------------------------------------------- the menus, at the left edge
@@ -1229,7 +1235,9 @@ function Hud.mount(layer: Instance): Hud
 		end
 		local down = stacked or chat and not compact
 		chipList.FillDirection = if down then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal
-		chipList.VerticalAlignment = if down then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center
+		chipList.VerticalAlignment = if down
+			then Enum.VerticalAlignment.Top
+			else Enum.VerticalAlignment.Center
 		if stage() < 9 then
 			eventChip.Visible, nightChip.Visible = false, false
 			return

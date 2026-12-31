@@ -377,7 +377,12 @@ function March.offer(
 	end
 	local kind, land = target.kind, world.territories[place]
 	if world.boss and place == March.BOSS_PLACE then
-		return { place = place, name = world.boss.name, act = "attack", line = "Everybody who helps wins Amber!" }
+		return {
+			place = place,
+			name = world.boss.name,
+			act = "attack",
+			line = "Everybody who helps wins Amber!",
+		}
 	elseif not kind then
 		return { place = place, name = target.name, act = "attack", line = `{target.defenders} termites left` }
 	elseif land.owner or kind.kind == "Home" then

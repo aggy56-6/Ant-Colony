@@ -320,7 +320,28 @@ export type Profile = {
 	kept: { [string]: number }, -- copies of ordinary buildings that were paid for or given, which a prestige leaves in the Stash
 	dug: { [string]: number }, -- copies that were finished once and stand at once from then on; see Logic/Permanent
 	everBuilt: { [string]: boolean }, -- building ids of which any copy was ever finished; one picked at a prestige then counts as dug
+	landBack: LandBack, -- land this player held, to take back at the next visit; see LandService
 	protection: number, -- seconds of play for which other players still can't attack a new colony; 0 = never again
+}
+
+-- `held` = what flies the player's flag right now, by territory id; false = under attack when they left. `offer` = what did
+-- at the end of the visit before: place near today's plot -> the place it was then. Both are meant for plot `slot`. `most` =
+-- how many places it was then, `leftAt` = when, `nextAt` = no offer before that.
+export type LandBack = {
+	slot: string,
+	held: { [string]: boolean },
+	offer: { [string]: string },
+	most: number,
+	leftAt: number,
+	nextAt: number,
+}
+-- What the card about it says, most valuable first. Why not: "room" = holds as much as before, or as much as one can;
+-- "taken" by somebody (`by`), "fight" = others are there, "boss", "new" = kept for a new player, "home" = somebody's mound,
+-- "lost" = it was under attack when the player left.
+export type LandOffer = {
+	places: { { id: string, was: string?, state: string, by: string? } },
+	free: number, -- how many of them come back with one press
+	ends: number,
 }
 
 -- Last Ant Standing: the best run ever, what came of the last one, and the Amber of UTC `day`
@@ -439,6 +460,8 @@ export type Derived = {
 	rival: Rival?, -- the wild colony to beat, while there is one
 	spoils: number?, -- until when every sale brings more, for beating another player's base
 	revenge: { id: string, name: string, place: string, ends: number }?, -- who beat this player's base, and until when hitting back pays more
+	landBack: LandOffer?, -- land to take back after coming back, until it is answered or the time is up
+	bossShare: { share: number, amber: number }?, -- of the boss that is here: damage dealt, 0..1, and the Amber it is worth so far; 0 = not enough yet
 	leftLand: { [string]: number }, -- territory id -> when it can be taken again after giving it up
 	armySlots: number,
 	incomeMult: number, -- everything a sale is multiplied by besides the market price

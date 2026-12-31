@@ -76,7 +76,9 @@ local function after(g, me) -- which goal comes next, and which one is announced
 end
 
 return {
-	["an army that is sent to a mound stays by the flag instead of chasing every ant to the gate"] = function(t)
+	["an army that is sent to a mound stays by the flag instead of chasing every ant to the gate"] = function(
+		t
+	)
 		local g = boot()
 		g.Bots.set(3)
 		g.h:advance(200)

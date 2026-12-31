@@ -13,6 +13,10 @@ local Territories = {
 	WORLD_RADIUS = 900,
 	EGG_AT = 2, -- the capture that brings a free queen egg, once: the first one after the tutorial
 	EGG = "silver",
+	-- Land goes free when its holder leaves; what nobody owns when they come back they may take back without a fight, see
+	-- LandService. KEEP = seconds away after which it is forgotten, OFFER = seconds the offer stands during a visit,
+	-- REST = seconds after taking land back before the next offer.
+	BACK = { KEEP = 7 * 86400, OFFER = 900, REST = 300 },
 	FIRST_FLAG = 5, -- times faster goes the flag of a colony that never took a place, over a camp; it waits for the wave
 	FIRST_RUN = 2.2, -- times faster run its soldiers until then, during the tutorial
 	FIRST_HATCH = 4, -- seconds each of them takes meanwhile, one after the other, with a bar that fills up

@@ -106,6 +106,7 @@ return {
 		DonateToSupercolony = { args = { T.int(1, 1e15) }, rate = 3 },
 		BuySupercolonyPerk = { args = { id, T.int(1, 10) }, rate = 2 }, -- perk id, level to buy
 		OpenSupercolonyChest = { args = {}, rate = 1 },
+		TakeLandBack = { args = { T.bool }, rate = 2 }, -- land held at the last visit: false = no thanks; result = how many places
 		ThrowCoin = { args = { T.oneOf({ "sugar", "amber" }) }, rate = 5 }, -- into the wishing well; result = the coins in it
 		-- misc
 		SetSetting = { args = { T.str(24), T.setting }, rate = 10 },
