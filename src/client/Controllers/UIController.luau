@@ -192,9 +192,7 @@ local function greet()
 	while gui:FindFirstChild("Loading") do
 		task.wait(0.2)
 	end
-	soon(function()
-		welcome(summary)
-	end)
+	welcome(summary) -- before anything else: what comes by itself waits for it
 end
 
 UIController.welcome = welcome -- for the previews and tests

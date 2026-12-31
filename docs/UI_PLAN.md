@@ -15,6 +15,7 @@ On a phone held upright (`View.upright`) every window has the same shape: its he
 ## Rules
 - Flat colours from `UI/Theme` only. No gradients, gloss, glow, wallpaper, rounded corners. `Ui.round` is for light alone.
 - One cream button on a card or screen: what to do. Everything else is dark; Robux dark red; what leaves or destroys rust. See `Theme.buttons`.
+- Every dialog can be left: an X in its corner, a tap beside it, Escape or B (`Popups.dialog`; `back` = what leaving does, `firm` = only for results that must be read). Where yes gives something up (`tone = "berry"`), No is the bright button. A button that spends says on what and how much.
 - One typeface, Denk One. Cream on dark, ink on cream. Outlined letters only over the 3D world.
 - Buildings and queens are shown as they are. Flat pictures (`UI/Marks`) are for menus and currencies.
 - The middle of the main screen stays free: 20% to 80% of the height.

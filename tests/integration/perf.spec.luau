@@ -99,6 +99,7 @@ return {
 		-- when all games are ready again, once its news has come and gone
 		local colony = h:serverModule("Services/ColonyService").get(y.player)
 		colony:set({ "stats", "play" }, 4000)
+		colony:set({ "settings", "tips" }, false) -- one on the screen listens to things too
 		colony:set({ "playGifts", "seconds" }, 200) -- the first gift is ready all along, or it would come up in between
 		h:advance(1, 1 / 30)
 		t.ok(gui:FindFirstChild("Notice"))

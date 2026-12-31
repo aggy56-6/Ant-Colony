@@ -34,7 +34,7 @@ local Popups = {}
 local stack: { { shade: GuiObject, back: () -> () } } = {}
 local function top(): { shade: GuiObject, back: () -> () }?
 	for i = #stack, 1, -1 do
-		if stack[i].shade:IsDescendantOf(game) then
+		if stack[i].shade.Parent then
 			return stack[i]
 		end
 		table.remove(stack, i) -- its layer went: a turned phone

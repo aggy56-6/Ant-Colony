@@ -157,7 +157,7 @@ function BossFight.bar(wide: number, tall: number): (TextButton, () -> ())
 	return button,
 		function()
 			local b = State.world.boss
-			button.Visible = b ~= nil
+			button.Visible = b ~= nil and not Market.called() -- the stall's sign is there
 			if b then
 				local share = b.hp / b.maxHp
 				name.Text = b.name

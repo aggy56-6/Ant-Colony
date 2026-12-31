@@ -12,6 +12,8 @@ Pull requests 1 to 18 are merged into `research/mini-war`. **The game is live; t
 
 Pull request 17 brought the owner's new Robux prices and the **new interface** (see "Interface redesign" below). Not tried in Roblox itself yet.
 
+**Playtest of December 31, 2026** (six simulated children and teenagers; fixes on the same branch, `tests/integration/playtest.spec`): every dialog can be left; buildings are "removed", with Keep as the bright button; an empty Sell window leads to the goods; a boss says where it is and sends the army at a press; cards wait for each other; Amber and Sugar explain themselves; a boost stands in the sum of a sale and on the main screen; placing says what is in the way and More Land is picked from above; far too strong places ask once; a siege of a wild mound no longer drags on (a real bug); missing workers are named before a forager is bought; Learn says what and how much. **For the owner to decide**: what happens to land when a player leaves, collecting by hand, the "thumbs up" line of the group gift, Buy and Sell only leading to the stall. Seen in rendered pictures, not in Roblox itself.
+
 Pull request 16 answers the first live feedback (details in `ARCHITECTURE.md`):
 - **Goal**: new players said the game was fun but they did not know the goal. The tutorial says it first and last, the goal bar says what and why and pays by itself, Prestige is a main button with its progress, its window has one simple page.
 - **Screen**: four menus and "Help & More" (`UI/More`), at most two pills and one card on phones.

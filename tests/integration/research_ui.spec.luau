@@ -51,7 +51,8 @@ local function boot(options)
 	function w.press(text)
 		for _, d in w.windows:GetDescendants() do
 			if
-				(d:IsA("TextLabel") and d.Text:gsub("  %d+/%d+$", "") == (TABS[text] or text))
+				(text == "Learn" and d:IsA("TextLabel") and d.Text:find("^Learn .+ for %d")) -- what, and for how much
+				or (d:IsA("TextLabel") and d.Text:gsub("  %d+/%d+$", "") == (TABS[text] or text))
 				or (d:IsA("TextButton") and d.Name == text)
 			then
 				local button = if d:IsA("TextButton") then d else d:FindFirstAncestorWhichIsA("TextButton")

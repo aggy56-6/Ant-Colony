@@ -232,6 +232,15 @@ function Hud.mount(layer: Instance): Hud
 				local size = if i == 1 then (if compact then 34 else 40) else (if compact then 27 else 30)
 				local wide = label.Position.X.Offset + TextFit.width(label.Text, size) / TextFit.WIDE + 38
 				wide = math.ceil(wide / 12) * 12 -- in steps, so a rolling number does not make the other tremble
+				-- what tells about it ends where the + begins, and a finger needs its room to the left then
+				local plus = row:FindFirstChild("Plus") :: any
+				local about = row:FindFirstChild("About") :: GuiObject
+				local right = if plus then plus.Position.X.Offset - plus.Size.X.Offset / 2 else wide - 12
+				local area = (if compact then View.touch else 48) / slim.Scale
+				local long = math.max(right, area)
+				about.Position = UDim2.new(0, right - long, 0.5, 0)
+				about.Size = UDim2.fromOffset(long, area)
+				x += if i == 1 then 0 else math.max(0, long - right - 12)
 				row.Position = UDim2.fromOffset(x, 0)
 				row.Size = UDim2.new(0, wide, 1, 0)
 				x += wide
@@ -437,7 +446,7 @@ function Hud.mount(layer: Instance): Hud
 	local goalTall = if compact then 42 else 46 -- the line itself; the reason stands under it
 	local under = if upright then BESIDE else CEILING + measures.goal + 3
 	local messageSize = if compact then 23 else 25
-	local messageWide = if upright then 420 elseif compact then 560 else 620
+	local messageWide = if upright then 420 elseif compact then 580 else 620
 	local message = Ui.fit("", messageSize, {
 		Name = "Message",
 		BackgroundColor3 = Theme.ink,
@@ -1270,12 +1279,12 @@ function Hud.mount(layer: Instance): Hud
 		if Walkthroughs.current(me()) == Walkthroughs.byId.night then
 			claim(nightChip) -- the lesson points at it
 		else
-			claim(if shieldChip then shieldChip.button else nil)
-			claim(if event.id then eventChip else nil)
 			for _, boost in Shop.boosts do
 				local c = boostChips[boost.key]
-				claim(if c then c.button else nil)
+				claim(if c then c.button else nil) -- minutes, and they change every sum
 			end
+			claim(if shieldChip then shieldChip.button else nil)
+			claim(if event.id then eventChip else nil)
 			claim(if spellChip then spellChip.button else nil)
 			claim(if gamesChip then gamesChip.button else nil)
 			claim(nightChip)

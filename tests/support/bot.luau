@@ -10,6 +10,7 @@ local WAR = {
 	"RaidService",
 	"SpoilsService",
 	"TerritoryService",
+	"LandService",
 	"ArmyService",
 	"EventService",
 	"BotService",
