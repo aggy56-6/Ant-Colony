@@ -513,13 +513,13 @@ Tips.list = {
 		code = "L",
 		icon = "flag",
 		text = {
-			mouse = "Your land goes free when you leave. Come back and get it again!",
-			touch = "Your land goes free when you leave. Come back and get it again!",
-			gamepad = "Your land goes free when you leave. Come back and get it again!",
+			mouse = "Land goes free when you leave. You can take it back later!",
+			touch = "Land goes free when you leave. You can take it back later!",
+			gamepad = "Land goes free when you leave. You can take it back later!",
 		},
 		learn = { "TakeLandBack" },
 		ready = function(me)
-			return me.derived.conquered > 0
+			return (me.derived.conquered or 0) > 0
 		end,
 	},
 	{
