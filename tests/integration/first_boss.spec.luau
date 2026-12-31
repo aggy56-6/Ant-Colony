@@ -70,12 +70,12 @@ return {
 			local sugar = me.data.sugar
 			local took = t.ok(g.fight(event, { me }), event .. " was too much")
 			t.ok(took > 90 and took < 720, `{event} took {took} s`)
-			t.ok(me.data.amber >= g.Config.bossRewards[1].amber + g.Config.firstBoss.amber)
+			t.ok(me.data.amber >= g.Config.bossShare.base + g.Config.firstBoss.amber)
 			t.ok(me.data.sugar >= sugar + g.Config.firstBoss.floor)
 			sugar = me.data.sugar
 			local amber = me.data.amber
 			t.ok(g.fight(event, { me }), "again")
-			t.ok(me.data.amber - amber <= g.Config.bossRewards[3].amber + 30, "the extra comes once")
+			t.ok(me.data.amber - amber <= g.Config.bossAmber(1, 100) + 30, "the extra comes once")
 			t.ok(me.data.sugar < sugar + g.Config.firstBoss.floor)
 			g.h:assertClean()
 		end
@@ -89,9 +89,65 @@ return {
 		g.h:advance(60)
 		t.ok(g.fight("mantis", { small, giant }))
 		t.ok((small.data.stats.bossDamage or 0) < g.Units.yardStrength() * 60 * 0.02, "very little of it")
-		t.eq(small.data.amber, g.Config.bossRewards[1].amber + g.Config.firstBoss.amber)
-		t.eq(giant.data.amber, g.Config.bossRewards[3].amber, "as ever")
+		local least = g.Config.bossShare.base + g.Config.firstBoss.amber
+		t.ok(small.data.amber >= least and small.data.amber <= least + 3, small.data.amber)
+		t.eq(giant.data.amber, 60, "as ever")
 		t.eq(idle.data.amber, 0)
+		g.h:assertClean()
+	end,
+
+	["the Amber follows the damage, nobody gets less than before, and a yard not much more"] = function(t)
+		local Events = boot(1).Config
+		local function before(share)
+			return if share >= 0.35 then 60 elseif share >= 0.15 then 30 else 15
+		end
+		local last = 0
+		for i = 0, 100 do
+			local amber = Events.bossAmber(i / 100, 60)
+			t.ok(amber >= before(i / 100) and amber >= last, `{i}%: {amber}`)
+			last = amber
+		end
+		t.eq(last, 60)
+		for _, n in { 1, 2, 3, 4, 5, 6 } do
+			local all = n * Events.bossAmber(1 / n, 60)
+			print(`  {n} equal armies: {all} Amber, was {n * before(1 / n)}`)
+			t.ok(all <= 220)
+		end
+		t.eq(Events.bossAmber(0.03, 4.9), 0, "a token hit")
+		t.eq(Events.bossAmber(0.001, 5), 15, "a small army")
+	end,
+
+	["a token hit earns nothing, hiding barracks does not help, and everyone sees their share"] = function(t)
+		local g = boot(7)
+		local me, p = g.join(1, 1e5, GIANT)
+		local other = g.join(2, 1e5, GIANT)
+		g.join(3, 1e5, GIANT)
+		me.data.stats.boss, other.data.stats.boss = 1, 1
+		g.h:advance(60)
+		g.Events.begin("mantis")
+		local boss
+		for _, u in g.Units.sim.units do
+			boss = if u.def.id == "boss_mantis" then u else boss
+		end
+		local own = g.Units.fierceness(me)
+		boss.credit[me.id] = own * 4
+		boss.credit[other.id] = boss.maxHp * 0.2
+		g.h:advance(1)
+		t.eq(me.data.derived.bossShare.amber, 0, "not enough yet")
+		t.eq(other.data.derived.bossShare, { share = 0.2, amber = 41 })
+		for uid in me.data.buildings do -- a smaller army from now on
+			g.h:request(p, "PickUp", uid)
+		end
+		g.h:advance(1)
+		boss.credit[me.id] += 1
+		local amber, wins = me.data.amber, me.data.stats.boss
+		local his = other.data.amber
+		g.Units.sim:remove(boss)
+		g.h:advance(1)
+		t.eq(me.data.amber, amber)
+		t.eq(me.data.stats.boss, wins, "no win either")
+		t.eq(other.data.amber, his + 41)
+		t.eq(other.data.derived.bossShare, nil, "over")
 		g.h:assertClean()
 	end,
 

@@ -106,6 +106,8 @@ return {
 		DonateToSupercolony = { args = { T.int(1, 1e15) }, rate = 3 },
 		BuySupercolonyPerk = { args = { id, T.int(1, 10) }, rate = 2 }, -- perk id, level to buy
 		OpenSupercolonyChest = { args = {}, rate = 1 },
+		TakeGranary = { args = {}, rate = 1 }, -- the free one of the lesson about room, once
+		TakeLandBack = { args = { T.bool }, rate = 2 }, -- land held at the last visit: false = no thanks; result = how many places
 		ThrowCoin = { args = { T.oneOf({ "sugar", "amber" }) }, rate = 5 }, -- into the wishing well; result = the coins in it
 		-- misc
 		SetSetting = { args = { T.str(24), T.setting }, rate = 10 },
@@ -139,7 +141,7 @@ return {
 		-- "queenRoll" QueenService.Roll, "allyRequest" { from = user id, name }, "purchase" product key,
 		-- "drip" { uid, amber } from an Amber Seep, "prestige" { from, level }
 		-- "supercolonyInvite" { id, name, tag, from = colony name }
-		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "beaten" { territory }: nearly all who attacked that wild place fell, once per attack, "bossDefeated" { unit, share, amber, sugar = for the first one }, "rivalBeaten" { name, sugar, amber, building },
+		-- War effects: "captured" { territory }, "reinforcements" { territory, x, z, left = waves still to come, count = soldiers, unit = the strongest of them, elite }, "beaten" { territory }: nearly all who attacked that wild place fell, once per attack, "bossDefeated" { unit, share, amber, first, sugar = more Amber and Sugar for the first one }, "rivalBeaten" { name, sugar, amber, building },
 		-- "rainOver" { tokens, amber, bonus, total, goal, top = { Types.RainRow } } when the Amber Rain ends
 		-- "thornShots" { { slot, uid, target = unit nid } } from Thorn Towers
 		-- "spell" { queen, x, z, homeX, homeZ, by = plot slot }: it lands Config/Spells.DELAY seconds later, for everyone to see

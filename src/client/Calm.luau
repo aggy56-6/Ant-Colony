@@ -16,6 +16,7 @@ local Calm = {
 	beaten = false, -- the army just lost at a wild place, and there is a card about it to come
 	asking = false, -- that card is up
 	offering = false, -- a card about a pass is up, where tips would be
+	land = false, -- the card about land to take back is still to come; news of games and gifts can wait for it
 	away = false, -- a film or a minigame is on
 }
 local mode: string?, selected: string? = nil, nil

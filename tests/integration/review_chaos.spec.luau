@@ -398,6 +398,12 @@ local function run(t, minutes, seed)
 				request(i, "GiveUpTerritory", if #held > 0 and chance(0.8) then pick(held) else pick(TARGETS))
 			end
 		end,
+		TakeLandBack = function(i)
+			request(i, "TakeLandBack", chance(0.8))
+		end,
+		TakeGranary = function(i)
+			request(i, "TakeGranary")
+		end,
 		SendArmy = function(i)
 			request(
 				i,
@@ -746,6 +752,13 @@ local function run(t, minutes, seed)
 			local c = Colonies.resident(id)
 			t.ok(n <= c.data.derived.conquerCap, `colony {id} holds {n}`)
 			t.eq(c.data.derived.conquered, n, "conquered count")
+			if not c.wild then
+				for place in c.data.landBack.held do
+					t.eq(World.root.territories[place].owner, id, `{place} is remembered as theirs`)
+					n -= 1
+				end
+				t.eq(n, 0, "every place they hold is remembered")
+			end
 		end
 		for a, set in World.root.allies do
 			for b in set do

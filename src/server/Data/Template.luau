@@ -94,6 +94,7 @@ function Template.new(now: number, furnished: boolean?): Types.Profile
 		kept = {},
 		dug = {},
 		everBuilt = {},
+		landBack = { slot = "", held = {}, offer = {}, most = 0, leftAt = 0, nextAt = 0 },
 		protection = Game.PROTECTION.SECONDS,
 	}
 end
@@ -148,6 +149,7 @@ local RECORDS = {
 	"member",
 	"groupGift",
 	"well",
+	"landBack",
 }
 
 -- Upgrades old saves and fills in keys added since they were written. Errors on a save from a newer version: writing it

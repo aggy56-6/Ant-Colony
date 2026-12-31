@@ -27,12 +27,14 @@ local GroupGift = require(Client.World.GroupGift)
 local Actions = require(UI.Actions)
 local Ascend = require(UI.Ascend)
 local AllyRequests = require(UI.AllyRequests)
+local BossFight = require(UI.BossFight)
 local BuildingPanel = require(UI.BuildingPanel)
 local Chat = require(UI.Chat)
 local Facts = require(UI.Facts)
 local GiftClock = require(UI.GiftClock)
 local GroupCard = require(UI.GroupCard)
 local Hud = require(UI.Hud)
+local LandBack = require(UI.LandBack)
 local Loot = require(UI.Loot)
 local Model3D = require(UI.Model3D)
 local Motion = require(UI.Motion)
@@ -338,6 +340,9 @@ local handlers: { [string]: (any) -> () } = {
 	supercolonyInvite = SupercolonyInvites.add,
 	bossDefeated = function(data)
 		local got: { Popups.Reward } = { { icon = "amber", text = `+{data.amber}` } }
+		if data.first then
+			table.insert(got, { icon = "amber", text = `+{data.first} first win` })
+		end
 		if data.sugar then
 			table.insert(got, { icon = "sugar", text = `+{Format.short(data.sugar)}` })
 		end
@@ -346,9 +351,7 @@ local handlers: { [string]: (any) -> () } = {
 				layers.Overlay,
 				"Boss down!",
 				"queens",
-				if data.share < 0.01
-					then `{Units.byId[data.unit].name} fell. You helped!`
-					else `{Units.byId[data.unit].name} fell. You dealt {Facts.pct(data.share)}.`,
+				`You dealt {BossFight.share(data.share)}. The more you deal, the more Amber!`,
 				got
 			)
 		end)
@@ -526,6 +529,9 @@ function UIController.Start()
 				GroupGift.open(true)
 			end)
 		end
+	end)
+	Bridge.landBack:Connect(function(closed: () -> ())
+		LandBack.open(layers.Overlay, closed)
 	end)
 	Bridge.playGift:Connect(function(index: number, haul: any)
 		local following: number? = nil -- the claim itself may not have arrived in the state yet

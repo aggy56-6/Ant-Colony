@@ -174,7 +174,7 @@ local function syncZone(state: State)
 	end
 end
 
-local function setOwner(state: State, owner: string?)
+local function setOwner(state: State, owner: string?, back: boolean?)
 	local old = state.pub.owner
 	if old == owner then
 		return
@@ -191,7 +191,7 @@ local function setOwner(state: State, owner: string?)
 			refreshBonuses(colony)
 		end
 	end
-	Bus.territoryChanged:Fire(state.def.id, owner, old)
+	Bus.territoryChanged:Fire(state.def.id, owner, old, back)
 end
 
 -- A smaller cap applies at once, or a queen could be crowned just long enough to grab land. The poorest land goes first.
@@ -262,6 +262,53 @@ function TerritoryService.giveUp(colony: Colony, id: string): (boolean, string?)
 	end
 	if attacker and attacker ~= host then
 		attacker:toast("good", `{colony.displayName} gave up {state.def.name}. Raise your flag!`)
+	end
+	return true
+end
+
+-- Why this colony can't simply raise its flag again over land it held before it left: "yours", "taken" and by whom, "home",
+-- "fight", "boss", "new", "left"; nil when nobody owns the place and nobody is after it. See Types.LandOffer.
+function TerritoryService.unfree(colony: Colony, id: string): (string?, string?)
+	local state = states[id]
+	local owner, safe = state.pub.owner, state.zone.safeFor
+	if owner == colony.id then
+		return "yours"
+	elseif state.def.kind == "Home" then
+		return "home" -- it has somebody living in it, who holds it without a flag
+	elseif owner then
+		return "taken", nameOf(owner)
+	elseif state.suspended then
+		return "boss"
+	elseif safe and safe ~= colony.id then
+		return "new"
+	elseif state.left[colony.id] then
+		return "left"
+	elseif state.pub.capturer then
+		return "fight"
+	end
+	for _, u in sim.units do
+		if u.alive and u.player and u.zone == state.zone and not sim:friendly(colony.id, u.owner) then
+			return "fight"
+		end
+	end
+	return nil
+end
+
+-- Raises the flag of a returning holder at once. No fight, so no "captured", no metric and nothing for anybody to win.
+function TerritoryService.takeBack(colony: Colony, id: string): boolean
+	local state = states[id]
+	if
+		TerritoryService.unfree(colony, id)
+		or TerritoryService.countHeld(colony.id) >= math.floor(colony:stat("conquer.cap"))
+	then
+		return false
+	end
+	state.from, state.gift = nil, nil
+	table.clear(state.fallen)
+	setOwner(state, colony.id, true)
+	put(state, "progress", 1)
+	for u in table.clone(state.guards) do
+		sim:remove(u)
 	end
 	return true
 end
@@ -1109,10 +1156,14 @@ function TerritoryService.Init()
 	end)
 	Bus.vacating:Connect(function(colony: Colony)
 		peaks[colony.id] = nil -- whoever starts over is as strong as what they start with
+		local freed: { [string]: boolean } = {}
 		for _, state in list do
 			state.army[colony.id] = nil
 			local pub = state.pub
 			local own = state.def.homeSlot ~= nil and tostring(state.def.homeSlot) == colony.slot
+			if pub.owner == colony.id then
+				freed[state.def.id] = pub.capturer == nil
+			end
 			if pub.owner == colony.id or (own and state.def.kind == "Home") then
 				TerritoryService.release(state.def.id)
 			elseif pub.capturer == colony.id then
@@ -1135,6 +1186,7 @@ function TerritoryService.Init()
 				state.zone.owner = pub.owner
 			end
 		end
+		Bus.landFreed:Fire(colony, freed)
 	end)
 end
 

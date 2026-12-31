@@ -447,7 +447,7 @@ local function wipeOut(bot: Bot, winner: Colony)
 end
 
 -- A flag comes down before the next one goes up, so the loser is remembered in between.
-local function onTerritoryChanged(id: string, owner: string?, old: string?)
+local function onTerritoryChanged(id: string, owner: string?, old: string?, back: boolean?)
 	if old then
 		local loser = ColonyService.resident(old)
 		if loser and loser.wild and not owner then
@@ -461,6 +461,9 @@ local function onTerritoryChanged(id: string, owner: string?, old: string?)
 	local def = Territories.byId[id]
 	local lost = lostBy[id]
 	lostBy[id] = nil
+	if back then
+		return
+	end
 	local host = if def.kind == "Home" then ColonyService.bySlot(tostring(def.homeSlot)) else nil
 	if host then
 		if host.wild then

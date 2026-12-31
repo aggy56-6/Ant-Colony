@@ -509,6 +509,20 @@ Tips.list = {
 		mark = "menu:shop",
 	},
 	{
+		id = "land_free",
+		code = "L",
+		icon = "flag",
+		text = {
+			mouse = "Land goes free when you leave. You can take it back later!",
+			touch = "Land goes free when you leave. You can take it back later!",
+			gamepad = "Land goes free when you leave. You can take it back later!",
+		},
+		learn = { "TakeLandBack" },
+		ready = function(me)
+			return (me.derived.conquered or 0) > 0
+		end,
+	},
+	{
 		id = "trophies",
 		code = "A",
 		icon = "trophy",

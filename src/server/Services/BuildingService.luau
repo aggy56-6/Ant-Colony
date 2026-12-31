@@ -8,12 +8,14 @@ local Buildings = require(Shared.Config.Buildings)
 local Game = require(Shared.Config.Game)
 local Materials = require(Shared.Config.Materials)
 local PrestigeConfig = require(Shared.Config.Prestige)
+local Walkthroughs = require(Shared.Config.Walkthroughs)
 local Grid = require(Shared.Logic.Grid)
 local Digging = require(Shared.Logic.Digging)
 local Economy = require(Shared.Logic.Economy)
 local Permanent = require(Shared.Logic.Permanent)
 local Prestige = require(Shared.Logic.Prestige)
 local Production = require(Shared.Logic.Production)
+local Protection = require(Shared.Logic.Protection)
 local Clock = require(Shared.Util.Clock)
 local Bus = require(Server.Bus)
 local World = require(Server.World)
@@ -787,6 +789,19 @@ function BuildingService.Start()
 		colony:give("sugar", sugar)
 		colony:give("amber", amber)
 		return true, { sugar = sugar, amber = amber }
+	end)
+	-- The lesson about room comes with a Granary. It was dug already, so what it does is to be seen at once.
+	ColonyService.handle("TakeGranary", function(colony)
+		local data = colony.data
+		if Protection.learning(data) then
+			return false, "Finish your first lesson first"
+		elseif not Walkthroughs.freeGranary(data) or Economy.placed(data, "granary") > 0 then
+			return false, "You already had your free Granary"
+		end
+		colony:set({ "claims", "granary" }, true)
+		BuildingService.addItem(colony, "granary", 1, true)
+		colony:set({ "dug", "granary" }, (data.dug.granary or 0) + 1)
+		return true
 	end)
 	ColonyService.handle("SellItem", function(colony, id, count)
 		local def = Buildings.byId[id]
