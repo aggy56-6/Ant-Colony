@@ -232,14 +232,15 @@ function Hud.mount(layer: Instance): Hud
 				local size = if i == 1 then (if compact then 34 else 40) else (if compact then 27 else 30)
 				local wide = label.Position.X.Offset + TextFit.width(label.Text, size) / TextFit.WIDE + 38
 				wide = math.ceil(wide / 12) * 12 -- in steps, so a rolling number does not make the other tremble
+				-- what tells about it ends where the + begins, and a finger needs its room to the left then
 				local plus = row:FindFirstChild("Plus") :: any
 				local about = row:FindFirstChild("About") :: GuiObject
-				about.Size = UDim2.new(
-					0,
-					if plus then plus.Position.X.Offset - plus.Size.X.Offset / 2 else wide - 12,
-					0,
-					about.Size.Y.Offset
-				)
+				local right = if plus then plus.Position.X.Offset - plus.Size.X.Offset / 2 else wide - 12
+				local area = (if compact then View.touch else 48) / slim.Scale
+				local long = math.max(right, area)
+				about.Position = UDim2.new(0, right - long, 0.5, 0)
+				about.Size = UDim2.fromOffset(long, area)
+				x += if i == 1 then 0 else math.max(0, long - right - 12)
 				row.Position = UDim2.fromOffset(x, 0)
 				row.Size = UDim2.new(0, wide, 1, 0)
 				x += wide
@@ -445,7 +446,7 @@ function Hud.mount(layer: Instance): Hud
 	local goalTall = if compact then 42 else 46 -- the line itself; the reason stands under it
 	local under = if upright then BESIDE else CEILING + measures.goal + 3
 	local messageSize = if compact then 23 else 25
-	local messageWide = if upright then 420 elseif compact then 560 else 620
+	local messageWide = if upright then 420 elseif compact then 580 else 620
 	local message = Ui.fit("", messageSize, {
 		Name = "Message",
 		BackgroundColor3 = Theme.ink,

@@ -378,15 +378,17 @@ return {
 	film("all_questions", function()
 		return {
 			{
-				"Sell it?",
-				"Golden Honeypot Vault is permanent! Sell it for 999.9Qa Sugar and it won't come back.",
-				"Sell",
+				"Remove building?",
+				"Golden Honeypot Vault is permanent! You lose it for good and get only 999.9Qa Sugar.",
+				"Remove",
+				tone = "berry",
 				picture = true,
 			},
 			{
-				"Sell it?",
-				"999 x Golden Honeypot Vault, and one is permanent! Sell for 999.9Qa Sugar? They won't come back.",
-				"Sell",
+				"Remove buildings?",
+				"999 x Golden Honeypot Vault, and one is permanent! You lose them for good and get only 999.9Qa Sugar.",
+				"Remove",
+				tone = "berry",
 				picture = true,
 				check = "Don't ask again for 30 minutes",
 			},
@@ -412,6 +414,29 @@ return {
 				"Other players can attack you at once, and you can't get it back.",
 				"Give it up",
 			},
+			{
+				"Not enough workers!",
+				"Golden Honeypot Vault needs workers, and you have 9999 too few. It would take them from your other foragers. Build a chamber first!",
+				"Get a chamber",
+				no = "Place anyway",
+			},
+			{
+				"No room left!",
+				"Your land has no free spot for Golden Honeypot Vault. Buy more land, or stash something you don't need.",
+				"More Land",
+			},
+			{
+				"Too strong for you!",
+				"Your power is 99.9Qa, Hollow Acorn Camp has 999.9Qa. Your ants will not win there yet.",
+				"Attack anyway",
+				no = "Stay home",
+				tone = "berry",
+			},
+			{
+				"The Old Mantis",
+				"It sits at The Picnic, in the middle of the yard. Get soldiers, then send them there. Everybody who helps wins Amber!",
+				"Get soldiers",
+			},
 			{ "Dig further?", "Claim this patch of ground for 999.9Qa Sugar?", "Claim it" },
 		}
 	end, function(w, q)
@@ -420,6 +445,8 @@ return {
 			icon = "stash",
 			text = q[2],
 			yes = q[3],
+			no = q.no,
+			tone = q.tone,
 			check = q.check,
 			picture = if q.picture then function() end else nil,
 			onYes = function() end,
