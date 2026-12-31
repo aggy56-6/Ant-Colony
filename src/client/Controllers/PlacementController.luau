@@ -77,7 +77,7 @@ local selected: string? = nil
 local presses: { [InputObject]: { at: number, position: Vector3 } } = {} -- fingers and mouse buttons that are down
 local lastScold = 0
 local armed: { uid: string, what: string, at: number }? = nil -- a first press of the sell or stash key
-local LAND_ROOM, LAND_TALL = 1.08, 0.72 -- around the land when some is for sale; the part of the height above the bar
+local LAND_ROOM, LAND_TALL = 1.08, 0.66 -- around the land when some is for sale; the part of the height above the bar
 local SURE = 3 -- seconds for the second press
 
 local function scold(reason: string)
@@ -649,14 +649,20 @@ startLand = function(backTo)
 		local at = plot * Vector3.new((x1 + x2) / 2 * side - Grid.HALF, 0, (z1 + z2) / 2 * side - Grid.HALF)
 		return at, Vector2.new((x2 - x1) * side, (z2 - z1) * side)
 	end
-	local function look()
+	local function look(glide: boolean?)
 		local camera = Workspace.CurrentCamera :: Camera
 		local at, size = middle()
 		local half = math.tan(math.rad(camera.FieldOfView) / 2)
 		local view = camera.ViewportSize
-		-- the bar at the lower edge takes a part of the height
-		local far = math.max(size.X / 2 / half * view.Y / math.max(1, view.X), size.Y / 2 / half / LAND_TALL)
-		CameraController.eagle(at, far * LAND_ROOM)
+		local far = LAND_ROOM
+			* math.max(size.X / 2 / half * view.Y / math.max(1, view.X), size.Y / 2 / half / LAND_TALL)
+		-- the bar is at the lower edge, which looks away from the gate: the land goes into what is free above it
+		at += plot:VectorToWorldSpace(Vector3.new(0, 0, (1 - LAND_TALL) * half * far))
+		if glide then
+			CameraController.glide(at)
+		else
+			CameraController.eagle(at, far)
+		end
 	end
 	local at = feet()
 	if at and (at - plot.Position).Magnitude > Grid.HALF * 1.6 then
@@ -712,7 +718,7 @@ startLand = function(backTo)
 	end
 	s.trove:add(State.observe("me.land", function()
 		refresh()
-		CameraController.glide((middle()))
+		look(true)
 	end))
 	s.trove:add(State.observe("me.derived.landMult", refresh))
 	s.trove:add(State.observe("me.sugar", function()

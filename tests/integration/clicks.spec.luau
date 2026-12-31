@@ -187,10 +187,12 @@ return {
 						pointer.press(at)
 					end
 				end
-				pointer.press(V2.new(3, 3)) -- nor does a slip beside it answer the question
 				t.ok(dialog.Parent, what .. " is still there")
-				t.ok(w.windows:FindFirstChild("Panel"), "and so is the window under it")
-				dialog.Parent:Destroy()
+				t.ok(dialog:FindFirstChild("Close", true), what .. " has an X")
+				pointer.press(V2.new(3, 3)) -- beside it: that leaves it, and nothing under it
+				w.h:advance(0.5)
+				t.eq(layer:FindFirstChild("Dialog", true), nil, what .. " can be left")
+				t.ok(w.windows:FindFirstChild("Panel"), "the window under it stays")
 			end
 			w.Bridge.ask:Fire({
 				title = "Sell it?",

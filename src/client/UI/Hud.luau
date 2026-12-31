@@ -232,6 +232,14 @@ function Hud.mount(layer: Instance): Hud
 				local size = if i == 1 then (if compact then 34 else 40) else (if compact then 27 else 30)
 				local wide = label.Position.X.Offset + TextFit.width(label.Text, size) / TextFit.WIDE + 38
 				wide = math.ceil(wide / 12) * 12 -- in steps, so a rolling number does not make the other tremble
+				local plus = row:FindFirstChild("Plus") :: any
+				local about = row:FindFirstChild("About") :: GuiObject
+				about.Size = UDim2.new(
+					0,
+					if plus then plus.Position.X.Offset - plus.Size.X.Offset / 2 else wide - 12,
+					0,
+					about.Size.Y.Offset
+				)
 				row.Position = UDim2.fromOffset(x, 0)
 				row.Size = UDim2.new(0, wide, 1, 0)
 				x += wide
@@ -1270,12 +1278,12 @@ function Hud.mount(layer: Instance): Hud
 		if Walkthroughs.current(me()) == Walkthroughs.byId.night then
 			claim(nightChip) -- the lesson points at it
 		else
-			claim(if shieldChip then shieldChip.button else nil)
-			claim(if event.id then eventChip else nil)
 			for _, boost in Shop.boosts do
 				local c = boostChips[boost.key]
-				claim(if c then c.button else nil)
+				claim(if c then c.button else nil) -- minutes, and they change every sum
 			end
+			claim(if shieldChip then shieldChip.button else nil)
+			claim(if event.id then eventChip else nil)
 			claim(if spellChip then spellChip.button else nil)
 			claim(if gamesChip then gamesChip.button else nil)
 			claim(nightChip)

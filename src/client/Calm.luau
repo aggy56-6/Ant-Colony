@@ -87,10 +87,10 @@ function Calm.trading(): boolean
 	return next(State.me.materials) ~= nil and Market.here()
 end
 
--- Whether a card in the middle of the screen may come by itself now: one at a time, and never over a window, over what
--- the player is building or over a lesson.
+-- Whether a card in the middle of the screen may come by itself now: one at a time, and never over a window or over what
+-- the player is building. A lesson goes on after it.
 function Calm.free(): boolean
-	return not Calm.away and not Calm.guided and mode == nil and not Calm.covered(true)
+	return not Calm.away and mode == nil and not Calm.covered(true)
 end
 
 -- `fight`: fighting is no reason to wait; `big`: nor are the small cards.

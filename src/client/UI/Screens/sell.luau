@@ -433,8 +433,10 @@ local function build(ctx: Window.Context)
 				-- the sum as it is paid: what the colony earns on top is in the price, a boost that runs out stands alone
 				local times = Facts.boosted(State.me, "sugar", Clock.now())
 				local each = Economy.saleValue(def.id, 1000, mult, State.me.derived.incomeMult) / 1000 / times
-				amount.Text =
-					`{carried.text} x {Format.short(each)}{if times > 1 then ` x{times} boost` else ""}`
+				local unit = if each < 10
+					then (string.format("%.2f", each):gsub("%.?0+$", ""))
+					else Format.short(each)
+				amount.Text = `{carried.text} x {unit}{if times > 1 then ` x{times} boost` else ""}`
 				amount.TextColor3 = if carried.level == "full" then Theme.bad else Theme.textDim
 				trend.Text = `{Format.percent(mult)} {if mult > 1.005
 					then "▲"
