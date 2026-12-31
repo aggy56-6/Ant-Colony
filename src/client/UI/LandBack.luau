@@ -164,7 +164,7 @@ function LandBack.open(layer: Instance, closed: (boolean, boolean?) -> ())
 					answered = true
 					shut()
 					if yes then
-						Bridge.sound:Fire("capture")
+						Bridge.sound:Fire("landback")
 						Bridge.toast:Fire(
 							"good",
 							if count == 1

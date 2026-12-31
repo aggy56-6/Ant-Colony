@@ -467,7 +467,8 @@ function Popups.rewards(
 	title: string,
 	icon: string,
 	intro: string,
-	items: { Reward }
+	items: { Reward },
+	sound: string? -- in place of the usual one
 ): () -> ()
 	local perRow = 4
 	local rows = math.clamp(math.ceil(#items / perRow), 1, 2)
@@ -495,7 +496,7 @@ function Popups.rewards(
 			close
 		)
 	)
-	Bridge.sound:Fire("reward")
+	Bridge.sound:Fire(sound or "reward")
 	return close
 end
 return Popups

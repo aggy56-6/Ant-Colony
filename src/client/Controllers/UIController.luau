@@ -352,7 +352,8 @@ local handlers: { [string]: (any) -> () } = {
 				"Boss down!",
 				"queens",
 				`You dealt {BossFight.share(data.share)}. The more you deal, the more Amber!`,
-				got
+				got,
+				"bossshare"
 			)
 		end)
 	end,

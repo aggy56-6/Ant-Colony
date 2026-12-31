@@ -4,7 +4,7 @@ The first eight were uploaded on 22 December 2026 and their ids are in `src/shar
 
 The eleven newer ones (`effects_more` and ten `music_` files) followed on 24 December 2026.
 
-`effects_new.ogg` followed on 25 December 2026, and `effects_tunnel.ogg` on 26 December, so every file is uploaded.
+`effects_new.ogg` followed on 25 December 2026, and `effects_tunnel.ogg` on 26 December, so every file up to then is uploaded. **`effects_land.ogg` (31 December 2026) still has to be**: until then an older sound plays instead.
 
 The game's music, ambience and effects go in `assets/audio`. Roblox only plays audio that has been uploaded to it, so each needs uploading once. While an id is 0, or Roblox does not load the file, another sound plays instead: an effect from a file that works, one of Roblox's own clips, or the day's music.
 
@@ -21,7 +21,7 @@ About 20 seconds after joining, the game writes one line in the Output (in the l
 
 1. Open [create.roblox.com](https://create.roblox.com) and go to **Creations > Development Items > Audio**. Use the same account or group that owns the game, so it is allowed to play them.
 2. Upload each file from `assets/audio`.
-3. Copy each asset id into `src/shared/Config/SoundIds.luau`, replacing the number beside the name of the file. `effects`, `effects_more` and `effects_new` hold every effect in the game.
+3. Copy each asset id into `src/shared/Config/SoundIds.luau`, replacing the number beside the name of the file. The files that begin with `effects` hold every effect in the game.
 4. If a sound stays silent in the game, open it on the same page, go to **Permissions**, and add the game.
 
 | File | Where it plays |
@@ -33,6 +33,7 @@ About 20 seconds after joining, the game writes one line in the Output (in the l
 | `effects_more.ogg` | The Ant Games, the prize wheel, falling Amber, big raids, lessons, wild colonies getting stronger |
 | `effects_new.ogg` | The Amber Rain, footsteps, stars and the end of a game, the wheel's push and stop, big news, spells, prestige and its film, queen eggs |
 | `effects_tunnel.ogg` | Tunnel Dash: the digging, and the mole close behind |
+| `effects_land.ogg` | Land given back, the free Granary and a Granary put down, Amber from a boss |
 | `music_race.ogg`, `music_catch.ogg`, `music_dash.ogg`, `music_trial.ogg` | Ant Race, Leaf Catch, Tunnel Dash, Last Ant Standing |
 | `music_amber.ogg` | Amber Rain |
 | `music_digging.ogg`, `music_lucky.ogg`, `music_sugar.ogg` | Digging Day, Lucky Shop, Sugar Rush |

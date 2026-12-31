@@ -401,6 +401,9 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		}
 		table.insert(pending, entry)
 		Bridge.sound:Fire("place")
+		if def.id == "granary" then
+			Bridge.sound:Fire("granary")
+		end
 		task.delay(PLACE_TIMEOUT, settle, entry)
 		task.spawn(function()
 			local ok, reason = Net.request("Place", entry.id, entry.x, entry.z, entry.rot)

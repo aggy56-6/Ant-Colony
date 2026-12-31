@@ -273,7 +273,11 @@ local function run(walk: Walk, opening: Opening)
 						end
 						if s.send then
 							Actions.send(nil, function()
-								Bridge.sound:Fire(if s.done then "reward" else "travel")
+								if s.done then
+									Bridge.sound:Fire("granary") -- the only thing a lesson gives
+								else
+									Bridge.sound:Fire("travel")
+								end
 							end, table.unpack(s.send))
 						end
 					end
