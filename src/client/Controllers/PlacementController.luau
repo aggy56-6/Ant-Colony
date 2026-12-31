@@ -17,6 +17,7 @@ local Economy = require(Shared.Logic.Economy)
 local Digging = require(Shared.Logic.Digging)
 local Grid = require(Shared.Logic.Grid)
 local Production = require(Shared.Logic.Production)
+local Format = require(Shared.Util.Format)
 local Net = require(Shared.Net)
 local Clock = require(Shared.Util.Clock)
 local Trove = require(Shared.Util.Trove)
@@ -34,6 +35,7 @@ local Reach = require(Client.World.Reach)
 local Stores = require(Client.World.Stores)
 local Tags = require(Client.World.Tags)
 local View = require(Client.UI.View)
+local Crew = require(Client.UI.Crew)
 local Facts = require(Client.UI.Facts)
 local Tap = require(Client.UI.Tap)
 local Selling = require(Client.UI.Selling)
@@ -75,6 +77,7 @@ local selected: string? = nil
 local presses: { [InputObject]: { at: number, position: Vector3 } } = {} -- fingers and mouse buttons that are down
 local lastScold = 0
 local armed: { uid: string, what: string, at: number }? = nil -- a first press of the sell or stash key
+local LAND_ROOM, LAND_TALL = 1.08, 0.72 -- around the land when some is for sale; the part of the height above the bar
 local SURE = 3 -- seconds for the second press
 
 local function scold(reason: string)
@@ -103,7 +106,11 @@ local function moreLand(): string
 		else "Tap More Land"
 	return `{button} to buy more!`
 end
-local function explain(reason: string): string
+-- `other`: the name of what stands there.
+local function explain(reason: string, other: string?): string
+	if other then
+		return `{other} is in the way. Try another spot!`
+	end
 	return if reason == "Outside your land" then `That's outside your land. {moreLand()}` else reason
 end
 
@@ -236,7 +243,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		return `{def.name}  x{left}`
 	end
 
-	local function problem(): string?
+	local function problem(): (string?, string?)
 		if not uid then
 			if def.limit and Economy.placed(State.me, def.id) + pendingCount(def.id) >= def.limit then
 				return `Only {def.limit} allowed`
@@ -247,6 +254,35 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		return Grid.blocked(Buildings.byId, State.me.land, occupied(), def, x, z, rot, uid)
 	end
 
+	local function inTheWay(uid2: string?): string?
+		local other = if uid2 then occupied()[uid2] else nil
+		return if other then Buildings.get(other.id).name else nil
+	end
+	-- Not one free place on all the land, whichever way it is turned.
+	local function full(): boolean
+		for turn = 0, 1 do
+			local w, d = Grid.footprint(def, turn)
+			local cx, cz = (TILES - w) // 2, (TILES - d) // 2
+			if Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, cx, cz, turn, TILES) then
+				return false
+			end
+		end
+		return true
+	end
+	local function offerLand()
+		Bridge.sound:Fire("error")
+		Bridge.ask:Fire({
+			title = "No room left!",
+			icon = "land",
+			text = `Your land has no free spot for {def.name}. Buy more land, or stash something you don't need.`,
+			yes = "More Land",
+			no = "Not now",
+			onYes = function()
+				startLand(if uid then nil else def.id)
+			end,
+		})
+	end
+	local said = ""
 	local function draw()
 		local key = `{x},{z},{rot}`
 		if key ~= drawn then
@@ -255,6 +291,16 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 				return not covered[tx * TILES + tz] and Grid.onLand(State.me.land, tx, tz, 1, 1)
 			end, problem() == nil)
 			outlinedAt = -math.huge
+			local reason, there = problem()
+			local name = inTheWay(there)
+			local text = if name
+				then `{def.name}: {name} is in the way`
+				elseif reason == "Outside your land" then `{def.name}: not your land`
+				else title()
+			if text ~= said then
+				said = text
+				ContextBar.setTitle("mode", text)
+			end
 		end
 	end
 	local function recheck()
@@ -270,8 +316,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 				end
 			end
 		end
-		drawn = ""
-		ContextBar.setTitle("mode", title())
+		drawn, said = "", ""
 	end
 
 	local function set(nx: number, nz: number)
@@ -318,8 +363,12 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		set(Grid.tileAt(def, rot, start))
 		local nx, nz = Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, x, z, rot)
 		if not nx or not nz then
-			if (ground and (plot:PointToObjectSpace(ground)).Magnitude < Grid.HALF * 1.5) or not ground then
-				Bridge.toast:Fire("info", `No room for it here. {moreLand()}`)
+			if full() then
+				offerLand()
+			elseif
+				(ground and (plot:PointToObjectSpace(ground)).Magnitude < Grid.HALF * 1.5) or not ground
+			then
+				Bridge.toast:Fire("info", "No room for it here. Try another part of your land!")
 			end
 		elseif novice or Pointer.kind() == "touch" then -- nothing follows the finger yet, so begin somewhere it can be placed
 			x, z = nx, nz
@@ -413,13 +462,21 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		elseif novice and problem() then
 			snap()
 		end
-		local reason = problem()
-		if reason then
-			scold(explain(reason))
+		local reason, there = problem()
+		if reason and there and full() then
+			offerLand()
+		elseif reason then
+			scold(explain(reason, inTheWay(there)))
 		elseif uid then
 			sendMove(uid)
-		else
+		elseif novice then
 			sendPlace()
+		else
+			Crew.ask(def, 1, "Place anyway", function()
+				if session == s and not problem() then
+					sendPlace()
+				end
+			end)
 		end
 	end
 	s.confirm = confirm
@@ -578,12 +635,49 @@ startLand = function(backTo)
 	end
 	local plot = frame :: CFrame
 	local s = enter("land")
+	-- From above, so that every patch for sale is in view, on a tall phone too, with nothing of the screen over it.
+	local function middle(): (Vector3, Vector2)
+		local x1, z1, x2, z2 = Grid.CHUNKS, Grid.CHUNKS, 0, 0
+		for key in State.me.land do
+			local parts = string.split(key, ",")
+			local cx, cz = tonumber(parts[1]) :: number, tonumber(parts[2]) :: number
+			x1, z1, x2, z2 = math.min(x1, cx), math.min(z1, cz), math.max(x2, cx + 1), math.max(z2, cz + 1)
+		end
+		x1, z1 = math.max(0, x1 - 1), math.max(0, z1 - 1)
+		x2, z2 = math.min(Grid.CHUNKS, x2 + 1), math.min(Grid.CHUNKS, z2 + 1)
+		local side = Game.CHUNK_TILES * Game.TILE
+		local at = plot * Vector3.new((x1 + x2) / 2 * side - Grid.HALF, 0, (z1 + z2) / 2 * side - Grid.HALF)
+		return at, Vector2.new((x2 - x1) * side, (z2 - z1) * side)
+	end
+	local function look()
+		local camera = Workspace.CurrentCamera :: Camera
+		local at, size = middle()
+		local half = math.tan(math.rad(camera.FieldOfView) / 2)
+		local view = camera.ViewportSize
+		-- the bar at the lower edge takes a part of the height
+		local far = math.max(size.X / 2 / half * view.Y / math.max(1, view.X), size.Y / 2 / half / LAND_TALL)
+		CameraController.eagle(at, far * LAND_ROOM)
+	end
 	local at = feet()
 	if at and (at - plot.Position).Magnitude > Grid.HALF * 1.6 then
 		task.spawn(function() -- the soil for sale is at home
-			Net.request("Teleport", "home")
+			if not Net.request("Teleport", "home") and session == s then
+				look()
+			end
 		end)
+		s.trove:add(Bridge.arrived:Connect(function()
+			task.defer(function()
+				if session == s then
+					look()
+				end
+			end)
+		end))
+	else
+		look()
 	end
+	s.trove:add(function()
+		CameraController.eagle(nil)
+	end)
 	local function done()
 		exit()
 		if backTo and (State.me.inventory[backTo] or 0) - pendingCount(backTo) > 0 then
@@ -609,8 +703,17 @@ startLand = function(backTo)
 	local function refresh()
 		affordable = State.me.sugar >= price()
 		plates.refresh(State.me.land, price(), State.me.sugar)
+		ContextBar.setTitle(
+			"mode",
+			if affordable
+				then `Tap a green patch to buy it. You have {Format.short(State.me.sugar)} Sugar`
+				else `Land costs {Format.short(price())} Sugar. You have {Format.short(State.me.sugar)}`
+		)
 	end
-	s.trove:add(State.observe("me.land", refresh))
+	s.trove:add(State.observe("me.land", function()
+		refresh()
+		CameraController.glide((middle()))
+	end))
 	s.trove:add(State.observe("me.derived.landMult", refresh))
 	s.trove:add(State.observe("me.sugar", function()
 		if (State.me.sugar >= price()) ~= affordable then
@@ -633,7 +736,8 @@ startLand = function(backTo)
 	end
 	ContextBar.show("mode", "Pick a green patch to buy more land", {
 		{ text = "Done", key = "Q", pad = "B", tone = "berry", run = done },
-	})
+	}, true)
+	refresh()
 end
 
 ---------------------------------------------------------------- picking

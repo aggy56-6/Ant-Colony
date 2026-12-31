@@ -376,6 +376,7 @@ export type Question = {
 	picture: ((Ui.Props) -> ())?, -- draws what it is about beside the words
 	check: string?, -- a box to tick; `onYes` is told whether it was
 	onYes: (boolean) -> (),
+	onNo: (() -> ())?, -- the other button does something too, more than the X
 }
 local PICTURE = 150
 local asking: (() -> ())? = nil -- closes the question that is open; there is one at a time
@@ -418,7 +419,12 @@ function Popups.confirm(layer: Instance, q: Question): () -> ()
 		q.no or "Cancel",
 		if loses then "print" else "paper",
 		{ LayoutOrder = if loses then 3 else 1, Size = size, Parent = footer },
-		close
+		function()
+			close()
+			if q.onNo then
+				q.onNo()
+			end
+		end
 	)
 	local yes = Ui.button(
 		q.yes,
@@ -429,7 +435,7 @@ function Popups.confirm(layer: Instance, q: Question): () -> ()
 			q.onYes(ticked)
 		end
 	)
-	Popups.selectOnGamepad(if q.no or loses then no else yes)
+	Popups.selectOnGamepad(if q.onNo then yes elseif q.no or loses then no else yes)
 	return close
 end
 

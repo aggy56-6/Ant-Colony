@@ -291,7 +291,9 @@ local function build(ctx: Window.Context)
 	}, 22)
 	ctx.tick(function()
 		local stash = Facts.stash(State.me)
-		held.label.Text = if stash.level == "ok" then `Stash: {stash.text}` else stash.text
+		local boost = Facts.boostLine(State.me, "sugar", Clock.now())
+		held.label.Text = (if stash.level == "ok" then `Stash: {stash.text}` else stash.text)
+			.. (if boost then "  " .. boost else "")
 		held.color(if stash.level == "full" then Theme.tones.berry.lip else Theme.tones.bark.lip)
 		held.fill(stash.share, Theme.level[stash.level])
 	end)
@@ -428,7 +430,11 @@ local function build(ctx: Window.Context)
 				local have = State.me.materials[def.id] or 0
 				local carried = Facts.carried(State.me, def.id)
 				fill.Size = UDim2.fromScale(carried.share, 1)
-				amount.Text = `{carried.text} x {Format.short(def.price * mult)}`
+				-- the sum as it is paid: what the colony earns on top is in the price, a boost that runs out stands alone
+				local times = Facts.boosted(State.me, "sugar", Clock.now())
+				local each = Economy.saleValue(def.id, 1000, mult, State.me.derived.incomeMult) / 1000 / times
+				amount.Text =
+					`{carried.text} x {Format.short(each)}{if times > 1 then ` x{times} boost` else ""}`
 				amount.TextColor3 = if carried.level == "full" then Theme.bad else Theme.textDim
 				trend.Text = `{Format.percent(mult)} {if mult > 1.005
 					then "▲"
