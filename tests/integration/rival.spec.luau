@@ -257,6 +257,38 @@ return {
 		h:assertClean()
 	end,
 
+	["driven out of a wild mound, the army comes home instead of marching on the stronger colony by itself"] = function(
+		t
+	)
+		local g = boot()
+		local me, p = g.join(1, 600, { "soldier_den" })
+		g.reach(me)
+		g.h:advance(120, 0.25)
+		local slot = t.ok(g.rival(me)).slot
+		local home = "home_" .. slot
+		local said = {}
+		local toast = me.toast
+		me.toast = function(self, kind, text)
+			table.insert(said, text)
+			toast(self, kind, text)
+		end
+		assert(g.h:request(p, "SendArmy", "1", home))
+		-- it was taken; now those who live there come back at the few who hold it
+		g.World.set({ "territories", home, "owner" }, me.id)
+		g.World.set({ "territories", home, "progress" }, 1)
+		g.Units.sim.zones[home].owner = me.id
+		for _ = 1, 600 do
+			g.h:advance(1, 0.25)
+			if g.World.root.territories[home].owner == nil then
+				break
+			end
+		end
+		t.eq(g.World.root.territories[home].owner, nil, "won back")
+		t.eq(me.data.armies["1"].target, nil)
+		t.ok(table.concat(said, "/"):find("took their mound back. Your army comes home!", 1, true))
+		g.h:assertClean()
+	end,
+
 	["a full server has no rival, and the goal is stepped over"] = function(t)
 		local g = boot()
 		local people = {}

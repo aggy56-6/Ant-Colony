@@ -96,6 +96,10 @@ local function describe(id: string, pub: Types.PublicTerritory, goal: Goal, plot
 		bar = if pub.defenders > 0 and not goal.base then "Drive them out!" else "Contested!"
 	elseif goal.by then
 		bar = if goal.by == mine then "Your flag is going up" else `{nameOf(goal.by)} is taking it`
+		local plot = if def.kind == "Home" then plots[tostring(def.homeSlot)] else nil
+		if plot and goal.base == mine and plot.owner == goal.by and goal.by ~= mine then
+			holder, bar = "", "They are taking it back!" -- not "Yours" between their name and their name
+		end
 	end
 	local kind = Territories.kinds[def.kind]
 	-- what stands there matters more than what it gives, until somebody holds it

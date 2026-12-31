@@ -718,7 +718,13 @@ local function lower(state: State, by: string)
 		put(state, "capturer", nil)
 		host:toast("good", "Your mound is yours again!")
 		if loser then
-			loser:toast("war", `{nameOf(by)} drove you out of their mound`)
+			loser:toast(
+				"war",
+				`{nameOf(by)} took their mound back.{if host.wild then " Your army comes home!" else ""}`
+			)
+			if host.wild then
+				Bus.drivenOut:Fire(loser, state.def.id)
+			end
 		end
 	elseif loser then
 		loser:toast("war", `{nameOf(by)} took down your flag at {state.def.name}`)

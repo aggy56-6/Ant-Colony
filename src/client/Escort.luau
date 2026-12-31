@@ -539,7 +539,10 @@ function Escort.run(slot: string, course: Course)
 						else nil
 				)
 				-- without the interface the edge of the screen is free
-				local bare = mode == "watch" or mode == "spell" or mode == "place" and not course.walk
+				local bare = mode == "watch"
+					or mode == "spell"
+					or mode == "place" and not course.walk
+					or (mode == "place" or mode == "move") and Pointer.kind() == "touch"
 				local spot: Lesson.Spot = if over
 					then "window"
 					elseif bare then "edge"

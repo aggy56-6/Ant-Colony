@@ -37,6 +37,7 @@ type Entry = {
 local stack: { Entry } = {} -- a mode entered from the overhead view covers its bar, then gives it back
 local gui: ScreenGui? = nil
 local title: TextLabel?, tally: TextLabel? = nil, nil
+local marked: { [string]: { label: TextLabel, hint: string } } = {} -- the buttons with a mark, by it
 local kind = ""
 
 function ContextBar.setTitle(owner: string, text: string)
@@ -44,6 +45,23 @@ function ContextBar.setTitle(owner: string, text: string)
 	if top and top.owner == owner and title then
 		top.text = text
 		title.Text = text
+	end
+end
+
+-- Another word on the button with this mark: what it does right now.
+function ContextBar.setAction(owner: string, mark: string, text: string)
+	local top = stack[#stack]
+	if not top or top.owner ~= owner then
+		return
+	end
+	for _, action in top.actions do
+		if action.mark == mark then
+			action.text = text
+		end
+	end
+	local button = marked[mark]
+	if button then
+		button.label.Text = text .. button.hint
 	end
 end
 
@@ -61,6 +79,7 @@ local function render()
 		gui:Destroy()
 	end
 	gui, title, tally = nil, nil, nil
+	marked = {}
 	local top = stack[#stack]
 	if not top then
 		return
@@ -113,6 +132,7 @@ local function render()
 		Ui.wakes(button, action.wait)
 		if action.mark then
 			Guide.mark(action.mark, button.root)
+			marked[action.mark] = { label = button.label, hint = if hint then ` [{hint}]` else "" }
 		end
 	end
 	local pill, label = Ui.pill(text, 22, Theme.soilDark, { LayoutOrder = 1 })

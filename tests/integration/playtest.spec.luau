@@ -178,6 +178,27 @@ return {
 			w.h:assertClean()
 		end
 	end,
+	["the welcome shows Amber first, where a phone has room for it"] = function(t)
+		local w = boot({ size = V2.new(667, 375), touch = true })
+		w.client("Controllers/UIController").welcome({
+			seconds = 40000,
+			amber = 16,
+			goods = { crumbs = 40, seeds = 40, clay = 40, bread = 40, pebbles = 40 },
+		})
+		w.h:advance(0.6)
+		local tile = t.ok(w.find("+16")):FindFirstAncestorWhichIsA("ScrollingFrame")
+		local first
+		for _, d in tile:GetDescendants() do
+			if d:IsA("TextLabel") and d.Text == "+16" then
+				first = d
+			end
+		end
+		while first.Parent ~= tile do
+			first = first.Parent
+		end
+		t.eq(first.LayoutOrder, 1)
+		w.h:assertClean()
+	end,
 	["a place far too strong is asked about once, and the Picnic with a boss never"] = function(t)
 		local w = boot()
 		local March = w.client("UI/March")

@@ -464,6 +464,7 @@ function Hud.mount(layer: Instance): Hud
 		}),
 	}, 3)
 	local boss, paintBoss = BossFight.bar(travelWide - 12, goalTall - 6)
+	Guide.mark("hud:boss", boss)
 	boss.Position = UDim2.fromOffset(travelX, CEILING + 2)
 	boss.Parent = root
 	tick(paintBoss)
@@ -1348,6 +1349,7 @@ function Hud.mount(layer: Instance): Hud
 	}, {
 		Ui.list(if compact then "x" else "y", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right }),
 	})
+	Guide.mark("hud:gifts", gifts)
 	local function gift(
 		order: number,
 		mark: string,
@@ -1970,6 +1972,7 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end)
 	local goalScale = Instance.new("UIScale")
+	Guide.mark("hud:goal", goalButton)
 	local goalPlate = Ui.frame({
 		Name = "Plate",
 		AnchorPoint = Vector2.new(0.5, 0),

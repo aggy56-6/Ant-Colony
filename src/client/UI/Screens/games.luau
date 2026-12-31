@@ -70,7 +70,7 @@ local function goal(ctx: Window.Context)
 			TextSize = 28,
 			ZIndex = 3,
 		}, function()
-			Market.go("shop", "barracks")
+			Market.lead("shop", "barracks")
 		end).root,
 	}).Parent =
 		ctx.body

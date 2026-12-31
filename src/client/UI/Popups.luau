@@ -28,7 +28,7 @@ local TOAST_MAX = 3
 local TOAST_TEXT = 20
 local TOAST_WIDE, TOAST_SLIM = 560, 370 -- beside the open chat of a phone
 local SLIP = 0.4 -- seconds in which a tap beside a new dialog was meant for what it covers
-local Popups = {}
+local Popups = { SLIP = SLIP }
 
 -- The dialogs that are open, the topmost last: `back` is what its X, a tap beside it, B and Escape do.
 local stack: { { shade: GuiObject, back: () -> () } } = {}

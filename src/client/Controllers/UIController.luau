@@ -13,6 +13,7 @@ local UI = Client.UI
 local Bridge = require(Client.Bridge)
 local Calm = require(Client.Calm)
 local State = require(Client.State)
+local Pointer = require(Client.World.Pointer)
 local Buildings = require(Shared.Config.Buildings)
 local Daily = require(Shared.Config.Daily)
 local Materials = require(Shared.Config.Materials)
@@ -96,6 +97,7 @@ local function newLayer(name: string)
 end
 
 -- Cards that come by themselves, in the order they came: one at a time, each when the way is clear (Calm.free).
+local busy: string? = nil -- the mode in the world, see Bridge.mode
 local waiting: { () -> () } = {}
 local function soon(show: () -> ())
 	if #waiting == 0 and not playing and Calm.free() then
@@ -358,6 +360,9 @@ local handlers: { [string]: (any) -> () } = {
 		end)
 	end,
 	rivalBeaten = function(data)
+		if busy == "watch" then
+			Bridge.cancel:Fire() -- the fight is won: not minutes later, when the mound may be lost again
+		end
 		soon(function()
 			Popups.rewards(layers.Overlay, "Rival beaten!", "swarm", `You took {data.name}'s mound!`, {
 				{ icon = "sugar", text = `+{Format.short(data.sugar)}` },
@@ -470,12 +475,13 @@ function UIController.Start()
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(resized) -- Roblox's buttons came, or grew
 
 	-- The view alone, for whoever aims or watches; and a beginner with a building in the hand has one thing to press.
-	local busy: string? = nil
 	local function clear()
 		guis.Hud.Enabled = busy ~= "spell"
 			and busy ~= "watch"
 			and busy ~= "land"
+			-- a beginner has one button then, and a phone looks at the land from above
 			and not (busy == "place" and Calm.learning())
+			and not ((busy == "place" or busy == "move") and Pointer.kind() == "touch")
 			and guis.Windows.Enabled
 	end
 	Bridge.cinema:Connect(function(on: boolean)

@@ -205,6 +205,7 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 			Parent = shade,
 		})
 		local card = label.root
+		card.Active = true -- a tap on it is not one beside it
 		pop.Parent = card
 		Art.print(queen.rarity, pic, picTall, floor, {
 			Position = UDim2.fromOffset(EDGE, EDGE),
@@ -317,10 +318,10 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 		pop.Scale = 0.5
 		Ui.tween(pop, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
-	local done = false
+	local done, shown = false, 0
 	local function finish()
 		if not done and not closed then
-			done = true
+			done, shown = true, os.clock()
 			result()
 		end
 	end
@@ -332,11 +333,17 @@ function Reveal.play(layer: Instance, roll: Roll): () -> ()
 	else
 		trove:add(task.delay(roulette(show, queen), finish))
 	end
-	shade.Activated:Connect(function() -- tap to skip
-		if Tap.fresh() then
-			finish()
+	shade.Activated:Connect(
+		function() -- tap to skip, then beside the card to close it; not while it asks something
+			if not Tap.fresh() then
+				return
+			elseif not done then
+				finish()
+			elseif not (roll.duplicate and not roll.full) and os.clock() - shown > Popups.SLIP then
+				close()
+			end
 		end
-	end)
+	)
 	return close
 end
 return Reveal

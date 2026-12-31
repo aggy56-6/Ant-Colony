@@ -78,6 +78,7 @@ local presses: { [InputObject]: { at: number, position: Vector3 } } = {} -- fing
 local lastScold = 0
 local armed: { uid: string, what: string, at: number }? = nil -- a first press of the sell or stash key
 local LAND_ROOM, LAND_TALL = 1.08, 0.66 -- around the land when some is for sale; the part of the height above the bar
+local ARRIVES = 1.5 -- seconds to wait until the device sees its avatar at home
 local SURE = 3 -- seconds for the second press
 
 local function scold(reason: string)
@@ -140,6 +141,66 @@ local function enter(name: string, detail: string?): Session
 	session = s
 	Bridge.mode:Fire(name, detail)
 	return s
+end
+
+-- The player's land from high above, with `margin` chunks around it, for as long as the mode lasts. Returns what looks
+-- again once there is more land.
+local function fromAbove(s: Session, plot: CFrame, margin: number): (boolean?) -> ()
+	local function middle(): (Vector3, Vector2)
+		local x1, z1, x2, z2 = Grid.CHUNKS, Grid.CHUNKS, 0, 0
+		for key in State.me.land do
+			local parts = string.split(key, ",")
+			local cx, cz = tonumber(parts[1]) :: number, tonumber(parts[2]) :: number
+			x1, z1, x2, z2 = math.min(x1, cx), math.min(z1, cz), math.max(x2, cx + 1), math.max(z2, cz + 1)
+		end
+		x1, z1 = math.max(0, x1 - margin), math.max(0, z1 - margin)
+		x2, z2 = math.min(Grid.CHUNKS, x2 + margin), math.min(Grid.CHUNKS, z2 + margin)
+		local side = Game.CHUNK_TILES * Game.TILE
+		local at = plot * Vector3.new((x1 + x2) / 2 * side - Grid.HALF, 0, (z1 + z2) / 2 * side - Grid.HALF)
+		return at, Vector2.new((x2 - x1) * side, (z2 - z1) * side)
+	end
+	local function look(glide: boolean?)
+		if session ~= s then
+			return
+		end
+		local camera = Workspace.CurrentCamera :: Camera
+		local at, size = middle()
+		local half = math.tan(math.rad(camera.FieldOfView) / 2)
+		local view = camera.ViewportSize
+		local far = LAND_ROOM
+			* math.max(size.X / 2 / half * view.Y / math.max(1, view.X), size.Y / 2 / half / LAND_TALL)
+		-- the bar is at the lower edge, which looks away from the gate: the land goes into what is free above it
+		at += plot:VectorToWorldSpace(Vector3.new(0, 0, (1 - LAND_TALL) * half * far))
+		if glide then
+			CameraController.glide(at)
+		else
+			CameraController.eagle(at, far)
+		end
+	end
+	local function home(): boolean
+		local at = feet()
+		return not at or (at - plot.Position).Magnitude <= Grid.HALF * 1.6
+	end
+	if home() then
+		look()
+	else
+		task.spawn(function() -- the soil is at home; the answer can be faster than the move
+			if Net.request("Teleport", "home") then
+				local since = os.clock()
+				while not home() and os.clock() - since < ARRIVES do
+					task.wait()
+				end
+			end
+			look()
+		end)
+	end
+	s.trove:add(Bridge.arrived:Connect(function() -- that takes the view away
+		task.defer(look)
+	end))
+	s.trove:add(function()
+		CameraController.eagle(nil)
+	end)
+	return look
 end
 
 ---------------------------------------------------------------- placing and moving
@@ -243,7 +304,8 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		return `{def.name}  x{left}`
 	end
 
-	local function problem(): (string?, string?)
+	-- What no other spot would change.
+	local function limited(): string?
 		if not uid then
 			if def.limit and Economy.placed(State.me, def.id) + pendingCount(def.id) >= def.limit then
 				return `Only {def.limit} allowed`
@@ -251,23 +313,19 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 				return "Learn it in Skills first"
 			end
 		end
+		return nil
+	end
+	local function problem(): (string?, string?)
+		local never = limited()
+		if never then
+			return never
+		end
 		return Grid.blocked(Buildings.byId, State.me.land, occupied(), def, x, z, rot, uid)
 	end
 
 	local function inTheWay(uid2: string?): string?
 		local other = if uid2 then occupied()[uid2] else nil
 		return if other then Buildings.get(other.id).name else nil
-	end
-	-- Not one free place on all the land, whichever way it is turned.
-	local function full(): boolean
-		for turn = 0, 1 do
-			local w, d = Grid.footprint(def, turn)
-			local cx, cz = (TILES - w) // 2, (TILES - d) // 2
-			if Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, cx, cz, turn, TILES) then
-				return false
-			end
-		end
-		return true
 	end
 	local function offerLand()
 		Bridge.sound:Fire("error")
@@ -283,6 +341,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		})
 	end
 	local said = ""
+	local go = if uid then "Move here" else "Place"
 	local function draw()
 		local key = `{x},{z},{rot}`
 		if key ~= drawn then
@@ -300,6 +359,10 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			if text ~= said then
 				said = text
 				ContextBar.setTitle("mode", text)
+				if not novice then
+					local moves = reason ~= nil and reason ~= limited()
+					ContextBar.setAction("mode", "confirm", if moves then "Free spot" else go)
+				end
 			end
 		end
 	end
@@ -323,15 +386,20 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		local w, d = Grid.footprint(def, rot)
 		x, z = math.clamp(nx, 0, TILES - w), math.clamp(nz, 0, TILES - d)
 	end
-	-- To the nearest place where it can stand; false when there is none near.
+	-- To the nearest place where it can stand, turned if it only fits that way; false when there is none.
 	local function snap(): boolean
-		local nx, nz = Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, x, z, rot, TILES)
-		if nx and nz then
-			x, z = nx, nz
+		for _, turn in { rot, (rot + 1) % 4 } do
+			local nx, nz =
+				Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, x, z, turn, TILES, uid)
+			if nx and nz then
+				x, z, rot = nx, nz, turn
+				return true
+			end
 		end
-		return nx ~= nil
+		return false
 	end
 	local asked = ""
+	local kept: string? = nil -- the tile that was pointed at when it was moved to a free spot; it stays until that changes
 	local function aim(ray: Ray)
 		local ground = Pointer.ground(ray)
 		if not ground then
@@ -339,7 +407,10 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		end
 		local tx, tz = Grid.tileAt(def, rot, plot:PointToObjectSpace(ground))
 		if not novice then
-			set(tx, tz)
+			if kept ~= `{tx},{tz}` then
+				kept = nil
+				set(tx, tz)
+			end
 		elseif asked ~= `{tx},{tz}` then
 			asked = `{tx},{tz}`
 			set(tx, tz)
@@ -361,17 +432,8 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			start = if seen or not inside then GATE else start
 		end
 		set(Grid.tileAt(def, rot, start))
-		local nx, nz = Grid.nearestFree(Buildings.byId, State.me.land, occupied(), def, x, z, rot)
-		if not nx or not nz then
-			if full() then
-				offerLand()
-			elseif
-				(ground and (plot:PointToObjectSpace(ground)).Magnitude < Grid.HALF * 1.5) or not ground
-			then
-				Bridge.toast:Fire("info", "No room for it here. Try another part of your land!")
-			end
-		elseif novice or Pointer.kind() == "touch" then -- nothing follows the finger yet, so begin somewhere it can be placed
-			x, z = nx, nz
+		if not snap() then -- with a mouse it is there until that moves
+			offerLand()
 		end
 	end
 
@@ -389,6 +451,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 				return
 			end
 		end
+		snap()
 	end
 
 	local function sendPlace()
@@ -466,7 +529,16 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			snap()
 		end
 		local reason, there = problem()
-		if reason and there and full() then
+		local free = reason and (there or Pointer.kind() == "touch") and reason ~= limited()
+		if free and snap() then
+			local ground = if Pointer.kind() == "touch" then nil else Pointer.ground(Pointer.ray())
+			if ground then
+				local tx, tz = Grid.tileAt(def, rot, plot:PointToObjectSpace(ground))
+				kept = `{tx},{tz}`
+				Bridge.toast:Fire("info", `{inTheWay(there)} is in the way. This is the nearest free spot!`)
+			end
+			Bridge.sound:Fire("click")
+		elseif free or reason and there then
 			offerLand()
 		elseif reason then
 			scold(explain(reason, inTheWay(there)))
@@ -592,7 +664,7 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 		}
 		else {
 			{
-				text = if uid then "Move here" else "Place",
+				text = go,
 				noMouse = true,
 				pad = "A",
 				tone = "leaf",
@@ -614,7 +686,12 @@ local function startGhost(name: string, def: Types.BuildingDef, uid: string?)
 			table.insert(actions, 2 + i, action)
 		end
 	end
-	ContextBar.show("mode", title(), actions, novice, if novice then nil else def.rarity)
+	-- A finger has no pointer to look around with, and the avatar's view hides the land behind the buildings.
+	local above = not novice and Pointer.kind() == "touch"
+	if above then
+		fromAbove(s, plot, 0)
+	end
+	ContextBar.show("mode", title(), actions, novice or above, if novice then nil else def.rarity)
 	for _, path in { "me.buildings", "me.land", "me.inventory" } do
 		s.trove:add(State.observe(path, function()
 			if uid and not State.me.buildings[uid] then
@@ -638,55 +715,8 @@ startLand = function(backTo)
 	end
 	local plot = frame :: CFrame
 	local s = enter("land")
-	-- From above, so that every patch for sale is in view, on a tall phone too, with nothing of the screen over it.
-	local function middle(): (Vector3, Vector2)
-		local x1, z1, x2, z2 = Grid.CHUNKS, Grid.CHUNKS, 0, 0
-		for key in State.me.land do
-			local parts = string.split(key, ",")
-			local cx, cz = tonumber(parts[1]) :: number, tonumber(parts[2]) :: number
-			x1, z1, x2, z2 = math.min(x1, cx), math.min(z1, cz), math.max(x2, cx + 1), math.max(z2, cz + 1)
-		end
-		x1, z1 = math.max(0, x1 - 1), math.max(0, z1 - 1)
-		x2, z2 = math.min(Grid.CHUNKS, x2 + 1), math.min(Grid.CHUNKS, z2 + 1)
-		local side = Game.CHUNK_TILES * Game.TILE
-		local at = plot * Vector3.new((x1 + x2) / 2 * side - Grid.HALF, 0, (z1 + z2) / 2 * side - Grid.HALF)
-		return at, Vector2.new((x2 - x1) * side, (z2 - z1) * side)
-	end
-	local function look(glide: boolean?)
-		local camera = Workspace.CurrentCamera :: Camera
-		local at, size = middle()
-		local half = math.tan(math.rad(camera.FieldOfView) / 2)
-		local view = camera.ViewportSize
-		local far = LAND_ROOM
-			* math.max(size.X / 2 / half * view.Y / math.max(1, view.X), size.Y / 2 / half / LAND_TALL)
-		-- the bar is at the lower edge, which looks away from the gate: the land goes into what is free above it
-		at += plot:VectorToWorldSpace(Vector3.new(0, 0, (1 - LAND_TALL) * half * far))
-		if glide then
-			CameraController.glide(at)
-		else
-			CameraController.eagle(at, far)
-		end
-	end
-	local at = feet()
-	if at and (at - plot.Position).Magnitude > Grid.HALF * 1.6 then
-		task.spawn(function() -- the soil for sale is at home
-			if not Net.request("Teleport", "home") and session == s then
-				look()
-			end
-		end)
-		s.trove:add(Bridge.arrived:Connect(function()
-			task.defer(function()
-				if session == s then
-					look()
-				end
-			end)
-		end))
-	else
-		look()
-	end
-	s.trove:add(function()
-		CameraController.eagle(nil)
-	end)
+	-- every patch for sale is in view, on a tall phone too, with nothing of the screen over it
+	local look = fromAbove(s, plot, 1)
 	local function done()
 		exit()
 		if backTo and (State.me.inventory[backTo] or 0) - pendingCount(backTo) > 0 then

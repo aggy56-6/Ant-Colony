@@ -1,6 +1,7 @@
 --!strict
 -- Labels over the player's own buildings and the collecting of what foragers made and granaries
 -- gathered, by hand: a tap on the panel or the building, or the collect key next to it.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -22,6 +23,7 @@ local Glow = require(script.Parent.Glow)
 local Haul = require(script.Parent.Haul)
 local Labels = require(script.Parent.Labels)
 local Pointer = require(script.Parent.Pointer)
+local Guide = require(Client.UI.Guide)
 local UiView = require(Client.UI.View)
 type View = BuildingView.View
 
@@ -234,6 +236,23 @@ local function hint(uid: string?)
 	end
 end
 
+-- What the interface has in the upper half, from the middle of the screen: no label lies under it.
+local function bars(screen: Vector2): { Crowding.Box }
+	local out: { Crowding.Box } = {}
+	local inset = (GuiService:GetGuiInset())
+	for _, name in Guide.BARS do
+		local target = Guide.find(name)
+		if target then
+			local looks = Guide.looks(target)
+			local at, size = looks.AbsolutePosition + inset - screen / 2, looks.AbsoluteSize
+			if size.X < screen.X then -- or it has not been laid out yet
+				table.insert(out, { x1 = at.X, y1 = at.Y, x2 = at.X + size.X, y2 = at.Y + size.Y })
+			end
+		end
+	end
+	return out
+end
+
 local URGENT: { [string]: number } = { ok = 0, near = 1, full = 2 }
 
 -- Called a few times a second with the player's own buildings.
@@ -343,7 +362,9 @@ function Stores.update(views: { [string]: View })
 	local plan = Crowding.arrange(
 		items,
 		if UiView.compact then WHOLES_SMALL else WHOLES,
-		if UiView.compact then DOTS_SMALL else DOTS
+		if UiView.compact then DOTS_SMALL else DOTS,
+		if Stores.only then nil else bars(screen), -- what a lesson is about shows in any case
+		screen.X / 2
 	)
 	for uid in labels do
 		if not plan[uid] then

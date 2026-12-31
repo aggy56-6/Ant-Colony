@@ -317,7 +317,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					{ LayoutOrder = 2, TextSize = 25, Size = wide(2), Parent = holder },
 					function()
 						Bridge.selected:Fire(nil)
-						Market.go("shop", "chambers")
+						Market.lead("shop", "chambers")
 					end
 				)
 			end
