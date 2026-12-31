@@ -16,6 +16,7 @@ local Quests = require(Shared.Config.Quests)
 local Raids = require(Shared.Config.Raids)
 local Rarity = require(Shared.Config.Rarity)
 local Research = require(Shared.Config.Research)
+local Shop = require(Shared.Config.Shop)
 local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
 local Units = require(Shared.Config.Units)
@@ -292,6 +293,22 @@ function Facts.odds(me: Types.PlayerState, kind: Types.TerritoryKindDef, guards:
 		end
 	end
 	error("the last row fits everyone")
+end
+
+-- How many times a boost that runs right now multiplies what it is for: 1 without one.
+function Facts.boosted(me: Types.PlayerState, key: string, now: number): number
+	for _, boost in Shop.boosts do
+		if boost.key == key and (me.boosts[key] or 0) > now then
+			return boost.modifiers[1].value
+		end
+	end
+	return 1
+end
+-- "2x Sugar 12:30", while it runs
+function Facts.boostLine(me: Types.PlayerState, key: string, now: number): string?
+	local times = Facts.boosted(me, key, now)
+	local word = if key == "sugar" then "Sugar" else "Speed"
+	return if times > 1 then `{times}x {word} {Format.time(me.boosts[key] - now)}` else nil
 end
 
 -- What the two currencies are for and where they come from, in one line.

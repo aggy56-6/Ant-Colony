@@ -7,11 +7,15 @@ local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Territories = require(Shared.Config.Territories)
 local Clock = require(Shared.Util.Clock)
+local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Facts = require(script.Parent.Facts)
 local March = require(script.Parent.March)
 local Market = require(script.Parent.Market)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local View = require(script.Parent.View)
 
 local PLACE = March.BOSS_PLACE
 local BossFight = {}
@@ -77,5 +81,77 @@ function BossFight.over()
 		March.back(keys)
 	end
 	sent = false
+end
+
+-- Its bar in the main screen, `wide` by `tall`: name, strength and the time it stays, and on the same dark ground under it
+-- the way to it. The function paints it.
+local WAY = 22
+function BossFight.bar(wide: number, tall: number): (TextButton, () -> ())
+	local compact = View.compact
+	local LEFT = if compact then 128 else 150
+	local fill = Ui.frame({
+		Name = "Fill",
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Theme.tones.berry.face,
+	})
+	local name = Ui.fit("", if compact then 28 else 32, {
+		Name = "BossName",
+		Position = UDim2.fromOffset(18, 3),
+		Size = UDim2.new(1, -LEFT - 36, 1, -6),
+		TextColor3 = Theme.light,
+		ZIndex = 3,
+	})
+	local time = Ui.fit("", if compact then 24 else 27, {
+		Name = "BossLeft",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -14, 0, 3),
+		Size = UDim2.new(0, LEFT, 1, -6),
+		TextColor3 = Theme.light,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 3,
+	})
+	local way = Ui.fit("", 19, {
+		Name = "BossWay",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -1),
+		Size = UDim2.new(1, -20, 0, WAY),
+		TextColor3 = Theme.light,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+	})
+	local button, body = Ui.pressable({
+		Name = "Boss",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(wide, math.max(tall + WAY + 4, if compact then View.touch - 8 else 0)),
+		Visible = false,
+	}, BossFight.join)
+	Ui.frame({
+		Name = "Plate",
+		Position = UDim2.fromOffset(0, 2),
+		Size = UDim2.new(1, 0, 0, tall + WAY),
+		BackgroundColor3 = Theme.ink,
+		Parent = body,
+	}, {
+		Ui.stroke(4) :: any,
+		Ui.frame({
+			Name = "Bar",
+			Size = UDim2.new(1, 0, 0, tall),
+			BackgroundColor3 = Theme.soil,
+		}, { fill :: any, name, time }),
+		way,
+	})
+	return button,
+		function()
+			local b = State.world.boss
+			button.Visible = b ~= nil
+			if b then
+				local share = b.hp / b.maxHp
+				name.Text = b.name
+				fill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
+				local left = math.max(0, State.world.event.endsAt - Clock.now())
+				time.Text = `{math.ceil(share * 100)}%  {Format.time(left)}`
+				way.Text = BossFight.line()
+			end
+		end
 end
 return BossFight

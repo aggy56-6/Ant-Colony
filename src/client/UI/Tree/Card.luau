@@ -255,11 +255,17 @@ function Card.new(
 				end
 				y -= View.touch + 6
 			else
-				local b = Ui.button("Learn", "leaf", row(0, 1), function(self)
-					Actions.send(self, function()
-						Bridge.sound:Fire("reward")
-					end, "StartResearch", def.id)
-				end)
+				-- one press spends it, so the button says on what and how much
+				local b = Ui.button(
+					`Learn {def.name} for {Format.short(def.cost)}`,
+					"leaf",
+					row(0, 1),
+					function(self)
+						Actions.send(self, function()
+							Bridge.sound:Fire("reward")
+						end, "StartResearch", def.id)
+					end
+				)
 				b.setEnabled(state == "ready")
 				Guide.mark("learn:" .. def.id, b.root)
 				if state == "poor" then

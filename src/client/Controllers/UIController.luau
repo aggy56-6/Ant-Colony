@@ -105,7 +105,7 @@ local function soon(show: () -> ())
 end
 local function think()
 	-- behind a window or a card nothing of the yard can be used, by key neither
-	ProximityPromptService.Enabled = window == nil and not Popups.busy()
+	ProximityPromptService.Enabled = window == nil and not Popups.busy() and not playing
 	if #waiting > 0 and not playing and Calm.free() then
 		(table.remove(waiting, 1) :: () -> ())()
 	end
@@ -473,6 +473,7 @@ function UIController.Start()
 	local function clear()
 		guis.Hud.Enabled = busy ~= "spell"
 			and busy ~= "watch"
+			and busy ~= "land"
 			and not (busy == "place" and Calm.learning())
 			and guis.Windows.Enabled
 	end

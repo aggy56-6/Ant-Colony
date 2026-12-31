@@ -360,8 +360,10 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 			end
 		end
 		local present = Daily.ready(me, Clock.now())
+		-- three beside each other are too wide for an upright phone's card
+		local tight = present and carries and width < 760
 		if carries or present then
-			button(1, "Later", "paper", 160, leave())
+			button(1, "Later", "paper", if tight then 112 else 160, leave())
 		end
 		if present then
 			local star, days = Daily.nextStar(me, Clock.now())
@@ -369,7 +371,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 				2,
 				if days == 0 then `Get {(Loot.dayName(star):gsub("^%+", ""))}!` else "Daily reward",
 				"Legendary",
-				250,
+				if tight then 204 else 250,
 				leave(function()
 					Bridge.open:Fire("daily")
 				end)
@@ -380,7 +382,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 				3,
 				"Go and sell!",
 				"print",
-				230,
+				if tight then 204 else 230,
 				leave(function()
 					Market.go("sell", "sell")
 				end)

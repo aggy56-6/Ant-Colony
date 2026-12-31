@@ -1339,8 +1339,8 @@ ClassMethods.TextService = {
 	end,
 }
 ClassMethods.UserInputService = {
-	GetMouseLocation = function()
-		return roblox.Vector2.new(960, 540)
+	GetMouseLocation = function(self)
+		return self._h.mouse or roblox.Vector2.new(960, 540)
 	end,
 	IsKeyDown = function(self, key)
 		return self._h.keys[key] == true

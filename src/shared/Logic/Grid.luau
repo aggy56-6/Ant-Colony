@@ -55,7 +55,7 @@ function Grid.onLand(land: { [string]: boolean }, x: number, z: number, w: numbe
 	return true
 end
 
--- Returns nil when the placement is legal, otherwise a short reason to show the player.
+-- Returns nil when the placement is legal, otherwise a short reason to show the player, and the uid of what is there.
 function Grid.blocked(
 	defs: Defs,
 	land: { [string]: boolean },
@@ -65,7 +65,7 @@ function Grid.blocked(
 	z: number,
 	rot: number,
 	ignoreUid: string?
-): string?
+): (string?, string?)
 	local w, d = Grid.footprint(def, rot)
 	if not Grid.onLand(land, x, z, w, d) then
 		return "Outside your land"
@@ -75,7 +75,7 @@ function Grid.blocked(
 		if uid ~= ignoreUid and other then
 			local ow, od = Grid.footprint(other, b.rot)
 			if x < b.x + ow and b.x < x + w and z < b.z + od and b.z < z + d then
-				return "Something is in the way"
+				return "Something is in the way", uid
 			end
 		end
 	end
