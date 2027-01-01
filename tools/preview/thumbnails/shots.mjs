@@ -1,8 +1,25 @@
 // Camera, light and colour per shot. The camera looks along +Z, so +X is on the left of the picture.
 // omit: groups of the set that this shot leaves out.
 // shift: moves the picture without turning the camera, in frames (0.3 = the middle lands 30 % further left).
-const BLUE = ["#1f8dff", "#7fd0ff", "#d8f3ff"], INK = "#160d12";
+const BLUE = ["#1f8dff", "#7fd0ff", "#d8f3ff"], INK = "#160d12", LINE = "#4a2216";
 export const shots = {
+  // round 9: the creatures as they are in the game, thin brown lines
+  bossreal: { set: "bossreal", eye: [2, 5, -84], look: [0, 18, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { boss: [0.1, LINE], hero: [0.07, LINE] }, cut: ["ground", "boss", "hero"] },
+  duelreal: { set: "duelreal", eye: [0, 12, -84], look: [0, 16, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { army: [0.05, LINE], left: [0.1, LINE], right: [0.1, LINE] }, cut: ["ground", "army", "left", "right"] },
+  heistreal: { set: "heistreal", eye: [0, 12, -84], look: [0, 16, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { prize: [0.08, LINE], army: [0.05, LINE], hero: [0.08, LINE] }, cut: ["ground", "prize", "army", "hero"] },
+  rainreal: { set: "rainreal", eye: [0, 11, -84], look: [0, 15.5, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { army: [0.08, LINE], hero: [0.09, LINE] }, cut: ["army", "hero"] },
+  marketreal: { set: "marketreal", eye: [0, 12, -84], look: [0, 16, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { left: [0.08, LINE], right: [0.08, LINE], hero: [0.09, LINE] }, cut: ["left", "right", "hero"] },
+  titanreal: { set: "titanreal", eye: [0, 9, -84], look: [0, 17, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { titan: [0.1, LINE], army: [0.05, LINE] }, cut: ["ground", "titan", "army"] },
+  queensreal: { set: "queensreal", eye: [0, 15, -90], look: [0, 15, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { one: [0.08, LINE], two: [0.08, LINE], three: [0.08, LINE] }, cut: ["one", "two", "three"] },
+  phoenixreal: { set: "phoenixreal", eye: [0, 12, -84], look: [0, 15, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { hero: [0.1, LINE] }, cut: ["hero", "embers"] },
+  swarmreal: { set: "swarmreal", eye: [0, 12, -84], look: [0, 19, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { army: [0.06, LINE], hero: [0.09, LINE] }, cut: ["army", "hero"] },
+  eggreal: { set: "eggreal", eye: [0, 15, -88], look: [0, 16, 0], fov: 36, span: 70, sun: [.5, 1, -.9], sky: BLUE, sat: 1.18, exposure: 1.1, front: .7, env: .05, rim: { "*": ["#fff0b0", .35] }, outline: { silver: [0.08, LINE], diamond: [0.08, LINE], golden: [0.09, LINE], hero: [0.06, LINE] }, cut: ["silver", "diamond", "golden", "hero"] },
+  poorreal: { set: "startreal", eye: [.5, 4, -24], look: [.6, 4, 0], shift: [.3, 0], fov: 31, span: 26, sun: [.6, 1.1, -.8], sky: ["#3a5650", "#688770", "#96be8c"], sat: 1, exposure: .95,
+    outline: { hero: [0.0372, LINE] }, rim: { "*": ["#f6ecbe", .7] }, omit: ["back", "grass"], cut: ["ground", "hero"] },
+  hivereal: { set: "empirereal", eye: [4, 9, -84], look: [6, 17, 0], shift: [-.14, 0], fov: 35, span: 60, sun: [.7, 1, -.75], sky: BLUE, sat: 1.25, exposure: 1.06,
+    outline: { hero: [0.0744, LINE], army: [0.0434, LINE], royal: [0.0806, LINE], back: [0.0744, LINE] }, rim: { "*": ["#fff0b0", .6] }, omit: ["grass", "sky"], cut: ["ground", "hero", "royal", "army", "back"] },
+  cityreal: { set: "cityreal", eye: [0, 60, -138], look: [0, 20, 40], fov: 36, span: 130, sun: [.7, 1, -.7], sky: BLUE, sat: 1.25, exposure: 1.06,
+    outline: { hero: [0.0806, LINE], army: [0.0558, LINE], royal: [0.124, LINE], back: [0.124, LINE] }, rim: { "*": ["#fff0b0", .5] }, cut: ["ground", "hero", "royal", "army", "back"] },
   // round 8: the swarm
   stampede: { set: "stampede", eye: [0, 34, -92], look: [0, 21, 0], fov: 42, span: 100, sun: [.5, 1, -.8], sky: BLUE, sat: 1.25, exposure: 1.08,
     outline: { hero: [.14, INK], army: [.1, INK], giants: [.18, INK], fliers: [.12, INK] }, rim: { "*": ["#fff0b0", .6] }, cut: ["ground", "giants", "army", "fliers", "hero"] },
@@ -17,6 +34,8 @@ export const shots = {
   burst: { set: "burst", eye: [0, 48, -170], look: [0, 50, 0], fov: 33, span: 80, sun: [.7, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.08, rim: { "*": ["#ffe9b2", .5] }, outline: { hero: [.6, INK], mound: [.5, INK], clods: [.6, INK] }, cut: ["hero", "mound", "clods"], size: [1024, 1024] },
   // icons, round 2
   haul: { set: "haul", eye: [0, 4.6, -18], look: [0, 4.4, 0], fov: 32, span: 12, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#fff0b0", .7] }, outline: { hero: [.06, INK] }, cut: ["hero"], size: [1024, 1024] },
+  // icons, round 3: the worker as it is in the game
+  real: { set: "real", eye: [0, 3.8, -18], look: [0, 3.5, 0], fov: 28, span: 12, sun: [.5, 1, -.9], sky: BLUE, sat: 1.16, exposure: 1.1, front: .6, env: .03, rim: { "*": ["#fff0b0", .25] }, outline: { hero: [.028, "#5a2a18"] }, cut: ["hero"], size: [1024, 1024] },
   column: { set: "column", eye: [0, 5, -16], look: [0, 3.2, 0], fov: 33, span: 16, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#ffe9b2", .8] }, outline: { hero: [.06, INK], army: [.05, INK] }, cut: ["hero", "army"], size: [1024, 1024] },
   giant: { set: "giant", eye: [0, 4.2, -18], look: [0, 3.4, 0], fov: 33, span: 14, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#fff0b0", .7] }, outline: { giant: [.07, INK], tiny: [.04, INK] }, cut: ["giant", "tiny"], size: [1024, 1024] },
   // round 7. climb, poor and hive show sets of round 2 again, with the ground as a cut-out

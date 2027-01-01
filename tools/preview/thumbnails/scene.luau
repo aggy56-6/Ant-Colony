@@ -7,6 +7,11 @@ return function(h, env, set)
 	local function find(path)
 		return h:find("ReplicatedStorage/Shared/" .. path, env)
 	end
+	-- round 9: "startreal" is the set "start" without the drawn faces, see `real` below
+	local natural = #set > 4 and string.sub(set, -4) == "real"
+	if set == "startreal" or set == "empirereal" or set == "cityreal" then
+		set = string.sub(set, 1, -5)
+	end
 	local Ants, Kit = find("Models/Ants"), find("Models/Kit")
 	local Buildings, Queens = find("Models/Buildings"), find("Models/Queens")
 	local Props = find("Models/World/Props")
@@ -59,9 +64,27 @@ return function(h, env, set)
 	--    jaw (radians, wider open), part (studs, jaws moved apart to show the mouth), chin (studs, and down), feel (radians, antennae outwards)
 	--    queen (0..1: one of Models/Queens, so far into putting on her crown), gild (0..1, how golden), dull (0..1, how grey), team (0..1, how much of the colony colour)
 	--    glare (eyes that glow in this colour)
+	--    real (the game's own face and proportions: of all this only the turned head and the antennae)
 	--    big (size of the head), turn (0..1, how far the head turns to `aim`), tilt (and leans), arms (a mantis' claws)
 	local function ant(name, key, color, scale, root, o)
 		o = o or {}
+		if natural then
+			o = {
+				real = true,
+				state = o.state,
+				t = o.t,
+				queen = o.queen,
+				lod = o.lod,
+				moving = o.moving,
+				gait = o.gait,
+				attack = o.attack,
+				turn = o.turn,
+				tilt = o.tilt,
+				aim = o.aim,
+				feel = o.feel,
+				nod = o.nod,
+			}
+		end
 		local parent = group(name)
 		local queen = o.queen and Queens.build(key, scale)
 		local rig = if queen then queen.body else Ants.build(key, color, scale, o.lod)
@@ -179,6 +202,15 @@ return function(h, env, set)
 				part.CFrame = H * grown(at)
 				part.Size *= big * (if joint.kind == 6 then o.tooth or 1 else 1)
 			end
+		end
+		if o.real then
+			for _, i in eyes do -- unlit, or the sun turns them grey
+				local c = rig.parts[i].Color
+				if c.R + c.G + c.B < 0.6 then
+					rig.parts[i].Material = g.Enum.Material.Neon
+				end
+			end
+			return rig
 		end
 		local headAt, size = grown(rig.rest[head]).Position, rig.parts[head].Size
 		local face = headAt.Z - size.Z / 2
@@ -1520,6 +1552,14 @@ return function(h, env, set)
 				aim = V(0.6, 4.6, -16),
 			})
 		)
+	elseif set == "real" then
+		-- icons, round 3: the same picture with the worker as it is in the game: no drawn face, its own proportions and colours
+		ant("hero", "worker", RED, 1.4, C(0.25, 0, 0) * A(0, -0.76, 0), {
+			real = true,
+			state = { alert = 1 },
+			turn = 1,
+			aim = V(4.5, 7, -16),
+		})
 	elseif set == "column" then
 		-- icons, round 2: a leader and the colony behind it
 		for i, at in { { 3.7, 5 }, { -3.5, 5 }, { 0.2, 9 } } do
@@ -2039,6 +2079,176 @@ return function(h, env, set)
 				aim = V(3, 12, -84),
 			})
 		)
+	elseif set == "bossreal" then
+		-- round 9: one worker, seen from behind, in front of The Old Mantis
+		lawn(rgb(120, 62, 52))
+		ant("boss", "boss_mantis", PURPLE, 9.6, C(-15, -4, 14) * A(0, 0.2, 0), {
+			state = { attack = 0.25, alert = 1 },
+			turn = 0.6,
+			aim = V(14, 4, -40),
+		})
+		ant("hero", "soldier", RED, 4.2, C(19.5, 0, -24) * A(0, 1.95, 0), { state = { alert = 1 } })
+	elseif set == "duelreal" then
+		-- round 9: a Hercules Beetle against a Tarantula
+		lawn(rgb(112, 190, 62))
+		ant("left", "hercules", RED, 7.2, C(25, 0, 2) * A(0, 0.85, 0), {
+			state = { attack = 0.3, alert = 1 },
+		})
+		ant("right", "spider", BLUE, 5.8, C(-25, 0, 2) * A(0, -0.45, 0), { state = { alert = 1 } })
+		for i = 0, 23 do
+			local side = if i % 2 == 0 then 1 else -1
+			ant(
+				"army",
+				if i % 3 == 0 then "soldier" else "ant",
+				if side > 0 then RED else BLUE,
+				2.2,
+				C(side * (5 + (i // 2 % 6) * 8.6), 0, 34 + (i // 12) * 9) * A(0, -side * 0.4, 0),
+				{ state = { alert = 1, cheer = (i * 0.17) % 1 }, t = i, turn = 0.5, aim = V(0, 8, -40) }
+			)
+		end
+	elseif set == "heistreal" then
+		-- round 9: the Picnic's sandwich walks off on the backs of the colony, across the picture
+		lawn(rgb(112, 190, 62))
+		local food = Kit.model("food")
+		sandwich(food, C())
+		food:ScaleTo(0.72)
+		food:PivotTo(C(-18, 9.4, 18) * A(0.02, 0.5, -0.06))
+		food.Parent = group("prize")
+		for row = 0, 1 do
+			for i = 0, 7 do
+				ant(
+					"army",
+					"worker",
+					RED,
+					3.1,
+					C(17 - i * 8.2 - row * 3, 0, 8 + row * 13) * A(0, -1.1, 0),
+					{ state = { moving = 1, gait = i * 0.27 + row * 0.4 } }
+				)
+			end
+		end
+		ant("hero", "worker_crumb", RED, 6, C(23, 0, -18) * A(0, -0.72, 0), {
+			state = { moving = 1, gait = 0.2, alert = 1 },
+			turn = 1,
+			aim = V(14, 12, -78),
+		})
+	elseif set == "rainreal" then
+		-- round 9: the Amber Rain. The Amber itself is drawn by compose.mjs
+		for i, p in { { 25, 0, 5.2, -0.75, 10 }, { 0, -10, 6.4, -0.25, 0 }, { -25, 0, 5.2, 0.7, -10 } } do
+			ant(if i == 2 then "hero" else "army", "worker", RED, p[3], C(p[1], 0, p[2]) * A(0, p[4], 0), {
+				state = { alert = 1, moving = if i == 2 then 0 else 1, gait = i * 0.3 },
+				turn = 1,
+				aim = V(p[5], 30, -70),
+			})
+		end
+	elseif set == "marketreal" then
+		-- round 9: what only the Night Market sells
+		ant("hero", "vampire", RED, 7, C(0, 12, 8) * A(-0.42, 0, 0), {
+			state = { fly = true, alert = 1 },
+			t = 0.35,
+		})
+		ant("left", "roller", BLUE, 4.6, C(25, 0, -2) * A(0, -0.5, 0), { state = { alert = 1 } })
+		ant(
+			"right",
+			"jewel",
+			GREEN,
+			5.4,
+			C(-25, 1, -10) * A(0.05, 0.55, 0),
+			{ state = { fly = true }, t = 0.2 }
+		)
+	elseif set == "titanreal" then
+		-- round 9: a Giant Centipede and the crowd at its feet
+		lawn(rgb(112, 190, 62))
+		ant("titan", "centipede", RED, 8, C(-16, 2, 2) * A(0, 0.3, 0) * A(0.2, 0, 0), {
+			state = { attack = 0.28, alert = 1 },
+			turn = 0.5,
+			aim = V(2, 10, -78),
+		})
+		for i = 0, 25 do
+			ant(
+				"army",
+				if i % 4 == 0 then "soldier" else "worker",
+				RED,
+				1.7,
+				C(43 - (i % 13) * 7, 0, -26 - (i // 13) * 6 + (i % 2) * 1.5)
+					* A(0, math.pi + (i % 5) * 0.3 - 0.6, 0),
+				{
+					state = { alert = 1, cheer = (i * 0.19) % 1 },
+					t = i * 0.3,
+				}
+			)
+		end
+	elseif set == "queensreal" then
+		-- round 9: three queens of the Queen's Court, each in a field of her own
+		ant("one", "thorn", RED, 5.6, C(30.5, -6, 0) * A(0, -0.45, 0), { queen = 0.9 })
+		ant("two", "tempest", BLUE, 5.6, C(0, -6, 0) * A(0, -0.4, 0), { queen = 0.9 })
+		ant("three", "aurora", PURPLE, 5.6, C(-29.5, -6, 0) * A(0, 0.35, 0), { queen = 0.9 })
+	elseif set == "phoenixreal" then
+		-- round 9: the Phoenix Ant, which prestige hatches, out of the ashes
+		ant("hero", "phoenix", RED, 8.4, C(0, 0, 0) * A(-0.5, 0.1, 0.04), {
+			state = { fly = true, alert = 1 },
+			t = 0.3,
+		})
+		for i = 1, 60 do -- embers and ash
+			local size = rng:NextNumber(0.5, 1.7)
+			Kit.block(
+				group("embers"),
+				C(rng:NextNumber(-48, 48), rng:NextNumber(-6, 40), rng:NextNumber(4, 20)) * A(i, i * 2, 0.5),
+				V(size, size, size),
+				flat(
+					if i % 3 == 0 then rgb(255, 226, 120) else rgb(255, 128, 32),
+					{ material = g.Enum.Material.Neon, shadow = false }
+				)
+			)
+		end
+	elseif set == "swarmreal" then
+		-- round 9: the fliers dive at the camera
+		for i, f in
+			{
+				-- key, scale, x, y, z, turn, colour
+				{ "bumblebee", 5.6, 1, 0, -22, 0.1, GOLD },
+				{ "dragonfly", 5.6, 29, 11, -4, -0.35, BLUE },
+				{ "wasp", 5.6, -29, 9, -6, 0.35, RED },
+				{ "wasp", 3.4, 13, 22, 24, -0.2, RED },
+				{ "dragonfly", 3.6, -13, 22, 24, 0.25, BLUE },
+				{ "bumblebee", 3.4, 44, 8, 20, -0.5, GOLD },
+				{ "moth", 3.6, -45, 7, 20, 0.5, RED },
+				{ "wasp", 2.4, 36, 38, 50, -0.3, RED },
+				{ "bumblebee", 2.4, -38, 39, 50, 0.3, GOLD },
+				{ "wasp", 2.2, 1, 40, 56, 0, RED },
+			}
+		do
+			ant(
+				if i <= 3 then "hero" else "army",
+				f[1],
+				f[7],
+				f[2],
+				C(f[3], f[4], f[5]) * A(-0.1, f[6], -f[3] * 0.008),
+				{
+					state = { fly = true, moving = 1, alert = 1 },
+					t = i * 0.37,
+				}
+			)
+		end
+	elseif set == "eggreal" then
+		-- round 9: the three queen eggs, and a worker in front of them
+		local Eggs = find("Models/Eggs")
+		for _, e in { { "silver", 29, 6.2, 6 }, { "golden", 0, 7, 0 }, { "diamond", -29, 6.8, 6 } } do
+			local egg = Eggs.build(e[1])
+			egg:ScaleTo(e[3])
+			egg:PivotTo(C(e[2], 0, e[4]) * A(0, 0.25, 0))
+			Eggs.pose(egg, 3.4, 0)
+			egg.Parent = group(e[1])
+		end
+		for side = -1, 1, 2 do
+			ant(
+				"hero",
+				"worker",
+				RED,
+				2.7,
+				C(side * 17, 0, -18) * A(0, side * 0.75, 0),
+				{ state = { alert = 1 } }
+			)
+		end
 	end
 	return out
 end

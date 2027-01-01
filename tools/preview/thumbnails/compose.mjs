@@ -4,7 +4,8 @@ import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { C, ant as shade, antFace, close, cutText, icon as flat, LEAF, light, line, poly, reseed, ridge, root as rootlet, slab, textW } from "../drafts/kit.mjs";
+import { gem, spark } from "./gem.mjs";
+import { C, ant as shade, antFace, close, cutText, icon as flat, LEAF, light, line, poly, reseed, ridge, root as rootlet, slab, textW, rnd } from "../drafts/kit.mjs";
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../../.."), require = createRequire(import.meta.url), out = join(root, `docs/thumbnails/round-${round}`);
 let chromium;
 for (const p of ["playwright", "/opt/node22/lib/node_modules/playwright"]) try { ({ chromium } = require(p)); break; } catch {}
@@ -65,7 +66,37 @@ const grow = (behind, hills, ground) => { reseed(19); return behind + svg(ridges
   + svg(cutting("GROW YOUR", 1335, 665, 104) + cutting("COLONY!", 1335, 805, 178, { fill: "#ffc94a" })); };
 // the scene k times as large, held at the bottom and x % from the left; render it at a scale of 1.2
 const closer = (k, x, html) => `<div style="transform:scale(${k});transform-origin:${x}% 100%">${html}</div>`;
+// round 9
+const MOON = ["#0d4a4a", "#0f6460", "#138078", "#1fa08e", "#48c4a2", "#9fe8bc", "#fbf3c0"], DUSK = ["#3a1244", "#5e1a4e", "#8c2650", "#bd3a48", "#e8603c", "#ff9448", "#ffd27a"], FIRE = ["#a3201c", "#c43222", "#e04c2a", "#f57038", "#ff9a52", "#ffc888"], NIGHT = ["#150c38", "#21134f", "#321c6e", "#4a2a94", "#6a42bd", "#b79af0", "#f1e6ff"], ROSE = ["#9c2f86", "#bd4299", "#d860ae", "#ec86c4", "#f8b0d8", "#ffdcec"], EMBER = ["#2a0c14", "#4a1418", "#7a2018", "#b0381a", "#e0601e", "#ff9a30", "#ffe08a"];
+const LINE = "#3a1710", THIN = h => ({ edge: LINE, edgeW: h * .065, lipH: h * .11 }), words = (str, x, y, h, o = {}) => cutting(str, x, y, h, { ...THIN(h), ...o }), RIM = "filter:drop-shadow(0 0 3px #fff6cc) drop-shadow(0 0 3px #fff6cc) drop-shadow(0 0 3px #fff6cc)", SOFT = "filter:saturate(.82) brightness(.97)";
+const stars = n => Array.from({ length: n }, () => { const x = rnd(0, 1920), y = rnd(0, 800), r = rnd(2, 6); return poly([[x, y - r], [x + r, y], [x, y + r], [x - r, y]], "#f1e6ff"); }).join("");
+const health = (x, y, w, h, part) => slab(x, y, w, h, { fill: LINE, edge: LINE, edgeW: 9, cut: 12, wob: 3 }) + slab(x + 12, y + 12, (w - 24) * part, h - 24, { fill: "#ff3b30", lip: "#a51414", lipH: 6, cut: 4, wob: 2 });
 const all = {
+  // round 9: the creatures as they are in the game, thinner and lighter strokes
+  "r9-01-poor-to-rich": [1920, 1080, () => { reseed(29); return sun(1340, 420, 330, SKY) + svg(ridges([["#7fb8a0", 600, 26], ["#5f9f5a", 655, 18], ["#4c8f35", 700, 9]])) + clipped("0 715px,1920px 715px,1920px 1080px,0 1080px", pic("hivereal.ground", SOFT)) + pic("hivereal.back") + pic("hivereal.royal", halo("#ffe9b2", 12)) + pic("hivereal.army") + pic("hivereal.hero", RIM)
+      + clipped("0 0,760px 0,600px 1080px,0 1080px", sun(350, 520, 210, C.moon, .5) + pic("poorreal.ground") + svg(horizon(520, 580, "#0c1313", "#263c38")) + pic("poorreal.hero", RIM)) + svg(slash("M762,-20 L602,1100", 20) + rate("+2/", 335, 75, 170, { ...THIN(170), fill: "#f6ecbe", lip: "#688770" }) + rate("+4.16B/", 1330, 62, 196, { ...THIN(196), fill: "#a6dc4c", lip: "#3f6d24" }) + cutArrow([[430, 420], [560, 340], [735, 372]], 44, "#f0512c", "#8c2412")); }],
+  "r9-02-grow": [1920, 1080, () => { reseed(19); return sun(985, 370, 270, SKY) + svg(ridges([["#7fb8a0", 335, 26], ["#5f9f5a", 385, 20], ["#4c8f35", 425, 10]])) + clipped("0 440px,1920px 440px,1920px 1080px,0 1080px", pic("cityreal.ground", SOFT)) + pic("cityreal.back") + pic("cityreal.royal", halo("#ffe9b2", 10)) + pic("cityreal.army") + pic("cityreal.hero", RIM)
+      + svg(words("GROW YOUR", 1335, 665, 104) + words("COLONY!", 1335, 805, 178, { fill: "#ffc94a" })); }],
+  "r9-03-boss": [1920, 1080, () => { reseed(41); return sun(1290, 430, 330, DUSK) + svg(ridges([["#5a1c38", 780, 30], ["#3d1228", 830, 16]])) + pic("bossreal.ground", "filter:brightness(.8)") + pic("bossreal.boss", RIM) + pic("bossreal.hero", RIM)
+      + svg(words("BOSS!", 480, 90, 230, { fill: "#ff5a36", lip: "#8c1a1a" }) + health(150, 395, 660, 62, .82)); }],
+  "r9-04-who-wins": [1920, 1080, () => { reseed(13); return clipped("0 0,1030px 0,890px 1080px,0 1080px", sun(480, 560, 260, FIRE, .5)) + clipped("1030px 0,1920px 0,1920px 1080px,890px 1080px", sun(1440, 560, 260, SKY, .5)) + svg(slash("M1030,-20 L890,1100", 20)) + svg(dark(880, 14)) + pic("duelreal.left", RIM) + pic("duelreal.right", RIM)
+      + svg(words("WHO WINS?", 960, 62, 205)); }],
+  "r9-05-steal-it": [1920, 1080, () => { reseed(17); return sun(1240, 420, 330, SKY) + svg(ridges([["#7fb8a0", 560, 26], ["#5f9f5a", 620, 16]])) + pic("heistreal.ground", SOFT) + pic("heistreal.prize", RIM) + pic("heistreal.army") + pic("heistreal.hero", RIM)
+      + svg(words("STEAL IT!", 565, 75, 168, { fill: "#ffc94a" })); }],
+  "r9-06-amber-rain": [1920, 1080, () => { reseed(23); const back = [[135, 440, 1.1, -12], [400, 360, 1.3, 14], [670, 420, .9, -6], [1250, 420, .9, 10], [1510, 360, 1.3, -12], [1785, 440, 1.1, 12], [960, 375, 1.4, 4], [265, 560, .6, 20], [1655, 560, .6, -20], [800, 560, .55, -14], [1130, 560, .55, 14]], front = [[105, 760, 1.7, -14], [1815, 740, 1.8, 13]], drop = ([x, y, k, t], w) => gem(x, y, k, t, "#8a3f10", w);
+      return sun(960, 480, 300, MOON, .34) + svg(back.map(b => drop(b, 7)).join("") + horizon(880, 1100)) + pic("rainreal.army", RIM) + pic("rainreal.hero", RIM) + svg(front.map(b => drop(b, 6)).join("") + spark(350, 315, 44) + spark(1560, 320, 40) + spark(1010, 320, 46) + words("AMBER RAIN", 960, 42, 180, { fill: "#ffc94a" })); }],
+  "r9-07-night-market": [1920, 1080, () => { reseed(61); return sun(960, 560, 250, NIGHT, .42) + svg(stars(70) + ridges([["#1d1147", 850, 34], ["#0f0928", 925, 14]])) + pic("marketreal.hero", RIM) + pic("marketreal.left", RIM) + pic("marketreal.right", RIM)
+      + svg(words("NIGHT MARKET", 960, 55, 175, { fill: "#d9b8ff", lip: "#6a35c4" })); }],
+  "r9-08-titan": [1920, 1080, () => { reseed(43); return sun(1300, 400, 340) + svg(ridges([["#b5602f", 700, 26], ["#8f4426", 745, 16]])) + pic("titanreal.ground", "filter:hue-rotate(-62deg) saturate(.75) brightness(.95)") + pic("titanreal.titan", RIM) + pic("titanreal.army")
+      + svg(words("TITAN", 520, 110, 260, { fill: "#4be8cb", lip: "#0d7768" })); }],
+  "r9-09-which-queen": [1920, 1080, () => { reseed(5); const cols = [["one", "0 0,625px 0,665px 1080px,0 1080px", 320, FIRE], ["two", "625px 0,1295px 0,1255px 1080px,665px 1080px", 960, SKY], ["three", "1295px 0,1920px 0,1920px 1080px,1255px 1080px", 1600, ROSE]];
+      return cols.map(([n, p, x, b]) => clipped(p, sun(x, 600, 210, b, .5) + svg(dark(985, 10)) + pic("queensreal." + n, RIM))).join("") + svg(slash("M625,-10 L665,1090", 20) + slash("M1295,-10 L1255,1090", 20) + words("WHICH QUEEN?", 960, 40, 148)); }],
+  "r9-10-reborn": [1920, 1080, () => { reseed(71); return sun(960, 560, 300, EMBER, .4) + pic("phoenixreal.embers") + svg(ridges([["#4a1414", 900, 50], ["#1c0a0c", 960, 24]])) + pic("phoenixreal.hero", RIM)
+      + svg(words("REBORN", 960, 45, 185, { fill: "#ffc94a", lip: "#c2410c" })); }],
+  "r9-11-swarm": [1920, 1080, () => { reseed(37); return sun(960, 560, 300, SKY, .42) + svg(ridges([["#7fb8a0", 930, 34], ["#5f9f5a", 985, 18]])) + pic("swarmreal.army") + pic("swarmreal.hero", RIM)
+      + svg(words("SWARM!", 960, 50, 225)); }],
+  "r9-12-open-it": [1920, 1080, () => { reseed(83); return sun(960, 560, 280, MOON, .4) + svg(horizon(850, 1100)) + pic("eggreal.silver", RIM) + pic("eggreal.diamond", RIM) + pic("eggreal.golden", halo("#ffe9b2", 22)) + pic("eggreal.hero", RIM)
+      + svg(words("OPEN IT!", 960, 40, 175, { fill: "#ffe9b2" }) + words("?", 165, 320, 150, { fill: "#dfe6ea", lip: "#7d8a93" }) + words("?", 1790, 320, 150, { fill: "#bff0ff", lip: "#3a86b8" })); }],
   // round 8: the swarm
   "r8-1-charge": [1920, 1080, () => { reseed(17); return sun(960, 380, 320, SKY) + svg(ridges([["#7fb8a0", 330, 24], ["#5f9f5a", 375, 16]])) + clipped("0 395px,1920px 395px,1920px 1080px,0 1080px", pic("stampede.ground", "filter:saturate(.82) brightness(.97)")) + pic("stampede.giants", halo("#ffe9b2", 8)) + pic("stampede.army") + pic("stampede.fliers", halo("#ffe9b2", 6)) + pic("stampede.hero", halo("#ffe9b2", 12)); }],
   "r8-2-ant-war": [1920, 1080, () => { reseed(37); return sun(960, 330, 300, SKY) + closer(1.17, 50, svg(ridges([["#7fb8a0", 330, 24], ["#5f9f5a", 375, 16]])) + clipped("0 395px,1920px 395px,1920px 1080px,0 1080px", pic("clash.ground", "filter:saturate(.82) brightness(.97)")) + pic("clash.army") + pic("clash.flung", halo("#ffe9b2", 6)) + pic("clash.lead", halo("#ffe9b2", 12))); }],
@@ -141,8 +172,8 @@ const snap = async (w, h, body, file) => { const page = await browser.newPage({ 
 for (const [n, [w, h, f]] of Object.entries(pages)) if (!only.length || only.some(o => n.includes(o))) await snap(w, h, `<div id="p" style="width:${w}px;height:${h}px">${f()}</div>`, join(out, n + ".png"));
 const have = Object.entries(pages).filter(([n]) => existsSync(join(out, n + ".png"))), src = Object.fromEntries(have.map(([n]) => [n, uri(join(out, n + ".png"))]));
 const wide = have.filter(([n]) => !n.includes("icon")), icons = have.filter(([n]) => n.includes("icon"));
-const im = (n, w, r = 8) => `<img src="${src[n]}" style="width:${w}px;border-radius:${r}px;display:block">`, row = s => `<div style="display:flex;gap:20px;align-items:flex-end;margin-bottom:24px">${s}</div>`, cap = s => `<div style="color:#bbb;font-size:18px;margin-bottom:10px">${s}</div>`;
-const tall = icons.length > 2 ? 1300 : 1250;
+const im = (n, w, r = 8) => `<img src="${src[n]}" style="width:${w}px;border-radius:${r}px;display:block">`, row = s => `<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;margin-bottom:24px">${s}</div>`, cap = s => `<div style="color:#bbb;font-size:18px;margin-bottom:10px">${s}</div>`;
+const tall = wide.length > 6 ? 90 + Math.ceil(wide.length / 2) * 420 + Math.ceil(wide.length / 4) * 193 : icons.length > 2 ? 1300 : 1250;
 await snap(1500, tall, `<div style="padding:30px;width:1500px;height:${tall}px"><div style="display:grid;grid-template-columns:710px 710px;gap:20px;margin-bottom:24px">${wide.map(([n]) => im(n, 710, 12)).join("")}</div>`
   + `<div style="display:flex;gap:40px"><div>${cap(icons.length ? "Icons" : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 205 : 300, 14)).join(""))}</div><div>${cap(`Front-page size: wide at ${+round > 5 ? 300 : 150} px`)}${row(wide.map(([n]) => im(n, +round > 5 ? 300 : 150)).join(""))}${(icons.length ? cap(`Icons at ${icons.length > 2 ? 118 : 150} px and 64 px`) : "")}${row(icons.map(([n]) => im(n, icons.length > 2 ? 118 : 150)).join("") + (icons.length > 2 ? `</div><div style="display:flex;gap:20px">` : "") + icons.map(([n]) => im(n, 64)).join(""))}</div></div></div>`, join(out, "contact.png"));
 await browser.close();
