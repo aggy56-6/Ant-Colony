@@ -1520,6 +1520,9 @@ return function(h, env, set)
 				aim = V(0.6, 4.6, -16),
 			})
 		)
+	elseif set == "real" then
+		-- icons, round 3: the same picture with the worker exactly as it is in the game: no drawn face, its own proportions and colours
+		ant("hero", "worker", RED, 1.4, C(0, 0, 0) * A(0, -0.6, 0), { plain = true, state = { alert = 1 } })
 	elseif set == "column" then
 		-- icons, round 2: a leader and the colony behind it
 		for i, at in { { 3.7, 5 }, { -3.5, 5 }, { 0.2, 9 } } do

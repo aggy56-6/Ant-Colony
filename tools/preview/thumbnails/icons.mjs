@@ -1,4 +1,5 @@
 // ROUND=2 node icons.mjs [other icon.png...]   Square icons from the renders in .out/thumbs -> docs/icons/round-<ROUND>/, plus overview.png, where the others stand first.
+//   all.sh 32 1 real && ROUND=3 node icons.mjs <round 2's i2-4-strong-ant.png>   the same picture with the ant as it is in the game
 //   all.sh 32 1 haul column giant && ROUND=2 node icons.mjs
 //   all.sh 32 1 facepoor facerich lunch burst && ROUND=1 node icons.mjs <current.png>
 // Flat rays, hard edges and one light rim around every subject: no blur and no letters, so that they hold at 64 px.
@@ -39,6 +40,7 @@ const pages = {
   "i1-2-big-lunch": () => bg("#1590f5") + svg(`<defs>${rim("w", "#ffffff", 9)}</defs>` + rays(512, 560, "#46b4ff", 14, .1) + pic(["lunch.hero", "lunch.food"], "w")),
   "i1-3-out-of-the-hill": () => bg("#06b89a") + svg(`<defs>${rim("w", "#fff6cc", 9)}</defs>` + rays(512, 470, "#3fe0b4", 14, .1) + pic(["burst.mound"], "w") + pic(["burst.clods"], "w") + pic(["burst.hero"], "w")),
   "i2-4-strong-ant": () => sun(512, 400, 250, MOON, .34) + svg(`<defs>${rim("w", "#fff6cc", 9)}</defs>` + earth(850, 5) + `<g filter="url(#w)">${gem(560, 272, 3.5, 5)}</g>` + pic(["haul.hero"], "w") + spark(330, 150, 70) + spark(806, 262, 42)),
+  "i3-4-strong-ant": () => sun(512, 400, 250, MOON, .34) + svg(`<defs>${rim("w", "#fff6cc", 9)}</defs>` + earth(850, 5) + `<g filter="url(#w)">${gem(575, 226, 2.8, 5)}</g>` + pic(["real.hero"], "w") + spark(392, 132, 64) + spark(776, 218, 40)),
   "i2-5-ant-army": () => sun(512, 430, 210, C.glow, .34) + svg(`<defs>${rim("w", "#fff6cc", 9)}<filter id="shade" color-interpolation-filters="sRGB"><feColorMatrix values=".78 0 0 0 0  0 .68 0 0 0  0 0 .6 0 0  0 0 0 1 0"/></filter></defs>` + tunnel(3) + earth(880, 9) + pic(["column.army"], "shade") + pic(["column.hero"], "w")),
   "i2-6-tiny-and-huge": () => sun(560, 400, 260, DAY, .34) + svg(`<defs>${rim("w", "#fff6cc", 9)}</defs>` + earth(735, 12) + pic(["giant.giant"], "w") + pic(["giant.tiny"], "w")),
 };
