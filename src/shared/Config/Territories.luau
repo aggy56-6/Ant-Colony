@@ -8,6 +8,7 @@ local Game = require(script.Parent.Game)
 local Territories = {
 	list = {} :: { Types.TerritoryDef },
 	byId = {} :: { [string]: Types.TerritoryDef },
+	first = nil :: any, -- set below
 	kinds = {} :: { [string]: Types.TerritoryKindDef },
 	PLOT_DISTANCE = 620, -- plot centre to world centre
 	WORLD_RADIUS = 900,
@@ -115,6 +116,20 @@ local kinds: { Types.TerritoryKindDef } = {
 -- stylua: ignore end
 for _, k in kinds do
 	Territories.kinds[k.kind] = k
+end
+
+-- The garrison of a colony that never took one, in front of its own mound: the army from the tutorial and one Soldier Den
+-- more can win it. It gives what every garrison gives.
+local first: Types.TerritoryKindDef = table.clone(Territories.kinds.PebbleGarrison)
+first.defenders = { { unit = "worker_guard", count = 3 } }
+first.reinforcements = { { share = 0.38, units = { { unit = "worker_guard", count = 2 } } } }
+first.captureTime = 25
+first.difficulty = "Very easy"
+Territories.first = first :: Types.TerritoryKindDef
+
+-- What a place is like right now; `land` is its public state.
+function Territories.kindOf(id: string, land: Types.PublicTerritory?): Types.TerritoryKindDef
+	return if land and land.easy then first else Territories.kinds[Territories.byId[id].kind]
 end
 
 -- Direction of sector `i` (1-based, fractions allowed); sector 1 points to -Z.

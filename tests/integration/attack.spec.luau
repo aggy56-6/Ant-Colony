@@ -101,7 +101,7 @@ end
 return {
 	["walking up to a wild place attacks it, tells the odds, and then calls back"] = function(t)
 		local w = boot({ barracks = { "bullet_den", "bullet_den" } })
-		local fort = "pebble_" .. w.colony.slot
+		local fort = "pebble_" .. tonumber(w.colony.slot) % 6 + 1 -- their own is easy, see Territories.first
 		w.at(fort, 40)
 		t.eq(w.prompt(), nil, "too far off")
 		w.at(fort)
@@ -127,7 +127,7 @@ return {
 		t
 	)
 		local w = boot()
-		local fort, camp = "pebble_" .. w.colony.slot, "twig_" .. w.colony.slot
+		local fort, camp = "pebble_" .. tonumber(w.colony.slot) % 6 + 1, "twig_" .. w.colony.slot
 		w.at(fort)
 		t.ok(t.ok(w.prompt()).ObjectText:find("You need soldiers", 1, true))
 		w.press()

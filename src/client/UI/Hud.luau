@@ -522,7 +522,8 @@ function Hud.mount(layer: Instance): Hud
 			local lost = land ~= nil -- they go on fighting there until they are called back, so it says how that goes
 				and land.owner == nil
 				and not (State.world.boss and p.place == March.BOSS_PLACE)
-				and Facts.odds(me(), Territories.kinds[(kind :: any).kind], land.guards).level == "bad"
+				and Facts.odds(me(), Territories.kindOf((kind :: any).id, land), land.guards).level
+					== "bad"
 			fightLine.Text = look[2]
 				or (if p.act == "weak" then `to beat {p.name}` elseif lost then "Too strong!" else p.name)
 		end)

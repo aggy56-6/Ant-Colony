@@ -468,8 +468,26 @@ local function man(state: State, most: number)
 	state.reliefIn = state.kind.relief or 0
 end
 
+-- The fort in front of a player who never took one is a beginner's fight.
+local function kindNow(state: State): Types.TerritoryKindDef
+	local host = if state.def.kind == "PebbleGarrison"
+		then ColonyService.bySlot(state.def.id:match("%d+$") :: string)
+		else nil
+	return if host
+			and not host.wild
+			and (host.data.stats["capture:PebbleGarrison"] or 0) == 0
+		then Territories.first
+		else Territories.kinds[state.def.kind]
+end
+
 local function garrison(state: State)
 	dismiss(state, false)
+	local kind = kindNow(state)
+	if state.kind ~= kind then
+		state.kind, state.lineup = kind, kind.defenders
+		state.guardMax, state.strength = Lineup.count(kind.defenders), Lineup.strength(kind.defenders)
+		put(state, "easy", if kind == Territories.first then true else nil)
+	end
 	if state.kind.matches then
 		state.lineup = Lineup.garrison(state.kind, strongest())
 		state.guardMax = Lineup.count(state.lineup)
@@ -496,9 +514,16 @@ local function relieve(state: State, dt: number)
 	end
 end
 
--- A garrison that follows the strongest colony is changed only while it stands there complete and nobody is near.
+-- A garrison that follows the strongest colony, or its host, is changed only while it stands there complete and nobody is
+-- near.
 local function refresh(state: State)
 	if state.guardCount < state.guardMax or state.wave > 0 or state.zone.awakeUntil >= sim.tick then
+		return
+	end
+	if state.kind ~= kindNow(state) then
+		garrison(state)
+		return
+	elseif not state.kind.matches then
 		return
 	end
 	local wanted = Lineup.strength(Lineup.garrison(state.kind, strongest()))
@@ -1206,7 +1231,7 @@ function TerritoryService.Start()
 			look = 0
 			remember()
 			for _, state in list do
-				if state.kind.matches and state.wild and not state.suspended then
+				if state.wild and not state.suspended and state.def.kind ~= "Home" then
 					refresh(state)
 				end
 			end

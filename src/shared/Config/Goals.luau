@@ -6,6 +6,8 @@ local Buildings = require(script.Parent.Buildings)
 local Game = require(script.Parent.Game)
 local Minigames = require(script.Parent.Minigames)
 local Rarity = require(script.Parent.Rarity)
+local Territories = require(script.Parent.Territories)
+local Lineup = require(script.Parent.Parent.Logic.Lineup)
 
 export type Goal = {
 	id: string,
@@ -21,7 +23,8 @@ export type Goal = {
 	have: (me: Types.PlayerState) -> number,
 	-- For what isn't always there: "side" as above, "skip" = stepped over as if it did not exist
 	when: ((me: Types.PlayerState) -> "now" | "side" | "skip")?,
-	fill: ((me: Types.PlayerState) -> (string, string?))?, -- text and tab for this player
+	fill: ((me: Types.PlayerState) -> (string, string?, string?))?, -- text and tab for this player, and another screen if
+	-- something else has to be done first (then no lesson)
 }
 
 local function count(map: { [any]: any }): number
@@ -66,17 +69,6 @@ local list: { Goal } = {
 		have = stat("research"),
 	},
 	{
-		id = "foragers_4",
-		text = "Build 4 foragers",
-		why = "More goods, more Sugar!",
-		icon = "m:seeds",
-		open = "shop",
-		tab = "foragers",
-		need = 4,
-		amber = 5,
-		have = foragers("Common"),
-	},
-	{
 		id = "capture_2",
 		text = "Take a second place in the yard",
 		why = "You get a free queen egg!",
@@ -86,6 +78,24 @@ local list: { Goal } = {
 		need = 2,
 		amber = 5,
 		have = stat("capture"),
+		fill = function(me) -- soldiers first, while the army can't win the easy fort in front of its mound
+			local first, power = Territories.first, me.derived.power
+			if power < Lineup.worth(first, first.defenders, power) * Territories.war.odds[2].from then
+				return "Get more soldiers for a second place", "barracks", "shop"
+			end
+			return "Take a second place in the yard", nil, nil
+		end,
+	},
+	{
+		id = "foragers_4",
+		text = "Build 4 foragers",
+		why = "More goods, more Sugar!",
+		icon = "m:seeds",
+		open = "shop",
+		tab = "foragers",
+		need = 4,
+		amber = 5,
+		have = foragers("Common"),
 	},
 	{
 		id = "queen_1",
@@ -285,7 +295,11 @@ end
 local function filled(goal: Goal?, me: Types.PlayerState): Goal?
 	if goal and goal.fill then
 		local own = table.clone(goal)
-		own.text, own.tab = goal.fill(me)
+		local text, tab, open = goal.fill(me)
+		own.text, own.tab = text, tab
+		if open then
+			own.open, own.walk = open, nil
+		end
 		return own
 	end
 	return goal

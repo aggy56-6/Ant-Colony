@@ -797,7 +797,7 @@ function Facts.target(world: Types.WorldState, id: string): Target?
 			id = id,
 			name = if home and home.name then home.name else def.name,
 			position = def.position,
-			kind = Territories.kinds[def.kind],
+			kind = Territories.kindOf(id, state),
 			homeSlot = def.homeSlot,
 			defenders = if state then state.defenders else 0,
 		}
