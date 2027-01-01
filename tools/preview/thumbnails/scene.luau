@@ -59,6 +59,7 @@ return function(h, env, set)
 	--    jaw (radians, wider open), part (studs, jaws moved apart to show the mouth), chin (studs, and down), feel (radians, antennae outwards)
 	--    queen (0..1: one of Models/Queens, so far into putting on her crown), gild (0..1, how golden), dull (0..1, how grey), team (0..1, how much of the colony colour)
 	--    glare (eyes that glow in this colour)
+	--    real (the game's own face and proportions: of all this only the turned head and the antennae)
 	--    big (size of the head), turn (0..1, how far the head turns to `aim`), tilt (and leans), arms (a mantis' claws)
 	local function ant(name, key, color, scale, root, o)
 		o = o or {}
@@ -179,6 +180,12 @@ return function(h, env, set)
 				part.CFrame = H * grown(at)
 				part.Size *= big * (if joint.kind == 6 then o.tooth or 1 else 1)
 			end
+		end
+		if o.real then
+			for _, i in eyes do -- unlit, or the sun turns them grey
+				rig.parts[i].Material = g.Enum.Material.Neon
+			end
+			return rig
 		end
 		local headAt, size = grown(rig.rest[head]).Position, rig.parts[head].Size
 		local face = headAt.Z - size.Z / 2
@@ -1521,8 +1528,13 @@ return function(h, env, set)
 			})
 		)
 	elseif set == "real" then
-		-- icons, round 3: the same picture with the worker exactly as it is in the game: no drawn face, its own proportions and colours
-		ant("hero", "worker", RED, 1.4, C(0, 0, 0) * A(0, -0.6, 0), { plain = true, state = { alert = 1 } })
+		-- icons, round 3: the same picture with the worker as it is in the game: no drawn face, its own proportions and colours
+		ant("hero", "worker", RED, 1.4, C(0.25, 0, 0) * A(0, -0.76, 0), {
+			real = true,
+			state = { alert = 1 },
+			turn = 1,
+			aim = V(4.5, 7, -16),
+		})
 	elseif set == "column" then
 		-- icons, round 2: a leader and the colony behind it
 		for i, at in { { 3.7, 5 }, { -3.5, 5 }, { 0.2, 9 } } do

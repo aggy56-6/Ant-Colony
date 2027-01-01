@@ -18,7 +18,7 @@ export const shots = {
   // icons, round 2
   haul: { set: "haul", eye: [0, 4.6, -18], look: [0, 4.4, 0], fov: 32, span: 12, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#fff0b0", .7] }, outline: { hero: [.06, INK] }, cut: ["hero"], size: [1024, 1024] },
   // icons, round 3: the worker as it is in the game
-  real: { set: "real", eye: [0, 5.6, -17], look: [.1, 3.05, 0], fov: 29, span: 12, sun: [.5, 1, -.9], sky: BLUE, sat: 1.16, exposure: 1.16, rim: { "*": ["#fff0b0", .5] }, outline: { hero: [.045, INK] }, cut: ["hero"], size: [1024, 1024] },
+  real: { set: "real", eye: [0, 3.8, -18], look: [0, 3.5, 0], fov: 28, span: 12, sun: [.5, 1, -.9], sky: BLUE, sat: 1.16, exposure: 1.1, front: .6, env: .03, rim: { "*": ["#fff0b0", .25] }, outline: { hero: [.028, "#5a2a18"] }, cut: ["hero"], size: [1024, 1024] },
   column: { set: "column", eye: [0, 5, -16], look: [0, 3.2, 0], fov: 33, span: 16, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#ffe9b2", .8] }, outline: { hero: [.06, INK], army: [.05, INK] }, cut: ["hero", "army"], size: [1024, 1024] },
   giant: { set: "giant", eye: [0, 4.2, -18], look: [0, 3.4, 0], fov: 33, span: 14, sun: [.5, 1, -.9], sky: BLUE, sat: 1.28, exposure: 1.06, rim: { "*": ["#fff0b0", .7] }, outline: { giant: [.07, INK], tiny: [.04, INK] }, cut: ["giant", "tiny"], size: [1024, 1024] },
   // round 7. climb, poor and hive show sets of round 2 again, with the ground as a cut-out

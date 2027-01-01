@@ -63,7 +63,7 @@ In `docs/thumbnails/round-8/`, more pictures of a huge number of ants, as the ow
 
 ## Icon, round 3: the real ant
 
-`docs/icons/round-3/i3-4-strong-ant`: the strong ant of round 2 without the drawn face. The worker is exactly the game's model: its own small dark eyes, proportions and colours. Only its outline, the Amber and the background are drawn on.
+`docs/icons/round-3/i3-4-strong-ant`: the strong ant of round 2 without the drawn face. The worker is the game's model with its own small dark eyes, proportions and colours; only its head is turned to look up at the camera. Its thin brown outline, the Amber and the background are drawn on. Needs the Lune version in `rokit.toml`: an older one turns the head the wrong way.
 
 ## What they are built on
 
