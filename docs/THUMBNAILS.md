@@ -61,6 +61,25 @@ In `docs/thumbnails/round-8/`, more pictures of a huge number of ants, as the ow
 | `r8-2-ant-war` | A big battle | none | Two colonies' armies |
 | `r8-3-one-to-thousand` | From one to a colony | none | Growing the colony |
 
+## Round 9: the real creatures
+
+In `docs/thumbnails/round-9/`: no drawn faces any more. Every creature is the game's own model with its own eyes, proportions and colours; lines are thinner and brown instead of black. Numbers 1 and 2 are `r7-3` and `r7-2` again, the other ten are new. Nobody has measured any of them yet: see "The test".
+
+| File | Reason to click | Words | In the game |
+| --- | --- | --- | --- |
+| `r9-01-poor-to-rich` | Getting rich | +2/s, +4.16B/s | Sugar a second |
+| `r9-02-grow` | Look what I can build | GROW YOUR COLONY! | The buildings of a plot |
+| `r9-03-boss` | Danger | BOSS! | The Old Mantis |
+| `r9-04-who-wins` | A question | WHO WINS? | Hercules Beetle, Tarantula |
+| `r9-05-steal-it` | Mischief | STEAL IT! | The Picnic's sandwich; the game lets you take the Picnic, not carry the sandwich away |
+| `r9-06-amber-rain` | Free riches | AMBER RAIN | The Amber Rain event; its tokens look like coins there |
+| `r9-07-night-market` | A secret shop | NIGHT MARKET | Moon Roller, Vampire Moth, Jewel Wasp |
+| `r9-08-titan` | Something huge | TITAN | Giant Centipede |
+| `r9-09-which-queen` | Choosing | WHICH QUEEN? | Thorn, Tempest, Aurora; guests come by chance |
+| `r9-10-reborn` | Power | REBORN | Phoenix Ant, from prestige |
+| `r9-11-swarm` | They come at you | SWARM! | Bumblebee, Dragonfly, Paper Wasp, Emperor Moth |
+| `r9-12-open-it` | What's inside? | OPEN IT! | Silver, golden and diamond queen eggs, from prestige |
+
 ## Icon, round 3: the real ant
 
 `docs/icons/round-3/i3-4-strong-ant`: the strong ant of round 2 without the drawn face. The worker is the game's model with its own small dark eyes, proportions and colours; only its head is turned to look up at the camera. Its thin brown outline, the Amber and the background are drawn on. Needs the Lune version in `rokit.toml`: an older one turns the head the wrong way.

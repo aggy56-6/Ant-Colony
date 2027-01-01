@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { C, close, light, poly, reseed, ridge } from "../drafts/kit.mjs";
+import { gem, spark } from "./gem.mjs";
 const round = process.env.ROUND ?? "2", here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../../.."), require = createRequire(import.meta.url), out = join(root, `docs/icons/round-${round}`);
 let chromium;
 for (const p of ["playwright", "/opt/node22/lib/node_modules/playwright"]) try { ({ chromium } = require(p)); break; } catch {}
@@ -25,10 +26,6 @@ const MOON = ["#0d4a4a", "#0f6460", "#138078", "#1fa08e", "#48c4a2", "#9fe8bc", 
 const sun = (x, y, r, bands, grow) => svg(light(0, 0, 1024, 1024, x, y, r, bands, grow));
 const earth = (y, seed, back = C.rim) => { reseed(seed); return poly(close(ridge(-20, 1064, y, { steps: 6, rough: 16 }), 1100), back) + poly(close(ridge(-20, 1064, y + 34, { steps: 7, rough: 10 }), 1100), C.ink); };
 const tunnel = seed => { reseed(seed); const n = 15, ring = (r, k) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, w = r * (1 + (((i * 7 + seed) % 5) - 2) * k); return `${(512 + Math.cos(a) * w).toFixed()},${(500 + Math.sin(a) * w).toFixed()}`; }).join(" "); return `<path fill-rule="evenodd" fill="${C.rim}" d="M-9,-9H1033V1033H-9Z M${ring(500, .022)}Z"/><path fill-rule="evenodd" fill="${C.ink}" d="M-9,-9H1033V1033H-9Z M${ring(548, .022)}Z"/>`; };
-// a cut Amber like the one on the wallet, k times 100 px wide
-const gem = (x, y, k, turn, line = INK, w = 9) => { const p = (pts, c) => `<polygon points="${pts}" fill="${c}"/>`, all = "-52,-46 -26,-66 28,-66 54,-44 60,-6 4,66 -8,66 -60,-8"; return `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k * 1.32} ${k})">` + `<polygon points="${all}" fill="${line}" stroke="${line}" stroke-width="${w}" stroke-linejoin="miter"/>`
-  + p(all, "#f58a0c") + p("-52,-46 -26,-66 -30,-14 -60,-8", "#ffbe2e") + p("-26,-66 28,-66 26,-16 -30,-14", "#ffe066") + p("28,-66 54,-44 60,-6 26,-16", "#ffab1c") + p("-60,-8 -30,-14 -8,66", "#ff9a12") + p("-30,-14 26,-16 4,66 -8,66", "#ffb526") + p("26,-16 60,-6 4,66", "#d9640a") + p("-18,-58 6,-58 2,-24 -20,-23", "#fff3b8") + "</g>"; };
-const spark = (x, y, r) => `<polygon points="${[[0, -1], [.2, -.2], [1, 0], [.2, .2], [0, 1], [-.2, .2], [-1, 0], [-.2, -.2]].map(([a, b]) => `${x + a * r},${y + b * r}`).join(" ")}" fill="#fff"/>`;
 const pages = {
   "i1-1-rags-to-riches": () => svg(`<defs>${rim("cold", "#e6f0ff", 9)}${rim("warm", "#fff3b0", 9)}</defs>`)
     + clip(`0 0,${TOP}px 0,${FOOT}px 1024px,0 1024px`, bg("#5f7897") + svg(Array.from({ length: 20 }, (_, i) => { const x = 40 + i % 4 * 140 + (i >> 2) % 2 * 70, y = (i >> 2) * 210 - 40; return `<polygon points="${x},${y} ${x + 20},${y} ${x - 6},${y + 110} ${x - 26},${y + 110}" fill="#7d9abb"/>`; }).join("")
