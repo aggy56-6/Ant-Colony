@@ -16,6 +16,7 @@ local Economy = require(script.Parent.Parent.Logic.Economy)
 local Grid = require(script.Parent.Parent.Logic.Grid)
 local Lineup = require(script.Parent.Parent.Logic.Lineup)
 local Prestige = require(script.Parent.Parent.Logic.Prestige)
+local Production = require(script.Parent.Parent.Logic.Production)
 local Format = require(script.Parent.Parent.Util.Format)
 
 -- What a lesson looks at. `id` is the player's as an owner of land; `met` how much of the interface is there (Facts.met).
@@ -44,7 +45,7 @@ export type Step = {
 	skip: ((Look) -> boolean)?, -- there is nothing to do in it, even if nobody read it
 	action: string?,
 	watch: boolean?, -- that button only shows the army from above; the step goes on
-	send: { string }?, -- the request that button makes
+	send: { string }?, -- the request that button makes; with `done` the step waits for what it brings
 	leave: boolean?, -- nothing more can be done now: the lesson sleeps until this is done, then offers to go on
 	wait: ((Look) -> number)?, -- seconds until it is done by itself: a short wait stays on the screen, a long one sleeps
 	open: string?,
@@ -313,13 +314,21 @@ local function fits(l: Look, def: Types.BuildingDef): boolean
 	local middle = math.floor(Game.PLOT_TILES / 2 - def.size[1] / 2)
 	return Grid.nearestFree(Buildings.byId, l.me.land, l.me.buildings, def, middle, middle, 0, middle) ~= nil
 end
-local room = { at = -math.huge, land = -1, buildings = -1, is = true } -- the last answer: looking for room is slow
-local function roomForCourt(l: Look): boolean
+-- The last answers, by building id: looking for room is slow
+type Room = { at: number, land: number, buildings: number, is: boolean }
+local rooms: { [string]: Room } = {}
+local function roomFor(l: Look, def: Types.BuildingDef): boolean
 	local land, buildings = size(l.me.land), size(l.me.buildings)
-	if room.land ~= land or room.buildings ~= buildings or l.now - room.at > 5 then
-		room = { at = l.now, land = land, buildings = buildings, is = fits(l, COURT) }
+	local known: Room? = rooms[def.id]
+	if known and known.land == land and known.buildings == buildings and l.now - known.at <= 5 then
+		return known.is
 	end
-	return room.is
+	local is = fits(l, def)
+	rooms[def.id] = { at = l.now, land = land, buildings = buildings, is = is }
+	return is
+end
+local function roomForCourt(l: Look): boolean
+	return roomFor(l, COURT)
 end
 
 -- Whether more land can be had right now.
@@ -611,36 +620,108 @@ local stockGranary, buyGranary, placeGranary = build(
 	end,
 	"Sell your goods, then your ants work again. A Granary holds more. I will call you when the shop has one!",
 	"A Granary holds more goods. The shop has one now!",
-	"Build it in the middle of your foragers!"
+	"Put the Granary in the middle of your foragers!"
 )
+local GRANARY = Buildings.get("granary")
+-- The free one: once, for whoever never had any and has none now. BuildingService asks the same.
+function Walkthroughs.freeGranary(me: Types.Profile): boolean
+	if me.claims.granary or me.index.granary then
+		return false
+	end
+	for _, b in me.buildings do
+		if b.id == "granary" then
+			return false -- the server refuses it then, and the lesson would wait for ever
+		end
+	end
+	return true
+end
+local function toGive(l: Look): boolean
+	return Walkthroughs.freeGranary(l.me)
+end
+-- Something can't be made any more until some of it is sold.
+local function isFull(l: Look): boolean
+	local carry = l.me.derived.carry
+	local waiting = Production.waiting(l.me.buildings, l.me.derived.output, l.now)
+	for id, most in carry do
+		if most > 0 and (l.me.materials[id] or 0) + (waiting[id] or 0) >= most - 1 then
+			return true
+		end
+	end
+	return false
+end
+local MANY = 5 -- foragers that take a round to empty
+-- What is in reach of the granary: foragers, and whether it stands already.
+local function served(l: Look): (number, boolean)
+	local uid = stands(l, "granary")
+	local own = if uid then l.me.buildings[uid] else nil
+	local n = 0
+	for _, other in Production.foragers(l.me.buildings) do
+		n += if own and Production.inReach(own, l.me.buildings[other]) then 1 else 0
+	end
+	return n, own ~= nil and own.built
+end
 local granary: Walk = {
 	id = "granary",
 	code = "e",
 	ask = "How do I hold more goods?",
 	goal = "Build a Granary",
-	why = "Your bags are full, so your ants stop working! Want more room?",
+	why = function(l)
+		return if not toGive(l)
+			then "Your bags are full, so your ants stop working! Want more room?"
+			elseif isFull(l) then "Your bags are full, so your ants stop! I have a free Granary for you."
+			else "So many foragers to empty! I have a free Granary for you."
+	end,
 	icon = "stash",
 	ready = function(l)
-		if stands(l, "granary") or not onShelf(l, "granary") then
+		if l.met < 10 or l.me.prestige.level > 0 or stands(l, "granary") then
+			return false -- whoever started over knows about room
+		elseif not toGive(l) and (l.me.inventory.granary or 0) == 0 and not onShelf(l, "granary") then
 			return false
 		end
-		for id, have in l.me.materials do
-			if l.me.derived.carry[id] and have >= Economy.limit(l.me.derived.carry, id) then
-				return true
-			end
-		end
-		return false
+		return roomFor(l, GRANARY)
+			and (isFull(l) or toGive(l) and #Production.foragers(l.me.buildings) >= MANY)
 	end,
 	steps = {
+		{
+			key = "gift",
+			icon = "gift",
+			text = `It makes room for {Format.commas(Game.BASE["storage.cap"])} more goods, so your ants work longer. It is free!`,
+			action = "Take it!",
+			send = { "TakeGranary" },
+			done = function(l)
+				return not toGive(l)
+			end,
+		},
+		{
+			key = "full",
+			icon = "shovel",
+			text = "There is no room for it! Buy land or put something into your Stash, then I will call you.",
+			action = "OK!",
+			leave = true,
+			done = function(l)
+				return stands(l, "granary") ~= nil or roomFor(l, GRANARY)
+			end,
+		},
 		stockGranary,
 		buyGranary,
 		placeGranary,
-		say(
-			"use",
-			"stash",
-			"When it is ready, one press on it takes the goods of all foragers around it!",
-			"Got it!"
-		),
+		{
+			key = "use",
+			icon = "stash",
+			text = function(l)
+				local near, built = served(l)
+				return if near == 0 and built
+					then "It has no forager near it. Press Move and put it between your foragers!"
+					elseif
+						not built
+					then "When it is ready, one press on it takes the goods of all foragers around it!"
+					else `Room for {Format.commas(l.me.derived.storageCap)} more goods! One press on it empties all foragers around it.`
+			end,
+			building = function(l)
+				return stands(l, "granary")
+			end,
+			action = "Got it!",
+		},
 	},
 }
 
@@ -1381,10 +1462,10 @@ local prestige: Walk = {
 Walkthroughs.list = {
 	defend,
 	outpost,
+	granary,
 	queen,
 	workers,
 	skills,
-	granary,
 	quests,
 	spells,
 	prices,

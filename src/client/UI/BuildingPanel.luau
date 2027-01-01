@@ -317,7 +317,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					{ LayoutOrder = 2, TextSize = 25, Size = wide(2), Parent = holder },
 					function()
 						Bridge.selected:Fire(nil)
-						Market.go("shop", "chambers")
+						Market.lead("shop", "chambers")
 					end
 				)
 			end
@@ -462,7 +462,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 		Art.face(button, "stash", "leaf", 34).setTint("leaf")
 		if not def.keep then
 			local sell = Ui.button(
-				named(`Sell for {Facts.payback(def, 1, true)}`, "X"),
+				named(Facts.removes(def, 1), "X"),
 				"bark",
 				{ Name = "SellBuilding", LayoutOrder = 3, Size = wide(3), Parent = holder },
 				function()
@@ -473,7 +473,7 @@ function BuildingPanel.open(layer: Instance, dialogs: Instance, uid: string): ()
 					end)
 				end
 			)
-			Art.face(sell, "sell", "honey", 34).setTint("honey")
+			Art.face(sell, "no", "berry", 34).setTint("berry")
 		end
 		tick()
 	end

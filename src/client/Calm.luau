@@ -8,6 +8,7 @@ local Client = script.Parent
 local Bridge = require(Client.Bridge)
 local State = require(Client.State)
 local Facts = require(Client.UI.Facts)
+local Market = require(Client.UI.Market)
 local Walkthroughs = require(ReplicatedStorage.Shared.Config.Walkthroughs)
 
 local Calm = {
@@ -15,6 +16,7 @@ local Calm = {
 	beaten = false, -- the army just lost at a wild place, and there is a card about it to come
 	asking = false, -- that card is up
 	offering = false, -- a card about a pass is up, where tips would be
+	land = false, -- the card about land to take back is still to come; news of games and gifts can wait for it
 	away = false, -- a film or a minigame is on
 }
 local mode: string?, selected: string? = nil, nil
@@ -81,6 +83,17 @@ function Calm.atWar(): boolean
 	return false
 end
 
+-- Carrying goods to the merchant: whoever stands in the market with something to sell is busy with that.
+function Calm.trading(): boolean
+	return next(State.me.materials) ~= nil and Market.here()
+end
+
+-- Whether a card in the middle of the screen may come by itself now: one at a time, and never over a window or over what
+-- the player is building. A lesson goes on after it.
+function Calm.free(): boolean
+	return not Calm.away and mode == nil and not Calm.covered(true)
+end
+
 -- `fight`: fighting is no reason to wait; `big`: nor are the small cards.
 function Calm.quiet(fight: boolean?, big: boolean?): boolean
 	return not Calm.away
@@ -89,6 +102,7 @@ function Calm.quiet(fight: boolean?, big: boolean?): boolean
 		and not GuiService.MenuIsOpen
 		and not Calm.learning()
 		and not Calm.covered(big)
+		and not Calm.trading()
 		and (fight == true or State.world.boss == nil and not Calm.atWar())
 end
 return Calm

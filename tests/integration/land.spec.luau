@@ -21,6 +21,7 @@ local function boot(new)
 	local w = {
 		h = h,
 		player = p,
+		client = client,
 		State = client("State"),
 		Bridge = client("Bridge"),
 		Placement = client("Controllers/PlacementController"),
@@ -90,8 +91,10 @@ return {
 		w.h:advance(1)
 		t.eq(w.Placement.mode(), "land")
 		t.ok((w.player.Character:GetPivot().Position - w.plot.Position).Magnitude < 160, "back home")
+		w.h:advance(1)
+		t.ok(w.camera.CFrame.LookVector.Y < -0.9, "and sees the land from above there too")
 		local tag = w.player.PlayerGui:FindFirstChild("LandTag")
-		t.ok(tag:FindFirstChildWhichIsA("TextLabel").Text:find("^Buy %d"))
+		t.ok(tag:FindFirstChildWhichIsA("TextLabel").Text:find("^Buy%s%d"))
 		w.key("Q")
 		t.eq(w.Placement.mode(), nil)
 		w.h:assertClean()
@@ -144,7 +147,7 @@ return {
 		w.key("X")
 		w.h:advance(0.3)
 		t.ok(w.colony.data.buildings[uid], "one press only asks")
-		t.ok(w.toasts[#w.toasts]:find("Press X again to sell Crumb Pile", 1, true), w.toasts[#w.toasts])
+		t.ok(w.toasts[#w.toasts]:find("Press X again to lose your Crumb Pile", 1, true), w.toasts[#w.toasts])
 		w.h:advance(4)
 		w.key("X")
 		w.h:advance(0.3)
@@ -182,7 +185,7 @@ return {
 		w.h:advance(0.3)
 		t.eq(w.colony.data.inventory.crumb_pile, 3, "asks first")
 		for _, d in w.player.PlayerGui.Overlay:GetDescendants() do
-			if d:IsA("TextLabel") and d.Text == "Sell" then
+			if d:IsA("TextLabel") and d.Text == "Remove" then
 				w.h:fire(d:FindFirstAncestorWhichIsA("TextButton"), "Activated")
 				break
 			end
@@ -205,8 +208,114 @@ return {
 		w.h:advance(0.3)
 		w.Bridge.place:Fire("crumb_pile")
 		w.h:advance(0.1)
-		t.ok(w.toasts[#w.toasts]:find("No room", 1, true), w.toasts[#w.toasts])
+		local function shown(text)
+			for _, d in w.player.PlayerGui.Overlay:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text == text then
+					return d
+				end
+			end
+			return nil
+		end
+		t.ok(shown("No room left!"), "says so at once")
+		w.h:fire(shown("More Land"):FindFirstAncestorWhichIsA("TextButton"), "Activated")
+		w.h:advance(0.5)
+		t.eq(w.Placement.mode(), "land", "and leads to the land")
+		t.eq(w.player.PlayerGui.Hud.Enabled, false, "with nothing of the screen over the patches")
 		w.key("Q")
+		w.h:assertClean()
+	end,
+	["a spot that is taken says by what, and every patch for sale is in view, on a tall phone too"] = function(
+		t
+	)
+		local w = boot()
+		w.colony:set({ "inventory", "crumb_pile" }, 2)
+		t.ok(w.h:request(w.player, "Place", "crumb_pile", 30, 6, 0))
+		w.h:advance(1)
+		w.Bridge.place:Fire("crumb_pile")
+		w.aim(31, 7)
+		w.click()
+		t.ok(w.toasts[#w.toasts]:find("Crumb Pile is in the way", 1, true), w.toasts[#w.toasts])
+		t.ok(w.toasts[#w.toasts]:find("This is the nearest free spot", 1, true))
+		w.click()
+		w.h:advance(1)
+		local n = 0
+		for _, b in w.colony.data.buildings do
+			n += if b.id == "crumb_pile" then 1 else 0
+		end
+		t.eq(n, 2, "the same press again builds it there")
+		for _, size in { roblox.Vector2.new(390, 844), roblox.Vector2.new(812, 375) } do
+			w.camera.ViewportSize, w.h.mouse = size, size / 2
+			w.Bridge.buyLand:Fire()
+			w.h:advance(2)
+			local n = 0
+			for _, tag in w.player.PlayerGui:GetChildren() do
+				if tag.Name == "LandTag" then
+					n += 1
+					local at = w.camera.CFrame:PointToObjectSpace(tag.Adornee.Position)
+					local half = math.tan(math.rad(w.camera.FieldOfView) / 2)
+					t.ok(math.abs(at.X / at.Z) / half * size.Y / size.X < 0.95, "left or right of the screen")
+					t.ok(math.abs(at.Y / at.Z) / half < 0.95, "above or below the screen")
+				end
+			end
+			t.ok(n > 3, `{n} patches`)
+			w.key("Q")
+			w.h:advance(1)
+		end
+		w.h:assertClean()
+	end,
+	["with a finger a building is placed from above: never on another one, one press to a free spot"] = function(
+		t
+	)
+		local w = boot()
+		local own = w.h:service("UserInputService")._props
+		own.TouchEnabled, own.MouseEnabled, own.KeyboardEnabled = true, false, false
+		local kind = w.camera.CameraType
+		w.colony:setSource("test", { { stat = "workers.bonus", op = "add", value = 100 } })
+		w.colony:set({ "inventory", "crumb_pile" }, 4)
+		t.ok(w.h:request(w.player, "Place", "crumb_pile", 34, 3, 0))
+		w.h:advance(1)
+		w.Bridge.place:Fire("crumb_pile")
+		w.h:advance(2)
+		local gui = w.player.PlayerGui
+		local function button(text)
+			for _, d in gui.ContextBar:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text == text then
+					return d:FindFirstAncestorWhichIsA("TextButton")
+				end
+			end
+			return nil
+		end
+		local function placed()
+			local n = 0
+			for _, b in w.colony.data.buildings do
+				n += if b.id == "crumb_pile" then 1 else 0
+			end
+			return n
+		end
+		t.eq(w.camera.CameraType, Enum.CameraType.Scriptable)
+		t.ok(w.camera.CFrame.LookVector.Y < -0.9, "straight down")
+		t.eq(gui.Hud.Enabled, false, "nothing of the screen lies over the land")
+		for i = 1, 2 do
+			w.h:fire(t.ok(button("Place"), "it starts and goes on where it fits"), "Activated")
+			w.h:advance(1)
+			t.eq(placed(), i + 1)
+		end
+		-- a tap on a building that stands there already
+		w.client("World/Pointer").rayAt = function()
+			return { Origin = w.at(35, 4) + V.new(0, 50, 0), Direction = V.new(0, -1, 0) }
+		end
+		local finger = w.h:input(Enum.UserInputType.Touch, "Begin", V.new(300, 100, 0))
+		w.h:input(Enum.UserInputType.Touch, "End", V.new(300, 100, 0), finger)
+		w.h:advance(0.2)
+		w.h:fire(t.ok(button("Free spot"), "the button says what helps"), "Activated")
+		w.h:advance(1)
+		w.h:fire(t.ok(button("Place"), "one press was enough"), "Activated")
+		w.h:advance(2)
+		t.eq(placed(), 4)
+		t.eq(w.Placement.mode(), nil)
+		t.eq(w.camera.CameraType, kind, "the usual view is back")
+		t.eq(w.player.Character.HumanoidRootPart.Anchored, false)
+		t.eq(gui.Hud.Enabled, true)
 		w.h:assertClean()
 	end,
 	["a sign for the nearest patch stands at the edge of the land, and only there"] = function(t)

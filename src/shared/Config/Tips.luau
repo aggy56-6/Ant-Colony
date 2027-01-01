@@ -104,6 +104,24 @@ Tips.list = {
 		mark = "menu:help",
 	},
 	{
+		id = "amber",
+		code = "Q",
+		icon = "amber",
+		text = {
+			mouse = "Amber invites queens. Goals, quests, gifts and bosses give you more",
+			touch = "Amber invites queens. Goals, quests, gifts and bosses give you more",
+			gamepad = "Amber invites queens. Goals, quests, gifts and bosses give you more",
+		},
+		learn = { "about:amber" },
+		done = function(me)
+			return next(me.queens.owned) ~= nil or me.prestige.level > 0
+		end,
+		ready = function(me)
+			return me.amber > 0 and (me.stats.play or 0) < 7200
+		end,
+		mark = "amber",
+	},
+	{
 		id = "pad",
 		code = "a",
 		icon = "home",
@@ -221,7 +239,7 @@ Tips.list = {
 		id = "quick",
 		code = "i",
 		icon = "mandibles",
-		text = { mouse = "Point at a building: F moves, C stashes, X sells" },
+		text = { mouse = "Point at a building: F moves, C stashes, X removes" },
 		keys = { mouse = "F" },
 		learn = { "quick" },
 		ready = function(_, seen)
@@ -489,6 +507,20 @@ Tips.list = {
 			return has(seen, "played", 900)
 		end,
 		mark = "menu:shop",
+	},
+	{
+		id = "land_free",
+		code = "L",
+		icon = "flag",
+		text = {
+			mouse = "Land goes free when you leave. You can take it back later!",
+			touch = "Land goes free when you leave. You can take it back later!",
+			gamepad = "Land goes free when you leave. You can take it back later!",
+		},
+		learn = { "TakeLandBack" },
+		ready = function(me)
+			return (me.derived.conquered or 0) > 0
+		end,
 	},
 	{
 		id = "trophies",

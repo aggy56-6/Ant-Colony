@@ -1,7 +1,6 @@
 --!strict
 -- What a pack or a daily reward holds, as pictures: tiles for a card, and the window that hands it all over.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
 local Client = script.Parent.Parent
 local Bridge = require(Client.Bridge)
@@ -17,7 +16,6 @@ local Economy = require(Shared.Logic.Economy)
 local Ants = require(Shared.Models.Ants)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
-local Trove = require(Shared.Util.Trove)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local EggView = require(script.Parent.EggView)
@@ -355,7 +353,6 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 	local gridAt = 42
 	local gridTall = rows * (tall + GAP)
 	local tomorrow = what.tomorrow
-	local trove = Trove.new()
 	local best = cells[1]
 	local inks: Art.Inks = if best.def then best.def.rarity else "Legendary"
 	local body, footer, close, ink = Popups.dialog(
@@ -425,14 +422,6 @@ function Loot.show(layer: Instance, what: Shown): () -> ()
 			end
 		)
 	)
-	trove:add(UserInputService.InputBegan:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.ButtonB then
-			close()
-		end
-	end))
-	trove:add(body.Destroying:Connect(function()
-		trove:clean()
-	end))
 	Bridge.sound:Fire("reward")
 	return close
 end

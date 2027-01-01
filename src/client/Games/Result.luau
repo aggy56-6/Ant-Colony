@@ -86,6 +86,10 @@ function Result.show(layer: Instance, outcome: Outcome, leave: (string?) -> ()):
 				elseif upright then Vector2.new(0.5, 0.27)
 				else Vector2.new((size / 2 + 18) / (size + wide + 72), 0.42),
 			spin = 0.012,
+			firm = true,
+			back = function()
+				leave() -- a spin that is left is kept, and paid later
+			end,
 		}
 	)
 	local side = Ui.frame({

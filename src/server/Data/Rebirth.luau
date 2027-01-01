@@ -59,6 +59,7 @@ Rebirth.fate = {
 	kept = "some",
 	dug = "some",
 	everBuilt = "keep",
+	landBack = "new", -- the land of the old life is gone for good
 	protection = "some",
 } :: { [string]: "keep" | "new" | "some" }
 

@@ -12,12 +12,14 @@ local Client = script.Parent.Parent
 local Game = require(Shared.Config.Game)
 local Spells = require(Shared.Config.Spells)
 local Territories = require(Shared.Config.Territories)
+local Lineup = require(Shared.Logic.Lineup)
 local Clock = require(Shared.Util.Clock)
 local Bridge = require(Client.Bridge)
 local Calm = require(Client.Calm)
 local State = require(Client.State)
 local Actions = require(Client.UI.Actions)
 local Facts = require(Client.UI.Facts)
+local March = require(Client.UI.March)
 local Motion = require(Client.UI.Motion)
 local ContextBar = require(Client.World.ContextBar)
 local CameraController = require(script.Parent.CameraController)
@@ -34,6 +36,8 @@ local NEAR_GROUP = 40 -- studs from the last middle that still count as the same
 local HOME = Game.PLOT_TILES * Game.TILE / 2 + 6 -- from the middle of the plot to just outside
 local SPREAD = 12 -- studs around a place that soldiers there may stand
 local CLOSE = 22 -- studs at which enemies on the way mean a fight
+local STEADY = 2 -- seconds a word about who is winning stays at least
+local CLOSE_CALL = 0.75 -- one side has so much less strength than the other: then it is no longer close
 local LAST = 2.5 -- seconds the last line stays
 local MOST_ARMIES = 4
 -- The first army of all runs to a camp close by. The view goes there ahead of it, so that the fight is seen whole, in the
@@ -164,6 +168,39 @@ local function enemies(at: Vector3, radius: number): number
 	return n
 end
 
+-- Who has the upper hand there, by what stands at the place right now. Against a garrison far too strong for the colony
+-- the first bugs that fall prove nothing: more of them come than it can beat.
+local said, saidAt = "", 0
+local function verdict(at: Vector3, radius: number, target: Facts.Target?): string
+	if Calm.learning() or target and target.id == March.BOSS_PLACE and State.world.boss then
+		return "" -- the first camp cannot be lost, and nobody has to beat a boss alone
+	elseif os.clock() - saidAt < STEADY then
+		return said
+	end
+	local ours, theirs = 0, 0
+	for _, nid in UnitRenderer.near(at, radius) do
+		local u = UnitRenderer.get(nid)
+		if u and UnitRenderer.side(nid) == "enemy" then
+			theirs += Lineup.power(u.def)
+		elseif u then
+			ours += Lineup.power(u.def)
+		end
+	end
+	local land = if target then State.world.territories[target.id] else nil
+	local wild = target and target.kind and target.kind.kind ~= "Home" and land and not land.owner
+	local hard = wild and Facts.odds(State.me, (target :: any).kind, (land :: any).guards).level == "bad"
+	local text = if ours == 0 or ours < theirs * CLOSE_CALL
+		then " You are losing!"
+		elseif hard and theirs > 0 then " It could go either way!"
+		elseif hard then " More bugs are coming!"
+		elseif ours * CLOSE_CALL > theirs then " You are winning!"
+		else " It could go either way!"
+	if text ~= said then
+		said, saidAt = text, os.clock()
+	end
+	return text
+end
+
 local function news(key: string, g: Group): string
 	local me = tostring((Players.LocalPlayer :: Player).UserId)
 	local target = goal(key)
@@ -177,10 +214,28 @@ local function news(key: string, g: Group): string
 	fighting = g.away and (foes > 0 or there and fighting)
 	if foes > 0 and g.away then
 		local wild = land ~= nil and land.owner == nil and def ~= nil and def.kind ~= "Home"
-		return `Fighting! {if wild then some(foes, "bug", "bugs") else some(foes, "enemy", "enemies")} left`
+		local at = if there and target then target.position else g.middle
+		return `Fighting! {if wild then some(foes, "bug", "bugs") else some(foes, "enemy", "enemies")} left.{verdict(
+			at,
+			if there then radius else CLOSE,
+			if there then target else nil
+		)}`
 	elseif not target then
 		return if g.away then "Walking home" else "At home, waiting for your orders"
 	elseif not there then
+		-- the first ones may be at it while the rest, or the newly hatched, are still on their way
+		local ahead = State.world.territories[target.id]
+		if ahead and ahead.owner == me then
+			return if ahead.capturer and ahead.capturer ~= me
+				then `They are taking {target.name} back!`
+				else `You hold {target.name}. More ants are coming!`
+		elseif ahead and ahead.capturer == me and ahead.progress > 0 then
+			return `Flag at {target.name}: {math.floor(ahead.progress * 100)}%.{verdict(
+				flat(target.position),
+				radius,
+				target
+			)}`
+		end
 		return `Marching to {target.name}`
 	elseif land and land.capturer == me and land.owner ~= me and land.progress > 0 then
 		return `Your flag goes up: {math.floor(land.progress * 100)}%`
@@ -358,7 +413,8 @@ function WatchController.watch(wanted: string?, zoom: number?)
 		end
 		local text: string
 		if not g then
-			text = "Your soldiers fell!"
+			local target = goal(key)
+			text = if target then `Your soldiers fell at {target.name}!` else "Your soldiers fell!"
 			over = over or os.clock()
 		elseif been and not g.away and not goal(key) then
 			text = "Your army is home again"

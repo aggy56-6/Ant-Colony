@@ -504,13 +504,23 @@ local function buffed(u: Unit, stat: string, tick: number): number
 	return total
 end
 
+-- How far from the middle of its post a unit chases, and starts fights. Those who live there cover the whole plot; who
+-- was sent there stays by the flag as at any other place, or it sinks again while they run after every ant at the gate.
+local function limits(u: Unit, zone: Zone): (number, number)
+	if u.home == zone or u.owner == zone.host or u.guard then
+		return zone.region, zone.watch
+	end
+	return min(zone.region, zone.radius + C.leash), min(zone.watch, zone.radius + C.notice)
+end
+
 local function posted(u: Unit): Zone?
 	local zone = u.goal or u.home
 	if not zone then
 		return nil
 	end
 	local dx, dz = u.x - zone.x, u.z - zone.z
-	return if dx * dx + dz * dz <= zone.region * zone.region then zone else nil
+	local region = limits(u, zone)
+	return if dx * dx + dz * dz <= region * region then zone else nil
 end
 
 -- The sting of a jewel wasp: whoever dies of it gets up again a moment later, on the wasp's side. It really died, so
@@ -750,7 +760,8 @@ local function nearest(self: Combat, u: Unit, radius: number, zone: Zone?, loose
 	local best: Unit? = nil
 	local bestD = radius * radius
 	local goal = u.goal
-	local watchSq = if zone then zone.watch * zone.watch else 0
+	local watch = if zone then select(2, limits(u, zone)) else 0
+	local watchSq = watch * watch
 	for cx = floor((x - radius) / CELL) + 2048, floor((x + radius) / CELL) + 2048 do
 		local base = cx * ROW
 		for cz = floor((z - radius) / CELL) + 2048, floor((z + radius) / CELL) + 2048 do
@@ -791,6 +802,7 @@ local function choose(self: Combat, u: Unit)
 		return
 	end
 	local zone = posted(u)
+	local region = if zone then (limits(u, zone)) else 0
 	local current = u.target
 	local power = u.power
 	local webs = power ~= nil and power.kind == "web"
@@ -799,7 +811,7 @@ local function choose(self: Combat, u: Unit)
 			local cx, cz = current.x, current.z
 			local ox, oz, limit
 			if zone then
-				ox, oz, limit = zone.x, zone.z, zone.region
+				ox, oz, limit = zone.x, zone.z, region
 			else
 				ox, oz, limit = u.chaseX, u.chaseZ, C.leash + u.range
 			end
@@ -824,7 +836,7 @@ local function choose(self: Combat, u: Unit)
 		return
 	end
 	-- Posted soldiers watch their whole territory; marchers only what is close.
-	local sight = if zone then max(reach, min(zone.region, 60)) else max(reach, C.aggro)
+	local sight = if zone then max(reach, min(region, 60)) else max(reach, C.aggro)
 	local found = if webs then nearest(self, u, sight, zone, true) else nil
 	found = found or nearest(self, u, sight, zone)
 	if found then

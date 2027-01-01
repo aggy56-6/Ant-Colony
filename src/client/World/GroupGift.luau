@@ -67,7 +67,7 @@ local hidden = false -- a film or a game is on
 -- Asks the server; `asked` = the card with what to do was already on the screen.
 function GroupGift.open(asked: boolean?)
 	local s = shown
-	if not s or busy then
+	if not s or busy or not asked and Calm.covered(true) then -- never over a window or another card
 		return
 	end
 	local left = State.me.groupGift.readyAt - Clock.now()

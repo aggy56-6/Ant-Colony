@@ -157,6 +157,15 @@ function ArmyService.Init()
 		-- after wild land which is somebody's now
 		dropInvalid()
 	end)
+	-- Whoever took the mound of a wild colony gave no order to take it again: it is stronger now, and soldiers that hatch
+	-- would march on it for good.
+	Bus.drivenOut:Connect(function(colony: Colony, id: string)
+		for key, army in colony.data.armies do
+			if army.target == id then
+				advance(colony, key, nil)
+			end
+		end
+	end)
 	Bus.buildingRemoved:Connect(function(colony: Colony, uid: string)
 		if colony.data.assign[uid] then
 			colony:set({ "assign", uid }, nil)

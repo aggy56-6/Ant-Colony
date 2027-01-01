@@ -132,6 +132,10 @@ local CLIPS: { [string]: Clip } = {
 	-- Tunnel Dash: her jaws in the earth, and the mole right behind
 	burrow = { volume = 0.45, stand = "dig", gap = 0.2, spread = 0.12 },
 	rumble = { volume = 0.6, stand = "alarm", speed = 1.2, gap = 2 },
+	-- land that comes back, the free Granary, and the Amber of a boss
+	landback = { volume = 0.65, stand = "capture", spread = 0 },
+	granary = { volume = 0.6, stand = "reward", spread = 0 },
+	bossshare = { volume = 0.65, stand = "reward", spread = 0 },
 	egghatch = { volume = 0.7, stand = "queen", spread = 0 },
 }
 local FALLBACK = PING -- if a client ever stops shipping one of the others
@@ -161,12 +165,13 @@ local battleUntil = 0
 
 ---------------------------------------------------------------- effects
 
-local SHEETS = { "effects_new", "effects_more", "effects_tunnel" } -- the newer files, each with effects of its own
+local SHEETS = { "effects_new", "effects_more", "effects_tunnel", "effects_land" } -- the newer files, each with effects of its own
 local maps: { [string]: { [string]: { number } } } = {
 	effects = Map.effects,
 	effects_more = Map.effects_more,
 	effects_new = Map.effects_new,
 	effects_tunnel = Map.effects_tunnel,
+	effects_land = Map.effects_land,
 }
 local here: { [string]: boolean } = {} -- names from SoundIds whose file has loaded
 

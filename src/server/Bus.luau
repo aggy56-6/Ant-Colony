@@ -24,7 +24,11 @@ return {
 	buildingFinished = Signal.new() :: Signal.Signal<Colony, string>, -- (colony, uid)
 	buildingRemoved = Signal.new() :: Signal.Signal<Colony, string>,
 	researchDone = Signal.new() :: Signal.Signal<Colony, string>, -- (colony, researchId)
-	territoryChanged = Signal.new() :: Signal.Signal<string, string?, string?>, -- (territoryId, newOwnerId, oldOwnerId)
+	-- (territoryId, newOwnerId, oldOwnerId, true when it was only taken back after a visit: LandService). That earns nothing.
+	territoryChanged = Signal.new() :: Signal.Signal<string, string?, string?, boolean?>,
+	drivenOut = Signal.new() :: Signal.Signal<Colony, string>, -- a wild colony won its own mound back from them
+	-- (colony, territoryId -> false if it was under attack), what a colony that goes had to leave behind; in `vacating`
+	landFreed = Signal.new() :: Signal.Signal<Colony, { [string]: boolean }>,
 	-- (player's colony, territoryId, who held it, how many of their soldiers fell there), just before the "capture" metric.
 	-- No holder = its garrison was beaten. Not fired for land that lay open: given up, or left behind by someone who went.
 	conquered = Signal.new() :: Signal.Signal<Colony, string, string?, number>,

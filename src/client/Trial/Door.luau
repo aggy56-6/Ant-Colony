@@ -165,6 +165,7 @@ function Door.open(enter: (string) -> ())
 		Popups.dialog(root, Config.NAME, "trial", if View.upright then 344 else 316, nil, {
 			width = if View.upright then 600 else 680,
 			at = Vector2.new(0.2, 0.35),
+			back = shut,
 		})
 	drop = fold
 	local size = UDim2.fromOffset(220, View.touch)

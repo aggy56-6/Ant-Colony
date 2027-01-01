@@ -81,8 +81,8 @@ local function tellAway()
 	Bridge.toast:Fire("info", `The Night Market is closed. Back in {Format.time(math.max(1, left))}`)
 end
 
--- Takes the player to a stall. `detail`: the page or thing they will see once they open it.
-function Market.go(id: string, detail: any?, button: Ui.Button?)
+-- Takes the player to a stall. `detail`: the page or thing they will see once they open it, which `opens` does for them.
+function Market.go(id: string, detail: any?, button: Ui.Button?, opens: boolean?)
 	wish = if detail ~= nil then { id = id, detail = detail, untilAt = os.clock() + Kiosks.WISH } else nil
 	if id == "nightMarket" and away() then
 		tellAway()
@@ -92,6 +92,9 @@ function Market.go(id: string, detail: any?, button: Ui.Button?)
 		Bridge.open:Fire(nil)
 		Bridge.sound:Fire("hover")
 		Bridge.stall:Fire(id)
+		if opens then
+			Market.visit(id)
+		end
 		return
 	end
 	Bridge.warCamera:Fire(false) -- down from the overhead view first: it holds the avatar where it stands
@@ -106,14 +109,18 @@ function Market.go(id: string, detail: any?, button: Ui.Button?)
 		called = id
 		Bridge.arrived:Fire(Kiosks.view(Kiosks.byId[id]))
 		Bridge.stall:Fire(id)
+		if opens then
+			Market.visit(id)
+		end
 	end, "Teleport", id)
 end
 
--- For buttons all over the interface: windows that belong to a stall are opened there, all others at once.
+-- For buttons all over the interface: windows that belong to a stall are opened there, all others at once. A button that
+-- names a section ("Get more soldiers") opens it on arrival; one that only names the stall leads there.
 function Market.lead(screen: string, detail: any?, button: Ui.Button?)
 	local kiosk = stallOf(screen)
 	if kiosk then
-		Market.go(kiosk.id, detail, button)
+		Market.go(kiosk.id, detail, button, detail ~= nil)
 	else
 		Bridge.open:Fire(screen, detail)
 	end

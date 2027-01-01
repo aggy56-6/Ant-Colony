@@ -29,6 +29,7 @@ local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
 local Actions = require(script.Parent.Actions)
+local BossFight = require(script.Parent.BossFight)
 local Art = require(script.Parent.Art)
 local Cards = require(script.Parent.Cards)
 local Chat = require(script.Parent.Chat)
@@ -168,6 +169,21 @@ function Hud.mount(layer: Instance): Hud
 	observe("me.amber", function(value: number)
 		amberLabel.Text = if value < 1e5 then Format.commas(value) else Format.short(value)
 	end)
+	-- What the two are for, for whoever wonders and presses them.
+	for currency, label in { amber = amberLabel, sugar = sugarLabel } :: { [string]: TextLabel } do
+		Ui.pressable({
+			Name = "About",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0, 0.5),
+			Size = UDim2.new(1, -12, 0, if compact then View.touch else 48),
+			ZIndex = 3,
+			Parent = label.Parent,
+		}, function()
+			Bridge.did:Fire("about:" .. currency)
+			Bridge.toast:Fire("info", Facts.ABOUT[currency])
+		end)
+	end
+	Guide.mark("amber", amberLabel.Parent :: GuiObject)
 	-- The + right behind each number, built once the tutorial is some minutes back. It moves in steps, so a rolling
 	-- counter does not make it tremble.
 	local offered = false
@@ -216,6 +232,15 @@ function Hud.mount(layer: Instance): Hud
 				local size = if i == 1 then (if compact then 34 else 40) else (if compact then 27 else 30)
 				local wide = label.Position.X.Offset + TextFit.width(label.Text, size) / TextFit.WIDE + 38
 				wide = math.ceil(wide / 12) * 12 -- in steps, so a rolling number does not make the other tremble
+				-- what tells about it ends where the + begins, and a finger needs its room to the left then
+				local plus = row:FindFirstChild("Plus") :: any
+				local about = row:FindFirstChild("About") :: GuiObject
+				local right = if plus then plus.Position.X.Offset - plus.Size.X.Offset / 2 else wide - 12
+				local area = (if compact then View.touch else 48) / slim.Scale
+				local long = math.max(right, area)
+				about.Position = UDim2.new(0, right - long, 0.5, 0)
+				about.Size = UDim2.fromOffset(long, area)
+				x += if i == 1 then 0 else math.max(0, long - right - 12)
 				row.Position = UDim2.fromOffset(x, 0)
 				row.Size = UDim2.new(0, wide, 1, 0)
 				x += wide
@@ -230,14 +255,17 @@ function Hud.mount(layer: Instance): Hud
 			scale.Scale = math.max(0.6, value)
 		end)
 	end
-	local sugarPop, amberPop = bouncer(sugarLabel), bouncer(amberLabel)
-	local amberBefore = me().amber
-	observe("me.amber", function(value: number)
-		if value ~= amberBefore then
-			amberPop.kick(if value > amberBefore then 4 else -2)
-		end
-		amberBefore = value
-	end)
+	local sugarPop = bouncer(sugarLabel)
+	do
+		local amberPop = bouncer(amberLabel)
+		local amberBefore = me().amber
+		observe("me.amber", function(value: number)
+			if value ~= amberBefore then
+				amberPop.kick(if value > amberBefore then 4 else -2)
+			end
+			amberBefore = value
+		end)
+	end
 	local shown = me().sugar
 	sugarLabel.Text = Format.short(shown)
 	local rolling = 0
@@ -417,53 +445,29 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- message line and boss, where the next goal hangs
 	local goalTall = if compact then 42 else 46 -- the line itself; the reason stands under it
 	local under = if upright then BESIDE else CEILING + measures.goal + 3
-	local message = Ui.fit("", if compact then 23 else 25, {
+	local messageSize = if compact then 23 else 25
+	local messageWide = if upright then 420 elseif compact then 600 else 620
+	local message = Ui.fit("", messageSize, {
 		Name = "Message",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(travelX, under),
-		Size = UDim2.fromOffset(
-			if upright then 420 elseif compact then 560 else 620,
-			if upright then 52 else 30
-		),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(messageWide, if upright then 52 else 30),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Parent = root,
+		-- on a dark ground of its own, only as wide as its words: labels of buildings lie behind it
+		Parent = Ui.frame({
+			Name = "MessageGround",
+			AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundColor3 = Theme.ink,
+			BackgroundTransparency = 0.15,
+			Visible = false,
+			Parent = root,
+		}),
 	}, 3)
-	local bossFill = Ui.frame({
-		Name = "Fill",
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Theme.tones.berry.face,
-	})
-	local bossName = Ui.fit("", if compact then 28 else 32, {
-		Position = UDim2.fromOffset(18, 3),
-		Size = UDim2.new(1, -110, 1, -6),
-		TextColor3 = Theme.light,
-		ZIndex = 3,
-	})
-	-- as wide as the three places, in the line where the goal is
-	local bossLeft = Ui.label("", if compact then 26 else 30, {
-		Size = UDim2.new(1, -18, 1, 0),
-		TextColor3 = Theme.light,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		ZIndex = 3,
-	})
-	local boss = Ui.frame({
-		Name = "Boss",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(travelX, CEILING + 4),
-		Size = UDim2.fromOffset(travelWide - 12, goalTall - 6),
-		BackgroundColor3 = Theme.soil,
-		Visible = false,
-		Parent = root,
-	}, { Ui.stroke(4) :: any, bossFill, bossName, bossLeft })
-	observe("world.boss", function(b: any)
-		boss.Visible = b ~= nil
-		if b then
-			local share = b.hp / b.maxHp
-			bossName.Text = b.name
-			bossFill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
-			bossLeft.Text = `{math.ceil(share * 100)}%`
-		end
-	end)
+	local boss, paintBoss = BossFight.bar(travelWide - 12, goalTall - 6)
+	Guide.mark("hud:boss", boss)
+	boss.Position = UDim2.fromOffset(travelX, CEILING + 2)
+	boss.Parent = root
+	tick(paintBoss)
 	local mySlot = Facts.slotOf(State.world, localId)
 	observe("world.plots", function()
 		mySlot = Facts.slotOf(State.world, localId)
@@ -492,29 +496,37 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end
 
-	-- and in which colour: red to go for it, another where there is something else to do first
-	local WAR: { [string]: string } = { attack = "berry", retreat = "bark", map = "dew" }
-	local FIGHTS: { [string]: { string } } = {
-		attack = { "Attack!" },
-		retreat = { "Retreat" },
-		soldiers = { "Get soldiers", "Build barracks" },
-		hatching = { "Attack!", "Soldiers are hatching" },
-		weak = { "Get more soldiers" },
-		full = { "Land is full", "Give some up" },
-		map = { "Army", "Open the map" },
-	}
-	tick(function()
-		local slot = tonumber(mySlot or "")
-		home = if slot then Territories.plotCFrame(slot).Position else home
-		local p = March.plan(me(), State.world, localId, Clock.now(), home)
-		plan = p
-		local look = FIGHTS[p.act]
-		fight.setText(look[1])
-		fight.setTone(if p.act == "hatching" then "stone" else "dew")
-		fight.setTint(WAR[p.act] or "leaf", p.act == "attack")
-		fightLine.TextColor3 = if p.act == "attack" then Theme.light else Theme.textDim
-		fightLine.Text = look[2] or (if p.act == "weak" then `to beat {p.name}` else p.name)
-	end)
+	do -- and in which colour: red to go for it, another where there is something else to do first
+		local WAR: { [string]: string } = { attack = "berry", retreat = "bark", map = "dew" }
+		local FIGHTS: { [string]: { string } } = {
+			attack = { "Attack!" },
+			retreat = { "Retreat" },
+			soldiers = { "Get soldiers", "Build barracks" },
+			hatching = { "Attack!", "Soldiers are hatching" },
+			weak = { "Get more soldiers" },
+			full = { "Land is full", "Give some up" },
+			map = { "Army", "Open the map" },
+		}
+		tick(function()
+			local slot = tonumber(mySlot or "")
+			home = if slot then Territories.plotCFrame(slot).Position else home
+			local p = March.plan(me(), State.world, localId, Clock.now(), home)
+			plan = p
+			local look = FIGHTS[p.act]
+			fight.setText(look[1])
+			fight.setTone(if p.act == "hatching" then "stone" else "dew")
+			fight.setTint(WAR[p.act] or "leaf", p.act == "attack")
+			fightLine.TextColor3 = if p.act == "attack" then Theme.light else Theme.textDim
+			local kind = if p.act == "retreat" then Territories.byId[p.place :: string] else nil
+			local land = if kind and kind.kind ~= "Home" then State.world.territories[kind.id] else nil
+			local lost = land ~= nil -- they go on fighting there until they are called back, so it says how that goes
+				and land.owner == nil
+				and not (State.world.boss and p.place == March.BOSS_PLACE)
+				and Facts.odds(me(), Territories.kinds[(kind :: any).kind], land.guards).level == "bad"
+			fightLine.Text = look[2]
+				or (if p.act == "weak" then `to beat {p.name}` elseif lost then "Too strong!" else p.name)
+		end)
+	end
 
 	tick(function()
 		local home = if mySlot then State.world.territories["home_" .. mySlot] else nil
@@ -532,12 +544,18 @@ function Hud.mount(layer: Instance): Hud
 			end
 			message.Text = "Your mound is under attack!"
 			message.TextColor3 = Theme.bad
-		elseif def then
+		elseif def and not State.world.boss then -- the boss has its bar, which says it all
 			message.Text = `{def.name}: {def.desc}`
 			message.TextColor3 = Theme.light
 		else
 			message.Text = "" -- hints are the tips' business, which say them once
 		end
+		local wide = TextFit.width(message.Text, messageSize) / TextFit.WIDE + 24
+		local ground = message.Parent :: Frame
+		ground.Visible = message.Text ~= "" and message.Visible
+		ground.Position = UDim2.fromOffset(travelX, if boss.Visible then under + 24 else under)
+		ground.Size =
+			UDim2.fromOffset(math.min(wide, messageWide), if upright and wide > messageWide then 52 else 30)
 	end)
 
 	---------------------------------------------------------------- the menus, at the left edge
@@ -1070,6 +1088,17 @@ function Hud.mount(layer: Instance): Hud
 	---------------------------------------------------------------- what runs out, under the wallet
 	local chipHit = if compact then View.touch else 44 -- the slab stays slim, the area to tap does not
 	local CHIP, NOTE = 38, 104
+	-- On its side a phone has these between the menus and the line with the goal or the boss: never over that. Where there
+	-- is only room for one, on a small computer, they stand one under the other.
+	local stacked = false
+	if compact and not upright then
+		local beside = travelX - travelWide / 2 + 6 - CHIPS.X
+		stacked = beside < 2 * 94
+		NOTE = if stacked then NOTE else math.min(NOTE, math.floor(beside / 2) - 2)
+	end
+	if stacked and View.jump == 0 then
+		chipHit = 40 -- a mouse needs no more
+	end
 	local chipList = Ui.list("x", if compact then 2 else 8) :: UIListLayout
 	local chips = Ui.frame({
 		Name = "Chips",
@@ -1113,8 +1142,7 @@ function Hud.mount(layer: Instance): Hud
 			button.Visible = learning or short and lesson == nil and stage() >= 9
 		end)
 	end
-	local eventLabel: TextLabel
-	local eventChip, eventText = chip(1, "event", function()
+	local eventChip, eventLabel = chip(1, "event", function()
 		local event = State.world.event
 		local def = if event.id then Events.byId[event.id] else nil
 		Bridge.toast:Fire(
@@ -1122,7 +1150,6 @@ function Hud.mount(layer: Instance): Hud
 			if def then `{def.name}: {def.desc}` else "The weather may change when this runs out"
 		)
 	end)
-	eventLabel = eventText
 	local nightChip, nightLabel = chip(2, "night", lead("nightMarket"))
 	Guide.mark("night", nightChip)
 	-- New-player protection: only there while it lasts
@@ -1160,10 +1187,9 @@ function Hud.mount(layer: Instance): Hud
 		else
 			chips.Position = UDim2.fromOffset(CHIPS.X + aside, math.max(CHIPS.Y, (chat or 0) + 8))
 		end
-		chipList.FillDirection = if chat and not compact
-			then Enum.FillDirection.Vertical
-			else Enum.FillDirection.Horizontal
-		chipList.VerticalAlignment = if chat and not compact
+		local down = stacked or chat and not compact
+		chipList.FillDirection = if down then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal
+		chipList.VerticalAlignment = if down
 			then Enum.VerticalAlignment.Top
 			else Enum.VerticalAlignment.Center
 		if stage() < 9 then
@@ -1179,11 +1205,17 @@ function Hud.mount(layer: Instance): Hud
 				end
 				local button, label = chip(3 + i, Marks.of(boost.icon) or "run", open("premium", "boosts"))
 				label.TextColor3 = Theme.amber
+				if not compact then
+					button.Size = UDim2.fromOffset(196, chipHit) -- it says of what, too
+				end
 				c = { button = button, label = label }
 				boostChips[boost.key] = c
 			end
 			c.button.Visible = endsAt ~= nil
-			c.label.Text = Format.time(math.max(0, (endsAt or 0) - Clock.now()))
+			local left = Format.time(math.max(0, (endsAt or 0) - Clock.now()))
+			c.label.Text = if compact
+				then `2x {left}`
+				else Facts.boostLine(me(), boost.key, Clock.now()) or ""
 		end
 		local event = State.world.event
 		eventLabel.Text = Format.time((if event.id then event.endsAt else event.nextAt) - Clock.now())
@@ -1232,7 +1264,8 @@ function Hud.mount(layer: Instance): Hud
 			shieldChip.label.Text = Protection.left(safe or 0, Clock.now())
 		end
 		-- Only so many at once, what matters most first: the rest stands in the window it belongs to.
-		eventChip.Visible = known and (event.id ~= nil or not compact)
+		-- the time a boss stays is on its bar
+		eventChip.Visible = known and (event.id ~= nil or not compact) and State.world.boss == nil
 		local room = if not compact then 3 elseif carded() then 1 else 2
 		if handsChip and handsChip.Visible then
 			room -= 1
@@ -1252,12 +1285,12 @@ function Hud.mount(layer: Instance): Hud
 		if Walkthroughs.current(me()) == Walkthroughs.byId.night then
 			claim(nightChip) -- the lesson points at it
 		else
-			claim(if shieldChip then shieldChip.button else nil)
-			claim(if event.id then eventChip else nil)
 			for _, boost in Shop.boosts do
 				local c = boostChips[boost.key]
-				claim(if c then c.button else nil)
+				claim(if c then c.button else nil) -- minutes, and they change every sum
 			end
+			claim(if shieldChip then shieldChip.button else nil)
+			claim(if event.id then eventChip else nil)
 			claim(if spellChip then spellChip.button else nil)
 			claim(if gamesChip then gamesChip.button else nil)
 			claim(nightChip)
@@ -1316,6 +1349,7 @@ function Hud.mount(layer: Instance): Hud
 	}, {
 		Ui.list(if compact then "x" else "y", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right }),
 	})
+	Guide.mark("hud:gifts", gifts)
 	local function gift(
 		order: number,
 		mark: string,
@@ -1938,6 +1972,7 @@ function Hud.mount(layer: Instance): Hud
 		end
 	end)
 	local goalScale = Instance.new("UIScale")
+	Guide.mark("hud:goal", goalButton)
 	local goalPlate = Ui.frame({
 		Name = "Plate",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -2073,7 +2108,7 @@ function Hud.mount(layer: Instance): Hud
 	local roomy = true -- nothing opened over the goal's place
 	tick(function()
 		local goal = if lesson then nil else nextGoal()
-		goalButton.Visible = goal ~= nil and not boss.Visible and roomy
+		goalButton.Visible = goal ~= nil and not boss.Visible and roomy and not Market.called() -- its line hangs over the stall's sign
 		if not goal then
 			return
 		end
@@ -2190,20 +2225,22 @@ function Hud.mount(layer: Instance): Hud
 	end)
 	makeRoom()
 
-	local stepPart = 0
-	local function follow(first: boolean?)
-		lesson = Facts.tutorial(me(), State.world, mySlot)
-		local part = stage()
-		if part ~= stepPart then
-			stepPart = part
-			if fitCounts then
-				fitCounts() -- it grows now, not after the light has found its place on it
+	do
+		local stepPart = 0
+		local function follow(first: boolean?)
+			lesson = Facts.tutorial(me(), State.world, mySlot)
+			local part = stage()
+			if part ~= stepPart then
+				stepPart = part
+				if fitCounts then
+					fitCounts() -- it grows now, not after the light has found its place on it
+				end
+				reveal(first)
 			end
-			reveal(first)
 		end
+		follow(true)
+		table.insert(ticks, follow)
 	end
-	follow(true)
-	table.insert(ticks, follow)
 	arrange()
 	trove:add(Bridge.mode:Connect(function(value: string?)
 		mode = value

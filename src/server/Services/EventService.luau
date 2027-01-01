@@ -33,6 +33,7 @@ local rng = Random.new()
 local sim = UnitService.sim
 local boss: Unit? = nil
 local bossPaid: { [string]: number } = {} -- damage already reported to the quest metric
+local might: { [string]: number } = {} -- damage per second of each army that hit it, at its best during this fight
 local tiresAt, tired = 0, false -- when the boss starts to lose strength by itself, and whether they were told
 local outposts: { [string]: Outpost } = {}
 local last: string? = nil -- never the same event twice in a row
@@ -70,7 +71,7 @@ local function summon(unitId: string)
 	})
 	u.credit = {}
 	boss = u
-	bossPaid = {}
+	bossPaid, might = {}, {}
 	local now = Clock.now()
 	tiresAt, tired = now + (World.root.event.endsAt - now) / 2, false
 	local hp = math.ceil(u.hp)
@@ -118,13 +119,25 @@ local function tire(u: Unit, now: number)
 	end
 end
 
+local function amberOf(u: Unit, id: string, total: number): number
+	local own = might[id] or 0
+	return if own > 0 then Events.bossAmber(total / u.maxHp, total / own) else 0
+end
+
+-- Everyone who hits it sees what it is worth to them so far.
 local function reportBossDamage(u: Unit)
 	for id, total in u.credit :: { [string]: number } do
 		local fresh = math.floor(total - (bossPaid[id] or 0))
 		local colony = ColonyService.byId(id)
 		if colony and fresh > 0 then
+			might[id] = math.max(might[id] or 0, UnitService.fierceness(colony))
 			bossPaid[id] = (bossPaid[id] or 0) + fresh
 			Bus.metric:Fire(colony, "bossDamage", fresh, u.def.id)
+			local share, amber = math.floor(total / u.maxHp * 1000) / 1000, amberOf(u, id, total)
+			local shown = colony.data.derived.bossShare
+			if not shown or shown.share ~= share or shown.amber ~= amber then
+				colony:derive("bossShare", { share = share, amber = amber })
+			end
 		end
 	end
 end
@@ -132,31 +145,34 @@ end
 local function rewardBoss(u: Unit)
 	for id, total in u.credit :: { [string]: number } do
 		local colony = ColonyService.byId(id)
-		local share = total / u.maxHp
-		local own = if colony then UnitService.fierceness(colony) else 0
-		local amber = if own > 0 and total >= own * Events.HELPED then Events.bossRewards[1].amber else 0
-		for _, row in Events.bossRewards do
-			if share >= row.share then
-				amber = row.amber
-			end
+		if not colony then
+			continue
 		end
-		if colony and amber > 0 then
-			local first, sugar = Events.firstBoss, nil
-			if (colony.data.stats.boss or 0) == 0 then
-				amber += first.amber
-				sugar = Economy.packSugar(colony.data, first.floor, first.minutes / 60)
-				colony:give("sugar", sugar :: number)
-			end
-			colony:give("amber", amber)
-			Bus.metric:Fire(colony, "boss", 1, u.def.id)
-			colony:toast(
-				"reward",
-				if share < 0.01
-					then `{u.def.name} has fallen! You helped: +{amber} Amber`
-					else `{u.def.name} has fallen! You dealt {math.floor(share * 100 + 0.5)}%: +{amber} Amber`
-			)
-			colony:effect("bossDefeated", { unit = u.def.id, share = share, amber = amber, sugar = sugar })
+		local share, won = total / u.maxHp, amberOf(u, id, total)
+		if won == 0 then
+			colony:toast("info", `{u.def.name} has fallen! Send your ants for longer next time to win Amber`)
+			continue
 		end
+		local first: number?, sugar: number? = nil, nil
+		if (colony.data.stats.boss or 0) == 0 then
+			local bonus = Events.firstBoss
+			first = bonus.amber
+			sugar = Economy.packSugar(colony.data, bonus.floor, bonus.minutes / 60)
+			colony:give("sugar", sugar :: number)
+		end
+		local amber = won + (first or 0)
+		colony:give("amber", amber)
+		Bus.metric:Fire(colony, "boss", 1, u.def.id)
+		colony:toast(
+			"reward",
+			if share < 0.01
+				then `{u.def.name} has fallen! You helped: +{amber} Amber`
+				else `{u.def.name} has fallen! You dealt {math.floor(share * 100 + 0.5)}%: +{amber} Amber`
+		)
+		colony:effect(
+			"bossDefeated",
+			{ unit = u.def.id, share = share, amber = won, first = first, sugar = sugar }
+		)
 	end
 end
 
@@ -166,6 +182,9 @@ local function clearBoss()
 	spare()
 	if u then
 		sim:remove(u)
+		for _, colony in ColonyService.all() do
+			colony:derive("bossShare", nil)
+		end
 		World.set({ "boss" }, nil)
 		TerritoryService.suspend(ARENA, false)
 	end

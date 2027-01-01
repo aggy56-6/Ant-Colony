@@ -14,6 +14,7 @@ local Daily = require(Shared.Config.Daily)
 local Materials = require(Shared.Config.Materials)
 local Research = require(Shared.Config.Research)
 local Economy = require(Shared.Logic.Economy)
+local Net = require(Shared.Net)
 local Clock = require(Shared.Util.Clock)
 local Format = require(Shared.Util.Format)
 local Trove = require(Shared.Util.Trove)
@@ -180,6 +181,13 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 		tile(Icons.view(name, nil, 0.08), text, Theme.tones[tone].face)
 	end
 
+	-- the rarest first: on a phone the end of the row is out of sight
+	if (summary.amber or 0) > 0 then
+		icon("amber", `+{summary.amber}`, "honey")
+	end
+	if (summary.quests or 0) > 0 then
+		icon("quests", `+{summary.quests} Amber`, "honey")
+	end
 	local sold = summary.sugar or 0
 	if sold > 0 then
 		icon("sugar", "+" .. Format.short(sold), "dew")
@@ -217,12 +225,6 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 			table.insert(learned, def.name)
 			tile(Chamber.picture(def, TALL, {}), def.name, Theme.tones.plum.face)
 		end
-	end
-	if (summary.amber or 0) > 0 then
-		icon("amber", `+{summary.amber}`, "honey")
-	end
-	if (summary.quests or 0) > 0 then
-		icon("quests", `+{summary.quests} Amber`, "honey")
 	end
 	-- One big line says the best of it, the rest is in the tiles.
 	local amber = (summary.amber or 0) + (summary.quests or 0)
@@ -262,7 +264,22 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	local tall = notesAt + #notes * (NOTE + 6)
 
 	local trove = Trove.new()
-	local body, footer, close, ink = Popups.dialog(layer, "Welcome back!", "gift", tall, onClosed, {
+	-- Closing it takes the goods as well: left in the foragers they were missing from what the card had promised.
+	local claimed = next(goods) == nil
+	local function closed()
+		if not claimed then
+			claimed = true
+			task.spawn(function()
+				if Net.request("ClaimAway") then
+					Bridge.sound:Fire("collect")
+				end
+			end)
+		end
+		if onClosed then
+			onClosed()
+		end
+	end
+	local body, footer, close, ink = Popups.dialog(layer, "Welcome back!", "gift", tall, closed, {
 		width = width,
 		at = Vector2.new(0.5, 0.22),
 		spin = 0.012,
@@ -360,8 +377,10 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 			end
 		end
 		local present = Daily.ready(me, Clock.now())
+		-- three beside each other are too wide for an upright phone's card
+		local tight = present and carries and width < 760
 		if carries or present then
-			button(1, "Later", "paper", 160, leave())
+			button(1, "Later", "paper", if tight then 112 else 160, leave())
 		end
 		if present then
 			local star, days = Daily.nextStar(me, Clock.now())
@@ -369,7 +388,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 				2,
 				if days == 0 then `Get {(Loot.dayName(star):gsub("^%+", ""))}!` else "Daily reward",
 				"Legendary",
-				250,
+				if tight then 204 else 250,
 				leave(function()
 					Bridge.open:Fire("daily")
 				end)
@@ -380,7 +399,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 				3,
 				"Go and sell!",
 				"print",
-				230,
+				if tight then 204 else 230,
 				leave(function()
 					Market.go("sell", "sell")
 				end)
@@ -393,6 +412,7 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	if next(goods) then
 		button(1, "Claim!", "print", 300, function(self)
 			Actions.send(self, function()
+				claimed = true
 				Bridge.sound:Fire("collect")
 				if (tonumber(me.settings.tutorial) or 0) < Facts.TUTORIAL_DONE then
 					close() -- the tutorial says what to do with them
@@ -408,11 +428,6 @@ function Welcome.open(layer: Instance, summary: Summary, onClosed: (() -> ())?):
 	Popups.selectOnGamepad(main)
 	trove:add(UserInputService.LastInputTypeChanged:Connect(function()
 		Popups.selectOnGamepad(main)
-	end))
-	trove:add(UserInputService.InputBegan:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.ButtonB then
-			close()
-		end
 	end))
 	trove:add(body.Destroying:Connect(function() -- closed, or its whole layer went: a turned phone
 		trove:clean()

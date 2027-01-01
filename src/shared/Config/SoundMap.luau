@@ -37,6 +37,11 @@ return {
 		weather = { 26.438, 28.732 },
 		zap = { 28.852, 29.144 },
 	} :: { [string]: { number } },
+	effects_land = {
+		bossshare = { 0.000, 0.605 },
+		granary = { 0.725, 2.116 },
+		landback = { 2.236, 3.477 },
+	} :: { [string]: { number } },
 	effects_more = {
 		amberget = { 0.000, 0.723 },
 		amberland = { 0.843, 1.342 },

@@ -26,6 +26,7 @@ local Theme = require(UI.Theme)
 local Ui = require(UI.Ui)
 local View = require(UI.View)
 local Window = require(UI.Window)
+local Fetch = require(Client.World.Fetch)
 
 local THRESHOLD_STEP = 0.1
 
@@ -154,7 +155,7 @@ local function buildingsTab(ctx: Window.Context)
 		note.Text = "Finish the tutorial first. You'll need your buildings!"
 		return
 	end
-	note.Text = `The merchant pays back {Facts.pct(Game.SELL_BACK)} of the price`
+	note.Text = `A building you remove is gone. You get {Facts.pct(Game.SELL_BACK)} of its price`
 	local layout, cell = Cards.layout(ctx.width - 6)
 	local grid = Ui.scroll({
 		Position = UDim2.fromOffset(0, 40),
@@ -188,7 +189,7 @@ local function buildingsTab(ctx: Window.Context)
 			return function()
 				local what = if count > 1 then `{count} x {def.name}` else def.name
 				Bridge.sound:Fire("sell")
-				Bridge.toast:Fire("reward", `Sold {what} for {Facts.payback(def, count)}`)
+				Bridge.toast:Fire("reward", Facts.removed(what, def, count))
 			end
 		end
 		local one = Ui.button("", "honey", {
@@ -238,8 +239,8 @@ local function buildingsTab(ctx: Window.Context)
 			end
 			all.root.Visible = have > 1
 			one.root.Size = UDim2.fromScale(if have > 1 then 0.64 else 1, 1)
-			one.setText(`Sell for {Facts.payback(def, 1, true)}`)
-			all.setText(`Sell all {have}`)
+			one.setText(Facts.removes(def, 1))
+			all.setText(`Remove all {have}`)
 		end
 		return { card = card, paint = paint }
 	end
@@ -290,15 +291,25 @@ local function build(ctx: Window.Context)
 	}, 22)
 	ctx.tick(function()
 		local stash = Facts.stash(State.me)
-		held.label.Text = if stash.level == "ok" then `Stash: {stash.text}` else stash.text
+		local boost = Facts.boostLine(State.me, "sugar", Clock.now())
+		held.label.Text = (if stash.level == "ok" then `Stash: {stash.text}` else stash.text)
+			.. (if boost then "  " .. boost else "")
 		held.color(if stash.level == "full" then Theme.tones.berry.lip else Theme.tones.bark.lip)
 		held.fill(stash.share, Theme.level[stash.level])
 	end)
+	-- What is collected by hand is easily forgotten: one card for goods that wait at home, one for none at all.
+	local EMPTY = { Position = UDim2.fromScale(0.5, 0.45), Parent = ctx.body }
+	local waits = Art.empty(
+		"honey",
+		"collect",
+		"Your goods are still in your foragers! Go home, tap a forager to collect them, then sell them here.",
+		EMPTY
+	)
 	local empty = Art.empty(
 		"honey",
 		"stash",
-		"No goods yet. Collect them from your foragers, then sell them for Sugar!",
-		{ Position = UDim2.fromScale(0.5, 0.45), Parent = ctx.body }
+		"No goods yet. Your foragers are still making them. Collect them at home, then sell them here for Sugar!",
+		EMPTY
 	)
 
 	local bar = Ui.frame({
@@ -328,7 +339,9 @@ local function build(ctx: Window.Context)
 		TextSize = 32,
 		Parent = bar,
 	}, function(button)
-		if Market.here() then
+		if next(State.me.materials) == nil then
+			Fetch.go(button)
+		elseif Market.here() then
 			Actions.send(button, sold, "Sell")
 		else
 			Market.go("sell", "sell", button)
@@ -417,7 +430,13 @@ local function build(ctx: Window.Context)
 				local have = State.me.materials[def.id] or 0
 				local carried = Facts.carried(State.me, def.id)
 				fill.Size = UDim2.fromScale(carried.share, 1)
-				amount.Text = `{carried.text} x {Format.short(def.price * mult)}`
+				-- the sum as it is paid: what the colony earns on top is in the price, a boost that runs out stands alone
+				local times = Facts.boosted(State.me, "sugar", Clock.now())
+				local each = Economy.saleValue(def.id, 1000, mult, State.me.derived.incomeMult) / 1000 / times
+				local unit = if each < 10
+					then (string.format("%.2f", each):gsub("%.?0+$", ""))
+					else Format.short(each)
+				amount.Text = `{carried.text} x {unit}{if times > 1 then ` x{times} boost` else ""}`
 				amount.TextColor3 = if carried.level == "full" then Theme.bad else Theme.textDim
 				trend.Text = `{Format.percent(mult)} {if mult > 1.005
 					then "▲"
@@ -446,8 +465,9 @@ local function build(ctx: Window.Context)
 				rows[def.id].paint()
 			end
 		end
-		empty.Visible = not any
-		sellAll.setEnabled(any)
+		local fetch = not any and Fetch.fullest() ~= nil
+		waits.Visible, empty.Visible = fetch, not any and not fetch
+		sellAll.setEnabled(any or fetch)
 		bright(any)
 		sellAll.setText(
 			if any and not here
@@ -455,6 +475,7 @@ local function build(ctx: Window.Context)
 				elseif any then `Sell All for {Format.short(
 					Facts.stockValue(State.me, State.world.market.prices)
 				)}`
+				elseif fetch then "Show me my goods"
 				else "Sell All"
 		)
 	end
@@ -464,6 +485,8 @@ local function build(ctx: Window.Context)
 	ctx.tick(function()
 		if Market.here() ~= here then
 			here = not here
+			paint()
+		elseif empty.Visible and Fetch.fullest() then
 			paint()
 		end
 	end)

@@ -251,7 +251,7 @@ return {
 		t.ok(w.gui.Hud.Root.Hud.Goal.Visible, "a goal takes over")
 		t.ok(w.gui.Hud.Root.Hud.Wall.Visible, "with the first menus")
 		t.ok(w.gui.Hud.Root.Hud.Ranking.Visible, "the leaderboard too")
-		t.eq(w.gui.Hud.Root.Hud.Message.Visible, false, "the rest comes later")
+		t.eq(w.gui.Hud.Root.Hud.MessageGround.Visible, false, "the rest comes later")
 		h:assertClean()
 	end,
 
@@ -515,7 +515,7 @@ return {
 		local w = boot()
 		w.h:advance(1)
 		local hud = w.gui.Hud.Root.Hud
-		for _, name in { "Travel", "Wall", "Ranking", "Gifts", "Message", "Goal" } do
+		for _, name in { "Travel", "Wall", "Ranking", "Gifts", "MessageGround", "Goal" } do
 			t.eq(hud[name].Visible, false, name)
 		end
 		t.ok(hud.Wallet.Visible)
@@ -542,7 +542,7 @@ return {
 		for _, name in { "Travel", "Wall", "Gifts", "Goal", "Ranking" } do
 			t.eq(hud[name].Visible, true, name)
 		end
-		t.eq(hud.Message.Visible, false, "Message waits")
+		t.eq(hud.MessageGround.Message.Visible, false, "Message waits")
 		t.eq(menus(), "Shop Quests Skills", "the first goal is about a skill")
 		w.colony:set({ "claims", "goal_learn_1" }, true)
 		w.h:advance(0.6)
@@ -559,7 +559,7 @@ return {
 		t.ok(hud.MoreLayer:FindFirstChild("Quests", true))
 		t.ok(hud:FindFirstChild("Allies", true), "the rest is behind one button")
 		t.ok(hud:FindFirstChild("MoreLand", true), "on a phone the shovel too")
-		t.ok(hud.Ranking.Visible and hud.Message.Visible)
+		t.ok(hud.Ranking.Visible and hud.MessageGround.Message.Visible)
 	end,
 
 	["the first digs are quick, the first haul is ready, and only the first"] = function(t)

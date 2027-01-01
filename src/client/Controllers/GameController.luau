@@ -91,7 +91,11 @@ local function pause(s: Session)
 	end
 	s.paused = true
 	local function show()
-		local body, footer, close, ink = Popups.dialog(s.layer, "Taking a breath", "clock", 74)
+		local body, footer, close, ink = Popups.dialog(s.layer, "Taking a breath", "clock", 74, nil, {
+			back = function()
+				resume(s)
+			end,
+		})
 		s.panel = close
 		Ui.body("If you leave now, your score so far still counts.", 26, {
 			TextColor3 = ink,

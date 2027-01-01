@@ -142,6 +142,7 @@ The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with 
 - Saved in three settings: `walk` (the letter of the one that is on and its last step done by reading), `walksDone`, `walksLater`. Letters are never reused.
 - Help behind the "Help & More" button on the left (Settings > Help) starts any of them (`Bridge.walk`), and so does pressing a goal with a `walk`. In this mode the dark lets presses through after eight seconds, and "Stop" is always there.
 - To point at something new: `Guide.mark` it. `Guide.wish` tells a window what to show when its button is pressed; `Guide.item` puts a building first on the hotbar.
+- **The free Granary.** The lesson `granary` comes when goods can't be made any more for lack of room, or with five foragers to empty by hand. Its button sends `TakeGranary`: one Granary, a permanent one, already dug so that it stands at once, for whoever never had one (`Walkthroughs.freeGranary`, claim `granary`, the Index). After a prestige it is not offered, but Help still gives it once. A step with `send` and `done` waits for what the request brings.
 - **The first queen.** `royal_court` is cheap and quick on purpose, and `QueenService.giveCourt` gives the Queen's Court once (`claims.queens_court`), also to old saves without one. It is `keep`: never sold, only stashed, and dug before everything else. Where Roblox forbids paid random items (`derived.noInvites`) the lesson is not offered.
 
 ## Prestige
@@ -199,7 +200,7 @@ The interface sells goods only at the Market Log (`UI/Market`): the Sell button 
 
 **Stalls.** `Config/Kiosks` lists the stalls of the market: what their prompts say, where they stand (`Kiosks.SPOTS`, a bowl whose stalls all face `Kiosks.MIDDLE`) and which window they have. Buttons for the shop, the sale and the Night Market never open a window from afar: `Market.go(id, detail)`, or `Market.lead(screen, detail)` for any window, sends the `Teleport` request, and `Market.visit(id)` opens the stall once the player presses its prompt, its plate or the stall itself (`World/Stalls`), at the page the button was about. Every button sets the player down in the middle (`Kiosks.stand`), facing its stall, with the camera turned only a little (`Kiosks.view`) so that the bowl stays in view; that one prompt then reaches through the market (`Market.called`) until the player walks up to another. `World.renew` rebuilds the market, the well and the booth of yards saved by an older version. New ways into these windows must use `Market.lead`, not `Bridge.open`. `Escort` knows it too: a step with `open` points at the button, then at the stall ("Press E to talk to the shopkeeper!"), then at the thing in the window. The pass booth (`Models/World/Booth`) is a model of its own beside the market, like the mound and the well, and `WorldService` adds it to saved yards; it opens `Screens/premium` at Passes; the Shop button at the left opens the same window.
 
-Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash. `UI/Selling` asks before a dear one goes (`Game.SELL_ASK`, `Facts.dear`), everywhere the same; "Don't ask again" holds for the session, never for permanent copies. A building still being dug can be stashed too: nothing of the digging is kept or counted, and above `Game.STASH_ASK` of lost work the interface asks first.
+The interface says **Remove** where a building is sold, never Sell: that word is for goods, or children sell their first forager. Buildings are sold at the building itself, at the merchant (`Screens/sell`, tab `buildings`) or with the quick keys: F, C and X move, stash and sell the open or pointed-at building (`PlacementController.quick`). `SellItem` sells out of the Stash. `UI/Selling` asks before a dear one goes (`Game.SELL_ASK`, `Facts.dear`), everywhere the same; "Don't ask again" holds for the session, never for permanent copies. A building still being dug can be stashed too: nothing of the digging is kept or counted, and above `Game.STASH_ASK` of lost work the interface asks first.
 
 ## Workers
 
@@ -233,6 +234,12 @@ Beside the shop (`Models/World/WishingWell`, added at boot to saved yards withou
 - `World/WishingWell` (client) moves the camera and shows everybody's coins; `UI/WellCard` is the counter. It ends by itself when the avatar respawns or is teleported.
 
 ## Night Market
+
+Cards that come by themselves (a boss beaten, a rival, the rain's end, the group gift) go through `soon` in `UIController`: one at a time, in order, once `Calm.free` (no window, no question, nothing in the hand). `Calm.trading` keeps lessons and tips away from whoever carries goods to the merchant. "Stop" on a lesson that has begun is for good.
+
+**Placing** (`PlacementController`): `fromAbove` is the view of More Land, of placing and of moving with a finger (the Hud is off meanwhile); mouse and controller keep the avatar's view and can walk. `snap` finds the nearest free spot, turned if need be. `World/Crowding` keeps the labels of buildings clear of the marks in `Guide.BARS`. `Market.lead` with a section opens it on arrival, `Market.go` only leads to the stall. `Bus.drivenOut`: a wild colony won its mound back, the army's order there ends.
+
+`UI/BossFight`: the bar of a boss says how strong it is, how long it stays and where, and is a button: it asks, sends every free army to the Picnic, then shows the fight; without soldiers it leads to the barracks. Armies sent that way come home when the boss is gone. `World/Fetch` leads from an empty Sell window to the fullest forager. `UI/Crew` asks before a forager is bought or placed that the workers are too few for. `March.on` asks once a session before each wild place where the odds are "bad". More Land is picked from above (`CameraController.eagle`) with the main screen hidden.
 
 `EventController` announces events, bosses and the Night Market with one big card in the middle (`UI/EventPopup`). It watches `World`, so who joins later is not told; cards queue, wait for windows, films, games and lessons, and are dropped when stale. A boss event has one card, a termite invasion one for the outposts and one for the king. Look and icon of a new event: `LOOKS`.
 
@@ -343,6 +350,17 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 - **No gain.** Neither trophies nor hourly duels from or by a protected colony.
 - **Afterwards.** Nobody over `BULLY` times stronger can take the front camp a player holds; everything else is open.
 
+## Coming back to one's land
+
+Land still goes free when its holder leaves. `LandService` remembers what flew (`data.landBack.held`, written while they play, so a crash loses nothing) and offers it once at the next visit: `derived.landBack`, the card `UI/LandBack`, shown by `LandController` after the welcome, once nothing else is going on.
+
+- **What is free** decides `TerritoryService.unfree`: nobody's flag, nobody raising one, nobody else's soldiers there, no boss, not kept for a new player, not somebody's mound. The card says for every other place why not. What was under attack at the moment of leaving is lost: leaving is no way out of a fight.
+- **How much**: at most what one can hold, and at most as many places as flew at the end of the last visit, the most valuable first.
+- **Another plot, another server**: camps and garrisons belong to a sector and turn with the plot (`LandService.near`); forts, labs, wells and the Picnic are the same for everybody.
+- **No gain.** `takeBack` counts as no capture: no metric, feat, trophy, egg, goal or quest, and `Bus.territoryChanged` carries `true` as its fourth argument. Whatever pays for a new flag has to look at it.
+- **An end.** `Territories.BACK`: 15 minutes to answer, then it is gone; `REST` between two offers, so that hopping between servers is no use; after a week, "No thanks" or a prestige there is none. X puts it off, and the card comes back once. An offer nobody could answer waits for the next visit unless new land was taken meanwhile.
+- The tip `land_free` says once, after the first place, that land goes free and can be had again.
+
 ## Bot colonies
 
 "Wild" colonies fill free plots while a yard is quiet: three for one or two players, then one fewer per player, always leaving a plot empty. Numbers: `Config/Bots`.
@@ -361,7 +379,9 @@ Slots in packets: 1-6 = player plots, 0 = neutral defenders, 7 = event enemies.
 
 ## Bosses
 
-`EventService` sizes a boss by the living soldiers of all players. A strong yard gets 60 s of its damage as health; one under `Events.boss.full` less (`Events.bossSeconds`), and weaker termite outposts, because a small army spends most of its time marching. For somebody who never won (`stats.boss`): no blow takes more than a quarter of a soldier's health (`sim.spared`), the boss tires halfway once they have hit it and falls a minute before it would leave, and the first win pays extra (`Events.firstBoss`). Everyone who dealt 2%, or two seconds of their own army's damage, is paid. Whoever has played 25 minutes and met none (`stats.bossMet`) makes the next event a boss. `first_boss.spec` and `rival.spec` fight with real armies.
+Attackers sent to a wild home stay near its flag (`limits` in `Sim/Combat`): with the residents' reach they chased defenders to the barracks, the flag sank again and a fight that was won took five minutes and more.
+
+`EventService` sizes a boss by the living soldiers of all players. A strong yard gets 60 s of its damage as health; one under `Events.boss.full` less (`Events.bossSeconds`), and weaker termite outposts, because a small army spends most of its time marching. For somebody who never won (`stats.boss`): no blow takes more than a quarter of a soldier's health (`sim.spared`), the boss tires halfway once they have hit it and falls a minute before it would leave, and the first win pays extra (`Events.firstBoss`). Everyone who dealt five seconds of their own army's damage (`Events.bossShare`; the army at its best during the fight) is paid 15 Amber, and up to 45 more by their share of its health, in full from 35% on. `derived.bossShare` shows it under the boss's bar while it is fought, the window after it says it again; who hit it too briefly hears why there is nothing. Whoever has played 25 minutes and met none (`stats.bossMet`) makes the next event a boss. `first_boss.spec` and `rival.spec` fight with real armies.
 
 ## Raids and spoils
 
@@ -412,7 +432,7 @@ Numbers: `Config/Queens`. Rules: `Logic/Court`, read by both sides. Amber can be
 | Area damage | Spitters splash a little, bombardiers a lot; both guard outposts so that swarms of cheap soldiers melt | Owner |
 | Capturing a held territory | The old flag is lowered and the new owner's flag raised | Owner |
 | New-player protection | 50 minutes of play after the tutorial, both ways: home, front camp and nearest garrison are kept for the newcomer. See "New-player protection" | Owner asked for it; design ours |
-| Territories after leaving | Released | Owner |
+| Territories after leaving | Released; on return, what nobody owns can be taken back without a fight | Owner |
 | Army control | Pick a territory, "Send Army 1". Barracks are assigned to armies | Owner |
 | Giving up territories | From the war room (My Land, weakest first, or a place's card). `TerritoryService.giveUp` calls that colony's armies home and bars it from the place for `Game.GIVE_UP_PAUSE`, also across a rejoin; anyone else may take it at once, but a friend of whoever gave it up gets no "capture" metric until its garrison has been back. `derived.leftLand` tells the client | Owner's request; details by default |
 | Unit stats | Damage, speed and range rise along the progression curve | Owner |

@@ -118,7 +118,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 ## Clicks and text (after the screens fixes)
 
 - Instinct Tree with a mouse: click and drag on empty ground, on tunnels and on chambers. The window stays open and the ground follows. Then flick, wheel, pinch, both sticks. Let go of a drag outside the window: it stays open. A click beside the window closes it.
-- The same on an empty spot of every other window, of a question ("Sell it?") and of the welcome.
+- The same on an empty spot of every other window, of a question ("Remove building?") and of the welcome: beside a question it closes the question and presses nothing under it.
 - On a small phone (device emulator, iPhone SE): shop cards, Index names, leaderboard with a long name, a long notice on two lines.
 - Counters at the right: "Diggers: 6, 4 free", "Workers: 12, 10 free" or, in orange, "4 needed".
 
@@ -168,7 +168,7 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Open Prestige. Good: the roadmap opens at your next level, slides, and a tap shows each reward. Place every prestige building and hatch its ants (`/item ember_garden`, `ashwing_roost`, `sunheart_forge`, `phoenix_nest`, `starfall_well`, `umbra_gate`, `eternal_crown`). Good: all of them move, nothing flickers.
 - `/egg silver`, `/egg golden`, `/egg diamond`, then Queens > Eggs. Good: the egg cracks and a queen comes out.
 - Walk against the mound behind a base from every side, and jump up its storeys. Good: it is solid everywhere, nobody gets stuck, and the camera stays calm.
-- Stash: place a building, let it finish, stash it, place it again. Good: the second time it stands at once. Sell it, buy a new one: that one is dug.
+- Stash: place a building, let it finish, stash it, place it again. Good: the second time it stands at once. Remove it, buy a new one: that one is dug.
 - Stash > Permanent: place something there, let it finish, stash it, place it again. Good: the second time it stands at once.
 - `/event shower`, once by day and once at night. Good: everything turns amber with fog, its tune replaces the one before, tokens are easy to see, and all of it goes back afterwards.
 - Press Esc, on a computer and on a phone. Good: "YOUR COLONY WORKS OFFLINE" can be read around Roblox's menu. **The menu's size was guessed**, so send a screenshot of both; the numbers are at the top of `OfflineController`.
@@ -184,3 +184,6 @@ Measure in a busy yard: `/dev`, then `/sugar 5m`, `/land`, `/bots 3`, place abou
 - Open the Night Market, the shop and the Stash five times each and scroll at once. Report: any list that doesn't move.
 - Play the Ant Race. Good: some ants are always near you, and you can still win.
 - Last Ant Standing with helpers: you hear their bites. Group gift: a chime and a card with Teleport when it is ready, a thump at each hop, a cheer when it opens.
+- Placing and moving a building, on a phone both ways: the view goes above your land, a drag or a tap moves the building, on another building the first button says "Free spot" and one press moves it, afterwards the thumbstick works again. With a mouse and with a controller: walking works while placing, a press on a taken spot moves the building to the nearest free one.
+- More Land, on a phone both ways: the view goes above the plot, all green patches are in view with their price, a tap buys, Done brings the view back.
+- While a boss is there, tap its bar: it asks, sends every free army, and the next tap shows the fight.

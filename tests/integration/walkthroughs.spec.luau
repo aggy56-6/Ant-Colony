@@ -181,6 +181,115 @@ return {
 		h:assertClean()
 	end,
 
+	["the first time there is no more room: a free Granary, placed and at work in under half a minute, once"] = function(
+		t
+	)
+		for _, why in { "full", "many" } do
+			local w = boot({
+				before = function(colony, h)
+					rich(colony)
+					colony.data.sugar = 100
+					for i = 1, if why == "many" then 5 else 1 do
+						colony:set({ "buildings", "80" .. i }, {
+							id = "crumb_pile",
+							x = 26 + i * 6,
+							z = 2,
+							rot = 0,
+							built = true,
+							stored = if why == "full" then 1e6 else 0,
+							lastTick = 0,
+							worker = false,
+						})
+					end
+					h:serverModule("Bus").buildingsChanged:Fire(colony)
+				end,
+			})
+			local h, data, p = w.h, w.data, w.player
+			t.ok(
+				until_(w, 100, function()
+					return (card(w) or ""):find("free Granary for you")
+				end),
+				why
+			)
+			local began, carry = h.time, data.derived.carry.crumbs
+			local said = follow(w, t, 60)
+			print("  " .. table.concat(said, "\n  "), h.time - began)
+			t.ok(h.time - began < 30, "short, with nobody reading faster than this")
+			t.ok(data.settings.walksDone:find("e"))
+			local uid
+			for id, b in data.buildings do
+				uid = if b.id == "granary" then id else uid
+			end
+			t.eq(data.buildings[uid].built, true, "it stands at once")
+			t.ok(said[#said]:find("8,000"), said[#said])
+			t.near(data.derived.carry.crumbs, carry + 8000, 1)
+			t.eq({ data.kept.granary, data.dug.granary, data.claims.granary }, { 1, 1, true }, "for good")
+			t.eq(data.stats.buy, nil)
+			t.ok(data.sugar < 1000, "nothing was sold for it")
+			-- and never another one
+			t.eq(h:request(p, "TakeGranary"), false)
+			t.ok(h:request(p, "PickUp", uid))
+			t.ok(h:request(p, "SellItem", "granary", 1))
+			t.eq(h:request(p, "TakeGranary"), false, "sold, and still no second one")
+			w.Bridge.walk:Fire("granary")
+			h:advance(4)
+			t.ok(card(w), "asked for on the Help page")
+			t.ok(not card(w):find("free"), card(w))
+			t.eq(data.inventory.granary, nil)
+			h:assertClean()
+		end
+	end,
+
+	["no Granary is offered to who had one or started over, and none is given in the tutorial"] = function(t)
+		for _, who in { "owner", "veteran", "beginner" } do
+			local w = boot({
+				before = function(colony, h)
+					rich(colony)
+					colony.data.sugar = 100
+					colony.data.settings.walksDone = "abcdfghijklmnopqrstuvwxyz"
+					colony:set({ "buildings", "801" }, {
+						id = "crumb_pile",
+						x = 26,
+						z = 2,
+						rot = 0,
+						built = true,
+						stored = 1e6,
+						lastTick = 0,
+						worker = false,
+					})
+					h:serverModule("Bus").buildingsChanged:Fire(colony)
+					if who == "owner" then
+						colony.data.index.granary = true
+					elseif who == "veteran" then
+						colony.data.prestige.level = 1
+					else
+						colony.data.settings.tutorial = 0
+						colony.data.stats.play = 60
+					end
+				end,
+			})
+			if who == "beginner" then
+				t.eq(w.h:request(w.player, "TakeGranary"), false)
+				t.eq(w.data.inventory.granary, nil)
+			else
+				t.eq(
+					until_(w, 200, function()
+						local text = card(w)
+						return text and text:find("Granary")
+					end),
+					nil,
+					who
+				)
+				t.eq(
+					w.h:request(w.player, "TakeGranary"),
+					who == "veteran",
+					"who asks on the Help page gets it"
+				)
+			end
+			w.h:assertClean()
+		end
+	end,
+
 	["Later brings it back once; Help and a new visit take it up again"] = function(t)
 		local w = boot({ before = rich })
 		local h, data = w.h, w.data
@@ -403,7 +512,12 @@ return {
 				end
 			end
 			for i, id in { "queens_court", "tinker_burrow", "granary", "soldier_den" } do
-				data.buildings["900" .. i] = {
+				-- and everybody can see it, or no lesson could point at it
+				h:serverModule("World").set(
+					{ "plots", colony.slot, "buildings", "900" .. i },
+					{ id = id, x = 2 + i * 7, z = 40, rot = 0, built = true }
+				)
+				colony:set({ "buildings", "900" .. i }, {
 					id = id,
 					x = 2 + i * 7,
 					z = 40,
@@ -412,7 +526,7 @@ return {
 					stored = 0,
 					lastTick = 0,
 					worker = false,
-				}
+				})
 			end
 			data.claims.queens_court = true
 			data.queens.freeRollUsed = true

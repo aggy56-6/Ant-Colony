@@ -161,6 +161,29 @@ return {
 		w.h:assertClean()
 	end,
 
+	["says who is winning, and where the soldiers fell"] = function(t)
+		local w = boot({ barracks = { "soldier_den", "soldier_den" } })
+		w.send("1", "picnic")
+		w.h:advance(1)
+		w.Bridge.watch:Fire("1")
+		w.h:advance(0.5)
+		t.ok(w.says():find("Marching to The Picnic", 1, true), w.says())
+		-- two dens against the garrison of the Picnic
+		local heard = {}
+		for _ = 1, 400 do
+			w.h:advance(0.5)
+			local text = w.mode() == "watch" and w.says()
+			if text then
+				heard[text:match("You are %a+!") or text] = true
+			elseif w.mode() ~= "watch" then
+				break
+			end
+		end
+		t.ok(heard["You are losing!"], "told in the fight")
+		t.eq(heard["You are winning!"], nil)
+		t.ok(heard["Army 1: Your soldiers fell at The Picnic!"], "and where it ended")
+		w.h:assertClean()
+	end,
 	["every way out gives everything back"] = function(t)
 		local w = boot()
 		local function start(after)

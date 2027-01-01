@@ -41,6 +41,7 @@ return {
 	walk = Signal.new() :: Signal.Signal<string>, -- "Show me!": start this lesson from Config/Walkthroughs
 	offer = Signal.new() :: Signal.Signal<string>, -- Roblox's purchase prompt is about to open for this product or pass key
 	track = Signal.new() :: Signal.Signal<string, string>, -- for analytics: "card" or "walk" and what happened, see TrackService
+	landBack = Signal.new() :: Signal.Signal<any>, -- show the card about the land that went free; given to it: what to do when it is closed
 	groupGift = Signal.new() :: Signal.Signal<any>, -- what the gift beside the gate held; nil = show what it asks for
 	toast = Signal.new() :: Signal.Signal<string, string>, -- (kind, text), same kinds as the Toast remote, and "trophy"
 	tune = Signal.new() :: Signal.Signal<string?>, -- the music of the game being played: "race" for music_race; nil = the yard's again

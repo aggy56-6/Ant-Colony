@@ -49,6 +49,21 @@ return {
 			"what shows stays while the distances are alike"
 		)
 	end,
+	["labels keep clear of the bars of the interface and shrink at the edge of the screen"] = function(t)
+		local arrange = client("World/Crowding").arrange
+		local bar = { { x1 = -100, y1 = -30, x2 = 100, y2 = 10 } }
+		t.eq(arrange({ item("a", 0, 20, { y = 20 }) }, 8, 8, bar), {}, "right under it")
+		t.eq(arrange({ item("a", 0, 20, { y = 45 }) }, 8, 8, bar), { a = "dot" }, "the small one fits below")
+		t.eq(arrange({ item("a", 0, 20, { y = 80 }) }, 8, 8, bar), { a = "whole" })
+		t.eq(
+			arrange({ item("a", 180, 20, { y = 80 }) }, 8, 8, nil, 200),
+			{ a = "dot" },
+			"half of it would be cut off"
+		)
+		local kept = { item("a", 0, 20, { y = 60, was = "whole" }) }
+		t.eq(arrange(kept, 8, 8, bar)["a"], "dot", "not a bit of it, whatever showed before")
+		t.eq(arrange({ item("a", 140, 20, { y = 80 }) }, 8, 8, nil, 200), { a = "whole" })
+	end,
 	["every building has a kind"] = function(t)
 		local Kinds, h = client("UI/Kinds")
 		local Buildings = h:shared("Config/Buildings")

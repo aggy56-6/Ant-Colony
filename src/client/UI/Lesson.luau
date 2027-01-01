@@ -22,6 +22,7 @@ local Buildings = require(game:GetService("ReplicatedStorage").Shared.Config.Bui
 
 local HEIGHT = 124
 local SLIM = 88 -- the strip
+local TABS = 100 -- the tabs of a window on an upright phone, at the bottom: they stay in view
 local WAY = 150 -- wide is the way out beside it
 local ARROW = 165 -- the arrow over something needs so much, its bounce included
 local HOLD = 1.1 -- seconds
@@ -474,7 +475,7 @@ function Lesson.mount(
 		elseif spot == "edge" then
 			return x, View.top + 8, w
 		end
-		local y = View.height - SLIM - 16
+		local y = View.height - SLIM - 16 - (if View.upright then TABS else 0)
 		if clear and Guide.overlaps({ x = x, y = y - 10, w = w + out, h = SLIM + 26 }, clear) then
 			y = math.max(View.top + 8, clear.y - SLIM - ARROW)
 		end

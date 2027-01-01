@@ -15,6 +15,7 @@ local Guide = {
 	about = nil :: string?, -- the mark a lesson leads to, which has to be there then
 	item = nil :: string?, -- the building it wants placed: first on the hotbar
 }
+Guide.BARS = { "hud:goal", "hud:boss", "hud:gifts" } -- marks of what the labels in the world keep clear of
 local GOLD = Theme.light
 local marked: { [string]: GuiObject } = {}
 local drawn: { [GuiObject]: GuiObject } = setmetatable({}, { __mode = "k" }) :: any

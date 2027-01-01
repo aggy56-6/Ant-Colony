@@ -72,12 +72,63 @@ return {
 		t.eq(w.title(), "The Old Mantis!")
 		local go = t.ok(w.card():FindFirstChild("Go", true))
 		w.h:fire(go, "Activated")
-		w.h:advance(3)
+		w.h:advance(1)
 		t.eq(w.card(), nil)
-		local at = w.player.Character:GetPivot().Position
-		t.ok(roblox.Vector3.new(at.X, 0, at.Z).Magnitude < 200, "at the Picnic")
+		local function says(text)
+			for _, d in w.player.PlayerGui.Overlay:GetDescendants() do
+				if d:IsA("TextLabel") and d.Text:find(text, 1, true) then
+					return d
+				end
+			end
+			return nil
+		end
+		t.ok(says("in the middle of the yard"), "where it is")
+		t.ok(says("Get soldiers"), "without soldiers it says where to get them")
+		t.eq(w.client("State").me.derived.soldiers, 0)
 		w.h:advance(10)
 		t.eq(w.card(), nil, "one card for the event and its boss")
+		w.h:assertClean()
+	end,
+
+	["one press on the bar of a boss sends the soldiers there, the next shows them, and they leave with it"] = function(
+		t
+	)
+		local w = boot({
+			before = function(_, data)
+				data.buildings["900"] =
+					{ id = "bullet_den", x = 30, z = 4, rot = 0, built = true, stored = 0, lastTick = 0 }
+			end,
+		})
+		w.h
+			:serverModule("Bus").buildingsChanged
+			:Fire(w.h:serverModule("Services/ColonyService").get(w.player))
+		w.h:advance(60)
+		w.Events.begin("mantis")
+		w.h:advance(12)
+		local bar = t.ok(w.player.PlayerGui.Hud.Root.Hud:FindFirstChild("Boss"))
+		local function says(name)
+			return bar:FindFirstChild(name, true).Text
+		end
+		t.ok(bar.Visible)
+		t.eq(says("BossName"), "The Old Mantis")
+		t.ok(says("BossLeft"):find("%% +1%d:%d%d"), "how long it stays: " .. says("BossLeft"))
+		t.eq(says("BossWay"), "At The Picnic. Tap to join the fight!")
+		w.h:fire(bar, "Activated")
+		w.h:advance(0.5)
+		local yes
+		for _, d in w.player.PlayerGui.Overlay:GetDescendants() do
+			if d:IsA("TextLabel") and d.Text == "Attack it!" then
+				yes = d:FindFirstAncestorWhichIsA("TextButton")
+			end
+		end
+		w.h:fire(t.ok(yes), "Activated")
+		w.h:advance(1)
+		local me = w.client("State").me
+		t.eq(me.armies["1"].target, "picnic")
+		t.ok(says("BossWay"):find("Tap to watch", 1, true), says("BossWay"))
+		w.Events.finish()
+		w.h:advance(2)
+		t.eq(me.armies["1"].target, nil, "nobody stays behind")
 		w.h:assertClean()
 	end,
 

@@ -54,6 +54,30 @@ local function boot()
 end
 
 return {
+	["a new queen's card closes with a tap beside it; one that asks something waits for the answer"] = function(
+		t
+	)
+		local w = boot()
+		local layer = w.player.PlayerGui.Overlay.Root
+		local Reveal = w.client("UI/Reveal")
+		local function play(more)
+			local roll = { id = "clove", level = 1, amber = 10 }
+			for k, v in more or {} do
+				roll[k] = v
+			end
+			Reveal.play(layer, roll)
+			w.h:advance(12)
+			local result = t.ok(layer:FindFirstChild("Result", true), "the card")
+			local shade = result.Parent
+			w.h:fire(shade, "Activated")
+			w.h:advance(0.5)
+			return layer:FindFirstChild("Result", true) == nil
+		end
+		t.eq(play({ duplicate = true }), false)
+		layer:FindFirstChild("Result", true).Parent:Destroy()
+		t.eq(play(), true)
+		w.h:assertClean()
+	end,
 	["the plot tells everybody who is crowned, and only when it changes"] = function(t)
 		local w = boot()
 		local plot = w.World.root.plots[w.colony.slot]

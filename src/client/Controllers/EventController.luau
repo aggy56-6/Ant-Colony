@@ -15,8 +15,10 @@ local Format = require(Shared.Util.Format)
 local Bridge = require(Client.Bridge)
 local Calm = require(Client.Calm)
 local State = require(Client.State)
+local BossFight = require(Client.UI.BossFight)
 local EventPopup = require(Client.UI.EventPopup)
 local Facts = require(Client.UI.Facts)
+local March = require(Client.UI.March)
 local Market = require(Client.UI.Market)
 local Travel = require(Client.UI.Travel)
 local Ui = require(Client.UI.Ui)
@@ -28,7 +30,6 @@ local STALE = 180 -- seconds after which it is no news any more
 local ENDING = 20 -- seconds left that are not worth calling anybody for
 local BETWEEN = 0.6 -- seconds between two of them
 local NIGHT = 11 -- how much of the interface a player has met when the moon shows, see Facts.met
-local PICNIC = "picnic"
 
 type News = {
 	info: EventPopup.Info,
@@ -109,14 +110,18 @@ local function ofBoss(boss: { unit: string, name: string }): News
 	return {
 		info = {
 			title = `{boss.name}!`,
-			text = "It took the Picnic! Send your soldiers. Everybody who helps wins Amber!",
+			text = `It took {Territories.byId[March.BOSS_PLACE].name}! Send your soldiers. Everybody who helps wins Amber!`,
 			band = "BOSS FIGHT!",
 			icon = "swarm",
 			unit = boss.unit,
 			tone = "berry",
-			act = way(function()
-				return PICNIC
-			end, Territories.byId[PICNIC].name, "picnic"),
+			act = {
+				text = "Join the fight!",
+				press = function()
+					put()
+					BossFight.join()
+				end,
+			},
 		},
 		sound = "warn",
 		left = function()
@@ -205,6 +210,9 @@ local function note(tell: boolean)
 		if tell then
 			table.insert(waiting, ofRival(rival))
 		end
+	end
+	if seenBoss and not boss then
+		BossFight.over()
 	end
 	seenEvent, seenBoss, seenNight = eventKey, bossKey, night
 end

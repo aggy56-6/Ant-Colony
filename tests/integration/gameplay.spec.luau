@@ -19,6 +19,7 @@ local function boot()
 		h = h,
 		player = p,
 		env = env,
+		client = client,
 		State = client("State"),
 		Bridge = client("Bridge"),
 		Placement = client("Controllers/PlacementController"),
@@ -102,7 +103,7 @@ return {
 		-- same spot again is refused locally
 		w.click()
 		t.eq(w.sent.Place, 1)
-		t.eq(w.toasts[#w.toasts], "Something is in the way")
+		t.eq(w.toasts[#w.toasts], "Crumb Pile is in the way. This is the nearest free spot!")
 		w.aim(33, 4)
 		w.click()
 		h:advance(0.5)
@@ -146,8 +147,17 @@ return {
 		w.aim(28, 4)
 		w.Bridge.place:Fire("crumb_pile")
 		h:advance(0.1)
+		-- the view is from above, so the finger points where these say
+		local Pointer = w.client("World/Pointer")
+		local function under(x, z)
+			local at = (w.plot * C.new(x * 2 - 96, 0, z * 2 - 96)).Position
+			Pointer.rayAt = function()
+				return { Origin = at + V.new(0, 60, 0), Direction = V.new(0, -1, 0) }
+			end
+		end
+		under(28, 4)
 		local finger = h:input(Enum.UserInputType.Touch, "Begin", V.new(900, 500, 0))
-		w.aim(33, 8)
+		under(33, 8)
 		h:input(Enum.UserInputType.Touch, "Change", V.new(950, 520, 0), finger)
 		h:input(Enum.UserInputType.Touch, "End", V.new(950, 520, 0), finger)
 		h:advance(0.1)
@@ -205,19 +215,22 @@ return {
 		w.Bridge.landTapped:Connect(function(...)
 			table.insert(offered, { ... })
 		end)
+		-- the view is from above there, and goes back to it with the next frame
+		local function pick(x, z)
+			local at = (w.plot * C.new(x * 2 - 96, 0, z * 2 - 96)).Position
+			w.camera.CFrame = C.lookAt(at + V.new(0, 60, 0.01), at)
+			w.click()
+		end
 		w.Bridge.buyLand:Fire()
-		w.aim(4, 60)
-		w.click()
+		pick(4, 60)
 		t.eq(#offered, 0)
-		w.aim(12, 4)
-		w.click()
+		pick(12, 4)
 		t.eq(offered, { { 1, 0, base } })
 		w.colony:give("sugar", 5000)
 		w.h:advance(0.3)
 		t.eq(w.h:request(w.player, "BuyLand", 1, 0), true)
 		w.h:advance(0.3)
-		w.aim(4, 4)
-		w.click()
+		pick(4, 4)
 		t.eq(offered[2][1], 0)
 		t.ok(offered[2][3] > base, "the next chunk costs more")
 		w.h:input(Enum.KeyCode.Escape, "Begin")

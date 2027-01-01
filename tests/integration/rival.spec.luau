@@ -76,6 +76,38 @@ local function after(g, me) -- which goal comes next, and which one is announced
 end
 
 return {
+	["an army that is sent to a mound stays by the flag instead of chasing every ant to the gate"] = function(
+		t
+	)
+		local g = boot()
+		g.Bots.set(3)
+		g.h:advance(200)
+		local dens = table.create(6, "soldier_den")
+		local me, p = g.join(1, 1000, dens)
+		me.data.stats.rival = 1
+		g.h:advance(300)
+		local slot: string? = nil
+		for i = 1, 6 do
+			local colony = g.Colonies.bySlot(tostring(i))
+			slot = if colony and colony.wild then tostring(i) else slot
+		end
+		local home = "home_" .. t.ok(slot)
+		t.ok(g.h:request(p, "SendArmy", "1", home))
+		local zone, took = g.Units.sim.zones[home], 0
+		while g.World.root.territories[home].owner ~= me.id and took < 200 do
+			g.h:advance(5)
+			took += 5
+			local flag = g.World.root.territories[home].progress
+			for _, u in g.Units.sim.units do
+				local far = math.sqrt((u.x - zone.x) ^ 2 + (u.z - zone.z) ^ 2)
+				if u.alive and u.owner == me.id and u.target and flag > 0 and far < 125 then
+					t.ok(far < zone.radius + 50, `chases {math.floor(far)} studs from the flag`)
+				end
+			end
+		end
+		t.ok(took < 200, "it was fought there for ten minutes and more")
+		g.h:assertClean()
+	end,
 	["a rival comes after ten minutes of play; the goal has its name and leads to its mound"] = function(t)
 		local g = boot()
 		local me = g.join(1, 450)
@@ -223,6 +255,38 @@ return {
 		h:advance(1)
 		t.eq(watched, "1")
 		h:assertClean()
+	end,
+
+	["driven out of a wild mound, the army comes home instead of marching on the stronger colony by itself"] = function(
+		t
+	)
+		local g = boot()
+		local me, p = g.join(1, 600, { "soldier_den" })
+		g.reach(me)
+		g.h:advance(120, 0.25)
+		local slot = t.ok(g.rival(me)).slot
+		local home = "home_" .. slot
+		local said = {}
+		local toast = me.toast
+		me.toast = function(self, kind, text)
+			table.insert(said, text)
+			toast(self, kind, text)
+		end
+		assert(g.h:request(p, "SendArmy", "1", home))
+		-- it was taken; now those who live there come back at the few who hold it
+		g.World.set({ "territories", home, "owner" }, me.id)
+		g.World.set({ "territories", home, "progress" }, 1)
+		g.Units.sim.zones[home].owner = me.id
+		for _ = 1, 600 do
+			g.h:advance(1, 0.25)
+			if g.World.root.territories[home].owner == nil then
+				break
+			end
+		end
+		t.eq(g.World.root.territories[home].owner, nil, "won back")
+		t.eq(me.data.armies["1"].target, nil)
+		t.ok(table.concat(said, "/"):find("took their mound back. Your army comes home!", 1, true))
+		g.h:assertClean()
 	end,
 
 	["a full server has no rival, and the goal is stepped over"] = function(t)

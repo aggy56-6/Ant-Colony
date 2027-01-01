@@ -566,7 +566,9 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 	local function paused()
 		clear()
 		again = paused
-		local body, footer, close, ink = Popups.dialog(root, "Taking a breath", "clock", 74)
+		local body, footer, close, ink = Popups.dialog(root, "Taking a breath", "clock", 74, nil, {
+			back = pressed.resume,
+		})
 		closePanel = close
 		Ui.body("If you leave now, you still get the Amber for your wave.", 26, {
 			Size = UDim2.fromScale(1, 1),
@@ -596,6 +598,8 @@ function Screen.new(pressed: Pressed, ability: Config.Ability): Screen
 				width = if View.upright then 600 else 640,
 				at = Vector2.new(0.5, 0.35),
 				spin = 0.012,
+				firm = true,
+				back = pressed.leave,
 			})
 			closePanel = close
 			local line = Ui.fit(`Wave {o.wave}   ·   {o.kills} beaten   ·   {Format.time(o.seconds)}`, 26, {

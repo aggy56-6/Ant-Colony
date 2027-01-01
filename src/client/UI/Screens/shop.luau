@@ -17,6 +17,7 @@ local Format = require(Shared.Util.Format)
 local Actions = require(UI.Actions)
 local Art = require(UI.Art)
 local Cards = require(UI.Cards)
+local Crew = require(UI.Crew)
 local Facts = require(UI.Facts)
 local Guide = require(UI.Guide)
 local Icons = require(UI.Icons)
@@ -136,14 +137,16 @@ local function buy(def: Types.BuildingDef, button: Ui.Button, bought: (number) -
 		local money = if def.dearer then 1 elseif def.cost > 0 then State.me.sugar // def.cost else BULK
 		count = math.clamp(math.min(money, stockOf(def.id) or 1, Economy.room(State.me, def)), 1, BULK)
 	end
-	Actions.send(button, function()
-		Bridge.sound:Fire("place")
-		Bridge.toast:Fire(
-			"good",
-			if count > 1 then `{count}x {def.name} in your Stash` else `{def.name} is in your Stash`
-		)
-		bought(count)
-	end, "BuyItem", def.id, count)
+	Crew.ask(def, count, "Buy anyway", function()
+		Actions.send(button, function()
+			Bridge.sound:Fire("place")
+			Bridge.toast:Fire(
+				"good",
+				if count > 1 then `{count}x {def.name} in your Stash` else `{def.name} is in your Stash`
+			)
+			bought(count)
+		end, "BuyItem", def.id, count)
+	end)
 end
 
 local function cost(def: Types.BuildingDef): number

@@ -12,6 +12,7 @@ local function boot(options)
 			"RaidService",
 			"SpoilsService",
 			"TerritoryService",
+			"LandService",
 			"ArmyService",
 			"EventService",
 			"BotService",

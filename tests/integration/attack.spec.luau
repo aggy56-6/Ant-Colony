@@ -78,6 +78,17 @@ local function boot(options)
 		h:fire(assert(w.prompt(), "a prompt"), "Triggered", p)
 		h:advance(0.6)
 	end
+	-- Presses the button with these words on a question.
+	function w.answer(words)
+		for _, d in w.gui.Overlay:GetDescendants() do
+			if d:IsA("TextLabel") and d.Text == words then
+				h:fire(d:FindFirstAncestorWhichIsA("TextButton"), "Activated")
+				h:advance(0.6)
+				return
+			end
+		end
+		error("no " .. words, 2)
+	end
 	return w
 end
 
@@ -127,6 +138,8 @@ return {
 		w.colony:set({ "armies", "1", "target" }, camp)
 		w.h:advance(1)
 		w.press()
+		t.eq(w.data.armies["1"].target, camp, "far too strong: it asks first")
+		w.answer("Attack anyway")
 		t.eq(w.data.armies["1"].target, fort)
 		w.at("dew_" .. w.colony.slot)
 		w.h:advance(5)
@@ -320,8 +333,8 @@ return {
 		t.ok(says("Get soldiers"))
 		w.h:fire(hud.Attack, "Activated")
 		w.h:advance(2)
-		t.eq(stall(w.h, w.h:env("client", w.player), w.player), "shop", "it brings them to the stall")
-		t.eq(opened[#opened], "shop/barracks")
+		t.eq(opened[#opened], "shop/barracks", "it opens there by itself")
+		t.eq(stall(w.h, w.h:env("client", w.player), w.player), "shop", "at the stall")
 		w.client("Bridge").open:Fire(nil)
 		local March, State = w.client("UI/March"), w.client("State")
 		local function plan(change)
