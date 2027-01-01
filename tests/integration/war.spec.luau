@@ -240,6 +240,8 @@ return {
 		end
 
 		-- half a capture, then home: the flag comes down and the first garrison stands there again
+		g.Colonies.get(g.players[1]).data.stats["capture:PebbleGarrison"] = 1 -- not the easy first one
+		g.h:advance(10)
 		land = g.territory("pebble_1")
 		g.h:request(g.players[1], "SendArmy", "1", "pebble_1")
 		for _ = 1, 200 do

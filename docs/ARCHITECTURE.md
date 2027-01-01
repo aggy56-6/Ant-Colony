@@ -123,6 +123,7 @@ The numbers that make it work: `Game.QUICK_DIGS`, `Game.FIRST_HAUL` (ready with 
 - The end of the tutorial fires `Bus.tutorialDone`: `ResearchService` tops the Sugar up to the price of the first skill (claim `first_skill`), and the `skills` lesson (`first = true`) begins at once, without an invitation.
 - The first delivery after it always has the cheapest Uncommon forager (`ShopService.firstFind`, claim `first_find`).
 - The second place taken (`Territories.EGG_AT`) brings a queen egg, once (`QueenService`, claim `second_flag`); the goal `capture_2` says so, and the `queen` lesson hatches it. Whoever has met two queens gets none.
+- **The first fort is a beginner's fight** (`Territories.first`): the garrison in front of a player who never took one has three guards and one small wave, and one Soldier Den after the tutorial wins it. `TerritoryService.kindNow` decides, the public state says `easy`, and `Territories.kindOf(id, land)` is what to ask for a place's garrison. Afterwards it is a fort like any other. The goal `capture_2` comes right after the first skill and leads to the barracks while the army is too small.
 - The goal bar shows the reason for a goal and "Next: ..." in turns (`Goals.following`).
 - The tips `tomorrow` (after 25 minutes, names the next daily prize) and `prestige` (at 4% of the way) say what is worth staying for. A tip with `say` speaks about the player's own things.
 - **Only a real win is celebrated.** A finished step or lesson makes a soft sound; the big word is for the first camp.

@@ -41,7 +41,7 @@ local function boot(options)
 		player = p,
 		colony = colony,
 		data = data,
-		place = "pebble_" .. colony.slot,
+		place = "pebble_" .. tonumber(colony.slot) % 6 + 1, -- their own is easy, see Territories.first
 		gui = p.PlayerGui,
 		beaten = 0,
 		toasts = {},

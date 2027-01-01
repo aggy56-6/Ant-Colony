@@ -227,7 +227,7 @@ function WarController.Init()
 			if
 				def
 				and land
-				and Facts.odds(State.me, Territories.kinds[def.kind], land.guards).level == "bad"
+				and Facts.odds(State.me, Territories.kindOf(def.id, land), land.guards).level == "bad"
 			then
 				beaten = { place = data.territory, at = os.clock() }
 			elseif WarLessons.early(State.me) and not Calm.learning() then

@@ -546,6 +546,7 @@ export type PublicTerritory = {
 	wave: boolean?, -- a new player's first reinforcements are still alive: their flag waits
 	protectedUntil: number?, -- kept for the new player it belongs to; see Logic/Protection
 	defenders: number, -- hostile units left inside
+	easy: boolean?, -- the first fort of a new player: a smaller garrison, see Territories.first
 	bare: boolean?, -- held until a moment ago: free, and its garrison is not back yet
 	guards: { Posting }?, -- a garrison that follows the strongest colony (`matches`): what it is made of now
 }

@@ -32,6 +32,7 @@ local function grow(h, player, slotColor)
 	local data = colony.data
 	h:settle(player)
 	data.protection = 0
+	data.stats.capture, data.stats["capture:PebbleGarrison"] = 20, 5 -- grown ones took many places
 	local land = {}
 	for x = 0, Grid.CHUNKS - 1 do
 		for z = 0, Grid.CHUNKS - 1 do

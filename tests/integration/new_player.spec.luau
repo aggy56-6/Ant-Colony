@@ -69,8 +69,60 @@ return {
 		local Goals = h:shared("Config/Goals")
 		local now = Goals.current(colony.data)
 		t.eq(now.id, "learn_1")
-		t.eq(Goals.following(colony.data, now).id, "foragers_4")
-		colony.data.claims.goal_foragers_4 = true
 		t.eq(Goals.following(colony.data, now).id, "capture_2")
+		colony.data.claims.goal_capture_2 = true
+		t.eq(Goals.following(colony.data, now).id, "foragers_4")
+	end,
+	["the first fort is a beginner's fight, and says what it takes"] = function(t)
+		local h = Harness.new({ bots = false, seed = 5 })
+		h:runScripts("server")
+		h:advance(0.1)
+		h:shared("Config/Game").EVENT_CHANCE = 0
+		local p = h:join("Newcomer", 77)
+		h:advance(0.5)
+		h:settle(p)
+		local colony = h:serverModule("Services/ColonyService").get(p)
+		local Build, Grid = h:serverModule("Services/BuildingService"), h:shared("Logic/Grid")
+		local Defs, Goals, Territories =
+			h:shared("Config/Buildings"), h:shared("Config/Goals"), h:shared("Config/Territories")
+		local root = h:serverModule("World").root
+		local data = colony.data
+		data.stats.capture = 1 -- the camp
+		data.claims.goal_learn_1 = true
+		h:request(p, "Ready")
+		local function build(...)
+			for _, id in { ... } do
+				local x, z = Grid.nearestFree(Defs.byId, data.land, data.buildings, Defs.get(id), 20, 14, 0)
+				Build.addItem(colony, id, 1)
+				t.ok(h:request(p, "Place", id, x, z, 0))
+			end
+			Build.finishDigging(colony)
+			h:advance(40)
+		end
+		local fort = "pebble_" .. colony.slot
+		build("sentry_mound", "sentry_mound")
+		t.ok(root.territories[fort].easy, "their own fort")
+		t.eq(root.territories["pebble_" .. tonumber(colony.slot) % 6 + 1].easy, nil, "and no other")
+		local goal = Goals.current(data)
+		t.eq({ goal.id, goal.open, goal.tab }, { "capture_2", "shop", "barracks" })
+		build("soldier_den")
+		goal = Goals.current(data)
+		t.eq({ goal.id, goal.open, goal.walk }, { "capture_2", "colony", "outpost" })
+		data.protection = 0
+		t.ok(h:request(p, "SendArmy", "1", fort))
+		for _ = 1, 240 do
+			h:advance(1)
+			if root.territories[fort].owner then
+				break
+			end
+		end
+		t.eq(root.territories[fort].owner, colony.id, "one Soldier Den more is enough")
+		t.eq(data.stats.capture, 2)
+		-- the next time it is a fort like all others
+		h:request(p, "GiveUpTerritory", fort)
+		h:advance(Territories.kinds.PebbleGarrison.respawn + 10)
+		t.eq(root.territories[fort].easy, nil)
+		t.eq(root.territories[fort].defenders, 8)
+		h:assertClean()
 	end,
 }

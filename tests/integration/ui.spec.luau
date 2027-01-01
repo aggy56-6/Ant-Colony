@@ -988,6 +988,7 @@ return {
 			local first = h:shared("Config/Goals").byId.foragers_4 -- one that counts
 			w.colony:set({ "stats", "power" }, 150) -- the next one is still to be reached
 			w.colony:set({ "claims", "goal_learn_1" }, true)
+			w.colony:set({ "claims", "goal_capture_2" }, true)
 			h:advance(0.5)
 			local function pile(i)
 				w.colony:set({ "buildings", "g" .. i }, {
@@ -1039,9 +1040,9 @@ return {
 				t.eq(w.colony.data.amber, before + first.amber, "it comes by itself, once")
 			end
 			h:advance(0.5)
-			t.ok(w.has("Hud", h:shared("Config/Goals").byId.capture_2.text), "a look at the next one")
+			t.ok(w.has("Hud", h:shared("Config/Goals").byId.queen_1.text), "a look at the next one")
 			h:advance(5)
-			t.ok(not w.has("Hud", h:shared("Config/Goals").byId.capture_2.text), "then small again")
+			t.ok(not w.has("Hud", h:shared("Config/Goals").byId.queen_1.text), "then small again")
 			t.ok(goal.Visible and w.colony.data.settings.goalSmall)
 			h:assertClean()
 		end

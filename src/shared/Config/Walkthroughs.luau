@@ -1060,7 +1060,7 @@ local function marching(l: Look, id: string): boolean
 	return false
 end
 
-local garrison = Territories.kinds.PebbleGarrison
+local garrison = Territories.kinds.PebbleGarrison -- what every fort gives
 -- Whether this fort is wild and may be taken by this player.
 local function open(l: Look, id: string): boolean
 	local land = l.world.territories[id]
@@ -1119,10 +1119,11 @@ local outpost: Walk = {
 	urgent = true, -- the moment they can win it: many never find the Army button
 	ready = function(l)
 		local power = l.me.derived.power
+		local kind = Territories.kindOf(fort(l), l.world.territories[fort(l)])
 		return l.met >= 9
 			and stat(l, "capture:PebbleGarrison") == 0
 			and l.me.derived.conquered < l.me.derived.conquerCap
-			and power >= Lineup.worth(garrison, garrison.defenders, power)
+			and power >= Lineup.worth(kind, kind.defenders, power)
 			and open(l, fort(l))
 			and troop(l, fort(l)) ~= nil
 	end,
